@@ -5,7 +5,7 @@ import { privatePublicationFence } from "../context/ai-private-publication.ts";
 import { privateResultKey,AI_PRIVATE_RESULT_MAX_BYTES,type PrivateResultStore } from "../context/ai-private-result.ts";
 import { assertPrivateStorageIdentity,requirePrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import type { AgentPrivateReviewPort } from "../context/creative-agent-private-result.ts";
-import { validateDisplaySubmission, type DisplaySubmissionRepository } from "../context/display-agent-submission.ts";
+import { displayIntentOutputs, validateDisplaySubmission, type DisplaySubmissionRepository } from "../context/display-agent-submission.ts";
 import { captureDisplayManifest,assertDisplayResultBinding,displayResultError,type DisplayAgentResultPort,type DisplayResultArtifactPort,type DisplayResultManifest,type DisplayResultRepository } from "../context/display-agent-result.ts";
 import { partialDisplayFailure, rejectedAgentContent, type AgentFailureSink } from "../context/agent-app-failure.ts";
 import { captureAgentPrivateBinding } from "../context/creative-agent-private-result.ts";
@@ -54,7 +54,7 @@ export function createDisplayAgentResultService(dependencies:{
     const received=await dependencies.artifacts.read(submission,snapshot,signal);signal.throwIfAborted();
     if(!Array.isArray(received.assets)||received.assets.length<1||received.assets.length>3||received.taskVersion!==snapshot.taskVersion)throw displayResultError();
     const result=Object.freeze({...received,assets:Object.freeze(received.assets.map(asset=>Object.freeze({...asset})))});
-    const expected=validateDisplaySubmission(submission,submission.userId).selection.outputs;
+    const expected=displayIntentOutputs(validateDisplaySubmission(submission,submission.userId));
     if(result.assets.length!==expected.length||new Set(result.assets.map(asset=>asset.kind)).size!==expected.length
       ||result.assets.some(asset=>asset.userId!==fence.userId||asset.generationId!==fence.generationId||!expected.includes(asset.kind)))throw displayResultError();
     const reviewed=[],images=new Map<string,Uint8Array>();

@@ -1,12 +1,25 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { loadAgentAppHostConfiguration } from "../../server/candidates/agent-app-configuration.ts";
 import { startAgentAppHost } from "../../server/candidates/agent-app-host.ts";
-import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { agentAppRuntimeMigrations, DESIGNER_APP_SCHEMA, HELD_APP_SCHEMA } from "../../server/candidates/agent-app-migrations.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 
 const policy = { scopeHash: "a".repeat(64), provider: "synthetic", model: "synthetic", credits: 1, priceVersion: "synthetic-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" as const };
 const environment = () => agentAppHostEnvironment({ creative: policy, display: { ...policy, scopeHash: "b".repeat(64) } });
 describe("Agent App host explicit configuration", () => {
+  it("requires explicit held schema and its try-on baseline",()=>{
+    const input={...environment(),AGENT_APP_DESIGNER_ENABLED:"true",AGENT_APP_TRY_ON_ENABLED:"true",AGENT_APP_HELD_ADJUDICATION_ENABLED:"true",APP_SCHEMA_VERSION:HELD_APP_SCHEMA,AGENT_APP_WORKER_STALE_MS:"120000"};
+    expect(loadAgentAppHostConfiguration(input).heldAdjudicationEnabled).toBe(true);
+    expect(()=>loadAgentAppHostConfiguration({...input,AGENT_APP_HELD_ADJUDICATION_ENABLED:"false"})).toThrow();
+    expect(()=>loadAgentAppHostConfiguration({...input,AGENT_APP_TRY_ON_ENABLED:"false"})).toThrow();
+  });
+  it("requires an explicit matching designer schema and a model-length health window",()=>{
+    expect(loadAgentAppHostConfiguration(environment()).designerEnabled).toBe(false);
+    expect(()=>loadAgentAppHostConfiguration({...environment(),AGENT_APP_DESIGNER_ENABLED:"true"})).toThrow();
+    expect(()=>loadAgentAppHostConfiguration({...environment(),AGENT_APP_DESIGNER_ENABLED:"true",APP_SCHEMA_VERSION:DESIGNER_APP_SCHEMA})).toThrow();
+    expect(loadAgentAppHostConfiguration({...environment(),AGENT_APP_DESIGNER_ENABLED:"true",APP_SCHEMA_VERSION:DESIGNER_APP_SCHEMA,AGENT_APP_WORKER_STALE_MS:"120000"}).designerEnabled).toBe(true);
+  });
   it("captures both immutable policies without returning unrelated secrets or reading process env", () => {
     const input: Record<string, string> = { ...environment(), DATABASE_URL: "postgresql://synthetic:do-not-copy@private.invalid/db" };
     const result = loadAgentAppHostConfiguration(input);
@@ -14,8 +27,8 @@ describe("Agent App host explicit configuration", () => {
     expect(result.policies.creative).toEqual(policy); expect(Object.isFrozen(result)).toBe(true);
     expect(Object.isFrozen(result.policies)).toBe(true); expect(Object.isFrozen(result.policies.creative)).toBe(true);
     expect(JSON.stringify(result)).not.toMatch(/do-not-copy|DATABASE_URL/u);
-    expect(agentAppRuntimeMigrations).toHaveLength(115);
-    expect(new Set(agentAppRuntimeMigrations.map(row => row.id)).size).toBe(115);
+    expect(agentAppRuntimeMigrations).toHaveLength(116);
+    expect(new Set(agentAppRuntimeMigrations.map(row => row.id)).size).toBe(116);
   });
   it.each([
     ["CANDIDATE_AGENT_APP_ENABLED", "true"], ["APP_RUNTIME_MODE", "production"], ["AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED", "true"],

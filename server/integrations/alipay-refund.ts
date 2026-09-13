@@ -1,4 +1,5 @@
-import { constants, createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
+import { constants, createHash, createPublicKey, verify } from "node:crypto";
+import { localAlipaySigning, captureAlipaySigning, type AlipaySigningOptions } from "./alipay-signing.ts";
 import { paymentError } from "../context/payment.ts";
 import { alipayConfigError, alipayReference, alipayYuan, captureAlipayMerchant, type AlipayMerchant } from "./alipay-app-order.ts";
 import { alipaySignedJson } from "./alipay-signed-json.ts";
@@ -10,7 +11,7 @@ export interface AlipayRefundRequest {
   readonly transactionId: string;
   readonly totalMinor: number; readonly refundMinor: number; readonly currency: "CNY";
 }
-export interface AlipayRefundSignerOptions extends AlipayMerchant { readonly appPrivateKeyPem: string; readonly now?: () => number; }
+export interface AlipayRefundSignerOptions extends AlipayMerchant, AlipaySigningOptions { readonly now?: () => number; }
 export interface AlipaySignedRefundCommand {
   readonly operation: "refund" | "query"; readonly method: "POST"; readonly url: "https://openapi.alipay.com/gateway.do";
   readonly headers: Readonly<{ "Content-Type": "application/x-www-form-urlencoded; charset=utf-8"; Accept: "application/json" }>;
@@ -66,12 +67,10 @@ export function validateAlipayRefundReason(reason: string): string {
 }
 
 /** Offline preparation only. One local refund UUID fixes out_request_no for both create and query. */
-export function createAlipayRefundSigner(options: AlipayRefundSignerOptions) {
-  const merchant = captureAlipayMerchant(options), { appPrivateKeyPem, now = Date.now } = options;
-  if (typeof now !== "function" || typeof appPrivateKeyPem !== "string" || appPrivateKeyPem.length > 16384 || !/^-----BEGIN (?:RSA )?PRIVATE KEY-----\r?\n/u.test(appPrivateKeyPem)) throw alipayConfigError();
-  const key = (() => { try { return createPrivateKey(appPrivateKeyPem); } catch { throw alipayConfigError(); } })();
-  if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 2048) throw alipayConfigError();
-  function prepare(input: AlipayRefundRequest, operation: "refund" | "query", reason?: string): AlipaySignedRefundCommand {
+function buildAlipayRefund(options: AlipayRefundSignerOptions) {
+  const merchant = captureAlipayMerchant(options), { now = Date.now } = options;
+  if (typeof now !== "function") throw alipayConfigError();
+  function prepare(input: AlipayRefundRequest, operation: "refund" | "query", reason?: string) {
     if (!input) throw invalid();
     const { localRefundId, localPaymentId, orderId, providerPaymentId, transactionId, totalMinor, refundMinor, currency } = input;
     if (![localRefundId, localPaymentId, orderId].every(value => typeof value === "string" && UUID.test(value))
@@ -84,17 +83,34 @@ export function createAlipayRefundSigner(options: AlipayRefundSignerOptions) {
       ...(operation === "refund" ? { refund_amount: alipayYuan(refundMinor), ...(reason === undefined ? {} : { refund_reason: reason }) } : {}) };
     const fields: Readonly<Record<string, string>> = { app_id: merchant.appId, method: operation === "refund" ? "alipay.trade.refund" : "alipay.trade.fastpay.refund.query",
       format: "JSON", charset: "utf-8", sign_type: "RSA2", timestamp: china(at), version: "1.0", biz_content: JSON.stringify(biz) };
-    const names = Object.keys(fields).sort(), canonical = names.map(name => `${name}=${fields[name]}`).join("&"), signature = sign("RSA-SHA256", Buffer.from(canonical), { key, padding: constants.RSA_PKCS1_PADDING }).toString("base64");
+    const names = Object.keys(fields).sort();
+    return { fields, finish(signature: string): AlipaySignedRefundCommand {
     const body = [...names.map(name => `${name}=${encodeURIComponent(fields[name]!)}`), `sign=${encodeURIComponent(signature)}`].join("&");
     return Object.freeze({ operation, method: "POST", url: "https://openapi.alipay.com/gateway.do", headers: Object.freeze({ "Content-Type": "application/x-www-form-urlencoded; charset=utf-8", Accept: "application/json" }),
       body, bodySha256: hash(body), request, outTradeNo: reference.outTradeNo, outRequestNo, signedAt: new Date(at).toISOString() });
+    } };
   }
   return Object.freeze({ prepareRefund: (input: AlipayRefundRequest, reason?: string) => prepare(input, "refund", reason), prepareQuery: (input: AlipayRefundRequest) => prepare(input, "query") });
 }
 
+/** Validate before the durable one-time dispatch claim without requesting a signature. */
+export function createAlipayRefundValidator(options: AlipayRefundSignerOptions) {
+  const builder = buildAlipayRefund(options);
+  return (input: AlipayRefundRequest, reason: string) => { builder.prepareRefund(input, reason); };
+}
+
+export function createAlipayRefundSigner(options: AlipayRefundSignerOptions) {
+  if (options.signingProvider) throw alipayConfigError();
+  const signer = localAlipaySigning(options.appPrivateKeyPem!), builder = buildAlipayRefund(options);
+  return Object.freeze({
+    prepareRefund(input: AlipayRefundRequest, reason?: string) { const p = builder.prepareRefund(input, reason); return p.finish(signer.sign(p.fields)); },
+    prepareQuery(input: AlipayRefundRequest) { const p = builder.prepareQuery(input); return p.finish(signer.sign(p.fields)); },
+  });
+}
+
 /** Protocol candidate only: no default networking, durable refund admission, settlement or automatic retry. */
 export function createAlipayRefundProtocol(options: AlipayRefundProtocolOptions) {
-  const merchant = captureAlipayMerchant(options), signer = createAlipayRefundSigner(options), { alipayPublicKeyPem, now = Date.now, transport } = options;
+  const merchant = captureAlipayMerchant(options), builder = buildAlipayRefund(options), signer = captureAlipaySigning(options), { alipayPublicKeyPem, now = Date.now, transport } = options;
   if (typeof transport !== "function" || typeof alipayPublicKeyPem !== "string" || alipayPublicKeyPem.length > 16384 || !/^-----BEGIN (?:RSA )?PUBLIC KEY-----\r?\n/u.test(alipayPublicKeyPem)) throw alipayConfigError();
   const key = (() => { try { return createPublicKey(alipayPublicKeyPem); } catch { throw alipayConfigError(); } })();
   if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 2048) throw alipayConfigError();
@@ -129,6 +145,11 @@ export function createAlipayRefundProtocol(options: AlipayRefundProtocolOptions)
         succeededAt, observedAt: new Date(at).toISOString(), payloadHash: hash(raw), signedBodySha256: hash(envelope.signedBytes), signatureKeySha256, responseFreshness: "trusted_direct_exchange" });
     } catch { throw unconfirmed(command.operation); }
   }
-  return Object.freeze({ requestRefund: (input: AlipayRefundRequest, reason?: string, signal?: AbortSignal) => exchange(signer.prepareRefund(input, reason), signal),
-    queryRefund: (input: AlipayRefundRequest, signal?: AbortSignal) => exchange(signer.prepareQuery(input), signal) });
+  return Object.freeze({ async requestRefund(input: AlipayRefundRequest, reason?: string, signal?: AbortSignal) {
+    if (signal?.aborted) throw unconfirmed("refund");
+    const p = builder.prepareRefund(input, reason); return exchange(p.finish(await signer.sign(p.fields, signal)), signal);
+  }, async queryRefund(input: AlipayRefundRequest, signal?: AbortSignal) {
+    if (signal?.aborted) throw unconfirmed("query");
+    const p = builder.prepareQuery(input); return exchange(p.finish(await signer.sign(p.fields, signal)), signal);
+  } });
 }

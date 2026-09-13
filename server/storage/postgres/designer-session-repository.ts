@@ -1,0 +1,166 @@
+import { randomUUID } from "node:crypto";
+import type { Database, QueryExecutor } from "../../core/database.ts";
+import { normalizeAiGuideResult, type AiGuideInput, type AiGuideResult } from "../../context/ai-guide.ts";
+import { captureDesignerCreate, captureDesignerGenerate, captureDesignerTurn, designerError, designerFingerprint,
+  type DesignerAllowance, type DesignerClaim, type DesignerSession, type DesignerTemplate } from "../../context/designer-session.ts";
+import type { AgentAppCommand } from "../../context/agent-app-task.ts";
+import { compileDesignerGeneration } from "../../context/designer-generation.ts";
+import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+import { captureCreativeAgentCommand } from "../../context/creative-agent-task.ts";
+
+type SessionRow = { id: string; user_id: string; create_fingerprint: string; template: DesignerTemplate; attributes: Record<string,string>;
+  version: number; design: AiGuideResult | null; updated_at: Date };
+type TurnRow = { id: string; user_id: string; session_id: string; expected_version: number; fingerprint: string; message: string;
+  attributes: Record<string,string>; input: AiGuideInput; state: DesignerSession["status"] | "completed"; result: AiGuideResult | null;
+  failure_code: string | null; claim_token: string; created_at: Date; finished_at: Date | null };
+export function createPostgresDesignerRepository(database: Database) {
+  async function actor(tx: QueryExecutor, user: string) {
+    // Match quota/suspension and image admission: credit row before profile row.
+    await tx.query("select user_id from ai_credit_accounts where user_id=$1::uuid for update", [user]);
+    if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [user])).rows.length) throw designerError("NOT_FOUND",404);
+  }
+  async function session(tx: QueryExecutor, user: string, id: string): Promise<SessionRow> {
+    await actor(tx,user);
+    const row=(await tx.query<SessionRow>("select * from ai_designer_sessions where id=$1::uuid and user_id=$2::uuid for update",[id,user])).rows[0];
+    if (!row) throw designerError("NOT_FOUND",404); return row;
+  }
+  async function view(tx: QueryExecutor, row: SessionRow): Promise<DesignerSession> {
+    const turns=(await tx.query<TurnRow>("select * from ai_designer_turns where session_id=$1::uuid and user_id=$2::uuid order by created_at,id",[row.id,row.user_id])).rows;
+    const latest=turns.at(-1), generation=(await tx.query<{id:string;session_version:number}>("select id,session_version from ai_designer_generations where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 1",[row.id,row.user_id])).rows[0];
+    return { id:row.id,projectId:row.id,template:row.template,attributes:row.attributes,version:row.version,
+      status:!latest || latest.state==="completed" ? "idle" : latest.state as DesignerSession["status"],
+      messages:turns.flatMap(turn=>[ {id:turn.id,role:"user" as const,content:turn.message,createdAt:turn.created_at.toISOString()},
+        ...(turn.state==="completed"&&turn.result ? [{id:`${turn.id}:assistant`,role:"assistant" as const,
+          content:turn.result.reply+(turn.result.nextQuestion&&!turn.result.reply.includes(turn.result.nextQuestion)?`\n${turn.result.nextQuestion}`:""),createdAt:turn.finished_at!.toISOString()}] : []) ]),
+      design:row.design?normalizeAiGuideResult(row.design):null,failureCode:latest?.failure_code??null,updatedAt:row.updated_at.toISOString(),
+      latestGeneration:generation?{id:generation.id,sessionVersion:generation.session_version}:null };
+  }
+  async function resolveTemplate(tx: QueryExecutor, input: ReturnType<typeof captureDesignerCreate>["template"]): Promise<DesignerTemplate> {
+    if (!input.productId) return {...input,storeId:null,storeName:null};
+    const row=(await tx.query<{id:string;name:string;category:string;store_id:string;store_name:string}>(`select product.id,product.name,product.category,product.store_id,store.name store_name
+      from products product join stores store on store.id=product.store_id where product.id=$1::uuid and product.status='active' and product.customizable
+      and product.brand_rights_current and product.ip_rights_current and store.status='active' and store.qualification_expires_at>clock_timestamp()
+      ${productPolicyAuthorityPredicate} for share of product,store`,[input.productId])).rows[0];
+    if (!row) throw designerError("PRODUCT_UNAVAILABLE",404);
+    return {id:input.id,title:row.name,productType:row.category||"product",productId:row.id,storeId:row.store_id,storeName:row.store_name};
+  }
+  const repository={
+    async create(user: string, input: ReturnType<typeof captureDesignerCreate>) {
+      const fingerprint=designerFingerprint(input);
+      return database.run(async tx=>{
+        await actor(tx,user);
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-create:${input.idempotencyKey}`]);
+        const prior=(await tx.query<SessionRow>("select * from ai_designer_sessions where id=$1::uuid",[input.idempotencyKey])).rows[0];
+        if(prior) {if(prior.user_id!==user||prior.create_fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{item:await view(tx,await session(tx,user,prior.id)),replayed:true};}
+        const template=await resolveTemplate(tx,input.template);
+        const row=(await tx.query<SessionRow>(`insert into ai_designer_sessions(id,user_id,create_fingerprint,template_id,template,attributes)
+          values($1::uuid,$2::uuid,$3,$4,$5::jsonb,$6::jsonb) returning *`,[input.idempotencyKey,user,fingerprint,template.id,JSON.stringify(template),JSON.stringify(input.attributes)])).rows[0]!;
+        return {item:await view(tx,row),replayed:false};
+      });
+    },
+    get(user:string,id:string) {return database.run(async tx=>view(tx,await session(tx,user,id)));},
+    latest(user:string,templateId:string) {return database.run(async tx=>{await actor(tx,user);
+      const row=(await tx.query<SessionRow>("select * from ai_designer_sessions where user_id=$1::uuid and template_id=$2 order by updated_at desc,id desc limit 1 for update",[user,templateId])).rows[0];
+      return {item:row?await view(tx,row):null};
+    });},
+    async enqueue(user:string,id:string,input:ReturnType<typeof captureDesignerTurn>,policy:DesignerAllowance,provider:string,model:string) {
+      const fingerprint=designerFingerprint({sessionId:id,...input});
+      return database.run(async tx=>{
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-turn:${input.idempotencyKey}`]);
+        const row=await session(tx,user,id);
+        const prior=(await tx.query<TurnRow>("select * from ai_designer_turns where id=$1::uuid",[input.idempotencyKey])).rows[0];
+        if(prior) {if(prior.user_id!==user||prior.session_id!==id||prior.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{item:await view(tx,row),replayed:true};}
+        if(row.version!==input.expectedVersion)throw designerError("VERSION_CONFLICT");
+        const history=(await tx.query<TurnRow>("select * from ai_designer_turns where session_id=$1::uuid order by created_at,id",[id])).rows;
+        if(history.some(turn=>["queued","running","outcome_unknown"].includes(turn.state)))throw designerError("TURN_PENDING");
+        if(history.length>=40)throw designerError("SESSION_LIMIT",429);
+        // Serialize both global and per-user reservations. A queued/unknown call still consumes its cap.
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-user:${user}`]);
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-allowance:${policy.id}`]);
+        await tx.query(`insert into ai_designer_allowances(id,maximum_calls,expires_at,daily_user_limit) values($1,$2,$3::timestamptz,$4) on conflict do nothing`,[policy.id,policy.maximumCalls,policy.expiresAt,policy.dailyUserLimit]);
+        const allowed=(await tx.query(`update ai_designer_allowances set used_calls=used_calls+1 where id=$1 and maximum_calls=$2 and expires_at=$3::timestamptz
+          and daily_user_limit=$4 and expires_at>clock_timestamp() and used_calls<maximum_calls
+          and (select count(*) from ai_designer_turns where user_id=$5::uuid and created_at>=date_trunc('day',clock_timestamp()))<$4 returning id`,[policy.id,policy.maximumCalls,policy.expiresAt,policy.dailyUserLimit,user])).rows.length;
+        if(!allowed)throw designerError("ALLOWANCE_EXHAUSTED",429);
+        const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
+          source:row.template.productId?"verified_product":"local_template",prompt:input.message,attributes:input.attributes,previousAttributes:row.attributes,
+          history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
+            {role:"user" as const,content:turn.message.slice(0,2000)}, {role:"assistant" as const,content:turn.result!.reply.slice(0,2000)}]),
+          ...(row.design?{previousDesign:normalizeAiGuideResult(row.design)}:{})};
+        await tx.query(`insert into ai_designer_turns(id,user_id,session_id,expected_version,fingerprint,message,attributes,input,allowance_id,provider,model,state)
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10,$11,'queued')`,[input.idempotencyKey,user,id,row.version,fingerprint,input.message,JSON.stringify(input.attributes),JSON.stringify(guideInput),policy.id,provider,model]);
+        const updated=(await tx.query<SessionRow>("update ai_designer_sessions set attributes=$3::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid returning *",[id,user,JSON.stringify(input.attributes)])).rows[0]!;
+        return {item:await view(tx,updated),replayed:false};
+      });
+    },
+    async claim(policy:DesignerAllowance,provider:string,model:string):Promise<DesignerClaim|null> {
+      return database.run(async tx=>{
+        const row=(await tx.query<TurnRow>(`select t.* from ai_designer_turns t join profiles p on p.id=t.user_id and p.account_status='active'
+          join ai_designer_allowances a on a.id=t.allowance_id and a.expires_at>clock_timestamp()
+          where t.state='queued' and t.allowance_id=$1 and t.provider=$2 and t.model=$3 order by t.created_at,t.id for update of t skip locked limit 1`,[policy.id,provider,model])).rows[0];
+        if(!row)return null;
+        const token=randomUUID();
+        await tx.query("update ai_designer_turns set state='running',claim_token=$2::uuid,started_at=clock_timestamp() where id=$1::uuid",[row.id,token]);
+        return{id:row.id,userId:row.user_id,sessionId:row.session_id,version:row.expected_version,input:row.input,claimToken:token};
+      });
+    },
+    async finish(claim:DesignerClaim,result:AiGuideResult) {
+      return database.run(async tx=>{
+        const row=await session(tx,claim.userId,claim.sessionId);
+        if(row.version!==claim.version)throw designerError("VERSION_CONFLICT");
+        const updated=await tx.query(`update ai_designer_turns set state='completed',result=$4::jsonb,finished_at=clock_timestamp()
+          where id=$1::uuid and user_id=$2::uuid and claim_token=$3::uuid and state='running' returning id`,[claim.id,claim.userId,claim.claimToken,JSON.stringify(result)]);
+        if(!updated.rows.length)throw designerError("TURN_RECEIPT_CONFLICT");
+        await tx.query("update ai_designer_sessions set version=version+1,design=$3::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid",[claim.sessionId,claim.userId,JSON.stringify(result)]);
+      });
+    },
+    async fail(claim:DesignerClaim,unknown:boolean) {
+      await database.query(`update ai_designer_turns set state=$4,failure_code=$5,finished_at=clock_timestamp()
+        where id=$1::uuid and user_id=$2::uuid and claim_token=$3::uuid and state='running'`,[claim.id,claim.userId,claim.claimToken,unknown?"outcome_unknown":"failed",unknown?"AI_DESIGNER_OUTCOME_UNKNOWN":"AI_DESIGNER_RESPONSE_INVALID"]);
+    },
+    async recover() {
+      // Never requeue a potentially paid call after restart. Expired queued work never calls the model.
+      await database.query(`update ai_designer_turns set state='outcome_unknown',failure_code='AI_DESIGNER_OUTCOME_UNKNOWN',finished_at=clock_timestamp()
+        where state='running' and started_at<clock_timestamp()-interval '2 minutes'`);
+      await database.query(`update ai_designer_turns t set state='failed',failure_code='AI_DESIGNER_ALLOWANCE_EXPIRED',finished_at=clock_timestamp()
+        from ai_designer_allowances a where t.allowance_id=a.id and t.state='queued' and a.expires_at<=clock_timestamp()`);
+    },
+    async generate(user:string,id:string,input:ReturnType<typeof captureDesignerGenerate>,admit:(tx:QueryExecutor,command:AgentAppCommand)=>Promise<{id:string;replayed:boolean}>) {
+      const fingerprint=designerFingerprint({sessionId:id,...input});
+      return database.run(async tx=>{
+        const row=await session(tx,user,id);
+        const prior=(await tx.query<{user_id:string;session_id:string;fingerprint:string}>("select * from ai_designer_generations where id=$1::uuid",[input.idempotencyKey])).rows[0];
+        if(prior) {if(prior.user_id!==user||prior.session_id!==id||prior.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{id:input.idempotencyKey,replayed:true};}
+        if(row.version!==input.expectedVersion)throw designerError("VERSION_CONFLICT");
+        const current=await view(tx,row);
+        if(current.status!=="idle"||!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
+        // Revalidate availability now; historical source remains immutable even if a shop later closes.
+        if(row.template.productId){
+          const template=await resolveTemplate(tx,{...row.template,productId:row.template.productId});
+          if(template.storeId!==row.template.storeId||template.productType!==row.template.productType)throw designerError("PRODUCT_CHANGED");
+        }
+        let previous:{taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string}|undefined;
+        if(current.latestGeneration&&current.latestGeneration.sessionVersion<current.version){
+          const source=(await tx.query<{task_id:string;brief_json:string}>(`select s.task_id,s.brief_json from ai_confirmed_design_sources s
+            join ai_generation_jobs j on j.id=s.generation_id and j.status='completed'
+            where s.generation_id=$1::uuid and s.user_id=$2::uuid and s.project_id=$3::uuid for share of s,j`,[current.latestGeneration.id,user,id])).rows[0];
+          if(source){
+            const selected=input.conceptId?current.design.concepts.find(item=>item.id===input.conceptId):null;
+            // The cumulative prompt already contains every retained edit. Appending
+            // all historical turns would exceed the upstream limit as a session grows.
+            const instruction=`本次累计设计要求（属性修改已合并，以此为准）：${selected?.generationPrompt??current.design.generationPrompt}`;
+            if(instruction.length>2000)throw designerError("REVISION_TOO_LARGE",400);
+            if(instruction)previous={taskId:source.task_id,brief:JSON.parse(source.brief_json) as Record<string,unknown>,instruction};
+          }
+        }
+        const command=compileDesignerGeneration(current,input,previous);
+        captureCreativeAgentCommand(user,command.input.creative_agent);
+        const receipt=await admit(tx,command);
+        await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command})]);
+        return receipt;
+      });
+    },
+  };
+  return repository;
+}

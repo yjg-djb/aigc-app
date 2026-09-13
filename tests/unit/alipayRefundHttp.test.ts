@@ -74,8 +74,8 @@ describe("Alipay bounded refund HTTP candidate", () => {
     });
     it(`${operation} honors cancellation before and during fetch`, async () => {
       const f = fixture(operation), before = new AbortController(); before.abort(); await expect(f.run(before.signal)).rejects.toMatchObject(failure(operation)); expect(f.fetcher).not.toHaveBeenCalled();
-      const during = new AbortController(); f.fetcher.mockImplementation(() => new Promise(() => undefined));
-      const rejected = expect(f.run(during.signal)).rejects.toMatchObject(failure(operation)); during.abort(); await rejected;
+      let reached!: () => void; const started = new Promise<void>(resolve => { reached = resolve; }); const during = new AbortController(); f.fetcher.mockImplementation(() => { reached(); return new Promise(() => undefined); });
+      const rejected = expect(f.run(during.signal)).rejects.toMatchObject(failure(operation)); await started; during.abort(); await rejected;
       expect(f.fetcher.mock.calls[0]![1].signal!.aborted).toBe(true); expect(vi.getTimerCount()).toBe(0);
     });
   }

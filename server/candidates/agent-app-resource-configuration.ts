@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { agentAppError } from "../context/agent-app-task.ts";
-import { privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { ossPrivateStorageIdentity, privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import type { PrivateResultStorageConfig } from "../engines/ai-private-result-storage.ts";
+import type { OssPrivateResultStorageConfig } from "../engines/oss-private-result-storage.ts";
 
-export type AgentAppResourceComponent = "database" | "identity" | "creative" | "display" | "artifacts" | "storage" | "review" | "issuer" | "models";
+export type AgentAppResourceComponent = "database" | "identity" | "creative" | "display" | "artifacts" | "storage" | "review" | "issuer" | "models" | "designer";
 export interface AgentAppResourceConfiguration {
   readonly databaseUrl: string;
   readonly identity: { readonly issuer: string; readonly audience: string; readonly jwksUrl: string };
@@ -11,7 +12,7 @@ export interface AgentAppResourceConfiguration {
   readonly display: { readonly baseUrl: string; readonly token: string; readonly scopeHash: string };
   readonly timeoutMs: number;
   readonly artifacts: { readonly origins: readonly string[]; readonly retentionMs: number };
-  readonly storage: PrivateResultStorageConfig;
+  readonly storage: (PrivateResultStorageConfig & { readonly provider: "s3" }) | OssPrivateResultStorageConfig;
 }
 type Environment = Readonly<Record<string, string | undefined>>;
 const invalid = () => agentAppError("AI_AGENT_APP_RESOURCE_CONFIGURATION_INVALID", 500);
@@ -58,7 +59,20 @@ function inspectAgentAppResourceConfiguration(environment: Environment) {
     return Object.freeze({ origins: Object.freeze([...new Set(origins)]), retentionMs: integer("AGENT_APP_ARTIFACT_RETENTION_MS", 60000, 86400000), timeoutMs: integer("AGENT_APP_UPSTREAM_TIMEOUT_MS", 1000, 30000) });
   });
   const storage = component("storage", () => {
-    const result = Object.freeze({ endpoint: url("AGENT_APP_S3_ENDPOINT", true), region: text("AGENT_APP_S3_REGION"), bucket: text("AGENT_APP_S3_BUCKET"), expectedBucketOwner: text("AGENT_APP_S3_EXPECTED_OWNER"),
+    if (environment.AGENT_APP_STORAGE_PROVIDER === "aliyun-oss") {
+      if (Object.entries(environment).some(([name, value]) => name.startsWith("AGENT_APP_S3_") && value !== undefined)) throw invalid();
+      const internal = text("AGENT_APP_OSS_INTERNAL"); if (internal !== "true" && internal !== "false") throw invalid();
+      const accessKeyId = text("AGENT_APP_OSS_ACCESS_KEY_ID"), secretAccessKey = text("AGENT_APP_OSS_SECRET_ACCESS_KEY");
+      if (!/^[A-Za-z0-9]{8,128}$/u.test(accessKeyId) || !/^[\x21-\x7e]{16,256}$/u.test(secretAccessKey)) throw invalid();
+      const sessionToken = environment.AGENT_APP_OSS_SESSION_TOKEN;
+      if (sessionToken !== undefined && !/^[\x21-\x7e]{1,8192}$/u.test(sessionToken)) throw invalid();
+      const result = Object.freeze({ provider: "aliyun-oss" as const, region: text("AGENT_APP_OSS_REGION"), bucket: text("AGENT_APP_OSS_BUCKET"), expectedBucketOwner: text("AGENT_APP_OSS_EXPECTED_OWNER"), internal: internal === "true",
+        timeoutMs: integer("AGENT_APP_OSS_TIMEOUT_MS", 1, 30000), credentials: Object.freeze({ accessKeyId, secretAccessKey, ...(sessionToken ? { sessionToken } : {}) }) });
+      ossPrivateStorageIdentity(result); return result;
+    }
+    if (environment.AGENT_APP_STORAGE_PROVIDER !== undefined && environment.AGENT_APP_STORAGE_PROVIDER !== "s3" ||
+      Object.entries(environment).some(([name, value]) => name.startsWith("AGENT_APP_OSS_") && value !== undefined)) throw invalid();
+    const result = Object.freeze({ provider: "s3" as const, endpoint: url("AGENT_APP_S3_ENDPOINT", true), region: text("AGENT_APP_S3_REGION"), bucket: text("AGENT_APP_S3_BUCKET"), expectedBucketOwner: text("AGENT_APP_S3_EXPECTED_OWNER"),
       timeoutMs: integer("AGENT_APP_S3_TIMEOUT_MS", 1, 30000), credentials: Object.freeze({ accessKeyId: text("AGENT_APP_S3_ACCESS_KEY_ID"), secretAccessKey: text("AGENT_APP_S3_SECRET_ACCESS_KEY"),
         ...(environment.AGENT_APP_S3_SESSION_TOKEN ? { sessionToken: text("AGENT_APP_S3_SESSION_TOKEN") } : {}),
       }),

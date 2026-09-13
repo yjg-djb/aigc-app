@@ -23,7 +23,7 @@ function setup() {
   } satisfies PaymentRepository;
   const store = { recover: vi.fn<AlipayOrderRepository["recover"]>(async () => recovery), prepare: vi.fn<AlipayOrderRepository["prepare"]>(async (_scope, issue) => {
     if (recovery.status === "ready") return { ...recovery, replayed: true };
-    const command = issue(Date.now()); recovery = { status: "ready", command, replayed: false }; attempt = { ...attempt, providerPaymentId: command.reference.providerPaymentId, providerExpiresAt: command.effectiveExpiresAt }; return recovery;
+    const command = await issue(Date.now()); recovery = { status: "ready", command, replayed: false }; attempt = { ...attempt, providerPaymentId: command.reference.providerPaymentId, providerExpiresAt: command.effectiveExpiresAt }; return recovery;
   }) };
   const candidate = createAlipayPaymentCandidate(repository, store, fixture.options);
   const create = () => candidate.service.createIntent(principal, orderId, { provider: "alipay", amountMinor: 1, subject: "untrusted" }, key);

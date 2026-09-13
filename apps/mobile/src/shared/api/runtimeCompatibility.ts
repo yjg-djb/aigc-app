@@ -18,4 +18,9 @@ export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   "0117_designer_session_candidate",
   // Complete try-on companion contracts verified in e0af3640; partial 0118 is not ready.
   "0119_display_try_on_candidate",
+  "0120_agent_held_adjudication_candidate",
+  "0121_display_try_on_v2_candidate",
+  // Actual mobile transport + current App host + independent management HTTP contract.
+  // See management-app-joint-postgres.test.ts; no automatic schema migration or deployment.
+  "0123_management_account_domains",
 ] as const);

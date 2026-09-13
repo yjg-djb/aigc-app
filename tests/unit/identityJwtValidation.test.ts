@@ -2,6 +2,8 @@ import { generateKeyPairSync,sign } from "node:crypto";
 import { describe,expect,it,vi } from "vitest";
 
 import { createJwtIdentityProvider } from "../../server/engines/identity-provider.ts";
+import { serializeError } from "../../server/api/observability.ts";
+import { normalizeThrownError } from "../../server/api/errors.mjs";
 
 const issuer="https://identity.example.test",audience="authenticated";
 const keys=generateKeyPairSync("ec",{namedCurve:"P-256"});
@@ -23,6 +25,38 @@ function fixture(clockToleranceSeconds?:number) {
 }
 
 describe("strict JWT claim validation with real synthetic signatures",()=>{
+  it.each([
+    [{iss:"https://wrong.invalid"},"issuer_mismatch"],
+    [{aud:"wrong-api"},"audience_mismatch"],
+    [{exp:1},"expired"],
+    [{exp:"bad"},"expiration_invalid"],
+    [{sub:""},"subject_invalid"],
+    [{nbf:Math.floor(Date.now()/1000)+3600},"not_yet_valid"],
+    [{iat:Math.floor(Date.now()/1000)+3600},"issued_in_future"],
+  ] as const)("records only a fixed private failure category for %j",async (changes,reason)=>{
+    const {provider}=fixture();
+    const authorization=`Bearer ${tokenFor(claims({...changes,email:"private@example.invalid"}))}`;
+    const error=await provider.authenticate(authorization).catch(error=>error);
+    expect(serializeError(error)).toEqual({type:"Error",code:"AUTHENTICATION_REQUIRED",statusCode:401,identityFailure:reason});
+    const response=normalizeThrownError(error,"synthetic-trace");
+    expect(response.status).toBe(401);
+    expect(response.payload.code).toBe("AUTHENTICATION_REQUIRED");
+    expect(JSON.stringify(response)).not.toContain(reason);
+    expect(JSON.stringify([serializeError(error),response])).not.toContain("private@example.invalid");
+    expect(JSON.stringify([serializeError(error),response])).not.toContain(authorization);
+  });
+
+  it("distinguishes absent credentials, malformed input and unknown verification keys without logging input",async()=>{
+    const {provider}=fixture();
+    for(const [authorization,reason] of [[undefined,"missing_bearer"],["Bearer private-input","malformed_jwt"],
+      [`Bearer ${tokenFor(claims(),{...defaultHeader,kid:"private-key-id"})}`,"verification_key_unavailable"]]) {
+      const error=await provider.authenticate(authorization).catch(error=>error);
+      expect(serializeError(error).identityFailure).toBe(reason);
+      expect(JSON.stringify(serializeError(error))).not.toContain("private-");
+    }
+    const injected=Object.assign(new Error("private message"),{code:"AUTHENTICATION_REQUIRED",statusCode:401,identityFailure:"private-input"});
+    expect(serializeError(injected)).toEqual({type:"Error",code:"AUTHENTICATION_REQUIRED",statusCode:401});
+  });
   it.each([null,[],"header",42])("rejects non-object header %j before loading keys",async header=>{
     const {provider,fetcher}=fixture();
     await expect(provider.authenticate(`Bearer ${tokenFor(claims(),header)}`)).rejects.toMatchObject({statusCode:401,code:"AUTHENTICATION_REQUIRED"});

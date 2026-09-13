@@ -4,7 +4,10 @@ import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
-import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
+import { loadTencentSafetyConfiguration as loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
+import { loadAgentSafetyConfiguration as loadAnySafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
+import { createAgentSafetyProvider } from "../../server/candidates/agent-safety-provider.ts";
+import { aliyunSafetyEnvironment, aliyunSafetyTransport } from "../fixtures/aliyun-image-safety.ts";
 import { createTencentImageSafetyProvider } from "../../server/integrations/tencent-image-safety.ts";
 import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres/agent-safety-review-repository.ts";
 import { createAgentSafetyReviewService } from "../../server/orchestration/agent-safety-review-service.ts";
@@ -25,6 +28,23 @@ describe.skipIf(!url).sequential("Durable safety decisions and finite shared sup
     database = createPostgresDatabase({ connectionString: parsed.toString() }); await applyPostgresMigrations(database, agentAppRuntimeMigrations);
   }, 30000);
   afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
+  it("keeps Aliyun upload/review attempts within the same durable budget and never reuploads an uncertain review", async () => {
+    const config = loadAnySafetyConfiguration({ ...aliyunSafetyEnvironment(), AGENT_APP_REVIEW_APPROVAL_REF: randomUUID(), AGENT_APP_REVIEW_MAX_CALLS: "3" });
+    const transport = aliyunSafetyTransport(), provider = createAgentSafetyProvider(config, transport.fetcher);
+    const create = (acceptanceId: string) => createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), provider, { maxCalls: 3, acceptanceId });
+    const probe = await create(config.acceptanceId).probe(randomUUID(), safetyPng, "image/png", signal());
+    const input = metadata(); transport.controls.loseReview = true;
+    const results = await Promise.allSettled([create(probe.dataId).review(input, safetyPng, signal()), create(probe.dataId).review(input, safetyPng, signal())]);
+    expect(results.every(result => result.status === "rejected")).toBe(true); expect(transport.moderations).toHaveBeenCalledTimes(2);
+    const attempts = transport.calls.length; transport.controls.loseReview = false;
+    await expect(create(probe.dataId).review(input, safetyPng, signal())).rejects.toMatchObject({ code: "AI_SAFETY_RESPONSE_UNKNOWN" });
+    expect(transport.calls).toHaveLength(attempts);
+    const next = metadata(), completed = await create(probe.dataId).review(next, safetyPng, signal());
+    expect(await create(probe.dataId).review(next, safetyPng, signal())).toEqual(completed);
+    await expect(create(probe.dataId).review(metadata(), safetyPng, signal())).rejects.toMatchObject({ code: "AI_SAFETY_BUDGET_EXHAUSTED" });
+    expect(transport.moderations).toHaveBeenCalledTimes(3);
+    expect((await database.query("select state from ai_agent_safety_reviews where scope_hash=$1 order by state", [config.scopeHash])).rows).toEqual([{ state: "completed" }, { state: "completed" }, { state: "uncertain" }]);
+  });
   async function setup(maxCalls = 100) {
     const config = loadAgentSafetyConfiguration({ ...safetyEnvironment(), AGENT_APP_REVIEW_APPROVAL_REF: randomUUID(), AGENT_APP_REVIEW_MAX_CALLS: String(maxCalls) });
     const transport = safetyTransport(), provider = createTencentImageSafetyProvider(config, transport.fetcher), journal = createPostgresSafetyReviewJournal(database);

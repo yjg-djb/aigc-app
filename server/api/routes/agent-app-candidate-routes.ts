@@ -57,7 +57,7 @@ export function createAgentAppCandidateRoutes(dependencies: {
     } catch (cause) {
       const source = cause && typeof cause === "object" ? cause as { statusCode?: unknown; code?: unknown } : {};
       const status = cause instanceof SyntaxError ? 400 : typeof source.statusCode === "number" && source.statusCode >= 400 && source.statusCode <= 599 ? source.statusCode : 503;
-      const code = typeof source.code === "string" && /^(AI_[A-Z0-9_]{1,90}|UNAUTHORIZED)$/u.test(source.code) ? source.code : "AI_AGENT_APP_REQUEST_FAILED";
+      const code = typeof source.code === "string" && /^(AI_[A-Z0-9_]{1,90}|UNAUTHORIZED|ACCOUNT_ACCESS_DISABLED)$/u.test(source.code) ? source.code : "AI_AGENT_APP_REQUEST_FAILED";
       throw Object.assign(new Error("Agent 请求未完成，请按原任务编号查询状态。", { cause }), { statusCode: status, code, retryable: false, expose: true });
     } finally { req.removeListener("aborted", stop); res.removeListener("close", stop); }
   };

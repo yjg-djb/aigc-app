@@ -11,7 +11,7 @@ import { createAgentMediaService } from "../../server/orchestration/agent-app-me
 import { createAgentSafetyReviewService } from "../../server/orchestration/agent-safety-review-service.ts";
 import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres/agent-safety-review-repository.ts";
 import { createTencentImageSafetyProvider } from "../../server/integrations/tencent-image-safety.ts";
-import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
+import { loadTencentSafetyConfiguration as loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
 import { captureCompanyAsset } from "../../server/context/agent-company-asset.ts";
 import { safetyHash } from "../../server/context/agent-safety-review.ts";
 import { safetyEnvironment, safetyPng, safetyTransport } from "../fixtures/agent-safety-review.ts";

@@ -5,6 +5,7 @@ import { requireJsonTree } from "./creative-agent-task.ts";
 import { captureDisplayIntent, type DisplayAgentIntent } from "./display-agent-submission.ts";
 import { privateResultId } from "./ai-private-result.ts";
 import { requireAgentScope } from "./creative-agent-submission.ts";
+import { isTryOnIntent, type TryOnIntent } from "./display-try-on.ts";
 
 export type AppAgentKind = "creative" | "display";
 export type AgentUndeliveredPolicy = "hold_for_review_v1" | "release_undelivered_v1";
@@ -30,6 +31,7 @@ export interface AgentAppTaskView {
   readonly billing: { readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released"; readonly undeliveredPolicy: AgentUndeliveredPolicy };
   readonly assets: readonly { readonly id: string; readonly kind: string; readonly contentPath: string; readonly expiresAt: string }[];
   readonly design: { readonly taskId: string; readonly taskVersion: number; readonly identitySha256: string } | null;
+  readonly tryOn?: Pick<TryOnIntent, "modelId" | "items" | "scene">;
 }
 export interface AgentAppTaskRepository {
   admit(userId: string, command: AgentAppCommand, policy: AgentAppPolicy): Promise<{ readonly id: string; readonly replayed: boolean }>;
@@ -63,8 +65,8 @@ export function captureAgentAppCommand(agent: AppAgentKind, value: unknown): Age
     const command = captureCreativeAgentDesignInput({ ...raw, idempotencyKey: id });
     projectId = privateResultId(command.project_id); input = Object.freeze({ creative_agent: command });
   } else {
-    const raw = agentAppObject(body.input, ["projectId", "selection", "modelId"]);
-    agentAppObject(raw.selection, ["confirmationId", "sourceTaskId", "sourceTaskVersion", "identityFingerprintSha256", "outputs", "scene", "headline"]);
+    const raw = agentAppObject(body.input, isTryOnIntent(body.input) ? ["projectId", "mode", "modelId", "items", "scene"] : ["projectId", "selection", "modelId"]);
+    if(!isTryOnIntent(raw))agentAppObject(raw.selection, ["confirmationId", "sourceTaskId", "sourceTaskVersion", "identityFingerprintSha256", "outputs", "scene", "headline"]);
     const intent = captureDisplayIntent(raw as unknown as DisplayAgentIntent);
     projectId = intent.projectId; input = Object.freeze({ display_agent: intent });
   }

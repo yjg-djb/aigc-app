@@ -12,6 +12,7 @@ import {
 } from "./runtime-mode.mjs";
 import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
+import { initializePostgresSchemaGate, readPostgresSchemaGate } from "./storage/postgres/runtime-schema-gate.ts";
 import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
@@ -108,6 +109,11 @@ import { createJsonLogger } from "./api/observability.ts";
 import { createApiServer, resolveApiListenHost } from "./api/server.ts";
 import { platformSupervisionMigration } from "./storage/postgres/platform-supervision-migration.ts";
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
+import { createPrivateOperationsRuntime, privateOperationsRuntimeMigrations } from "./candidates/private-operations-runtime.ts";
+import { validatePrivateOperationsCandidateEnvironment } from "./candidates/private-operations-configuration.mjs";
+import { validateAgentAppApiEnvironment } from "./candidates/agent-app-api-configuration.mjs";
+import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
+import { isManagedAgentPath } from "./api/agent-app-routing.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
 
@@ -127,6 +133,7 @@ function loadEnvFile() {
   }
 }
 
+const PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT = Object.freeze({ ...process.env });
 loadEnvFile();
 
 const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
@@ -642,101 +649,169 @@ function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.co
 
 function startRefundCommandWorker(){if(!refundCommandScheduler||!refundGateway.configured||String(process.env.REFUND_COMMAND_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.REFUND_COMMAND_POLL_MS||5_000)),workerId=`refund-command-${process.pid}`,tick=async()=>{if(refundCommandBusy)return;refundCommandBusy=true;try{await refundCommandScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("refund_command_worker_failed",{workerId,error});}finally{refundCommandBusy=false;}};void tick();refundCommandTimer=setInterval(()=>void tick(),interval);refundCommandTimer.unref();}
 
-export async function startServer() {
-  const migrationResult = postgresRuntime
-    ? await postgresRuntime.initialize()
-    : { applied:[],current:[] };
-  const databaseSchemaVersion = migrationResult.current.at(-1) || null;
-  const runtime = createApiServer({
-    port: PORT,
-    host: HOST,
-    appOrigin: process.env.APP_ORIGIN,
-    appEnv: process.env.APP_ENV,
-    nodeEnv: process.env.NODE_ENV,
-    trustedProxyHops: TRUST_PROXY_HOPS,
-    rateLimitWindowMs: API_RATE_LIMIT_WINDOW_MS,
-    rateLimitMax: API_RATE_LIMIT_MAX,
-    writeRateLimitMax: API_WRITE_RATE_LIMIT_MAX,
-    shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
-    logger: apiLogger,
-    hooks: { initializeRequestContext,send,sendError },
-    dispatch: handle,
-    readiness: async () => {
-      const postgresHealth = postgresRuntime ? await postgresRuntime.health() : null;
-      const schemaCompatible = APP_SCHEMA_VERSION
-        ? databaseSchemaVersion === APP_SCHEMA_VERSION
-        : null;
-      const workerRelease = postgresRuntime && APP_RELEASE_SHA && AI_REAL_USER_TRAFFIC_ALLOWED
-        ? (await postgresRuntime.database.query(`select count(*) filter(where heartbeat_at>now()-interval '2 minutes')::int fresh,count(*) filter(where heartbeat_at>now()-interval '2 minutes' and release_sha is distinct from $2)::int incompatible from ai_worker_heartbeats where deployment_scope=$1`,[DEPLOYMENT_SCOPE,APP_RELEASE_SHA])).rows[0]
-        : null;
-      const workerReleaseCompatible = workerRelease
-        ? Number(workerRelease.fresh) > 0 && Number(workerRelease.incompatible) === 0
-        : null;
-      const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
-      const alipay = alipayRuntime?.snapshot() ?? null;
-      const ok = (!postgresHealth || postgresHealth.reachable)
-        && schemaCompatible !== false
-        && workerReleaseCompatible !== false
-        && alertDeliveryCompatible
-        && (!alipay || alipay.workerReady);
-      return {
-        ok,
-        status: !postgresHealth || postgresHealth.reachable
-          ? schemaCompatible === false ? "schema_version_mismatch"
-            : workerReleaseCompatible === false ? "worker_release_mismatch"
-              : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : "ready"
-          : "database_unavailable",
-        details: {
-          releaseSha: APP_RELEASE_SHA || null,
-          expectedSchemaVersion: APP_SCHEMA_VERSION || null,
-          databaseSchemaVersion,
-          schemaCompatible,
-          workerReleaseCompatible,
-          alertDelivery:alertDeliveryEngine.state,
-          alertDeliveryRequired:REQUIRE_ALERT_DELIVERY,
-          postgres: postgresHealth,
-          alipay,
-        },
-      };
-    },
-    closeResources: async () => {
-      if (aiWorkerTimer) { clearInterval(aiWorkerTimer);aiWorkerTimer=null; }
-      if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
-      if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
-      if (refundCommandTimer) { clearInterval(refundCommandTimer);refundCommandTimer=null; }
-      await alipayRuntime?.stop();
-      await (postgresRuntime?.close() ?? Promise.resolve());
-    },
-  });
+export async function startServer(options = {}) {
+  let runtime = null;
+  let agentApp = null;
+  async function stopManagedWorkers(reason) {
+    const results = await Promise.allSettled([
+      Promise.resolve().then(() => alipayRuntime?.stop()),
+      Promise.resolve().then(() => agentApp?.shutdown(reason)),
+    ]);
+    const errors = results.filter(result => result.status === "rejected").map(result => result.reason);
+    if (errors.length) throw new AggregateError(errors, "Managed API workers failed to stop");
+  }
   try {
+    if (options.privateOperationsCandidate !== undefined && options.agentAppCompanion !== undefined) throw Error("CANDIDATE_API_MODE_CONFLICT");
+    const companionConfiguration = options.agentAppCompanion === undefined ? null
+      : validateAgentAppApiEnvironment(process.env, options.agentAppCompanion, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
+    if (options.agentApp !== undefined) {
+      if (!companionConfiguration || !options.agentApp || ["handleRequest", "snapshot", "shutdown"].some(key => typeof options.agentApp[key] !== "function")) throw Error("AGENT_APP_API_HOST_INVALID");
+      agentApp = options.agentApp;
+    }
+    const candidateConfiguration = companionConfiguration ?? (options.privateOperationsCandidate === undefined ? null
+      : validatePrivateOperationsCandidateEnvironment(process.env, options.privateOperationsCandidate, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT));
+    if (candidateConfiguration && (!postgresRuntime || !identityProvider)) {
+      throw Object.assign(new Error("Private operations candidate requires PostgreSQL and verified OIDC."), { code: "PRIVATE_OPERATIONS_CANDIDATE_CONFIGURATION_INVALID" });
+    }
+    const baseMigrations = companionConfiguration ? (PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_V2_ENABLED==="true" ? tryOnV2AppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_HELD_ADJUDICATION_ENABLED==="true" ? heldAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_ENABLED==="true" ? tryOnAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_DESIGNER_ENABLED==="true" ? designerAppRuntimeMigrations : agentAppRuntimeMigrations)
+      : candidateConfiguration ? privateOperationsRuntimeMigrations : postgresSchemaMigrations;
+    const selectedMigrations = companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
+      : MANAGEMENT_SUPERVISION_ENABLED ? [...baseMigrations, platformSupervisionMigration, ...(MANAGEMENT_ACCOUNTS_ENABLED ? [managementAccountMigration] : [])] : baseMigrations;
+    if (companionConfiguration && !(await readPostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)).compatible) {
+      throw Error("AGENT_APP_API_MIGRATION_REQUIRED");
+    }
+    const migrationResult = postgresRuntime
+      ? companionConfiguration ? { applied: [], current: selectedMigrations.map(item => item.id) }
+        : await initializePostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)
+      : { applied:[],current:[] };
+    const databaseSchemaVersion = migrationResult.current.at(-1) || null;
+    const privateOperationsRuntime = candidateConfiguration ? await createPrivateOperationsRuntime({
+      database: postgresRuntime.database, submissionScope: candidateConfiguration.submissionScope,
+      authenticate: async req => {
+        const principal = await authenticateIdentity(req);
+        await createPlatformAuthorizer(platformGovernanceRepository).authorize(principal,
+          req.method === "GET" || req.method === "HEAD" ? "platform.ai.read" : "platform.ai.manage");
+        return principal;
+      }, readJsonBody, send,
+    }) : null;
+    runtime = createApiServer({
+      port: PORT,
+      host: HOST,
+      appOrigin: process.env.APP_ORIGIN,
+      appEnv: process.env.APP_ENV,
+      nodeEnv: process.env.NODE_ENV,
+      trustedProxyHops: TRUST_PROXY_HOPS,
+      rateLimitWindowMs: API_RATE_LIMIT_WINDOW_MS,
+      rateLimitMax: API_RATE_LIMIT_MAX,
+      writeRateLimitMax: API_WRITE_RATE_LIMIT_MAX,
+      shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
+      logger: apiLogger,
+      hooks: { initializeRequestContext,send,sendError },
+      dispatch: privateOperationsRuntime ? async (req, res) => {
+        if (req.method !== "OPTIONS") {
+          const requestUrl = new URL(req.url, "http://127.0.0.1");
+          // These three existing machine-to-machine readers validate a hashed, expiring DB grant and owner status.
+          // Every other managed App route still requires the consumer JWT here and again inside the host.
+          const grantReader = req.method === "GET" && req.headers.authorization === undefined
+            && req.headers["x-ido-identity-scope"] === undefined
+            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content"].includes(requestUrl.pathname)
+            && [...requestUrl.searchParams.keys()].join(",") === "access_token"
+            && /^[A-Za-z0-9_-]{32,256}$/u.test(requestUrl.searchParams.get("access_token") ?? "");
+          if ((isManagedAgentPath(req.url) && !grantReader) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
+        }
+        if (agentApp && isManagedAgentPath(req.url)) { await agentApp.handleRequest(req, res); return; }
+        const url = new URL(req.url, `http://${req.headers.host}`);
+        if (await privateOperationsRuntime.handle({ req, res, url })) return;
+        await handle(req, res);
+      } : handle,
+      readiness: async () => {
+        const postgresHealth = postgresRuntime ? await postgresRuntime.health() : null;
+        const schemaGate = postgresRuntime
+          ? await readPostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)
+          : null;
+        const databaseSchemaVersion = schemaGate?.databaseSchemaVersion ?? null;
+        const schemaCompatible = schemaGate ? schemaGate.compatible : APP_SCHEMA_VERSION ? false : null;
+        const workerRelease = postgresRuntime && APP_RELEASE_SHA && AI_REAL_USER_TRAFFIC_ALLOWED
+          ? (await postgresRuntime.database.query(`select count(*) filter(where heartbeat_at>now()-interval '2 minutes')::int fresh,count(*) filter(where heartbeat_at>now()-interval '2 minutes' and release_sha is distinct from $2)::int incompatible from ai_worker_heartbeats where deployment_scope=$1`,[DEPLOYMENT_SCOPE,APP_RELEASE_SHA])).rows[0]
+          : null;
+        const workerReleaseCompatible = workerRelease
+          ? Number(workerRelease.fresh) > 0 && Number(workerRelease.incompatible) === 0
+          : null;
+        const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
+        const alipay = alipayRuntime?.snapshot() ?? null;
+        const ok = (!postgresHealth || postgresHealth.reachable)
+          && schemaCompatible !== false
+          && workerReleaseCompatible !== false
+          && alertDeliveryCompatible
+          && (!alipay || alipay.workerReady);
+        return {
+          ok,
+          status: !postgresHealth || postgresHealth.reachable
+            ? schemaCompatible === false ? "schema_version_mismatch"
+              : workerReleaseCompatible === false ? "worker_release_mismatch"
+                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : "ready"
+            : "database_unavailable",
+          details: {
+            releaseSha: APP_RELEASE_SHA || null,
+            expectedSchemaVersion: APP_SCHEMA_VERSION || null,
+            databaseSchemaVersion,
+            schemaCompatible,
+            schemaLedgerStatus: schemaGate?.status ?? null,
+            workerReleaseCompatible,
+            alertDelivery:alertDeliveryEngine.state,
+            alertDeliveryRequired:REQUIRE_ALERT_DELIVERY,
+            postgres: postgresHealth,
+            alipay,
+            ...(agentApp ? { agentApp: agentApp.snapshot() } : {}),
+          },
+        };
+      },
+      closeResources: async () => {
+        if (aiWorkerTimer) { clearInterval(aiWorkerTimer);aiWorkerTimer=null; }
+        if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
+        if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
+        if (refundCommandTimer) { clearInterval(refundCommandTimer);refundCommandTimer=null; }
+        try { await stopManagedWorkers("app-api-shutdown"); }
+        finally { await (postgresRuntime?.close() ?? Promise.resolve()); }
+      },
+    });
     await runtime.start();
     alipayRuntime?.startWorkers();
-    startInlineAiWorker();
-    startObservabilityWorker();
-    startPaymentQueryWorker();
-    startRefundCommandWorker();
+    if (!candidateConfiguration) {
+      startInlineAiWorker();
+      startObservabilityWorker();
+      startPaymentQueryWorker();
+      startRefundCommandWorker();
+    }
+    const shutdown = signal => {
+      void runtime.shutdown(signal).catch(error => {
+        apiLogger.error("server_shutdown_failed", { signal,error });
+        process.exitCode = 1;
+      });
+    };
+    if (options.manageSignals !== false) {
+      process.once("SIGINT", () => shutdown("SIGINT"));
+      process.once("SIGTERM", () => shutdown("SIGTERM"));
+    }
+    apiLogger.info("runtime_configured", {
+      runtimeMode: APP_RUNTIME_MODE,
+      imageProvider: IMAGE_AI_PROVIDER,
+      imageConfigured: configured.image,
+      postgresConfigured: configured.postgres,
+      paymentConfigured: Boolean(alipayRuntime) || paymentGateway.configured,
+      alertDeliveryReady: alertDeliveryEngine.state.ready,
+      apiContractVersion: API_CONTRACT_VERSION,
+      releaseSha: APP_RELEASE_SHA || null,
+      databaseSchemaVersion,
+    });
+    return options.returnRuntime === true ? runtime : runtime.server;
   } catch (error) {
-    await runtime.shutdown("startup_failure");
+    try {
+      if (runtime) await runtime.shutdown("startup_failure");
+      else { try { await stopManagedWorkers("app-api-startup-failure"); } finally { await (postgresRuntime?.close() ?? Promise.resolve()); } }
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "App API startup and resource cleanup failed", { cause: cleanupError });
+    }
     throw error;
   }
-  const shutdown = signal => {
-    void runtime.shutdown(signal).catch(error => {
-      apiLogger.error("server_shutdown_failed", { signal,error });
-      process.exitCode = 1;
-    });
-  };
-  process.once("SIGINT", () => shutdown("SIGINT"));
-  process.once("SIGTERM", () => shutdown("SIGTERM"));
-  apiLogger.info("runtime_configured", {
-    runtimeMode: APP_RUNTIME_MODE,
-    imageProvider: IMAGE_AI_PROVIDER,
-    imageConfigured: configured.image,
-    postgresConfigured: configured.postgres,
-    paymentConfigured: Boolean(alipayRuntime) || paymentGateway.configured,
-    alertDeliveryReady: alertDeliveryEngine.state.ready,
-    apiContractVersion: API_CONTRACT_VERSION,
-    releaseSha: APP_RELEASE_SHA || null,
-    databaseSchemaVersion,
-  });
-  return runtime.server;
 }

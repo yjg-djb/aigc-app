@@ -4,6 +4,8 @@ import { captureAgentFence,requireAgentScope } from "../../context/creative-agen
 import { requireCreativeAgentId } from "../../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
 import { displaySubmissionError,validateDisplaySubmission,type DisplaySubmission,type DisplaySubmissionRepository } from "../../context/display-agent-submission.ts";
+import { isTryOnIntent } from "../../context/display-try-on.ts";
+import { assertTryOnAdmission } from "./display-try-on-repository.ts";
 
 interface Row {
  generation_id:string;user_id:string;project_id:string;scope_hash:string;idempotency_key:string;intent_json:string;
@@ -21,11 +23,18 @@ async function authority(tx:QueryExecutor,fence:GenerationAttemptFence,record:Di
  const intent=validateDisplaySubmission(record,fence.userId);
  // Serialize against source revocation/account changes before locking the target job.
  await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share",[fence.userId]);
+ if(isTryOnIntent(intent)){
+   const sources=await assertTryOnAdmission(tx,fence.userId,fence.generationId);
+   const body=JSON.parse(record.requestBody) as {try_on:{garments:{item_id:string;slot:string;content_sha256:string}[]}};
+   if(sources.length!==body.try_on.garments.length||sources.some((source,index)=>source.garmentKey!==body.try_on.garments[index]!.item_id||source.slot!==body.try_on.garments[index]!.slot
+     ||source.asset.kind==="private_result"&&source.asset.record.sha256!==body.try_on.garments[index]!.content_sha256))throw displaySubmissionError("AI_TRY_ON_SOURCE_CHANGED");
+ }else{
  const source=(await tx.query<{generation_id:string}>("select generation_id from ai_design_confirmations where id=$1::uuid and user_id=$2::uuid",[intent.selection.confirmationId,fence.userId])).rows[0];
  if(!source)throw displaySubmissionError("AI_DISPLAY_DESIGN_UNAVAILABLE",404);
  await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`ai-private-result:${source.generation_id}`]);
  await tx.query("select id from ai_generation_jobs where id=$1::uuid for share",[source.generation_id]);
  await tx.query("select generation_id from ai_private_results where generation_id=$1::uuid for share",[source.generation_id]);
+ }
  const job=(await tx.query<{valid:boolean}>(`with locked as materialized (select * from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid for update)
  select status='processing' and attempt_count=$3 and lease_owner=$4 and lease_until>clock_timestamp() as valid from locked`,
  [fence.generationId,fence.userId,fence.attemptCount,fence.workerId])).rows[0];
@@ -51,7 +60,7 @@ export function createPostgresDisplaySubmissionRepository(database:Database):Dis
     }
     const row=(await tx.query<Row>(`insert into ai_display_agent_submissions(generation_id,user_id,project_id,confirmation_id,scope_hash,idempotency_key,intent_json,request_body,request_fingerprint,design_reference_expires_at,state)
      values($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6::uuid,$7,$8,$9,$10::timestamptz,'prepared') returning *`,
-    [fence.generationId,fence.userId,intent.projectId,intent.selection.confirmationId,captured.scopeHash,captured.idempotencyKey,captured.intentJson,captured.requestBody,captured.requestFingerprint,captured.designReferenceExpiresAt])).rows[0];
+    [fence.generationId,fence.userId,intent.projectId,isTryOnIntent(intent)?null:intent.selection.confirmationId,captured.scopeHash,captured.idempotencyKey,captured.intentJson,captured.requestBody,captured.requestFingerprint,captured.designReferenceExpiresAt])).rows[0];
     if(!row)throw displaySubmissionError();return map(row);
    }));
   },

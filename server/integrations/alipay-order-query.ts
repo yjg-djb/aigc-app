@@ -1,4 +1,5 @@
-import { constants, createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
+import { constants, createHash, createPublicKey, verify } from "node:crypto";
+import { captureAlipaySigning, type AlipaySigningOptions } from "./alipay-signing.ts";
 import { paymentError, type ProviderPaymentQuery, type VerifiedPaymentFact } from "../context/payment.ts";
 import { alipayConfigError, alipayReference, captureAlipayMerchant, type AlipayMerchant } from "./alipay-app-order.ts";
 import { alipaySignedJson } from "./alipay-signed-json.ts";
@@ -12,8 +13,7 @@ export interface AlipaySignedOrderQuery {
   readonly signedAt: string;
 }
 export interface AlipayQueryResponse { readonly statusCode: number; readonly rawBody: Buffer; }
-export interface AlipayOrderQueryOptions extends AlipayMerchant {
-  readonly appPrivateKeyPem: string;
+export interface AlipayOrderQueryOptions extends AlipayMerchant, AlipaySigningOptions {
   readonly alipayPublicKeyPem: string;
   readonly now?: () => number;
   /** Trusted direct TLS exchange: fixed command URL, no redirect/cache/proxy replay, bounded timeout/body. */
@@ -44,11 +44,11 @@ function paidTime(value: unknown, receivedAt: number): string {
 
 /** Original-order query protocol only. No default network transport, repository mutation or payment creation. */
 export function createAlipayOrderQuery(options: AlipayOrderQueryOptions) {
-  const merchant = captureAlipayMerchant(options), { appPrivateKeyPem, alipayPublicKeyPem, now = Date.now, transport } = options;
-  if (typeof now !== "function" || typeof transport !== "function" || typeof appPrivateKeyPem !== "string" || appPrivateKeyPem.length > 16384 || !/^-----BEGIN (?:RSA )?PRIVATE KEY-----\r?\n/u.test(appPrivateKeyPem) ||
+  const merchant = captureAlipayMerchant(options), signer = captureAlipaySigning(options), { alipayPublicKeyPem, now = Date.now, transport } = options;
+  if (typeof now !== "function" || typeof transport !== "function" ||
       typeof alipayPublicKeyPem !== "string" || alipayPublicKeyPem.length > 16384 || !/^-----BEGIN (?:RSA )?PUBLIC KEY-----\r?\n/u.test(alipayPublicKeyPem)) throw alipayConfigError();
-  const keys = (() => { try { return { app: createPrivateKey(appPrivateKeyPem), platform: createPublicKey(alipayPublicKeyPem) }; } catch { throw alipayConfigError(); } })();
-  if ([keys.app, keys.platform].some(key => key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 2048)) throw alipayConfigError();
+  const keys = (() => { try { return { platform: createPublicKey(alipayPublicKeyPem) }; } catch { throw alipayConfigError(); } })();
+  if ([keys.platform].some(key => key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 2048)) throw alipayConfigError();
   const signatureKeySha256 = hash(keys.platform.export({ type: "spki", format: "der" }));
   return Object.freeze({ async queryPayment(input: ProviderPaymentQuery, signal?: AbortSignal): Promise<VerifiedPaymentFact> {
     if (signal?.aborted) throw unconfirmed();
@@ -60,8 +60,8 @@ export function createAlipayOrderQuery(options: AlipayOrderQueryOptions) {
     const request = Object.freeze({ provider, localPaymentId, orderId, providerPaymentId, amountMinor, currency }), startedAt = clock(now);
     // Only out_trade_no is sent: a supplied trade_no would take precedence and could query a different payment.
     const fields: Readonly<Record<string, string>> = Object.freeze({ app_id: merchant.appId, method: "alipay.trade.query", format: "JSON", charset: "utf-8", sign_type: "RSA2", timestamp: china(startedAt), version: "1.0", biz_content: JSON.stringify({ out_trade_no: reference.outTradeNo }) });
-    const names = Object.keys(fields).sort(), canonical = names.map(name => `${name}=${fields[name]}`).join("&");
-    const signature = sign("RSA-SHA256", Buffer.from(canonical), { key: keys.app, padding: constants.RSA_PKCS1_PADDING }).toString("base64");
+    const names = Object.keys(fields).sort();
+    const signature = await signer.sign(fields, signal);
     const body = [...names.map(name => `${name}=${encodeURIComponent(fields[name]!)}`), `sign=${encodeURIComponent(signature)}`].join("&");
     const command: AlipaySignedOrderQuery = Object.freeze({ method: "POST", url: "https://openapi.alipay.com/gateway.do", headers: Object.freeze({ "Content-Type": "application/x-www-form-urlencoded; charset=utf-8", Accept: "application/json" }), body, request, signedAt: new Date(startedAt).toISOString() });
     let response: AlipayQueryResponse;

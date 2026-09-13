@@ -14,6 +14,6 @@ export interface AlipayOrderJournal { readonly version: 1; readonly contextHash:
 export type AlipayOrderRecovery = { readonly status: "ready"; readonly command: AlipayPreparedOrder; readonly replayed: boolean }
   | { readonly status: "reconciliation_required"; readonly command: null; readonly replayed: boolean };
 export interface AlipayOrderRepository {
-  prepare(scope: AlipayOrderScope, issue: (databaseNow: number) => AlipayPreparedOrder): Promise<AlipayOrderRecovery>;
+  prepare(scope: AlipayOrderScope, issue: (databaseNow: number) => AlipayPreparedOrder | Promise<AlipayPreparedOrder>): Promise<AlipayOrderRecovery>;
   recover(scope: AlipayOrderScope): Promise<AlipayOrderRecovery>;
 }

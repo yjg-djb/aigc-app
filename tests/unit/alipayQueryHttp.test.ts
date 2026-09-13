@@ -75,8 +75,8 @@ describe("bounded Alipay query HTTP", () => {
   it("honors pre-abort and in-flight cancellation without waiting for fetch", async () => {
     const f = fixture(), before = new AbortController(); before.abort();
     await expect(f.client.queryPayment(alipayQueryInput(), before.signal)).rejects.toMatchObject(unconfirmed); expect(f.fetcher).not.toHaveBeenCalled();
-    f.fetcher.mockImplementation(() => new Promise(() => undefined)); const controller = new AbortController();
-    const assertion = expect(f.client.queryPayment(alipayQueryInput(), controller.signal)).rejects.toMatchObject(unconfirmed); controller.abort(); await assertion;
+    let reached!: () => void; const started = new Promise<void>(resolve => { reached = resolve; }); f.fetcher.mockImplementation(() => { reached(); return new Promise(() => undefined); }); const controller = new AbortController();
+    const assertion = expect(f.client.queryPayment(alipayQueryInput(), controller.signal)).rejects.toMatchObject(unconfirmed); await started; controller.abort(); await assertion;
     expect(f.fetcher.mock.calls[0]![1].signal!.aborted).toBe(true); expect(vi.getTimerCount()).toBe(0);
   });
   it.each(["bytes", "chunks", "read-error"])("bounds streaming %s without publishing a fact", async mode => {

@@ -1,12 +1,14 @@
+import { createPostgresPlatformSupervisionRepository } from "../storage/postgres/platform-supervision-repository.ts";
 import { randomUUID } from "node:crypto";
 import { agentAppError } from "../context/agent-app-task.ts";
-import { assertPrivateStorageIdentity, privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { assertPrivateStorageIdentity, ossPrivateStorageIdentity, privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { createPostgresDatabase } from "../storage/postgres/database.ts";
 import { createPostgresAiGenerationRepository } from "../storage/postgres/ai-generation-repository.ts";
 import { createJwtIdentityProvider } from "../engines/identity-provider.ts";
 import { createIdentityKeySetLoader } from "../engines/identity-jwks.ts";
 import { selectIdentityVerificationKey } from "../engines/identity-verification-key.ts";
 import { createPrivateResultStorage } from "../engines/ai-private-result-storage.ts";
+import { createOssPrivateResultStorage } from "../engines/oss-private-result-storage.ts";
 import { createAiEngineStagingAdapter } from "../integrations/ai-engine-staging-adapter.ts";
 import { createDisplayAgentStagingAdapter } from "../integrations/display-agent-staging-adapter.ts";
 import { createCreativeAgentArtifactAdapter } from "../integrations/creative-agent-artifact-adapter.ts";
@@ -20,10 +22,19 @@ import { loadAgentAppMediaConfiguration } from "./agent-app-media-configuration.
 import { createPostgresAgentMediaRepository } from "../storage/postgres/agent-app-media-repository.ts";
 import { createAgentMediaService } from "../orchestration/agent-app-media-service.ts";
 import { loadAgentSafetyConfiguration } from "./agent-safety-configuration.ts";
-import { createTencentImageSafetyProvider } from "../integrations/tencent-image-safety.ts";
+import { createAgentSafetyProvider } from "./agent-safety-provider.ts";
 import { createPostgresSafetyReviewJournal } from "../storage/postgres/agent-safety-review-repository.ts";
 import { createAgentSafetyReviewService } from "../orchestration/agent-safety-review-service.ts";
 import { createAgentCompanyAssetOperations } from "./agent-company-model-import.ts";
+import { loadDesignerRuntimeOptions } from "./designer-configuration.ts";
+import { loadTryOnConfiguration } from "./try-on-configuration.ts";
+import { createPostgresTryOnSourceRepository } from "../storage/postgres/display-try-on-repository.ts";
+import { createPostgresTryOnPersonMediaRepository } from "../storage/postgres/try-on-person-media-repository.ts";
+import { createTryOnPersonMediaService } from "../orchestration/try-on-person-media-service.ts";
+import { createTryOnMediaService } from "../orchestration/try-on-media-service.ts";
+import { createTryOnCatalogImageReader } from "../integrations/try-on-catalog-image.ts";
+import { createPostgresTryOnSourceGrantRepository } from "../storage/postgres/try-on-source-grant-repository.ts";
+import { createTryOnSourceGrantService } from "../orchestration/try-on-source-grant-service.ts";
 
 type Checked<T> = T & { preflight(signal: AbortSignal): Promise<void> };
 export interface AgentAppExternalServices {
@@ -35,10 +46,12 @@ export interface AgentAppResourceFactoryOptions {
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly services: AgentAppExternalServices;
   /** Test/transport injection only; production defaults use the existing HTTP and S3 SDK transports. */
-  readonly transports?: { readonly agent?: typeof fetch; readonly artifacts?: typeof fetch; readonly identity?: typeof fetch; readonly review?: typeof fetch; readonly storage?: Parameters<typeof createPrivateResultStorage>[1] };
+  readonly transports?: { readonly agent?: typeof fetch; readonly artifacts?: typeof fetch; readonly identity?: typeof fetch; readonly review?: typeof fetch; readonly oss?: typeof fetch; readonly designer?: typeof fetch; readonly catalog?: typeof fetch; readonly storage?: Parameters<typeof createPrivateResultStorage>[1] };
 }
 export function diagnoseAgentAppResourceFactory(options: AgentAppResourceFactoryOptions) {
   const report = diagnoseAgentAppResources(options.environment), issues = [...report.issues];
+  try { loadDesignerRuntimeOptions(options.environment); loadTryOnConfiguration(options.environment); }
+  catch { issues.push({ component: "designer", code: "DESIGNER_CONFIGURATION_REQUIRED" }); }
   const gateway = options.environment.AGENT_APP_MEDIA_MODE !== undefined;
   const safety = options.environment.AGENT_APP_REVIEW_MODE !== undefined;
   if (safety) {
@@ -65,9 +78,11 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
   const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);
   const transports = Object.freeze({ ...options.transports });
+  const designer = loadDesignerRuntimeOptions(options.environment, transports.designer);
+  const tryOnConfiguration = loadTryOnConfiguration(options.environment);
   return async (configuration: AgentAppHostConfiguration): Promise<AgentAppHostResources> => {
     if (input.creative.scopeHash !== configuration.policies.creative.scopeHash || input.display.scopeHash !== configuration.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
-    assertPrivateStorageIdentity(configuration.storageIdentity, privateStorageIdentity(input.storage));
+    assertPrivateStorageIdentity(configuration.storageIdentity, input.storage.provider === "aliyun-oss" ? ossPrivateStorageIdentity(input.storage) : privateStorageIdentity(input.storage));
     const engineEnvironment = (lane: typeof input.creative) => ({ AI_ENGINE_ENABLED: "true", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false",
       AI_ENGINE_BASE_URL: lane.baseUrl, AI_ENGINE_API_TOKEN: lane.token, AI_ENGINE_TIMEOUT_MS: String(input.timeoutMs), AI_ENGINE_CONTRACT_VERSION: "1.0.0", AI_ENGINE_RELEASE_SCOPE: "pre_integration_only" });
     const creativeAdapter = createAiEngineStagingAdapter(engineEnvironment(input.creative), transports.agent);
@@ -88,21 +103,42 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const identityFetch: typeof fetch = (url, init) => (transports.identity ?? fetch)(url, { ...init, redirect: "error" });
     const identity = createJwtIdentityProvider({ ...input.identity, fetch: identityFetch });
     const keys = createIdentityKeySetLoader({ url: input.identity.jwksUrl, fetcher: identityFetch, cacheTtlMs: 300000 });
-    const storage = createPrivateResultStorage(input.storage, transports.storage);
+    const storage = input.storage.provider === "aliyun-oss" ? createOssPrivateResultStorage(input.storage, transports.oss) : createPrivateResultStorage(input.storage, transports.storage);
     let database: ReturnType<typeof createPostgresDatabase>;
     try { database = createPostgresDatabase({ connectionString: input.databaseUrl, connectionTimeoutMs: 5000, maxConnections: 10, idleTimeoutMs: 30000 }); }
     catch { storage.close(); throw agentAppError("AI_AGENT_APP_HOST_RESOURCES_REQUIRED", 503); }
+    const access = createPostgresPlatformSupervisionRepository(database);
     const accounts = createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true });
     const mediaRepository = mediaConfiguration ? createPostgresAgentMediaRepository(database) : undefined;
     const media = mediaRepository && mediaConfiguration ? createAgentMediaService(mediaRepository, storage, { ...mediaConfiguration, timeoutMs: input.storage.timeoutMs! }) : undefined;
-    const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createTencentImageSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
+    const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createAgentSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
+    let tryOn: AgentAppHostResources["tryOn"];
+    let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
+    try {
+      if (tryOnConfiguration) {
+        if (!media || !mediaRepository || !mediaConfiguration || !companyReview) throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID", 500);
+        const sources = createPostgresTryOnSourceRepository(database);
+        const personal = createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database), storage, companyReview,
+          { retentionMs: tryOnConfiguration.personalRetentionMs, uploadTtlMs: tryOnConfiguration.personalUploadTtlMs,
+            consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs });
+        const imageMedia = createTryOnMediaService({ inspect: sources.inspect, storage, media, models: mediaRepository, personal,
+          issueSourceGrant: (...args) => sourceGrants.issue(...args),
+          catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog), ...mediaConfiguration, pathPrefix: mediaConfiguration.pathPrefix });
+        const sourceGrants = createTryOnSourceGrantService({ repository: createPostgresTryOnSourceGrantRepository(database),
+          inspect: sources.inspect, readSource: imageMedia.readSource, ttlMs: mediaConfiguration.ttlMs });
+        tryOn = { sources, personal, media: imageMedia, sourceGrants };
+        pruneTryOnSourceGrants = sourceGrants.pruneExpired;
+      }
+    } catch (error) { try { await database.close(); } finally { storage.close(); } throw error; }
     let closePromise: Promise<void> | undefined;
     return { database, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
+      ...(designer ? { designer } : {}),
+      ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),
       ...(companyAssets ? { cleanupCompanyAssets: companyAssets.cleanupNext } : {}),
-      async authenticate(request) { const principal = await identity.authenticate(request.headers.authorization); await accounts.ensurePrincipal(principal); return principal; },
+      async authenticate(request) { const principal = await identity.authenticate(request.headers.authorization); await access.assertAccess(principal.accountId); await accounts.ensurePrincipal(principal); return principal; },
       async preflight(signal) {
         signal.throwIfAborted();
         const outcomes = await Promise.allSettled([

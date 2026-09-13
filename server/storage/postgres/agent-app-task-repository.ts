@@ -5,13 +5,15 @@ import { captureDisplayManifest, displayAssetPath } from "../../context/display-
 import { privateResultId, privateResultPath } from "../../context/ai-private-result.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
 import { createPostgresAiGenerationRepository } from "./ai-generation-repository.ts";
+import { captureTryOnIntent, isTryOnIntent, type TryOnResolvedSource } from "../../context/display-try-on.ts";
+import { captureTryOnSources } from "./display-try-on-repository.ts";
 
-type Row = { generation_id: string; user_id: string; project_id: string; agent: AppAgentKind; scope_hash: string; request_fingerprint: string;
+type Row = { generation_id: string; user_id: string; project_id: string; agent: AppAgentKind; scope_hash: string; request_fingerprint: string; job_input?: Record<string, unknown>;
   status: string; reason: string | null; submission_state: string | null; updated_at: Date; estimated_credits: number; billing_price_version: string;
   billing_state: "reserved" | "charged" | "released"; usable: boolean; expires_at: Date | null; manifest_json: string | null;
   review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean;
   dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null; failure_reason: string | null; undelivered_policy: AgentUndeliveredPolicy };
-const viewSql = `select a.*,j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
+const viewSql = `select a.*,j.input job_input,j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
  coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,f.reason failure_reason,
  s.task_id,s.task_version,s.identity_sha256,r.expires_at,t.reason termination_reason,agent_app_can_cancel(j.id) can_cancel,
  exists(select 1 from ai_private_publications p where p.generation_id=j.id) publication,
@@ -38,6 +40,7 @@ function publicView(row: Row): AgentAppTaskView {
       : row.agent === "creative" ? "AI_AGENT_CONTENT_REVIEW_REQUIRED" : "AI_DISPLAY_CONTENT_REVIEW_REQUIRED";
   }
   if (state === "completed") reason = null;
+  const tryOn = isTryOnIntent(row.job_input?.display_agent) ? captureTryOnIntent(row.job_input.display_agent) : null;
   const assets: AgentAppTaskView["assets"][number][] = [];
   let taskVersion = row.task_version;
   if (row.usable && row.expires_at) {
@@ -50,7 +53,8 @@ function publicView(row: Row): AgentAppTaskView {
   return { id: row.generation_id, agent: row.agent, projectId: row.project_id, state, reason, submissionState: row.submission_state,
     dispatchExpiresAt: row.dispatch_expires_at?.toISOString() ?? null, canCancel: row.can_cancel,
     taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state, undeliveredPolicy: row.undelivered_policy }, assets,
-    design: row.usable && row.task_id && row.task_version && row.identity_sha256 ? { taskId: row.task_id, taskVersion: row.task_version, identitySha256: row.identity_sha256 } : null };
+    design: row.usable && row.task_id && row.task_version && row.identity_sha256 ? { taskId: row.task_id, taskVersion: row.task_version, identitySha256: row.identity_sha256 } : null,
+    ...(tryOn ? { tryOn: { modelId: tryOn.modelId, items: tryOn.items, scene: tryOn.scene } } : {}) };
 }
 export function createPostgresAgentAppTaskRepository(database: Database): AgentAppTaskRepository {
   const scoped = (tx: QueryExecutor): Database => ({ query: (sql, p) => tx.query(sql, p), run: fn => fn(tx), health: () => database.health(), close: async () => {} });
@@ -59,7 +63,8 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
       const userId = privateResultId(user);
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
-        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length) throw agentAppError("AI_AGENT_APP_UNAVAILABLE", 404);
+        // Admission locks credits before the profile below; do not invert the supervisor's lock order here.
+        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active'", [userId])).rows.length) throw agentAppError("AI_AGENT_APP_UNAVAILABLE", 404);
         const prior = (await tx.query<Row>("select * from ai_agent_app_tasks where generation_id=$1::uuid", [command.id])).rows[0];
         if (prior) {
           if (prior.user_id !== userId || prior.agent !== command.agent || prior.request_fingerprint !== command.fingerprint) throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
@@ -72,7 +77,10 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
          and credits=$4 and provider=$5 and model=$6 and undelivered_policy=$7`, [command.agent, policy.scopeHash, policy.priceVersion, policy.credits, policy.provider, policy.model, policy.undeliveredPolicy])).rows.length)
           throw agentAppError("AI_AGENT_PRICE_POLICY_CONFLICT", 409);
         if ((await tx.query("select id from ai_generation_jobs where id=$1::uuid", [command.id])).rows.length) throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
-        if (command.agent === "display") {
+        let tryOnSources: readonly TryOnResolvedSource[] | null = null;
+        if (command.agent === "display" && isTryOnIntent(command.input.display_agent)) {
+          tryOnSources = await captureTryOnSources(tx, userId, command.input.display_agent.items);
+        } else if (command.agent === "display") {
           const intent = command.input.display_agent as { selection: { confirmationId: string; sourceTaskId: string; sourceTaskVersion: number; identityFingerprintSha256: string } };
           const choice = intent.selection;
           const valid = await tx.query(`select c.id from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
@@ -94,6 +102,8 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
          insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint,created_at,dispatch_expires_at,undelivered_policy)
          select $1::uuid,$2::uuid,$3::uuid,$4,$5,$6,at,at+$7*interval '1 second',$8 from stamp`,
           [command.id, userId, command.projectId, command.agent, policy.scopeHash, command.fingerprint, policy.dispatchTtlSeconds, policy.undeliveredPolicy]);
+        if (tryOnSources) for (const [position, source] of tryOnSources.entries()) await tx.query(`insert into ai_try_on_items(generation_id,user_id,position,source,source_id,slot,garment_key,snapshot_json)
+          values($1::uuid,$2::uuid,$3,$4,$5::uuid,$6,$7::uuid,$8)`, [command.id, userId, position, source.source, source.id, source.slot, source.garmentKey, source.snapshotJson]);
         return { id: command.id, replayed: false };
       });
     },

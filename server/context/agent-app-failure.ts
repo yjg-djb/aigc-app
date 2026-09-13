@@ -5,7 +5,7 @@ import { privateResultId } from "./ai-private-result.ts";
 import { requireJsonTree } from "./creative-agent-task.ts";
 import { captureAgentPrivateBinding, type AgentPrivateBinding } from "./creative-agent-private-result.ts";
 import { requireAgentScope, type AgentSubmission } from "./creative-agent-submission.ts";
-import { validateDisplaySubmission, type DisplaySubmission } from "./display-agent-submission.ts";
+import { displayIntentOutputs, validateDisplaySubmission, type DisplaySubmission } from "./display-agent-submission.ts";
 import type { DisplayResultSnapshot } from "./display-agent-result.ts";
 
 export type AgentFailureReason = "upstream_failed" | "partial_result" | "content_rejected";
@@ -44,7 +44,8 @@ export function partialDisplayFailure(submission: DisplaySubmission, snapshot: D
     return value.map(item => { if (!item || typeof item !== "object" || typeof item.kind !== "string") throw agentAppError("AI_AGENT_FAILURE_EVIDENCE_INVALID", 502); return item.kind as string; });
   };
   const generated = kinds(result.generated_assets), failed = kinds(result.failed_assets), all = [...generated, ...failed];
-  if (!generated.length || !failed.length || all.length !== intent.selection.outputs.length || new Set(all).size !== all.length || all.some(kind => !intent.selection.outputs.includes(kind as typeof intent.selection.outputs[number]))) return null;
+  const outputs = displayIntentOutputs(intent);
+  if (!generated.length || !failed.length || all.length !== outputs.length || new Set(all).size !== all.length || all.some(kind => !outputs.includes(kind as typeof outputs[number]))) return null;
   const assets = result.generated_assets as Record<string, unknown>[], failures = result.failed_assets as Record<string, unknown>[];
   const assetIds = assets.map(asset => privateResultId(asset.asset_id));
   if (new Set(assetIds).size !== assetIds.length || assets.some(asset => typeof asset.content_sha256 !== "string" || !/^[a-f0-9]{64}$/u.test(asset.content_sha256)

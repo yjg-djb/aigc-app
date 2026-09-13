@@ -66,7 +66,7 @@ export function createPostgresAlipayOrderRepository(database: Database): AlipayO
       const captured = capture(scope);
       return database.run(async tx => recovery(await locked(tx, captured), captured) ?? { status: "reconciliation_required" as const, command: null, replayed: false });
     },
-    prepare(scope: AlipayOrderScope, issue: (databaseNow: number) => AlipayPreparedOrder) {
+    prepare(scope: AlipayOrderScope, issue: (databaseNow: number) => AlipayPreparedOrder | Promise<AlipayPreparedOrder>) {
       const captured = capture(scope);
       return database.run(async tx => {
         const state = await locked(tx, captured), existing = recovery(state, captured);
@@ -74,7 +74,9 @@ export function createPostgresAlipayOrderRepository(database: Database): AlipayO
         // A pre-existing provider reference without this journal is uncertain legacy/candidate state, not permission to regenerate.
         const effectiveExpiry = new Date(Math.floor(Date.parse(captured.request.expiresAt!) / 60000) * 60000).toISOString();
         if (state.payment.provider_payment_id || !usable(state, effectiveExpiry)) return { status: "reconciliation_required" as const, command: null, replayed: false };
-        const command = structuredClone(issue(state.at)); validate(command, captured, state.at);
+        const command = structuredClone(await issue(state.at)); validate(command, captured, state.at);
+        state.at = Date.parse(iso((await tx.query<Row>("select clock_timestamp() as at")).rows[0]?.at)!);
+        if (!Number.isFinite(state.at)) throw conflict();
         if (!usable(state, command.effectiveExpiresAt)) return { status: "reconciliation_required" as const, command: null, replayed: false };
         const journal: AlipayOrderJournal = { version: 1, contextHash: captured.contextHash, command };
         await tx.query("update payments set provider_payment_id=$2,provider_expires_at=$3::timestamptz,metadata=metadata||$4::jsonb,updated_at=now() where id=$1::uuid", [captured.request.localPaymentId, state.reference.providerPaymentId, command.effectiveExpiresAt, JSON.stringify({ alipay_app_order: journal })]);

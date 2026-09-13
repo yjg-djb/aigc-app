@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
+import { loadTencentSafetyConfiguration as loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
 import { createTencentImageSafetyProvider, tencentImageSafetyHeaders } from "../../server/integrations/tencent-image-safety.ts";
 import { safetyEnvironment, safetyPng, safetyTransport } from "../fixtures/agent-safety-review.ts";
 const dataId = "a".repeat(64), signal = () => new AbortController().signal;

@@ -1,7 +1,8 @@
+import { managementAccountId, type ManagementDomain } from "../context/management-account.ts";
 import { createHash, verify,type KeyObject } from "node:crypto";
 import { createIdentityKeySetLoader } from "./identity-jwks.ts";
 import { selectIdentityVerificationKey } from "./identity-verification-key.ts";
-import { managementAccountId, type ManagementDomain } from "../context/management-account.ts";
+import type { IdentityFailureReason } from "../context/identity-diagnostics.ts";
 
 import type {
   AccountRole,
@@ -54,17 +55,21 @@ export interface JwtIdentityProviderOptions {
   readonly clockToleranceSeconds?: number;
 }
 
-function identityError(message = "登录状态无效或已过期",code = "AUTHENTICATION_REQUIRED",statusCode = 401): Error {
-  return Object.assign(new Error(message),{ statusCode,code,expose:true });
+function identityError(message = "登录状态无效或已过期",code = "AUTHENTICATION_REQUIRED",statusCode = 401,identityFailure?: IdentityFailureReason): Error {
+  return Object.assign(new Error(message),{ statusCode,code,expose:true,...(identityFailure ? { identityFailure } : {}) });
+}
+
+function rejected(reason: IdentityFailureReason): Error {
+  return identityError(reason === "missing_bearer" ? "请先登录" : undefined, undefined, undefined, reason);
 }
 
 function decodeSegment<T>(segment: string): T {
   try {
     const value: unknown = JSON.parse(Buffer.from(segment,"base64url").toString("utf8"));
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw identityError();
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw rejected("malformed_jwt");
     return value as T;
   } catch {
-    throw identityError();
+    throw rejected("malformed_jwt");
   }
 }
 
@@ -133,7 +138,7 @@ function verifyJwtSignature(algorithm: string, signingInput: string, signature: 
     if (algorithm === "RS256") return verify("RSA-SHA256",Buffer.from(signingInput),key,signature);
     if (algorithm === "ES256") return verify("sha256",Buffer.from(signingInput),{ key,dsaEncoding:"ieee-p1363" },signature);
     if (algorithm === "EdDSA") return verify(null,Buffer.from(signingInput),key,signature);
-  } catch {throw identityError();}
+  } catch {throw rejected("signature_invalid");}
   throw identityError("身份令牌签名算法需要迁移兼容验证","AUTH_TOKEN_ALGORITHM_UNSUPPORTED");
 }
 
@@ -152,39 +157,42 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
     async authenticate(authorization) {
       const value = Array.isArray(authorization) ? authorization[0] : authorization;
       const token = String(value || "").match(/^Bearer\s+([^\s]+)$/iu)?.[1];
-      if (!token) throw identityError("请先登录");
+      if (!token) throw rejected("missing_bearer");
       const parts = token.split(".");
-      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/u.test(part))) throw identityError();
+      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/u.test(part))) throw rejected("malformed_jwt");
       const header = decodeSegment<JwtHeader>(parts[0] || "");
       const claims = decodeSegment<JwtClaims>(parts[1] || "");
       const algorithm = typeof header.alg === "string" ? header.alg : "";
       const keyId = typeof header.kid === "string" ? header.kid : "";
-      if (!keyId || !["RS256","ES256","EdDSA"].includes(algorithm)) throw identityError();
+      if (!keyId || !["RS256","ES256","EdDSA"].includes(algorithm)) throw rejected("unsupported_header");
       // This JWT consumer implements no critical JOSE extensions or detached payloads.
-      if (header.crit !== undefined || header.b64 !== undefined && header.b64 !== true) throw identityError();
+      if (header.crit !== undefined || header.b64 !== undefined && header.b64 !== true) throw rejected("unsupported_header");
       const initial = await keySets.read();
       let publicKey = selectIdentityVerificationKey(initial.snapshot.keys,keyId,algorithm);
       if (!publicKey && initial.fromCache) {
         const refreshed = await keySets.refresh(initial.snapshot);
         publicKey = selectIdentityVerificationKey(refreshed.keys,keyId,algorithm);
       }
-      if (!publicKey) throw identityError();
+      if (!publicKey) throw rejected("verification_key_unavailable");
       const valid = verifyJwtSignature(
         algorithm,
         `${parts[0]}.${parts[1]}`,
         Buffer.from(parts[2] || "","base64url"),
         publicKey,
       );
-      if (!valid) throw identityError();
+      if (!valid) throw rejected("signature_invalid");
       const now = Math.floor(Date.now()/1000);
-      if (typeof claims.iss !== "string" || claims.iss.replace(/\/+$/u,"") !== issuer
-        || !audienceMatches(claims.aud,options.audience)
-        || options.authorizedParty !== undefined && claims.azp !== options.authorizedParty
-        || typeof claims.sub !== "string" || !claims.sub
-        || claims.account_id !== undefined && (typeof claims.account_id !== "string" || !claims.account_id)
-        || !isNumericDate(claims.exp) || claims.exp <= now-clockToleranceSeconds
-        || claims.nbf !== undefined && (!isNumericDate(claims.nbf) || claims.nbf > now+clockToleranceSeconds)
-        || claims.iat !== undefined && (!isNumericDate(claims.iat) || claims.iat > now+clockToleranceSeconds)) throw identityError();
+      if (typeof claims.iss !== "string" || claims.iss.replace(/\/+$/u,"") !== issuer) throw rejected("issuer_mismatch");
+      if (options.authorizedParty !== undefined && claims.azp !== options.authorizedParty) throw rejected("audience_mismatch");
+      if (!audienceMatches(claims.aud,options.audience)) throw rejected("audience_mismatch");
+      if (typeof claims.sub !== "string" || !claims.sub
+        || claims.account_id !== undefined && (typeof claims.account_id !== "string" || !claims.account_id)) throw rejected("subject_invalid");
+      if (!isNumericDate(claims.exp)) throw rejected("expiration_invalid");
+      if (claims.exp <= now-clockToleranceSeconds) throw rejected("expired");
+      if (claims.nbf !== undefined && !isNumericDate(claims.nbf)) throw rejected("not_before_invalid");
+      if (claims.nbf !== undefined && claims.nbf > now+clockToleranceSeconds) throw rejected("not_yet_valid");
+      if (claims.iat !== undefined && !isNumericDate(claims.iat)) throw rejected("issued_at_invalid");
+      if (claims.iat !== undefined && claims.iat > now+clockToleranceSeconds) throw rejected("issued_in_future");
       const email = firstTextClaim(claims.email)?.slice(0,320) ?? null;
       const displayName = firstTextClaim(claims.user_metadata?.display_name,claims.user_metadata?.full_name,claims.name,claims.preferred_username,email?.split("@")[0]) ?? "用户";
       const avatarUrl = firstTextClaim(claims.user_metadata?.avatar_url,claims.picture);

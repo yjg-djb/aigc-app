@@ -1,7 +1,7 @@
 import type { GenerationAttemptFence,GenerationJob } from "./ai-generation.ts";
 import { privateResultError,privateResultId,validatePrivateResult,type PrivateResultDescriptor,type PrivateResultRecord } from "./ai-private-result.ts";
 import { requireAgentScope } from "./creative-agent-submission.ts";
-import { validateDisplaySubmission,type DisplaySubmission } from "./display-agent-submission.ts";
+import { displayIntentOutputs,validateDisplaySubmission,type DisplaySubmission } from "./display-agent-submission.ts";
 import { requirePrivateStorageIdentity } from "./ai-private-storage-identity.ts";
 
 export type DisplayOutputKind="model_display"|"scene"|"poster";
@@ -63,7 +63,7 @@ export function assertDisplayResultBinding(manifest:DisplayResultManifest,submis
  const intent=validateDisplaySubmission(submission,submission.userId);
  if(submission.state!=="bound"||["userId","generationId","projectId","taskId","scopeHash","requestFingerprint"].some(key=>
   manifest[key as keyof DisplayResultManifest]!==submission[key as keyof DisplaySubmission])
-  ||JSON.stringify(manifest.assets.map(a=>a.kind).sort())!==JSON.stringify([...intent.selection.outputs].sort()))throw displayResultError();
+  ||JSON.stringify(manifest.assets.map(a=>a.kind).sort())!==JSON.stringify([...displayIntentOutputs(intent)].sort()))throw displayResultError();
 }
 export function displayPrimary(manifest:DisplayResultManifest):DisplayReviewedAsset {
  const asset=manifest.assets.find(a=>a.assetId===manifest.primaryAssetId);if(!asset)throw displayResultError();return asset;

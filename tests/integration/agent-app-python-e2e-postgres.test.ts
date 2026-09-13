@@ -9,11 +9,14 @@ import { startConfiguredAgentAppHost, diagnoseAgentAppResourceFactory, type Agen
 import { loadAgentAppResourceConfiguration } from "../../server/candidates/agent-app-resource-configuration.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
+import { ossStorageEnvironment, ossStorageFixture } from "../fixtures/oss-private-storage.ts";
+import { createOssPrivateResultStorage } from "../../server/engines/oss-private-result-storage.ts";
 import { agentAppPythonTransport } from "../fixtures/agent-app-python-transport.ts";
 import { createPostgresAgentMediaRepository } from "../../server/storage/postgres/agent-app-media-repository.ts";
 import { safetyEnvironment, safetyPng, safetyTransport } from "../fixtures/agent-safety-review.ts";
+import { aliyunSafetyEnvironment, aliyunSafetyTransport } from "../fixtures/aliyun-image-safety.ts";
 import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
-import { createTencentImageSafetyProvider } from "../../server/integrations/tencent-image-safety.ts";
+import { createAgentSafetyProvider } from "../../server/candidates/agent-safety-provider.ts";
 import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres/agent-safety-review-repository.ts";
 import { createAgentSafetyReviewService } from "../../server/orchestration/agent-safety-review-service.ts";
 import { createAgentCompanyAssetOperations } from "../../server/candidates/agent-company-model-import.ts";
@@ -23,18 +26,41 @@ import { createAgentAppClient, commandReference, prepareCreative, prepareConfirm
   restoreCreateCommand, decodeReference, visibleTaskAssets } from "../../clients/agent-app/index.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL, python = process.env.AGENT_APP_TEST_PYTHON;
+const mount = process.env.AGENT_APP_TEST_MOUNT ?? "standalone";
+const storageProvider = process.env.AGENT_APP_TEST_STORAGE ?? "s3";
+const reviewProvider = process.env.AGENT_APP_TEST_REVIEW ?? "tencent-ims";
+if (!["tencent-ims", "aliyun-green"].includes(reviewProvider)) throw Error("ISOLATED_AGENT_APP_REVIEW_INVALID");
+if (!["s3", "aliyun-oss"].includes(storageProvider)) throw Error("ISOLATED_AGENT_APP_STORAGE_INVALID");
+if (!["standalone", "app-api"].includes(mount)) throw Error("ISOLATED_AGENT_APP_MOUNT_INVALID");
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
-describe.skipIf(!url || !python).sequential("App HTTP → original Python dual Agents → private results over process restart", () => {
+describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual Agents → private results over process restart (${mount}, ${storageProvider}, ${reviewProvider})`, () => {
   let database: Database, admin: Database, connection: string, fixture: ReturnType<typeof agentAppResourceFixture>;
-  let upstream: Awaited<ReturnType<typeof agentAppPythonTransport>>, host: Awaited<ReturnType<typeof startAgentAppHost>> | undefined;
+  let upstream: Awaited<ReturnType<typeof agentAppPythonTransport>>, host: Pick<Awaited<ReturnType<typeof startAgentAppHost>>, "address" | "snapshot" | "shutdown"> | undefined;
   const dbName = `agent_python_${randomUUID().replaceAll("-", "")}`, schema = `agent_e2e_${randomUUID().replaceAll("-", "")}`;
   const userId = randomUUID(), foreign = randomUUID(), projectId = randomUUID();
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   let environment: Record<string, string>;
-  const services: AgentAppExternalServices = {}, safety = safetyTransport();
+  const services: AgentAppExternalServices = {}, green = reviewProvider === "aliyun-green" ? aliyunSafetyTransport() : undefined, safety = green ?? safetyTransport();
+  const reviewCalls = green?.moderations ?? safety.fetcher;
+  const oss = storageProvider === "aliyun-oss" ? ossStorageFixture() : undefined;
+  let objectStorage: ReturnType<typeof createOssPrivateResultStorage>;
+  const nativeFetch = globalThis.fetch;
   async function boot() {
-    host = await startConfiguredAgentAppHost({ environment: { ...fixture.environment, ...environment }, services,
-      transports: { ...fixture.transports, agent: upstream.fetcher, artifacts: upstream.download, review: safety.fetcher }, logger });
+    const startHost = () => startConfiguredAgentAppHost({ environment: { ...fixture.environment, ...environment }, services,
+      transports: { ...fixture.transports, agent: upstream.fetcher, artifacts: upstream.download, review: safety.fetcher, ...(oss ? { oss: oss.fetcher } : {}) }, logger });
+    if (mount === "app-api") {
+      // Bootstrap modules capture configuration at import. Every restart gets a fresh real pool/runtime.
+      vi.resetModules();
+      for (const key of Object.keys(process.env)) if (/^(DOUBAO_|OPENAI_|S3_|PAYMENT_|STRIPE_)/u.test(key)) vi.stubEnv(key, undefined);
+      for (const [key, value] of Object.entries({ ...fixture.environment, ...environment, NODE_ENV: "test", APP_ENV: "staging",
+        APP_RELEASE_SHA: "a".repeat(40), APP_ORIGIN: "https://app.synthetic.invalid", REQUIRE_ALERT_DELIVERY: "false",
+        CANDIDATE_AGENT_APP_API_ENABLED: "local-acceptance-only", CANDIDATE_PRIVATE_OPERATIONS_SCOPE: loadAgentAppResourceConfiguration(fixture.environment).creative.scopeHash })) vi.stubEnv(key, value);
+      // Only the synthetic issuer is mapped; the App API still verifies the exact same real JWT signature.
+      vi.stubGlobal("fetch", (address: Parameters<typeof fetch>[0], init?: RequestInit) => String(address) === fixture.environment.OIDC_JWKS_URL
+        ? fixture.transports.identity!(address, init) : nativeFetch(address, init));
+      const { startAgentAppExperience } = await import("../../server/candidates/agent-app-experience-entry.mjs");
+      host = await startAgentAppExperience({ startHost });
+    } else host = await startHost();
     await vi.waitFor(() => expect(host!.snapshot().status).toBe("ready"), { timeout: 10000 });
     await upstream.mediaPort(host.address.port); await upstream.queues(true);
   }
@@ -43,18 +69,25 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     const parsed = new URL(url!); parsed.pathname = `/${dbName}`; connection = parsed.toString();
     database = createPostgresDatabase({ connectionString: connection }); await applyPostgresMigrations(database, agentAppRuntimeMigrations);
     fixture = agentAppResourceFixture(connection);
+    if (oss) {
+      for (const key of Object.keys(fixture.environment)) if (key.startsWith("AGENT_APP_S3_")) delete fixture.environment[key];
+      Object.assign(fixture.environment, ossStorageEnvironment(oss.config));
+    }
+    objectStorage = oss ? createOssPrivateResultStorage(oss.config, oss.fetcher) : fixture.object.storage;
     const config = loadAgentAppResourceConfiguration(fixture.environment);
     const policy = { provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const };
     environment = { ...agentAppHostEnvironment({ creative: { ...policy, scopeHash: config.creative.scopeHash }, display: { ...policy, scopeHash: config.display.scopeHash, provider: "presentation-agent", credits: 2, priceVersion: "synthetic-display-v1" } }), AGENT_APP_WORKER_STALE_MS: "30000",
-      AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000", ...safetyEnvironment() };
+      AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000", ...(green ? aliyunSafetyEnvironment() : safetyEnvironment()) };
+    environment.AGENT_APP_STORAGE_IDENTITY = objectStorage.storageIdentity!;
     const safetyConfig = loadAgentSafetyConfiguration(environment), journal = createPostgresSafetyReviewJournal(database);
-    const probe = await createAgentSafetyReviewService(journal, createTencentImageSafetyProvider(safetyConfig, safety.fetcher), safetyConfig).probe(randomUUID(), safetyPng, "image/png", new AbortController().signal);
+    const probe = await createAgentSafetyReviewService(journal, createAgentSafetyProvider(safetyConfig, safety.fetcher), safetyConfig).probe(randomUUID(), safetyPng, "image/png", new AbortController().signal);
     environment.AGENT_APP_REVIEW_ACCEPTANCE_ID = probe.dataId;
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
   }, 60000);
   afterAll(async () => {
-    await host?.shutdown(); await upstream?.close(); fixture?.close(); await database?.close();
+    await host?.shutdown(); await upstream?.close(); objectStorage?.close(); fixture?.close(); await database?.close();
     if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.query(`drop schema if exists ${schema} cascade`); await admin.close(); }
+    vi.unstubAllGlobals(); vi.unstubAllEnvs();
   }, 30000);
   function request(path: string, body?: unknown, actor = userId, method = body === undefined ? "GET" : "POST") {
     return fetch(`http://127.0.0.1:${host!.address.port}${path}`, { method, headers: { Authorization: `Bearer ${fixture.token(actor)}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -90,19 +123,23 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
   const companyAssetIds: string[] = [];
   function companyOperations() {
     const config = loadAgentSafetyConfiguration(environment);
-    const review = createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createTencentImageSafetyProvider(config, safety.fetcher), config);
-    return createAgentCompanyAssetOperations(database, fixture.object.storage, review);
+    const review = createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createAgentSafetyProvider(config, safety.fetcher), config);
+    return createAgentCompanyAssetOperations(database, objectStorage, review);
   }
   async function approveModel() {
     const id = randomUUID(), assetId = randomUUID(), operations = companyOperations(); companyAssetIds.push(assetId);
     const asset = await operations.ingest({ assetId, userId, rightsRef: "synthetic-only", sha256: safetyHash(safetyPng), byteLength: safetyPng.length,
-      contentType: "image/png", storageIdentity: fixture.object.storage.storageIdentity!, expiresAt: new Date(Date.now() + 3600000).toISOString() }, safetyPng, new AbortController().signal);
+      contentType: "image/png", storageIdentity: objectStorage.storageIdentity!, expiresAt: new Date(Date.now() + 3600000).toISOString() }, safetyPng, new AbortController().signal);
     const manifest = { version: 1, batchId: randomUUID(), ownerId: userId, models: [{ id, title: "Synthetic model reference", approvalRef: asset.rightsRef, assetId, sha256: asset.sha256 }] };
     const plan = await operations.prepareImport(manifest, new AbortController().signal);
     await operations.executeImport(manifest, plan.planSha256, new AbortController().signal);
     return id;
   }
   it("runs the independent original workflows and verifies signed identity, distinct images and one settlement", async () => {
+    if (mount === "app-api") {
+      const account = await request("/api/account"); expect(account.status).toBe(200); await account.json();
+      const owned = await request("/api/content/publications/mine?limit=20"); expect(owned.status).toBe(200); await owned.json();
+    }
     expect(diagnoseAgentAppResourceFactory({ environment: { ...fixture.environment, ...environment }, services })).toEqual({ ready: true, issues: [] });
     const client = appClient(true), policies = await client.policies();
     const input = creativeInput(), prepared = prepareCreative(userId, input.idempotencyKey, policies.creative, input.input);
@@ -133,7 +170,7 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect(new Set(hashes).size).toBe(2);
     expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3,
       vision_calls: 3, model_image_used: 3, model_vision_used: 3 });
-    expect(safety.fetcher).toHaveBeenCalledTimes(5); // Probe, independent company photo, and three generated images.
+    expect(reviewCalls).toHaveBeenCalledTimes(5); // Probe, independent company photo, and three generated images.
     const references = (await upstream.stats()).reference_reads as string[];
     expect(references.length).toBeGreaterThanOrEqual(3);
     const designSha256 = (await createPostgresAgentMediaRepository(database).source(userId, source.id)).sha256;
@@ -158,7 +195,7 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0,
       vision_calls: 0, model_image_used: 3, model_vision_used: 3 });
-    expect(safety.fetcher).toHaveBeenCalledTimes(5);
+    expect(reviewCalls).toHaveBeenCalledTimes(5);
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
     expect(visibleTaskAssets(await client.get(decodeReference(JSON.parse(savedCreativeReference))), Date.now())).toEqual([]);

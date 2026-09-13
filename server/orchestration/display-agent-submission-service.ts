@@ -3,8 +3,10 @@ import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { captureDisplayIntent,displayRequestFingerprint,displaySubmissionError,validateDisplaySubmission,type DisplayAgentIntent,type DisplayAgentPort,type DisplaySubmission,type DisplaySubmissionRepository } from "../context/display-agent-submission.ts";
 import type { createDisplayAgentPreparationService } from "./display-agent-preparation-service.ts";
+import { isTryOnIntent } from "../context/display-try-on.ts";
+import type { createTryOnPreparationService } from "./display-try-on-preparation-service.ts";
 
-export function createDisplayAgentSubmissionService(repository:DisplaySubmissionRepository,preparation:ReturnType<typeof createDisplayAgentPreparationService>,agent:DisplayAgentPort){
+export function createDisplayAgentSubmissionService(repository:DisplaySubmissionRepository,preparation:ReturnType<typeof createDisplayAgentPreparationService>,agent:DisplayAgentPort,tryOn?:ReturnType<typeof createTryOnPreparationService>){
   const scopeHash=requireAgentScope(agent.submissionScope);
   function verify(row:DisplaySubmission,userId:string,generationId:string){
     validateDisplaySubmission(row,userId);
@@ -22,14 +24,19 @@ export function createDisplayAgentSubmissionService(repository:DisplaySubmission
       }else{
         // Verify capability before issuing time-limited media references.
         await agent.preflightSubmission();
-        const command=await preparation.prepare(fence.userId,intent.projectId,intent.selection,intent.modelId??undefined);
+        if(isTryOnIntent(intent)&&!tryOn)throw displaySubmissionError("AI_TRY_ON_UNAVAILABLE",503);
+        const command=isTryOnIntent(intent)?await tryOn!.prepare(fence.userId,fence.generationId,intent)
+          :await preparation.prepare(fence.userId,intent.projectId,intent.selection,intent.modelId??undefined);
         prepared=await repository.prepare(fence,{scopeHash,idempotencyKey:fence.generationId,intentJson,requestBody:command.body,
           requestFingerprint:displayRequestFingerprint(command.body),designReferenceExpiresAt:command.designReferenceExpiresAt});
       }
       if(prepared.state!=="prepared")return {submission:prepared,dispatched:false};
       if(Date.parse(prepared.designReferenceExpiresAt)<=Date.now())throw displaySubmissionError("AI_DISPLAY_DESIGN_REFERENCE_EXPIRED");
       await agent.preflightSubmission();
-      if(intent.modelId)await preparation.assertModelAccess(fence.userId,intent.modelId);
+      if(intent.modelId){
+        if(isTryOnIntent(intent)){if(!tryOn)throw displaySubmissionError("AI_TRY_ON_UNAVAILABLE",503);await tryOn.assertModelAccess(fence.userId,intent.modelId);}
+        else await preparation.assertModelAccess(fence.userId,intent.modelId);
+      }
       if(Date.parse(prepared.designReferenceExpiresAt)<=Date.now())throw displaySubmissionError("AI_DISPLAY_DESIGN_REFERENCE_EXPIRED");
       const claimed=await repository.claim(fence,scopeHash);
       if(!claimed.dispatchToken)return {submission:claimed.submission,dispatched:false};

@@ -1,18 +1,18 @@
 import type { AlipayRefundCommandRepository } from "../context/alipay-refund-command.ts";
 import { captureAlipayRefundPolicy } from "./alipay-refund-policy.ts";
-import { createAlipayRefundSigner } from "../integrations/alipay-refund.ts";
+import { createAlipayRefundValidator } from "../integrations/alipay-refund.ts";
 import { createAlipayRefundClient, type AlipayRefundClientOptions } from "../integrations/alipay-refund-http.ts";
 
 /** Explicit internal invocation only; no scheduler, public route or terminal business writes. */
 export function createAlipayRefundCommandService(repository: AlipayRefundCommandRepository, options: AlipayRefundClientOptions, reason: string) {
-  const client = createAlipayRefundClient(options), signer = createAlipayRefundSigner(options);
+  const client = createAlipayRefundClient(options), validateRefund = createAlipayRefundValidator(options);
   const policy = captureAlipayRefundPolicy(options, reason);
   return Object.freeze({
     async run(refundId: string, signal?: AbortSignal) {
       const check = () => { if (signal?.aborted) throw Object.assign(new Error("退款候选执行已停止"), { code: "ALIPAY_REFUND_COMMAND_STOPPED", retryable: false }); };
       check();
       const prepared = await repository.prepare(refundId, policy); check();
-      signer.prepareRefund(prepared.prepared.request, policy.reason);
+      validateRefund(prepared.prepared.request, policy.reason);
       const claimed = await repository.claim(prepared.prepared); check();
       // Both Alipay methods use POST. A permanent claim admits refund once; all recovery invokes the query method.
       const observation = claimed.claimed

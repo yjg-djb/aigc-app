@@ -1,7 +1,15 @@
 import { expect, it } from "vitest";
-import { assertPrivateStorageIdentity, privateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
+import { assertPrivateStorageIdentity, ossPrivateStorageIdentity, privateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
 
 const config = { endpoint: "https://PRIVATE.invalid:443/", region: "us-east-1", bucket: "private-bucket", expectedBucketOwner: "123456789012" };
+it("keeps OSS routing and credentials independent of the immutable native destination", () => {
+  const native = { region: "cn-shenzhen", bucket: "private-oss", expectedBucketOwner: "1234567890123456", internal: true };
+  expect(ossPrivateStorageIdentity(native)).toBe(ossPrivateStorageIdentity({ ...native, internal: false }));
+  expect(() => assertPrivateStorageIdentity(ossPrivateStorageIdentity(native), privateStorageIdentity(config))).toThrow();
+  for (const change of [{ bucket: "other-private" }, { expectedBucketOwner: "1234567890123457" }]) {
+    expect(() => assertPrivateStorageIdentity(ossPrivateStorageIdentity(native), ossPrivateStorageIdentity({ ...native, ...change }))).toThrow();
+  }
+});
 it("canonicalizes destination spelling and excludes rotating credentials", () => {
   const original = { ...config, credentials: { accessKeyId: "first", secretAccessKey: "first-secret" } };
   const rotated = { ...config, endpoint: "https://private.invalid", credentials: { accessKeyId: "second", secretAccessKey: "second-secret" } };

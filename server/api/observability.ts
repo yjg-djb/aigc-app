@@ -2,6 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import crypto from "node:crypto";
 
 const REDACTED = "[REDACTED]";
+// Serialization allowlist belongs to the API boundary; never serialize arbitrary error properties.
+const IDENTITY_FAILURE_REASONS = new Set([
+  "missing_bearer", "malformed_jwt", "unsupported_header", "verification_key_unavailable",
+  "signature_invalid", "issuer_mismatch", "audience_mismatch", "subject_invalid",
+  "expiration_invalid", "expired", "not_before_invalid", "not_yet_valid", "issued_at_invalid", "issued_in_future",
+]);
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$/u;
 const ERROR_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_.-]{1,79}$/u;
 const ERROR_TYPE_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,79}$/u;
@@ -67,7 +73,7 @@ export function redactLogData(value: unknown): unknown {
 
 export function serializeError(error: unknown,fallbackCode="UNHANDLED_ERROR"): Readonly<Record<string, unknown>> {
   const candidate = error instanceof Error ? error : new Error(String(error));
-  const extended = candidate as Error & { code?: unknown; statusCode?: unknown;retryable?:unknown;generationId?:unknown;attemptCount?:unknown };
+  const extended = candidate as Error & { code?: unknown; statusCode?: unknown;retryable?:unknown;generationId?:unknown;attemptCount?:unknown;identityFailure?:unknown };
   const statusCode = Number(extended.statusCode);
   const rawCode=String(extended.code||"").trim().toUpperCase(),safeFallback=String(fallbackCode).trim().toUpperCase();
   const code=ERROR_CODE_PATTERN.test(rawCode)?rawCode:ERROR_CODE_PATTERN.test(safeFallback)?safeFallback:"UNHANDLED_ERROR";
@@ -75,6 +81,8 @@ export function serializeError(error: unknown,fallbackCode="UNHANDLED_ERROR"): R
   return {
     type: ERROR_TYPE_PATTERN.test(candidate.name)?candidate.name:"Error",
     code,
+    ...(code === "AUTHENTICATION_REQUIRED" && statusCode === 401 && typeof extended.identityFailure === "string" && IDENTITY_FAILURE_REASONS.has(extended.identityFailure)
+      ? { identityFailure: extended.identityFailure } : {}),
     ...(Number.isInteger(statusCode) && statusCode >= 400 && statusCode <= 599
       ? { statusCode }
       : {}),

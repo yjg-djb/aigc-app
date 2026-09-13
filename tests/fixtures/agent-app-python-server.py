@@ -30,12 +30,13 @@ async def main() -> None:
     sys.path.insert(0, str(backend))
     import httpx
     import uvicorn
-    from app.config import settings as settings_module
     from fastapi import Response
     from pydantic import SecretStr
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import NullPool
+
+    from app.config import settings as settings_module
 
     settings = settings_module.Settings(
         _env_file=None,
@@ -172,7 +173,7 @@ async def main() -> None:
         ).scalar_one_or_none()
     # Explicit synthetic test provisioning. Restart reuses the complete original plan.
     public_plan = saved or {
-        "version": 2,
+        "version": 3,
         "deployment_ref": "synthetic-process-e2e",
         "authorization_ref": "synthetic-test-only",
         "allowance_id": model_journal.allowance_id,

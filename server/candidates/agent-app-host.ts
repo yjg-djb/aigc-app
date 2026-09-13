@@ -1,4 +1,6 @@
+import { MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
 import type { AddressInfo } from "node:net";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { createApiServer, type ApiServerRuntime } from "../api/server.ts";
 import { initializeRequestContext, send, sendError } from "../api/http.mjs";
 import { createJsonLogger, serializeError, type Logger } from "../api/observability.ts";
@@ -6,7 +8,7 @@ import { agentAppError } from "../context/agent-app-task.ts";
 import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { createAgentAppRuntime, type AgentAppRuntimeOptions } from "./agent-app-runtime.ts";
 import { loadAgentAppHostConfiguration, type AgentAppHostConfiguration } from "./agent-app-configuration.ts";
-import { AGENT_APP_SCHEMA, verifyAgentAppPrices, verifyAgentAppSchema } from "./agent-app-migrations.ts";
+import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_V2_APP_SCHEMA, verifyAgentAppPrices, verifyAgentAppSchema } from "./agent-app-migrations.ts";
 
 type Runtime = ReturnType<typeof createAgentAppRuntime>;
 export interface AgentAppHostResources extends Omit<AgentAppRuntimeOptions, "workerId" | "policies"> {
@@ -46,7 +48,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
   function snapshot() {
     const stale = lastSuccessAt !== null && Date.now() - lastSuccessAt > configuration.workerStaleMs;
     const status = stopped ? "stopped" : stopping ? "stopping" : failed || stale ? "degraded" : lastSuccessAt === null ? "starting" : "ready";
-    return { ok: status === "ready", status, schema: AGENT_APP_SCHEMA, worker: { running: pass !== undefined, lastSuccessAt, failed, stale } };
+    return { ok: status === "ready", status, schema: configuration.managementEnabled ? MANAGEMENT_APP_SCHEMA : configuration.tryOnV2Enabled ? TRY_ON_V2_APP_SCHEMA : configuration.heldAdjudicationEnabled ? HELD_APP_SCHEMA : resources.tryOn ? TRY_ON_APP_SCHEMA : resources.designer ? DESIGNER_APP_SCHEMA : AGENT_APP_SCHEMA, worker: { running: pass !== undefined, lastSuccessAt, failed, stale } };
   }
   const close = () => closePromise ??= Promise.resolve().then(() => resources.close());
   function shutdown(signal = "manual"): Promise<void> {
@@ -65,20 +67,25 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     return shutdownPromise;
   }
   try {
+    if(Boolean(resources.designer)!==configuration.designerEnabled)throw agentAppError("AI_DESIGNER_CONFIGURATION_INVALID",500);
+    if(Boolean(resources.tryOn)!==configuration.tryOnEnabled)throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID",500);
     assertPrivateStorageIdentity(configuration.storageIdentity, resources.storage.storageIdentity);
-    const runtime = createAgentAppRuntime({ ...resources, workerId: configuration.workerId, policies: configuration.policies,
+    const runtime = createAgentAppRuntime({ ...resources, tryOnV2Enabled: configuration.tryOnV2Enabled, workerId: configuration.workerId, policies: configuration.policies,
       async authenticate(request) {
         if (typeof request.headers.authorization !== "string" || !/^Bearer\s+[^\s]+$/iu.test(request.headers.authorization)) {
           throw agentAppError("AUTHENTICATION_REQUIRED", 401);
         }
         try { return await resources.authenticate(request); }
         catch (error) {
+          if (error && typeof error === "object" && "code" in error && error.code === "ACCOUNT_ACCESS_DISABLED") {
+            throw agentAppError("ACCOUNT_ACCESS_DISABLED", 403);
+          }
           const status = error && typeof error === "object" && "statusCode" in error ? error.statusCode : undefined;
           throw agentAppError(status === 401 || status === 403 ? "AUTHENTICATION_REQUIRED" : "AI_AGENT_APP_HOST_IDENTITY_UNAVAILABLE", status === 401 || status === 403 ? 401 : 503);
         }
       },
     });
-    await verifyAgentAppSchema(resources.database);
+    await verifyAgentAppSchema(resources.database, Boolean(resources.designer), Boolean(resources.tryOn), configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
     await verifyAgentAppPrices(resources.database, configuration.policies);
     // Await every check before cleanup even if one fails; none may race resource destruction.
     const checks = await Promise.allSettled([
@@ -89,7 +96,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     const generic = resources.createGenericWorker?.(runtime.genericGenerations);
     async function poll(): Promise<void> {
       try {
-        await verifyAgentAppSchema(resources.database);
+        await verifyAgentAppSchema(resources.database, Boolean(resources.designer), Boolean(resources.tryOn), configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
         await verifyAgentAppPrices(resources.database, configuration.policies);
         controller.signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
@@ -105,6 +112,22 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         if (!stopping) timer = setTimeout(() => { pass = poll(); }, configuration.pollIntervalMs);
       }
     }
+    const handleRequest = (req: IncomingMessage, res: ServerResponse) => track(async () => {
+      try {
+        const url = new URL(req.url ?? "/", "http://127.0.0.1");
+        if (req.method === "GET" && url.pathname === "/api/health") { send(res, 200, { ok: true, status: stopping ? "stopping" : "alive" }); return; }
+        if (stopping || stopped) throw agentAppError("AI_AGENT_APP_HOST_STOPPING", 503);
+        if (req.method === "POST" && /^\/api\/ai\/agent-tasks\/(creative|display|drafts\/[0-9a-f-]{36}\/submit)$/u.test(url.pathname) && !snapshot().ok) {
+          throw agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503);
+        }
+        for (const route of runtime.routes) if (await route({ req, res, url })) return;
+        send(res, 404, { error: "接口不存在", code: "NOT_FOUND" });
+      } catch (error) {
+        const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 500;
+        if (status >= 500 || !Number.isInteger(status)) throw Object.assign(agentAppError("AI_AGENT_APP_HOST_REQUEST_UNAVAILABLE", 503), { cause: error });
+        throw error;
+      }
+    });
     api = createApiServer({ host: configuration.host, port: configuration.port, appOrigin: configuration.appOrigin,
       appEnv: "staging", nodeEnv: "development", trustedProxyHops: 0, shutdownTimeoutMs: configuration.shutdownTimeoutMs, logger,
       hooks: { initializeRequestContext, send, sendError(response, error) {
@@ -117,27 +140,18 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         try {
           const health = await resources.database.health();
           if (!health.reachable) throw agentAppError();
-          await verifyAgentAppSchema(resources.database);
+          await verifyAgentAppSchema(resources.database, Boolean(resources.designer), Boolean(resources.tryOn), configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
           await verifyAgentAppPrices(resources.database, configuration.policies);
           const current = snapshot();
           return { ok: current.ok, status: current.status, details: { schema: current.schema, worker: current.worker } };
         } catch { return { ok: false, status: "degraded", details: { code: "AI_AGENT_APP_HOST_DATABASE_UNAVAILABLE" } }; }
       }),
-      dispatch: (req, res) => track(async () => {
-        const url = new URL(req.url ?? "/", "http://127.0.0.1");
-        if (req.method === "GET" && url.pathname === "/api/health") { send(res, 200, { ok: true, status: stopping ? "stopping" : "alive" }); return; }
-        if (stopping || stopped) throw agentAppError("AI_AGENT_APP_HOST_STOPPING", 503);
-        // Allow recovery/read access during a worker outage; new mutations require a healthy scheduler.
-        if (req.method === "POST" && /^\/api\/ai\/agent-tasks\/(creative|display|drafts\/[0-9a-f-]{36}\/submit)$/u.test(url.pathname) && !snapshot().ok) {
-          throw agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503);
-        }
-        for (const route of runtime.routes) if (await route({ req, res, url })) return;
-        send(res, 404, { error: "接口不存在", code: "NOT_FOUND" });
-      }),
+      // This same tracked/sanitized handler can be mounted by the ordinary App API.
+      dispatch: handleRequest,
     });
     await api.start();
     pass = poll();
-    return Object.freeze({ address: api.server.address() as AddressInfo, snapshot, shutdown });
+    return Object.freeze({ address: api.server.address() as AddressInfo, snapshot, shutdown, handleRequest });
   } catch (error) {
     logger.error("agent_app_host_start_failed", { error: serializeError(error, "AI_AGENT_APP_HOST_START_FAILED") });
     await shutdown("startup-failed");

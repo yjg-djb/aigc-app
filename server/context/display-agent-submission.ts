@@ -3,12 +3,15 @@ import { aiGenerationError,type GenerationAttemptFence } from "./ai-generation.t
 import { requireCreativeAgentId } from "./creative-agent-task.ts";
 import { requireAgentScope,type AgentSubmissionState } from "./creative-agent-submission.ts";
 import { displayIdentityDigest,type DisplayAgentSelection } from "./display-agent-command.ts";
+import { captureTryOnIntent, isTryOnIntent, type TryOnIntent } from "./display-try-on.ts";
 
-export interface DisplayAgentIntent {
+export interface ConfirmedDisplayAgentIntent {
   readonly projectId:string;
   readonly selection:DisplayAgentSelection;
   readonly modelId:string|null;
 }
+export type DisplayAgentIntent = ConfirmedDisplayAgentIntent | TryOnIntent;
+export const displayIntentOutputs = (intent: DisplayAgentIntent): DisplayAgentSelection["outputs"] => isTryOnIntent(intent) ? ["model_display"] : intent.selection.outputs;
 export interface DisplaySubmissionCommand {
   readonly scopeHash:string;readonly idempotencyKey:string;readonly intentJson:string;
   readonly requestBody:string;readonly requestFingerprint:string;readonly designReferenceExpiresAt:string;
@@ -38,7 +41,11 @@ export interface DisplayAgentPort {
 export function displaySubmissionError(code="AI_DISPLAY_SUBMISSION_CONFLICT",status=409):Error {
   return aiGenerationError("展示任务提交状态需要核对",status,code);
 }
+export function captureDisplayIntent(value:ConfirmedDisplayAgentIntent):ConfirmedDisplayAgentIntent;
+export function captureDisplayIntent(value:TryOnIntent):TryOnIntent;
+export function captureDisplayIntent(value:DisplayAgentIntent):DisplayAgentIntent;
 export function captureDisplayIntent(value:DisplayAgentIntent):DisplayAgentIntent {
+  if(isTryOnIntent(value))return captureTryOnIntent(value);
   const selection=value.selection,outputs=selection.outputs;
   if(!Number.isSafeInteger(selection.sourceTaskVersion)||selection.sourceTaskVersion<1
     ||!/^[a-f0-9]{64}$/u.test(selection.identityFingerprintSha256)||!Array.isArray(outputs)||outputs.length<1||outputs.length>3
@@ -64,6 +71,32 @@ export function validateDisplaySubmission(value:DisplaySubmissionCommand,userId:
     if(JSON.stringify(intent)!==value.intentJson||displayRequestFingerprint(value.requestBody)!==value.requestFingerprint
       ||!Number.isFinite(Date.parse(value.designReferenceExpiresAt)))throw Error();
     const body=JSON.parse(value.requestBody) as Record<string,unknown>;
+    if(isTryOnIntent(intent)){
+      const options=body.options as Record<string,unknown>,tryOn=body.try_on as Record<string,unknown>;
+      if(body.user_id!==userId||body.project_id!==intent.projectId||Object.keys(body).sort().join(",")!=="options,project_id,try_on,user_id"
+        ||!options||Object.keys(options).sort().join(",")!=="auto_select_outputs,generate_model_display,generate_poster,generate_scene,max_auto_refine,scene_description"
+        ||options.auto_select_outputs!==false||options.generate_model_display!==true||options.generate_scene!==false||options.generate_poster!==false
+        ||options.max_auto_refine!==1||options.scene_description!==intent.scene||!tryOn
+        ||!(Object.keys(tryOn).sort().join(",")==="garments,person" && !intent.items.some(item=>item.slot==="outerwear_bottom")
+          || Object.keys(tryOn).sort().join(",")==="contract_version,garments,person" && tryOn.contract_version==="try_on_v2")
+        ||!Array.isArray(tryOn.garments)||tryOn.garments.length!==intent.items.length)throw Error();
+      const person=tryOn.person as Record<string,unknown>;
+      if(!person||Object.keys(person).sort().join(",")!=="asset,content_sha256")throw Error();
+      const ids=new Set<string>();
+      for(const [index,raw] of [person,...tryOn.garments].entries()){
+        const reference=raw as Record<string,unknown>,asset=reference.asset as Record<string,unknown>;
+        if(!asset||Object.keys(asset).sort().join(",")!=="mime_type,url"||!/^[a-f0-9]{64}$/u.test(String(reference.content_sha256))
+          ||!["image/png","image/jpeg","image/webp"].includes(String(asset.mime_type))||typeof asset.url!=="string"||asset.url.length>8192)throw Error();
+        const url=new URL(asset.url);if(url.protocol!=="https:"||url.username||url.password||url.hash)throw Error();
+        if(index>0){
+          if(Object.keys(reference).some(key=>!["item_id","slot","asset","content_sha256","design_brief"].includes(key))
+            ||reference.slot!==intent.items[index-1]!.slot)throw Error();
+          const id=requireCreativeAgentId(reference.item_id,"搭配单品");if(ids.has(id))throw Error();ids.add(id);
+          if(reference.design_brief!==undefined){const brief=reference.design_brief as Record<string,unknown>;displayIdentityDigest(JSON.stringify(brief.identity_fingerprint));}
+        }
+      }
+      return intent;
+    }
     const asset=body.design_asset as Record<string,unknown>,brief=body.design_brief as Record<string,unknown>,options=body.options as Record<string,unknown>;
     if(body.user_id!==userId||body.project_id!==intent.projectId||Object.keys(body).sort().join(",")!=="design_asset,design_brief,options,project_id,user_id"
       ||displayIdentityDigest(JSON.stringify(brief.identity_fingerprint))!==intent.selection.identityFingerprintSha256

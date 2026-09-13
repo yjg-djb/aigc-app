@@ -4,7 +4,7 @@ import { privateResultError } from "./ai-private-result.ts";
 export interface SafetyDecision { readonly decision: "allow" | "review" | "block"; readonly sha256: string; readonly reviewId: string; readonly policyVersion: string; }
 export interface SafetyReviewInput {
   readonly dataId: string; readonly scopeHash: string; readonly inputSha256: string;
-  readonly purpose: "asset" | "probe" | "company_asset"; readonly sha256: string; readonly policyVersion: string;
+  readonly purpose: "asset" | "probe" | "company_asset" | "personal_photo"; readonly sha256: string; readonly policyVersion: string;
 }
 export interface SafetyReviewJournal {
   claim(input: SafetyReviewInput, maxCalls: number): Promise<{ readonly acquired: boolean; readonly token: string; readonly result: SafetyDecision | null }>;

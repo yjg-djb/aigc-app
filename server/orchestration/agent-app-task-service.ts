@@ -2,10 +2,12 @@ import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppH
 import { privateResultId } from "../context/ai-private-result.ts";
 import type { DisplayAgentIntent } from "../context/display-agent-submission.ts";
 import { captureAgentAppCancellation, type AgentAppTerminationRepository } from "../context/agent-app-termination.ts";
+import { isTryOnIntent } from "../context/display-try-on.ts";
 
 export function createAgentAppTaskService(repository: AgentAppTaskRepository, policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>, ports: {
   cancel: AgentAppTerminationRepository["cancel"];
   assertModelAccess(userId: string, modelId: string): Promise<void>;
+  assertTryOnModelAccess?(userId: string, modelId: string): Promise<void>;
   confirm(userId: string, choice: { generationId: string; taskId: string; taskVersion: number; identitySha256: string; idempotencyKey: string }): Promise<{ confirmationId: string; replayed: boolean }>;
 }) {
   const captured = { creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) };
@@ -25,7 +27,10 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
       const prior = await repository.find(userId, command.id);
       if (!prior && kind === "display") {
         const intent = command.input.display_agent as DisplayAgentIntent;
-        if (intent.modelId) await ports.assertModelAccess(userId, intent.modelId);
+        if (isTryOnIntent(intent)) {
+          if (!ports.assertTryOnModelAccess) throw agentAppError("AI_TRY_ON_NOT_CONFIGURED", 503);
+          await ports.assertTryOnModelAccess(userId, intent.modelId);
+        } else if (intent.modelId) await ports.assertModelAccess(userId, intent.modelId);
       }
       const receipt = await repository.admit(userId, command, captured[kind]);
       return { item: await service.get(userId, receipt.id), replayed: receipt.replayed };

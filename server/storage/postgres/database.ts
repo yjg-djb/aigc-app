@@ -41,11 +41,38 @@ function mapQueryResult<Row extends object>(result: {
   };
 }
 
-function clientExecutor(client: PoolClient): QueryExecutor {
+type TransactionLease = {
+  client: PoolClient;
+  connectionError: Error | null;
+  queryFailure: { cause: unknown } | null;
+  onError(error: Error): void;
+};
+
+type ConnectionDiagnostic = "POSTGRES_IDLE_CONNECTION_FAILED" | "POSTGRES_ACTIVE_CONNECTION_FAILED"
+  | "POSTGRES_ROLLBACK_FAILED" | "POSTGRES_CLIENT_RELEASE_FAILED";
+function observeConnectionFailure(code: ConnectionDiagnostic, cause: unknown): void {
+  const candidate = (cause as { code?: unknown } | null)?.code;
+  const sqlState = typeof candidate === "string" && /^[0-9A-Z]{5}$/u.test(candidate) ? candidate : null;
+  // Driver errors may contain credentials, query text, parameters and a client object. Never log them.
+  process.emitWarning(JSON.stringify({ code, sqlState }), { code, type: "PostgresConnectionWarning" });
+}
+
+function requireConnected(lease: TransactionLease): void {
+  if (lease.connectionError) throw lease.connectionError;
+}
+
+function clientExecutor(lease: TransactionLease): QueryExecutor {
   return {
     async query<Row extends object>(statement: string, parameters: readonly unknown[] = []) {
-      const result = await client.query<QueryResultRow>(statement, [...parameters]);
-      return mapQueryResult<Row>(result);
+      try {
+        requireConnected(lease);
+        const result = await lease.client.query<QueryResultRow>(statement, [...parameters]);
+        requireConnected(lease);
+        return mapQueryResult<Row>(result);
+      } catch (cause) {
+        lease.queryFailure ??= { cause };
+        throw cause;
+      }
     },
   };
 }
@@ -70,6 +97,26 @@ export class PostgresDatabase implements Database {
       ),
     };
     this.#pool = new Pool(config);
+    // pg-pool removes failed idle clients before emitting this event. Observe it without crashing the process.
+    this.#pool.on("error", error => { observeConnectionFailure("POSTGRES_IDLE_CONNECTION_FAILED", error); });
+  }
+
+  #checkoutTransaction(): Promise<TransactionLease> {
+    return new Promise((resolve, reject) => {
+      // Callback form installs the checked-out listener synchronously, before the await continuation can run.
+      // pg-pool has removed its idle listener at this point; an unhandled Client 'error' would terminate Node.
+      this.#pool.connect((error, client) => {
+        if (error) { reject(error); return; }
+        if (!client) { reject(new Error("POSTGRES_CLIENT_NOT_ACQUIRED")); return; }
+        const lease: TransactionLease = { client, connectionError: null, queryFailure: null,
+          onError(connectionError) {
+            lease.connectionError ??= connectionError;
+            observeConnectionFailure("POSTGRES_ACTIVE_CONNECTION_FAILED", connectionError);
+          } };
+        client.on("error", lease.onError);
+        resolve(lease);
+      });
+    });
   }
 
   async query<Row extends object>(
@@ -81,18 +128,43 @@ export class PostgresDatabase implements Database {
   }
 
   async run<Result>(operation: (transaction: QueryExecutor) => Promise<Result>): Promise<Result> {
-    const client = await this.#pool.connect();
+    const lease = await this.#checkoutTransaction(), { client } = lease;
+    let failure: { cause: unknown } | null = null, discard: Error | undefined, result!: Result;
     try {
+      requireConnected(lease);
       await client.query("BEGIN");
-      const result = await operation(clientExecutor(client));
-      await client.query("COMMIT");
-      return result;
+      requireConnected(lease);
+      result = await operation(clientExecutor(lease));
+      requireConnected(lease);
+      const committed = await client.query("COMMIT");
+      requireConnected(lease);
+      // COMMIT on an already-aborted transaction can resolve with the ROLLBACK tag. That is not success.
+      if (committed.command !== "COMMIT") {
+        if (lease.queryFailure) throw lease.queryFailure.cause;
+        throw new Error("POSTGRES_TRANSACTION_NOT_COMMITTED");
+      }
     } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
+      failure = { cause: error };
+      try { await client.query("ROLLBACK"); }
+      catch (rollbackError) {
+        discard = rollbackError instanceof Error ? rollbackError : new Error("POSTGRES_ROLLBACK_FAILED", { cause: rollbackError });
+        observeConnectionFailure("POSTGRES_ROLLBACK_FAILED", rollbackError);
+      }
     } finally {
-      client.release();
+      try {
+        // Destroy a failed connection; do not return it to the pool or replay the transaction.
+        client.release(lease.connectionError ?? discard);
+        // pg-pool reinstalls its idle listener during release. Remove ours only after that handoff succeeds.
+        client.removeListener("error", lease.onError);
+      } catch (releaseError) {
+        observeConnectionFailure("POSTGRES_CLIENT_RELEASE_FAILED", releaseError);
+        // Retain our error listener if handoff failed, avoiding a new unhandled-event crash on that client.
+        failure ??= { cause: releaseError };
+      }
     }
+    // Preserve even falsy original failures; rollback/release errors must not replace a business/SQL/commit failure.
+    if (failure) throw failure.cause;
+    return result;
   }
 
   async health(): Promise<DatabaseHealth> {

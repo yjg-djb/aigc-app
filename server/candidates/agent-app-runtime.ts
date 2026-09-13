@@ -1,3 +1,4 @@
+import { createPostgresPlatformSupervisionRepository } from "../storage/postgres/platform-supervision-repository.ts";
 import type { IncomingMessage } from "node:http";
 import type { Database } from "../core/database.ts";
 import type { AgentAppPolicy, AppAgentKind } from "../context/agent-app-task.ts";
@@ -45,22 +46,45 @@ import { createAgentMediaRoutes } from "../api/routes/agent-app-media-routes.ts"
 import { createAgentAppDraftRoutes } from "../api/routes/agent-app-draft-routes.ts";
 import { createPostgresAgentAppDraftRepository } from "../storage/postgres/agent-app-draft-repository.ts";
 import { createAgentAppDraftService } from "../orchestration/agent-app-draft-service.ts";
+import { createDesignerSessionService, type DesignerRuntimeOptions } from "../candidates/designer-session-service.ts";
+import { createDesignerSessionRoutes } from "../api/routes/designer-session-routes.ts";
+import { createTryOnRoutes } from "../api/routes/try-on-routes.ts";
+import type { TryOnSourceRepository } from "../context/display-try-on.ts";
+import type { createTryOnPersonMediaService } from "../orchestration/try-on-person-media-service.ts";
+import type { createTryOnMediaService } from "../orchestration/try-on-media-service.ts";
+import type { createTryOnSourceGrantService } from "../orchestration/try-on-source-grant-service.ts";
+import { createTryOnPreparationService } from "../orchestration/display-try-on-preparation-service.ts";
 
 export interface AgentAppRuntimeOptions {
+  readonly tryOnV2Enabled?: boolean;
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
   readonly creative: AgentSubmissionPort & AgentSubmissionLookupPort; readonly creativeArtifacts: AgentPrivateArtifactPort;
   readonly display: DisplayAgentPort & DisplayAgentResultPort; readonly displayArtifacts: DisplayResultArtifactPort;
   readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
   readonly media?: AgentMediaAccess;
+  readonly designer?: DesignerRuntimeOptions;
+  readonly tryOn?: {
+    readonly sources: TryOnSourceRepository;
+    readonly media: ReturnType<typeof createTryOnMediaService>;
+    readonly personal: ReturnType<typeof createTryOnPersonMediaService>;
+    readonly sourceGrants: Pick<ReturnType<typeof createTryOnSourceGrantService>, "readGrant">;
+  };
   readonly pruneMediaGrants?: () => Promise<number>;
   readonly cleanupCompanyAssets?: (signal: AbortSignal) => Promise<boolean>;
+  readonly pruneTryOnSourceGrants?: () => Promise<number>;
   authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
 }
 
 /** Explicit assembly only: no listener, environment defaults, migrations, real-user gate or main-worker switch. */
 export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const { database, storage, review } = options;
+  const access = createPostgresPlatformSupervisionRepository(database);
+  const authenticate: AgentAppRuntimeOptions["authenticate"] = async req => {
+    const principal = await options.authenticate(req);
+    await access.assertAccess(principal.accountId);
+    return principal;
+  };
   if (requireAgentScope(options.creative.submissionScope) !== options.policies.creative.scopeHash
     || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
     || requireAgentScope(options.display.submissionScope) !== options.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
@@ -79,9 +103,12 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   }
   const preparation = createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database, options.issuer), results, options.models);
   const displayRepository = createPostgresDisplaySubmissionRepository(database), displayResultsRepository = createPostgresDisplayResultRepository(database);
-  const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display);
+  const tryOn = options.tryOn ? createTryOnPreparationService(options.tryOn.sources, options.tryOn.media, options.tryOnV2Enabled) : undefined;
+  const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage, onFailure: failures.record });
-  const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess, confirm: designs.confirm, cancel: termination.cancel });
+  const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess,
+    ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), confirm: designs.confirm, cancel: termination.cancel });
+  const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, options.designer) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
   const execution = createAgentAppTaskWorker(repository, {
     creative: { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
@@ -124,16 +151,18 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const privateResults = createPrivateResultService(results, storage);
   let running = false;
   return Object.freeze({ service,
-    routes: [createAgentAppDraftRoutes({ authenticate: options.authenticate, service: createAgentAppDraftService(drafts, service) }),
-      createAgentAppCandidateRoutes({ authenticate: options.authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
-      createPrivateResultCandidateRoutes({ authenticate: options.authenticate, service: privateResults }),
-      ...(options.media ? [createAgentMediaRoutes({ authenticate: options.authenticate, media: options.media })] : [])],
+    routes: [createTryOnRoutes({ authenticate, service: options.tryOn }),
+      createDesignerSessionRoutes({ authenticate, service: designer }),
+      createAgentAppDraftRoutes({ authenticate, service: createAgentAppDraftService(drafts, service) }),
+      createAgentAppCandidateRoutes({ authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
+      createPrivateResultCandidateRoutes({ authenticate, service: privateResults }),
+      ...(options.media ? [createAgentMediaRoutes({ authenticate, media: options.media })] : [])],
     // The host must use this instance for its remaining generic work when activating the candidate.
     genericGenerations: createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true }),
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal)]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.()]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

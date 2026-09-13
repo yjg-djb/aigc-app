@@ -1,0 +1,55 @@
+import type { Database } from "../core/database.ts";
+import type { AiProviderEngine } from "../context/ai-generation.ts";
+import { normalizeAiGuideResult } from "../context/ai-guide.ts";
+import { privateResultId } from "../context/ai-private-result.ts";
+import { captureDesignerAllowance, captureDesignerCreate, captureDesignerGenerate, captureDesignerTurn, designerError, designerText, type DesignerAllowance } from "../context/designer-session.ts";
+import type { AgentAppPolicy } from "../context/agent-app-task.ts";
+import { createPostgresDesignerRepository } from "../storage/postgres/designer-session-repository.ts";
+import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
+
+export interface DesignerRuntimeOptions {
+  readonly engine: Pick<AiProviderEngine,"guide"|"guideConfigured"|"guideProvider"|"guideModel">;
+  readonly allowance: DesignerAllowance;
+  readonly generationEnabled: boolean;
+}
+export function createDesignerSessionService(database:Database,creativePolicy:AgentAppPolicy,options:DesignerRuntimeOptions) {
+  const repository=createPostgresDesignerRepository(database),allowance=captureDesignerAllowance(options.allowance),engine=options.engine;
+  const provider=designerText(engine.guideProvider,100),model=designerText(engine.guideModel,200);
+  function configured(){if(engine.guideConfigured!==true)throw designerError("NOT_CONFIGURED",503);}
+  return {
+    async create(user:string,body:unknown){return repository.create(privateResultId(user),captureDesignerCreate(body));},
+    get(user:string,id:string){return repository.get(privateResultId(user),privateResultId(id));},
+    latest(user:string,templateId:unknown){return repository.latest(privateResultId(user),designerText(templateId,200));},
+    async turn(user:string,id:string,body:unknown){configured();return repository.enqueue(privateResultId(user),privateResultId(id),captureDesignerTurn(body),allowance,provider,model);},
+    async generate(user:string,id:string,body:unknown){
+      const owner=privateResultId(user),input=captureDesignerGenerate(body);
+      const receipt=await repository.generate(owner,privateResultId(id),input,async (tx,command)=>{
+        if(options.generationEnabled!==true)throw designerError("GENERATION_DISABLED",503);
+        // Admission, credit reservation and designer snapshot commit or roll back together.
+        const scoped:Database={query:(sql,p)=>tx.query(sql,p),run:work=>work(tx),health:()=>database.health(),close:async()=>{}};
+        return createPostgresAgentAppTaskRepository(scoped).admit(owner,command,creativePolicy);
+      });
+      const task=await createPostgresAgentAppTaskRepository(database).find(owner,receipt.id);
+      if(!task)throw designerError("GENERATION_RECEIPT_UNKNOWN",503);
+      return {item:task,replayed:receipt.replayed};
+    },
+    async runOnce(){
+      configured();await repository.recover();
+      const claim=await repository.claim(allowance,provider,model);
+      if(!claim)return false;
+      try{
+        const value=await engine.guide(claim.input);
+        const result=normalizeAiGuideResult(value);
+        if(result.mode!=="live")throw designerError("RESPONSE_INVALID",502);
+        if(result.status==="ready_to_generate"&&(result.generationPrompt.length>1800
+          ||result.concepts.some(concept=>String(concept.generationPrompt).length>1800)))throw designerError("RESPONSE_INVALID",502);
+        await repository.finish(claim,result);
+      }catch(cause){
+        // No provider body or error text is exposed. A transport/commit uncertainty never causes a second call.
+        const invalid=(cause as {code?:unknown}|null)?.code==="AI_PROVIDER_INVALID_RESPONSE" || (cause as {code?:unknown}|null)?.code==="AI_DESIGNER_RESPONSE_INVALID";
+        await repository.fail(claim,!invalid);
+      }
+      return true;
+    },
+  };
+}

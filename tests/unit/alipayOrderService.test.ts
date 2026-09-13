@@ -5,7 +5,7 @@ import { createAlipayOrderService } from "../../server/orchestration/alipay-orde
 import { alipayInput, alipayNow, alipayOptions } from "../fixtures/alipay-app.ts";
 
 function setup() {
-  const prepare = vi.fn<AlipayOrderRepository["prepare"]>().mockImplementation(async (_scope, issue) => ({ status: "ready", command: issue(alipayNow), replayed: false }));
+  const prepare = vi.fn<AlipayOrderRepository["prepare"]>().mockImplementation(async (_scope, issue) => ({ status: "ready", command: await issue(alipayNow), replayed: false }));
   const recover = vi.fn<AlipayOrderRepository["recover"]>().mockResolvedValue({ status: "reconciliation_required", command: null, replayed: false });
   const repository = { prepare, recover }, options = { ...alipayOptions(), now: () => 0 }, input = { ...alipayInput() };
   const service = createAlipayOrderService(repository, options), user = "98700000-0000-4000-8000-000000000001", fingerprint = "a".repeat(64);
@@ -26,7 +26,7 @@ describe("private durable Alipay order service", () => {
     const s = setup(), original = { ...s.input };
     s.repository.prepare.mockImplementation(async (_scope, issue) => {
       s.input.amountMinor = 1; s.options.notifyUrl = "https://changed.example.test/notify";
-      return { status: "ready", command: issue(alipayNow), replayed: false };
+      return { status: "ready", command: await issue(alipayNow), replayed: false };
     });
     const result = await s.run(); expect(result.command?.request).toEqual(original);
     expect(new URLSearchParams(result.command!.orderString).get("notify_url")).toBe(alipayOptions().notifyUrl);

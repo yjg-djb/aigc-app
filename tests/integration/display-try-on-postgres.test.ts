@@ -1,0 +1,254 @@
+import { createHash, randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Database } from "../../server/core/database.ts";
+import { tryOnAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { rollbackTryOnAppUpgrade, tryOnAppUpgradePlan } from "../../server/candidates/try-on-app-upgrade.ts";
+import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
+import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { createPostgresTryOnSourceGrantRepository } from "../../server/storage/postgres/try-on-source-grant-repository.ts";
+import { createTryOnSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
+import { tryOnSourceGrantHash } from "../../server/context/try-on-source-grant.ts";
+import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
+import { createPostgresDisplaySubmissionRepository } from "../../server/storage/postgres/display-agent-submission-repository.ts";
+import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
+import { captureTryOnIntent, type TryOnMediaPorts } from "../../server/context/display-try-on.ts";
+import type { DisplaySubmission } from "../../server/context/display-agent-submission.ts";
+import { createTryOnPreparationService } from "../../server/orchestration/display-try-on-preparation-service.ts";
+import { createDisplayAgentPreparationService } from "../../server/orchestration/display-agent-preparation-service.ts";
+import { createDisplayAgentSubmissionService } from "../../server/orchestration/display-agent-submission-service.ts";
+import { createDisplayAgentResultService } from "../../server/orchestration/display-agent-result-service.ts";
+import { createPostgresDisplayResultRepository } from "../../server/storage/postgres/display-agent-result-repository.ts";
+import { createDisplayAgentArtifactAdapter } from "../../server/integrations/display-agent-artifact-adapter.ts";
+import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { displayResultWire } from "../fixtures/display-agent-result.ts";
+
+const url = process.env.TRY_ON_TEST_DATABASE_URL;
+if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
+describe.skipIf(!url).sequential("outfit immutable source and existing display authority", () => {
+  let database: Database, admin: Database; const name = `try_on_${randomUUID().replaceAll("-", "")}`, fixtures: Awaited<ReturnType<typeof agentAppFixture>>[] = [];
+  beforeAll(async () => {
+    admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
+    const connection = new URL(url!); connection.pathname = `/${name}`; database = createPostgresDatabase({ connectionString: connection.toString() });
+    await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
+  }, 30000);
+  afterAll(async () => { for (const h of fixtures) await h.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
+  async function setup() {
+    const h = await agentAppFixture(database); fixtures.push(h); const original = h.creative.createTask.getMockImplementation()!; let productType = "shirt";
+    h.creative.createTask.mockImplementation(async (user, input) => {
+      const task = await original(user, input), result = task.result as { creative_agent: { design_brief: Record<string, unknown> } };
+      result.creative_agent.design_brief.product_type = productType; return task;
+    });
+    const ids: string[] = [];
+    for (const type of ["shirt", "trousers"]) {
+      productType = type; const body = h.createInput(); await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
+      expect((await h.runtime().service.get(h.userId, body.idempotencyKey)).state).toBe("completed"); ids.push(body.idempotencyKey);
+    }
+    const intent = captureTryOnIntent({ projectId: h.projectId, mode: "try_on", modelId: randomUUID(), scene: "灰色自然光摄影棚",
+      items: [{ source: "work", id: ids[0], slot: "top" }, { source: "work", id: ids[1], slot: "bottom" }] });
+    const taskId = randomUUID(), command = captureAgentAppCommand("display", { idempotencyKey: taskId, expectedPriceVersion: h.policies.display.priceVersion, input: intent });
+    const tasks = createPostgresAgentAppTaskRepository(database), sources = createPostgresTryOnSourceRepository(database), submissions = createPostgresDisplaySubmissionRepository(database);
+    const media: TryOnMediaPorts = { async materialize(_user, source) {
+      if (source.asset.kind !== "private_result") throw Error("fixture only owns creative results");
+      return { url: `https://synthetic.invalid/${source.id}`, sha256: source.asset.record.sha256, contentType: source.asset.record.contentType, expiresAt: source.asset.record.expiresAt };
+    }, async resolveModel() { return { url: "https://synthetic.invalid/person", sha256: "b".repeat(64), contentType: "image/png", expiresAt: new Date(Date.now() + 60000).toISOString() }; } };
+    const tryOn = createTryOnPreparationService(sources, media);
+    const legacy = createDisplayAgentPreparationService({ async resolve() { return null; } }, { async authorize() { throw Error("legacy not called"); } }, h.runtimeOptions().models);
+    let loseReceipt = false; const upstream = new Map<string, string>();
+    const agent = { submissionScope: h.policies.display.scopeHash, preflightSubmission: vi.fn(async () => {}),
+      createTask: vi.fn(async (submission: DisplaySubmission) => { const id = randomUUID(); upstream.set(submission.generationId, id); if (loseReceipt) throw Error("synthetic lost receipt"); return { taskId: id, taskVersion: 3, status: "completed" as const }; }),
+      findSubmission: vi.fn(async (submission: DisplaySubmission) => { const id = upstream.get(submission.generationId); return id ? { taskId: id, taskVersion: 3, status: "completed" as const } : null; }) };
+    const service = createDisplayAgentSubmissionService(submissions, legacy, agent, tryOn);
+    const claim = async () => { const result = await tasks.claim("display", h.policies.display.scopeHash, "outfit-test", 300); expect(result).not.toBeNull(); return result!; };
+    return { h, intent, taskId, command, tasks, sources, submissions, service, claim, agent, setLost() { loseReceipt = true; } };
+  }
+  it("authorizes two owned works, reserves once concurrently, persists selection and dispatches once", async () => {
+    const x = await setup(), list = await x.sources.list(x.h.userId, "work"); expect(list.items.map(item => item.slot).sort()).toEqual(["bottom", "top"]);
+    expect(JSON.stringify(list)).not.toMatch(/https:|objectKey|sha256|snapshotJson/u);
+    const results = await Promise.all([x.tasks.admit(x.h.userId, x.command, x.h.policies.display), x.tasks.admit(x.h.userId, x.command, x.h.policies.display)]);
+    expect(results.map(value => value.replayed).sort()).toEqual([false, true]); expect((await x.tasks.find(x.h.userId, x.taskId))!.tryOn).toEqual({ modelId: x.intent.modelId, items: x.intent.items, scene: x.intent.scene });
+    const before = await x.h.credit(), claimed = await x.claim();
+    const dispatched = await Promise.all([x.service.submit(claimed.fence, x.intent), x.service.submit(claimed.fence, x.intent)]);
+    expect(dispatched.filter(result => result.dispatched)).toHaveLength(1); expect(x.agent.createTask).toHaveBeenCalledOnce(); expect(await x.h.credit()).toEqual(before);
+    expect((await database.query("select confirmation_id from ai_display_agent_submissions where generation_id=$1::uuid", [x.taskId])).rows[0]).toEqual({ confirmation_id: null });
+    expect((await database.query("select count(*)::int amount from ai_credit_reservations where generation_id=$1::uuid", [x.taskId])).rows[0]).toEqual({ amount: 1 });
+    await expect(database.query("update ai_try_on_items set slot='outerwear' where generation_id=$1::uuid and position=0", [x.taskId])).rejects.toThrow("AI_TRY_ON_SNAPSHOT_IMMUTABLE");
+  });
+  it("rejects foreign source, stale slot and reused key before another reservation", async () => {
+    const x = await setup(); await expect(x.tasks.admit(x.h.foreign, x.command, x.h.policies.display)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    const wrong = captureAgentAppCommand("display", { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { ...x.intent, items: [{ ...x.intent.items[0], slot: "outerwear" }] } });
+    await expect(x.tasks.admit(x.h.userId, wrong, x.h.policies.display)).rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_CHANGED" });
+    await x.tasks.admit(x.h.userId, x.command, x.h.policies.display);
+    await expect(x.tasks.admit(x.h.userId, { ...x.command, fingerprint: "f".repeat(64) }, x.h.policies.display)).rejects.toMatchObject({ code: "AI_AGENT_APP_IDEMPOTENCY_CONFLICT" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("revoked selected work stops dispatch without new paid invocation", async () => {
+    const x = await setup(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display); const claimed = await x.claim();
+    await x.h.request(`/api/ai/private-results/${x.intent.items[0]!.id}`, undefined, x.h.userId, "DELETE");
+    await expect(x.service.submit(claimed.fence, x.intent)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled(); expect(await x.submissions.find(x.h.userId, x.taskId)).toBeNull();
+  });
+  it("revoking an owned work invalidates its issued source grant at both database and byte-reader boundaries", async () => {
+    const x = await setup(), source = await x.sources.inspect(x.h.userId, "work", x.intent.items[0]!.id);
+    if (source.asset.kind !== "private_result") throw Error("private work required");
+    const repository = createPostgresTryOnSourceGrantRepository(database);
+    const service = createTryOnSourceGrantService({ repository, inspect: x.sources.inspect, ttlMs: 60000,
+      async readSource(user, kind, id, signal) {
+        const current = await x.sources.inspect(user, kind, id);
+        if (current.asset.kind !== "private_result") throw Error("private work required");
+        const record = current.asset.record;
+        const bytes = await x.h.object.storage.read(record.objectKey, { signal, maxBytes: record.byteLength, storageIdentity: record.storageIdentity });
+        return { source: current, bytes, sha256: record.sha256, contentType: record.contentType, expiresAt: record.expiresAt };
+      } });
+    const grant = await service.issue(x.h.userId, source, source.asset.record);
+    expect((await service.readGrant(grant.token, new AbortController().signal)).sha256).toBe(source.asset.record.sha256);
+    await x.h.request(`/api/ai/private-results/${source.id}`, undefined, x.h.userId, "DELETE");
+    await expect(repository.authorize(tryOnSourceGrantHash(grant.token))).rejects.toThrow();
+    await expect(service.readGrant(grant.token, new AbortController().signal)).rejects.toThrow();
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("unknown receipt is recovered by original lookup, never by a second create", async () => {
+    const x = await setup(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display); const claimed = await x.claim(); x.setLost();
+    await expect(x.service.submit(claimed.fence, x.intent)).rejects.toMatchObject({ code: "AI_DISPLAY_SUBMISSION_OUTCOME_UNKNOWN" });
+    expect((await x.service.submit(claimed.fence, x.intent)).dispatched).toBe(false);
+    expect((await x.service.reconcile(x.h.userId, x.taskId)).submission.state).toBe("bound"); expect(x.agent.createTask).toHaveBeenCalledOnce();
+  });
+  it("refuses schema rollback after outfit admission and dispatch without removing task, snapshot or receipt audit", async () => {
+    const x = await setup(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display);
+    const claimed = await x.claim(); await x.service.submit(claimed.fence, x.intent);
+    const audit = async () => (await database.query(`select
+      (select count(*)::int from ai_agent_app_tasks where generation_id=$1) tasks,
+      (select count(*)::int from ai_try_on_items where generation_id=$1) items,
+      (select count(*)::int from ai_display_agent_submissions where generation_id=$1) submissions`, [x.taskId])).rows[0];
+    const before = await audit(); expect(before).toEqual({ tasks: 1, items: 2, submissions: 1 });
+    await expect(rollbackTryOnAppUpgrade(database, { expectedPlanSha256: tryOnAppUpgradePlan().planSha256 })).rejects.toMatchObject({ code: "TRY_ON_UPGRADE_AUDIT_PRESENT" });
+    expect(await audit()).toEqual(before); expect(x.agent.createTask).toHaveBeenCalledOnce();
+  });
+  it("cancels an undispatched outfit once, releases its exact reservation and retains source audit", async () => {
+    const x = await setup(), before = await x.h.credit(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display);
+    const key = { idempotencyKey: randomUUID() };
+    const cancelled = await x.h.runtime().service.cancel(x.h.userId, x.taskId, key);
+    expect(cancelled).toMatchObject({ replayed: false, item: { state: "cancelled", billing: { state: "released" } } });
+    expect((await x.h.runtime().service.cancel(x.h.userId, x.taskId, key)).replayed).toBe(true);
+    expect(await x.h.credit()).toEqual(before);
+    expect((await database.query("select count(*)::int amount from ai_try_on_items where generation_id=$1", [x.taskId])).rows[0]).toEqual({ amount: 2 });
+    expect((await database.query("select count(*)::int amount from ai_credit_reservations where generation_id=$1", [x.taskId])).rows[0]).toEqual({ amount: 1 });
+    expect(await x.tasks.claim("display", x.h.policies.display.scopeHash, "cancelled-outfit", 300)).toBeNull();
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("publishes a fully reviewed outfit through existing private result and exact credit settlement", async () => {
+    const x = await setup(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display); const claimed = await x.claim(), submitted = await x.service.submit(claimed.fence, x.intent);
+    const wire = displayResultWire(submitted.submission), request = JSON.parse(submitted.submission.requestBody), references = request.try_on;
+    const result = { ...wire.result, try_on: { ...references, contract_version: "try_on_v1" }, reviews: wire.result.reviews.map(review => ({ ...review, try_on: {
+      person_count: 1, same_person: true, person_reference_sufficient: true, person_consistency_score: 0.95,
+      garments: references.garments.map((item: { item_id: string; slot: string }) => ({ ...item, present: true, correct_slot: true, sufficiently_visible: true, design_preserved: true, fidelity_score: 0.95 })) } })) };
+    const repository = createPostgresDisplayResultRepository(database), publication = createDisplayAgentResultService({ submissions: x.submissions, repository, storage: x.h.object.storage,
+      agent: { submissionScope: x.h.policies.display.scopeHash, async completedResult() { return { ...wire.snapshot, result }; } }, review: x.h.review,
+      artifacts: createDisplayAgentArtifactAdapter({ allowedOrigins: ["https://assets.example"], retentionMs: 60000, fetcher: wire.fetcher }) });
+    await publication.publish(claimed.fence); const completed = await x.tasks.find(x.h.userId, x.taskId);
+    expect(completed).toMatchObject({ state: "completed", billing: { state: "charged", credits: 2 }, tryOn: { modelId: x.intent.modelId } }); expect(completed!.assets).toHaveLength(1);
+    const asset = await repository.authorize(x.h.userId, x.taskId, completed!.assets[0]!.id); expect(asset.sha256).toBe(createHash("sha256").update(wire.data.values().next().value!).digest("hex"));
+    await expect(repository.authorize(x.h.foreign, x.taskId, completed!.assets[0]!.id)).rejects.toThrow();
+    const before = await x.h.credit(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display); expect(await x.h.credit()).toEqual(before);
+  });
+  async function catalog(x: Awaited<ReturnType<typeof setup>>, withVariant = false) {
+    const storeId = randomUUID(), categoryId = randomUUID(), productId = randomUUID(), cartId = randomUUID(), variantId = withVariant ? randomUUID() : null;
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1,$2,'Synthetic shop',$3,'merchant','active',clock_timestamp()+interval '1 day')", [storeId, x.h.foreign, storeId]);
+    await database.query("insert into product_categories(id,name,slug) values($1,'服装',$2)", [categoryId, categoryId]);
+    await database.query(`insert into products(id,store_id,category_id,name,category,status,base_price,cover_url,catalog_attributes)
+      values($1,$2,$3,'Synthetic shirt','服装','active',12,'https://catalog.synthetic.invalid/shirt.png','{"product_type":"shirt"}'::jsonb)`, [productId, storeId, categoryId]);
+    if (variantId) await database.query(`insert into product_variants(id,product_id,name,image_url,attributes,price,stock)
+      values($1,$2,'Blue','https://catalog.synthetic.invalid/blue.png','{"color":"blue"}',12,5)`, [variantId, productId]);
+    await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [x.h.userId, productId]);
+    await database.query("insert into cart_items(id,user_id,product_id,variant_id,quantity,customization) values($1,$2,$3,$4,2,'{}')", [cartId, x.h.userId, productId, variantId]);
+    return { storeId, categoryId, productId, cartId, variantId };
+  }
+  it("favorite and cart resolve the same product identity without touching shopping data", async () => {
+    const x = await setup(), product = await catalog(x);
+    const favorite = await x.sources.resolve(x.h.userId, { source: "favorite", id: product.productId, slot: "top" });
+    const cart = await x.sources.resolve(x.h.userId, { source: "cart", id: product.cartId, slot: "top" });
+    expect(cart.garmentKey).toBe(favorite.garmentKey); expect(cart.productId).toBe(product.productId);
+    const before = (await database.query("select row_to_json(c) state from cart_items c where id=$1", [product.cartId])).rows[0];
+    const command = captureAgentAppCommand("display", { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { ...x.intent, items: [{ source: "favorite", id: product.productId, slot: "top" }] } });
+    await x.tasks.admit(x.h.userId, command, x.h.policies.display);
+    expect((await x.sources.admitted(x.h.userId, command.id))[0]!.snapshotJson).toBe(favorite.snapshotJson);
+    expect((await database.query("select row_to_json(c) state from cart_items c where id=$1", [product.cartId])).rows[0]).toEqual(before);
+    expect((await database.query("select count(*)::int amount from orders where user_id=$1", [x.h.userId])).rows[0]).toEqual({ amount: 0 });
+    await expect(x.sources.inspect(x.h.foreign, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await expect(x.sources.inspect(x.h.foreign, "favorite", product.productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+  });
+  it("favorite freezes the product cover while cart pins its exact variant", async () => {
+    const x = await setup(), product = await catalog(x, true);
+    const item = await x.sources.inspect(x.h.userId, "cart", product.cartId);
+    expect(item.variantId).toBe(product.variantId); expect(item.asset).toEqual({ kind: "catalog", url: "https://catalog.synthetic.invalid/blue.png" });
+    const favorite = await x.sources.inspect(x.h.userId, "favorite", product.productId);
+    expect(favorite.variantId).toBeNull(); expect(favorite.asset).toEqual({ kind: "catalog", url: "https://catalog.synthetic.invalid/shirt.png" });
+    expect(favorite.garmentKey).not.toBe(item.garmentKey);
+    expect((await x.sources.list(x.h.userId, "favorite")).items[0]).toMatchObject({ id: product.productId, slot: "top", variantId: null, unavailableReason: null });
+    const favoriteCommand = captureAgentAppCommand("display", { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { ...x.intent, items: [{ source: "favorite", id: product.productId, slot: "top" }] } });
+    await x.tasks.admit(x.h.userId, favoriteCommand, x.h.policies.display);
+    expect((await x.sources.admitted(x.h.userId, favoriteCommand.id))[0]!.snapshotJson).toBe(favorite.snapshotJson);
+    const command = captureAgentAppCommand("display", { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { ...x.intent, items: [{ source: "cart", id: product.cartId, slot: "top" }] } });
+    await x.tasks.admit(x.h.userId, command, x.h.policies.display);
+    await database.query("update product_variants set image_url='https://catalog.synthetic.invalid/replaced.png',updated_at=clock_timestamp() where id=$1", [product.variantId]);
+    await expect(x.sources.admitted(x.h.userId, command.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_CHANGED" });
+    expect((await x.sources.admitted(x.h.userId, favoriteCommand.id))[0]!.snapshotJson).toBe(favorite.snapshotJson);
+    await database.query("update products set cover_url='https://catalog.synthetic.invalid/replaced-cover.png',updated_at=clock_timestamp() where id=$1", [product.productId]);
+    await expect(x.sources.admitted(x.h.userId, favoriteCommand.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_CHANGED" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("does not substitute a variant for a missing cover or a cover for a missing exact variant image", async () => {
+    const x = await setup(), product = await catalog(x, true);
+    await database.query("update products set cover_url=null where id=$1", [product.productId]);
+    expect((await x.sources.list(x.h.userId, "favorite")).items[0]).toMatchObject({ id: product.productId, slot: null, unavailableReason: "AI_TRY_ON_IMAGE_UNAVAILABLE" });
+    expect((await x.sources.inspect(x.h.userId, "cart", product.cartId)).variantId).toBe(product.variantId);
+    await database.query("update products set cover_url='https://catalog.synthetic.invalid/shirt.png' where id=$1", [product.productId]);
+    await database.query("update product_variants set image_url=null where id=$1", [product.variantId]);
+    await expect(x.sources.inspect(x.h.userId, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_IMAGE_UNAVAILABLE" });
+    await database.query("update products set catalog_attributes='{}'::jsonb where id=$1", [product.productId]);
+    await expect(x.sources.inspect(x.h.userId, "favorite", product.productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("deleted favorite and revoked catalog rights cannot authorize a new paid request", async () => {
+    const x = await setup(), product = await catalog(x);
+    const command = captureAgentAppCommand("display", { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { ...x.intent, items: [{ source: "favorite", id: product.productId, slot: "top" }] } });
+    await x.tasks.admit(x.h.userId, command, x.h.policies.display);
+    await database.query("delete from product_favorites where user_id=$1 and product_id=$2", [x.h.userId, product.productId]);
+    await expect(x.sources.admitted(x.h.userId, command.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await database.query("update products set brand_rights_current=false where id=$1", [product.productId]);
+    await expect(x.sources.inspect(x.h.userId, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("database classifier agrees on governed apparel hints and rejects conflicting claims", async () => {
+    const rows = await database.query(`select
+      try_on_slot_for(null,array['apparel','oversized T-shirt']) top,try_on_slot_for(null,array['服装','宽松长裤']) bottom,
+      try_on_slot_for('top',array['trousers']) conflict,try_on_slot_for(null,array['衬衫＋裤子']) invalid,
+      try_on_slot_for(null,array['内搭']) inner_top,try_on_slot_for(null,array['硬壳外套']) hard_shell,
+      try_on_slot_for(null,array['滑雪服']) ambiguous_ski`);
+    expect(rows.rows[0]).toEqual({ top: "top", bottom: "bottom", conflict: null, invalid: null, inner_top: "top", hard_shell: "outerwear", ambiguous_ski: null });
+  });
+  it("keeps the original confirmed-design path and its result checks working after 0119", async () => {
+    const x = await setup(), design = await x.h.runtime().service.get(x.h.userId, x.intent.items[0]!.id);
+    const confirmed = await x.h.runtime().service.confirm(x.h.userId, design.id, { ...design.design!, idempotencyKey: randomUUID() });
+    const body = { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion, input: { projectId: x.h.projectId, modelId: randomUUID(), selection: {
+      confirmationId: confirmed.confirmationId, sourceTaskId: design.design!.taskId, sourceTaskVersion: design.design!.taskVersion,
+      identityFingerprintSha256: design.design!.identitySha256, outputs: ["model_display", "scene"], scene: "自然光摄影棚" } } };
+    await x.h.runtime().service.create(x.h.userId, "display", body); await x.h.runtime().scheduler.runOnce();
+    const finished = await x.h.runtime().service.get(x.h.userId, body.idempotencyKey);
+    expect(finished.state).toBe("completed"); expect(finished.assets).toHaveLength(2); expect(finished).not.toHaveProperty("tryOn");
+    expect((await database.query("select count(*)::int amount from ai_try_on_items where generation_id=$1", [body.idempotencyKey])).rows[0]).toEqual({ amount: 0 });
+    expect((await database.query("select confirmation_id from ai_display_agent_submissions where generation_id=$1", [body.idempotencyKey])).rows[0]).toEqual({ confirmation_id: confirmed.confirmationId });
+  });
+  it("rolls back reservation and route if any immutable outfit item is missing at commit", async () => {
+    const x = await setup(), before = await x.h.credit();
+    const incomplete: Database = { query: (sql, args) => database.query(sql, args), health: () => database.health(), close: async () => {},
+      run: operation => database.run(tx => operation({ query: (sql, args) => sql.startsWith("insert into ai_try_on_items") ? Promise.resolve({ rows: [], rowCount: 0 }) : tx.query(sql, args) })) };
+    await expect(createPostgresAgentAppTaskRepository(incomplete).admit(x.h.userId, x.command, x.h.policies.display)).rejects.toThrow("AI_TRY_ON_ADMISSION_INCOMPLETE");
+    expect(await x.h.credit()).toEqual(before); expect(await x.tasks.find(x.h.userId, x.taskId)).toBeNull();
+  });
+});

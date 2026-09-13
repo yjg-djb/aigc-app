@@ -42,11 +42,17 @@ export function createAlipayServerRuntime(options: Options) {
   const routes = [createAlipayPaymentCandidateRoutes({ ...options, candidate: payments }), createAlipayRefundCandidateRoutes({ ...options, candidate: refunds })];
   let stopping = false, started = false, failed = false;
   let running: Promise<void> | undefined, closing: Promise<void> | undefined;
+  const probe = options.merchant.signingProvider?.check;
+  let signerReady = !probe, probeRunning: Promise<void> | undefined, probeTimer: ReturnType<typeof setInterval> | undefined;
+  function checkSigner() {
+    if (!probe || probeRunning || stopping) return;
+    probeRunning = Promise.resolve().then(() => probe()).then(() => { signerReady = true; }, () => { signerReady = false; }).finally(() => { probeRunning = undefined; });
+  }
   const active = new Set<Promise<boolean>>();
   function snapshot() {
     const state = scheduler.state;
     const stale = state.lastCycleAt === null || Date.now() - state.lastCycleAt > Math.max(30000, (options.pollMs ?? 5000) * 3);
-    const workerReady = started && !stopping && !failed && !stale && state.mode === "running" && state.lastCycle !== null &&
+    const workerReady = started && signerReady && !stopping && !failed && !stale && state.mode === "running" && state.lastCycle !== null &&
       state.lastCycle.results.every(result => result.status === "fulfilled");
     return Object.freeze({ configured: true, provider: "alipay", contract: "alipay-server-v1", workerReady, stopping });
   }
@@ -55,6 +61,7 @@ export function createAlipayServerRuntime(options: Options) {
     startWorkers() {
       if (started || stopping) throw paymentError("支付宝运行状态不允许启动", 503, "ALIPAY_RUNTIME_START_REJECTED");
       started = true;
+      checkSigner(); if (probe) probeTimer = setInterval(checkSigner, 5000);
       running = scheduler.start().catch(() => { failed = true; });
     },
     dispatch(context: Parameters<(typeof routes)[0]>[0]) {
@@ -75,8 +82,9 @@ export function createAlipayServerRuntime(options: Options) {
     stop() {
       if (closing) return closing;
       stopping = true;
+      if (probeTimer) clearInterval(probeTimer);
       closing = (async () => {
-        const workers = await Promise.allSettled([scheduler.stop(), running]);
+        const workers = await Promise.allSettled([scheduler.stop(), running, probeRunning]);
         // A disconnected request may still be committing a verified fact. Drain before closing PostgreSQL.
         while (active.size) await Promise.allSettled([...active]);
         if (workers.some(result => result.status === "rejected")) throw paymentError("支付宝后台任务停止失败", 503, "ALIPAY_RUNTIME_STOP_FAILED");

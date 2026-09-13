@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { loadAgentAppHostConfiguration } from "../../server/candidates/agent-app-configuration.ts";
 import { diagnoseAgentAppResources, loadAgentAppResourceConfiguration } from "../../server/candidates/agent-app-resource-configuration.ts";
@@ -5,6 +6,8 @@ import { createAgentAppResourceFactory, diagnoseAgentAppResourceFactory, type Ag
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { safetyEnvironment } from "../fixtures/agent-safety-review.ts";
+import { ossStorageEnvironment, ossStorageFixture } from "../fixtures/oss-private-storage.ts";
+import { ossPrivateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
 
 const fixture = agentAppResourceFixture("postgresql://synthetic:DO_NOT_LEAK@127.0.0.1:1/unused");
 const policy = { provider: "synthetic", model: "synthetic", credits: 1, priceVersion: "synthetic-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" as const };
@@ -18,6 +21,24 @@ function configuration() {
 }
 afterAll(() => fixture.close());
 describe("Agent App explicit deployment resources", () => {
+  it("reports incomplete designer configuration without exposing credentials or making calls",()=>{
+    const report=diagnoseAgentAppResourceFactory({environment:{...fixture.environment,AGENT_APP_DESIGNER_ENABLED:"true",AGENT_APP_DESIGNER_API_KEY:"DO_NOT_LEAK"},services});
+    expect(report).toEqual({ready:false,issues:[{component:"designer",code:"DESIGNER_CONFIGURATION_REQUIRED"}]});
+    expect(JSON.stringify(report)).not.toContain("DO_NOT_LEAK");
+  });
+  it("selects native OSS explicitly and preserves its destination binding across resource assembly", async () => {
+    const oss = ossStorageFixture();
+    const environment = { ...Object.fromEntries(Object.entries(fixture.environment).filter(([key]) => !key.startsWith("AGENT_APP_S3_"))), ...ossStorageEnvironment(oss.config) };
+    expect(loadAgentAppResourceConfiguration(environment).storage.provider).toBe("aliyun-oss");
+    const factory = createAgentAppResourceFactory({ environment, services, transports: { ...fixture.transports, oss: oss.fetcher } });
+    await expect(factory(configuration())).rejects.toThrow(); expect(oss.calls).toHaveLength(0);
+    const resource = await factory({ ...configuration(), storageIdentity: ossPrivateStorageIdentity(oss.config) });
+    try { await resource.preflight(new AbortController().signal); expect(oss.calls.length).toBeGreaterThan(0); }
+    finally { await resource.close(); }
+    for (const change of [{ AGENT_APP_S3_BUCKET: "stale-s3" }, { AGENT_APP_STORAGE_PROVIDER: "oss-compatible" }, { AGENT_APP_OSS_REGION: "cn-beijing" }, { AGENT_APP_OSS_INTERNAL: "yes" }, { AGENT_APP_OSS_SECRET_ACCESS_KEY: "DO_NOT_LEAK" }]) {
+      const report = diagnoseAgentAppResources({ ...environment, ...change }); expect(report.ready).toBe(false); expect(JSON.stringify(report)).not.toContain("DO_NOT_LEAK");
+    }
+  });
   it("requires complete review configuration and refuses an injected adapter overriding the selected provider", () => {
     const environment = { ...fixture.environment, ...safetyEnvironment() }, external = { issuer: services.issuer, models: services.models };
     expect(diagnoseAgentAppResourceFactory({ environment, services: external })).toEqual({ ready: true, issues: [] });

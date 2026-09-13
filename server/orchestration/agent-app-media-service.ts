@@ -4,10 +4,11 @@ import { privateResultError, privateResultId, type PrivateResultReader, type Pri
 import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { readAuthorizedAgentMedia } from "./agent-media-read.ts";
 
-export function createAgentMediaService(repository: AgentMediaRepository, reader: PrivateResultReader, configuration: { readonly origin: string; readonly ttlMs: number; readonly timeoutMs: number }) {
+export function createAgentMediaService(repository: AgentMediaRepository, reader: PrivateResultReader, configuration: { readonly origin: string; readonly pathPrefix?: string; readonly ttlMs: number; readonly timeoutMs: number }) {
   const origin = new URL(configuration.origin).origin, ttlMs = configuration.ttlMs, timeoutMs = configuration.timeoutMs;
+  const pathPrefix = configuration.pathPrefix ?? "";
   if (configuration.origin !== origin || !origin.startsWith("https://") || !Number.isSafeInteger(ttlMs) || ttlMs < 60000 || ttlMs > 3600000
-    || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw privateResultError("AI_AGENT_MEDIA_CONFIGURATION_INVALID", 500);
+    || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000 || (pathPrefix !== "" && pathPrefix !== "/mobile-candidate/app-api")) throw privateResultError("AI_AGENT_MEDIA_CONFIGURATION_INVALID", 500);
   async function issue(viewerId: string, source: AgentMediaSource, modelId: string | null) {
     await repository.assertViewer(privateResultId(viewerId));
     const current = modelId ? (await repository.model(viewerId, modelId))?.source : "generationId" in source ? await repository.source(source.userId, source.generationId) : undefined;
@@ -17,7 +18,7 @@ export function createAgentMediaService(repository: AgentMediaRepository, reader
     const grant: AgentMediaGrant = { viewerId, source, modelId, expiresAt };
     await repository.saveGrant(agentMediaTokenHash(token), grant);
     await repository.authorizeGrant(agentMediaTokenHash(token));
-    return { url: `${origin}/api/ai/agent-media/content?access_token=${token}`, expiresAt };
+    return { url: `${origin}${pathPrefix}/api/ai/agent-media/content?access_token=${token}`, expiresAt };
   }
   return {
     issuer: { issue: (source: PrivateResultRecord) => issue(source.userId, Object.freeze({ ...source }), null) },

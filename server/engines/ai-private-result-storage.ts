@@ -1,5 +1,6 @@
 import { privateStorageIdentity, assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
+import { capturePersonPhotoSource, personPhotoBytes, type PersonPhotoStorage, type PersonPhotoSource } from "../context/try-on-person-media.ts";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { isUint8Array } from "node:util/types";
@@ -18,7 +19,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & CompanyAssetStore & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
@@ -71,7 +72,7 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     if (version.$metadata.httpStatusCode !== 200 || version.Status !== undefined || version.MFADelete !== undefined) throw invalid();
   }
   function keyMetadata(key: string) {
-    const match = /^(?:ai-private-results|company-private-assets)\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
+    const match = /^(?:ai-private-results|company-private-assets|personal-models|personal-model-quarantine)\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
     if (!match) throw invalid();
     const contentType = Object.entries(privateResultTypes).find(([, extension]) => extension === match[4])![0] as keyof typeof privateResultTypes;
     privateResultId(match[1]); privateResultId(match[2]);
@@ -125,6 +126,14 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     storageIdentity,
     close: () => client.destroy(),
     preflight: (signal: AbortSignal) => bounded(signal, privacy),
+    async writeQuarantine(source: PersonPhotoSource, bytes: Uint8Array, signal: AbortSignal) {
+      const value = capturePersonPhotoSource(source);
+      await writeObject(value, value.quarantineKey, personPhotoBytes(value, bytes), signal);
+    },
+    async writeApproved(source: PersonPhotoSource, bytes: Uint8Array, signal: AbortSignal) {
+      const value = capturePersonPhotoSource(source);
+      await writeObject(value, value.objectKey, personPhotoBytes(value, bytes), signal);
+    },
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity);
       keyMetadata(key);

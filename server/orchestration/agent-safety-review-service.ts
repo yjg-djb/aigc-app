@@ -3,6 +3,7 @@ import { captureCompanyAsset, companyAssetSnapshot, type CompanyAssetDescriptor 
 import { captureAgentPrivateReceipt, type AgentPrivateReviewPort } from "../context/creative-agent-private-result.ts";
 import { privateResultId, type PrivateResultDescriptor } from "../context/ai-private-result.ts";
 import { safetyError, safetyHash, type SafetyReviewInput, type SafetyReviewJournal, type SafetyReviewProvider } from "../context/agent-safety-review.ts";
+import type { PersonPhotoReviewInput } from "../context/try-on-person-media.ts";
 
 /** One durable submission per exact asset/policy; unknown synchronous replies require reconciliation, not another paid POST. */
 export function createAgentSafetyReviewService(journal: SafetyReviewJournal, provider: SafetyReviewProvider, options: { readonly maxCalls: number; readonly acceptanceId: string }) {
@@ -36,6 +37,23 @@ export function createAgentSafetyReviewService(journal: SafetyReviewJournal, pro
   };
   return {
     review,
+    scopeHash, policyVersion,
+    async reviewPersonal(input: PersonPhotoReviewInput, received: Uint8Array, signal: AbortSignal) {
+      // Copy the caller's authority and bytes before the asynchronous acceptance
+      // check. Neither may be rebound while that database operation is pending.
+      const captured = Object.freeze({ ...input });
+      if (captured.scopeHash !== scopeHash || captured.policyVersion !== policyVersion || captured.purpose !== "personal_photo"
+        || typeof captured.dataId !== "string" || !/^[a-f0-9]{64}$/u.test(captured.dataId)
+        || typeof captured.inputSha256 !== "string" || !/^[a-f0-9]{64}$/u.test(captured.inputSha256)
+        || !isUint8Array(received) || received.byteLength < 16 || received.byteLength > 7000000)
+        throw safetyError("AI_SAFETY_BINDING_CONFLICT");
+      const original = Buffer.from(received);
+      const contentType = original.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? "image/png"
+        : original.subarray(0, 3).equals(Buffer.from([255, 216, 255])) ? "image/jpeg" : "image/webp";
+      const bytes = validate(original, { contentType, sha256: captured.sha256, byteLength: original.byteLength });
+      await journal.assertAcceptance(acceptanceId, scopeHash); signal.throwIfAborted();
+      return run(captured, bytes, signal);
+    },
     async reviewCompany(metadata: CompanyAssetDescriptor, received: Uint8Array, signal: AbortSignal) {
       const source = captureCompanyAsset(metadata), bytes = validate(received, source);
       await journal.assertAcceptance(acceptanceId, scopeHash); signal.throwIfAborted();

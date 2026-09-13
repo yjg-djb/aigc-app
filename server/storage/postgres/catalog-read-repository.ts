@@ -245,7 +245,7 @@ function mapProductListItem(row: ProductListRow): PublicProductListItem {
   return { ...mapProductBase(row),variant_count:variantCount,has_variants:variantCount>0 };
 }
 
-const productPolicyAuthorityPredicate = `
+export const productPolicyAuthorityPredicate = `
     and exists(
       select 1 from product_categories category
       where category.id=product.category_id and category.status='active' and category.allows_products=true and category.name=product.category
