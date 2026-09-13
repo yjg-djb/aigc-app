@@ -1,4 +1,5 @@
 import type { TryOnItem, TryOnSlot } from "../../shared/ai/agentClient/tryOn.ts";
+import { tryOnSlotsConflict } from "../../shared/ai/agentClient/tryOn.ts";
 
 export interface SelectableGarment {
   readonly source: TryOnItem["source"];
@@ -15,9 +16,8 @@ export function selectionContains(items: readonly SelectableGarment[], item: Sel
 export function toggleTryOnGarment<T extends SelectableGarment>(items: readonly T[], next: T): readonly T[] {
   if (selectionContains(items, next)) return Object.freeze(items.filter(item => item.garmentKey !== next.garmentKey));
   if (next.unavailableReason !== null || next.slot === null) return items;
-  return Object.freeze([...items.filter(item => item.slot !== next.slot
-    && !(next.slot === "one_piece" && (item.slot === "top" || item.slot === "bottom"))
-    && !(item.slot === "one_piece" && (next.slot === "top" || next.slot === "bottom"))), next]);
+  const slot = next.slot;
+  return Object.freeze([...items.filter(item => item.slot === null || !tryOnSlotsConflict(item.slot, slot)), next]);
 }
 export function selectedTryOnItems(items: readonly SelectableGarment[]): readonly TryOnItem[] {
   if (!items.length || items.length > 3 || items.some(item => item.slot === null || item.unavailableReason !== null)) {

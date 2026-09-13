@@ -1,0 +1,438 @@
+{
+  "result": "blocked-before-image-generation",
+  "installationBuilds": 0,
+  "uiFilesChanged": 0,
+  "localComponentChecks": {
+    "files": 9,
+    "testsPassed": 96,
+    "nativeDeviceEvidence": false
+  },
+  "authenticatedPreflight": {
+    "exitCode": 0,
+    "results": [
+      {
+        "status": "authenticated-preflight",
+        "accountId": "7a448f33-f112-447b-9f7a-2623cfd5ee69",
+        "paidCalls": 0,
+        "businessWrites": 0,
+        "tasks": [
+          {
+            "id": "15a20538-4a28-5eb2-8365-837f8b4a4b8d",
+            "httpStatus": 200,
+            "task": {
+              "id": "15a20538-4a28-5eb2-8365-837f8b4a4b8d",
+              "agent": "display",
+              "projectId": "7250c3ae-3c15-5454-8ce6-5633744dd471",
+              "state": "failed",
+              "reason": "AI_AGENT_UPSTREAM_FAILED",
+              "submissionState": "bound",
+              "dispatchExpiresAt": "2026-09-11T14:03:43.762Z",
+              "canCancel": false,
+              "taskVersion": null,
+              "updatedAt": "2026-09-12T16:46:16.372Z",
+              "billing": {
+                "credits": 1,
+                "priceVersion": "ai-staging-20260910-v1",
+                "state": "released",
+                "undeliveredPolicy": "hold_for_review_v1"
+              },
+              "assets": [],
+              "design": null
+            }
+          },
+          {
+            "id": "3a3a5e0d-d525-5435-88d0-3b7737f6cc79",
+            "httpStatus": 200,
+            "task": {
+              "id": "3a3a5e0d-d525-5435-88d0-3b7737f6cc79",
+              "agent": "creative",
+              "projectId": "a5a74cc2-36bc-5c58-824b-c033917bd819",
+              "state": "failed",
+              "reason": "AI_AGENT_UPSTREAM_FAILED",
+              "submissionState": "bound",
+              "dispatchExpiresAt": "2026-09-12T05:33:28.293Z",
+              "canCancel": false,
+              "taskVersion": null,
+              "updatedAt": "2026-09-12T16:46:16.393Z",
+              "billing": {
+                "credits": 1,
+                "priceVersion": "ai-staging-20260910-v1",
+                "state": "released",
+                "undeliveredPolicy": "hold_for_review_v1"
+              },
+              "assets": [],
+              "design": null
+            }
+          }
+        ],
+        "catalog": {
+          "/api/ai/agent-tasks/session": {
+            "accountId": "7a448f33-f112-447b-9f7a-2623cfd5ee69"
+          },
+          "/api/ai/agent-tasks/policies": {
+            "creative": {
+              "priceVersion": "ai-staging-20260910-v1",
+              "credits": 1,
+              "dispatchTtlSeconds": 86400,
+              "undeliveredPolicy": "hold_for_review_v1"
+            },
+            "display": {
+              "priceVersion": "ai-staging-20260910-v1",
+              "credits": 1,
+              "dispatchTtlSeconds": 86400,
+              "undeliveredPolicy": "hold_for_review_v1"
+            }
+          },
+          "/api/ai/system-models": {
+            "models": [
+              {
+                "id": "d8f91716-536a-5625-abbc-cb78a64c033c",
+                "title": "数字人模特 · 灰衣正面",
+                "contentPath": "/api/ai/system-models/d8f91716-536a-5625-abbc-cb78a64c033c/content"
+              }
+            ],
+            "nextAfter": null
+          }
+        }
+      }
+    ]
+  },
+  "initialScriptRun": [
+    {
+      "event": "preflight",
+      "accountId": "7a448f33-f112-447b-9f7a-2623cfd5ee69",
+      "policies": {
+        "creative": {
+          "priceVersion": "ai-staging-20260910-v1",
+          "credits": 1,
+          "dispatchTtlSeconds": 86400,
+          "undeliveredPolicy": "hold_for_review_v1"
+        },
+        "display": {
+          "priceVersion": "ai-staging-20260910-v1",
+          "credits": 1,
+          "dispatchTtlSeconds": 86400,
+          "undeliveredPolicy": "hold_for_review_v1"
+        }
+      },
+      "prompt": "在当前滑雪服模板上做一套成人中性滑雪夹克和长裤，适合雪场运动。主色熔岩红、辅色黑，采用防水尼龙，M码，保留连帽、拉链门襟和直筒长裤结构；不要文字或额外图案。请保持整套配色和结构一致，提供用于确认设计的清晰完整效果，并保留滑雪服需要的功能细节。"
+    },
+    {
+      "event": "session-created",
+      "id": "12ef97fc-36c1-47e3-b619-2dc2f7841397",
+      "version": 1
+    },
+    {
+      "event": "text-submitted",
+      "id": "0716afde-4072-4bb2-a9b6-ddfffd984c43"
+    },
+    {
+      "event": "flow-stopped",
+      "stage": "/api/ai/designer/sessions/12ef97fc-36c1-47e3-b619-2dc2f7841397",
+      "errorType": "KeyError",
+      "reason": null,
+      "attempts": {
+        "text": 1,
+        "creative": 0,
+        "display": 0
+      }
+    },
+    {
+      "event": "own-session-revoked",
+      "success": true
+    }
+  ],
+  "sameAttemptContinuation": [
+    {
+      "event": "preflight",
+      "accountId": "7a448f33-f112-447b-9f7a-2623cfd5ee69",
+      "policies": {
+        "creative": {
+          "priceVersion": "ai-staging-20260910-v1",
+          "credits": 1,
+          "dispatchTtlSeconds": 86400,
+          "undeliveredPolicy": "hold_for_review_v1"
+        },
+        "display": {
+          "priceVersion": "ai-staging-20260910-v1",
+          "credits": 1,
+          "dispatchTtlSeconds": 86400,
+          "undeliveredPolicy": "hold_for_review_v1"
+        }
+      },
+      "prompt": "在当前滑雪服模板上做一套成人中性滑雪夹克和长裤，适合雪场运动。主色熔岩红、辅色黑，采用防水尼龙，M码，保留连帽、拉链门襟和直筒长裤结构；不要文字或额外图案。请保持整套配色和结构一致，提供用于确认设计的清晰完整效果，并保留滑雪服需要的功能细节。"
+    },
+    {
+      "event": "resume-existing-text-read-only",
+      "id": "0716afde-4072-4bb2-a9b6-ddfffd984c43"
+    },
+    {
+      "event": "designer-state",
+      "id": "12ef97fc-36c1-47e3-b619-2dc2f7841397",
+      "status": "idle",
+      "version": 2
+    },
+    {
+      "event": "designer-result",
+      "session": {
+        "id": "12ef97fc-36c1-47e3-b619-2dc2f7841397",
+        "projectId": "12ef97fc-36c1-47e3-b619-2dc2f7841397",
+        "template": {
+          "id": "lava",
+          "title": "熔岩雪脊滑雪服",
+          "storeId": null,
+          "productId": null,
+          "storeName": null,
+          "productType": "滑雪服"
+        },
+        "attributes": {},
+        "version": 2,
+        "status": "idle",
+        "messages": [
+          {
+            "id": "0716afde-4072-4bb2-a9b6-ddfffd984c43",
+            "role": "user",
+            "content": "在当前滑雪服模板上做一套成人中性滑雪夹克和长裤，适合雪场运动。主色熔岩红、辅色黑，采用防水尼龙，M码，保留连帽、拉链门襟和直筒长裤结构；不要文字或额外图案。请保持整套配色和结构一致，提供用于确认设计的清晰完整效果，并保留滑雪服需要的功能细节。",
+            "createdAt": "2026-09-12T18:17:02.813Z"
+          },
+          {
+            "id": "0716afde-4072-4bb2-a9b6-ddfffd984c43:assistant",
+            "role": "assistant",
+            "content": "已按你的要求整理为成人中性熔岩红黑滑雪套装：保留连帽、拉链门襟与直筒长裤，主色熔岩红、辅色黑色，材质为防水尼龙，不加文字或额外图案，并补充雪场实用功能细节。",
+            "createdAt": "2026-09-12T18:17:33.429Z"
+          }
+        ],
+        "design": {
+          "mode": "live",
+          "status": "ready_to_generate",
+          "reply": "已按你的要求整理为成人中性熔岩红黑滑雪套装：保留连帽、拉链门襟与直筒长裤，主色熔岩红、辅色黑色，材质为防水尼龙，不加文字或额外图案，并补充雪场实用功能细节。",
+          "nextQuestion": "",
+          "missingFields": [],
+          "brief": {
+            "theme": "熔岩雪脊滑雪服",
+            "style": "运动机能风、简洁克制配色",
+            "colors": [
+              "熔岩红",
+              "黑色"
+            ],
+            "personalization": [
+              "成人中性版型，M码"
+            ],
+            "useCase": "雪场滑雪与冬季雪地运动",
+            "constraints": [
+              "包含滑雪夹克与长裤整套设计",
+              "主色熔岩红，辅色黑色",
+              "采用防水尼龙",
+              "保留连帽",
+              "保留拉链门襟",
+              "长裤为直筒结构",
+              "不要文字",
+              "不要额外图案",
+              "整套配色与结构保持一致",
+              "保留滑雪服必要功能细节"
+            ],
+            "designElements": [
+              "连帽夹克配前中拉链门襟，主身熔岩红，肩部、侧缝、帽边、袖口、裤侧等以黑色做功能分区",
+              "夹克设置防水拉链胸袋与插手袋，可调节袖口魔术贴，下摆可调节抽绳，腋下透气结构，内侧雪裙",
+              "直筒滑雪长裤配腰头调节，侧袋加防水拉链，裤脚耐磨加固与防雪裙结构",
+              "整体以结构拼接体现机能感，不使用印花、Logo或文字"
+            ]
+          },
+          "concepts": [
+            {
+              "id": "direction-1",
+              "title": "熔岩红黑机能滑雪套装",
+              "summary": "在当前模板基础上形成统一、实用且视觉明确的雪场套装，用红黑结构分区替代图案文字，兼顾识别度与运动功能。",
+              "keywords": [
+                "滑雪夹克",
+                "直筒滑雪裤",
+                "熔岩红",
+                "黑色",
+                "防水尼龙",
+                "连帽",
+                "拉链门襟",
+                "雪裙",
+                "无图案"
+              ],
+              "palette": [
+                "熔岩红",
+                "黑色"
+              ],
+              "designMoves": [
+                "夹克主身熔岩红，帽边、肩袖拼接、侧墙、拉链饰边、袖口调节件为黑色",
+                "长裤延续熔岩红主色，裤侧、膝部、裤脚、口袋拉链区使用黑色呼应",
+                "保留连帽与前中拉链门襟，增加防水拉链口袋、可调袖口、下摆抽绳、内侧雪裙、腋下透气口",
+                "长裤直筒剪裁，设置腰头调节、防水侧袋、裤脚防雪裙与耐磨补强",
+                "去除所有文字、Logo、印花与额外装饰，仅用结构线和色块体现设计"
+              ],
+              "generationPrompt": "设计并展示一套成人中性M码滑雪服，包含连帽滑雪夹克与直筒滑雪长裤，用于雪场运动。基于当前滑雪服模板，整体风格简洁机能，整套配色与结构保持一致。主色为熔岩红，辅色为黑色；材质使用防水尼龙。保留连帽、前中拉链门襟、直筒长裤结构。夹克以熔岩红为主，帽边、肩部、袖侧、侧缝、袖口调节结构、下摆细节、拉链饰边和功能拼接件用黑色呈现；长裤同样以熔岩红为主，裤侧线条、膝部拼接、裤脚耐磨区、口袋拉链区使用黑色呼应。功能细节需明确：夹克具备防水拉链胸袋与插手袋、可调节魔术贴袖口、下摆可调节抽绳、腋下透气结构、内侧防雪裙；长裤具备腰头调节、防水拉链侧袋、裤脚防雪裙、裤脚耐磨加固。版型为成人中性M码，结构清晰，缝合线和面料质感真实。不要任何文字、Logo、印花、图案或额外装饰，不添加无根据的品牌元素。画面聚焦服装本体，清晰展示整套正面及关键材料结构，便于确认配色、剪裁与功能细节。"
+            }
+          ],
+          "generationPrompt": "设计并展示一套成人中性M码滑雪服，包含连帽滑雪夹克与直筒滑雪长裤，用于雪场运动。基于当前滑雪服模板，整体风格简洁机能，整套配色与结构保持一致。主色为熔岩红，辅色为黑色；材质使用防水尼龙。保留连帽、前中拉链门襟、直筒长裤结构。夹克以熔岩红为主，帽边、肩部、袖侧、侧缝、袖口调节结构、下摆细节、拉链饰边和功能拼接件用黑色呈现；长裤同样以熔岩红为主，裤侧线条、膝部拼接、裤脚耐磨区、口袋拉链区使用黑色呼应。功能细节需明确：夹克具备防水拉链胸袋与插手袋、可调节魔术贴袖口、下摆可调节抽绳、腋下透气结构、内侧防雪裙；长裤具备腰头调节、防水拉链侧袋、裤脚防雪裙、裤脚耐磨加固。版型为成人中性M码，结构清晰，缝合线和面料质感真实。不要任何文字、Logo、印花、图案或额外装饰，不添加无根据的品牌元素。画面聚焦服装本体，清晰展示整套正面及关键材料结构，便于确认配色、剪裁与功能细节。",
+          "responseId": "resp_0217892370237808a3884a21a15d86e034982e8477ecac677f277"
+        },
+        "failureCode": null,
+        "updatedAt": "2026-09-12T18:17:33.429Z",
+        "latestGeneration": null
+      }
+    },
+    {
+      "event": "http-stop",
+      "stage": "creative",
+      "status": 422,
+      "response": {
+        "code": "AI_AGENT_INPUT_REVIEW_REQUIRED",
+        "message": "Agent 任务需要刷新后核对",
+        "traceId": "eddeb880-0033-4e31-a23c-1d8ed86df4b3",
+        "retryable": false
+      }
+    },
+    {
+      "event": "flow-stopped",
+      "stage": "creative",
+      "errorType": "FlowStop",
+      "reason": "",
+      "attempts": {
+        "text": 1,
+        "creative": 1,
+        "display": 0
+      }
+    },
+    {
+      "event": "own-session-revoked",
+      "success": true
+    }
+  ],
+  "localReproduction": {
+    "actualCompiledInput": {
+      "decision": "review",
+      "categories": [
+        "ip_or_likeness"
+      ],
+      "ruleIds": [
+        "safe-101"
+      ],
+      "policyVersion": "2026-08-02-v1",
+      "fingerprint": "a493daf2b0422e424baa65cab5505e871cecd2b67190ee61ec1ed22b137ad65f"
+    },
+    "isolatedNegativeRequirement": {
+      "decision": "review",
+      "categories": [
+        "ip_or_likeness"
+      ],
+      "ruleIds": [
+        "safe-101"
+      ],
+      "policyVersion": "2026-08-02-v1",
+      "fingerprint": "77012a9ec2eac128b04985b3ff84a51a92e8fe967b7501305cbbf98d31d2400e"
+    },
+    "positiveTrademarkRequest": {
+      "decision": "review",
+      "categories": [
+        "ip_or_likeness"
+      ],
+      "ruleIds": [
+        "safe-101"
+      ],
+      "policyVersion": "2026-08-02-v1",
+      "fingerprint": "2ec32f47ed1283b656c128293d73defc9e0b4965c35024f41c29c26bc73e4c09"
+    },
+    "tryOnSlots": {
+      "defaultTemplate": null,
+      "skiSuit": null,
+      "explicitOuterwearSuit": null,
+      "singleJacket": "outerwear"
+    }
+  },
+  "finalReadOnlyDatabase": {
+    "readOnly": true,
+    "database": {
+      "textTurn": {
+        "id": "0716afde-4072-4bb2-a9b6-ddfffd984c43",
+        "state": "completed",
+        "created_at": "2026-09-12T18:17:02.813153+00:00",
+        "started_at": "2026-09-12T18:17:03.669627+00:00",
+        "finished_at": "2026-09-12T18:17:33.429321+00:00",
+        "failure_code": null
+      },
+      "generationRows": 0,
+      "reservationRows": 0,
+      "balance": {
+        "available": 97,
+        "reserved": 1
+      },
+      "activeTasks": [
+        {
+          "id": "8e5151d4-84ca-5682-80b7-e8073291e505",
+          "status": "processing",
+          "created_at": "2026-09-12T18:01:49.064808+00:00",
+          "updated_at": "2026-09-12T18:04:11.170414+00:00",
+          "provider_invoked": true
+        }
+      ]
+    }
+  },
+  "preexistingOtherTask": [
+    {
+      "status": "authenticated-preflight",
+      "accountId": "7a448f33-f112-447b-9f7a-2623cfd5ee69",
+      "paidCalls": 0,
+      "businessWrites": 0,
+      "tasks": [
+        {
+          "id": "8e5151d4-84ca-5682-80b7-e8073291e505",
+          "httpStatus": 200,
+          "task": {
+            "id": "8e5151d4-84ca-5682-80b7-e8073291e505",
+            "agent": "creative",
+            "projectId": "c089cdfb-44be-5207-8e48-283b6c46ea55",
+            "state": "needs_review",
+            "reason": "AI_AGENT_UPSTREAM_FAILED",
+            "submissionState": "bound",
+            "dispatchExpiresAt": "2026-09-13T18:01:49.082Z",
+            "canCancel": false,
+            "taskVersion": null,
+            "updatedAt": "2026-09-12T18:04:11.170Z",
+            "billing": {
+              "credits": 1,
+              "priceVersion": "ai-staging-20260910-v1",
+              "state": "reserved",
+              "undeliveredPolicy": "hold_for_review_v1"
+            },
+            "assets": [],
+            "design": null
+          }
+        }
+      ],
+      "catalog": {
+        "/api/ai/agent-tasks/session": {
+          "accountId": "7a448f33-f112-447b-9f7a-2623cfd5ee69"
+        },
+        "/api/ai/agent-tasks/policies": {
+          "creative": {
+            "priceVersion": "ai-staging-20260910-v1",
+            "credits": 1,
+            "dispatchTtlSeconds": 86400,
+            "undeliveredPolicy": "hold_for_review_v1"
+          },
+          "display": {
+            "priceVersion": "ai-staging-20260910-v1",
+            "credits": 1,
+            "dispatchTtlSeconds": 86400,
+            "undeliveredPolicy": "hold_for_review_v1"
+          }
+        },
+        "/api/ai/system-models": {
+          "models": [
+            {
+              "id": "d8f91716-536a-5625-abbc-cb78a64c033c",
+              "title": "数字人模特 · 灰衣正面",
+              "contentPath": "/api/ai/system-models/d8f91716-536a-5625-abbc-cb78a64c033c/content"
+            }
+          ],
+          "nextAfter": null
+        }
+      }
+    }
+  ]
+}

@@ -1,8 +1,13 @@
 import { array, choice, invalid, nullable, record, text, uuid } from "./validation.ts";
 
-export const tryOnSlots = ["top", "bottom", "outerwear", "one_piece"] as const;
+export const tryOnSlots = ["top", "bottom", "outerwear", "one_piece", "outerwear_bottom"] as const;
 export const tryOnSources = ["work", "favorite", "cart"] as const;
 export type TryOnSlot = typeof tryOnSlots[number];
+export function tryOnSlotsConflict(a: TryOnSlot, b: TryOnSlot): boolean {
+  const coverage = { top: ["top"], bottom: ["bottom"], outerwear: ["outerwear"],
+    one_piece: ["top", "bottom"], outerwear_bottom: ["outerwear", "bottom"] } as const;
+  return coverage[a].some(position => (coverage[b] as readonly string[]).includes(position));
+}
 export type TryOnSource = typeof tryOnSources[number];
 export interface TryOnItem {
   readonly source: TryOnSource;
@@ -56,7 +61,8 @@ export function decodeTryOnInput(value: unknown): TryOnInput {
   }).sort((a, b) => tryOnSlots.indexOf(a.slot) - tryOnSlots.indexOf(b.slot));
   const slots = items.map(item => item.slot);
   if (!items.length || new Set(items.map(item => `${item.source}:${item.id}`)).size !== items.length
-    || new Set(slots).size !== slots.length || slots.includes("one_piece") && slots.some(slot => slot === "top" || slot === "bottom")) {
+    || new Set(slots).size !== slots.length
+    || slots.some((slot, index) => slots.slice(index + 1).some(other => tryOnSlotsConflict(slot, other)))) {
     return invalid("AI_TRY_ON_SELECTION_INVALID");
   }
   return Object.freeze({ projectId: uuid(raw.projectId), mode: "try_on", modelId: uuid(raw.modelId),
