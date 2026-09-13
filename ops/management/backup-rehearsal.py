@@ -202,7 +202,9 @@ def inspect_container(name):
     return result[0]
 
 
-def restore(sealed, key, aad, role, run, receipt_dir):
+def restore(sealed, key, aad, role, run, receipt_dir, *, verify_upgrade=None):
+    require(re.fullmatch('[a-f0-9]{32}', run) and role in SOURCES, 'BACKUP_SCOPE_INVALID')
+    require(verify_upgrade is None or (role == 'app' and callable(verify_upgrade)), 'BACKUP_UPGRADE_SCOPE_INVALID')
     _, user, database, image = SOURCES[role]
     name = 'ido-management-restore-' + run + '-' + role
     plain = decrypt(sealed, key, aad)  # Authenticate before creating a restore target.
@@ -217,7 +219,7 @@ def restore(sealed, key, aad, role, run, receipt_dir):
             '--tmpfs', '/tmp:rw,nosuid,nodev,size=32m',
             '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', '-e', 'POSTGRES_USER=' + user,
             '-e', 'POSTGRES_DB=' + database, '-e', 'PGDATA=/var/lib/postgresql/data/pgdata',
-            image, 'postgres', '-c', 'listen_addresses='], limit=4096)
+            image, 'postgres', '-c', 'listen_addresses=' + ('127.0.0.1' if verify_upgrade else '')], limit=4096)
         created = True
         verify_fixture(inspect_container(name), name, run, image)
         command(DOCKER + ['start', name], limit=4096)
@@ -236,7 +238,13 @@ def restore(sealed, key, aad, role, run, receipt_dir):
                          '--single-transaction', '-U', user, '-d', database], plain)
         del plain
         with Snapshot(name, user, database) as snapshot:
-            return fingerprint(snapshot)
+            restored = fingerprint(snapshot)
+        # The callback receives only a verified disposable fixture. Its loopback
+        # remains inside Docker's network=none namespace, with no published port.
+        if verify_upgrade:
+            verify_fixture(inspect_container(name), name, run, image)
+            return verify_upgrade(name, user, database, restored)
+        return restored
     finally:
         if created:
             verify_fixture(inspect_container(name), name, run, image)
