@@ -10,6 +10,10 @@ export interface AlipayQueryHttpOptions extends AlipayMerchant {
 }
 const URL = "https://openapi.alipay.com/gateway.do";
 const CONTENT_TYPE = "application/x-www-form-urlencoded; charset=utf-8";
+// The v2 gateway also labels its JSON envelope as text/html. This permits
+// transport only: the bounded UTF-8 JSON scanner and RSA2 verification below
+// still reject actual HTML, unsigned bodies and a different order's response.
+const RESPONSE_CONTENT_TYPE = /^(?:application\/json|text\/html)(?:\s*;\s*charset=(?:utf-8|"utf-8"))?$/iu;
 const failure = () => paymentError("支付宝原交易查询未取得可用结果", 502, "ALIPAY_ORDER_QUERY_UNCONFIRMED", true);
 
 /** Fixed query-only POST; the injected fetcher must retain normal TLS certificate verification. */
@@ -52,7 +56,7 @@ export function createAlipayOrderQueryHttpTransport(options: AlipayQueryHttpOpti
       const response = await fetcher(URL, { method: "POST", headers: { Accept: "application/json", "Content-Type": CONTENT_TYPE }, body, redirect: "error", credentials: "omit", cache: "no-store", signal: controller.signal });
       try {
         check();
-        if (!response || response.redirected || response.url !== URL || response.status !== 200 || !response.body || !/^application\/json(?:\s*;\s*charset=(?:utf-8|"utf-8"))?$/iu.test(response.headers.get("content-type") ?? "")) throw failure();
+        if (!response || response.redirected || response.url !== URL || response.status !== 200 || !response.body || !RESPONSE_CONTENT_TYPE.test(response.headers.get("content-type") ?? "")) throw failure();
         const declared = response.headers.get("content-length");
         if (declared !== null && (!/^(?:0|[1-9][0-9]*)$/u.test(declared) || Number(declared) > 65536)) throw failure();
         reader = response.body.getReader();

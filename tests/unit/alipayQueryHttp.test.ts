@@ -21,6 +21,21 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date", "performance", "setTimeou
 afterEach(() => { vi.useRealTimers(); });
 
 describe("bounded Alipay query HTTP", () => {
+  it.each(['text/html', 'text/html;charset=UTF-8', 'text/html; charset="utf-8"'])("verifies a signed JSON envelope labeled %s", async contentType => {
+    const f = fixture();
+    f.fetcher.mockResolvedValue(response(alipayQueryResponse().rawBody, { 'content-type': contentType }));
+    expect(await f.client.queryPayment(alipayQueryInput())).toMatchObject({ status:'succeeded', signatureVerified:true });
+    expect(f.fetcher).toHaveBeenCalledTimes(1);
+  });
+  it.each(['<html><body>Gateway error</body></html>', '{"alipay_trade_query_response":{"code":"10000","trade_status":"TRADE_SUCCESS"}}'])("rejects HTML or unsigned JSON despite a permitted content type", async body => {
+    const f = fixture(); f.fetcher.mockResolvedValue(response(body, { 'content-type':'text/html; charset=utf-8' }));
+    await expect(f.client.queryPayment(alipayQueryInput())).rejects.toMatchObject(unconfirmed);
+  });
+  it("still rejects a tampered signed body labeled text/html", async () => {
+    const f = fixture();
+    f.fetcher.mockResolvedValue(response(alipayQueryResponse().rawBody.toString().replace('12.34','99.99'), { 'content-type':'text/html;charset=UTF-8' }));
+    await expect(f.client.queryPayment(alipayQueryInput())).rejects.toMatchObject(unconfirmed);
+  });
   it("sends one fixed query-only POST with no cookies, redirects or cache and verifies the result", async () => {
     const f = fixture(), fact = await f.client.queryPayment(alipayQueryInput()), sent = f.fetcher.mock.calls[0]!;
     expect(sent[0]).toBe(url); expect(sent[1]).toMatchObject({ method: "POST", redirect: "error", credentials: "omit", cache: "no-store", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded; charset=utf-8" } });
