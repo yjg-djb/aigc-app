@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { PhoneRegistrationForm } from "./PhoneRegistrationForm.tsx";
+import { mobilePhoneRegistration } from "../../platform/auth/phoneRegistration.ts";
+import { phoneRegistrationCopy as registrationCopy } from "../../shared/messages/phoneRegistration.ts";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -23,6 +26,7 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
   const contentWidth = Math.min(useWindowDimensions().width, 520) - spacing.lg * 2;
   const [detailsVisible, setDetailsVisible] = useState(false);
   const [changeAccount, setChangeAccount] = useState(false);
+  const [register, setRegister] = useState(false);
   const verifying = session.status === "unverified";
   const error = session.accountRead.status === "error" || session.accountRead.status === "offline"
     || (session.accountRead.status === "authentication-required" && (verifying || session.accountRead.code !== "AUTHENTICATION_REQUIRED"));
@@ -41,19 +45,20 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
       </View>
       <View style={styles.actions}>
         <View style={styles.formHeading}>
-          <Text accessibilityRole="header" style={styles.formTitle}>{verifying && !changeAccount ? copy.verify : copy.title}</Text>
-          <Text style={styles.body}>{verifying && !changeAccount ? copy.verifyHint : phoneSignInCopy.intro}</Text>
+          <Text accessibilityRole="header" style={styles.formTitle}>{register ? registrationCopy.consumerTitle : verifying && !changeAccount ? copy.verify : copy.title}</Text>
+          <Text style={styles.body}>{register ? registrationCopy.consumerHint : verifying && !changeAccount ? copy.verifyHint : phoneSignInCopy.intro}</Text>
         </View>
         {pendingDestination ? <Text style={styles.pending}><Text style={styles.caption}>{copy.pending}</Text>{pendingDestination}</Text> : null}
-        {!verifying || changeAccount ? <PhoneSignInForm adapter={pendingPhoneAdapter} /> : null}
-        {verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
+        {register ? <PhoneRegistrationForm adapter={mobilePhoneRegistration} /> : !verifying || changeAccount ? <PhoneSignInForm adapter={pendingPhoneAdapter} /> : null}
+        <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => setRegister(!register)} style={styles.secondary}><Text style={styles.secondaryText}>{register ? registrationCopy.back : "没有账号？手机号注册"}</Text></Pressable>
+        {!register && verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
           onPress={() => void (verifying ? session.verify() : session.signIn())}
           style={({ pressed }) => [styles.primary, (busy || pressed) && styles.dimmed]}>
           {busy ? <ActivityIndicator accessible={false} color={colors.inverse} /> : null}
           <Text style={styles.primaryText}>{busy ? (session.operation === "sign-in" ? copy.busy : copy.checking) : verifying ? copy.verify : copy.action}</Text>
         </Pressable> : null}
         {verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => setChangeAccount(true)} style={styles.secondary}><Text style={styles.secondaryText}>{copy.changeAccount}</Text></Pressable> : null}
-        <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => void session.signIn()} style={styles.secondary}><Text style={styles.secondaryText}>{phoneSignInCopy.browserFallback}</Text></Pressable>
+        {!register && <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => void session.signIn()} style={styles.secondary}><Text style={styles.secondaryText}>{phoneSignInCopy.browserFallback}</Text></Pressable>}
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.secondary}><Text style={styles.secondaryText}>{copy.returning}</Text></Pressable>
       </View>
       {error ? <View accessibilityLiveRegion="polite" style={styles.error}>

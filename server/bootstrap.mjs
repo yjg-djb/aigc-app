@@ -1,4 +1,5 @@
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
+import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -527,6 +528,8 @@ const orderService = createOrderService({
   orderRepository,
 });
 const dispatchApiRoute = createRouter([
+  // Development/preparation only until SMS, legal policy, realms and schema are accepted.
+  createPhoneRegistrationRoutes({ service: null, send }),
   ...(managementAccountRepository && platformGovernanceRepository ? [createManagementAccountRoutes({service:createManagementAccountService(managementAccountRepository,platformGovernanceRepository,{store:String(process.env.STORE_OIDC_ISSUER_URL||"").replace(/\/+$/u,""),platform:String(process.env.PLATFORM_OIDC_ISSUER_URL||"").replace(/\/+$/u,"")}),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementOperationsAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),

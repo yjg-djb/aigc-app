@@ -151,10 +151,9 @@ export async function signIn(loginHint?: string) {
 }
 
 export async function signUp() {
-  if (selectedIdentity.management) throw new Error("管理账号由管理员授权，不开放自助注册");
-  const identity = requireIdentity();
-  await ensureInitialized();
-  return identity.register({ redirectUri:window.location.href });
+  // Public registration is phone verification through the dedicated form. Never bypass it
+  // through Keycloak's generic registration, including when a legacy caller invokes this helper.
+  throw new Error("平台账号仅限内部授权，不开放自助注册；APP 和店铺请使用手机号注册入口。");
 }
 
 export async function startPasswordRecovery(loginHint?: string) {

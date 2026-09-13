@@ -315,6 +315,10 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
 
     const method = requestOptions.method ?? "GET";
     const auth = requestOptions.auth ?? "required";
+    const publicRegistration = /^\/api\/auth\/registration\/(consumer|store)\/(availability|sms|complete)$/u.test(path);
+    if (publicRegistration && (auth !== "none" || requestOptions.replayPolicy !== "never" || requestOptions.idempotencyKey)) {
+      throw new MobileApiError({ kind: "configuration", code: "REGISTRATION_REQUEST_INVALID", message: "注册请求不能携带已有身份或自动重试。" });
+    }
     const privateImage = requestOptions.responseType === "private-image";
     const upload = requestOptions.photoUpload;
     if (upload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
@@ -382,7 +386,11 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
         if (session) attemptHeaders.set("Authorization", `Bearer ${session.accessToken}`);
         const transport = privateImage ? options.privateImageFetchImplementation ?? fetchImplementation : fetchImplementation;
         return await lifetime.wait(async () => {
-          const response = await transport(url, { method, headers: attemptHeaders, body, signal: lifetime.signal, ...(privateImage || upload ? { redirect: "error", credentials: "omit", cache: "no-store" } as const : {}) });
+          const response = await transport(url, { method, headers: attemptHeaders, body, signal: lifetime.signal, ...(privateImage || upload || publicRegistration ? { redirect: "error", credentials: "omit", cache: "no-store" } as const : {}) });
+          if (publicRegistration && (response.redirected || response.url && response.url !== url)) {
+            await response.body?.cancel();
+            throw new MobileApiError({ kind: "protocol", code: "REGISTRATION_REDIRECT_FORBIDDEN", message: "注册服务地址无效。" });
+          }
           if ((privateImage || upload) && (lifetime.signal.aborted || response.redirected || response.url && response.url !== url)) {
             await response.body?.cancel();
             lifetime.assertActive();

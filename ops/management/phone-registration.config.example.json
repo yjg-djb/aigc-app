@@ -1,0 +1,17 @@
+{
+  "status": "development-prepared-not-enabled",
+  "publicDomains": ["consumer", "store"],
+  "platformRegistration": false,
+  "identity": {
+    "baseUrl": "https://REPLACE_WITH_PRIVATE_IDENTITY_HOST",
+    "consumerRealm": "REPLACE_WITH_EXISTING_CONSUMER_REALM",
+    "storeRealm": "ido-store",
+    "consumerProvisioningClientId": "ido-consumer-phone-registration",
+    "storeProvisioningClientId": "ido-store-phone-registration"
+  },
+  "sms": { "provider": "aliyun", "signName": null, "templateCode": null, "templateParameters": ["code"], "codeExpirySeconds": 300 },
+  "policy": { "version": null, "termsUrl": null, "privacyUrl": null },
+  "origins": ["https://staging.fcztcx.com"],
+  "requiredServerSecrets": ["consumerProvisioningClientSecret", "storeProvisioningClientSecret", "smsAccessKeyId", "smsAccessKeySecret", "registrationHmacPepper32Bytes"],
+  "notes": "This is a public preparation checklist, not executable runtime configuration. Load secrets from the deployment secret store; never copy them here."
+}

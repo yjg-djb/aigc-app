@@ -7,6 +7,7 @@ import { getPlatformAccess } from "../admin/api";
 import type { MerchantStore } from "../merchant/types";
 import type { PlatformAccess } from "../admin/types";
 import { ManagementOverview } from "./ManagementOverview";
+import { PhoneRegistrationForm } from "../auth/PhoneRegistrationForm";
 
 const Products = lazy(() => import("../../components/StoreProductManagerPage").then(m => ({ default: m.StoreProductManagerPage })));
 const MerchantOrders = lazy(() => import("../../components/MerchantOrderManagementPage").then(m => ({ default: m.MerchantOrderManagementPage })));
@@ -31,11 +32,13 @@ export function ManagementEntry() {
   const [error, setError] = useState("");
   const location = useLocation();
   const scope = location.pathname.split("/")[2];
+  if (location.pathname === "/manage/store/register") return <main className="min-h-dvh bg-slate-100 px-4 py-8"><PhoneRegistrationForm domain="store" onBack={() => { window.location.href = "/manage/store"; }} /></main>;
+  if (location.pathname === "/manage/platform/register") return <main className="p-10"><h1>平台账号仅限内部授权</h1><p className="my-5">平台不开放注册，请联系内部管理员开通账号。</p><a href="/manage/platform">返回平台登录</a></main>;
   const login = async () => { try { await signIn(); } catch (e) { setError(e instanceof Error ? e.message : "登录失败"); } };
   if (scope !== "store" && scope !== "platform") return <main className="p-10"><h1>IDO 管理入口</h1><p className="mt-6 flex gap-6"><a href="/manage/store">店铺管理账号登录</a><a href="/manage/platform">平台管理账号登录</a></p></main>;
-  if (!isIdentityConfigured) return <main className="p-10" role="alert">管理后台身份服务尚未配置，请联系部署管理员。</main>;
+  if (!isIdentityConfigured) return <main className="p-10"><p role="alert">管理后台身份服务尚未配置，请联系部署管理员。</p>{scope === "store" && <a className="mt-6 inline-block py-3 underline" href="/manage/store/register">手机号注册店铺管理账号</a>}</main>;
   if (!ready) return <p className="p-10" role="status">正在验证登录状态…</p>;
-  if (!session) return <main className="mx-auto max-w-lg p-10"><h1 className="text-2xl font-bold">IDO · {scope === "store" ? "店铺管理" : "平台管理"}</h1><p className="my-5">使用已授权账号登录{scope === "platform" ? "，平台操作需要双重验证" : "，仅管理本店资源"}。</p>{error && <p role="alert">{error}</p>}<button className="min-h-11 rounded-lg bg-slate-900 px-6 text-white" onClick={() => void login()}>登录管理后台</button></main>;
+  if (!session) return <main className="mx-auto max-w-lg p-10"><h1 className="text-2xl font-bold">IDO · {scope === "store" ? "店铺管理" : "平台管理"}</h1><p className="my-5">使用已授权账号登录{scope === "platform" ? "，平台操作需要双重验证" : "，仅管理本店资源"}。</p>{error && <p role="alert">{error}</p>}<button className="min-h-12 rounded-lg bg-slate-900 px-6 text-white" onClick={() => void login()}>登录管理后台</button>{scope === "store" ? <p className="mt-5"><a className="inline-block py-3 underline" href="/manage/store/register">没有账号？手机号注册</a></p> : <p className="mt-5 text-sm text-slate-600">平台账号仅限内部授权，不开放注册。</p>}</main>;
   return <ManagementConsole key={`${session.user.id}:${session.assuranceLevel}:${scope}`} scope={scope} />;
 }
 
