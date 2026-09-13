@@ -68,7 +68,7 @@ function attributes(tag: string): Map<string, string> {
 }
 
 /** A bounded parser for the pinned Keycloak forms; it does not execute HTML or load resources. */
-export function parseCandidateAdminForm(html: string, id: "kc-form-login" | "kc-totp-settings-form" | "kc-otp-login-form", issuer: string) {
+export function parseCandidateAdminForm(html: string, id: "kc-form-login" | "kc-totp-settings-form" | "kc-otp-login-form" | "kc-passwd-update-form", issuer: string) {
   if (Buffer.byteLength(html) > LIMIT || html.includes("\0")) fail("BODY_LIMIT");
   const clean = html.replace(/<!--[\s\S]*?-->|<(script|style|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/giu, "");
   const forms = [...clean.matchAll(/<form\b[^>]*>[\s\S]*?<\/form\s*>/giu)].filter(match => attributes(match[0].slice(0, match[0].indexOf(">") + 1)).get("id") === id);
@@ -84,8 +84,9 @@ export function parseCandidateAdminForm(html: string, id: "kc-form-login" | "kc-
     if (inputs.has(name) || inputs.size >= 32 || (attr.get("value")?.length ?? 0) > 8192) fail("FORM_INPUTS_INVALID");
     inputs.set(name, { value: attr.get("value") ?? "", type: attr.get("type")?.toLowerCase() ?? "text" });
   }
-  const required = id === "kc-form-login" ? ["username", "password"] : id === "kc-totp-settings-form" ? ["totp", "totpSecret"] : ["otp"];
+  const required = id === "kc-form-login" ? ["username", "password"] : id === "kc-totp-settings-form" ? ["totp", "totpSecret"] : id === "kc-passwd-update-form" ? ["password-new", "password-confirm"] : ["otp"];
   if (required.some(name => !inputs.has(name)) || (id === "kc-form-login" && inputs.get("password")?.type !== "password")) fail("FORM_INPUTS_MISSING");
+  if (id === "kc-passwd-update-form" && required.some(name => inputs.get(name)?.type !== "password")) fail("FORM_INPUTS_MISSING");
   return { action, inputs };
 }
 

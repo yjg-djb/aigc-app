@@ -42,6 +42,10 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
       const realm=JSON.parse(await readFile(new URL(`../../ops/local/keycloak/ido-${domain}-realm.json`,import.meta.url),'utf8'));
       // Test-only transport override; original production/local policy and all login flows remain intact.
       realm.sslRequired='none'; realm.users=[user()]; delete realm.smtpServer;
+      if (domain === 'platform') {
+        const first = user();
+        realm.users.push({ ...first, id: randomUUID(), username: 'ido-platform-admin', email: undefined, emailVerified: false, requiredActions: ['UPDATE_PASSWORD'] });
+      }
       await writeFile(join(directory,`${realm.realm}-realm.json`),JSON.stringify(realm),{flag:'wx'});
     }
     const consumer={...createMobileCandidatePackage(owner.replaceAll('-','')).realm,users:[{...user(),requiredActions:[]}]};
@@ -98,6 +102,14 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
       expect((await login(enrolled.secret,'valid',true)).authorized).toBe(false);
     },90000);
   }
+  it('allows a username-only administrator to enroll MFA without inventing a verified email', async () => {
+    const login = managementKeycloakLogin(`${origin}/realms/ido-platform`, 'platform', password, 'ido-platform-admin', `Bb2!${randomBytes(28).toString('hex')}`);
+    const result = await login();
+    expect(result.authorized).toBe(true);
+    const principal = await providers().platform.authenticate(`Bearer ${result.tokens!.access_token}`);
+    expect(principal.assuranceLevel).toBe('aal2');
+    expect(principal.email).toBeNull();
+  },30000);
   it('rejects real tokens in every other verifier and cross-client refresh',async()=>{
     const all=providers();
     const consumer=await candidateOidcClient(`${origin}/realms/${consumerRealm}`).login('management-verifier',password);
