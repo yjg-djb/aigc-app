@@ -96,6 +96,7 @@ import { normalizeProductAsset } from "./context/product-assets.ts";
 import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,aiGuideStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { loadObservabilityWorkerConfiguration,loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
+import { createManagementIdentityProvider, requiresManagementIdentity, authenticateManagementIdentity } from "./engines/management-identity.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
 import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
@@ -198,6 +199,7 @@ const identityProvider = configured.identity
     })
   : null;
 
+const managementIdentityProvider = createManagementIdentityProvider(process.env);
 const selectedImageModel = IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL;
 
 async function readLocalDb() {
@@ -278,6 +280,11 @@ function localDemoPrincipal() {
 
 async function authenticateIdentity(req) {
   const authorization=String(req.headers.authorization||"");
+  if (requiresManagementIdentity(req.url,req.headers["x-ido-identity-scope"])) {
+    const principal = await authenticateManagementIdentity(managementIdentityProvider,authorization);
+    if (platformSupervisionRepository) await platformSupervisionRepository.assertAccess(principal.accountId);
+    return principal;
+  }
   const explicitDemo=PRESENTATION_DEMO_ENABLED&&req.headers["x-zdy-presentation-demo"]==="1";
   if(!authorization&&(explicitDemo||isLocalAdapterAllowed(APP_RUNTIME_MODE)))return localDemoPrincipal();
   if(!identityProvider)throw Object.assign(new Error("身份服务尚未配置"),{statusCode:503,code:"IDENTITY_PROVIDER_NOT_CONFIGURED",retryable:false,expose:true});
@@ -573,6 +580,7 @@ const dispatchApiRoute = createRouter([
 async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
+  if (requiresManagementIdentity(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
   if (await dispatchApiRoute({ req, res, url })) return;
   return send(res, 404, { message: "接口不存在" });
 }

@@ -1,0 +1,34 @@
+import { afterEach, expect, it, vi } from "vitest";
+
+const oidc = vi.hoisted(() => ({ init: vi.fn(async () => false), login: vi.fn(), register: vi.fn(), logout: vi.fn() }));
+vi.mock("keycloak-js", () => ({ default: class { constructor(config: unknown) { Object.assign(this, oidc, { config }); } } }));
+vi.mock("../../src/app/services/httpClient", () => ({ setApiAccessTokenProvider: vi.fn(), setApiSessionRecoveryProvider: vi.fn() }));
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); vi.clearAllMocks(); window.history.replaceState({}, "", "/"); });
+
+it("keeps logout in management and prevents self registration", async () => {
+  window.history.replaceState({}, "", "/manage/platform/users");
+  vi.stubEnv("VITE_MANAGEMENT_OIDC_URL", "https://login.example.test");
+  vi.stubEnv("VITE_MANAGEMENT_OIDC_REALM", "ido");
+  vi.stubEnv("VITE_MANAGEMENT_OIDC_CLIENT_ID", "ido-management");
+  const identity = await import("../../src/app/services/identity");
+  await identity.signIn();
+  expect(oidc.init).toHaveBeenCalledWith(expect.objectContaining({ pkceMethod: "S256" }));
+  expect(oidc.login).toHaveBeenCalledWith({ redirectUri: window.location.href });
+  await expect(identity.signUp()).rejects.toThrow("不开放自助注册");
+  expect(oidc.register).not.toHaveBeenCalled();
+  await identity.signOut();
+  expect(oidc.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/manage` });
+});
+
+it("marks authenticated management requests for the dedicated verifier", async () => {
+  window.history.replaceState({}, "", "/manage/store/profile");
+  const fetcher = vi.fn<typeof fetch>(async () => new Response("{}")); vi.stubGlobal("fetch", fetcher);
+  const { sendApiRequest } = await import("../../src/app/services/httpTransport");
+  await sendApiRequest("/api/merchant/store", undefined, "management-token");
+  expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: expect.objectContaining({
+    Authorization: "Bearer management-token", "X-IDO-Identity-Scope": "management",
+  }) }));
+  window.history.replaceState({}, "", "/");
+  await sendApiRequest("/api/merchant/store", undefined, "app-token");
+  expect(fetcher.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "management" }) }));
+});

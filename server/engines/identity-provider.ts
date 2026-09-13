@@ -20,6 +20,7 @@ interface JwtClaims {
   readonly sub?: string;
   readonly iss?: string;
   readonly aud?: string | readonly string[];
+  readonly azp?: string;
   readonly exp?: number;
   readonly iat?: number;
   readonly auth_time?: number;
@@ -44,6 +45,7 @@ export interface IdentityProvider {
 export interface JwtIdentityProviderOptions {
   readonly issuer: string;
   readonly audience: string;
+  readonly authorizedParty?: string;
   readonly jwksUrl?: string;
   readonly fetch?: typeof globalThis.fetch;
   readonly cacheTtlMs?: number;
@@ -175,6 +177,7 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       const now = Math.floor(Date.now()/1000);
       if (typeof claims.iss !== "string" || claims.iss.replace(/\/+$/u,"") !== issuer
         || !audienceMatches(claims.aud,options.audience)
+        || options.authorizedParty !== undefined && claims.azp !== options.authorizedParty
         || typeof claims.sub !== "string" || !claims.sub
         || claims.account_id !== undefined && (typeof claims.account_id !== "string" || !claims.account_id)
         || !isNumericDate(claims.exp) || claims.exp <= now-clockToleranceSeconds

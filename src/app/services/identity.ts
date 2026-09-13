@@ -1,6 +1,7 @@
 import Keycloak, { type KeycloakTokenParsed } from "keycloak-js";
 
 import { setApiAccessTokenProvider, setApiSessionRecoveryProvider } from "./httpClient";
+import { identityConfiguration } from "./identityConfiguration";
 
 export type AuthRole = "consumer" | "merchant" | "admin";
 
@@ -32,15 +33,9 @@ type IdoToken = KeycloakTokenParsed & {
   readonly realm_access?: { readonly roles?: readonly string[] };
 };
 
-const identityUrl = import.meta.env.VITE_OIDC_URL?.trim().replace(/\/+$/u, "");
-const identityRealm = import.meta.env.VITE_OIDC_REALM?.trim();
-const identityClientId = import.meta.env.VITE_OIDC_CLIENT_ID?.trim();
-
-export const isIdentityConfigured = Boolean(identityUrl && identityRealm && identityClientId);
-
-const client = isIdentityConfigured
-  ? new Keycloak({ url: identityUrl!, realm: identityRealm!, clientId: identityClientId! })
-  : null;
+const selectedIdentity = identityConfiguration(import.meta.env, window.location.pathname);
+export const isIdentityConfigured = Boolean(selectedIdentity.configuration);
+const client = selectedIdentity.configuration ? new Keycloak(selectedIdentity.configuration) : null;
 
 const listeners = new Set<(session: AuthSession | null) => void>();
 let initialization: Promise<boolean> | null = null;
@@ -155,6 +150,7 @@ export async function signIn(loginHint?: string) {
 }
 
 export async function signUp() {
+  if (selectedIdentity.management) throw new Error("管理账号由管理员授权，不开放自助注册");
   const identity = requireIdentity();
   await ensureInitialized();
   return identity.register({ redirectUri:window.location.href });
@@ -182,7 +178,7 @@ export async function manageIdentity() {
 export async function signOut() {
   const identity = requireIdentity();
   await ensureInitialized();
-  return identity.logout({ redirectUri:window.location.origin });
+  return identity.logout({ redirectUri:window.location.origin + (selectedIdentity.management ? "/manage" : "") });
 }
 
 export function onAuthStateChange(callback: (session: AuthSession | null) => void) {
