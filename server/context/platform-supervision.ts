@@ -1,0 +1,29 @@
+import { governanceError, requireGovernanceUuid } from "./platform-governance.ts";
+export interface SupervisionQuery { query: string; cursor: string | null; limit: number; status: string }
+export interface SupervisionMutation { key: string; reason: string; version: number; action: "suspend" | "restore" | "quota"; dailyLimit: number; activeLimit: number; creditDelta: number; expiresAt: string | null }
+export interface PlatformSupervisionRepository {
+  contentSettings(): Promise<unknown>;
+  updateContentSettings(actor: string, requireReview: boolean, version: number, reason: string, key: string): Promise<unknown>;
+  users(query: SupervisionQuery): Promise<unknown>;
+  user(id: string): Promise<unknown>;
+  publications(query: SupervisionQuery): Promise<unknown>;
+  mutate(actorId: string, userId: string, input: SupervisionMutation): Promise<unknown>;
+  assertAccess(userId: string): Promise<void>;
+}
+export function supervisionQuery(search: URLSearchParams): SupervisionQuery {
+  const query = String(search.get("query") || "").trim();
+  const limit = Number(search.get("limit") || 30), cursor = search.get("cursor"), status = search.get("status") || "pending_review";
+  if (query.length > 120 || !Number.isInteger(limit) || limit < 1 || limit > 50 || (cursor && !/^[0-9a-f-]{36}$/i.test(cursor))) throw governanceError("查询条件无效");
+  if (cursor) requireGovernanceUuid(cursor, "分页游标");
+  if (!["all", "pending_review", "published", "rejected", "withdrawn", "appeals"].includes(status)) throw governanceError("发布状态无效");
+  return { query, cursor, limit, status };
+}
+export function supervisionMutation(value: unknown): SupervisionMutation {
+  const body = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const action = String(body.action), reason = String(body.reason || "").trim(), version = Number(body.expected_version);
+  if (!["suspend", "restore", "quota"].includes(action) || reason.length < 4 || reason.length > 500 || !Number.isSafeInteger(version) || version < 1) throw governanceError("操作、版本或原因无效");
+  const integer = (name: string, min: number, max: number) => { const result = Number(body[name]); if (typeof body[name] !== "number" || !Number.isSafeInteger(result) || result < min || result > max) throw governanceError(`${name} 超出允许范围`); return result; };
+  const expiresAt = action === "quota" ? new Date(String(body.expires_at || "")) : null;
+  if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now() || expiresAt.getTime() > Date.now() + 366 * 86400_000)) throw governanceError("额度有效期必须在未来一年内");
+  return { action: action as SupervisionMutation["action"], reason, version, key: requireGovernanceUuid(body.idempotency_key, "幂等键"), dailyLimit: action === "quota" ? integer("daily_limit", 0, 10000) : 0, activeLimit: action === "quota" ? integer("active_limit", 0, 10) : 0, creditDelta: action === "quota" ? integer("credit_delta", -100000, 100000) : 0, expiresAt: expiresAt?.toISOString() || null };
+}

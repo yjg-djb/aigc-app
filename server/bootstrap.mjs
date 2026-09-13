@@ -26,6 +26,9 @@ import { createPublicCatalogRoutes } from "./api/routes/public-catalog-routes.ts
 import { createAccountRoutes } from "./api/routes/account-routes.ts";
 import { createMerchantCatalogRoutes } from "./api/routes/merchant-catalog-routes.ts";
 import { createManagementDashboardRoutes } from "./api/routes/management-dashboard-routes.ts";
+import { createPlatformSupervisionRoutes } from "./api/routes/platform-supervision-routes.ts";
+import { createPlatformSupervisionService } from "./orchestration/platform-supervision-service.ts";
+import { createPostgresPlatformSupervisionRepository } from "./storage/postgres/platform-supervision-repository.ts";
 import { createManagementAiAuthorization } from "./api/routes/management-ai-authorization.ts";
 import { createPlatformAuthorizer } from "./orchestration/platform-authorizer.ts";
 import { createManagementDashboardService } from "./orchestration/management-dashboard-service.ts";
@@ -97,6 +100,7 @@ import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./boots
 import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
 import { createJsonLogger } from "./api/observability.ts";
 import { createApiServer, resolveApiListenHost } from "./api/server.ts";
+import { platformSupervisionMigration } from "./storage/postgres/platform-supervision-migration.ts";
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
@@ -125,8 +129,9 @@ const AI_REAL_USER_TRAFFIC_ALLOWED = isLocalAdapterAllowed(APP_RUNTIME_MODE)
 const POSTGRES_RUNTIME_CONFIGURATION = String(process.env.DATABASE_URL || "").trim()
   ? loadPostgresRuntimeConfiguration(process.env)
   : null;
+const MANAGEMENT_SUPERVISION_ENABLED = process.env.MANAGEMENT_SUPERVISION_ENABLED === "true";
 const postgresRuntime = POSTGRES_RUNTIME_CONFIGURATION
-  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION,postgresSchemaMigrations)
+  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION,MANAGEMENT_SUPERVISION_ENABLED ? [...postgresSchemaMigrations,platformSupervisionMigration] : postgresSchemaMigrations)
   : null;
 const PORT = Number(process.env.API_PORT || 8787);
 const HOST = resolveApiListenHost(process.env.API_HOST);
@@ -275,7 +280,9 @@ async function authenticateIdentity(req) {
   const explicitDemo=PRESENTATION_DEMO_ENABLED&&req.headers["x-zdy-presentation-demo"]==="1";
   if(!authorization&&(explicitDemo||isLocalAdapterAllowed(APP_RUNTIME_MODE)))return localDemoPrincipal();
   if(!identityProvider)throw Object.assign(new Error("身份服务尚未配置"),{statusCode:503,code:"IDENTITY_PROVIDER_NOT_CONFIGURED",retryable:false,expose:true});
-  return identityProvider.authenticate(authorization);
+  const principal = await identityProvider.authenticate(authorization);
+  if (platformSupervisionRepository) await platformSupervisionRepository.assertAccess(principal.accountId);
+  return principal;
 }
 
 async function requestUser(req) {
@@ -426,6 +433,7 @@ const accountService = postgresRuntime
 const platformGovernanceRepository = postgresRuntime
   ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
   : null;
+const platformSupervisionRepository = postgresRuntime ? createPostgresPlatformSupervisionRepository(postgresRuntime.database) : null;
 const merchantCatalogService = postgresRuntime && platformGovernanceRepository
   ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database),platformGovernanceRepository)
   : null;
@@ -467,7 +475,7 @@ const paymentQueryScheduler = paymentRepository
   ? createPaymentQueryScheduler(paymentRepository,paymentGateway)
   : null;
 const contentCommunityService = postgresRuntime && platformGovernanceRepository
-  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database),platformGovernanceRepository)
+  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED}),platformGovernanceRepository)
   : null;
 const afterSalesRepository = postgresRuntime
   ? createPostgresAfterSalesRepository(postgresRuntime.database)
@@ -494,6 +502,7 @@ const orderService = createOrderService({
   orderRepository,
 });
 const dispatchApiRoute = createRouter([
+  ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementAiAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   createSystemRoutes(async () => ({
     ok: true,

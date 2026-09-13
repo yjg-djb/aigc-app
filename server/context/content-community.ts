@@ -20,7 +20,7 @@ export interface ContentRepository extends NotificationOutboxDispatcher{
   listPublications(userId:string,cursor:{readonly at:string;readonly id:string}|null,limit:number):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
   publish(userId:string,id:string,input:PublicationInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<ContentMutationResult>;
   withdraw(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<ContentMutationResult>;
-  reviewPublication(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  reviewPublication(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string,expectedVersion?:number):Promise<Readonly<Record<string,unknown>>>;
   submitPublicationAppeal(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   reviewPublicationAppeal(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   setFollow(userId:string,creatorId:string,active:boolean,key:string,fingerprint:string):Promise<ContentMutationResult>;

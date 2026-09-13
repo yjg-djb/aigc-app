@@ -25,7 +25,7 @@ export interface AccountProfile {
   readonly bio: string | null;
   readonly avatar_url: string | null;
   readonly version: number;
-  readonly account_status: "active" | "deletion_scheduled" | "deletion_executing" | "deleted";
+  readonly account_status: "active" | "suspended" | "deletion_scheduled" | "deletion_executing" | "deleted";
   readonly updated_at: string | null;
 }
 

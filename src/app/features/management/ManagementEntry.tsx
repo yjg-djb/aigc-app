@@ -17,6 +17,10 @@ const PlatformOrders = lazy(() => import("../../components/PlatformOrderManageme
 const Governance = lazy(() => import("../admin/PlatformAdminCenterPage").then(m => ({ default: m.PlatformAdminCenterPage })));
 const PolicyEditor = lazy(() => import("./PolicyEditor").then(m => ({ default: m.PolicyEditor })));
 const AiTasks = lazy(() => import("./AiTaskList").then(m => ({ default: m.AiTaskList })));
+const Users = lazy(() => import("./UserManagement").then(m => ({ default: m.UserManagement })));
+const Publications = lazy(() => import("./PublicationReview").then(m => ({ default: m.PublicationReview })));
+const ContentSafety = lazy(() => import("../content/ContentSafetyPanel").then(m => ({ default: m.ContentSafetyPanel })));
+const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
 
 export function ManagementEntry() {
   const { session, ready } = useAuthSession({ cloudModeEnabled: true, presentationDemo: false });
@@ -51,6 +55,9 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
   const entries = scope === "store" ? [["overview", "店铺看板"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
+    ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
+    ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "评论 · 举报 · 申诉"]] : []),
+    ...(permitted("platform.after_sales.read") ? [["after-sales", "售后处理与争议"]] : []),
     ...(permitted("platform.merchant.read") ? [["stores", "店铺审核与管理"]] : []),
     ...(permitted("platform.catalog.read") ? [["products", "商品审核"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
@@ -77,6 +84,10 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "orders" && <PlatformOrders onBack={back} />}
           {section === "rights" && <PolicyEditor />}
           {section === "ai" && <AiTasks />}
+          {section === "users" && <Users canRoles={permitted("platform.roles.manage")} canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
+          {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
+          {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
+          {section === "after-sales" && <AfterSales role="platform" onBack={back} />}
           {section === "governance" && <Governance onBack={back} />}
         </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}
       </Suspense></main>
