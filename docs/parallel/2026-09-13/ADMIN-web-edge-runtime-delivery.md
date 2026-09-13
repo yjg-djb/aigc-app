@@ -42,3 +42,17 @@
 **候选接线不等于线上切换完成。** 当前派生器没有取得服务器维护租约、不备份或修改真实数据库、不导入真实 realm、不创建管理用户、不更改 systemd、不启动服务。继承的 `deploy.py` 主入口继续拒绝执行旧安装流程。
 
 下一实际激活须由绑定此基线的管理切换器完成：全局维护租约和队列检查 → 关闭写入口并停止原受管服务 → 双库加密备份及恢复验证 → 明确应用 0122/0123 → 独立目录与首次账号开通 → supervisor 状态/单元切换 → HTTPS 三域与 APP 业务验收 → 开放流量。旧 0121 镜像不兼容 0123 完整账本，故回退不能只换镜像；必须在写入口保持关闭时按已验证备份恢复对应数据库。
+
+## 上传交接状态
+
+代码已提交为 `2be0b42c5` 和 `521ccf264`。随后追加的原登录/OTP 表单解析回归 27 项通过，连同本轮先前的 65 项，共 92 项相关 Vitest 检查；首次用户改密+OTP 用例仍为独立计数。
+
+本地上传文件已生成：
+
+- `.tmp/management-check/management-public-candidate.zip`：89 个公开文件，3463422 字节，SHA `60ca3c89906d4769c30654556e06285c780d5bceaae39c97de2fe4020b6b8ffb`。
+- `.tmp/management-check/management-api-18d9.tar.gz`：83608757 字节，摘要见上节。
+- `.tmp/management-check/management-delivery.json`：以上文件摘要及 `deploymentReady=false`、`switchOperatorIncluded=false`；首个平台账号开通意图在 ZIP 内 `FIRST_PLATFORM_ACCOUNT.json`，不含密码或真实已创建账号声明。
+
+测试机 `47.115.73.81` 已成功新建仅本次使用的 `/home/ecs-user/ido-management-candidate-20260913-521ccf264`，其中只写入 `upload-purpose.json` 标记。随后 SCP 上传调用在执行前被自动审批拒绝：认为已有用户授权未明确覆盖将这些内部候选文件及镜像传到该目的地。**三个交付文件尚未上传**，没有换通道重试。
+
+继续此上传需要用户明确确认约 87 MB 的候选包/API 镜像可上传至上述阿里云测试机的独立待发布目录。本次确认仅解决文件传输授权，不把候选配置变成已完成线上切换的证据。当前线上服务、数据库、真实账号均未修改，也未构建手机安装包。
