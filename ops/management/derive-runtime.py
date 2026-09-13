@@ -1,4 +1,4 @@
-"""Pure successor of the verified live v3 runtime; does not deploy or read credentials."""
+"""Pure successor of the verified restartable runtime; no deployment or credentials."""
 import copy
 import hashlib
 import json
@@ -6,10 +6,10 @@ from pathlib import PurePosixPath
 import re
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
-BEFORE = '/srv/ido-mobile-candidate-v1/alipay-ai-flow-20260913-v3'
+BEFORE = '/srv/ido-mobile-candidate-v1/management-restartable-20260913-v1'
 AFTER = '/srv/ido-mobile-candidate-v1/management-20260913-v1'
-PARENT = 'b8148f0fdb62c2266cf5c2f900fd9e2a6d5f6bfd1f3a0e6189fbcf351cc1193a'
-INSTALLER = '79552e02d1bb3402fde45028ca3c10669634d4f611f66a68615cc63e7fb5dc6a'
+PARENT = '902d24743268e19712343bf7e79cad4b1cc678065115ce4498b7eaec5810d2ff'
+INSTALLER = '5a8357e322f467c64afc478c76cb12c588e4330c38ff0a5f8b373bb5690918ec'
 SOURCE_SCHEMA = '0121_display_try_on_v2_candidate'
 TARGET_SCHEMA = '0123_management_account_domains'
 PLAN = '9fba03c7e97083b4ab479584dbe458139df237bd1b60e2471f0a9e4e1a0940cf'

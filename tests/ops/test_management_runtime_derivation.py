@@ -1,4 +1,4 @@
-"""Opt-in integration checks against the hash-verified local live-v3 public delivery."""
+"""Opt-in integration checks against the verified restartable public delivery."""
 import copy
 import importlib.util
 import json
@@ -16,7 +16,7 @@ module_spec.loader.exec_module(derive)
 class RuntimeDerivationTests(unittest.TestCase):
     def setUp(self):
         self.root = ROOT / '.tmp/management-check'
-        self.baseline = self.root / 'current-runtime-v3'
+        self.baseline = self.root / 'runtime-restartable-20260913-v1'
         self.read = lambda name: (self.baseline / name).read_bytes()
         web = self.root / 'web-2be0b42c5'
         self.options = {'api_image': json.loads((self.root / 'management-api-archive.json').read_bytes()),

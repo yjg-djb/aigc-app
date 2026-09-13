@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
-RUNTIME = Path('/srv/ido-mobile-candidate-v1/alipay-ai-flow-20260913-v3')
+RUNTIME = Path('/srv/ido-mobile-candidate-v1/management-restartable-20260913-v1')
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C', 'LC_ALL': 'C'}
 
 
@@ -16,7 +16,7 @@ def inspect():
     if sys.platform != 'linux' or os.geteuid() != 0 or socket.gethostname().split('.')[0] != 'ido-staging-app-01':
         raise ValueError('MANAGEMENT_WRONG_TARGET')
     raw = (RUNTIME / 'ai-deployment-manifest.json').read_bytes()
-    if hashlib.sha256(raw).hexdigest() != 'b8148f0fdb62c2266cf5c2f900fd9e2a6d5f6bfd1f3a0e6189fbcf351cc1193a':
+    if hashlib.sha256(raw).hexdigest() != '902d24743268e19712343bf7e79cad4b1cc678065115ce4498b7eaec5810d2ff':
         raise ValueError('MANAGEMENT_RUNTIME_CHANGED')
     manifest = json.loads(raw)
     for name, expected in manifest['files'].items():
@@ -65,6 +65,8 @@ def inspect():
         WHERE r.name='master' AND c.client_id LIKE 'alipay-recovery-%'))""")
     journal = json.loads(Path('/var/lib/ido-ai-deployment-' + ID + '/progress.json').read_bytes())
     state = json.loads(Path('/var/lib/ido-mobile-candidate-v1/state.json').read_bytes())
+    if state['runtimeTemplateSha256'] != manifest['newTemplateSha256']:
+        raise ValueError('MANAGEMENT_ACTIVE_RUNTIME_CHANGED')
     return {'readOnly': True, 'sourceLedgerSha256': ledger_sha, 'sourceMigrations': len(ledger), 'app': app,
             'identity': identity, 'progressRevision': journal['revision'], 'progressPhase': journal['phase'], 'runtimeStatus': state['status']}
 
