@@ -37,7 +37,8 @@ export function createAlipayServerRuntime(options: Options) {
   const refunds = createAlipayRefundCandidate({ commands: createPostgresAlipayRefundCommandRepository(options.database),
     business: createPostgresAlipayRefundBusinessRepository(options.database), operations: createPostgresAlipayRefundOperationsRepository(options.database),
   }, { ...options.merchant, reason: "实物商品售后退款", workerId: options.workerId });
-  const scheduler = createPhysicalCommerceCandidateScheduler({ payments: { alipay: payments }, refunds: { alipay: refunds } },
+  const scheduler = createPhysicalCommerceCandidateScheduler({ payments: { alipay: payments }, refunds: { alipay: refunds },
+    ...(options.maintenance ? { orders: options.maintenance } : {}) },
     { workerId: options.workerId, pollMs: options.pollMs ?? 5000 })!;
   const routes = [createAlipayPaymentCandidateRoutes({ ...options, candidate: payments }), createAlipayRefundCandidateRoutes({ ...options, candidate: refunds })];
   let stopping = false, started = false, failed = false;

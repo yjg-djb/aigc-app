@@ -21,6 +21,30 @@ it("missing collection/refund pairs never masquerade as a configured worker", ()
   expect(() => createPhysicalCommerceCandidateScheduler({ payments: {}, refunds: {} }, { workerId: "empty" })).toThrowError(expect.objectContaining({ code: "PHYSICAL_COMMERCE_WORK_PAIR_REQUIRED" }));
   expect(() => createPhysicalCommerceCandidateScheduler({ payments: { alipay: { scheduler: { processNext: async () => null } } }, refunds: {} }, { workerId: "partial" })).toThrow();
 });
+it("automatically expires orders in a bounded batch and drains expiry on stop", async () => {
+  let release!: (count: number) => void;
+  const expirePendingOrders = vi.fn(() => new Promise<number>(resolve => { release = resolve; }));
+  const payment = vi.fn(async () => null), refund = vi.fn(async () => null);
+  const scheduler = createPhysicalCommerceCandidateScheduler({ orders: { expirePendingOrders },
+    payments: { alipay: { scheduler: { processNext: payment } } },
+    refunds: { alipay: { scheduler: { runOnce: refund } } } }, { workerId: "expiry-contract" })!;
+  const running = scheduler.start();
+  expect(expirePendingOrders).toHaveBeenCalledWith(100);
+  const stopped = scheduler.stop();
+  expect(scheduler.state.stopping).toBe(true);
+  expect(() => scheduler.start()).toThrow();
+  release(3); await stopped; await running;
+  expect(scheduler.state.lastCycle?.results).toContainEqual({ lane: "orders.expiry", status: "fulfilled", value: 3 });
+  expect(expirePendingOrders).toHaveBeenCalledTimes(1);
+});
+it("expiry failures are visible without blocking payment and refund workers", async () => {
+  const scheduler = createPhysicalCommerceCandidateScheduler({ orders: { async expirePendingOrders() { throw Error("private SQL"); } },
+    payments: { alipay: { scheduler: { processNext: async () => null } } },
+    refunds: { alipay: { scheduler: { runOnce: async () => null } } } }, { workerId: "expiry-failure" })!;
+  const result = await scheduler.runOnce();
+  expect(result.results.map(row => row.status)).toEqual(["fulfilled", "fulfilled", "rejected"]);
+  expect(JSON.stringify(result)).not.toContain("private SQL");
+});
 it("a failed claim does not prevent other collection and refund work, and errors stay redacted", async () => {
   const s = setup(); s.wxPayment.mockRejectedValue(new Error("synthetic private diagnostic"));
   const result = await s.scheduler.runOnce();

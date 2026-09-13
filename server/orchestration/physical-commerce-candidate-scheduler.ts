@@ -1,13 +1,14 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizePaymentQueryLeaseSeconds, normalizePaymentQueryWorkerId, paymentError } from "../context/payment.ts";
 interface Work {
+  readonly orders?: { expirePendingOrders(limit: number): Promise<number> };
   readonly payments: Readonly<Partial<Record<"wechatpay" | "alipay", { readonly scheduler: { processNext(workerId: string, leaseSeconds: number): Promise<unknown> } }>>>;
   readonly refunds: Readonly<Partial<Record<"wechatpay" | "alipay", { readonly scheduler: { runOnce(signal?: AbortSignal): Promise<unknown> } }>>>;
 }
 export interface PhysicalCommerceCycle {
   readonly results: readonly { readonly lane: string; readonly status: "fulfilled" | "rejected"; readonly value?: unknown; readonly errorCode?: string }[];
 }
-/** At most one outstanding operation per provider/work kind, four per cycle.
+/** At most one outstanding operation per provider/work kind and one order-expiry batch.
  * Each channel keeps its durable original jobs, leases and uncertainty policy; no sends are retried here.
  * Stop aborts refund transport and drains the existing bounded payment HTTP operation (<=5s),
  * retaining the busy state until database/transport completion. Never abandon a live lease to restart.
@@ -25,6 +26,7 @@ export function createPhysicalCommerceCandidateScheduler(candidate: Work | null,
   const work = [
     ...providers.map(provider => { const payment = candidate.payments[provider]!; return { lane: `${provider}.payment`, run: () => payment.scheduler.processNext(workerId, leaseSeconds) }; }),
     ...providers.map(provider => { const refund = candidate.refunds[provider]!; return { lane: `${provider}.refund`, run: (signal: AbortSignal) => refund.scheduler.runOnce(signal) }; }),
+    ...(candidate.orders ? [{ lane: "orders.expiry", run: () => candidate.orders!.expirePendingOrders(100) }] : []),
   ];
   async function cycle(signal: AbortSignal): Promise<PhysicalCommerceCycle> {
     if (signal.aborted) throw paymentError("调度已停止", 409, "PHYSICAL_COMMERCE_SCHEDULER_STOPPED");
