@@ -25,7 +25,7 @@ node scripts/prepare-management-identity.mjs --probe .tmp/management-public-inpu
 6. 使用独立 platform realm 的真实 subject 运行 `scripts/provision-platform-bootstrap.ts`，先审阅输出，再在核对的目标数据库上显式 `--apply`。账号创建于 IdP，岗位、店铺绑定和停用记录在业务数据库；不允许用 APP 用户 UUID 冒充。
 7. 真实 HTTPS 登录后验证三套令牌互相拒绝、平台角色、店铺绑定、停用生效；之后重跑 APP 封禁/额度/审核回读等业务链路和已安装 APP 的真机验证。
 
-不能以 `5187` 只读 fixture 预览、公开 discovery 通过或本地临时 Keycloak 测试代替线上验收。尚未提供在线迁移/一键远程导入命令。
+不能以 `5187` 只读 fixture 预览、公开 discovery 通过或本地临时 Keycloak 测试代替线上验收。当前 APP 的显式升级命令与本地备份恢复证据见 [0121→0123 升级演练](../../../docs/parallel/2026-09-13/ADMIN-database-upgrade-rehearsal.md)；它不远程导入身份目录，也没有自动部署或停止线上写入。
 
 ## 本地真实登录验证
 
