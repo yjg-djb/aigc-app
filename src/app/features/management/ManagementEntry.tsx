@@ -20,6 +20,9 @@ const AiTasks = lazy(() => import("./AiTaskList").then(m => ({ default: m.AiTask
 const Users = lazy(() => import("./UserManagement").then(m => ({ default: m.UserManagement })));
 const Publications = lazy(() => import("./PublicationReview").then(m => ({ default: m.PublicationReview })));
 const ContentSafety = lazy(() => import("../content/ContentSafetyPanel").then(m => ({ default: m.ContentSafetyPanel })));
+const StoreProfile = lazy(() => import("./StoreProfile").then(m => ({ default: m.StoreProfile })));
+const Finance = lazy(() => import("./PlatformFinance").then(m => ({ default: m.PlatformFinance })));
+const ManualTasks = lazy(() => import("./AiManualTasks").then(m => ({ default: m.AiManualTasks })));
 const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
 
 export function ManagementEntry() {
@@ -36,6 +39,7 @@ export function ManagementEntry() {
 }
 
 function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [store, setStore] = useState<MerchantStore | null>(null);
   const [access, setAccess] = useState<PlatformAccess | null>(null);
   const [error, setError] = useState("");
@@ -53,7 +57,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void load(); return () => { active = false; };
   }, [scope, revision]);
   const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
-  const entries = scope === "store" ? [["overview", "店铺看板"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
     ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "评论 · 举报 · 申诉"]] : []),
@@ -62,7 +66,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.catalog.read") ? [["products", "商品审核"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
     ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
-    ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"]] : []),
+    ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-tasks", "AI 人工处理"]] : []),
+    ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
     ["governance", "规则 · 任务 · 审计"],
   ];
   const back = () => navigate(base);
@@ -72,9 +77,11 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
     {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button>{scope === "platform" && <button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>完成双重验证</button>}</div></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : <div className="grid min-h-[calc(100vh-96px)] md:grid-cols-[240px_1fr]">
-      <nav aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className="border-r border-slate-200 bg-white p-4">{entries.map(([id, label]) => <Link key={id} aria-current={section === id ? "page" : undefined} to={`${base}/${id}`} className={`mb-2 block rounded-lg px-4 py-3 text-sm ${section === id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>{label}</Link>)}<p className="mt-8 px-4 text-xs leading-6 text-slate-500">{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</p></nav>
+      <aside className="border-r border-slate-200 bg-white"><button type="button" aria-expanded={menuOpen} aria-controls={`management-nav-${scope}`} onClick={() => setMenuOpen(value => !value)} className="flex min-h-14 w-full items-center justify-between gap-3 border-b px-4 text-left text-sm font-semibold md:hidden"><span>管理菜单 · {entries.find(([id]) => id === section)?.[1] || "当前页面"}</span><span>{menuOpen ? "收起" : "展开"}</span></button><nav id={`management-nav-${scope}`} aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className={`${menuOpen ? "block" : "hidden"} p-4 md:block`}>{entries.map(([id, label]) => <Link key={id} onClick={() => setMenuOpen(false)} aria-current={section === id ? "page" : undefined} to={`${base}/${id}`} className={`mb-2 block rounded-lg px-4 py-3 text-sm ${section === id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>{label}</Link>)}<p className="mt-8 px-4 text-xs leading-6 text-slate-500">{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</p></nav></aside>
       <main className="min-w-0 p-4 md:p-6"><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
+          {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
+          {section === "after-sales" && <AfterSales role="merchant" onBack={back} />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} />}
           {section === "orders" && <MerchantOrders store={store} onBack={back} />}
           {section === "settlements" && <Settlements onBack={back} />}
@@ -84,6 +91,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "orders" && <PlatformOrders onBack={back} />}
           {section === "rights" && <PolicyEditor />}
           {section === "ai" && <AiTasks />}
+          {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
+          {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} />}
           {section === "users" && <Users canRoles={permitted("platform.roles.manage")} canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
           {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}

@@ -1,0 +1,13 @@
+import { managementLabel } from "./managementLabels";
+import { useState } from "react";
+import { getMerchantStore, updateMerchantStore } from "../merchant/api";
+import type { MerchantStore } from "../merchant/types";
+export function StoreProfile({ store, onChanged }: { store: MerchantStore; onChanged: (store: MerchantStore) => void }) {
+  const [name, setName] = useState(store.name), [description, setDescription] = useState(store.description || ""), [logo, setLogo] = useState(store.logo_url || ""), [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true); setError(""); setNotice("");
+    try { await updateMerchantStore({ name: name.trim(), description: description.trim(), logo_url: logo.trim() || null }); const current = await getMerchantStore(); if (!current || current.id !== store.id || current.name !== name.trim() || current.description !== description.trim() || (current.logo_url || "") !== logo.trim()) throw new Error("保存后的店铺资料与提交内容不一致，请刷新确认"); onChanged(current); setNotice("店铺资料已保存，APP 店铺页将读取更新后的内容。"); }
+    catch (e) { setError(e instanceof Error ? e.message : "保存失败"); } finally { setBusy(false); }
+  };
+  return <section className="max-w-3xl"><h2 className="text-2xl font-bold">店铺资料</h2><p className="my-4 break-all text-sm text-slate-600">店铺编号：{store.id} · 店铺类型：{managementLabel(store.store_type)}</p>{error && <p role="alert" className="my-4 text-rose-700">{error}</p>}{notice && <p role="status" className="my-4 text-emerald-700">{notice}</p>}<form onSubmit={event => { event.preventDefault(); void save(); }}><fieldset disabled={busy} className="space-y-5 rounded-xl border bg-white p-5"><label className="block text-sm">店铺名称<input required minLength={2} maxLength={80} value={name} onChange={event => setName(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label><label className="block text-sm">店铺简介<textarea required minLength={4} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} className="mt-2 min-h-28 w-full rounded-lg border p-3" /></label><label className="block text-sm">店铺标志地址（已上传的 HTTPS 图片）<input type="url" pattern="https://.*" value={logo} onChange={event => setLogo(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label><p className="text-sm leading-6 text-slate-600">资质主体、有效期及经营状态由平台审核，不能通过修改公开资料变更。</p><button className="min-h-11 rounded-lg bg-slate-900 px-5 text-white disabled:opacity-40">{busy ? "正在保存…" : "保存店铺资料"}</button></fieldset></form></section>;
+}

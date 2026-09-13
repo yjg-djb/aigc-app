@@ -1,3 +1,4 @@
+import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -481,7 +482,7 @@ const afterSalesRepository = postgresRuntime
   ? createPostgresAfterSalesRepository(postgresRuntime.database)
   : null;
 const afterSalesService = afterSalesRepository
-  ? createAfterSalesService(afterSalesRepository,refundGateway)
+  ? createAfterSalesService(afterSalesRepository,refundGateway,platformGovernanceRepository || undefined)
   : null;
 const refundCommandScheduler = afterSalesRepository
   ? createRefundCommandScheduler(afterSalesRepository,refundGateway)
@@ -502,6 +503,7 @@ const orderService = createOrderService({
   orderRepository,
 });
 const dispatchApiRoute = createRouter([
+  ...(platformGovernanceRepository ? [createManagementOperationsAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementAiAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   createSystemRoutes(async () => ({
