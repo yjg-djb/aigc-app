@@ -1,0 +1,26 @@
+{
+  "format": "ido-media-repair-control-v1",
+  "files": {
+    "derive-runtime.py": {
+      "bytes": 9499,
+      "sha256": "6de4cd75c5d9c05c4826c1293534f9003ea918a5c2e063fc466109bb2573caab"
+    },
+    "switch-media-runtime.py": {
+      "bytes": 13219,
+      "sha256": "2a1e78343aa2596cd1830b9e747d81a8ff2f17e4cd496737018d44f3eb101f31"
+    }
+  },
+  "manifestSha256": "2be61ac09e127476ee68437d99ebdbf0461a15fa96acf875621096cba34f3f0f",
+  "apiImage": {
+    "image": "sha256:9437d9101157d461ec8d46d3349d0e6b93b81cb62a08060a91237c797d8e87fa",
+    "bytes": 84266854,
+    "sha256": "47cf25f0c3b87f207065efa8e29bfc48aeea4307ca3fe6d5c1836ec8ebb863d5"
+  },
+  "sourceCommit": "e22a60f53e501ab308c781bfb01df2ed3632168f",
+  "deliverySha256": "78bbeb2ec70be8bf3e7aea6d032698e0d4e7c1ab822443dfc88cb65dfb22ce08",
+  "installerSha256": "81438ad39b080191e01fd3662700bb8a68f6d9d28da904c9fbee6739514b4fe2",
+  "runtimeTemplateSha256": "7dca069415afd59c38dffbd6cfa48e286bee3d382238f2a3c05a1a9e1580e41d",
+  "deployed": false,
+  "preparedRemotely": false,
+  "allowanceExtensionApproved": false
+}

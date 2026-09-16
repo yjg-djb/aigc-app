@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "7949f7bf271d8be5ae58c0474616ba3c439e3fa2",
+  "status": "sealed-cli-introspection-passed",
+  "runs": 2,
+  "infoPlistSha256": "7fee191b25fe50ff9643af7d6f0decae7bbae12a964676728ecb37bdbcb02c12",
+  "uploaded": false,
+  "binaryBuilt": false,
+  "sourceUnchanged": true
+}

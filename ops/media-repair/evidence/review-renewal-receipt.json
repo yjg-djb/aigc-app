@@ -1,0 +1,37 @@
+{
+  "format": "ido-media-repair-startup-review-v1",
+  "status": "accepted",
+  "probeId": "8d591f34-0bd9-4b51-940f-d05261f0a67a",
+  "before": {
+    "acceptanceId": "4f779aa7b46b35effce19677236887d5c6ed27439f109cd97c52caa7ec53890b",
+    "budgetsSha256": "8a8f66e130f038c686b52f832d8e98a3121fd7bc96cd4ce45ae24b79e318e171",
+    "historySha256": "8524b978df07d294e348820419af9adf4068dba6b043f2f2b725d1e1257aa6ba",
+    "maxCalls": 18,
+    "newAllowed": false,
+    "newFresh": false,
+    "newState": null,
+    "otherCount": 11,
+    "scopeHash": "3c7e4d1958aa685771ea9b448481a43c300eb5a790f82bc6f3eee207deeee528",
+    "unresolved": 2,
+    "used": 11
+  },
+  "after": {
+    "scopeHash": "3c7e4d1958aa685771ea9b448481a43c300eb5a790f82bc6f3eee207deeee528",
+    "acceptanceId": "4f779aa7b46b35effce19677236887d5c6ed27439f109cd97c52caa7ec53890b",
+    "maxCalls": 18,
+    "used": 12,
+    "otherCount": 11,
+    "unresolved": 2,
+    "newState": "completed",
+    "newAllowed": true,
+    "newFresh": true,
+    "historySha256": "8524b978df07d294e348820419af9adf4068dba6b043f2f2b725d1e1257aa6ba",
+    "budgetsSha256": "8a8f66e130f038c686b52f832d8e98a3121fd7bc96cd4ce45ae24b79e318e171"
+  },
+  "sourceSha256": "b2c9b83cc341b025c863070300304e2d3ec8b3b0bbd937deb9e735b490875115",
+  "moderationPostsTotal": 1,
+  "modelCalls": 0,
+  "serviceSwitches": 0,
+  "historicalReceiptsPreserved": true,
+  "budgetReset": false
+}

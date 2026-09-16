@@ -1,0 +1,14 @@
+{
+  "downloadedAt": "2026-09-16T07:37:45.016Z",
+  "buildId": "1a3d0e2f-c4e0-4280-ba89-722a713c9fa7",
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "platform": "IOS",
+  "profile": "internal-release",
+  "version": "0.1.0",
+  "buildNumber": "10",
+  "sourceCommit": "7949f7bf271d8be5ae58c0474616ba3c439e3fa2",
+  "bytes": 16952903,
+  "sha256": "912cb0096c543827f86d805366d90da948e6b4d3ff16c2b15a0c98bf190580e2",
+  "path": "C:\\Users\\pp\\.codex\\worktrees\\24d1\\app-ui-opt\\.tmp\\b41\\ido-main-0.1.0-10.ipa",
+  "artifactUrl": "https://expo.dev/artifacts/eas/QUJgV2JjOjV6a_hWsI1_AFP4eTQt40rRT_N7JUvYJ8E.ipa"
+}

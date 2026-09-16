@@ -1,0 +1,14 @@
+{
+  "id": "1a3d0e2f-c4e0-4280-ba89-722a713c9fa7",
+  "status": "FINISHED",
+  "createdAt": "2026-09-16T07:32:35.89Z",
+  "completedAt": "2026-09-16T07:36:42.564Z",
+  "platform": "IOS",
+  "appVersion": "0.1.0",
+  "appBuildVersion": "10",
+  "buildUrl": "https://expo.dev/artifacts/eas/QUJgV2JjOjV6a_hWsI1_AFP4eTQt40rRT_N7JUvYJ8E.ipa",
+  "error": null,
+  "sourceCommit": "7949f7bf271d8be5ae58c0474616ba3c439e3fa2",
+  "distribution": "INTERNAL",
+  "profile": "internal-release"
+}
