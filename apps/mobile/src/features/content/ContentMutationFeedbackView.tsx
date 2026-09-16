@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 import type { ContentMutationFeedback } from "./useContentMutationController.ts";
 
 export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry }: {
@@ -22,7 +23,7 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
   }
   const refreshFailure = feedback.authorityRefreshFailure;
   const recovery = feedback.retryPolicy === "same-key"
-    ? "保持操作内容不变重试，将复用同一幂等键并重新读取服务端。"
+    ? zhCN.contentRecovery.pending
     : feedback.retryPolicy === "refresh"
       ? (feedback.authorityRefreshed
           ? "已采用最新服务端互动状态，请重新操作。"
@@ -46,7 +47,7 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
       ))}
       {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
       {feedback.retryPolicy === "same-key"
-        ? <Pressable accessibilityHint="复用上次幂等键并重读服务端权威互动状态" accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>使用同一请求重试并核对</Text></Pressable>
+        ? <Pressable accessibilityHint={zhCN.contentRecovery.retryHint} accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{zhCN.contentRecovery.retry}</Text></Pressable>
         : requiresAuthentication
           ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>安全登录</Text></Pressable>
           : null}

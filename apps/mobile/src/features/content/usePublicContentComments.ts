@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -50,9 +50,12 @@ type PublicContentCommentListView = PublicContentCommentView & {
 export function usePublicContentComments(contentId: string, visible: boolean, acceptContent: (content: PublicContent) => void) {
   const session = useMobileSession();
   const redirectToLogin = useLoginRedirect();
-  const mutation = useContentMutationController(session.sessionBinding);
+  const mutation = useContentMutationController(session.sessionBinding,contentId);
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${visible}:${contentId}:${session.status}:${session.sessionBinding ?? "anonymous"}:${attempt}`;
+  const authorityOwner=`${contentId}:${session.status}:${session.sessionBinding??"anonymous"}`;
+  const authorityOwnerRef=useRef(authorityOwner);
+  useLayoutEffect(()=>{authorityOwnerRef.current=authorityOwner;return()=>{authorityOwnerRef.current="";};},[authorityOwner]);
   const scopeRef = useRef(requestKey);
   const paginationInFlight = useRef<string | null>(null);
   const acceptedAuthorityRevision = useRef(0);
@@ -72,13 +75,14 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
   }, [contentId]);
 
   const acceptAuthority = useCallback((authority: CommentsAuthority) => {
+    if(authorityOwnerRef.current!==authorityOwner)return;
     acceptedAuthorityRevision.current += 1;
     const comments = authority.comments.value;
     const data = { ...comments, presentationEvidence: null };
-    setResult({ key:requestKey,state:comments.items.length ? { status: "content", data } : { status: "empty", data } });
-    setPageActivity({ key:requestKey,loading:false,error:null });
+    setResult({ key:scopeRef.current,state:comments.items.length ? { status: "content", data } : { status: "empty", data } });
+    setPageActivity({ key:scopeRef.current,loading:false,error:null });
     acceptContent(authority.content.value);
-  }, [acceptContent, requestKey]);
+  }, [acceptContent, authorityOwner]);
 
   useEffect(() => {
     scopeRef.current = requestKey;
@@ -217,6 +221,7 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
     mutation,
     retryRead,
     sessionBusy: session.busy,
+    sessionBinding: session.sessionBinding,
     sessionStatus: session.status,
     state,
   };

@@ -258,3 +258,12 @@ it("shows the actual static cover above comments without claiming video playback
   expect(view.container.querySelector("video")).toBeNull();
   expect(view.getByRole("textbox", { name: "评论内容" })).toBeDefined();
 });
+
+
+it("closes the home related-products sheet when its source work disappears",async()=>{
+  boundary.recommendations=[content];
+  const page=()=> <PublicDiscoverScreen contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate}/>;
+  const view=render(page());fireEvent.click(view.getByRole("button",{name:"查看关联商品"}));await view.findByRole("button",{name:`查看商品${product.name}`});
+  boundary.recommendations=[];view.rerender(page());
+  await waitFor(()=>expect(view.queryByTestId("related-products-bounds")).toBeNull());expect(openProduct).not.toHaveBeenCalled();
+});

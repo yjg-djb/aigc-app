@@ -10,7 +10,7 @@ import { MobileApiError } from "../src/platform/network/apiError.ts";
 
 const boundary = vi.hoisted(() => ({
   feed: { status: "loading" } as PublicReadState<PublicContentFeedView>,
-  feedback: "idle",
+  feedback: "idle", pageError: null as MobileApiError|null, endReached: null as null|(()=>void),
   status: "signed-out", retry: vi.fn(), loadMore: vi.fn(), signIn: vi.fn(), verify: vi.fn(), accept: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(),
 }));
 // DOM rendering checks real page composition and event wiring, not native pixels or API acceptance.
@@ -23,8 +23,9 @@ vi.mock("react-native", async importOriginal => {
   function Pressable({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) {
     return createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   }
-  function FlatList({ data, renderItem, ListHeaderComponent, ListFooterComponent, pagingEnabled }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListFooterComponent?: ReactNode; pagingEnabled?: boolean }) {
-    return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list" }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
+  function FlatList({ data, renderItem, ListHeaderComponent, ListFooterComponent, pagingEnabled, onEndReached, initialScrollIndex }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListFooterComponent?: ReactNode; pagingEnabled?: boolean; initialScrollIndex?:number; onEndReached?:()=>void }) {
+    if(pagingEnabled)boundary.endReached=onEndReached??null;
+    return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list", "data-initial-index":initialScrollIndex }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
   }
   return { View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList, Animated, BackHandler,
     Modal: ({ visible, children, onShow }: { visible?: boolean; children?: ReactNode; onShow?: () => void }) => {
@@ -41,8 +42,8 @@ vi.mock("react-native", async importOriginal => {
 vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
 vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "configured" } }));
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: boundary.status, sessionBinding: null, busy: false, signIn: boundary.signIn, verify: boundary.verify }) }));
-vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.feed, retry: boundary.retry, loadMore: boundary.loadMore, acceptAuthoritative: boundary.accept, loadingMore: false, loadMoreError: null, maxLoaded: 100 }) }));
-vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.signIn, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: boundary.feedback }, retry: vi.fn() } }) }));
+vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.feed, retry: boundary.retry, loadMore: boundary.loadMore, acceptAuthoritative: boundary.accept, loadingMore: false, loadMoreError: boundary.pageError, maxLoaded: 100 }) }));
+vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.signIn, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: boundary.feedback, message:"已点赞" }, retry: vi.fn() } }) }));
 vi.mock("../src/features/content/PublicContentCommentsSheet.tsx", () => ({ PublicContentCommentsSheet: () => null }));
 vi.mock("../src/features/content/useContentRelatedProducts.ts", () => ({ useContentRelatedProducts: () => ({ items: { "product-A": { status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "商品暂时无法加载。" }) } }, retry: vi.fn() }) }));
 vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: () => ({ state: { status: "empty" }, retry: vi.fn() }) }));
@@ -61,7 +62,7 @@ const openAccount = vi.fn();
 const openSearch = vi.fn();
 function market(state: Parameters<typeof ConnectedMarketScreen>[0]["state"]) { return <ConnectedMarketScreen state={state} loadingMoreProducts={false} productPageFailure={null} loadingMoreExperience={false} experiencePageFailure={null} maxLoaded={100} onLoadMoreProducts={boundary.loadMore} onLoadMoreExperience={vi.fn()} onOpenProduct={openProduct} onRetry={boundary.retry} onOpenCart={boundary.signIn} onOpenSearch={openSearch} />; }
 function discover() { return <PublicDiscoverScreen contentFeedRevision={0} onOpenContent={vi.fn()} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={vi.fn()} />; }
-beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; });
+beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; boundary.pageError=null; boundary.endReached=null; });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("keeps the immersive shell and retry instead of demo stories when the API fails", () => {
@@ -132,4 +133,30 @@ it("normalizes query text and combines category and capability filters without m
 
 it("opens the standalone public search page from the market search entry", () => {
  const view=render(market({status:"content",data}));fireEvent.click(view.getByRole("button",{name:"搜索商品、模板或品牌"}));expect(openSearch).toHaveBeenCalledTimes(1);
+});
+
+
+it("keeps submitting and confirmed interactions inline instead of covering the feed",()=>{
+  boundary.status="authenticated";boundary.feed={status:"content",data:{items:[content],nextCursor:null,capped:false,presentationEvidence:{...evidence,auth:"optional",scope:"public-content-feed-recommend"}}};
+  const view=render(discover());fireEvent.click(view.getByRole("button",{name:"点赞，7"}));
+  boundary.feedback="submitting";view.rerender(discover());expect(view.queryByText("登录反馈")).toBeNull();
+  boundary.feedback="success";view.rerender(discover());expect(view.getByText("已点赞")).toBeDefined();expect(view.queryByText("登录反馈")).toBeNull();
+  fireEvent.click(view.getByText("已点赞"));expect(view.getByText("登录反馈")).toBeDefined();
+});
+
+it("stops automatic pagination after failure and lets the reader explicitly retry or refresh at the end",()=>{
+  boundary.feed={status:"content",data:{items:[content],nextCursor:"next-page",capped:false,presentationEvidence:{...evidence,auth:"optional",scope:"public-content-feed-recommend"}}};
+  const view=render(discover());boundary.endReached?.();expect(boundary.loadMore).toHaveBeenCalledTimes(1);
+  boundary.pageError=new MobileApiError({kind:"network",code:"OFFLINE",message:"续页失败"});view.rerender(discover());boundary.endReached?.();boundary.endReached?.();expect(boundary.loadMore).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button",{name:"重新加载"}));expect(boundary.loadMore).toHaveBeenCalledTimes(2);
+  boundary.pageError=null;boundary.feed={...boundary.feed,data:{...boundary.feed.data,nextCursor:null,capped:true}};view.rerender(discover());
+  fireEvent.click(view.getByRole("button",{name:"刷新看看新作品"}));expect(boundary.retry).toHaveBeenCalledTimes(1);
+});
+
+
+it("anchors an opened home work and resets to the latest list on explicit refresh",()=>{
+  boundary.feed={status:"content",data:{items:[content,{...content,id:"content-B",title:"第二条作品"}],nextCursor:null,capped:false,presentationEvidence:{...evidence,auth:"optional",scope:"public-content-feed-recommend"}}};
+  const open=vi.fn();const view=render(<PublicDiscoverScreen contentFeedRevision={0} onOpenContent={open} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={openSearch}/>);
+  fireEvent.click(view.getByText("第二条作品"));expect(open).toHaveBeenCalledWith("content-B");expect(view.getByTestId("paged-feed").getAttribute("data-initial-index")).toBe("1");
+  fireEvent.click(view.getByRole("button",{name:"刷新看看新作品"}));expect(view.getByTestId("paged-feed").getAttribute("data-initial-index")).toBe("0");
 });

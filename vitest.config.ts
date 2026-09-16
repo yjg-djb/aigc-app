@@ -23,6 +23,8 @@ export default defineConfig({
           'tests/contract/mobile-candidate-private-page.contract.test.mjs',
           'tests/unit/mobile-candidate-v3-input.test.mjs',
           'tests/unit/mobile-staging-build-binding.test.mjs',
+          'tests/unit/mobile-native-gateway.test.mjs',
+          'tests/unit/mobile-sms-challenge.test.mjs',
           'tests/unit/alipay-merchant-preflight.test.mjs',
           'tests/unit/alipay-server-configuration.test.mjs',
           'tests/unit/alipay-signing-policy.test.mjs',

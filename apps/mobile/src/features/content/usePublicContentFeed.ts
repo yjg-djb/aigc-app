@@ -10,6 +10,7 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import {
   assertPublicContentFeedRevision,
+  applyPublicContentAuthority,
   mergePublicContentFeedPage,
 } from "../../shared/content/publicContentFeedContinuity.ts";
 import type { PublicContent, PublicContentFeedPage, PublicContentPresentationEvidence, PublicContentPresentationRead } from "../../shared/content/publicContentTypes.ts";
@@ -26,7 +27,7 @@ function presentationEvidence<T>({ auth, scope, clientRequestId, requestId, trac
   return { auth, scope, clientRequestId, requestId, traceId };
 }
 
-export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevision = 0): {
+export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevision = 0,resumeContentId:string|null=null): {
   readonly state: PublicReadState<PublicContentFeedView>;
   readonly retry: () => void;
   readonly acceptAuthoritative: (content: PublicContent) => void;
@@ -41,7 +42,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
   const publicContent = useMemo(() => createPublicContentRepository(activity.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [activity.client]);
   const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(activity.client), [activity.client]);
   const [attempt, setAttempt] = useState(0);
-  const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}:${activity.revision}`;
+  const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}:${activity.revision}:${resumeContentId??""}`;
   const scopeRef = useRef(scope);
   const paginationInFlight = useRef<string | null>(null);
   const acceptedAuthorityRevision = useRef(0);
@@ -74,15 +75,23 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
           details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
         });
       }
-      const read = await (mode === "following"
+      let read = await (mode === "following"
         ? publicContent.listFollowing({ limit: 20 })
         : publicContent.listRecommended({ limit: 20 }));
-      return { ...read.value, capped: false, presentationEvidence: presentationEvidence(read) };
+      let page={...read.value,capped:false};
+      // Revalidate on return, loading at most the same 100-work window; retain only an ID as the anchor.
+      for(let requests=1;resumeContentId&&!page.items.some(item=>item.id===resumeContentId)&&page.nextCursor&&!page.capped&&requests<5;requests+=1){
+        if(!active)throw new MobileApiError({kind:"cancelled",code:"SCREEN_NOT_ACTIVE",message:"页面已离开"});
+        const cursor=page.nextCursor;
+        read=await (mode==="following"?publicContent.listFollowing({cursor,limit:20}):publicContent.listRecommended({cursor,limit:20}));
+        page=mergePublicContentFeedPage(page.items,cursor,read.value,MAX_LOADED);
+      }
+      return { ...page, presentationEvidence: presentationEvidence(read) };
     }, (page) => page.items.length === 0).then((next) => {
       if (active) setResult({ scope,state:next });
     });
     return () => { active = false; scopeRef.current = "closed"; };
-  }, [activity.active, mode, publicContent, runtimeReadinessRepository, scope, session.status]);
+  }, [activity.active, mode, publicContent, runtimeReadinessRepository, scope, session.status,resumeContentId]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const state = result.scope === scope ? result.state : publicReadLoading;
@@ -123,15 +132,14 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
     });
   }, [isActive, mode, publicContent, result.scope, scope, state]);
   const acceptAuthoritative = useCallback((content: PublicContent) => {
+    if(!isActive()||scopeRef.current!==scope)return;
     acceptedAuthorityRevision.current += 1;
     setResult((current) => {
       if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
-      const items = mode === "following" && !content.viewer.followingAuthor
-        ? current.state.data.items.filter((item) => item.author.id !== content.author.id)
-        : current.state.data.items.map((item) => item.id === content.id ? content : item);
+      const items = applyPublicContentAuthority(current.state.data.items,content,mode==="following");
       const data = { ...current.state.data, items };
       return { scope,state:items.length ? { status: "content", data } : { status: "empty", data } };
     });
-  }, [mode, scope]);
+  }, [isActive, mode, scope]);
   return { state, retry, acceptAuthoritative, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED };
 }

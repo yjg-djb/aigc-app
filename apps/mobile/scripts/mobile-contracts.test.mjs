@@ -2107,8 +2107,8 @@ test("switches configured Discover to the real feed without silently falling bac
   assert.match(connected, /<PublicStoryPage/);
   assert.match(story, /usePublicContentActions\(content, onContentChange\)/);
   assert.match(story, /<PublicContentCommentsSheet/);
-  assert.match(connected, /onEndReached=\{feed\.loadMore\}/);
-  assert.match(connected, /usePublicContentFeed\(mode, contentFeedRevision\)/);
+  assert.match(connected, /if\(!feed\.loadMoreError&&!feed\.loadingMore\)feed\.loadMore\(\)/);
+  assert.match(connected, /usePublicContentFeed\(mode, contentFeedRevision,\s*resumeContentId\)/);
   assert.match(feed, /publicContent\.listRecommended/);
   assert.match(feed, /publicContent\.listFollowing/);
   assert.match(actions, /publicContent\.getContentAuthority\(content\.id\)/);

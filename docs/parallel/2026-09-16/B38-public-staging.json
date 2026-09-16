@@ -1,0 +1,31 @@
+{
+  "status": "verified",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "apiContractVersion": "2026-09-05-b80",
+  "releaseSha": "a510a52c08cd51b2e69dc367523cf200d86aea96",
+  "runtimeMode": "staging",
+  "schemaCompatible": true,
+  "expectedSchemaVersion": "0123_management_account_domains",
+  "databaseSchemaVersion": "0123_management_account_domains",
+  "runtimeProbeEvidence": {
+    "health": {
+      "requestId": "mobile-mu3nae6k-1",
+      "traceId": "mobile-mu3nae6k-1"
+    },
+    "readiness": {
+      "requestId": "mobile-mu3nae6k-2",
+      "traceId": "mobile-mu3nae6k-2"
+    }
+  },
+  "publicRead": "ready",
+  "anonymousAccountStatus": 401,
+  "marketVersion": 2,
+  "marketSource": "database",
+  "marketItemCount": 14,
+  "productCount": 20,
+  "productDetailCount": 20,
+  "searchResultCount": 16,
+  "publicContentCount": 10,
+  "publicContentStatus": "ready",
+  "verifiedAssetCount": 45
+}

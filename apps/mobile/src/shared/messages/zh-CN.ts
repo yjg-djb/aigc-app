@@ -1,4 +1,9 @@
 export const zhCN = {
+  contentRecovery: {
+    pending: "操作结果还没确认，请重试确认后再继续。",
+    retry: "重试并确认结果",
+    retryHint: "继续确认上一次操作，不会创建新的操作。",
+  },
   searchInputs: { voice: "语音搜索", image: "图片搜索", addImage: "添加图片", close: "关闭搜索方式", sources: ["拍照搜索", "从相册选择", "从文件选择"], voiceUnavailable: "语音搜索暂未开放，请输入关键词。", imageUnavailable: "图片搜索暂未开放，请输入关键词。" },
   marketHome: { all: "推荐", customizable: "定制", template: "模板" },
   profileHome: { orders: "我的订单", history: "观看历史", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", manage: "管理与发布作品" },

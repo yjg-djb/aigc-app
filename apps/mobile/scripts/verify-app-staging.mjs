@@ -7,6 +7,7 @@ import {
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
 import { MobileApiError } from "../src/platform/network/apiError.ts";
+import { normalizePublicAssetUrl } from "../src/shared/api/publicAssetUrl.ts";
 import {
   decodePublicMarketExperience,
   decodePublicProductDetail,
@@ -47,7 +48,9 @@ async function request(pathname) {
 }
 
 async function verifyPublicAsset(assetUrl) {
-  const url = new URL(assetUrl);
+  const normalized = normalizePublicAssetUrl(assetUrl, baseUrl.origin);
+  assert.ok(normalized, "Public asset is rejected by the mobile asset policy.");
+  const url = new URL(normalized);
   assert.equal(url.protocol, "https:", `Public asset must use HTTPS: ${assetUrl}`);
   assert.equal(url.username, "", `Public asset must not contain credentials: ${assetUrl}`);
   assert.equal(url.password, "", `Public asset must not contain credentials: ${assetUrl}`);
@@ -57,6 +60,7 @@ async function verifyPublicAsset(assetUrl) {
     const response = await fetch(url, { redirect: "follow", signal: controller.signal });
     assert.equal(response.status, 200, `Public asset returned HTTP ${response.status}: ${assetUrl}`);
     assert.match(response.headers.get("content-type") ?? "", /^image\//u, `Public asset is not an image: ${assetUrl}`);
+    await response.body?.cancel();
   } finally {
     clearTimeout(timeout);
   }
@@ -128,7 +132,11 @@ async function verify() {
     ...products.flatMap((product) => [product.coverUrl, ...product.gallery]),
     ...market.items.map((item) => item.assetUrl),
   ].filter((value) => typeof value === "string"))];
-  await Promise.all(assetUrls.map(verifyPublicAsset));
+  // Only headers are inspected. Bound concurrency and release bodies so large catalogues
+  // do not exhaust sockets/bandwidth while the remaining assets wait for a response.
+  for (let offset = 0; offset < assetUrls.length; offset += 4) {
+    await Promise.all(assetUrls.slice(offset, offset + 4).map(verifyPublicAsset));
+  }
 
   console.log(JSON.stringify({
     status: "verified",

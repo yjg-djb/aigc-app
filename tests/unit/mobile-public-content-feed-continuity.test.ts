@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { MobileApiClient, MobileApiResponse } from "../../apps/mobile/src/platform/network/apiClient.ts";
 import {
   assertPublicContentFeedRevision,
+  applyPublicContentAuthority,
   mergePublicContentFeedPage,
 } from "../../apps/mobile/src/shared/content/publicContentFeedContinuity.ts";
 import { createPublicContentRepository } from "../../apps/mobile/src/shared/content/publicContentRepository.ts";
@@ -48,6 +49,23 @@ function wireContent(item: PublicContent) {
 
 const first = content("50000000-0000-4000-8000-000000000001");
 const second = content("50000000-0000-4000-8000-000000000002");
+
+describe("author follow continuity",()=>{
+  it("updates every loaded work by the author without copying another work's reaction or count",()=>{
+    const other={...content("other"),author:{...first.author,id:"other-author"}};
+    const savedSecond={...second,viewer:{...second.viewer,saved:true},metrics:{...second.metrics,likes:12}};
+    const authoritative={...first,viewer:{liked:true,saved:false,followingAuthor:true},metrics:{...first.metrics,likes:1}};
+    const result=applyPublicContentAuthority([first,savedSecond,other],authoritative,false);
+    expect(result).toEqual([authoritative,{...savedSecond,viewer:{...savedSecond.viewer,followingAuthor:true}},other]);
+    expect(savedSecond.viewer.followingAuthor).toBe(false);
+    expect(applyPublicContentAuthority(result,first,false)).toEqual([first,savedSecond,other]);
+  });
+  it("removes all unfollowed-author works from following while leaving other authors",()=>{
+    const other={...second,author:{...second.author,id:"other-author"}};
+    expect(applyPublicContentAuthority([first,second,other],first,true)).toEqual([other]);
+    expect(applyPublicContentAuthority([first,second],first,true)).toEqual([]);
+  });
+});
 
 function metadata<T>(data: T): MobileApiResponse<T> {
   return {

@@ -62,7 +62,8 @@ describe("static integration preparation is complete without granting execution"
   });
 
   it("collects SQL signals, original failure codes and checksums, never a passing release", async () => {
-    const report = await buildIntegrationInventory(plan, await readIntegrationSources());
+    const sources = await readIntegrationSources();
+    const report = await buildIntegrationInventory(plan, sources);
     expect(report).toMatchObject({ reportKind: "static-preparation-inventory", planValid: true,
       sqlExecuted: false, liveChecksPerformed: false, deploymentReady: false, pendingMigrationCount: 82 });
     expect(report.inventory).toHaveLength(82);
@@ -70,8 +71,11 @@ describe("static integration preparation is complete without granting execution"
     expect(report.pendingRehearsals).toHaveLength(8);
     expect(report.compatibility).toMatchObject({ mobileApiVersion: "2026-09-05-b80", mobileSchemaVersion: plan.target.schemaId, serverApiVersion: "2026-09-05-b80",
       releaseVerifierSchema: null, releaseVerifierMode: "independent-candidate-v2", runnerIsolationMarkersPresent: true,
-      staticMarkersOnly: true, listedPostgresSuites: 22, discoveredPostgresSuites: 22 });
-    expect(report.compatibility.omittedSuites).toEqual([]);
+      staticMarkersOnly: true, listedPostgresSuites: 22, discoveredPostgresSuites: sources.postgresSuites.length });
+    // New suites must remain visible as pending coverage; this historical plan is not a release gate.
+    expect(report.compatibility.omittedSuites.length).toBe(sources.postgresSuites.length - 22);
+    expect(report.blockers.includes("POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE"))
+      .toBe(report.compatibility.omittedSuites.length > 0);
     expect(report.blockers).not.toContain("MOBILE_SERVER_API_CONTRACT_MISMATCH");
     expect(report.blockers).not.toContain("MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH");
     expect(report.blockers).not.toContain("RELEASE_VERIFIER_CANDIDATE_BINDING_MISSING");

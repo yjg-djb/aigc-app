@@ -28,9 +28,16 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
   const reducedMotion = useReducedMotion();
   const actions = usePublicContentActions(content, onContentChange);
   const disabled = actions.mutation.busy || actions.sessionBusy;
+  const pendingOperation = actions.mutation.feedback.status === "failure" && actions.mutation.feedback.retryPolicy === "same-key"
+    ? actions.mutation.feedback.operation : null;
+  const followDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-follow");
+  const likeDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-like");
+  const saveDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-save");
+  const pendingLabel = pendingOperation === "content-like" ? copy.pendingLike
+    : pendingOperation === "content-save" ? copy.pendingSave : copy.pendingFollow;
   const run = (operation: () => Promise<unknown>) => {
     if (actions.sessionStatus !== "authenticated") { onOpenAccount(); return; }
-    setFeedbackVisible(true);
+    setFeedbackVisible(false);
     void operation();
   };
   return <View style={[styles.page, { height }]} testID="public-story-page">
@@ -42,12 +49,12 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       <Pressable accessibilityRole="button" accessibilityLabel={`查看创作者${content.author.name}`} onPress={() => setAuthorVisible(true)} style={styles.avatarLink}>
         {content.author.avatarUrl ? <Image source={{ uri: content.author.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.inverse}>{content.author.name.slice(0, 1)}</Text></View>}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={content.viewer.followingAuthor ? copy.followed : copy.follow} accessibilityState={{ disabled, selected: content.viewer.followingAuthor }} disabled={disabled} onPress={() => run(actions.toggleFollow)} style={styles.followAction}><View style={styles.followBadge}><AppIcon name={content.viewer.followingAuthor ? "check" : "plus"} color={colors.inverse} size={14} /></View></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={content.viewer.followingAuthor ? copy.followed : copy.follow} accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={styles.followAction}><View style={styles.followBadge}><AppIcon name={content.viewer.followingAuthor ? "check" : "plus"} color={colors.inverse} size={14} /></View></Pressable>
       </View>
-      <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} value={formatCount(content.metrics.likes)} selected={content.viewer.liked} disabled={disabled} onPress={() => run(actions.toggleLike)} />
+      <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} value={formatCount(content.metrics.likes)} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
       <RailAction name="comment" label={copy.comment} value={formatCount(content.metrics.comments)} onPress={() => setCommentsVisible(true)} />
       {/* The public contract exposes saved state, but no aggregate save count. */}
-      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value="—" selected={content.viewer.saved} disabled={disabled} onPress={() => run(actions.toggleSave)} />
+      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value="—" selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
       <RailAction name="share" label={copy.share} value={formatCount(content.metrics.shares)} onPress={() => setShareVisible(true)} />
     </ScrollView>
     <View style={styles.bottom}>
@@ -59,7 +66,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
         </Pressable>
       </ScrollView>
       {actions.mutation.busy ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{copy.submitting}</Text> : null}
-      {actions.mutation.feedback.status !== "idle" ? <Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(true)} style={styles.feedbackButton}><Text style={styles.muted}>{copy.feedback}</Text></Pressable> : null}
+      {actions.mutation.feedback.status !== "idle" && actions.mutation.feedback.status !== "submitting" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{actions.mutation.feedback.status === "success" ? actions.mutation.feedback.message : pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
       {content.relatedProductIds.length ? <Pressable accessibilityRole="button" accessibilityLabel="查看关联商品" accessibilityState={{ expanded: relatedProductsOpen }} onPress={onOpenRelatedProducts} style={styles.related}>
         <View style={styles.productMark}><AppIcon name="cart" color={colors.inverse} size={20} /></View><Text style={styles.relatedText}>{copy.related} · {content.relatedProductIds.length}</Text><AppIcon name="chevron-up" color={colors.inverse} size={18} />
       </Pressable> : null}

@@ -57,6 +57,11 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct 
   const actions = usePublicContentActions(content, onContentChange);
   const firstProductId = content.relatedProductIds[0];
   const disabled = actions.sessionBusy || actions.mutation.busy;
+  const pendingOperation = actions.mutation.feedback.status === "failure" && actions.mutation.feedback.retryPolicy === "same-key"
+    ? actions.mutation.feedback.operation : null;
+  const followDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-follow");
+  const likeDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-like");
+  const saveDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-save");
   const run = (operation: () => Promise<unknown>) => actions.sessionStatus === "authenticated" ? void operation() : void actions.authenticate();
 
   if (authorVisible) return <PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回作品" relatedSearch={false} onBack={() => setAuthorVisible(false)} />;
@@ -79,19 +84,19 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct 
         {content.author.avatarUrl ? <Image accessibilityLabel={`${content.author.name}头像`} source={{ uri: content.author.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.inverseLabel}>{content.author.name.slice(0, 1)}</Text></View>}
         <View style={styles.creatorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.meta}>创作者</Text></View>
         </Pressable>
-        <Pressable accessibilityLabel={content.viewer.followingAuthor ? "取消关注创作者" : "关注创作者"} accessibilityRole="button" accessibilityState={{ disabled, selected: content.viewer.followingAuthor }} disabled={disabled} onPress={() => run(actions.toggleFollow)} style={[styles.follow, content.viewer.followingAuthor && styles.following]}><Text style={content.viewer.followingAuthor ? styles.label : styles.inverseLabel}>{content.viewer.followingAuthor ? "已关注" : "关注"}</Text></Pressable>
+        <Pressable accessibilityLabel={content.viewer.followingAuthor ? "取消关注创作者" : "关注创作者"} accessibilityRole="button" accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={[styles.follow, content.viewer.followingAuthor && styles.following]}><Text style={content.viewer.followingAuthor ? styles.label : styles.inverseLabel}>{content.viewer.followingAuthor ? "已关注" : "关注"}</Text></Pressable>
       </View>
       <View style={styles.storyCard}>
         <Text accessibilityRole="header" style={styles.authorName}>作品说明</Text>
         <Text style={styles.body}>{content.body || "创作者尚未补充作品说明。"}</Text>
       </View>
       <View style={styles.metrics}>
-        <Pressable accessibilityLabel={`${content.viewer.liked ? "取消点赞" : "点赞"}，${content.metrics.likes}`} accessibilityRole="button" accessibilityState={{ disabled, selected: content.viewer.liked }} disabled={disabled} onPress={() => run(actions.toggleLike)} style={styles.metric}><AppIcon name="favorite" size={18} color={content.viewer.liked ? colors.rose : colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.likes)}</Text></Pressable>
+        <Pressable accessibilityLabel={`${content.viewer.liked ? "取消点赞" : "点赞"}，${content.metrics.likes}`} accessibilityRole="button" accessibilityState={{ disabled: likeDisabled, selected: content.viewer.liked }} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} style={styles.metric}><AppIcon name="favorite" size={18} color={content.viewer.liked ? colors.rose : colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.likes)}</Text></Pressable>
         <Pressable accessibilityLabel={`查看评论，${content.metrics.comments}`} accessibilityRole="button" onPress={() => setCommentsVisible(true)} style={styles.metric}><AppIcon name="comment" size={18} color={colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.comments)}</Text></Pressable>
-        <Pressable accessibilityLabel={content.viewer.saved ? "取消收藏" : "收藏作品"} accessibilityRole="button" accessibilityState={{ disabled, selected: content.viewer.saved }} disabled={disabled} onPress={() => run(actions.toggleSave)} style={styles.metric}><AppIcon name="bookmark" size={18} color={content.viewer.saved ? colors.ink : colors.muted} /><Text style={styles.meta}>{content.viewer.saved ? "已收藏" : "收藏"}</Text></Pressable>
+        <Pressable accessibilityLabel={content.viewer.saved ? "取消收藏" : "收藏作品"} accessibilityRole="button" accessibilityState={{ disabled: saveDisabled, selected: content.viewer.saved }} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} style={styles.metric}><AppIcon name="bookmark" size={18} color={content.viewer.saved ? colors.ink : colors.muted} /><Text style={styles.meta}>{content.viewer.saved ? "已收藏" : "收藏"}</Text></Pressable>
       </View>
       {actions.mutation.feedback.status === "failure" ? <View style={styles.feedback}><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => void actions.authenticate()} onRetry={() => void actions.mutation.retry()} /></View> : null}
-      {actions.mutation.feedback.status === "submitting" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>正在更新…</Text> : actions.mutation.feedback.status === "success" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>已更新</Text> : null}
+      {actions.mutation.feedback.status === "submitting" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>正在更新…</Text> : actions.mutation.feedback.status === "success" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>{actions.mutation.feedback.message}</Text> : null}
       <ContentRelatedProducts productIds={content.relatedProductIds} onOpenProduct={onOpenProduct} />
     </ScrollView>
     <View style={styles.actionBar}>

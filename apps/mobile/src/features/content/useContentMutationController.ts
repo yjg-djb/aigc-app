@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";
 import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";
@@ -58,58 +58,65 @@ type PendingOperation = {
 };
 
 type BoundFeedback = {
-  readonly sessionBinding: string | null;
+  readonly token: symbol;
   readonly value: ContentMutationFeedback;
+};
+
+type MutationScope = {
+  readonly token: symbol;
+  active: boolean;
+  inFlight: boolean;
+  pending: PendingOperation | null;
 };
 
 export type ContentMutationOutcome = "success" | "conflict-refreshed" | "failure";
 
-export function useContentMutationController(sessionBinding: string | null) {
-  const [boundFeedback, setBoundFeedback] = useState<BoundFeedback>({ sessionBinding, value: { status: "idle" } });
-  const pending = useRef<PendingOperation | null>(null);
-  const inFlight = useRef(false);
-  const mounted = useRef(true);
-  const binding = useRef(sessionBinding);
-
-  useEffect(() => {
-    binding.current = sessionBinding;
-    pending.current = null;
-  }, [sessionBinding]);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
+export function useContentMutationController(sessionBinding: string | null,targetScope="") {
+  const owner=JSON.stringify([sessionBinding,targetScope]);
+  // A new visit to the same account/target gets a new identity too (A → B → A).
+  const token = useMemo(() => Symbol(owner), [owner]);
+  const scopeRef = useRef<MutationScope | null>(null);
+  const [boundFeedback, setBoundFeedback] = useState<BoundFeedback>({ token, value: { status: "idle" } });
+  useLayoutEffect(() => {
+    const scope: MutationScope = { token, active: true, inFlight: false, pending: null };
+    scopeRef.current = scope;
+    return () => { scope.active = false; scope.pending = null; };
+  }, [token]);
 
   const publish = useCallback((value: ContentMutationFeedback) => {
-    setBoundFeedback({ sessionBinding, value });
-  }, [sessionBinding]);
+    if (scopeRef.current?.active && scopeRef.current.token === token) setBoundFeedback({ token, value });
+  }, [token]);
 
   const reset = useCallback(() => {
-    pending.current = null;
+    const scope = scopeRef.current;
+    if (!scope?.active || scope.token !== token || scope.inFlight || scope.pending) return;
     publish({ status: "idle" });
-  }, [publish]);
+  }, [publish, token]);
 
   const execute = useCallback(async <T,>(command: MutationCommand<T>, retry = false): Promise<ContentMutationOutcome> => {
-    if (inFlight.current) return "failure";
-    inFlight.current = true;
-    const currentBinding = sessionBinding;
+    const scope = scopeRef.current;
+    if (!scope?.active || scope.token !== token || scope.inFlight) return "failure";
+    const previous = scope.pending;
+    const reuse = retry && previous?.command.fingerprint === command.fingerprint
+      && previous.command.operation === command.operation && previous.command.targetId === command.targetId;
+    // An unresolved write must not be overwritten by another button or a stale callback.
+    if ((previous && !reuse) || (retry && !reuse)) return "failure";
+    scope.inFlight = true;
     let authorityReads: readonly PublicContentAuthorityEvidence[] = [];
     try {
-      const previous = pending.current;
-      const reuse = retry && previous?.command.fingerprint === command.fingerprint && previous.command.operation === command.operation;
       const idempotencyKey = reuse
         ? previous.idempotencyKey
-        : createSessionBoundIdempotencyKey(currentBinding, command.operation);
-      pending.current = { command: command as MutationCommand<unknown>, idempotencyKey };
+        : createSessionBoundIdempotencyKey(sessionBinding, command.operation);
+      scope.pending = { command: command as MutationCommand<unknown>, idempotencyKey };
       publish({ status: "submitting", operation: command.operation, targetId: command.targetId });
       const receipt = await command.mutate(idempotencyKey);
+      if (!scope.active) return "failure";
       const authoritative = await command.readAuthority();
+      if (!scope.active) return "failure";
       authorityReads = command.authorityEvidence(authoritative);
       command.verifyAuthority(authoritative);
-      if (!mounted.current || binding.current !== currentBinding) return "failure";
       command.acceptAuthority(authoritative);
-      pending.current = null;
+      scope.pending = null;
       publish({
         status: "success",
         message: command.successMessage,
@@ -122,15 +129,16 @@ export function useContentMutationController(sessionBinding: string | null) {
       });
       return "success";
     } catch (error) {
+      if (!scope.active) return "failure";
       const failure = classifyContentMutationFailure(error);
-      if (failure.retryPolicy !== "same-key") pending.current = null;
+      if (failure.retryPolicy !== "same-key") scope.pending = null;
       let authorityRefreshed = false;
       let authorityRefreshReads: readonly PublicContentAuthorityEvidence[] = [];
       let authorityRefreshFailure: ContentAuthorityRefreshFailure | null = null;
       if (failure.retryPolicy === "refresh") {
         const refresh = await refreshContentMutationAuthority(command.readAuthority);
         if (refresh.status === "success") {
-          if (mounted.current && binding.current === currentBinding) {
+          if (scope.active) {
             command.acceptAuthority(refresh.authority);
             authorityRefreshReads = command.authorityEvidence(refresh.authority);
             authorityRefreshed = true;
@@ -139,7 +147,7 @@ export function useContentMutationController(sessionBinding: string | null) {
           authorityRefreshFailure = refresh.failure;
         }
       }
-      if (mounted.current && binding.current === currentBinding) {
+      if (scope.active) {
         publish({
           status: "failure",
           operation: command.operation,
@@ -153,15 +161,16 @@ export function useContentMutationController(sessionBinding: string | null) {
       }
       return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {
-      inFlight.current = false;
+      scope.inFlight = false;
     }
-  }, [publish, sessionBinding]);
+  }, [token, publish, sessionBinding]);
 
   const retry = useCallback((): Promise<ContentMutationOutcome> => {
-    const current = pending.current;
+    const scope = scopeRef.current;
+    const current = scope?.active && scope.token === token ? scope.pending : null;
     return current ? execute(current.command, true) : Promise.resolve("failure");
-  }, [execute]);
+  }, [execute, token]);
 
-  const feedback = boundFeedback.sessionBinding === sessionBinding ? boundFeedback.value : { status: "idle" } as const;
+  const feedback = boundFeedback.token === token ? boundFeedback.value : { status: "idle" } as const;
   return { feedback, busy: feedback.status === "submitting", execute, reset, retry };
 }

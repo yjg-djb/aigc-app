@@ -23,9 +23,16 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const [pageHeight, setPageHeight] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
   const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
-  const [related, setRelated] = useState<{ contentId: string; productIds: readonly string[] }>({ contentId: "", productIds: [] });
+  const [relatedContentId, setRelatedContentId] = useState("");
+  const resumeScope=`${mode}:${session.status}:${session.sessionBinding??"anonymous"}`;
+  const [resume,setResume]=useState<{scope:string;id:string}|null>(null);
+  if(resume&&resume.scope!==resumeScope)setResume(null);
   useEffect(() => { setProductMode(null); }, [mode, session.sessionBinding, session.status]);
-  const feed = usePublicContentFeed(mode, contentFeedRevision);
+  const resumeContentId=resume?.scope===resumeScope?resume.id:null;
+  const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
+  const refresh=()=>{setResume(null);feed.retry();};
+  const relatedContent=feed.state.status==="content"?feed.state.data.items.find(item=>item.id===relatedContentId):undefined;
+  if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
   const authenticationRequired = feed.state.status === "error" && (feed.state.error.kind === "authentication" || feed.state.error.status === 401);
   return <View style={styles.screen} testID="public-discover-immersive">
     <View style={styles.header} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"}>
@@ -39,7 +46,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
     </View>
     <View style={styles.feed} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
       {feed.state.status === "loading" ? <FeedState busy title={copy.loading} /> : null}
-      {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : feed.retry} details={errorMeta(feed.state.error)} /> : null}
+      {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
       {feed.state.status === "content" && pageHeight > 0 ? <FlatList
         key={`${mode}:${session.sessionBinding ?? session.status}:${pageHeight}`}
@@ -48,26 +55,27 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         pagingEnabled
         scrollEnabled={productMode === null}
         initialNumToRender={2}
+        initialScrollIndex={Math.max(0,feed.state.data.items.findIndex(item=>item.id===resumeContentId))}
         maxToRenderPerBatch={3}
         windowSize={3}
         getItemLayout={(_, index) => ({ length: pageHeight, offset: pageHeight * index, index })}
-        onEndReached={feed.loadMore}
+        onEndReached={()=>{if(!feed.loadMoreError&&!feed.loadingMore)feed.loadMore();}}
         onEndReachedThreshold={0.4}
-        onRefresh={feed.retry}
+        onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item }) => <PublicStoryPage content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={onOpenContent} onOpenAccount={onOpenAccount}
-          relatedProductsOpen={related.contentId === item.id && productMode !== null}
-          onOpenRelatedProducts={() => { setRelated({ contentId: item.id, productIds: item.relatedProductIds }); setProductMode("half"); }} />}
+        renderItem={({ item }) => <PublicStoryPage content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+          relatedProductsOpen={relatedContentId === item.id && productMode !== null}
+          onOpenRelatedProducts={() => { setRelatedContentId(item.id); setProductMode("half"); }} />}
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
           {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDetails }} onPress={() => setShowDetails(value => !value)} style={styles.detailsButton}><Text style={styles.footerText}>{showDetails ? copy.hideDetails : copy.details}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityState={feed.state.data.nextCursor ? { expanded: showDetails } : undefined} onPress={() => feed.state.status === "content" && !feed.state.data.nextCursor ? refresh() : setShowDetails(value => !value)} style={styles.detailsButton}><Text style={styles.footerText}>{!feed.state.data.nextCursor ? copy.refreshForMore : showDetails ? copy.hideDetails : copy.details}</Text></Pressable>
           {showDetails ? <View><></>{feed.state.data.capped ? <Text style={styles.footerText}>{`当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。`}</Text> : null}</View> : null}
         </View>}
       /> : null}
     </View>
-    <RelatedProductsSheet mode={productMode} productIds={related.productIds} onChangeMode={setProductMode}
-      onClose={() => setProductMode(null)} onOpenProduct={onOpenProduct} />
+    <RelatedProductsSheet mode={productMode} productIds={relatedContent?.relatedProductIds??[]} onChangeMode={setProductMode}
+      onClose={() => setProductMode(null)} onOpenProduct={id=>{setResume({scope:resumeScope,id:relatedContentId});onOpenProduct(id);}} />
   </View>;
 }
 

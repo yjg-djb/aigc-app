@@ -17,7 +17,7 @@ type ViewerField = "liked" | "saved" | "followingAuthor";
 export function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {
   const session = useMobileSession();
   const redirectToLogin = useLoginRedirect();
-  const mutation = useContentMutationController(session.sessionBinding);
+  const mutation = useContentMutationController(session.sessionBinding, content.id);
 
   const toggle = useCallback(async (
     operation: ContentMutationOperation,
@@ -25,7 +25,11 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
     desired: boolean,
     mutate: (idempotencyKey: string) => Promise<PublicContentMutationReceipt<boolean>>,
     successMessage: string,
-  ) => mutation.execute({
+  ) => {
+    if (mutation.feedback.status === "failure" && mutation.feedback.retryPolicy === "same-key") {
+      return mutation.feedback.operation === operation ? mutation.retry() : "failure";
+    }
+    return mutation.execute({
     fingerprint: contentMutationFingerprint({ contentId: content.id, field, desired }),
     operation,
     targetId: content.id,
@@ -62,14 +66,15 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
         });
       }
     },
-  }), [acceptAuthoritative, content.id, mutation]);
+    });
+  }, [acceptAuthoritative, content.id, mutation]);
 
   const toggleLike = useCallback(() => toggle(
     "content-like",
     "liked",
     !content.viewer.liked,
     (key) => publicContent.setReaction(content.id, "like", !content.viewer.liked, key),
-    content.viewer.liked ? "已取消点赞，并完成服务端权威重读。" : "已点赞，并完成服务端权威重读。",
+    content.viewer.liked ? "已取消点赞" : "已点赞",
   ), [content.id, content.viewer.liked, toggle]);
 
   const toggleSave = useCallback(() => toggle(
@@ -77,7 +82,7 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
     "saved",
     !content.viewer.saved,
     (key) => publicContent.setReaction(content.id, "save", !content.viewer.saved, key),
-    content.viewer.saved ? "已取消收藏，并完成服务端权威重读。" : "已收藏，并完成服务端权威重读。",
+    content.viewer.saved ? "已取消收藏" : "已收藏",
   ), [content.id, content.viewer.saved, toggle]);
 
   const toggleFollow = useCallback(() => toggle(
@@ -85,7 +90,7 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
     "followingAuthor",
     !content.viewer.followingAuthor,
     (key) => publicContent.setFollow(content.author.id, !content.viewer.followingAuthor, key),
-    content.viewer.followingAuthor ? "已取消关注，并完成服务端权威重读。" : "已关注创作者，并完成服务端权威重读。",
+    content.viewer.followingAuthor ? "已取消关注" : "已关注创作者",
   ), [content.author.id, content.viewer.followingAuthor, toggle]);
 
   return {

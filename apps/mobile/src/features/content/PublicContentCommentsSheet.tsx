@@ -1,5 +1,5 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { searchPages } from "../../shared/messages/searchPages.ts";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -22,15 +22,37 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   const reducedMotion = useReducedMotion();
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const comments = usePublicContentComments(content.id, visible, onContentChange);
-  const [draft, setDraft] = useState("");
+  const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
+  const [draftState,setDraftState]=useState({scope:draftScope,value:""});
+  const draft=draftState.scope===draftScope?draftState.value:"";
+  if(draftState.scope!==draftScope)setDraftState({scope:draftScope,value:""});
+  const setDraft=(value:string)=>setDraftState({scope:draftScope,value});
+  const pendingDraft=useRef<{scope:string;value:string}|null>(null);
+  useLayoutEffect(()=>{
+    pendingDraft.current=null;
+    return()=>{pendingDraft.current=null;};
+  },[draftScope]);
   const authenticated = comments.sessionStatus === "authenticated";
   const busy = comments.mutation.busy || comments.sessionBusy || comments.loadingMore;
+  const retryPendingComment=comments.mutation.feedback.status==="failure"
+    &&comments.mutation.feedback.operation==="content-comment-create"&&comments.mutation.feedback.retryPolicy==="same-key";
+  const finishDraft=(intent:{scope:string;value:string}|null,outcome:string)=>{
+    if(outcome!=="success"||!intent||pendingDraft.current!==intent)return;
+    setDraftState(current=>current.scope===intent.scope&&current.value===intent.value?{scope:intent.scope,value:""}:current);
+    pendingDraft.current=null;
+  };
+  const retryMutation=async()=>{
+    const intent=retryPendingComment?pendingDraft.current:null;
+    finishDraft(intent,await comments.mutation.retry());
+  };
 
   const submit = async () => {
     const body = draft.normalize("NFKC").replace(/\s+/gu, " ").trim();
     if (!body || busy) return;
+    if(retryPendingComment){await retryMutation();return;}
+    const intent={scope:draftScope,value:draft};pendingDraft.current=intent;
     const outcome = await comments.createComment(body);
-    if (outcome === "success") setDraft("");
+    finishDraft(intent,outcome);
   };
 
   return (
@@ -48,7 +70,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
             <Pressable accessibilityLabel="关闭" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={17} /></Pressable>
           </View>
 
-          {comments.mutation.feedback.status === "failure" ? <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void comments.mutation.retry()} /> : null}
+          {comments.mutation.feedback.status === "failure" ? <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void retryMutation()} /> : null}
 
           <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
             {comments.state.status === "loading" ? <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={styles.state}><ActivityIndicator color={colors.ink} /><Text style={styles.stateText}>正在加载评论…</Text></View> : null}
@@ -72,9 +94,9 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           </ScrollView>
 
           <View style={styles.composer}>
-            <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
+            <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy && !retryPendingComment} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
-              ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send-glyph" size={20} color={colors.inverse} />}</View></Pressable>
+              ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : retryPendingComment ? "重试发送评论" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send-glyph" size={20} color={colors.inverse} />}</View></Pressable>
               : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
           </View>
         </View>

@@ -10,4 +10,5 @@ export const discoverMessages = {
   follow: "关注", followed: "已关注", like: "点赞", unlike: "取消点赞", comment: "评论", save: "收藏", unsave: "取消收藏",
   share: "分享", related: "关联商品", close: "关闭", product: "查看关联商品", productHint: "打开商品详情，查看名称、价格与规格",
   relatedBody: "商品信息以详情页为准。", submitting: "正在更新…", feedback: "查看操作结果", hideFeedback: "收起操作结果",
+  pendingLike: "点赞结果待确认，点此重试", pendingSave: "收藏结果待确认，点此重试", pendingFollow: "关注结果待确认，点此重试",
 } as const;
