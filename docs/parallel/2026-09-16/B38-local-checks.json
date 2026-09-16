@@ -1,0 +1,51 @@
+{
+  "sourceCommit": "a84e5ca0ada6bef73771961af0ad0494da7c9f45",
+  "mobileComponents": {
+    "files": 32,
+    "passed": 252,
+    "failed": 0
+  },
+  "mobileUnits": {
+    "files": 35,
+    "passed": 574,
+    "failed": 0
+  },
+  "nodeMobileContracts": {
+    "passed": 958,
+    "failed": 0
+  },
+  "pythonBuildInput": {
+    "passed": 13,
+    "failed": 0
+  },
+  "mobileTypecheck": "passed",
+  "guardrails": "passed with reviewed OIDC size and internal Alipay warnings",
+  "stagingBinding": "passed",
+  "changedMobileLint": {
+    "errors": 0,
+    "warnings": 7,
+    "notes": "React effect-state and dependency warnings; no rules disabled"
+  },
+  "localIosHermesExport": "passed",
+  "sealedSourceUnchangedAfterRemovingExportLog": true,
+  "realDeviceAcceptance": false,
+  "fullBackendReleaseAcceptance": false,
+  "logs": [
+    {
+      "path": ".tmp/b38-mobile-components.log",
+      "sha256": "ffce38b17caad0dc1e34071517c19cd3fd01457f540426f87e9c59817da8067a"
+    },
+    {
+      "path": ".tmp/b38-mobile-unit.log",
+      "sha256": "1261ad7121cbd1dc27da14bb294f3cbe2bb56ae1ca747fb526da688f286e6085"
+    },
+    {
+      "path": ".tmp/b38-node-contracts.log",
+      "sha256": "e07501019d0a0b81e0537489d9c95b213a51c85b8440d583d25739d37a0dc959"
+    },
+    {
+      "path": ".tmp/b38-lint.log",
+      "sha256": "f8b57d979f98404e3484f4487ecb889f579f6f846b2326097fee9cdaaebcaad3"
+    }
+  ]
+}

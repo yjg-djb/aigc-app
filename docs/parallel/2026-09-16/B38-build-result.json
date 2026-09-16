@@ -1,0 +1,18 @@
+{
+  "id": "b11a29af-a8bb-4d48-8bb0-1ae337246b4b",
+  "status": "FINISHED",
+  "createdAt": "2026-09-16T05:21:12.059Z",
+  "updatedAt": "2026-09-16T05:25:07.719Z",
+  "completedAt": "2026-09-16T05:25:07.342Z",
+  "platform": "IOS",
+  "appVersion": "0.1.0",
+  "appBuildVersion": "9",
+  "artifacts": {
+    "buildUrl": "https://expo.dev/artifacts/eas/w1to7_siEcGNH6v_MxGcNFhITaNnWYfBX7v9qi1O9yk.ipa",
+    "xcodeBuildLogsUrl": "https://storage.googleapis.com/eas-workflows-production/logs/e7b675bc-a14b-4ff1-9f91-4cfaf08562d3/b11a29af-a8bb-4d48-8bb0-1ae337246b4b/2026-09-16T05%3A21%3A13Z-b11a29af-a8bb-4d48-8bb0-1ae337246b4b-xcode.txt?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=www-production%40exponentjs.iam.gserviceaccount.com%2F20260916%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20260916T052706Z&X-Goog-Expires=900&X-Goog-SignedHeaders=host&X-Goog-Signature=18a5643eb4bf6aa4532aea317f90d1f7b2bde6b92b0da4d355523920a66cf868ae7887dd18f1c9b6545a55282a2a6c4c7ef23df2d4f825cf8f5892a4a46e4050aecb279fd640ccb81a3244db85d4b5a4b29777863401a214f77311a862ae90b1bc4bb480004e69f2e2061ca8e1bf641f061f68001b2f54770b42242550ddd6b8726886ed65d9205e5b61885db42ef2a3e1fb6bde6dd64e1e65f0a62a860c3ca05729678fb586f1bb98db1374d244d35d8cf597083736f4bb9f3b0345715318494d469b7511825ac982aa7ea1311aebad07f92d7fd1650e4a1c481cd34e576927fe7ae11ba212372046fa43b1763bc86af25a44a103e48359e3277be9c4ffdb3c",
+    "applicationArchiveUrl": "https://expo.dev/artifacts/eas/w1to7_siEcGNH6v_MxGcNFhITaNnWYfBX7v9qi1O9yk.ipa",
+    "buildArtifactsUrl": null,
+    "__typename": "BuildArtifacts"
+  },
+  "error": null
+}
