@@ -28,6 +28,7 @@ export const agentWorkspaceCopy = {
     read: "作品信息未能加载，请重新加载。此操作不会重复生成或扣积分。",
     sourceUnavailable: "所选作品已过期或移除，请重新选择。",
     serviceDisabled: "AI 服务尚未开放。当前无法读取或提交生成任务，请等待服务开通后刷新。",
+    serviceNotReady: "创作服务暂时未就绪，请稍后再试。已有任务请先刷新核对结果，保留原来的请求。",
     offline: "网络暂时不可用。请恢复连接后刷新任务与草稿；提交超时不代表任务失败。",
     authentication: "登录状态需要重新验证，请前往账号中心。",
     price: "生成费用已更新。请刷新并重新保存请求，核对新费用后再提交。",

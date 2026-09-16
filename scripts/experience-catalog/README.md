@@ -59,4 +59,4 @@
 
 `prepare-mobile-images.ps1` 核对原文件 SHA 后生成 30 张 960×960 JPEG 手机派生图，原 PNG 保持不变。总计 1,602,918 字节，原图为 46,725,624 字节。`mobile-images-manifest.json` 记录来源与输出 SHA；`install-mobile-images.py` 只新增这些静态地址并备份 nginx 配置；`verify-mobile-images.mjs` 已逐张在线校验，结果位于 `delivery/mobile-images-verification.json`。
 
-新手机代码仅对同域、固定目录内的这 30 个素材地址采用派生图，其它图片不改写。此能力需要更新手机包；没有自动更新旧安装包。界面修复和过期测试作品处理记录见 `docs/parallel/2026-09-16/B39-ui-media-repair.md`。
+派生图为有损 JPEG，只供小卡片使用。公共目录、首页大图、商品详情和创作素材保留原 PNG 地址；显式标记为缩略图的组件，根据实际显示尺寸乘屏幕密度，在需求不超过 960×960 像素时选用上述已验证派生图。缩略图读取失败时尝试原图；未知素材、其它域名及带签名参数的地址不改写。此能力需要更新手机包；没有自动更新旧安装包。界面修复和过期测试作品处理记录见 `docs/parallel/2026-09-16/B39-ui-media-repair.md` 及 `B40-media-quality-followup.md`。

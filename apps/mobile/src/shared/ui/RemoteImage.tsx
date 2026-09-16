@@ -1,37 +1,73 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, spacing, touchTargets, typography } from "../theme/tokens.ts";
 import { mediaMessages as copy } from "../messages/media.ts";
+import { publicImageForDisplay } from "../api/publicAssetUrl.ts";
+import { mobileApiConfiguration } from "../config/mobileRuntime.ts";
+import { classifyPublicImageFailure, recordPublicImageSample } from "./publicImageDiagnostics.ts";
+
+const publicOrigin = mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : null;
 
 type Props = {
   uri: string; label: string; style?: StyleProp<ViewStyle>; resizeMode?: "contain" | "cover"; dark?: boolean;
+  usage?: "original" | "thumbnail";
 };
 /** Public media only. Private generated images retain their authenticated expiry boundary. */
-export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false }: Props) {
-  return <RemoteImageAttempt key={uri} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} />;
+export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original" }: Props) {
+  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} />;
 }
 
-function RemoteImageAttempt({ uri, label, style, resizeMode, dark }: Props) {
+function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original" }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const generation = useRef(0);
+  const live = useRef(true);
+  const startedAt = useRef(0);
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [reloadCache, setReloadCache] = useState(false);
+  const imageUri = useOriginal ? uri : publicImageForDisplay(uri, publicOrigin, usage, size.width * PixelRatio.get(), size.height * PixelRatio.get());
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const foreground = dark ? colors.inverse : colors.muted;
   useEffect(() => {
     if (status !== "loading" || !size.width || !size.height) return;
-    const timer = setTimeout(() => setStatus("error"), 20_000);
+    const timer = setTimeout(() => {
+      if (generation.current !== attempt) return;
+      setStatus("error");
+      recordPublicImageSample({ result: "timeout", failure: null, width: size.width, height: size.height, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });
+      // Do not log URLs, labels, tokens or provider error text.
+      console.warn("public_image_timeout", { width: size.width, height: size.height, attempt, usage });
+    }, 20_000);
     return () => clearTimeout(timer);
-  }, [status, attempt, size.width, size.height]);
+  }, [status, attempt, size.width, size.height, usage, imageUri, uri]);
   return <View style={[styles.frame, style]} onLayout={event => {
     const { width, height } = event.nativeEvent.layout;
+    if (!startedAt.current && width > 0 && height > 0) startedAt.current = Date.now();
+    const nextUri = useOriginal ? uri : publicImageForDisplay(uri, publicOrigin, usage, width * PixelRatio.get(), height * PixelRatio.get());
+    if (size.width > 0 && size.height > 0 && nextUri !== imageUri) {
+      generation.current++; startedAt.current = Date.now(); setAttempt(generation.current); setStatus("loading"); setReloadCache(false);
+    }
     setSize(prior => prior.width === width && prior.height === height ? prior : { width, height });
   }}>
-    {size.width > 0 && size.height > 0 ? <Image key={attempt} accessibilityLabel={label} source={{ uri }} resizeMode={resizeMode}
-      onLoad={() => setStatus("ready")} onError={() => setStatus("error")}
+    {size.width > 0 && size.height > 0 ? <Image key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode}
+      onLoad={() => { if (live.current && generation.current === attempt) {
+        setStatus("ready");
+        recordPublicImageSample({ result: "loaded", failure: null, ...size, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });
+      } }}
+      onError={event => {
+        if (!live.current || generation.current !== attempt) return;
+        recordPublicImageSample({ result: "failed", failure: classifyPublicImageFailure(event?.nativeEvent?.error ?? ""), ...size, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });
+        console.warn("public_image_load_failed", { width: size.width, height: size.height, attempt, usage });
+        if (imageUri !== uri) {
+          // A missing thumbnail must never make the original inaccessible.
+          generation.current++; startedAt.current = Date.now(); setAttempt(generation.current); setUseOriginal(true); setStatus("loading"); setReloadCache(false);
+        } else setStatus("error");
+      }}
       style={[styles.image, size]} /> : null}
     {status !== "ready" ? <View style={styles.state} accessibilityLiveRegion="polite">
       {status === "loading" ? <><ActivityIndicator color={foreground} /><Text style={[styles.label, { color: foreground }]}>{copy.loading}</Text></>
         : <><Text style={[styles.label, { color: foreground }]}>{copy.failed}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${copy.retry}：${label}`}
-          onPress={event => { event.stopPropagation(); setStatus("loading"); setAttempt(value => value + 1); }} style={styles.retry}><Text style={[styles.label, { color: foreground }]}>{copy.retry}</Text></Pressable></>}
+          onPress={event => { event.stopPropagation(); generation.current++; startedAt.current = Date.now(); setStatus("loading"); setAttempt(generation.current); setReloadCache(true); }} style={styles.retry}><Text style={[styles.label, { color: foreground }]}>{copy.retry}</Text></Pressable></>}
     </View> : null}
   </View>;
 }

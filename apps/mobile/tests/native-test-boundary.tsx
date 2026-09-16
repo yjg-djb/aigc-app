@@ -67,6 +67,7 @@ export function Image({ source, accessibilityLabel, onError }: { source?: { uri?
   return createElement("img", { src: source?.uri, alt: accessibilityLabel, onError });
 }
 export const Platform = { OS: "ios", select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default };
+export const PixelRatio = { get: () => 3 };
 export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {}, hairlineWidth: 1 };
 
 // Synchronous animation boundary: assertions cover events and final layout, not native frame timing.

@@ -12,6 +12,7 @@ it("distinguishes a read failure or removed source from an uncertain paid write"
   expect(agentWorkspaceError(Error("decode failed"), "read")).toBe(agentWorkspaceCopy.error.read);
   expect(agentWorkspaceError(Error("receipt lost"))).toBe(agentWorkspaceCopy.error.generic);
   expect(agentWorkspaceError({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" }, "read")).toBe(agentWorkspaceCopy.error.sourceUnavailable);
+  expect(agentWorkspaceError({ code: "AI_SAFETY_ACCEPTANCE_REQUIRED" })).toBe(agentWorkspaceCopy.error.serviceNotReady);
 });
 it("removes expired or deleted works but retains unsupported shop items with their explanation", () => {
   const removed = { ...top, slot: null, contentPath: null, unavailableReason: "AI_TRY_ON_SOURCE_UNAVAILABLE" };

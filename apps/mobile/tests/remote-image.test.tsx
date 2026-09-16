@@ -1,12 +1,18 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+const captured = vi.hoisted(() => ({ images: [] as { onLoad: () => void; onError: () => void }[], layout: { width: 390, height: 720 } }));
+vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid/api" } }));
 vi.mock("react-native", async original => ({ ...await original<Record<string, unknown>>(),
-  View: ({ children, onLayout }: { children?: ReactNode; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void }) => <div onClick={() => onLayout?.({ nativeEvent: { layout: { width: 390, height: 720 } } })} data-testid={onLayout ? "image-frame" : undefined}>{children}</div>,
-  Image: ({ source, style, accessibilityLabel, onLoad, onError }: { source: { uri: string }; style: readonly { width?: number; height?: number }[]; accessibilityLabel: string; onLoad: () => void; onError: () => void }) => <img src={source.uri} alt={accessibilityLabel} data-size={JSON.stringify(style.at(-1))} onLoad={onLoad} onError={onError} />,
+  View: ({ children, onLayout }: { children?: ReactNode; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void }) => <div onClick={() => onLayout?.({ nativeEvent: { layout: captured.layout } })} data-testid={onLayout ? "image-frame" : undefined}>{children}</div>,
+  PixelRatio: { get: () => 1 },
+  Image: ({ source, style, accessibilityLabel, onLoad, onError }: { source: { uri: string; cache?: string }; style: readonly { width?: number; height?: number }[]; accessibilityLabel: string; onLoad: () => void; onError: () => void }) => {
+    captured.images.push({ onLoad, onError });
+    return <img src={source.uri} alt={accessibilityLabel} data-cache={source.cache} data-size={JSON.stringify(style.at(-1))} onLoad={onLoad} onError={onError} />;
+  },
 }));
 import { RemoteImage } from "../src/shared/ui/RemoteImage";
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); captured.images = []; captured.layout = { width: 390, height: 720 }; });
 it("uses measured native pixel bounds, exposes failed loads and resets for another product", () => {
   const view = render(<RemoteImage uri="https://synthetic.invalid/one.png" label="商品一" />);
   fireEvent.click(view.getByTestId("image-frame"));
@@ -18,6 +24,44 @@ it("uses measured native pixel bounds, exposes failed loads and resets for anoth
   expect(view.queryByText("图片加载中…")).toBeNull();
   view.rerender(<RemoteImage uri="https://synthetic.invalid/two.png" label="商品二" />);
   expect(view.queryByAltText("商品一")).toBeNull(); expect(view.getByText("图片加载中…")).toBeDefined();
+});
+it("ignores callbacks from the failed request after retry and reloads the native cache", () => {
+  const view = render(<RemoteImage uri="https://synthetic.invalid/one.png" label="商品" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  const old = captured.images.at(-1)!;
+  fireEvent.error(view.getByAltText("商品"));
+  fireEvent.click(view.getByRole("button", { name: "重新加载图片：商品" }));
+  expect(view.getByAltText("商品").getAttribute("data-cache")).toBe("reload");
+  act(() => old.onLoad());
+  expect(view.getByText("图片加载中…")).toBeDefined();
+  fireEvent.load(view.getByAltText("商品"));
+  act(() => old.onError());
+  expect(view.queryByText("图片未能加载")).toBeNull();
+});
+it("falls back once to the original if the thumbnail is missing, without changing the product URI", () => {
+  const uri = "https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/tshirt-02.png";
+  const view = render(<RemoteImage uri={uri} label="商品" usage="thumbnail" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  expect(view.getByAltText("商品").getAttribute("src")).toBe(uri.replace(".png", ".mobile-v1.jpg"));
+  fireEvent.error(view.getByAltText("商品"));
+  expect(view.getByAltText("商品").getAttribute("src")).toBe(uri);
+  fireEvent.error(view.getByAltText("商品"));
+  expect(view.getByText("图片未能加载")).toBeDefined();
+});
+it("returns to the original on a larger display and ignores stale thumbnail callbacks", () => {
+  const uri = "https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/tshirt-02.png";
+  const view = render(<RemoteImage uri={uri} label="商品" usage="thumbnail" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  fireEvent.load(view.getByAltText("商品"));
+  const old = captured.images.at(-1)!;
+  captured.layout = { width: 1170, height: 1170 };
+  fireEvent.click(view.getByTestId("image-frame"));
+  expect(view.getByAltText("商品").getAttribute("src")).toBe(uri);
+  expect(view.getByAltText("商品").getAttribute("data-cache")).toBe("default");
+  act(() => old.onLoad());
+  expect(view.getByText("图片加载中…")).toBeDefined();
+  fireEvent.load(view.getByAltText("商品"));
+  expect(view.queryByText("图片加载中…")).toBeNull();
 });
 it("offers retry for a stalled image without starting an automatic retry loop", () => {
   vi.useFakeTimers(); const view = render(<RemoteImage uri="https://synthetic.invalid/one.png" label="商品" />);

@@ -111,6 +111,10 @@ export function createPostgresTryOnSourceRepository(database: Database): TryOnSo
               title: value.title, slot: value.slot, contentPath: value.contentPath, unavailableReason: value.unavailableReason });
           } catch (error) {
             if (!error || typeof error !== "object" || !("code" in error) || typeof error.code !== "string" || !/^AI_TRY_ON_(SOURCE_UNAVAILABLE|SLOT_UNAVAILABLE|VARIANT_REQUIRED|IMAGE_UNAVAILABLE)$/u.test(error.code)) throw error;
+            // Removed/expired private works are no longer library entries.
+            // Keep the cursor based on scanned jobs, so an all-expired page
+            // still allows reaching later valid works. Direct reads stay denied.
+            if (source === "work" && error.code === "AI_TRY_ON_SOURCE_UNAVAILABLE") continue;
             items.push({ source, id: row.id, garmentKey: tryOnGarmentKey(`${source}:${row.id}`), productId: source === "favorite" ? row.id : null,
               variantId: null, title: "暂不可用于试穿", slot: null, contentPath: null, unavailableReason: error.code });
           }

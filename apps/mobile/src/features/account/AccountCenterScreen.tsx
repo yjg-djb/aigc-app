@@ -9,6 +9,8 @@ import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { AccountWriteSections } from "./AccountWriteSections.tsx";
 import { AccountRightsSection } from "./AccountRightsSection.tsx";
 import { SignInPanel } from "./SignInPanel.tsx";
+import { readPublicImageSamples } from "../../shared/ui/publicImageDiagnostics.ts";
+import { mediaMessages } from "../../shared/messages/media.ts";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
@@ -69,6 +71,8 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             <SessionButton label="刷新并验号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.refresh()} />
             </View>
             <Text style={styles.sessionMessage}>{session.message}</Text>
+            <Text style={styles.sessionMessage}>{mediaMessages.diagnostics}</Text>
+            <Text selectable style={styles.sessionMessage}>{JSON.stringify(readPublicImageSamples())}</Text>
           </> : null}
         </Section>
 

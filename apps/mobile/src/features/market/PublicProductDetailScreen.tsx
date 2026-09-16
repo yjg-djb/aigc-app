@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
@@ -143,7 +144,7 @@ function ProductDetailContent({
       onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
     <ConsumerSheet title="选择规格" visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <FlatList<PublicProductVariant> data={detail.variants.items} keyExtractor={item => item.id} contentContainerStyle={styles.specifications}
-        ListHeaderComponent={<View style={styles.specificationProduct}>{product.coverUrl ? <Image source={{uri:product.coverUrl}} style={styles.specificationImage} /> : null}<View style={styles.summaryCopy}><Text style={styles.productName}>{product.name}</Text><Text style={styles.price}>{formatPrice(product)}</Text></View></View>}
+        ListHeaderComponent={<View style={styles.specificationProduct}>{product.coverUrl ? <RemoteImage uri={product.coverUrl} label={product.name} usage="thumbnail" style={styles.specificationImage} /> : null}<View style={styles.summaryCopy}><Text style={styles.productName}>{product.name}</Text><Text style={styles.price}>{formatPrice(product)}</Text></View></View>}
         renderItem={({item}) => <View style={styles.specificationRow}><PublicProductVariantChoice currency={product.currency} variant={item} disabled={variantLocked || item.stock < 1} selected={productCart.selectedVariantId === item.id} onSelect={() => productCart.selectVariant(item)} /></View>}
         ListFooterComponent={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />}
       />
@@ -162,7 +163,7 @@ function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail
   return <>
     <View style={styles.hero}>
       {product.coverUrl
-        ? <Image accessibilityLabel={`${product.name}商品图`} source={{ uri: product.coverUrl }} resizeMode="cover" style={styles.heroImage} />
+        ? <RemoteImage uri={product.coverUrl} label={`${product.name}商品图`} style={styles.heroImage} />
         : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>商品图片待补充</Text></View>}
 
     </View>

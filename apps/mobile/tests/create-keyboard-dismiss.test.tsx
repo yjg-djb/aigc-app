@@ -16,7 +16,7 @@ vi.mock("react-native", async original => {
   Keyboard: { ...boundary.Keyboard, isVisible: () => boundary.Keyboard.visible, dismiss: () => { native.dismiss(); boundary.emitKeyboard(false); } },
 }; });
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-create-A" }) }));
-vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured" } }));
+vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid/api" } }));
 vi.mock("../src/features/create/ConnectedCreateScreen", () => ({ ConnectedCreateScreen: () => null }));
 vi.mock("../src/features/create/useShopTemplates", async () => { const { testShopCatalog } = await import("./shop-template-fixtures"); return { useShopTemplates: () => testShopCatalog }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));

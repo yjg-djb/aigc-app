@@ -1,5 +1,6 @@
 import { Component, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect";
@@ -76,6 +77,9 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
   return <FlatList<ConnectedMarketRow>
+    initialNumToRender={3}
+    maxToRenderPerBatch={3}
+    windowSize={5}
     contentContainerStyle={styles.content}
     data={section === "recommended" ? rows : []}
     extraData={`${state.status}:${query}:${category}:${filter}:${singleColumn}:${loadingMoreExperience}:${experiencePageFailure?.code ?? "none"}:${loadingMoreProducts}:${productPageFailure?.code ?? "none"}`}
@@ -250,7 +254,7 @@ function formatProductPrice(product: PublicProductListItem): string {
 function ProductCard({ product,singleColumn,onOpen }: { readonly product: PublicProductListItem;readonly singleColumn: boolean;readonly onOpen: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,singleColumn && styles.productCardSingle,pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
-      {product.coverUrl ? <Image accessibilityLabel={`${product.name}商品图片`} source={{ uri:product.coverUrl }} resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
+      {product.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}商品图片`} usage="thumbnail" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
 
     </View>
     <View style={styles.productFooter}>

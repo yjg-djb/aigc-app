@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
@@ -19,7 +20,7 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
       const result = products.items[id];
       const product = result?.status === "content" ? result.data : null;
       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        {product?.coverUrl ? <Image accessibilityLabel={`${product.name}图片`} resizeMode="cover" source={{ uri: product.coverUrl }} style={styles.image} />
+        {product?.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}图片`} usage="thumbnail" style={styles.image} />
           : <View style={styles.imagePlaceholder}>{!result ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.placeholderText}>IDO</Text>}</View>}
         <View style={styles.copy}>
           <Text style={styles.name}>{product?.name ?? (result?.status === "error" ? "商品暂时无法加载" : "正在加载商品…")}</Text>

@@ -89,6 +89,17 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await expect(x.service.submit(claimed.fence, x.intent)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
     expect(x.agent.createTask).not.toHaveBeenCalled(); expect(await x.submissions.find(x.h.userId, x.taskId)).toBeNull();
   });
+  it("removes revoked works from the library while preserving audit, ownership and cursor validation", async () => {
+    const x = await setup(), removed = x.intent.items[0]!.id, remaining = x.intent.items[1]!.id;
+    await x.h.request(`/api/ai/private-results/${removed}`, undefined, x.h.userId, "DELETE");
+    expect((await x.sources.list(x.h.userId, "work")).items.map(item => item.id)).toEqual([remaining]);
+    await expect(x.sources.inspect(x.h.userId, "work", removed)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    // An issued cursor remains valid after the corresponding image is revoked.
+    await expect(x.sources.list(x.h.userId, "work", removed)).resolves.toBeDefined();
+    await expect(x.sources.list(x.h.foreign, "work", removed)).rejects.toMatchObject({ code: "AI_TRY_ON_CURSOR_UNAVAILABLE" });
+    expect((await database.query("select status from ai_generation_jobs where id=$1::uuid", [removed])).rows[0]).toEqual({ status: "completed" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
   it("revoking an owned work invalidates its issued source grant at both database and byte-reader boundaries", async () => {
     const x = await setup(), source = await x.sources.inspect(x.h.userId, "work", x.intent.items[0]!.id);
     if (source.asset.kind !== "private_result") throw Error("private work required");

@@ -21,6 +21,7 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
   const code = typeof raw.code === "string" ? raw.code : "";
   if (code === "AI_REAL_USER_TRAFFIC_DISABLED") return copy.error.serviceDisabled;
+  if (code === "AI_SAFETY_ACCEPTANCE_REQUIRED" || code === "AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED") return copy.error.serviceNotReady;
   if (raw.kind === "authentication" || /UNAUTHORIZED|AUTHENTICATION|SESSION/u.test(code)) return copy.error.authentication;
   if (raw.kind === "network" || raw.kind === "timeout" || raw.kind === "offline") return copy.error.offline;
   if (/PRICE|TERMS/u.test(code)) return copy.error.price;

@@ -14,7 +14,7 @@ export function ShopTemplatePicker({ catalog, selectedId, onSelect, onClose }: {
     <FlatList data={catalog.items} keyExtractor={item => item.id} initialNumToRender={5} maxToRenderPerBatch={5} windowSize={3}
       contentContainerStyle={styles.list} renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}，${item.source}`} accessibilityState={{ selected: selectedId === item.id }}
         onPress={() => onSelect(item)} style={[styles.card, selectedId === item.id && styles.selected]}>
-        {item.image && typeof item.image === "object" && "uri" in item.image && item.image.uri ? <RemoteImage uri={item.image.uri} label={item.title} style={styles.image} /> : null}
+        {item.image && typeof item.image === "object" && "uri" in item.image && item.image.uri ? <RemoteImage uri={item.image.uri} label={item.title} usage="thumbnail" style={styles.image} /> : null}
         <View style={styles.copy}><Text style={styles.label}>{item.title}</Text><Text style={styles.meta}>{item.source}</Text><Text style={styles.select}>{selectedId === item.id ? copy.selected : copy.select}</Text></View>
       </Pressable>}
       ListEmptyComponent={<Text style={styles.meta}>{catalog.loading ? copy.loading : catalog.error ?? copy.empty}</Text>}
