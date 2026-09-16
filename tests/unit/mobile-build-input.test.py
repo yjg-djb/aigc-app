@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("build_input", ROOT / "scripts/mobile-build-input.py")
@@ -15,6 +16,27 @@ SPEC.loader.exec_module(KIT)
 
 
 class BuildInputTest(unittest.TestCase):
+    def test_shared_client_imports_are_relocated_from_pinned_git_blobs(self):
+        data = b'import { check } from "../../../../../clients/phone-registration/contract.ts";\n'
+        blob = b'export const check = true;\n'
+        def fake_git(repo, *args):
+            if args[0] == 'ls-tree':
+                return ('100644 blob ' + 'a' * 40 + '\t' + args[-1]).encode()
+            self.assertEqual(args, ('cat-file', 'blob', 'a' * 40))
+            return blob
+        files = {'src/platform/auth/phoneRegistration.ts': (data, 0o100644)}
+        with patch.object(KIT, 'git', side_effect=fake_git):
+            result = KIT.include_shared_clients('repo', 'a'*40, files)
+        self.assertIn(b'../../../shared-clients/phone-registration/contract.ts', result['src/platform/auth/phoneRegistration.ts'][0])
+        self.assertEqual(result['shared-clients/phone-registration/contract.ts'][0], blob)
+        self.assertEqual(files['src/platform/auth/phoneRegistration.ts'][0], data)
+
+    def test_shared_client_symlink_or_missing_source_is_rejected(self):
+        files={'src/platform/auth/phoneRegistration.ts':(b'export * from "../../../../../clients/phone-registration/contract.ts";',0o100644)}
+        for entry in (b'',b'120000 blob abc\tclients/phone-registration/contract.ts'):
+            with patch.object(KIT, 'git', return_value=entry), self.assertRaisesRegex(ValueError, 'non-regular shared client'):
+                KIT.include_shared_clients('repo','a'*40,files)
+
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory(prefix="mobile-build-input-tests-")

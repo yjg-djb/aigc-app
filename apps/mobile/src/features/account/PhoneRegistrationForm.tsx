@@ -5,7 +5,7 @@ import { phoneRegistrationCopy as copy } from "../../shared/messages/phoneRegist
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens";
 
 /** Parent owns Safe Area, keyboard avoidance and scrolling. Secrets remain transient. */
-export function PhoneRegistrationForm({ adapter }: { adapter: PhoneRegistrationAdapter }) {
+export function PhoneRegistrationForm({ adapter, onSignIn }: { adapter: PhoneRegistrationAdapter; onSignIn?: () => void }) {
   const controller = useMemo(() => createRegistrationController(adapter), [adapter]);
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
   const [visible, setVisible] = useState(false), [clock, setClock] = useState(Date.now), [linkError, setLinkError] = useState("");
@@ -29,10 +29,11 @@ export function PhoneRegistrationForm({ adapter }: { adapter: PhoneRegistrationA
     {state.fields[field] && <Text accessibilityLiveRegion="polite" style={styles.body}>{state.fields[field]}</Text>}
   </View>;
   const policy = async (url: string) => { try { setLinkError(""); await openRegistrationPolicy(url); } catch { setLinkError("协议暂时无法打开，请稍后重试。"); } };
-  if (state.done) return <Text accessibilityRole="alert" style={styles.body}>{copy.consumerDone}</Text>;
+  if (state.done) return <View style={styles.form}><Text accessibilityRole="alert" style={styles.body}>{copy.consumerDone}</Text>{onSignIn && button(copy.signIn, onSignIn, false, true)}</View>;
   return <View style={styles.form}>
     {!state.availability?.available && <View style={styles.group}><Text accessibilityLiveRegion="polite" style={styles.body}>{state.availability === null && state.busy ? copy.loading : copy.unavailable}</Text>{button(copy.retry, () => void controller.load(), state.busy)}</View>}
     {(state.error || linkError) ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.body}>{state.error || linkError}</Text> : null}
+    {state.availability?.available && <>
     {input("phone", copy.phone)}
     {button(state.busy ? copy.busy : resend > 0 ? `${resend} 秒后可重新获取` : copy.send, () => void controller.send(), disabled || resend > 0)}
     {state.challenge && <Text accessibilityLiveRegion="polite" style={styles.body}>{clock >= state.challenge.expires ? "验证码已过期，请重新获取。" : "验证码已发送，5 分钟内有效。"}</Text>}
@@ -41,6 +42,7 @@ export function PhoneRegistrationForm({ adapter }: { adapter: PhoneRegistrationA
     {state.availability?.available && <View style={styles.group}>{button(copy.terms, () => void policy(state.availability!.policy!.termsUrl))}{button(copy.privacy, () => void policy(state.availability!.policy!.privacyUrl))}</View>}
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: state.consent, disabled }} disabled={disabled} onPress={() => controller.consent(!state.consent)} style={styles.button}><Text style={styles.label}>{state.consent ? "☑ " : "□ "}{copy.consent}</Text></Pressable>
     {button(state.busy ? copy.busy : copy.submit, () => void controller.submit(), disabled, true)}
+    </>}
   </View>;
 }
 const styles = StyleSheet.create({

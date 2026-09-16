@@ -19,7 +19,7 @@ suite.sequential("phone registration with real PostgreSQL", () => {
   const service = createPhoneRegistrationService({store,now:()=>now,pepper:Buffer.alloc(32,7),policy:{version:"test-v1",termsUrl:"https://example.test/terms",privacyUrl:"https://example.test/privacy"},
     delivery:{async sendVerificationCode({phone,code}) { codes.set(phone,code); }},
     registrar:{async ensure({registrationId}) { calls++; const subject = identities.get(registrationId) ?? randomUUID(); identities.set(registrationId,subject); if (failOnce) { failOnce = false; throw Error("lost identity response"); } return {subject}; }} });
-  const input = (phone:string,id:string) => ({phone,challengeId:id,code:codes.get(phone)!,password:"Synthetic123456",policyVersion:"test-v1"});
+  const input = (phone:string,id:string) => ({phone,challengeId:id,code:codes.get(phone)!,password:"Synthetic123456!",policyVersion:"test-v1"});
   beforeAll(async () => { await admin.query(`CREATE DATABASE ${name}`); await db.query(await readFile(new URL("../../ops/management/phone-registration.sql",import.meta.url),"utf8")); });
   afterAll(async () => { await db.close(); await admin.query(`DROP DATABASE IF EXISTS ${name}`); await admin.close(); });
   it("atomically enforces shared phone quotas across domains and concurrent sends", async () => {
@@ -52,7 +52,7 @@ suite.sequential("phone registration with real PostgreSQL", () => {
   it("reconciles an uncertain remote creation only with the same verified request", async () => {
     const phone="+8613600136000",challenge=await service.request("store",{phone},"test-network"),body=input(phone,challenge.challengeId); failOnce=true;
     await expect(service.register("store",body)).rejects.toMatchObject({code:"REGISTRATION_CONFIRMATION_REQUIRED"});
-    await expect(service.register("store",{...body,password:"Different123456"})).rejects.toMatchObject({code:"REGISTRATION_CHANGED"});
+    await expect(service.register("store",{...body,password:"Different123456!"})).rejects.toMatchObject({code:"REGISTRATION_CHANGED"});
     expect(await service.register("store",body)).toMatchObject({registered:true});
     expect((await db.query("SELECT state FROM phone_registration.requests WHERE id=$1",[challenge.challengeId])).rows[0]?.state).toBe("registered");
   });
@@ -61,5 +61,12 @@ suite.sequential("phone registration with real PostgreSQL", () => {
     await expect(service.register("consumer",input(phone,challenge.challengeId))).rejects.toMatchObject({code:"REGISTRATION_INVALID"});
     await expect(service.request("platform",{phone},"test-network")).rejects.toMatchObject({statusCode:404});
     await expect(service.register("store",{...input(phone,challenge.challengeId),role:"super_admin"})).rejects.toMatchObject({code:"REGISTRATION_INPUT_INVALID"});
+  });
+  it("rejects a password that the store realm would reject without consuming the code", async () => {
+    const phone = "+8613400134000", challenge = await service.request("store", { phone }, "test-network");
+    for (const password of ["password123456!", "PASSWORD123456!", "Password123456", "Password!!!!!!"]) {
+      await expect(service.register("store", { ...input(phone, challenge.challengeId), password })).rejects.toMatchObject({ code: "REGISTRATION_PASSWORD_INVALID" });
+    }
+    expect(await service.register("store", input(phone, challenge.challengeId))).toMatchObject({ registered: true });
   });
 });

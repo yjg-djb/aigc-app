@@ -1,4 +1,5 @@
 import { storeAccountPredicate } from "./management-store-scope.ts";
+import { authorizeStoreApplicant } from "./management-account-repository.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import { createHash } from "node:crypto";
 
@@ -308,8 +309,9 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
         return { item:store(updatedRow),idempotencyKey:input.idempotencyKey,replayed:false };
       });
     },
-    transitionStore(input) {
+    transitionStore(input, allowManagementBinding = false) {
       return database.run(async tx=>{
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [input.sourceEventKey]);
         const fingerprint=sourceFingerprint(input);
         const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint,input.idempotencyKey);if (replay) return replay;
         const currentRow=first(await tx.query<JsonObject>("select * from stores where id=$1::uuid for update",[input.storeId]));
@@ -326,6 +328,7 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
             reviewed_by=$5::uuid,updated_at=now() where id=$1::uuid returning *
         `,[input.storeId,next,input.decision,input.reason,input.actorId]));
         if (!updatedRow) throw merchantCatalogError("店铺治理操作失败",500,"STORE_GOVERNANCE_FAILED");
+        if (independentAccounts && input.decision === "approve") await authorizeStoreApplicant(tx, input.storeId, current.owner_id, input.actorId, allowManagementBinding, input.sourceEventKey);
         const event=first(await tx.query<JsonObject>(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint)
           values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8) returning *`,[input.storeId,input.actorId,input.decision,current.status,next,input.reason,input.sourceEventKey,fingerprint]));
         if (!event) throw merchantCatalogError("店铺治理审计事件写入失败",500,"STORE_GOVERNANCE_EVENT_FAILED");

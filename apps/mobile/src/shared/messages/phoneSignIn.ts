@@ -1,4 +1,6 @@
 export const phoneSignInCopy = {
+  browserHint: "点击登录，在安全登录页完成验证后自动返回 APP。",
+  identifier: "手机号或已有账号", identifierHint: "输入手机号，也可留空后在登录页填写",
   intro: "使用手机号登录，安全保留账号会话。", browserFallback: "使用原有身份中心登录（浏览器）",
   secondFactor: "二次验证", authenticatorHint: "请输入身份验证器中的动态验证码", authenticatorCode: "身份验证器验证码",
   verifyAndSignIn: "验证并登录", cancel: "取消登录",

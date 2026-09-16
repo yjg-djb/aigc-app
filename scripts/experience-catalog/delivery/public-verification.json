@@ -1,0 +1,191 @@
+{
+  "version": "experience-20260916-v1",
+  "verifiedAt": "2026-09-16T04:29:28.520485+00:00",
+  "publicProductDetailsVerified": 30,
+  "publicVariantsVerified": 93,
+  "healthReady": true,
+  "schema": "0123_management_account_domains",
+  "products": [
+    {
+      "id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "name": "云白重磅T恤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "name": "曜黑落肩T恤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "38753713-b477-5647-ad61-f806d13df910",
+      "name": "雾蓝口袋T恤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "name": "苔绿宽松T恤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "name": "岩灰运动T恤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "name": "砂岩直筒长裤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "name": "墨蓝丹宁长裤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "name": "松影工装长裤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "name": "夜行束脚长裤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "name": "雾石阔腿长裤",
+      "storeId": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "variants": 4
+    },
+    {
+      "id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "name": "冰川蓝滑雪服",
+      "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "variants": 4
+    },
+    {
+      "id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "name": "雪峰白滑雪服",
+      "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "variants": 4
+    },
+    {
+      "id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "name": "珊瑚橙滑雪服",
+      "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "variants": 4
+    },
+    {
+      "id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "name": "极夜黑滑雪服",
+      "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "variants": 4
+    },
+    {
+      "id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "name": "冷杉绿滑雪服",
+      "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "variants": 4
+    },
+    {
+      "id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "name": "月弧素圈戒指",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 3
+    },
+    {
+      "id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "name": "流线波纹戒指",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 3
+    },
+    {
+      "id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "name": "星点细圈戒指",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 3
+    },
+    {
+      "id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "name": "曜石方印戒指",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 3
+    },
+    {
+      "id": "e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "name": "交叠开口戒指",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 1
+    },
+    {
+      "id": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "name": "圆月吊坠项链",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "name": "微光水滴项链",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "name": "珍珠单珠项链",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "name": "山形几何项链",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "name": "海蓝方石项链",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "76f22af5-c732-506b-9eac-0f342b38672b",
+      "name": "镜面开口手环",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "43717ac2-f762-5bae-8380-4e018539371b",
+      "name": "细链圆牌手环",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "name": "双轨线条手环",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "name": "编织绳结手环",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    },
+    {
+      "id": "c566dc34-4a56-5939-94e8-4e206727869f",
+      "name": "磨砂宽版手环",
+      "storeId": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "variants": 2
+    }
+  ],
+  "searchableStoresVerified": 3
+}

@@ -1,6 +1,6 @@
 export function isManagementPath(path: string): boolean { return path === "/manage" || path.startsWith("/manage/"); }
 export function managementPathDomain(path: string): "store" | "platform" | null {
-  return /^\/manage\/store(?:\/|$)/u.test(path) ? "store" : /^\/manage\/platform(?:\/|$)/u.test(path) ? "platform" : null;
+  return path === "/manage" || path === "/manage/" || /^\/manage\/store(?:\/|$)/u.test(path) ? "store" : /^\/manage\/platform(?:\/|$)/u.test(path) ? "platform" : null;
 }
 export function identityConfiguration(environment: Readonly<Record<string, unknown>>, path: string) {
   const management = isManagementPath(path), domain = managementPathDomain(path);

@@ -89,7 +89,7 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       const reason=String(input.reason || "").trim();
       if (["reject","disable","restore"].includes(decision) && reason.length<4) throw merchantCatalogError("请填写至少 4 个字符的明确原因",400,"STORE_GOVERNANCE_REASON_REQUIRED");
       const key=governanceKey(input,headerKey);
-      const result=await repository.transitionStore({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,decision,reason,idempotencyKey:key,sourceEventKey:`store-governance:${principal.accountId}:${key}` });
+      const result=await repository.transitionStore({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,decision,reason,idempotencyKey:key,sourceEventKey:`store-governance:${principal.accountId}:${key}` }, access.permissions.includes("*") || access.permissions.includes("platform.roles.manage"));
       return { item:result.item,key:result.idempotencyKey,replayed:result.replayed };
     },
     async getMerchantStore(principal: IdentityPrincipal) {

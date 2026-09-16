@@ -32,6 +32,8 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/products/import/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
   { method:"POST",path:"/api/products/import",access:"merchant",successStatus:202,successShape:"ProductImportTaskResult" },
   { method:"GET",path:"/api/merchant/store",access:"merchant",successStatus:200,successShape:"{ store: Store }" },
+  { method:"GET",path:"/api/merchant/onboarding",access:"merchant",successStatus:200,successShape:"Own store application + revision + authorized; independent store JWT and MFA required; no management grant required" },
+  { method:"POST",path:"/api/merchant/onboarding",access:"merchant",successStatus:200,successShape:"Own pending application; expected_revision and Idempotency-Key required; no role grant before internal approval" },
   { method:"PATCH",path:"/api/merchant/store",access:"merchant",successStatus:200,successShape:"{ store: Store }" },
   { method:"GET",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"{ profile: ManufacturingProfile | null }" },
   { method:"PUT",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"ManufacturingProfileResult" },

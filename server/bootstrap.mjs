@@ -1,5 +1,9 @@
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
+import { createStoreOnboardingRoutes, isStoreOnboardingRequest } from "./api/routes/store-onboarding-routes.ts";
+import { assertStoreApplicant } from "./context/store-onboarding.ts";
+import { createStoreOnboardingService } from "./orchestration/store-onboarding-service.ts";
+import { createPostgresStoreOnboardingRepository } from "./storage/postgres/store-onboarding-repository.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -299,7 +303,8 @@ async function authenticateIdentity(req) {
   if (domain) {
     const principal = await authenticateManagementIdentity(domain==="store"?storeIdentityProvider:platformIdentityProvider,authorization);
     if (!managementAccountRepository) throw Object.assign(new Error("独立管理账号目录尚未启用"),{statusCode:503,code:"MANAGEMENT_ACCOUNTS_NOT_CONFIGURED",expose:true});
-    await managementAccountRepository.assertAccess(principal);
+    if (domain === "store" && isStoreOnboardingRequest(req)) assertStoreApplicant(principal);
+    else await managementAccountRepository.assertAccess(principal);
     return principal;
   }
   const explicitDemo=PRESENTATION_DEMO_ENABLED&&req.headers["x-zdy-presentation-demo"]==="1";
@@ -530,6 +535,10 @@ const orderService = createOrderService({
 const dispatchApiRoute = createRouter([
   // Development/preparation only until SMS, legal policy, realms and schema are accepted.
   createPhoneRegistrationRoutes({ service: null, send }),
+  ...(managementAccountRepository && postgresRuntime ? [createStoreOnboardingRoutes({
+    ...createStoreOnboardingService(createPostgresStoreOnboardingRepository(postgresRuntime.database)),
+    authenticate: authenticateIdentity, readJsonBody, send,
+  })] : []),
   ...(managementAccountRepository && platformGovernanceRepository ? [createManagementAccountRoutes({service:createManagementAccountService(managementAccountRepository,platformGovernanceRepository,{store:String(process.env.STORE_OIDC_ISSUER_URL||"").replace(/\/+$/u,""),platform:String(process.env.PLATFORM_OIDC_ISSUER_URL||"").replace(/\/+$/u,"")}),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementOperationsAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),

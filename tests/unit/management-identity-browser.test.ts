@@ -32,3 +32,12 @@ it("marks authenticated management requests for the dedicated verifier", async (
   await sendApiRequest("/api/merchant/store", undefined, "app-token");
   expect(fetcher.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "store" }) }));
 });
+it("prefills the registered E.164 identity from a normal 11-digit store phone", async () => {
+  window.history.replaceState({}, "", "/manage/store");
+  vi.stubEnv("VITE_STORE_OIDC_URL", "https://login.example.test");
+  vi.stubEnv("VITE_STORE_OIDC_REALM", "ido-store");
+  vi.stubEnv("VITE_STORE_OIDC_CLIENT_ID", "ido-store-web");
+  const identity = await import("../../src/app/services/identity");
+  await identity.signIn("13800138000");
+  expect(oidc.login).toHaveBeenCalledWith(expect.objectContaining({ loginHint: "+8613800138000", acr: { essential: true, values: ["2"] } }));
+});

@@ -2,6 +2,7 @@ import Keycloak, { type KeycloakTokenParsed } from "keycloak-js";
 
 import { setApiAccessTokenProvider, setApiSessionRecoveryProvider } from "./httpClient";
 import { identityConfiguration } from "./identityConfiguration";
+import { phoneLoginHint } from "../../../clients/phone-registration/login-hint.ts";
 
 export type AuthRole = "consumer" | "merchant" | "admin";
 
@@ -141,12 +142,13 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
 }
 
 export async function signIn(loginHint?: string) {
+  const hint = selectedIdentity.domain === "platform" ? loginHint?.trim() : phoneLoginHint(loginHint);
   const identity = requireIdentity();
   await ensureInitialized();
   return identity.login({
     redirectUri: window.location.href,
     ...(selectedIdentity.management ? { acr: { essential: true, values: ["2"] } } : {}),
-    ...(loginHint?.trim() ? { loginHint:loginHint.trim() } : {}),
+    ...(hint ? { loginHint:hint } : {}),
   });
 }
 

@@ -44,7 +44,7 @@ type MobileSessionState = {
 
 type MobileSessionContextValue = MobileSessionState & {
   readonly busy: boolean;
-  signIn(): Promise<void>;
+  signIn(loginHint?: string): Promise<void>;
   signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<void>;
   verify(): Promise<void>;
   refresh(): Promise<void>;
@@ -215,8 +215,8 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     } finally { lifecycle.finish(lease); }
   }, []);
 
-  const signIn = useCallback(async () => {
-    await runVerifiedOperation("sign-in", () => mobileOidcAdapter.signIn());
+  const signIn = useCallback(async (loginHint?: string) => {
+    await runVerifiedOperation("sign-in", () => mobileOidcAdapter.signIn(loginHint));
   }, [runVerifiedOperation]);
 
   const signInWithNativeChallenge = useCallback(async (authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal) => {

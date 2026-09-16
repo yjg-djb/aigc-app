@@ -21,6 +21,10 @@ PREFIX = "apps/mobile/"
 MAX_BYTES = 256 * 1024 * 1024
 REQUIRED = {"App.tsx", "app.config.mjs", "eas.json", "package.json", "pnpm-lock.yaml",
             "pnpm-workspace.yaml", "tsconfig.json", ".easignore"}
+SHARED_CLIENTS = {
+    "clients/phone-registration/" + name: "shared-clients/phone-registration/" + name
+    for name in ("contract.ts", "controller.ts", "login-hint.ts")
+}
 
 
 def require(condition, message):
@@ -81,7 +85,41 @@ def source(repo, commit):
         require(kind == "blob" and mode in {"100644", "100755"}, "symlink/submodule unsupported: " + name)
         data = git(repo, "cat-file", "blob", oid)
         files[name] = (data, int(mode, 8))
-    return files, excluded
+    return include_shared_clients(repo, commit, files), excluded
+
+
+def include_shared_clients(repo, commit, files):
+    """Hoist only reviewed pure TS clients from the SAME commit into the upload root.
+
+    Rewrite their literal import paths deterministically, without changing business
+    code. Verification repeats this transformation from Git; dirty files are ignored.
+    Every other external import remains forbidden by validate_project.
+    """
+    result = dict(files)
+    needed = set()
+    pattern = re.compile(r"((?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['\"])(\.[^'\"]+)(['\"])")
+    for name, (data, mode) in files.items():
+        if not name.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")):
+            continue
+        def rewrite(match):
+            target = posixpath.normpath(posixpath.join(PREFIX, posixpath.dirname(name), match[2]))
+            if target not in SHARED_CLIENTS:
+                return match[0]
+            needed.add(target)
+            relative = posixpath.relpath(SHARED_CLIENTS[target], posixpath.dirname(name) or ".")
+            if not relative.startswith("."):
+                relative = "./" + relative
+            return match[1] + relative + match[3]
+        result[name] = (pattern.sub(rewrite, data.decode('utf-8')).encode('utf-8'), mode)
+    if needed:
+        # The tiny shared module family uses relative imports amongst these files.
+        for original, destination in SHARED_CLIENTS.items():
+            require(destination not in result, "shared client destination collision")
+            entry = git(repo, "ls-tree", commit, "--", original).decode().strip()
+            require(entry and entry.split()[0] in ("100644", "100755") and entry.split()[1] == "blob",
+                    "missing or non-regular shared client: " + original)
+            result[destination] = (git(repo, "cat-file", "blob", entry.split()[2]), int(entry.split()[0], 8))
+    return result
 
 
 def validate_project(files):
@@ -144,7 +182,7 @@ def validate_project(files):
     # a substitute for Metro/native compilation or a parser for arbitrary build hooks.
     references = 0
     for path, (data, _) in files.items():
-        if not (path.startswith(("src/", "app/", "plugins/", "modules/")) or "/" not in path):
+        if not (path.startswith(("src/", "app/", "plugins/", "modules/", "shared-clients/")) or "/" not in path):
             continue
         if not path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")):
             continue

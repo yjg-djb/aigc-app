@@ -27,14 +27,13 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("shows a usable sign-in entry without treating first-time signed-out state as an error", () => {
   const view = render(<SignInPanel onBack={() => undefined} />);
-  expect(view.getByLabelText("手机号")).toBeDefined();
-  expect(view.getByLabelText("密码")).toBeDefined();
-  expect(view.getByText(phoneSignInCopy.passwordUnavailable)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: "登录", exact: true }));
+  expect(view.queryByLabelText("手机号")).toBeNull();
+  expect(view.queryByLabelText("密码")).toBeNull();
+  expect(view.queryByText(phoneSignInCopy.passwordUnavailable)).toBeNull();
   expect(state.signIn).not.toHaveBeenCalled();
   expect(view.queryByText(zhCN.signIn.error)).toBeNull();
   expect(view.queryByText("Request ID")).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.submit }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
   expect(state.verify).not.toHaveBeenCalled();
 });
@@ -42,7 +41,7 @@ it("shows a usable sign-in entry without treating first-time signed-out state as
 it("disables the action during provider login instead of starting duplicate browser requests", () => {
   state.busy = true; state.operation = "sign-in";
   const view = render(<SignInPanel onBack={() => undefined} />);
-  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.busy }));
   expect(state.signIn).not.toHaveBeenCalled();
 });
 
@@ -57,8 +56,10 @@ it("verifies a retained session while keeping change-account and return navigati
   expect(state.verify).toHaveBeenCalledTimes(1);
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.changeAccount }));
   expect(state.signIn).not.toHaveBeenCalled();
-  expect(view.getByLabelText("手机号")).toBeDefined();
+  expect(view.queryByLabelText("手机号")).toBeNull();
   fireEvent.click(view.getAllByRole("button", { name: zhCN.signIn.returning })[0]!);
+  expect(back).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.returning }));
   expect(back).toHaveBeenCalledTimes(1);
 });
 
@@ -70,7 +71,7 @@ it("keeps a failed login on screen with retry and user-requested diagnostic deta
   expect(view.queryByText(state.message)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.details }));
   expect(view.getByText(state.message)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.submit }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
 });
 
@@ -89,13 +90,13 @@ it("surfaces a server-rejected retained login instead of confusing it with a fir
 it("keeps protected navigation on the login page and opens authorization only on an explicit tap", () => {
   const view = render(<SignInPanel onBack={() => undefined} pendingDestination="购物车" />);
   expect(state.signIn).not.toHaveBeenCalled();
-  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.submit }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
   state.message = "你已取消登录";
   state.accountRead = { status: "authentication-required", code: "USER_CANCELLED", message: state.message, retryable: false, traceId: null };
   view.rerender(<SignInPanel onBack={() => undefined} pendingDestination="购物车" />);
   expect(state.signIn).toHaveBeenCalledTimes(1);
-  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.submit }));
   expect(state.signIn).toHaveBeenCalledTimes(2);
 });
 
@@ -109,4 +110,24 @@ it("does not launch a browser when boot or an outstanding operation completes", 
   state.busy = false;
   view.rerender(<SignInPanel onBack={() => undefined} />);
   expect(state.signIn).not.toHaveBeenCalled();
+});
+it("passes the entered phone to the approved login adapter only after a tap", () => {
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  fireEvent.change(view.getByLabelText(phoneSignInCopy.identifier), { target: { value: "13800138000" } });
+  expect(state.signIn).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "登录", exact: true }));
+  expect(state.signIn).toHaveBeenCalledWith("13800138000");
+});
+it("returns from registration to login before leaving the protected destination", async () => {
+  const { mobilePhoneRegistration } = await import("../src/platform/auth/phoneRegistration.ts");
+  const availability = vi.spyOn(mobilePhoneRegistration, "availability").mockResolvedValue({ available: false, policy: null });
+  const back = vi.fn(), view = render(<SignInPanel onBack={back} pendingDestination="购物车" />);
+  fireEvent.click(view.getByRole("button", { name: "没有账号？手机号注册" }));
+  await view.findByText(/短信注册暂未开放/u);
+  expect(view.queryByLabelText("设置密码")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "返回登录" }));
+  expect(back).not.toHaveBeenCalled(); expect(state.signIn).not.toHaveBeenCalled();
+  expect(view.getByRole("button", { name: "登录", exact: true })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.returning })); expect(back).toHaveBeenCalledOnce();
+  availability.mockRestore();
 });

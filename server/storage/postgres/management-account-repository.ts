@@ -15,6 +15,20 @@ async function audit(tx: QueryExecutor, actor: string, reason: string, state: Ro
     values($1,'platform.roles.manage','management_account.update','management_account',$2,$3,$4,$5::jsonb,$6::jsonb)`,
     [actor,state.id,eventKey,reason,JSON.stringify(state),JSON.stringify({fingerprint})]);
 }
+/** Called inside store approval's transaction; legacy consumer owners never become managers. */
+export async function authorizeStoreApplicant(tx: QueryExecutor, storeId: string, ownerId: string | null, actor: string, allowed: boolean, eventKey: string) {
+  if (!ownerId) return;
+  const profile = (await tx.query<Row>("select * from profiles where id=$1 for update", [ownerId])).rows[0];
+  if (!profile || profile.account_domain !== "store") return;
+  const existing = (await tx.query<Row>("select * from management_accounts where id=$1 for update", [ownerId])).rows[0];
+  if (existing?.status === "active" && existing.store_id === storeId && profile.account_status === "active") return;
+  if (existing || profile.account_status !== "active") throw managementAccountError("此管理账号已停用或已绑定其他店铺，请先处理账号状态。", 409);
+  if (!allowed) throw managementAccountError("请由同时具备店铺审核和管理账号授权权限的内部管理员完成开通。");
+  if (ownerId !== managementAccountId("store", String(profile.identity_issuer), String(profile.identity_subject))) throw managementAccountError("店铺申请身份不一致，不能开通。");
+  const row = (await tx.query<Row>(`insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id)
+    values($1,'store',$2,$3,$4,$5) returning *`, [ownerId, profile.identity_issuer, profile.identity_subject, profile.display_name, storeId])).rows[0]!;
+  await audit(tx, actor, "店铺入驻审核通过并开通管理权限", view(row), `${eventKey}:account`, createHash("sha256").update(JSON.stringify([ownerId, storeId])).digest("hex"));
+}
 export function createPostgresManagementAccountRepository(database: Database): ManagementAccountRepository {
   return {
     async assertAccess(p) {

@@ -1,3 +1,4 @@
+import { phoneLoginHint } from "../../../../../clients/phone-registration/login-hint.ts";
 import {
   AuthRequest,
   CodeChallengeMethod,
@@ -242,8 +243,8 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     }
   }
 
-  signIn(): Promise<StoredMobileSessionSummary> {
-    return this.operations.changeIdentity(() => this.performSignIn());
+  signIn(loginHint?: string): Promise<StoredMobileSessionSummary> {
+    return this.operations.changeIdentity(() => this.performSignIn(loginHint));
   }
 
   /** Development integration seam; no endpoint or production flag is enabled here.
@@ -312,7 +313,8 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     return Object.freeze({ accessToken: recovered.accessToken, sessionBinding: captured.sessionBinding });
   }
 
-  private async performSignIn(): Promise<StoredMobileSessionSummary> {
+  private async performSignIn(loginHint?: string): Promise<StoredMobileSessionSummary> {
+    const hint = phoneLoginHint(loginHint);
     await requireCredentialStorage(this.credentials);
     const configuration = configuredOidc(this.configuration);
     const discovery = await loadVerifiedDiscovery(this.configuration);
@@ -320,6 +322,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     const request = new AuthRequest({
       clientId: configuration.clientId,
       redirectUri,
+      ...(hint ? { extraParams: { login_hint: hint } } : {}),
       responseType: ResponseType.Code,
       scopes: [...OIDC_SCOPES],
       usePKCE: true,

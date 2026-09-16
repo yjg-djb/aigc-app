@@ -48,7 +48,7 @@ export function createPhoneRegistrationService(options: { store: PhoneRegistrati
       if (typeof input.challengeId !== "string" || !/^[\w-]{43}$/u.test(input.challengeId)
         || typeof input.code !== "string" || !/^\d{6}$/u.test(input.code)) return fail("REGISTRATION_CODE_INVALID", 400, "验证码无效或已过期，请重新获取。");
       if (typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128
-        || !/[A-Za-z]/u.test(input.password) || !/\d/u.test(input.password)) return fail("REGISTRATION_PASSWORD_INVALID", 400, "密码需为 12–128 位，包含字母和数字。");
+        || !/[A-Z]/u.test(input.password) || !/[a-z]/u.test(input.password) || !/\d/u.test(input.password) || !/[^A-Za-z0-9]/u.test(input.password)) return fail("REGISTRATION_PASSWORD_INVALID", 400, "密码需为 12–128 位，包含大写字母、小写字母、数字和符号。");
       if (input.policyVersion !== options.policy.version) return fail("REGISTRATION_CONSENT_REQUIRED", 400, "请阅读并同意当前用户协议和隐私政策。");
       const fingerprint = hash("request", domain, input.challengeId, number, input.code, input.password, options.policy.version);
       const claim = await options.store.claim({ id: input.challengeId, domain, phone: number,

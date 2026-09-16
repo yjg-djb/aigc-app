@@ -52,9 +52,9 @@ describe("public phone registration boundaries", () => {
   it("validates form fields, agreement and phone-bound challenges before completing", async () => {
     const port = adapter(), form = createRegistrationController(port);
     await form.load(); form.set("phone","13800138000"); await form.send(); await form.send(); expect(port.sms).toHaveBeenCalledTimes(1);
-    form.set("code","123456"); form.set("password","Password123456"); form.set("confirmation","different");
+    form.set("code","123456"); form.set("password","Password123456!"); form.set("confirmation","different");
     await form.submit(); expect(port.complete).not.toHaveBeenCalled();
-    form.set("confirmation","Password123456"); form.consent(true); await form.submit();
+    form.set("confirmation","Password123456!"); form.consent(true); await form.submit();
     expect(port.complete).toHaveBeenCalledTimes(1); expect(form.snapshot()).toMatchObject({ done:true,password:"",code:"",confirmation:"" });
   });
   it("active routes reject foreign origins, credentials, scope, malformed and oversized bodies before service calls", async () => {
@@ -79,7 +79,7 @@ describe("public phone registration boundaries", () => {
   it("phone changes and expiry invalidate codes; unavailable service cannot send SMS", async () => {
     let now = 1_000_000; const port = adapter(), form = createRegistrationController(port, () => now);
     await form.load(); form.set("phone","13800138000"); await form.send(); form.set("phone","13900139000"); expect(form.snapshot().challenge).toBeNull();
-    await form.send(); now += 301000; form.set("code","123456"); form.set("password","Password123456"); form.set("confirmation","Password123456"); form.consent(true);
+    await form.send(); now += 301000; form.set("code","123456"); form.set("password","Password123456!"); form.set("confirmation","Password123456!"); form.consent(true);
     await form.submit(); expect(form.snapshot().fields.code).toBeTruthy(); expect(port.complete).not.toHaveBeenCalled();
     const off = adapter(); off.availability = async () => ({available:false,policy:null}); const disabled = createRegistrationController(off);
     await disabled.load(); disabled.set("phone","13800138000"); await disabled.send(); expect(off.sms).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe("public phone registration boundaries", () => {
   it("ignores responses arriving after background/unmount and clears all secrets", async () => {
     const port = adapter(); let finish!: (value: Awaited<ReturnType<PhoneRegistrationAdapter["sms"]>>) => void;
     port.sms = () => new Promise(resolve => { finish = resolve; }); const form = createRegistrationController(port);
-    await form.load(); form.set("phone","13800138000"); form.set("password","Password123456"); const sending = form.send(); form.pause();
+    await form.load(); form.set("phone","13800138000"); form.set("password","Password123456!"); const sending = form.send(); form.pause();
     finish({challengeId:"a".repeat(43),expiresInSeconds:300,resendAfterSeconds:60}); await sending;
     expect(form.snapshot()).toMatchObject({password:"",code:"",challenge:null,busy:false,done:false});
   });
@@ -121,7 +121,7 @@ describe("independent identity provisioning", () => {
       return Response.json(stored ? [stored] : []);
     };
     const registrar = createKeycloakPhoneRegistrar({baseUrl:"https://identity.example.test",realms,transport});
-    const input = {domain:"store" as const,phone:"+8613800138000",password:"Password123456",registrationId:"a".repeat(43)};
+    const input = {domain:"store" as const,phone:"+8613800138000",password:"Password123456!",registrationId:"a".repeat(43)};
     await expect(registrar.ensure(input)).rejects.toThrow();
     expect(await registrar.ensure(input)).toEqual({subject:"11111111-1111-4111-8111-111111111111"}); expect(creates).toBe(1);
     expect(stored).toMatchObject({requiredActions:["CONFIGURE_TOTP"]}); expect(stored).not.toHaveProperty("realmRoles"); expect(stored).not.toHaveProperty("groups"); expect(stored).not.toHaveProperty("store_id");

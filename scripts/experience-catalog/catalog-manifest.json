@@ -1,0 +1,2650 @@
+{
+  "version": "experience-20260916-v1",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/",
+  "stores": [
+    {
+      "key": "daily",
+      "name": "日常衣橱 · 体验店",
+      "description": "从纯色 T 恤到日常长裤，探索你的穿搭灵感。AI 生成的测试商品，不作真实材质或履约承诺。",
+      "cover": "tshirt-01",
+      "id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "slug": "experience-20260916-v1-daily",
+      "logo_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png"
+    },
+    {
+      "key": "snow",
+      "name": "雪线户外 · 体验店",
+      "description": "用五种配色探索滑雪服设计。AI 生成的测试商品，未进行防水、保暖或安全性能认证。",
+      "cover": "ski-01",
+      "id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "slug": "experience-20260916-v1-snow",
+      "logo_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png"
+    },
+    {
+      "key": "jewelry",
+      "name": "微光首饰 · 体验店",
+      "description": "戒指、项链与手环，探索简洁线条与金属光泽。AI 生成的测试商品，图片不代表真实贵金属或宝石鉴定。",
+      "cover": "ring-01",
+      "id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "slug": "experience-20260916-v1-jewelry",
+      "logo_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png"
+    }
+  ],
+  "categories": [
+    {
+      "key": "tshirt",
+      "id": "cc043892-cebb-557b-9f18-094dd6c8f4a8",
+      "name": "T恤",
+      "existing": false
+    },
+    {
+      "key": "pants",
+      "id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "name": "长裤",
+      "existing": true
+    },
+    {
+      "key": "ski",
+      "id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "name": "滑雪服",
+      "existing": true
+    },
+    {
+      "key": "ring",
+      "id": "84407830-144e-5f5a-a75f-aa0ec00bad81",
+      "name": "戒指",
+      "existing": false
+    },
+    {
+      "key": "necklace",
+      "id": "0117e494-e6a0-58fb-976d-004d9d202c4f",
+      "name": "项链",
+      "existing": false
+    },
+    {
+      "key": "bracelet",
+      "id": "3d599e56-c045-5001-a98d-d5be2f903253",
+      "name": "手环",
+      "existing": false
+    }
+  ],
+  "products": [
+    {
+      "id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cc043892-cebb-557b-9f18-094dd6c8f4a8",
+      "sku": "IDO-EXP-TSHIRT-01",
+      "name": "云白重磅T恤",
+      "category": "T恤",
+      "description": "简洁圆领与自然廓形，正面留白适合探索图案设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png"
+      ],
+      "base_price": 129,
+      "currency": "CNY",
+      "price_version": "2fb63cee-0298-579c-ad02-0b69f0c25b89",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "云白"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cc043892-cebb-557b-9f18-094dd6c8f4a8",
+      "sku": "IDO-EXP-TSHIRT-02",
+      "name": "曜黑落肩T恤",
+      "category": "T恤",
+      "description": "简洁圆领与自然廓形，正面留白适合探索图案设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png"
+      ],
+      "base_price": 139,
+      "currency": "CNY",
+      "price_version": "05e1d724-ac39-5613-a5d1-b8986c73ad51",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "曜黑"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "38753713-b477-5647-ad61-f806d13df910",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cc043892-cebb-557b-9f18-094dd6c8f4a8",
+      "sku": "IDO-EXP-TSHIRT-03",
+      "name": "雾蓝口袋T恤",
+      "category": "T恤",
+      "description": "简洁圆领与自然廓形，正面留白适合探索图案设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png"
+      ],
+      "base_price": 119,
+      "currency": "CNY",
+      "price_version": "c7ecba67-fb23-5214-bca9-253702fb871c",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "雾蓝"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cc043892-cebb-557b-9f18-094dd6c8f4a8",
+      "sku": "IDO-EXP-TSHIRT-04",
+      "name": "苔绿宽松T恤",
+      "category": "T恤",
+      "description": "简洁圆领与自然廓形，正面留白适合探索图案设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png"
+      ],
+      "base_price": 149,
+      "currency": "CNY",
+      "price_version": "c140ebce-0bdd-57df-8d62-1cbee32e5319",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "苔绿"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cc043892-cebb-557b-9f18-094dd6c8f4a8",
+      "sku": "IDO-EXP-TSHIRT-05",
+      "name": "岩灰运动T恤",
+      "category": "T恤",
+      "description": "简洁圆领与自然廓形，正面留白适合探索图案设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png"
+      ],
+      "base_price": 159,
+      "currency": "CNY",
+      "price_version": "41260d4a-b3e3-5a8f-ad62-72c398016214",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "岩灰"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "sku": "IDO-EXP-PANTS-01",
+      "name": "砂岩直筒长裤",
+      "category": "长裤",
+      "description": "完整裤型与清晰细节，适合体验规格选择和穿搭设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png"
+      ],
+      "base_price": 229,
+      "currency": "CNY",
+      "price_version": "9cdcbb51-c196-54c9-9f61-50fb1ae5d1be",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "砂岩卡其"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "sku": "IDO-EXP-PANTS-02",
+      "name": "墨蓝丹宁长裤",
+      "category": "长裤",
+      "description": "完整裤型与清晰细节，适合体验规格选择和穿搭设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png"
+      ],
+      "base_price": 269,
+      "currency": "CNY",
+      "price_version": "fc6a0f5d-d98d-5e4a-81e2-234c1c4df2f7",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "墨蓝"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "sku": "IDO-EXP-PANTS-03",
+      "name": "松影工装长裤",
+      "category": "长裤",
+      "description": "完整裤型与清晰细节，适合体验规格选择和穿搭设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png"
+      ],
+      "base_price": 299,
+      "currency": "CNY",
+      "price_version": "87a93201-d8c1-5c54-ad40-67d8a4c56ded",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "松影绿"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "sku": "IDO-EXP-PANTS-04",
+      "name": "夜行束脚长裤",
+      "category": "长裤",
+      "description": "完整裤型与清晰细节，适合体验规格选择和穿搭设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png"
+      ],
+      "base_price": 199,
+      "currency": "CNY",
+      "price_version": "bdf1bf59-294f-5c85-8ec4-b3b44ac1122a",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "夜黑"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "category_id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "sku": "IDO-EXP-PANTS-05",
+      "name": "雾石阔腿长裤",
+      "category": "长裤",
+      "description": "完整裤型与清晰细节，适合体验规格选择和穿搭设计。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png"
+      ],
+      "base_price": 249,
+      "currency": "CNY",
+      "price_version": "a97d67e2-071c-5b74-8f00-bb9b1803a52d",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "雾石灰"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "category_id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "sku": "IDO-EXP-SKI-01",
+      "name": "冰川蓝滑雪服",
+      "category": "滑雪服",
+      "description": "连帽轮廓与拼接细节，适合探索户外配色。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png"
+      ],
+      "base_price": 899,
+      "currency": "CNY",
+      "price_version": "0b726f2b-9e12-58a8-a1b5-1e24b6db3491",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "冰川蓝"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "category_id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "sku": "IDO-EXP-SKI-02",
+      "name": "雪峰白滑雪服",
+      "category": "滑雪服",
+      "description": "连帽轮廓与拼接细节，适合探索户外配色。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png"
+      ],
+      "base_price": 999,
+      "currency": "CNY",
+      "price_version": "58456e67-54bb-5362-a89c-2cb75bdfd968",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "雪峰白"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "category_id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "sku": "IDO-EXP-SKI-03",
+      "name": "珊瑚橙滑雪服",
+      "category": "滑雪服",
+      "description": "连帽轮廓与拼接细节，适合探索户外配色。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png"
+      ],
+      "base_price": 1099,
+      "currency": "CNY",
+      "price_version": "6773bb7f-fbc0-5390-a3bc-90d419fdb501",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "珊瑚橙"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "category_id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "sku": "IDO-EXP-SKI-04",
+      "name": "极夜黑滑雪服",
+      "category": "滑雪服",
+      "description": "连帽轮廓与拼接细节，适合探索户外配色。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png"
+      ],
+      "base_price": 1199,
+      "currency": "CNY",
+      "price_version": "788e2eff-2836-5889-80e0-ff63a56d8e11",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "极夜黑"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "category_id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "sku": "IDO-EXP-SKI-05",
+      "name": "冷杉绿滑雪服",
+      "category": "滑雪服",
+      "description": "连帽轮廓与拼接细节，适合探索户外配色。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png"
+      ],
+      "base_price": 959,
+      "currency": "CNY",
+      "price_version": "2547f7b8-1e03-5d69-9a71-f0526793309f",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "冷杉绿"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "84407830-144e-5f5a-a75f-aa0ec00bad81",
+      "sku": "IDO-EXP-RING-01",
+      "name": "月弧素圈戒指",
+      "category": "戒指",
+      "description": "以简洁线条呈现指间细节，体验不同色泽与圈号。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png"
+      ],
+      "base_price": 129,
+      "currency": "CNY",
+      "price_version": "2bc81579-719a-50ca-b1a4-a177fcfa0f8d",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "84407830-144e-5f5a-a75f-aa0ec00bad81",
+      "sku": "IDO-EXP-RING-02",
+      "name": "流线波纹戒指",
+      "category": "戒指",
+      "description": "以简洁线条呈现指间细节，体验不同色泽与圈号。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-02.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-02.png"
+      ],
+      "base_price": 169,
+      "currency": "CNY",
+      "price_version": "03cb8c12-8131-59e1-b73d-45807a6e59da",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "金色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "84407830-144e-5f5a-a75f-aa0ec00bad81",
+      "sku": "IDO-EXP-RING-03",
+      "name": "星点细圈戒指",
+      "category": "戒指",
+      "description": "以简洁线条呈现指间细节，体验不同色泽与圈号。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-03.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-03.png"
+      ],
+      "base_price": 199,
+      "currency": "CNY",
+      "price_version": "6a21dc10-4d41-582e-a16a-0c9d69b426f4",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "玫瑰金"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "84407830-144e-5f5a-a75f-aa0ec00bad81",
+      "sku": "IDO-EXP-RING-04",
+      "name": "曜石方印戒指",
+      "category": "戒指",
+      "description": "以简洁线条呈现指间细节，体验不同色泽与圈号。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-04.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-04.png"
+      ],
+      "base_price": 229,
+      "currency": "CNY",
+      "price_version": "9f7b08fc-edf4-5d31-8929-364d7ffced65",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银黑"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "84407830-144e-5f5a-a75f-aa0ec00bad81",
+      "sku": "IDO-EXP-RING-05",
+      "name": "交叠开口戒指",
+      "category": "戒指",
+      "description": "以简洁线条呈现指间细节，体验不同色泽与圈号。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-05.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-05.png"
+      ],
+      "base_price": 159,
+      "currency": "CNY",
+      "price_version": "3e062c0b-b50a-5617-acbf-eba1e916fa28",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "哑银"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "0117e494-e6a0-58fb-976d-004d9d202c4f",
+      "sku": "IDO-EXP-NECKLACE-01",
+      "name": "圆月吊坠项链",
+      "category": "项链",
+      "description": "细链与单一吊坠组合，体验不同配色和链长。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png"
+      ],
+      "base_price": 199,
+      "currency": "CNY",
+      "price_version": "55370496-887a-5d25-8c42-5f580b7a01f1",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "0117e494-e6a0-58fb-976d-004d9d202c4f",
+      "sku": "IDO-EXP-NECKLACE-02",
+      "name": "微光水滴项链",
+      "category": "项链",
+      "description": "细链与单一吊坠组合，体验不同配色和链长。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-02.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-02.png"
+      ],
+      "base_price": 229,
+      "currency": "CNY",
+      "price_version": "787e1303-bb83-5fb8-b573-bc4633d45d36",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "金色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "0117e494-e6a0-58fb-976d-004d9d202c4f",
+      "sku": "IDO-EXP-NECKLACE-03",
+      "name": "珍珠单珠项链",
+      "category": "项链",
+      "description": "细链与单一吊坠组合，体验不同配色和链长。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-03.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-03.png"
+      ],
+      "base_price": 259,
+      "currency": "CNY",
+      "price_version": "9e1212e8-d3cb-5475-a806-ef26040097f4",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银白"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "0117e494-e6a0-58fb-976d-004d9d202c4f",
+      "sku": "IDO-EXP-NECKLACE-04",
+      "name": "山形几何项链",
+      "category": "项链",
+      "description": "细链与单一吊坠组合，体验不同配色和链长。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-04.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-04.png"
+      ],
+      "base_price": 189,
+      "currency": "CNY",
+      "price_version": "12026681-444b-5bbb-bb79-168516e7662e",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "0117e494-e6a0-58fb-976d-004d9d202c4f",
+      "sku": "IDO-EXP-NECKLACE-05",
+      "name": "海蓝方石项链",
+      "category": "项链",
+      "description": "细链与单一吊坠组合，体验不同配色和链长。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-05.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-05.png"
+      ],
+      "base_price": 289,
+      "currency": "CNY",
+      "price_version": "c0f84751-6fcd-5a6e-9845-6c7a538e0cfb",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "金蓝"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "76f22af5-c732-506b-9eac-0f342b38672b",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "3d599e56-c045-5001-a98d-d5be2f903253",
+      "sku": "IDO-EXP-BRACELET-01",
+      "name": "镜面开口手环",
+      "category": "手环",
+      "description": "用线条、表面质感与开口结构，探索腕间搭配。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-01.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-01.png"
+      ],
+      "base_price": 199,
+      "currency": "CNY",
+      "price_version": "1ef4f306-8158-5ef4-a8f3-98e0e46c0cf2",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "43717ac2-f762-5bae-8380-4e018539371b",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "3d599e56-c045-5001-a98d-d5be2f903253",
+      "sku": "IDO-EXP-BRACELET-02",
+      "name": "细链圆牌手环",
+      "category": "手环",
+      "description": "用线条、表面质感与开口结构，探索腕间搭配。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-02.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-02.png"
+      ],
+      "base_price": 169,
+      "currency": "CNY",
+      "price_version": "608a3254-34b3-5fba-901a-c5d9373ff700",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "金色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "3d599e56-c045-5001-a98d-d5be2f903253",
+      "sku": "IDO-EXP-BRACELET-03",
+      "name": "双轨线条手环",
+      "category": "手环",
+      "description": "用线条、表面质感与开口结构，探索腕间搭配。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-03.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-03.png"
+      ],
+      "base_price": 229,
+      "currency": "CNY",
+      "price_version": "2189fcf1-384d-50cf-b8e7-d33478e0ed90",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "银色"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "3d599e56-c045-5001-a98d-d5be2f903253",
+      "sku": "IDO-EXP-BRACELET-04",
+      "name": "编织绳结手环",
+      "category": "手环",
+      "description": "用线条、表面质感与开口结构，探索腕间搭配。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-04.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-04.png"
+      ],
+      "base_price": 129,
+      "currency": "CNY",
+      "price_version": "4b8d4f6a-a8dc-534c-9e4e-203da5c595f6",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "黑银"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    },
+    {
+      "id": "c566dc34-4a56-5939-94e8-4e206727869f",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "category_id": "3d599e56-c045-5001-a98d-d5be2f903253",
+      "sku": "IDO-EXP-BRACELET-05",
+      "name": "磨砂宽版手环",
+      "category": "手环",
+      "description": "用线条、表面质感与开口结构，探索腕间搭配。【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。",
+      "cover_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-05.png",
+      "gallery": [
+        "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-05.png"
+      ],
+      "base_price": 259,
+      "currency": "CNY",
+      "price_version": "702ebe55-7ef3-545c-83fd-73d8782cbebd",
+      "status": "active",
+      "shipping_fee": 0,
+      "customizable": true,
+      "catalog_attributes": {
+        "color": "哑金"
+      },
+      "metadata": {
+        "source": "experience-20260916-v1",
+        "testOnly": true,
+        "imageOrigin": "built-in-image-gen",
+        "physicalFulfillment": false
+      },
+      "delivery_min_days": 0,
+      "delivery_max_days": 0,
+      "shipping_method": "体验商品，不实际配送",
+      "after_sales_summary": "仅用于测试流程，无真实商品或发货。"
+    }
+  ],
+  "variants": [
+    {
+      "id": "a6791888-be1b-55c4-84dc-6a56d1d6b6af",
+      "product_id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "name": "云白 · S",
+      "sku": "IDO-EXP-TSHIRT-01-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+      "attributes": {
+        "color": "云白",
+        "size": "S"
+      },
+      "price": 129,
+      "price_version": "2fb63cee-0298-579c-ad02-0b69f0c25b89",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "622547cd-4091-52be-964f-7a80e17c7467",
+      "product_id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "name": "云白 · M",
+      "sku": "IDO-EXP-TSHIRT-01-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+      "attributes": {
+        "color": "云白",
+        "size": "M"
+      },
+      "price": 129,
+      "price_version": "2fb63cee-0298-579c-ad02-0b69f0c25b89",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "46d39d3a-9028-5ae0-ac16-087dada50633",
+      "product_id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "name": "云白 · L",
+      "sku": "IDO-EXP-TSHIRT-01-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+      "attributes": {
+        "color": "云白",
+        "size": "L"
+      },
+      "price": 129,
+      "price_version": "2fb63cee-0298-579c-ad02-0b69f0c25b89",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "846c5b45-ecd4-5a4b-ba2e-1977601e0af2",
+      "product_id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "name": "云白 · XL",
+      "sku": "IDO-EXP-TSHIRT-01-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+      "attributes": {
+        "color": "云白",
+        "size": "XL"
+      },
+      "price": 129,
+      "price_version": "2fb63cee-0298-579c-ad02-0b69f0c25b89",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "2a82ee38-75f5-5d8f-8204-8caf52f42cba",
+      "product_id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "name": "曜黑 · S",
+      "sku": "IDO-EXP-TSHIRT-02-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+      "attributes": {
+        "color": "曜黑",
+        "size": "S"
+      },
+      "price": 139,
+      "price_version": "05e1d724-ac39-5613-a5d1-b8986c73ad51",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "881b87b8-4208-580f-a33d-c4040dd4deaf",
+      "product_id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "name": "曜黑 · M",
+      "sku": "IDO-EXP-TSHIRT-02-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+      "attributes": {
+        "color": "曜黑",
+        "size": "M"
+      },
+      "price": 139,
+      "price_version": "05e1d724-ac39-5613-a5d1-b8986c73ad51",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "19888220-d5d9-5c96-a352-fab92aecfbb5",
+      "product_id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "name": "曜黑 · L",
+      "sku": "IDO-EXP-TSHIRT-02-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+      "attributes": {
+        "color": "曜黑",
+        "size": "L"
+      },
+      "price": 139,
+      "price_version": "05e1d724-ac39-5613-a5d1-b8986c73ad51",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d29c6a5a-d012-5449-89f4-370e5aada885",
+      "product_id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "name": "曜黑 · XL",
+      "sku": "IDO-EXP-TSHIRT-02-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+      "attributes": {
+        "color": "曜黑",
+        "size": "XL"
+      },
+      "price": 139,
+      "price_version": "05e1d724-ac39-5613-a5d1-b8986c73ad51",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "b65ca7fa-2b72-5f73-88ed-a7756c5aca67",
+      "product_id": "38753713-b477-5647-ad61-f806d13df910",
+      "name": "雾蓝 · S",
+      "sku": "IDO-EXP-TSHIRT-03-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+      "attributes": {
+        "color": "雾蓝",
+        "size": "S"
+      },
+      "price": 119,
+      "price_version": "c7ecba67-fb23-5214-bca9-253702fb871c",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "da6e1367-3b33-5229-9549-d4ef01f639ac",
+      "product_id": "38753713-b477-5647-ad61-f806d13df910",
+      "name": "雾蓝 · M",
+      "sku": "IDO-EXP-TSHIRT-03-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+      "attributes": {
+        "color": "雾蓝",
+        "size": "M"
+      },
+      "price": 119,
+      "price_version": "c7ecba67-fb23-5214-bca9-253702fb871c",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "a9eafeae-728d-55a2-8837-06f02d3825ce",
+      "product_id": "38753713-b477-5647-ad61-f806d13df910",
+      "name": "雾蓝 · L",
+      "sku": "IDO-EXP-TSHIRT-03-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+      "attributes": {
+        "color": "雾蓝",
+        "size": "L"
+      },
+      "price": 119,
+      "price_version": "c7ecba67-fb23-5214-bca9-253702fb871c",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "042fa165-c273-5e95-9ed9-efbf3bb2a0eb",
+      "product_id": "38753713-b477-5647-ad61-f806d13df910",
+      "name": "雾蓝 · XL",
+      "sku": "IDO-EXP-TSHIRT-03-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+      "attributes": {
+        "color": "雾蓝",
+        "size": "XL"
+      },
+      "price": 119,
+      "price_version": "c7ecba67-fb23-5214-bca9-253702fb871c",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "bbf7214e-d5f3-5af3-87bd-39c25c565dc3",
+      "product_id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "name": "苔绿 · S",
+      "sku": "IDO-EXP-TSHIRT-04-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+      "attributes": {
+        "color": "苔绿",
+        "size": "S"
+      },
+      "price": 149,
+      "price_version": "c140ebce-0bdd-57df-8d62-1cbee32e5319",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d416654f-78e1-53b7-aec5-d38958b09346",
+      "product_id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "name": "苔绿 · M",
+      "sku": "IDO-EXP-TSHIRT-04-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+      "attributes": {
+        "color": "苔绿",
+        "size": "M"
+      },
+      "price": 149,
+      "price_version": "c140ebce-0bdd-57df-8d62-1cbee32e5319",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "99370d6d-5628-53b2-9201-b9bb906b7b13",
+      "product_id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "name": "苔绿 · L",
+      "sku": "IDO-EXP-TSHIRT-04-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+      "attributes": {
+        "color": "苔绿",
+        "size": "L"
+      },
+      "price": 149,
+      "price_version": "c140ebce-0bdd-57df-8d62-1cbee32e5319",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "170264c6-30e6-5587-9f33-94e769724160",
+      "product_id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "name": "苔绿 · XL",
+      "sku": "IDO-EXP-TSHIRT-04-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+      "attributes": {
+        "color": "苔绿",
+        "size": "XL"
+      },
+      "price": 149,
+      "price_version": "c140ebce-0bdd-57df-8d62-1cbee32e5319",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "8ee659a9-cef6-5e89-80bc-dfd299caa5d3",
+      "product_id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "name": "岩灰 · S",
+      "sku": "IDO-EXP-TSHIRT-05-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+      "attributes": {
+        "color": "岩灰",
+        "size": "S"
+      },
+      "price": 159,
+      "price_version": "41260d4a-b3e3-5a8f-ad62-72c398016214",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "58e664de-bd6c-53d9-be1d-b902cbb3882c",
+      "product_id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "name": "岩灰 · M",
+      "sku": "IDO-EXP-TSHIRT-05-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+      "attributes": {
+        "color": "岩灰",
+        "size": "M"
+      },
+      "price": 159,
+      "price_version": "41260d4a-b3e3-5a8f-ad62-72c398016214",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "f3d35da5-ba71-5e30-942d-8e524d4c4394",
+      "product_id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "name": "岩灰 · L",
+      "sku": "IDO-EXP-TSHIRT-05-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+      "attributes": {
+        "color": "岩灰",
+        "size": "L"
+      },
+      "price": 159,
+      "price_version": "41260d4a-b3e3-5a8f-ad62-72c398016214",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "f5f6523e-8957-5127-8a4f-ca81b5619224",
+      "product_id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "name": "岩灰 · XL",
+      "sku": "IDO-EXP-TSHIRT-05-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+      "attributes": {
+        "color": "岩灰",
+        "size": "XL"
+      },
+      "price": 159,
+      "price_version": "41260d4a-b3e3-5a8f-ad62-72c398016214",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "8a8d162a-bd4e-5793-a462-11e1d955055d",
+      "product_id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "name": "砂岩卡其 · S",
+      "sku": "IDO-EXP-PANTS-01-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+      "attributes": {
+        "color": "砂岩卡其",
+        "size": "S"
+      },
+      "price": 229,
+      "price_version": "9cdcbb51-c196-54c9-9f61-50fb1ae5d1be",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "4a5b4e8e-a72f-5238-bc0f-13105ab91311",
+      "product_id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "name": "砂岩卡其 · M",
+      "sku": "IDO-EXP-PANTS-01-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+      "attributes": {
+        "color": "砂岩卡其",
+        "size": "M"
+      },
+      "price": 229,
+      "price_version": "9cdcbb51-c196-54c9-9f61-50fb1ae5d1be",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "3e27204c-bbad-537b-8ce3-841aa63423a7",
+      "product_id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "name": "砂岩卡其 · L",
+      "sku": "IDO-EXP-PANTS-01-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+      "attributes": {
+        "color": "砂岩卡其",
+        "size": "L"
+      },
+      "price": 229,
+      "price_version": "9cdcbb51-c196-54c9-9f61-50fb1ae5d1be",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "193fa53d-144a-5f06-9afa-674f055991b2",
+      "product_id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "name": "砂岩卡其 · XL",
+      "sku": "IDO-EXP-PANTS-01-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+      "attributes": {
+        "color": "砂岩卡其",
+        "size": "XL"
+      },
+      "price": 229,
+      "price_version": "9cdcbb51-c196-54c9-9f61-50fb1ae5d1be",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "af8b29ab-487f-502f-b1c5-c2783778d5d3",
+      "product_id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "name": "墨蓝 · S",
+      "sku": "IDO-EXP-PANTS-02-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+      "attributes": {
+        "color": "墨蓝",
+        "size": "S"
+      },
+      "price": 269,
+      "price_version": "fc6a0f5d-d98d-5e4a-81e2-234c1c4df2f7",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "55ad6242-f0d7-5612-b4c8-97a9dadbb098",
+      "product_id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "name": "墨蓝 · M",
+      "sku": "IDO-EXP-PANTS-02-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+      "attributes": {
+        "color": "墨蓝",
+        "size": "M"
+      },
+      "price": 269,
+      "price_version": "fc6a0f5d-d98d-5e4a-81e2-234c1c4df2f7",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "e80ea12d-5b71-5a99-bbfa-a1e95c7147b5",
+      "product_id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "name": "墨蓝 · L",
+      "sku": "IDO-EXP-PANTS-02-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+      "attributes": {
+        "color": "墨蓝",
+        "size": "L"
+      },
+      "price": 269,
+      "price_version": "fc6a0f5d-d98d-5e4a-81e2-234c1c4df2f7",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "2144b7b5-6233-588f-a922-ae84675cbb61",
+      "product_id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "name": "墨蓝 · XL",
+      "sku": "IDO-EXP-PANTS-02-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+      "attributes": {
+        "color": "墨蓝",
+        "size": "XL"
+      },
+      "price": 269,
+      "price_version": "fc6a0f5d-d98d-5e4a-81e2-234c1c4df2f7",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "18123fdd-bbc8-5785-b10f-f487be90be7f",
+      "product_id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "name": "松影绿 · S",
+      "sku": "IDO-EXP-PANTS-03-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+      "attributes": {
+        "color": "松影绿",
+        "size": "S"
+      },
+      "price": 299,
+      "price_version": "87a93201-d8c1-5c54-ad40-67d8a4c56ded",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "6a91a9d8-0bb2-5950-bde7-9123b27db579",
+      "product_id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "name": "松影绿 · M",
+      "sku": "IDO-EXP-PANTS-03-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+      "attributes": {
+        "color": "松影绿",
+        "size": "M"
+      },
+      "price": 299,
+      "price_version": "87a93201-d8c1-5c54-ad40-67d8a4c56ded",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "52bc229c-67c4-5156-abc1-d19b96ced2ed",
+      "product_id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "name": "松影绿 · L",
+      "sku": "IDO-EXP-PANTS-03-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+      "attributes": {
+        "color": "松影绿",
+        "size": "L"
+      },
+      "price": 299,
+      "price_version": "87a93201-d8c1-5c54-ad40-67d8a4c56ded",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "8ceb56d7-e10a-5c37-991c-892e16b35359",
+      "product_id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "name": "松影绿 · XL",
+      "sku": "IDO-EXP-PANTS-03-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+      "attributes": {
+        "color": "松影绿",
+        "size": "XL"
+      },
+      "price": 299,
+      "price_version": "87a93201-d8c1-5c54-ad40-67d8a4c56ded",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "36428325-e371-5b89-bd69-69b00a303191",
+      "product_id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "name": "夜黑 · S",
+      "sku": "IDO-EXP-PANTS-04-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+      "attributes": {
+        "color": "夜黑",
+        "size": "S"
+      },
+      "price": 199,
+      "price_version": "bdf1bf59-294f-5c85-8ec4-b3b44ac1122a",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "c29610e2-559b-5a5d-9c31-0544bf20843f",
+      "product_id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "name": "夜黑 · M",
+      "sku": "IDO-EXP-PANTS-04-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+      "attributes": {
+        "color": "夜黑",
+        "size": "M"
+      },
+      "price": 199,
+      "price_version": "bdf1bf59-294f-5c85-8ec4-b3b44ac1122a",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "7fb359e8-36e7-5317-a062-26da60a6a35e",
+      "product_id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "name": "夜黑 · L",
+      "sku": "IDO-EXP-PANTS-04-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+      "attributes": {
+        "color": "夜黑",
+        "size": "L"
+      },
+      "price": 199,
+      "price_version": "bdf1bf59-294f-5c85-8ec4-b3b44ac1122a",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "c05f90c1-2b9c-5859-b0c5-d90897568f53",
+      "product_id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "name": "夜黑 · XL",
+      "sku": "IDO-EXP-PANTS-04-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+      "attributes": {
+        "color": "夜黑",
+        "size": "XL"
+      },
+      "price": 199,
+      "price_version": "bdf1bf59-294f-5c85-8ec4-b3b44ac1122a",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "0ec33929-2c0f-56fa-8f9a-ce65ba08740e",
+      "product_id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "name": "雾石灰 · S",
+      "sku": "IDO-EXP-PANTS-05-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+      "attributes": {
+        "color": "雾石灰",
+        "size": "S"
+      },
+      "price": 249,
+      "price_version": "a97d67e2-071c-5b74-8f00-bb9b1803a52d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "bf1c86ee-6f92-52a8-a46c-d6a41dc61b75",
+      "product_id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "name": "雾石灰 · M",
+      "sku": "IDO-EXP-PANTS-05-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+      "attributes": {
+        "color": "雾石灰",
+        "size": "M"
+      },
+      "price": 249,
+      "price_version": "a97d67e2-071c-5b74-8f00-bb9b1803a52d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "1dea30c6-cf7b-56b3-814a-40603450e45c",
+      "product_id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "name": "雾石灰 · L",
+      "sku": "IDO-EXP-PANTS-05-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+      "attributes": {
+        "color": "雾石灰",
+        "size": "L"
+      },
+      "price": 249,
+      "price_version": "a97d67e2-071c-5b74-8f00-bb9b1803a52d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "6c51c89a-64ca-5b28-b7e8-0cca138da249",
+      "product_id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "name": "雾石灰 · XL",
+      "sku": "IDO-EXP-PANTS-05-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+      "attributes": {
+        "color": "雾石灰",
+        "size": "XL"
+      },
+      "price": 249,
+      "price_version": "a97d67e2-071c-5b74-8f00-bb9b1803a52d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "5a0fc382-f93f-56af-bda8-f51f3d6efb39",
+      "product_id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "name": "冰川蓝 · S",
+      "sku": "IDO-EXP-SKI-01-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+      "attributes": {
+        "color": "冰川蓝",
+        "size": "S"
+      },
+      "price": 899,
+      "price_version": "0b726f2b-9e12-58a8-a1b5-1e24b6db3491",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "bfeb5936-c409-57f8-8b84-9bc7a92d6980",
+      "product_id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "name": "冰川蓝 · M",
+      "sku": "IDO-EXP-SKI-01-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+      "attributes": {
+        "color": "冰川蓝",
+        "size": "M"
+      },
+      "price": 899,
+      "price_version": "0b726f2b-9e12-58a8-a1b5-1e24b6db3491",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "eb2b9a07-9eeb-5376-921d-4f6146ff2b97",
+      "product_id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "name": "冰川蓝 · L",
+      "sku": "IDO-EXP-SKI-01-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+      "attributes": {
+        "color": "冰川蓝",
+        "size": "L"
+      },
+      "price": 899,
+      "price_version": "0b726f2b-9e12-58a8-a1b5-1e24b6db3491",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "719273ca-a707-5df8-ba69-c219290dfdf1",
+      "product_id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "name": "冰川蓝 · XL",
+      "sku": "IDO-EXP-SKI-01-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+      "attributes": {
+        "color": "冰川蓝",
+        "size": "XL"
+      },
+      "price": 899,
+      "price_version": "0b726f2b-9e12-58a8-a1b5-1e24b6db3491",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "dcf63a28-0d94-5ba1-9878-942fd72b2f0c",
+      "product_id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "name": "雪峰白 · S",
+      "sku": "IDO-EXP-SKI-02-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+      "attributes": {
+        "color": "雪峰白",
+        "size": "S"
+      },
+      "price": 999,
+      "price_version": "58456e67-54bb-5362-a89c-2cb75bdfd968",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "1b4378d0-1104-5ac4-a8e7-cf0f8f43dfdc",
+      "product_id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "name": "雪峰白 · M",
+      "sku": "IDO-EXP-SKI-02-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+      "attributes": {
+        "color": "雪峰白",
+        "size": "M"
+      },
+      "price": 999,
+      "price_version": "58456e67-54bb-5362-a89c-2cb75bdfd968",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "88224ae5-ea88-5a6f-a470-ec1ad35120c0",
+      "product_id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "name": "雪峰白 · L",
+      "sku": "IDO-EXP-SKI-02-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+      "attributes": {
+        "color": "雪峰白",
+        "size": "L"
+      },
+      "price": 999,
+      "price_version": "58456e67-54bb-5362-a89c-2cb75bdfd968",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d51ab6cf-504c-5c9f-9d16-ed28c3576bd2",
+      "product_id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "name": "雪峰白 · XL",
+      "sku": "IDO-EXP-SKI-02-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+      "attributes": {
+        "color": "雪峰白",
+        "size": "XL"
+      },
+      "price": 999,
+      "price_version": "58456e67-54bb-5362-a89c-2cb75bdfd968",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "1f42b52d-9d97-5300-ae8a-348003aea732",
+      "product_id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "name": "珊瑚橙 · S",
+      "sku": "IDO-EXP-SKI-03-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+      "attributes": {
+        "color": "珊瑚橙",
+        "size": "S"
+      },
+      "price": 1099,
+      "price_version": "6773bb7f-fbc0-5390-a3bc-90d419fdb501",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "0e471753-a2aa-5313-965d-2160f8e1d0dd",
+      "product_id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "name": "珊瑚橙 · M",
+      "sku": "IDO-EXP-SKI-03-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+      "attributes": {
+        "color": "珊瑚橙",
+        "size": "M"
+      },
+      "price": 1099,
+      "price_version": "6773bb7f-fbc0-5390-a3bc-90d419fdb501",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "08cedf80-40ab-5f0d-8bd5-15c12ed2aaad",
+      "product_id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "name": "珊瑚橙 · L",
+      "sku": "IDO-EXP-SKI-03-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+      "attributes": {
+        "color": "珊瑚橙",
+        "size": "L"
+      },
+      "price": 1099,
+      "price_version": "6773bb7f-fbc0-5390-a3bc-90d419fdb501",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "65e2bf6f-617a-501c-9bc5-92ee9d01687e",
+      "product_id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "name": "珊瑚橙 · XL",
+      "sku": "IDO-EXP-SKI-03-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+      "attributes": {
+        "color": "珊瑚橙",
+        "size": "XL"
+      },
+      "price": 1099,
+      "price_version": "6773bb7f-fbc0-5390-a3bc-90d419fdb501",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "2c8f3802-c132-5613-908e-9455a04612ed",
+      "product_id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "name": "极夜黑 · S",
+      "sku": "IDO-EXP-SKI-04-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+      "attributes": {
+        "color": "极夜黑",
+        "size": "S"
+      },
+      "price": 1199,
+      "price_version": "788e2eff-2836-5889-80e0-ff63a56d8e11",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "df308316-a53b-54af-89f1-8168cf67ce36",
+      "product_id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "name": "极夜黑 · M",
+      "sku": "IDO-EXP-SKI-04-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+      "attributes": {
+        "color": "极夜黑",
+        "size": "M"
+      },
+      "price": 1199,
+      "price_version": "788e2eff-2836-5889-80e0-ff63a56d8e11",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "c1d4e761-ec37-5319-a1c3-934d8495fa5d",
+      "product_id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "name": "极夜黑 · L",
+      "sku": "IDO-EXP-SKI-04-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+      "attributes": {
+        "color": "极夜黑",
+        "size": "L"
+      },
+      "price": 1199,
+      "price_version": "788e2eff-2836-5889-80e0-ff63a56d8e11",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "e15eeec5-da31-5299-a702-385bea1cfc02",
+      "product_id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "name": "极夜黑 · XL",
+      "sku": "IDO-EXP-SKI-04-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+      "attributes": {
+        "color": "极夜黑",
+        "size": "XL"
+      },
+      "price": 1199,
+      "price_version": "788e2eff-2836-5889-80e0-ff63a56d8e11",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "7d5c0c6a-b4fe-54ee-991f-8a4ed9884c81",
+      "product_id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "name": "冷杉绿 · S",
+      "sku": "IDO-EXP-SKI-05-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+      "attributes": {
+        "color": "冷杉绿",
+        "size": "S"
+      },
+      "price": 959,
+      "price_version": "2547f7b8-1e03-5d69-9a71-f0526793309f",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "5381a647-2783-53fc-8b7b-a6edad154fae",
+      "product_id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "name": "冷杉绿 · M",
+      "sku": "IDO-EXP-SKI-05-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+      "attributes": {
+        "color": "冷杉绿",
+        "size": "M"
+      },
+      "price": 959,
+      "price_version": "2547f7b8-1e03-5d69-9a71-f0526793309f",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "f54fcfab-57ee-566b-bb8f-ccba43223d02",
+      "product_id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "name": "冷杉绿 · L",
+      "sku": "IDO-EXP-SKI-05-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+      "attributes": {
+        "color": "冷杉绿",
+        "size": "L"
+      },
+      "price": 959,
+      "price_version": "2547f7b8-1e03-5d69-9a71-f0526793309f",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d26f0540-9065-5374-8af7-8b366e86b30d",
+      "product_id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "name": "冷杉绿 · XL",
+      "sku": "IDO-EXP-SKI-05-4",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+      "attributes": {
+        "color": "冷杉绿",
+        "size": "XL"
+      },
+      "price": 959,
+      "price_version": "2547f7b8-1e03-5d69-9a71-f0526793309f",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "7136c4eb-4a59-5800-9710-49fd9fd2a672",
+      "product_id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "name": "银色 · 12号",
+      "sku": "IDO-EXP-RING-01-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "12号"
+      },
+      "price": 129,
+      "price_version": "2bc81579-719a-50ca-b1a4-a177fcfa0f8d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "042d42ed-4401-5c43-8017-7edd4c390b2d",
+      "product_id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "name": "银色 · 14号",
+      "sku": "IDO-EXP-RING-01-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "14号"
+      },
+      "price": 129,
+      "price_version": "2bc81579-719a-50ca-b1a4-a177fcfa0f8d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "23493f6f-901c-5d3c-b33c-912735f9f179",
+      "product_id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "name": "银色 · 16号",
+      "sku": "IDO-EXP-RING-01-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "16号"
+      },
+      "price": 129,
+      "price_version": "2bc81579-719a-50ca-b1a4-a177fcfa0f8d",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "594cf839-d42a-599c-a66e-c4f539699597",
+      "product_id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "name": "金色 · 12号",
+      "sku": "IDO-EXP-RING-02-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "12号"
+      },
+      "price": 169,
+      "price_version": "03cb8c12-8131-59e1-b73d-45807a6e59da",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "1956ecc3-071c-549d-b566-a3942be0f23b",
+      "product_id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "name": "金色 · 14号",
+      "sku": "IDO-EXP-RING-02-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "14号"
+      },
+      "price": 169,
+      "price_version": "03cb8c12-8131-59e1-b73d-45807a6e59da",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "061a34f2-12d6-52cb-8b63-a9ff3c2d97bb",
+      "product_id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "name": "金色 · 16号",
+      "sku": "IDO-EXP-RING-02-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "16号"
+      },
+      "price": 169,
+      "price_version": "03cb8c12-8131-59e1-b73d-45807a6e59da",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d73e286f-6a39-5c65-a75f-f989fb6608fd",
+      "product_id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "name": "玫瑰金 · 12号",
+      "sku": "IDO-EXP-RING-03-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-03.png",
+      "attributes": {
+        "color": "玫瑰金",
+        "size": "12号"
+      },
+      "price": 199,
+      "price_version": "6a21dc10-4d41-582e-a16a-0c9d69b426f4",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "41638b39-9062-5e9f-b4a9-dc649fddbad5",
+      "product_id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "name": "玫瑰金 · 14号",
+      "sku": "IDO-EXP-RING-03-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-03.png",
+      "attributes": {
+        "color": "玫瑰金",
+        "size": "14号"
+      },
+      "price": 199,
+      "price_version": "6a21dc10-4d41-582e-a16a-0c9d69b426f4",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "75f8852a-2cce-5f67-bcd1-c78cb3f8dceb",
+      "product_id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "name": "玫瑰金 · 16号",
+      "sku": "IDO-EXP-RING-03-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-03.png",
+      "attributes": {
+        "color": "玫瑰金",
+        "size": "16号"
+      },
+      "price": 199,
+      "price_version": "6a21dc10-4d41-582e-a16a-0c9d69b426f4",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "50ea4ab9-aed1-5296-96b3-41c0d608aa5a",
+      "product_id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "name": "银黑 · 12号",
+      "sku": "IDO-EXP-RING-04-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-04.png",
+      "attributes": {
+        "color": "银黑",
+        "size": "12号"
+      },
+      "price": 229,
+      "price_version": "9f7b08fc-edf4-5d31-8929-364d7ffced65",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "600af66e-7b96-5c73-9931-7983113b7048",
+      "product_id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "name": "银黑 · 14号",
+      "sku": "IDO-EXP-RING-04-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-04.png",
+      "attributes": {
+        "color": "银黑",
+        "size": "14号"
+      },
+      "price": 229,
+      "price_version": "9f7b08fc-edf4-5d31-8929-364d7ffced65",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "f36282b8-d9ae-5332-b6a7-a314450460ca",
+      "product_id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "name": "银黑 · 16号",
+      "sku": "IDO-EXP-RING-04-3",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-04.png",
+      "attributes": {
+        "color": "银黑",
+        "size": "16号"
+      },
+      "price": 229,
+      "price_version": "9f7b08fc-edf4-5d31-8929-364d7ffced65",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "a414f887-f533-5cc1-bb09-ec24b37e01d8",
+      "product_id": "e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "name": "哑银 · 可调开口",
+      "sku": "IDO-EXP-RING-05-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-05.png",
+      "attributes": {
+        "color": "哑银",
+        "size": "可调开口"
+      },
+      "price": 159,
+      "price_version": "3e062c0b-b50a-5617-acbf-eba1e916fa28",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "862dc92d-7c99-5003-992e-742b10dcc34d",
+      "product_id": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "name": "银色 · 40cm",
+      "sku": "IDO-EXP-NECKLACE-01-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "40cm"
+      },
+      "price": 199,
+      "price_version": "55370496-887a-5d25-8c42-5f580b7a01f1",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "752d4f33-0a70-55be-824e-fc7bf4e50bed",
+      "product_id": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "name": "银色 · 45cm",
+      "sku": "IDO-EXP-NECKLACE-01-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "45cm"
+      },
+      "price": 199,
+      "price_version": "55370496-887a-5d25-8c42-5f580b7a01f1",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d41d37fb-b2c4-5a4f-bc35-1fafe41bd2c8",
+      "product_id": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "name": "金色 · 40cm",
+      "sku": "IDO-EXP-NECKLACE-02-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "40cm"
+      },
+      "price": 229,
+      "price_version": "787e1303-bb83-5fb8-b573-bc4633d45d36",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "06d41099-dce5-5c16-90b3-e80b747b3199",
+      "product_id": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "name": "金色 · 45cm",
+      "sku": "IDO-EXP-NECKLACE-02-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "45cm"
+      },
+      "price": 229,
+      "price_version": "787e1303-bb83-5fb8-b573-bc4633d45d36",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "b42cc884-2184-5a6c-9c3c-f7c77def6d2f",
+      "product_id": "9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "name": "银白 · 40cm",
+      "sku": "IDO-EXP-NECKLACE-03-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-03.png",
+      "attributes": {
+        "color": "银白",
+        "size": "40cm"
+      },
+      "price": 259,
+      "price_version": "9e1212e8-d3cb-5475-a806-ef26040097f4",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "3d81287f-f97d-5355-83fd-9a47c6a20c53",
+      "product_id": "9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "name": "银白 · 45cm",
+      "sku": "IDO-EXP-NECKLACE-03-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-03.png",
+      "attributes": {
+        "color": "银白",
+        "size": "45cm"
+      },
+      "price": 259,
+      "price_version": "9e1212e8-d3cb-5475-a806-ef26040097f4",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "51132e84-9618-5095-bfc6-f8ddbcacb4c6",
+      "product_id": "abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "name": "银色 · 40cm",
+      "sku": "IDO-EXP-NECKLACE-04-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-04.png",
+      "attributes": {
+        "color": "银色",
+        "size": "40cm"
+      },
+      "price": 189,
+      "price_version": "12026681-444b-5bbb-bb79-168516e7662e",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "88e2aaf3-d6c4-5061-83d5-e7b09ba0dc9c",
+      "product_id": "abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "name": "银色 · 45cm",
+      "sku": "IDO-EXP-NECKLACE-04-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-04.png",
+      "attributes": {
+        "color": "银色",
+        "size": "45cm"
+      },
+      "price": 189,
+      "price_version": "12026681-444b-5bbb-bb79-168516e7662e",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "7a9a7f0a-7570-544f-8fed-6e6b707f9af4",
+      "product_id": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "name": "金蓝 · 40cm",
+      "sku": "IDO-EXP-NECKLACE-05-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-05.png",
+      "attributes": {
+        "color": "金蓝",
+        "size": "40cm"
+      },
+      "price": 289,
+      "price_version": "c0f84751-6fcd-5a6e-9845-6c7a538e0cfb",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "4554280c-1546-5f15-9827-84efe8a240b5",
+      "product_id": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "name": "金蓝 · 45cm",
+      "sku": "IDO-EXP-NECKLACE-05-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-05.png",
+      "attributes": {
+        "color": "金蓝",
+        "size": "45cm"
+      },
+      "price": 289,
+      "price_version": "c0f84751-6fcd-5a6e-9845-6c7a538e0cfb",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "32945b47-f51a-5c33-9285-36749e5c0908",
+      "product_id": "76f22af5-c732-506b-9eac-0f342b38672b",
+      "name": "银色 · S",
+      "sku": "IDO-EXP-BRACELET-01-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "S"
+      },
+      "price": 199,
+      "price_version": "1ef4f306-8158-5ef4-a8f3-98e0e46c0cf2",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "c0141813-dd4a-504a-9278-7ba7dba630cb",
+      "product_id": "76f22af5-c732-506b-9eac-0f342b38672b",
+      "name": "银色 · M",
+      "sku": "IDO-EXP-BRACELET-01-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-01.png",
+      "attributes": {
+        "color": "银色",
+        "size": "M"
+      },
+      "price": 199,
+      "price_version": "1ef4f306-8158-5ef4-a8f3-98e0e46c0cf2",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "5a970648-438a-5704-a95d-bdd35331b5d5",
+      "product_id": "43717ac2-f762-5bae-8380-4e018539371b",
+      "name": "金色 · S",
+      "sku": "IDO-EXP-BRACELET-02-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "S"
+      },
+      "price": 169,
+      "price_version": "608a3254-34b3-5fba-901a-c5d9373ff700",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "4d201295-51fa-58a0-a5fe-b63c315b2518",
+      "product_id": "43717ac2-f762-5bae-8380-4e018539371b",
+      "name": "金色 · M",
+      "sku": "IDO-EXP-BRACELET-02-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-02.png",
+      "attributes": {
+        "color": "金色",
+        "size": "M"
+      },
+      "price": 169,
+      "price_version": "608a3254-34b3-5fba-901a-c5d9373ff700",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "13a3a812-eab2-58d2-ba95-37649f0d40ff",
+      "product_id": "35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "name": "银色 · S",
+      "sku": "IDO-EXP-BRACELET-03-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-03.png",
+      "attributes": {
+        "color": "银色",
+        "size": "S"
+      },
+      "price": 229,
+      "price_version": "2189fcf1-384d-50cf-b8e7-d33478e0ed90",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "c0af3a2c-2c5a-5631-83e6-292420f6621f",
+      "product_id": "35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "name": "银色 · M",
+      "sku": "IDO-EXP-BRACELET-03-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-03.png",
+      "attributes": {
+        "color": "银色",
+        "size": "M"
+      },
+      "price": 229,
+      "price_version": "2189fcf1-384d-50cf-b8e7-d33478e0ed90",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "d8520d44-a6be-55ec-a5f3-b6763c060ed6",
+      "product_id": "0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "name": "黑银 · S",
+      "sku": "IDO-EXP-BRACELET-04-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-04.png",
+      "attributes": {
+        "color": "黑银",
+        "size": "S"
+      },
+      "price": 129,
+      "price_version": "4b8d4f6a-a8dc-534c-9e4e-203da5c595f6",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "ed193229-3927-5653-bade-3071fabf2eed",
+      "product_id": "0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "name": "黑银 · M",
+      "sku": "IDO-EXP-BRACELET-04-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-04.png",
+      "attributes": {
+        "color": "黑银",
+        "size": "M"
+      },
+      "price": 129,
+      "price_version": "4b8d4f6a-a8dc-534c-9e4e-203da5c595f6",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "b3c9ea66-3ba4-56b6-964e-23ee65f5b77e",
+      "product_id": "c566dc34-4a56-5939-94e8-4e206727869f",
+      "name": "哑金 · S",
+      "sku": "IDO-EXP-BRACELET-05-1",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-05.png",
+      "attributes": {
+        "color": "哑金",
+        "size": "S"
+      },
+      "price": 259,
+      "price_version": "702ebe55-7ef3-545c-83fd-73d8782cbebd",
+      "stock": 50,
+      "low_stock_threshold": 5
+    },
+    {
+      "id": "ef1facdc-e1c3-5120-afd4-5ddec4e7f3a3",
+      "product_id": "c566dc34-4a56-5939-94e8-4e206727869f",
+      "name": "哑金 · M",
+      "sku": "IDO-EXP-BRACELET-05-2",
+      "image_url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-05.png",
+      "attributes": {
+        "color": "哑金",
+        "size": "M"
+      },
+      "price": 259,
+      "price_version": "702ebe55-7ef3-545c-83fd-73d8782cbebd",
+      "stock": 50,
+      "low_stock_threshold": 5
+    }
+  ],
+  "counts": {
+    "stores": 3,
+    "products": 30,
+    "variants": 93,
+    "newCategories": 4
+  },
+  "files": [
+    {
+      "name": "tshirt-01.png",
+      "bytes": 1609065,
+      "sha256": "ef0769659924a661e9a77f792ab1dd3ae52ff230c7ba9e6ffdb38fe82ae4ed99",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "tshirt-02.png",
+      "bytes": 1657712,
+      "sha256": "3748691d3ec74e8f535aa34f445906dd8bf548dafcb22b318b2221ae0994c8de",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "tshirt-03.png",
+      "bytes": 1889154,
+      "sha256": "45188565e681ee0d145d9e9fa0e840fe7bf91750045a884c9e530b8162306bb7",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "tshirt-04.png",
+      "bytes": 1869119,
+      "sha256": "2af6ccc77655253b4d08714a44573043f7f7a919fd1c2547df7a8f6d811f8670",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "tshirt-05.png",
+      "bytes": 1944359,
+      "sha256": "1f927b94d4beabee8b2a4723f5e9f7192ea90e94bf418ef1bd96c9b50b7fbccf",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "pants-01.png",
+      "bytes": 1538301,
+      "sha256": "87c490fdb4a62239089f51c32ed6bd384897397af34a8edf177dd2d342da58d4",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "pants-02.png",
+      "bytes": 2030358,
+      "sha256": "6a262a673b7b46732596dbf6a40b2c8ff83be242eea01d9f8943b92bc06ac777",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "pants-03.png",
+      "bytes": 1885390,
+      "sha256": "bc90e8246fd48da749cc13cb40d47b3168ecdcc2ad34506601ddcfbae96c915b",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "pants-04.png",
+      "bytes": 1328706,
+      "sha256": "bd6ff89184373c34e7bbfc1d5c37d5bd1d11ca48743d80d1a2962c9c8183e065",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "pants-05.png",
+      "bytes": 1449289,
+      "sha256": "dd9bc8693c43e20647bec62d7c64cd1080251e1e37882d732094962b5eac457a",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ski-01.png",
+      "bytes": 1604758,
+      "sha256": "61e970179c8d82363416bbd99689cb58b0dd0822f6e71801ee0c90e1c5b5e2d6",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ski-02.png",
+      "bytes": 1621705,
+      "sha256": "965803cf4e9a59509ed0daa9504abaac32d07755ff436893d7c200d725e8019c",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ski-03.png",
+      "bytes": 1397563,
+      "sha256": "b1367761ce82f95961fa5ef9188a4dcac9783fab5559db06a5f06fd744d7e0f0",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ski-04.png",
+      "bytes": 1627646,
+      "sha256": "528546dbea9d7550490690ae10f62c726482dd157bab3f6d5de0c31b2f982067",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ski-05.png",
+      "bytes": 1618176,
+      "sha256": "50d938d603ba293214a42da2e15e50c557b6702f629277fe423832c2c66ab176",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ring-01.png",
+      "bytes": 1379065,
+      "sha256": "58ca4db83576066985e1481e6f552cd1aaebcc3e4648d52cdd97f0fa2fff18ba",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ring-02.png",
+      "bytes": 1412796,
+      "sha256": "05bbbcb6855be96bc61c4edc80dd57e1ecdcaad43582c0e87ec35ac8e22902f9",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ring-03.png",
+      "bytes": 1323994,
+      "sha256": "9ded956c84c5dab03e979bbaa03c1d7ab59406afc988dd13d9486fdfa1974ffc",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ring-04.png",
+      "bytes": 1457621,
+      "sha256": "0c9ebd2098c4ffd15c354feb6845aefdf436fc5a0bd020992dabdf0b275f9479",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "ring-05.png",
+      "bytes": 1486871,
+      "sha256": "67af2a57d321f8b6eabf5c8192ff2f0f4ed5418d7602406af7e287207eed102c",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "necklace-01.png",
+      "bytes": 1426439,
+      "sha256": "f2bf41447cce0546cbcd8c1946dbf906520dd234e399be16d5b31014596906b0",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "necklace-02.png",
+      "bytes": 1450406,
+      "sha256": "efd234f4979404f11c9f0b9018d04c8682177244e28a02511a374d2c4e15380a",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "necklace-03.png",
+      "bytes": 1529635,
+      "sha256": "e70c64eb8aee5a493946d96407a5b760de9265f1d56559857e34a0ba61c700aa",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "necklace-04.png",
+      "bytes": 1403270,
+      "sha256": "d9998265693c0d185bcbd8fc3dc2ebae06d840fd722d5fa888d1247576ed18b9",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "necklace-05.png",
+      "bytes": 1515317,
+      "sha256": "5b3c9799e467687ff338ed8891bb6dd10144045abb6ce2c8a89cf93aed16510f",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "bracelet-01.png",
+      "bytes": 1339924,
+      "sha256": "5de3dce246001c9c35edd7c8784fa1391f2abda04094cde66cda7dbbcc40c9fc",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "bracelet-02.png",
+      "bytes": 1489841,
+      "sha256": "c00a5c400333f48c456b387474359d31c80fb68488a252269ed616c92fa92560",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "bracelet-03.png",
+      "bytes": 1431708,
+      "sha256": "bb974e2e740b8cc108a35ff090d8e68431b2ca474fda619a59069c2288b095b6",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "bracelet-04.png",
+      "bytes": 1435291,
+      "sha256": "542d95a5a9a668206837cf1dea255348c85f5a69659ad666bbb40d76d64a6cf2",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "name": "bracelet-05.png",
+      "bytes": 1572145,
+      "sha256": "ad5fdef0a57f34c53927db90ffc67346dec64935e4d9a6b3d045d6e0774d7bfe",
+      "width": 1254,
+      "height": 1254
+    }
+  ],
+  "sqlSha256": "5fdd430fb3833d1784fdcb402b28f8e943d0f5b648153b81c0a85aeacc579493",
+  "scope": "Additive internal test catalog only; no user credentials, grants, orders, payment, reviews, publications or schema changes."
+}

@@ -1,13 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuthSession } from "../auth/useAuthSession";
-import { isIdentityConfigured, requestMfa, signIn, signOut } from "../../services/identity";
+import { requestMfa, signOut } from "../../services/identity";
 import { getMerchantStore } from "../merchant/api";
 import { getPlatformAccess } from "../admin/api";
 import type { MerchantStore } from "../merchant/types";
 import type { PlatformAccess } from "../admin/types";
 import { ManagementOverview } from "./ManagementOverview";
-import { PhoneRegistrationForm } from "../auth/PhoneRegistrationForm";
+import { ManagementAuthPage } from "./ManagementAuthPage";
+import { managementPathDomain } from "../../services/identityConfiguration";
+import { StoreOnboarding } from "./StoreOnboarding";
+import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
 
 const Products = lazy(() => import("../../components/StoreProductManagerPage").then(m => ({ default: m.StoreProductManagerPage })));
 const MerchantOrders = lazy(() => import("../../components/MerchantOrderManagementPage").then(m => ({ default: m.MerchantOrderManagementPage })));
@@ -29,22 +32,19 @@ const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").
 
 export function ManagementEntry() {
   const { session, ready } = useAuthSession({ cloudModeEnabled: true, presentationDemo: false });
-  const [error, setError] = useState("");
   const location = useLocation();
-  const scope = location.pathname.split("/")[2];
-  if (location.pathname === "/manage/store/register") return <main className="min-h-dvh bg-slate-100 px-4 py-8"><PhoneRegistrationForm domain="store" onBack={() => { window.location.href = "/manage/store"; }} /></main>;
-  if (location.pathname === "/manage/platform/register") return <main className="p-10"><h1>平台账号仅限内部授权</h1><p className="my-5">平台不开放注册，请联系内部管理员开通账号。</p><a href="/manage/platform">返回平台登录</a></main>;
-  const login = async () => { try { await signIn(); } catch (e) { setError(e instanceof Error ? e.message : "登录失败"); } };
-  if (scope !== "store" && scope !== "platform") return <main className="p-10"><h1>IDO 管理入口</h1><p className="mt-6 flex gap-6"><a href="/manage/store">店铺管理账号登录</a><a href="/manage/platform">平台管理账号登录</a></p></main>;
-  if (!isIdentityConfigured) return <main className="p-10"><p role="alert">管理后台身份服务尚未配置，请联系部署管理员。</p>{scope === "store" && <a className="mt-6 inline-block py-3 underline" href="/manage/store/register">手机号注册店铺管理账号</a>}</main>;
-  if (!ready) return <p className="p-10" role="status">正在验证登录状态…</p>;
-  if (!session) return <main className="mx-auto max-w-lg p-10"><h1 className="text-2xl font-bold">IDO · {scope === "store" ? "店铺管理" : "平台管理"}</h1><p className="my-5">使用已授权账号登录{scope === "platform" ? "，平台操作需要双重验证" : "，仅管理本店资源"}。</p>{error && <p role="alert">{error}</p>}<button className="min-h-12 rounded-lg bg-slate-900 px-6 text-white" onClick={() => void login()}>登录管理后台</button>{scope === "store" ? <p className="mt-5"><a className="inline-block py-3 underline" href="/manage/store/register">没有账号？手机号注册</a></p> : <p className="mt-5 text-sm text-slate-600">平台账号仅限内部授权，不开放注册。</p>}</main>;
+  const scope = managementPathDomain(location.pathname);
+  if (!scope) return <main className="p-8"><h1>页面不存在</h1><a href="/manage/store">返回店铺登录</a></main>;
+  if (location.pathname === "/manage/platform/register") return <main className="management-auth"><section className="management-auth__panel mx-auto my-auto w-full max-w-md"><h1>平台账号仅限内部授权</h1><p className="management-auth__subtitle">请联系内部管理员开通账号。</p><a href="/manage/platform">返回平台登录</a></section></main>;
+  if (location.pathname === "/manage/store/register") return <ManagementAuthPage domain="store" registering />;
+  if (!ready) return <main className="management-auth"><p className="m-auto" role="status">正在验证登录状态…</p></main>;
+  if (!session) return <ManagementAuthPage domain={scope} />;
   return <ManagementConsole key={`${session.user.id}:${session.assuranceLevel}:${scope}`} scope={scope} />;
 }
-
 function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [store, setStore] = useState<MerchantStore | null>(null);
+  const [onboarding, setOnboarding] = useState<StoreOnboardingState | null>(null);
   const [access, setAccess] = useState<PlatformAccess | null>(null);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -54,7 +54,11 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   useEffect(() => {
     let active = true;
     const load = async () => { try {
-      if (scope === "store") { const result = await getMerchantStore(); if (!result) throw new Error("当前账号没有可管理的营业店铺"); if (active) setStore(result); }
+      if (scope === "store") {
+        const application = await getStoreOnboarding();
+        if (!application.authorized) { if (active) setOnboarding(application); return; }
+        const result = await getMerchantStore(); if (!result) throw new Error("当前账号没有可管理的营业店铺"); if (active) setStore(result);
+      }
       else { const result = await getPlatformAccess(); if (active) setAccess(result); }
       if (active) setReady(true);
     } catch (e) { if (active) setError(e instanceof Error ? e.message : "权限验证失败"); } };
@@ -76,12 +80,12 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ["governance", "规则 · 任务 · 审计"],
   ];
   const back = () => navigate(base);
-  const reload = () => { setReady(false); setError(""); setStore(null); setAccess(null); setRevision(value => value + 1); };
+  const reload = () => { setReady(false); setError(""); setStore(null); setOnboarding(null); setAccess(null); setRevision(value => value + 1); };
   const changed = async () => { reload(); };
   const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
-    {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button>{scope === "platform" && <button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>完成双重验证</button>}</div></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : <div className="grid min-h-[calc(100vh-96px)] md:grid-cols-[240px_1fr]">
+    {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>重新登录并验证</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : <div className="grid min-h-[calc(100vh-96px)] md:grid-cols-[240px_1fr]">
       <aside className="border-r border-slate-200 bg-white"><button type="button" aria-expanded={menuOpen} aria-controls={`management-nav-${scope}`} onClick={() => setMenuOpen(value => !value)} className="flex min-h-14 w-full items-center justify-between gap-3 border-b px-4 text-left text-sm font-semibold md:hidden"><span>管理菜单 · {entries.find(([id]) => id === section)?.[1] || "当前页面"}</span><span>{menuOpen ? "收起" : "展开"}</span></button><nav id={`management-nav-${scope}`} aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className={`${menuOpen ? "block" : "hidden"} p-4 md:block`}>{entries.map(([id, label]) => <Link key={id} onClick={() => setMenuOpen(false)} aria-current={section === id ? "page" : undefined} to={`${base}/${id}`} className={`mb-2 block rounded-lg px-4 py-3 text-sm ${section === id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>{label}</Link>)}<p className="mt-8 px-4 text-xs leading-6 text-slate-500">{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</p></nav></aside>
       <main className="min-w-0 p-4 md:p-6"><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
