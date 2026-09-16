@@ -18,6 +18,7 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession:
   verify: vi.fn(),
 }) }));
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => false }));
+vi.mock("../src/features/create/useShopTemplates", async () => { const { testShopCatalog } = await import("./shop-template-fixtures"); return { useShopTemplates: () => testShopCatalog }; });
 vi.mock("../src/features/create/useAiDesignDraft", async () => {
   const { initialAiDesignDraftState } = await import("../src/shared/ai/aiDesignDraftState");
   return { useAiDesignDraft: () => ({ state: state.draft ?? initialAiDesignDraftState, saveIntent: state.saveIntent, createDraft: state.write }) };
@@ -82,7 +83,7 @@ it("keeps the canvas browsable and redirects a signed-out save action to login",
   expect(view.getByRole("button", { name: zhCN.createCanvas.signInToDescribe })).toBeDefined();
   expect(view.queryByLabelText("创作描述")).toBeNull();
   expect(view.getByRole("button", { name: "自定义 AI 设计师" })).toBeDefined();
-  expect(view.getByRole("img", { name: zhCN.createCanvas.localReference })).toBeDefined();
+  expect(view.queryByText(zhCN.aiWorkspace.creationTitle)).toBeNull();
   expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
   expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confirmDesign }));
@@ -133,10 +134,11 @@ it("never opens task tools and clears canvas input on account change", () => {
   expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET", "GET", "GET"]);
 });
 
-it("uses clearly local references without presenting store or owned-work inventory as server content", () => {
+it("shows shop templates with their source and no fake owned-work inventory", () => {
   const view = render(<CreateScreen onComplete={() => undefined} onOpenAccount={() => undefined} />);
   fireEvent.click(view.getByRole("button", { name: "切换模板" }));
-  expect(view.getByText(zhCN.createCanvas.referencePickerTitle)).toBeDefined();
+  expect(view.getByText("选择店铺模板")).toBeDefined();
+  expect(view.getAllByText("测试店铺")).toHaveLength(2);
   expect(view.queryByText(zhCN.createCanvas.localReferenceBody)).toBeNull();
   expect(view.queryByRole("tab", { name: "我的作品" })).toBeNull();
   expect(view.queryByText("Z.D.Y LAB 店铺")).toBeNull();

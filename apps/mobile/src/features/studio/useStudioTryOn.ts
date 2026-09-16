@@ -37,13 +37,13 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       void catalogRef.current.restore(saved.items).then(() => {
         if (!active || edited.current) return;
         initialized.current = true; setModelId(saved.modelId); setScene(saved.scene); setRestoreError(null);
-      }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error)); });
+      }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
     } else if (source?.agent === "creative") {
       void client.tryOnSource("work", source.id).then(item => {
         if (!active || edited.current) return;
         selectedTryOnItems([item]);
         catalogRef.current.toggle(item); initialized.current = true; setRestoreError(null);
-      }).catch(error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error)); });
+      }).catch(error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
     } else if (!catalog.pages.work.loading && !catalog.pages.work.error) {
       const first = catalog.pages.work.items.find(item => item.slot !== null && item.unavailableReason === null);
       if (first) catalogRef.current.toggle(first);

@@ -22,8 +22,8 @@ const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_
   "AI_DESIGNER_VERSION_CONFLICT", "AI_DESIGNER_TURN_PENDING", "AI_DESIGNER_SESSION_LIMIT", "AI_DESIGNER_ALLOWANCE_EXHAUSTED",
   "AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_DESIGN_NOT_READY", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_PRODUCT_CHANGED", "AI_DESIGNER_REVISION_TOO_LARGE",
   "AI_AGENT_APP_PRICE_CHANGED", "AI_CREDITS_INSUFFICIENT", "AI_REAL_USER_TRAFFIC_DISABLED"].includes(codeOf(error));
-const errorMessage = (error: unknown) => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
-  : ["AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_ALLOWANCE_EXHAUSTED", "AI_DESIGNER_SESSION_LIMIT"].includes(codeOf(error)) ? copy.unavailable : agentWorkspaceError(error);
+const errorMessage = (error: unknown, operation: "read" | "write" = "write") => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
+  : ["AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_ALLOWANCE_EXHAUSTED", "AI_DESIGNER_SESSION_LIMIT"].includes(codeOf(error)) ? copy.unavailable : agentWorkspaceError(error, operation);
 
 /** One account/template owns this in-memory view; persisted server sessions remain authoritative. */
 export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes) {
@@ -75,7 +75,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     try { await read(owner); await generateReadyTurn(owner); }
     catch (error) { if (owner.active && lease === owner) {
       if (rejected(error)) { pending = null; imageIntent = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
-      update({ loading: false, uncertain: !!pending, error: pending ? copy.unknown : errorMessage(error) });
+      update({ loading: false, uncertain: !!pending, error: pending ? copy.unknown : errorMessage(error, "read") });
     } }
     finally { if (owner.active && lease === owner) { reading = false; schedule(owner); } }
   }

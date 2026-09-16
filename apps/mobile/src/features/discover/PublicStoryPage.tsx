@@ -11,6 +11,7 @@ import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackV
 import { contentAuthorSummary, PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import { usePublicContentActions } from "../content/usePublicContentActions.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 type Props = {
   readonly content: PublicContent; readonly height: number;
@@ -41,7 +42,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     void operation();
   };
   return <View style={[styles.page, { height }]} testID="public-story-page">
-    {content.coverUrl ? <Image accessibilityLabel={content.title} source={{ uri: content.coverUrl }} resizeMode="cover" style={[StyleSheet.absoluteFill, styles.coverImage]} /> : <View style={styles.coverMissing}><Text style={styles.muted}>{copy.coverMissing}</Text></View>}
+    {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={content.title} resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={StyleSheet.absoluteFill} /> : <View style={styles.coverMissing}><Text style={styles.muted}>{copy.coverMissing}</Text></View>}
     <View pointerEvents="none" style={styles.shade} />
     {content.kind === "video" ? <Text style={styles.videoNotice}>{copy.videoCover}</Text> : null}
     <ScrollView contentContainerStyle={styles.rail} style={styles.railScroll} showsVerticalScrollIndicator={false}>
@@ -89,9 +90,8 @@ function RailAction({ name, label, value, selected = false, disabled = false, on
 }
 function formatCount(value: number): string { return value >= 10000 ? `${(value / 10000).toFixed(1)}万` : String(value); }
 const styles = StyleSheet.create({
-  page: { backgroundColor: colors.ink, overflow: "hidden" }, coverMissing: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  page: { width: "100%", backgroundColor: colors.ink, overflow: "hidden" }, coverMissing: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
-  coverImage: { width: "100%", height: "100%" },
   videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: 48 },
   railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "34%", bottom: 58, width: 58 },
   rail: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },

@@ -2,10 +2,22 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createAgentAppClient } from "../src/shared/ai/agentClient/client.ts";
 import type { AgentAppTransport, TryOnSourceItem } from "../src/shared/ai/agentClient/index.ts";
-import { useTryOnCatalog } from "../src/features/studio/useTryOnCatalog.ts";
+import { useTryOnCatalog, visibleTryOnItems } from "../src/features/studio/useTryOnCatalog.ts";
 import { useTryOnSourceImage } from "../src/features/studio/useTryOnSourceImage.ts";
+import { agentWorkspaceError } from "../src/features/agents/useAgentWorkspace.ts";
+import { agentWorkspaceCopy } from "../src/shared/messages/agentWorkspace.ts";
 
 afterEach(cleanup);
+it("distinguishes a read failure or removed source from an uncertain paid write", () => {
+  expect(agentWorkspaceError(Error("decode failed"), "read")).toBe(agentWorkspaceCopy.error.read);
+  expect(agentWorkspaceError(Error("receipt lost"))).toBe(agentWorkspaceCopy.error.generic);
+  expect(agentWorkspaceError({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" }, "read")).toBe(agentWorkspaceCopy.error.sourceUnavailable);
+});
+it("removes expired or deleted works but retains unsupported shop items with their explanation", () => {
+  const removed = { ...top, slot: null, contentPath: null, unavailableReason: "AI_TRY_ON_SOURCE_UNAVAILABLE" };
+  const unsupported = { ...bottom, slot: null, contentPath: null, unavailableReason: "AI_TRY_ON_SLOT_UNAVAILABLE" };
+  expect(visibleTryOnItems([removed, top, unsupported])).toEqual([top, unsupported]);
+});
 const ids = Array.from({ length: 8 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`);
 const garment = (source: TryOnSourceItem["source"], id: string, slot: TryOnSourceItem["slot"]): TryOnSourceItem => ({
   source, id, garmentKey: id, productId: null, variantId: null, title: id, slot,

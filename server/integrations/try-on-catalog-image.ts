@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { tryOnError } from "../context/display-try-on.ts";
+import { isRelativeCatalogImageAddress } from "../context/catalog-image-address.ts";
 
 /** The caller supplies a repository-resolved URL. Deployment owns the origin allowlist. */
-export function createTryOnCatalogImageReader(allowedOrigins: readonly string[], fetcher: typeof fetch = fetch) {
+export function createTryOnCatalogImageReader(allowedOrigins: readonly string[], fetcher: typeof fetch = fetch, relativeOrigin?: string) {
   const origins = new Set(allowedOrigins.map(value => {
     let url: URL;
     try { url = new URL(value); } catch { throw tryOnError("AI_TRY_ON_MEDIA_CONFIGURATION_INVALID", 500); }
@@ -12,13 +13,13 @@ export function createTryOnCatalogImageReader(allowedOrigins: readonly string[],
   return async (address: string, signal: AbortSignal) => {
     signal.throwIfAborted();
     let url: URL;
-    try { url = new URL(address); } catch { throw tryOnError("AI_TRY_ON_IMAGE_ORIGIN_UNAVAILABLE", 409); }
+    try { url = isRelativeCatalogImageAddress(address) && relativeOrigin ? new URL(address, relativeOrigin) : new URL(address); } catch { throw tryOnError("AI_TRY_ON_IMAGE_ORIGIN_UNAVAILABLE", 409); }
     if (url.protocol !== "https:" || url.username || url.password || url.hash || address.length > 8192 || !origins.has(url.origin)) {
       throw tryOnError("AI_TRY_ON_IMAGE_ORIGIN_UNAVAILABLE", 409);
     }
     const controller = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
     controller.throwIfAborted();
-    const response = await fetcher(address, { signal: controller, redirect: "error", credentials: "omit", cache: "no-store",
+    const response = await fetcher(url.href, { signal: controller, redirect: "error", credentials: "omit", cache: "no-store",
       headers: { Accept: "image/png, image/jpeg, image/webp" } });
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const stopReading = () => {

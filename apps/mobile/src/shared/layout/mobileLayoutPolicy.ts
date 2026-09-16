@@ -42,7 +42,7 @@ export function resolveMobileLayoutPolicy({ width, height, fontScale }: MobileLa
   const landscapeHeroHeight = height < width ? clamp(Math.round(height * 0.42), 132, 180) : null;
   const createHeroHeight = landscapeHeroHeight ?? (needsReadingSpace
     ? clamp(Math.round(height * (isLargeText ? 0.34 : 0.38)), 232, isLargeText ? 280 : 304)
-    : clamp(Math.round((width - 16) * 414 / 374), 304, Math.min(460, Math.round(height * 0.5))));
+    : clamp(Math.round((width - 16) * 0.88), 280, Math.min(364, Math.round(height * 0.4))));
   const studioHeroHeight = landscapeHeroHeight ?? (needsReadingSpace
     ? clamp(Math.round(height * (isLargeText ? 0.38 : 0.41)), 252, isLargeText ? 320 : 338)
     : createHeroHeight);

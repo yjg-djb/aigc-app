@@ -54,3 +54,9 @@
 公开接口验收见 `delivery/sharing-public-verification.json`：遍历 4 页共 38 条内容（30 新增、8 原有），全部新分享的作者、头像、封面、商品详情及所属店铺一致；93 个规格可读；三店搜索和 30 款商品搜索图片均非空。分享流快照保存在 `delivery/sharing-feed-snapshot.json`。使用移动端实际解码器复核的结果在 `delivery/sharing-mobile-decoder.json`。
 
 没有发布 APP 代码或构建安装包。当前工作区移动端的作者主页仍使用通用作者展示、商品详情内店铺页仍关闭关联搜索；本次没有把这些页面宣称为完整店铺主页。首页的“关联商品”直接进入真实商品详情链路有公开接口和解码器证据，完整真机点击体验仍待验证。
+
+## 手机素材派生图 · experience-mobile-images-20260916-v1
+
+`prepare-mobile-images.ps1` 核对原文件 SHA 后生成 30 张 960×960 JPEG 手机派生图，原 PNG 保持不变。总计 1,602,918 字节，原图为 46,725,624 字节。`mobile-images-manifest.json` 记录来源与输出 SHA；`install-mobile-images.py` 只新增这些静态地址并备份 nginx 配置；`verify-mobile-images.mjs` 已逐张在线校验，结果位于 `delivery/mobile-images-verification.json`。
+
+新手机代码仅对同域、固定目录内的这 30 个素材地址采用派生图，其它图片不改写。此能力需要更新手机包；没有自动更新旧安装包。界面修复和过期测试作品处理记录见 `docs/parallel/2026-09-16/B39-ui-media-repair.md`。

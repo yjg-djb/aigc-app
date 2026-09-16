@@ -179,6 +179,21 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await expect(x.sources.inspect(x.h.foreign, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
     await expect(x.sources.inspect(x.h.foreign, "favorite", product.productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
   });
+  it("preserves a root-relative shop cover through listing and immutable try-on admission", async () => {
+    const x = await setup(), product = await catalog(x);
+    const url = "/mobile-candidate/static/experience-catalog-v1/tshirt-02.png";
+    await database.query("update products set cover_url=$2 where id=$1", [product.productId, url]);
+    const favorite = await x.sources.inspect(x.h.userId, "favorite", product.productId);
+    expect(favorite.asset).toEqual({ kind: "catalog", url });
+    expect((await x.sources.list(x.h.userId, "favorite")).items[0]).toMatchObject({ id: product.productId, unavailableReason: null });
+    const command = captureAgentAppCommand("display", { idempotencyKey: randomUUID(), expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { ...x.intent, items: [{ source: "favorite", id: product.productId, slot: "top" }] } });
+    await x.tasks.admit(x.h.userId, command, x.h.policies.display);
+    expect((await x.sources.admitted(x.h.userId, command.id))[0]!.snapshotJson).toBe(favorite.snapshotJson);
+    await database.query("update products set cover_url='/mobile-candidate/static/changed.png' where id=$1", [product.productId]);
+    await expect(x.sources.admitted(x.h.userId, command.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_CHANGED" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
   it("favorite freezes the product cover while cart pins its exact variant", async () => {
     const x = await setup(), product = await catalog(x, true);
     const item = await x.sources.inspect(x.h.userId, "cart", product.cartId);

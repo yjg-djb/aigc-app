@@ -8,6 +8,9 @@ import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
 type Page = { readonly items: readonly TryOnSourceItem[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
 const blank = (): Record<TryOnSource, Page> => ({ work: { items: [], nextAfter: null, loading: true, error: null },
   favorite: { items: [], nextAfter: null, loading: true, error: null }, cart: { items: [], nextAfter: null, loading: true, error: null } });
+// Removed/expired works are not selectable cards. Keep the server cursor so a
+// page of removed rows cannot hide valid works on a later page.
+export const visibleTryOnItems = (items: readonly TryOnSourceItem[]) => items.filter(item => item.source !== "work" || item.unavailableReason !== "AI_TRY_ON_SOURCE_UNAVAILABLE");
 /** View-owned selection spans all three existing tabs. Focus/account fences never submit generation. */
 export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: string) {
   const [revision, setRevision] = useState(0);
@@ -28,10 +31,10 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
       try {
         const page = await client.tryOnSources(source, undefined, owner.controller.signal);
         if (!owner.live) return;
-        setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows, [source]: { ...page, loading: false, error: null } } });
+        setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows, [source]: { ...page, items: visibleTryOnItems(page.items), loading: false, error: null } } });
       } catch (error) {
         if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
-          [source]: { items: [], nextAfter: null, loading: false, error: agentWorkspaceError(error) } } });
+          [source]: { items: [], nextAfter: null, loading: false, error: agentWorkspaceError(error, "read") } } });
       }
     })();
     return () => { owner.live = false; owner.controller.abort(); if (lease.current === owner) lease.current = null; };
@@ -43,10 +46,10 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
     try {
       const next = await owner.client.tryOnSources(source, page.nextAfter, owner.controller.signal);
       if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
-        [source]: { items: [...page.items, ...next.items.filter(item => !page.items.some(prior => prior.id === item.id))], nextAfter: next.nextAfter, loading: false, error: null } } });
+        [source]: { items: [...page.items, ...visibleTryOnItems(next.items).filter(item => !page.items.some(prior => prior.id === item.id))], nextAfter: next.nextAfter, loading: false, error: null } } });
     } catch (error) {
       if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
-        [source]: { ...current.rows[source], error: agentWorkspaceError(error) } } });
+        [source]: { ...current.rows[source], error: agentWorkspaceError(error, "read") } } });
     } finally { owner.busy.delete(source); }
   }
   async function restore(items: readonly TryOnItem[]) {

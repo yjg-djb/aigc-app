@@ -1,0 +1,51 @@
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { PublicProductListItem } from "../src/shared/catalog/publicCatalogTypes";
+import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
+import { shopTemplatesFromProducts, shuffleShopTemplates } from "../src/features/create/shopTemplates";
+import { ShopTemplatePicker } from "../src/features/create/ShopTemplatePicker";
+import { useShopTemplates } from "../src/features/create/useShopTemplates";
+import { testShopCatalog } from "./shop-template-fixtures";
+const requests = vi.hoisted(() => ({ list: vi.fn() }));
+vi.mock("../src/shared/catalog/publicCatalogRepository", () => ({ createPublicCatalogRepository: () => ({ listProductPage: requests.list }) }));
+vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+const product: PublicProductListItem = {
+  id: "80000000-0000-4000-8000-000000000801", storeId: "80000000-0000-4000-8000-000000000900", name: "店铺 T 恤", category: "T恤", resourceType: "product", description: null,
+  coverUrl: "https://synthetic.invalid/tshirt.png", gallery: [], basePrice: 100, currency: "CNY", deliveryDays: { minimum: 1, maximum: 3 }, afterSalesSummary: "测试", shipping: { method: "快递", fee: 0 },
+  priceVersion: "v1", priceUpdatedAt: "2026-09-16T00:00:00Z", customizable: true, metadata: {}, variantCount: 0, hasVariants: false,
+  store: { id: "80000000-0000-4000-8000-000000000900", name: "真实店铺", type: "merchant", status: "active" },
+};
+it("retains actual product/store identity and excludes non-customizable, unowned or inactive stock", () => {
+  const templates = shopTemplatesFromProducts([product, { ...product, customizable: false }, { ...product, store: null }, { ...product, store: { ...product.store!, status: "suspended" } }, { ...product, resourceType: "element" }]);
+  expect(templates).toHaveLength(1);
+  expect(templates[0]).toMatchObject({ productId: product.id, source: product.store!.name, image: { uri: product.coverUrl } });
+  const before = [...testShopCatalog.items];
+  expect(shuffleShopTemplates(before, () => 0).map(item => item.productId).sort()).toEqual(before.map(item => item.productId).sort());
+  expect(before).toEqual(testShopCatalog.items);
+});
+it("choosing a shop item returns its product binding, with no style-reference or fake personal tabs", () => {
+  const select = vi.fn(), view = render(<ShopTemplatePicker catalog={testShopCatalog} selectedId="lava" onSelect={select} onClose={vi.fn()} />);
+  fireEvent.click(view.getByRole("button", { name: "极昼冰川滑雪服，测试店铺" }));
+  expect(select).toHaveBeenCalledWith(testShopCatalog.items[1]);
+  expect(view.queryByText("样式参考")).toBeNull(); expect(view.queryByText("我的作品")).toBeNull();
+});
+it("shows fetch failures, retries only on demand and does not fetch when hidden", async () => {
+  requests.list.mockRejectedValueOnce(Error("offline")).mockResolvedValue({ value: { items: [product], nextCursor: null } });
+  const hook = renderHook(() => useShopTemplates(true));
+  await waitFor(() => expect(hook.result.current.error).not.toBeNull());
+  expect(requests.list).toHaveBeenCalledTimes(1);
+  act(() => hook.result.current.retry());
+  await waitFor(() => expect(hook.result.current.items).toHaveLength(1));
+  expect(hook.result.current.error).toBeNull(); hook.unmount();
+  renderHook(() => useShopTemplates(true), { wrapper: ({ children }) => <ScreenFocusContext.Provider value={false}>{children}</ScreenFocusContext.Provider> });
+  expect(requests.list).toHaveBeenCalledTimes(2);
+});
+it("discarded focus cannot accept a late product-page response", async () => {
+  let finish!: (value: unknown) => void;
+  requests.list.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  const hook = renderHook(({ enabled }) => useShopTemplates(enabled), { initialProps: { enabled: true } });
+  hook.rerender({ enabled: false });
+  await act(async () => finish({ value: { items: [product], nextCursor: null } }));
+  expect(hook.result.current.items).toEqual([]);
+});

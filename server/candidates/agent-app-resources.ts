@@ -125,7 +125,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
             consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs });
         const imageMedia = createTryOnMediaService({ inspect: sources.inspect, storage, media, models: mediaRepository, personal,
           issueSourceGrant: (...args) => sourceGrants.issue(...args),
-          catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog), ...mediaConfiguration, pathPrefix: mediaConfiguration.pathPrefix });
+          catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog, mediaConfiguration.origin), ...mediaConfiguration, pathPrefix: mediaConfiguration.pathPrefix });
         const sourceGrants = createTryOnSourceGrantService({ repository: createPostgresTryOnSourceGrantRepository(database),
           inspect: sources.inspect, readSource: imageMedia.readSource, ttlMs: mediaConfiguration.ttlMs });
         tryOn = { sources, personal, media: imageMedia, sourceGrants };

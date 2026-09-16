@@ -9,6 +9,7 @@ import type { DesignerSession, DesignerTemplate, DesignerTurnInput, DesignerGene
 import { designerSession, designerTask, readyDesign } from "./designer-fixtures";
 
 vi.hoisted(() => { Object.assign(globalThis, { require: () => 1 }); });
+vi.mock("../src/features/create/useShopTemplates", async () => { const { testShopCatalog } = await import("./shop-template-fixtures"); return { useShopTemplates: () => testShopCatalog }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => false }));
 vi.mock("react-native", async importOriginal => ({ ...await importOriginal<Record<string, unknown>>(),
   Modal: ({ visible, children }: { visible: boolean; children: ReactNode }) => visible ? <div role="dialog">{children}</div> : null,

@@ -18,6 +18,7 @@ vi.mock("react-native", async original => {
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-create-A" }) }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured" } }));
 vi.mock("../src/features/create/ConnectedCreateScreen", () => ({ ConnectedCreateScreen: () => null }));
+vi.mock("../src/features/create/useShopTemplates", async () => { const { testShopCatalog } = await import("./shop-template-fixtures"); return { useShopTemplates: () => testShopCatalog }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../src/shared/ui/AppModal", () => ({ AppModal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <section role="dialog">{children}</section> : null }));
 vi.mock("../src/features/create/CreateCanvasPreview", () => ({ CreateCanvasPreview: ({ editing, children }: { editing: boolean; children?: ReactNode }) => <div data-testid="preview" data-editing={editing}>{children}</div> }));

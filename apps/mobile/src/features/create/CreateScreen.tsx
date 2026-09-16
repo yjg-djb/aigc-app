@@ -24,6 +24,11 @@ import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
 import { RoundButton } from "../../shared/ui/Primitives";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { useShopTemplates } from "./useShopTemplates.ts";
+import { ShopTemplatePicker } from "./ShopTemplatePicker.tsx";
+import { emptyShopTemplate } from "./shopTemplates.ts";
+import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 import {
   createConcepts,
   CreateConversation,
@@ -60,8 +65,12 @@ export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemp
 function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
-  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(initialTemplate ?? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
-  const designer = useDesignerSession(session.sessionBinding ?? "", selectedTemplate, !localPreview && boundary.status === "ready");
+  const shopTemplates = useShopTemplates(!localPreview);
+  const [chosenTemplate, setSelectedTemplate] = useState<CreateTemplate | undefined>(initialTemplate);
+  const selectedTemplate = chosenTemplate ?? (localPreview ? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]! : shopTemplates.items[0] ?? emptyShopTemplate);
+  if (!localPreview && !chosenTemplate && selectedTemplate.productId) setSelectedTemplate(selectedTemplate);
+  const templateReady = localPreview || !!selectedTemplate.productId;
+  const designer = useDesignerSession(session.sessionBinding ?? "", selectedTemplate, !localPreview && templateReady && boundary.status === "ready");
   const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready",
     projectScoped: true, projectId: designer.session?.projectId, taskId: designer.generationTaskId ?? undefined,
     taskRevision: designer.session?.latestGeneration?.sessionVersion });
@@ -136,6 +145,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
     if (!localPreview) {
         if (session.status !== "authenticated") { onOpenAccount(); return; }
         if (boundary.status !== "ready") { showNotice(boundary.body); return; }
+        if (!templateReady) { setTemplatePickerOpen(true); return; }
         if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
         void designer.submit(live.terms?.creative.priceVersion, text);
       return;
@@ -207,7 +217,11 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
-          {result.preview ? <Image onError={result.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: result.preview.dataUri }} resizeMode="contain" style={styles.heroImage} /> : <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></>}
+          {result.preview ? <Image onError={result.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: result.preview.dataUri }} resizeMode="contain" style={styles.heroImage} />
+            : localPreview ? <Image accessibilityLabel={selectedTemplate.title} source={appliedImage ?? selectedTemplate.image} resizeMode="contain" style={styles.heroImage} />
+            : selectedTemplate.image && typeof selectedTemplate.image === "object" && "uri" in selectedTemplate.image && selectedTemplate.image.uri
+              ? <RemoteImage uri={selectedTemplate.image.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
+              : <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}><Text style={{ ...typography.body, color: colors.muted }}>{shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text></Pressable>}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
@@ -232,6 +246,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
           onPromptFocus={() => { setRestCanvas({width:viewport.width - 16,height:heroHeight}); setAngleRailOpen(false); }}
           onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
           localPreview={localPreview}
+          serviceMessage={!templateReady ? shopTemplateCopy.selectFirst : boundary.status !== "ready" ? shopTemplateCopy.login : live.loading || designer.loading ? shopTemplateCopy.connecting : designer.error ?? live.error ?? shopTemplateCopy.ready}
           designerName={designerName}
           designerAvatar={designerAvatar}
           designerRole={selectedTemplate.productType.includes("服装") || selectedTemplate.productType.includes("滑雪") ? "服装设计师" : "产品设计师"}
@@ -264,7 +279,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
       </View>
 
       <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>
-        <TemplatePicker referenceOnly={!localPreview} activeCategory={templateCategory} selectedId={referenceSelected || localPreview ? selectedTemplate.id : ""} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
+        {localPreview ? <TemplatePicker activeCategory={templateCategory} selectedId={referenceSelected ? selectedTemplate.id : ""} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
+          : <ShopTemplatePicker catalog={shopTemplates} selectedId={selectedTemplate.id} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />}
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : panel === "designer" ? "fade" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>

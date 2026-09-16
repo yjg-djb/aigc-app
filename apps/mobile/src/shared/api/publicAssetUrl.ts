@@ -34,6 +34,11 @@ export function normalizePublicAssetUrl(value: string | null, origin: string | n
     if (url === null) throw new Error("asset origin missing");
     const protocolAllowed = url.protocol === "https:" || (url.protocol === "http:" && isLoopback(url.hostname));
     if (!protocolAllowed || url.username || url.password) throw new Error("unsafe asset URL");
+    // These published, immutable derivatives are verified against the catalog
+    // manifest. Preserve every other host/path/query exactly as supplied.
+    if (url.origin === origin && /^\/mobile-candidate\/static\/experience-catalog-v1\/(tshirt|pants|ski|ring|necklace|bracelet)-0[1-5]\.png$/u.test(url.pathname)) {
+      url.pathname = url.pathname.replace(/\.png$/u, ".mobile-v1.jpg");
+    }
     return url.toString();
   } catch (cause) {
     throw new MobileApiError({

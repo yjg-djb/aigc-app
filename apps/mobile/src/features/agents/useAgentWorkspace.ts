@@ -17,7 +17,7 @@ type State = {
 const initial = (): State => ({ scopeKey: "", loading: true, busy: false, error: null, client: null, terms: null,
   history: [], historyAfter: null, drafts: [], draftsAfter: null, models: [], modelsAfter: null, task: null, draft: null, confirmed: null, submissionUnconfirmed: false });
 type Lease = { client: AgentWorkspaceClient | null; active: boolean; busy: boolean; fence(): void };
-export function agentWorkspaceError(error: unknown): string {
+export function agentWorkspaceError(error: unknown, operation: "read" | "write" = "write"): string {
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
   const code = typeof raw.code === "string" ? raw.code : "";
   if (code === "AI_REAL_USER_TRAFFIC_DISABLED") return copy.error.serviceDisabled;
@@ -25,9 +25,10 @@ export function agentWorkspaceError(error: unknown): string {
   if (raw.kind === "network" || raw.kind === "timeout" || raw.kind === "offline") return copy.error.offline;
   if (/PRICE|TERMS/u.test(code)) return copy.error.price;
   if (/CREDIT|BALANCE/u.test(code)) return copy.error.credits;
+  if (code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
   if (code === "AI_AGENT_DRAFT_LIMIT") return copy.error.limit;
   if (/DRAFT_(UNAVAILABLE|EXPIRED|CURSOR)|TASK_NOT_FOUND/u.test(code)) return copy.error.unavailable;
-  return copy.error.generic;
+  return operation === "read" ? copy.error.read : copy.error.generic;
 }
 const pending = (task: AgentTask | null) => task && ["queued", "processing", "delivering"].includes(task.state);
 // A held upstream failure needs reconciliation, not a generation spinner or automatic retry.
@@ -80,9 +81,9 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         owner.fence(); owner.client = client;
         if (projectScoped) selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
         const [terms, history, drafts, models, observed] = await Promise.all([
-          client.policies(), projectScoped ? projectId ? client.history({ projectId }) : Promise.resolve({ items: [], nextAfter: null }) : client.history(),
+          client.policies(), projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(),
           projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(), agent === "display" ? client.models() : Promise.resolve({ models: [], nextAfter: null }),
-          selected.current ? client.get(selected.current).then(task => ({ task, error: null }), error => ({ task: null, error: agentWorkspaceError(error) }))
+          selected.current ? client.get(selected.current).then(task => ({ task, error: null }), error => ({ task: null, error: agentWorkspaceError(error, "read") }))
             : Promise.resolve({ task: null, error: null }),
         ]);
         owner.fence();
@@ -107,7 +108,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           models: models.models, modelsAfter: models.nextAfter, task: recovered,
           ...(canvas ? { draft, submissionUnconfirmed: !!canvasCommand.current } : {}),
           ...(recovered ? { draft: null, submissionUnconfirmed: false } : {}) }));
-      } catch (error) { if (owner.active) update({ scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error) }); }
+      } catch (error) { if (owner.active) update({ scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error, "read") }); }
     })();
     return () => { owner.active = false; if (lease.current === owner) lease.current = null; };
   }, [binding, agent, active, transport, isActive, scopeKey, accountScope, canvas, projectScoped, projectId, taskId]);
@@ -121,7 +122,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     finally { if (owner.active) { owner.busy = false; update({ busy: false }); } }
   }
   async function reloadLists(client: AgentWorkspaceClient, owner: Lease) {
-    const [history, drafts] = await Promise.all([client.history(projectScoped && projectId ? { projectId } : {}),
+    const [history, drafts] = await Promise.all([projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(),
       projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts()]); owner.fence();
     update({ history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
   }

@@ -3,9 +3,10 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
-import { zhCN } from "../../shared/messages/zh-CN";
 import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
 import { CreatePromptComposer } from "./CreatePromptComposer";
+import { useState } from "react";
+import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 
 export type CreateConcept = {
   id: string;
@@ -27,6 +28,7 @@ type Props = {
   onComposerLayout?: (height: number) => void;
   onPromptFocus?: () => void;
   localPreview?: boolean;
+  serviceMessage?: string;
   designerName: string;
   designerAvatar: number;
   designerRole: string;
@@ -84,6 +86,7 @@ export function CreateConversation({
   onComposerLayout,
   onPromptFocus,
   localPreview = false,
+  serviceMessage,
   designerName,
   designerAvatar,
   designerRole,
@@ -111,6 +114,7 @@ export function CreateConversation({
   onVoice,
   onIP,
 }: Props) {
+  const [moreSuggestions, setMoreSuggestions] = useState(false);
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
       <View style={[styles.header, composing && styles.conversationHidden]}>
@@ -126,9 +130,10 @@ export function CreateConversation({
 
       <ScrollView style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
-          <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
-          {quickStarts.slice(0, 3).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
-          <Text style={styles.guideStatus}>{zhCN.aiWorkspace.creationTitle}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage ?? shopTemplateCopy.ready}</Text>
+          <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>
+          {quickStarts.slice(0, moreSuggestions ? 3 : 1).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreSuggestions }} onPress={() => setMoreSuggestions(value => !value)} style={styles.moreSuggestions}><Text style={styles.guideStatus}>{moreSuggestions ? shopTemplateCopy.fewerSuggestions : shopTemplateCopy.moreSuggestions}</Text></Pressable>
         </View> : items.length === 0 ? (
           <View style={styles.assistantRow}>
             <Image source={designerAvatar} style={styles.messageAvatar} />
@@ -239,6 +244,7 @@ const styles = StyleSheet.create({
   quickStartBlock: { marginTop: 9, gap: 6 },
   quickStartTitle: { ...typography.utility, color: colors.muted, fontWeight: "700" },
   quickStart: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.raisedSurface, paddingHorizontal: 10, paddingVertical: 8, flexDirection: "row", alignItems: "flex-start", gap: 7 },
+  moreSuggestions: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start" },
   quickStartIcon: { color: colors.teal, fontSize: 11, marginTop: 1 },
   quickStartText: { ...typography.small, color: colors.secondaryInk, fontWeight: "700", flex: 1 },
   messageList: { gap: 10 },

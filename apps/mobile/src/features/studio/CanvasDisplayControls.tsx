@@ -8,7 +8,6 @@ import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
 import type { useTryOnCatalog } from "./useTryOnCatalog.ts";
 import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 
 function DesignChoice({ client, item, selected, disabled, onSelect }: {
@@ -16,13 +15,16 @@ function DesignChoice({ client, item, selected, disabled, onSelect }: {
 }) {
   const image = useTryOnSourceImage(client, item);
   const unavailable = item.unavailableReason !== null || item.slot === null;
+  const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
+    : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
+      : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
   const blocked = disabled || unavailable && !selected;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${item.title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked} onPress={() => { if (image.error) image.retry(); else onSelect(); }} style={[styles.work, selected && styles.selected]}>
     <View style={styles.workImageWrap}>
-      {image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="cover" style={styles.workImage} /> : <View accessibilityLabel={image.error ?? copy.imageLoading} style={styles.imageState}>{image.loading ? <ActivityIndicator color={colors.muted} /> : <OutlineIcon name="refund" />}</View>}
-      <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
+      {image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={unavailable ? unavailableLabel : image.error ?? copy.imageLoading} style={styles.imageState}>{image.loading ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.body}>{unavailable ? copy.sourceRemoved : image.error ? copy.retryImage : copy.imageLoading}</Text>}</View>}
+      {!unavailable || selected ? <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View> : null}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{item.title}</Text><Text style={styles.workAction}>{image.error ? copy.retryImage : unavailable ? copy.unavailable : selected ? copy.selected : copy.selectDesign}</Text></View>
+    <View style={styles.workFooter}><Text style={styles.title}>{item.title}</Text><Text style={styles.workAction}>{unavailable ? unavailableLabel : image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign}</Text></View>
   </Pressable>;
 }
 
@@ -43,7 +45,7 @@ export function CanvasDisplayControls({ client, catalog, onSelect, disabled, onC
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>
         <Text style={styles.body}>{page.error ?? (tab === 0 ? copy.noDesign : tab === 1 ? copy.noFavorites : copy.emptyCart)}</Text>
         {page.error || !client ? <Pressable accessibilityRole="button" onPress={retry} style={styles.choice}><Text style={styles.title}>{copy.retryRead}</Text></Pressable>
-          : tab !== 1 ? <Pressable accessibilityRole="button" onPress={tab === 0 ? onCreate : onMarket} style={styles.choice}><Text style={styles.title}>{tab === 0 ? copy.create : copy.openProduct}</Text></Pressable> : null}
+          : <Pressable accessibilityRole="button" onPress={tab === 0 ? onCreate : onMarket} style={styles.choice}><Text style={styles.title}>{tab === 0 ? copy.create : copy.browseProducts}</Text></Pressable>}
       </>}</View>}
       ListFooterComponent={page.items.length && page.error ? <Pressable accessibilityRole="button" onPress={() => { void catalog.more(catalog.activeSource); }} style={styles.choice}><Text style={styles.body}>{copy.retryRead}</Text></Pressable>
         : page.nextAfter ? <Pressable accessibilityRole="button" onPress={() => { void catalog.more(catalog.activeSource); }} style={styles.choice}><Text style={styles.body}>{copy.moreWorks}</Text></Pressable> : null} />

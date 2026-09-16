@@ -2,6 +2,7 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
 import { tryOnError, tryOnGarmentKey, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+import { isRelativeCatalogImageAddress } from "../../context/catalog-image-address.ts";
 
 type Row = Record<string, unknown>;
 const obj = (value: unknown): Readonly<Record<string, unknown>> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -62,7 +63,7 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
     const attrs = obj(row.catalog_attributes), variantAttrs = obj(row.variant_attributes), metadata = obj(row.metadata);
     const slot = tryOnSlotFromClues(variantAttrs.try_on_slot ?? attrs.try_on_slot ?? metadata.try_on_slot, attrs.product_type, row.category);
     const url = String((row.variant_id ? row.image_url : row.cover_url) ?? "");
-    let parsed: URL; try { parsed = new URL(url); } catch { throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409); }
+    let parsed: URL; try { parsed = isRelativeCatalogImageAddress(url) ? new URL(url, "https://catalog-relative.invalid") : new URL(url); } catch { throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409); }
     if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || url.length > 8192) throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409);
     const productId = privateResultId(row.product_id), variantId = row.variant_id ? privateResultId(row.variant_id) : null;
     value = resolved({ source, id, garmentKey: tryOnGarmentKey(`catalog:${productId}:${variantId ?? "base"}:${url}`), productId, variantId,

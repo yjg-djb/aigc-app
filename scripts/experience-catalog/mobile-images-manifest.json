@@ -1,0 +1,305 @@
+{
+  "version": "experience-mobile-images-20260916-v1",
+  "files": [
+    {
+      "sourceBytes": 1609065,
+      "bytes": 51897,
+      "width": 960,
+      "sourceSha256": "ef0769659924a661e9a77f792ab1dd3ae52ff230c7ba9e6ffdb38fe82ae4ed99",
+      "height": 960,
+      "sha256": "59898a862462bdc3b481777d6b4f649743766254ffed58a0729d4d6ff15633a1",
+      "source": "tshirt-01.png",
+      "name": "tshirt-01.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1657712,
+      "bytes": 51856,
+      "width": 960,
+      "sourceSha256": "3748691d3ec74e8f535aa34f445906dd8bf548dafcb22b318b2221ae0994c8de",
+      "height": 960,
+      "sha256": "1b2bb39a7acf1266433169ac69238d9d643cba68f1a0158a191645fb93e1c03e",
+      "source": "tshirt-02.png",
+      "name": "tshirt-02.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1889154,
+      "bytes": 65828,
+      "width": 960,
+      "sourceSha256": "45188565e681ee0d145d9e9fa0e840fe7bf91750045a884c9e530b8162306bb7",
+      "height": 960,
+      "sha256": "924f32aa19fbec22c478f6728122c4bb00a03287c65e83492e52fbef9914c800",
+      "source": "tshirt-03.png",
+      "name": "tshirt-03.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1869119,
+      "bytes": 66482,
+      "width": 960,
+      "sourceSha256": "2af6ccc77655253b4d08714a44573043f7f7a919fd1c2547df7a8f6d811f8670",
+      "height": 960,
+      "sha256": "027ae2d5ebce69ca182216857381febbbba8299d2fa567437b80fd8011b06064",
+      "source": "tshirt-04.png",
+      "name": "tshirt-04.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1944359,
+      "bytes": 102544,
+      "width": 960,
+      "sourceSha256": "1f927b94d4beabee8b2a4723f5e9f7192ea90e94bf418ef1bd96c9b50b7fbccf",
+      "height": 960,
+      "sha256": "99a98d69995736b3d4014f16788830d97359168a07e08a649ded843d366e1221",
+      "source": "tshirt-05.png",
+      "name": "tshirt-05.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1538301,
+      "bytes": 44421,
+      "width": 960,
+      "sourceSha256": "87c490fdb4a62239089f51c32ed6bd384897397af34a8edf177dd2d342da58d4",
+      "height": 960,
+      "sha256": "d6538d6a5b986b6e882ae63122922236701b7d6cd0ecfe6ed89ae4e4a46e28e0",
+      "source": "pants-01.png",
+      "name": "pants-01.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 2030358,
+      "bytes": 93048,
+      "width": 960,
+      "sourceSha256": "6a262a673b7b46732596dbf6a40b2c8ff83be242eea01d9f8943b92bc06ac777",
+      "height": 960,
+      "sha256": "1981a40555b695a02967b263778da4e31bf1bde929aa4fc043adaffd308a0570",
+      "source": "pants-02.png",
+      "name": "pants-02.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1885390,
+      "bytes": 70156,
+      "width": 960,
+      "sourceSha256": "bc90e8246fd48da749cc13cb40d47b3168ecdcc2ad34506601ddcfbae96c915b",
+      "height": 960,
+      "sha256": "32ba536d7977f4f190a5381cd65c9b9627d4fa02cc8b746bdd6ffecbd410a16d",
+      "source": "pants-03.png",
+      "name": "pants-03.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1328706,
+      "bytes": 46992,
+      "width": 960,
+      "sourceSha256": "bd6ff89184373c34e7bbfc1d5c37d5bd1d11ca48743d80d1a2962c9c8183e065",
+      "height": 960,
+      "sha256": "71b44e43c15282271b89153e2c0dd4c7f2cae0edbc9f260b6564b58878216a70",
+      "source": "pants-04.png",
+      "name": "pants-04.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1449289,
+      "bytes": 51558,
+      "width": 960,
+      "sourceSha256": "dd9bc8693c43e20647bec62d7c64cd1080251e1e37882d732094962b5eac457a",
+      "height": 960,
+      "sha256": "69abf0e91b7f78f2d7403f1dd1b40e922802e98f0ed3874bae7851fa6539f259",
+      "source": "pants-05.png",
+      "name": "pants-05.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1604758,
+      "bytes": 62758,
+      "width": 960,
+      "sourceSha256": "61e970179c8d82363416bbd99689cb58b0dd0822f6e71801ee0c90e1c5b5e2d6",
+      "height": 960,
+      "sha256": "61f5a29d1017c8dd3bbf122ca84da383d09a1ce2e9fa9b8879eb7178bc9dfd50",
+      "source": "ski-01.png",
+      "name": "ski-01.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1621705,
+      "bytes": 66244,
+      "width": 960,
+      "sourceSha256": "965803cf4e9a59509ed0daa9504abaac32d07755ff436893d7c200d725e8019c",
+      "height": 960,
+      "sha256": "2d0e0d4c5154ff6110e1ed4d3935e2083b6c007871ac5fe104470439010f994b",
+      "source": "ski-02.png",
+      "name": "ski-02.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1397563,
+      "bytes": 69586,
+      "width": 960,
+      "sourceSha256": "b1367761ce82f95961fa5ef9188a4dcac9783fab5559db06a5f06fd744d7e0f0",
+      "height": 960,
+      "sha256": "22cea28c4f687ed77568b11840cb3caa2a3f619a958b9cbb5e2ca42691ad3af0",
+      "source": "ski-03.png",
+      "name": "ski-03.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1627646,
+      "bytes": 65834,
+      "width": 960,
+      "sourceSha256": "528546dbea9d7550490690ae10f62c726482dd157bab3f6d5de0c31b2f982067",
+      "height": 960,
+      "sha256": "8b77e79abcdf26f4711b94e3a16cae6992cf44805f8ce550364104c73afe5e76",
+      "source": "ski-04.png",
+      "name": "ski-04.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1618176,
+      "bytes": 61773,
+      "width": 960,
+      "sourceSha256": "50d938d603ba293214a42da2e15e50c557b6702f629277fe423832c2c66ab176",
+      "height": 960,
+      "sha256": "98e47cd3e49d2f87f51384d5e5388d59223f8c9247c265ee0eaecfc49d8316cf",
+      "source": "ski-05.png",
+      "name": "ski-05.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1379065,
+      "bytes": 39590,
+      "width": 960,
+      "sourceSha256": "58ca4db83576066985e1481e6f552cd1aaebcc3e4648d52cdd97f0fa2fff18ba",
+      "height": 960,
+      "sha256": "c71aad250384c6725b076a2e6d12b81f0dd39ff4ce8d4e2f279c373dbc1005e9",
+      "source": "ring-01.png",
+      "name": "ring-01.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1412796,
+      "bytes": 43729,
+      "width": 960,
+      "sourceSha256": "05bbbcb6855be96bc61c4edc80dd57e1ecdcaad43582c0e87ec35ac8e22902f9",
+      "height": 960,
+      "sha256": "1a34504aae7deee147c079f785362acc421460bb0af19612e86cd18f54d064c5",
+      "source": "ring-02.png",
+      "name": "ring-02.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1323994,
+      "bytes": 37348,
+      "width": 960,
+      "sourceSha256": "9ded956c84c5dab03e979bbaa03c1d7ab59406afc988dd13d9486fdfa1974ffc",
+      "height": 960,
+      "sha256": "e51849cea4bef898c25c8adcd7b8b4f1c58e6f02741592270d690883d0263c00",
+      "source": "ring-03.png",
+      "name": "ring-03.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1457621,
+      "bytes": 43100,
+      "width": 960,
+      "sourceSha256": "0c9ebd2098c4ffd15c354feb6845aefdf436fc5a0bd020992dabdf0b275f9479",
+      "height": 960,
+      "sha256": "341ce3f071e4ee3cbe9159410d1d98d05c617d83ff415102f9e7c4b58a168705",
+      "source": "ring-04.png",
+      "name": "ring-04.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1486871,
+      "bytes": 41629,
+      "width": 960,
+      "sourceSha256": "67af2a57d321f8b6eabf5c8192ff2f0f4ed5418d7602406af7e287207eed102c",
+      "height": 960,
+      "sha256": "27b2ae2f705537b6e475a476c2acebc0e8da79a08d0eeaf81bb2f61856cf97e5",
+      "source": "ring-05.png",
+      "name": "ring-05.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1426439,
+      "bytes": 38637,
+      "width": 960,
+      "sourceSha256": "f2bf41447cce0546cbcd8c1946dbf906520dd234e399be16d5b31014596906b0",
+      "height": 960,
+      "sha256": "483d49330f6839b5be630e38387a66a364013b779a6c455e11d45b72ae9f7079",
+      "source": "necklace-01.png",
+      "name": "necklace-01.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1450406,
+      "bytes": 37462,
+      "width": 960,
+      "sourceSha256": "efd234f4979404f11c9f0b9018d04c8682177244e28a02511a374d2c4e15380a",
+      "height": 960,
+      "sha256": "cc3c1372cd335a90d9a07b0fa3cb6d8877f3bc38aa4640b0369e2ee231bf8298",
+      "source": "necklace-02.png",
+      "name": "necklace-02.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1529635,
+      "bytes": 40086,
+      "width": 960,
+      "sourceSha256": "e70c64eb8aee5a493946d96407a5b760de9265f1d56559857e34a0ba61c700aa",
+      "height": 960,
+      "sha256": "75a391f6c147422c289aa555848a72dc891c8ed69e4412c19010ec03e34af5ee",
+      "source": "necklace-03.png",
+      "name": "necklace-03.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1403270,
+      "bytes": 37436,
+      "width": 960,
+      "sourceSha256": "d9998265693c0d185bcbd8fc3dc2ebae06d840fd722d5fa888d1247576ed18b9",
+      "height": 960,
+      "sha256": "a8f0a7473133bac68a5d9ce5c65ae6571d5e1dfbf3dbf42baf9b4903f0b16ff6",
+      "source": "necklace-04.png",
+      "name": "necklace-04.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1515317,
+      "bytes": 42394,
+      "width": 960,
+      "sourceSha256": "5b3c9799e467687ff338ed8891bb6dd10144045abb6ce2c8a89cf93aed16510f",
+      "height": 960,
+      "sha256": "5a65d4e8c84b4319baa013017136b3722e646b2f5c7f7171ea9faa1064daa501",
+      "source": "necklace-05.png",
+      "name": "necklace-05.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1339924,
+      "bytes": 38142,
+      "width": 960,
+      "sourceSha256": "5de3dce246001c9c35edd7c8784fa1391f2abda04094cde66cda7dbbcc40c9fc",
+      "height": 960,
+      "sha256": "d785218f0e3a0b7cde9428856f85b641af3cb8c5562668a0d30ce9464eba1fe7",
+      "source": "bracelet-01.png",
+      "name": "bracelet-01.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1489841,
+      "bytes": 47878,
+      "width": 960,
+      "sourceSha256": "c00a5c400333f48c456b387474359d31c80fb68488a252269ed616c92fa92560",
+      "height": 960,
+      "sha256": "99e266b24263a8cd00323a063aadf0b1ac36853feb36086b48b8175e3505c2fc",
+      "source": "bracelet-02.png",
+      "name": "bracelet-02.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1431708,
+      "bytes": 48847,
+      "width": 960,
+      "sourceSha256": "bb974e2e740b8cc108a35ff090d8e68431b2ca474fda619a59069c2288b095b6",
+      "height": 960,
+      "sha256": "6d73f06eda13fce5cd22e19c18f1f1b5975d50bbeae28e777c6530aa4f0b4e4d",
+      "source": "bracelet-03.png",
+      "name": "bracelet-03.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1435291,
+      "bytes": 45795,
+      "width": 960,
+      "sourceSha256": "542d95a5a9a668206837cf1dea255348c85f5a69659ad666bbb40d76d64a6cf2",
+      "height": 960,
+      "sha256": "f8a29ef5562825ae32c571a39c1a11f5b86df293cb509e7223bf4b5199782933",
+      "source": "bracelet-04.png",
+      "name": "bracelet-04.mobile-v1.jpg"
+    },
+    {
+      "sourceBytes": 1572145,
+      "bytes": 49868,
+      "width": 960,
+      "sourceSha256": "ad5fdef0a57f34c53927db90ffc67346dec64935e4d9a6b3d045d6e0774d7bfe",
+      "height": 960,
+      "sha256": "0b395ca55ab5998525c3464e4e5296ad5a1afdc108ed319b0db738054157d685",
+      "source": "bracelet-05.png",
+      "name": "bracelet-05.mobile-v1.jpg"
+    }
+  ]
+}
