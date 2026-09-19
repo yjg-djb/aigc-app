@@ -28,6 +28,21 @@ test("secure session round trip retains the existing storage format and separate
   for (const secret of [input.accessToken, input.refreshToken]) assert.equal(data.get(key("metadata")).includes(secret), false);
 });
 
+for (const unavailable of ["metadata", "access-token", "refresh-token", "id-token"]) {
+  test(`temporary ${unavailable} read failure preserves the saved login for recovery`, async () => {
+    const f = fixture(), saved = session(); await f.store.writeStoredMobileSession(saved);
+    const original = new Map(f.data), start = f.calls.length;
+    f.hook(async (method, name) => {
+      if (method === "getItemAsync" && name === key(unavailable)) throw new Error("synthetic device locked");
+    });
+    await assert.rejects(f.store.readStoredMobileSessionSummary(), /synthetic device locked/);
+    assert.deepEqual(f.data, original);
+    assert.equal(f.calls.slice(start).some(call => call.method === "deleteItemAsync"), false);
+    f.hook(async () => {});
+    assert.deepEqual(await f.store.readStoredMobileSession(), saved);
+  });
+}
+
 test("a read during a partial write waits for the complete record without cleaning it", async () => {
   const f = fixture(), gate = f.hold("setItemAsync", "refresh-token");
   const writing = f.store.writeStoredMobileSession(session()); await gate.entered;

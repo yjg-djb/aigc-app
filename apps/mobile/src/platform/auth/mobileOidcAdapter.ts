@@ -23,6 +23,7 @@ import {
   readStoredMobileSessionSummary,
   writeStoredMobileSession,
   StoredSessionConflictError,
+  StoredSessionInvalidError,
   type StoredMobileSession,
   type StoredMobileSessionSummary,
   type StoredSessionMatch,
@@ -201,12 +202,18 @@ async function readSession(credentials: OidcCredentialStore): Promise<StoredMobi
     return await credentials.readStoredMobileSession();
   } catch (error) {
     if (error instanceof MobileSessionError) throw error;
-    throw new MobileSessionError("SESSION_READ_FAILED", "无法读取安全会话；异常凭据已清理。", {
-      cause: error,
-      kind: "authentication",
-      sessionInvalidated: true,
-    });
+    throw sessionReadFailure(error);
   }
+}
+
+function sessionReadFailure(cause: unknown): MobileSessionError {
+  const invalid = cause instanceof StoredSessionInvalidError;
+  return new MobileSessionError("SESSION_READ_FAILED", invalid
+    ? "本机登录资料不完整，已清理，请重新登录。"
+    : "暂时无法读取本机登录资料，请稍后重试。", {
+    cause, kind: invalid ? "authentication" : "server",
+    retryable: !invalid, sessionInvalidated: invalid,
+  });
 }
 
 class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
@@ -235,11 +242,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     try {
       return await this.credentials.readStoredMobileSessionSummary();
     } catch (error) {
-      throw new MobileSessionError("SESSION_READ_FAILED", "无法读取安全会话；异常凭据已清理。", {
-        cause: error,
-        kind: "authentication",
-        sessionInvalidated: true,
-      });
+      throw sessionReadFailure(error);
     }
   }
 

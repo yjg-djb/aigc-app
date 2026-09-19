@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { createCredentialSessionStore } from "./credentialSessionStore.ts";
 
-export { StoredSessionConflictError } from "./credentialSessionStore.ts";
+export { StoredSessionConflictError, StoredSessionInvalidError } from "./credentialSessionStore.ts";
 export type { StoredMobileSession, StoredMobileSessionSummary, StoredSessionMatch } from "./credentialSessionStore.ts";
 
 const secureOptions: SecureStore.SecureStoreOptions = {

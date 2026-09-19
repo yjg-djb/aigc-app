@@ -62,6 +62,13 @@ export class StoredSessionConflictError extends Error {
     this.name = "StoredSessionConflictError";
   }
 }
+export class StoredSessionInvalidError extends Error {
+  readonly code = "STORED_SESSION_INVALID";
+  constructor() {
+    super("Stored session data is invalid or incomplete.");
+    this.name = "StoredSessionInvalidError";
+  }
+}
 
 /** One secure-store owner serializes whole records, validation and failure cleanup. */
 export function createCredentialSessionStore(storage: CredentialStorageBackend) {
@@ -132,28 +139,33 @@ export function createCredentialSessionStore(storage: CredentialStorageBackend) 
       await clearSessionKeys();
       return null;
     }
-    try {
-      const metadata: unknown = JSON.parse(serializedMetadata);
-      if (!isMetadata(metadata)) throw new Error("Stored OIDC metadata is invalid.");
-      const accessToken = await storage.getItemAsync(ACCESS_TOKEN_KEY);
-      const refreshToken = await storage.getItemAsync(REFRESH_TOKEN_KEY);
-      const idToken = await storage.getItemAsync(ID_TOKEN_KEY);
-      if (!isOpaqueToken(accessToken) || !isOpaqueToken(refreshToken)) {
-        throw new Error("Stored OIDC credentials are incomplete.");
-      }
-      return {
-        accessToken,
-        refreshToken,
-        idToken: isOpaqueToken(idToken) ? idToken : null,
-        issuedAt: metadata.issuedAt,
-        expiresIn: metadata.expiresIn,
-        scope: metadata.scope,
-        sessionBinding: metadata.sessionBinding,
-      };
-    } catch (error) {
+    let metadata: unknown;
+    try { metadata = JSON.parse(serializedMetadata); } catch {
       await clearSessionKeys();
-      throw error;
+      throw new StoredSessionInvalidError();
     }
+    if (!isMetadata(metadata)) {
+      await clearSessionKeys();
+      throw new StoredSessionInvalidError();
+    }
+    // A native read rejection is not evidence of corrupt credentials. For example,
+    // Keychain may be temporarily inaccessible while the device is locked.
+    const accessToken = await storage.getItemAsync(ACCESS_TOKEN_KEY);
+    const refreshToken = await storage.getItemAsync(REFRESH_TOKEN_KEY);
+    const idToken = await storage.getItemAsync(ID_TOKEN_KEY);
+    if (!isOpaqueToken(accessToken) || !isOpaqueToken(refreshToken)) {
+      await clearSessionKeys();
+      throw new StoredSessionInvalidError();
+    }
+    return {
+      accessToken,
+      refreshToken,
+      idToken: isOpaqueToken(idToken) ? idToken : null,
+      issuedAt: metadata.issuedAt,
+      expiresIn: metadata.expiresIn,
+      scope: metadata.scope,
+      sessionBinding: metadata.sessionBinding,
+    };
   }
 
   function summaryFromMetadata(metadata: StoredSessionMetadata): StoredMobileSessionSummary {

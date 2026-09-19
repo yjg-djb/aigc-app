@@ -12,7 +12,7 @@ before(async () => {
 });
 after(async () => { globalThis.fetch = originalFetch; boundary.browser = null; boundary.values.clear(); loaded?.dispose(); await provider?.stop(); });
 beforeEach(async () => {
-  boundary.available = true; boundary.failWrite = false; await adapter.clearLocalSession();
+  boundary.available = true; boundary.failWrite = false; boundary.failReadKey = null; await adapter.clearLocalSession();
   boundary.browser = provider.browser;
   Object.assign(provider.state, { subject: "buyer-a", browser: "success", discoveryPatch: {}, tokenFailure: null, revokeFailure: false, refreshGate: null });
 });
@@ -70,6 +70,31 @@ test("transient refresh failure retains credentials for retry", async () => {
   const summary = await adapter.signIn(); provider.state.tokenFailure = "temporarily_unavailable";
   await assert.rejects(adapter.refresh(), { code: "REFRESH_FAILED", retryable: true, sessionInvalidated: false });
   assert.deepEqual(await adapter.readSummary(), summary);
+});
+
+for (const method of ["readSummary", "readAccessSession"]) {
+  test(`${method} keeps a temporarily unreadable session retryable without deleting credentials`, async () => {
+    const summary = await adapter.signIn();
+    const saved = new Map(boundary.values);
+    boundary.failReadKey = "ido.session.refresh-token.v1";
+    try {
+      await assert.rejects(adapter[method](), {
+        code: "SESSION_READ_FAILED", kind: "server", retryable: true, sessionInvalidated: false,
+      });
+      assert.deepEqual(boundary.values, saved);
+    } finally { boundary.failReadKey = null; }
+    assert.deepEqual(await adapter.readSummary(), summary);
+    assert.deepEqual(await api().request("/account"), { subject: "buyer-a" });
+  });
+}
+
+test("invalid stored session is cleared and requires authentication", async () => {
+  await adapter.signIn();
+  boundary.values.set("ido.session.metadata.v1", "invalid-json");
+  await assert.rejects(adapter.readSummary(), {
+    code: "SESSION_READ_FAILED", kind: "authentication", retryable: false, sessionInvalidated: true,
+  });
+  assert.equal(boundary.values.size, 0);
 });
 test("successful browser logout revokes the current refresh token before clearing all local records", async () => {
   await adapter.signIn(); const before = provider.state.revocations;

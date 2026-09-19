@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "status": "approved-policy-not-applied",
+  "approvedOn": "2026-09-19",
+  "realm": "ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  "approvedIdleDays": 30,
+  "approvedMaximumDays": 90,
+  "expectedBefore": {
+    "ssoSessionIdleTimeout": 300,
+    "ssoSessionMaxLifespan": 600,
+    "accessTokenLifespan": 60,
+    "revokeRefreshToken": true,
+    "refreshTokenMaxReuse": 0
+  },
+  "operation": {
+    "method": "PUT",
+    "path": "/admin/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+    "body": {
+      "ssoSessionIdleTimeout": 2592000,
+      "ssoSessionMaxLifespan": 7776000
+    }
+  },
+  "preserve": {
+    "accessTokenLifespan": 60,
+    "revokeRefreshToken": true,
+    "refreshTokenMaxReuse": 0
+  },
+  "excludedRealms": ["master", "ido-store", "ido-platform"],
+  "rollbackBody": {
+    "ssoSessionIdleTimeout": 300,
+    "ssoSessionMaxLifespan": 600
+  },
+  "requires": [
+    "fresh-authoritative-readback-and-exact-before-match",
+    "current-runtime-bound-maintenance-executor-and-local-rehearsal",
+    "approved-maintenance-window-for-service-interruption",
+    "existing-exclusive-runtime-lock-and-idle-check",
+    "encrypted-identity-backup-and-isolated-restore-verification",
+    "private-admin-api-only-with-temporary-admin-revocation",
+    "only-two-realm-fields-changed-and-no-client-overrides",
+    "same-runtime-recovery-and-health-check-before-reopening"
+  ]
+}
