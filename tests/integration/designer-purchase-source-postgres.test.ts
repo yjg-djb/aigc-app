@@ -23,6 +23,8 @@ import { createDesignerDeliveryInventoryService } from "../../server/orchestrati
 import { createDesignerPurchaseSelectionRepository } from "../../server/storage/postgres/designer-purchase-selection.ts";
 import { createDesignerPurchaseQuoteRepository } from "../../server/storage/postgres/designer-purchase-quote.ts";
 import { createDesignerPurchaseCheckoutRepository } from "../../server/storage/postgres/designer-purchase-checkout.ts";
+import { installDesignerOrderDeliveriesCandidate } from "../../server/candidates/designer-order-deliveries-migrations.ts";
+import { createDesignerOrderDeliveriesRepository } from "../../server/storage/postgres/designer-order-deliveries-repository.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -38,6 +40,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await applyPostgresMigrations(database, managementAppRuntimeMigrations);
     await installDesignerPurchaseVersionCandidate(database);
     await installDesignerDeliveryJobsCandidate(database);
+    await installDesignerOrderDeliveriesCandidate(database);
   }, 60000);
   afterAll(async () => {
     for (const close of cleanups.reverse()) await close();
@@ -728,6 +731,89 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     expect(outcomes.map(result => result.lines.map(line => line.productId))).toEqual(Array.from({ length: 4 }, () => [first.product,secondProduct].sort()));
     expect(outcomes[0]!.checkoutVersion).toBe(outcomes[2]!.checkoutVersion);
     expect(outcomes[1]!.checkoutVersion).toBe(outcomes[3]!.checkoutVersion);
+  });
+
+  async function orderBindingSetup() {
+    const t = await checkoutSetup(), orderId = randomUUID(), fulfillmentId = randomUUID();
+    const prepared = await t.checkout.prepare(t.h.userId,t.lines), money = (minor: number) => `${Math.floor(minor/100)}.${String(minor%100).padStart(2,"0")}`;
+    for (const line of t.lines) await createDesignerDeliveryJobsService(database,t.h.object.storage).stage(t.h.userId,line.designVersionId,new AbortController().signal);
+    await database.query(`insert into orders(id,order_no,user_id,subtotal,shipping_fee,total,idempotency_key,checkout_request_fingerprint)
+      values($1,$2,$3,$4,$5,$6,$7,$8)`, [orderId,`SYNTHETIC-${orderId}`,t.h.userId,money(prepared.subtotalMinor),money(prepared.shippingFeeMinor),money(prepared.totalMinor),randomUUID(),"f".repeat(64)]);
+    await database.query("insert into order_fulfillments(id,order_id,store_id,store_name,subtotal) values($1,$2,$3,'synthetic',$4)", [fulfillmentId,orderId,t.store,money(prepared.subtotalMinor)]);
+    const lines: import("../../server/storage/postgres/designer-order-deliveries-repository.ts").DesignerOrderDeliveryLine[] = [];
+    for (const quote of prepared.lines) {
+      const orderItemId = randomUUID();
+      await database.query(`insert into order_items(id,order_id,fulfillment_id,product_id,variant_id,store_id,product_name,unit_price,quantity,customization,line_total,price_version)
+        values($1,$2,$3,$4,$5,$6,'synthetic',$7,$8,$9::jsonb,$10,$11)`, [orderItemId,orderId,fulfillmentId,quote.productId,quote.variantId,quote.storeId,money(quote.unitPriceMinor),quote.quantity,
+        JSON.stringify({ designer_purchase: { designVersionId: quote.designVersionId, quoteVersion: quote.quoteVersion } }),money(quote.subtotalMinor),quote.catalogPriceVersion]);
+      lines.push({ orderItemId,designVersionId: quote.designVersionId,variantId: quote.variantId,quantity: quote.quantity,expectedQuoteVersion: quote.quoteVersion });
+    }
+    const rows = () => database.query("select * from designer_order_deliveries where order_id=$1 order by order_item_id",[orderId]);
+    const bind = () => createDesignerOrderDeliveriesRepository(database,t.h.object.storage).bind(t.h.userId,orderId,lines,new AbortController().signal);
+    return { ...t, orderId, lines, bind, rows };
+  }
+  it("binds exact order items to independently verified design snapshots and replays without rewriting", async () => {
+    const t = await orderBindingSetup(), first = await t.bind(), before = (await t.rows()).rows;
+    expect(first.items).toHaveLength(2); expect(first.items.every(item => !item.replayed)).toBe(true);
+    expect((await t.bind()).items.every(item => item.replayed)).toBe(true);
+    expect((await t.rows()).rows).toEqual(before);
+    for (const row of before) {
+      const snapshot = JSON.parse(String(row.snapshot_json));
+      expect(snapshot.source.userId).toBe(t.h.userId); expect(snapshot.quote.designVersionId).toBe(row.design_version_id);
+      expect(snapshot.copy.objectKey).toContain("designer-delivery-copies/");
+      expect(createHash("sha256").update(String(row.snapshot_json)).digest("hex")).toBe(row.snapshot_sha256);
+    }
+  });
+  it.each(["amount", "design", "foreign-owner", "non-pending"])("rejects an order binding mismatch: %s", async fault => {
+    const t = await orderBindingSetup();
+    if (fault === "amount") await database.query("update order_items set unit_price=0 where id=$1",[t.lines[0]!.orderItemId]);
+    if (fault === "design") await database.query("update order_items set customization='{}'::jsonb where id=$1",[t.lines[0]!.orderItemId]);
+    if (fault === "non-pending") await database.query("update orders set status='cancelled' where id=$1",[t.orderId]);
+    const pending = fault === "foreign-owner" ? createDesignerOrderDeliveriesRepository(database,t.h.object.storage).bind(t.h.foreign,t.orderId,t.lines,new AbortController().signal) : t.bind();
+    await expect(pending).rejects.toThrow(); expect((await t.rows()).rows).toHaveLength(0);
+  });
+  it("freezes bound financial and fulfillment facts while permitting payment transitions", async () => {
+    const t = await orderBindingSetup(); await t.bind();
+    await expect(database.query("update orders set total=0 where id=$1",[t.orderId])).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("update order_items set quantity=3 where id=$1",[t.lines[0]!.orderItemId])).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("update order_fulfillments set subtotal=0 where order_id=$1",[t.orderId])).rejects.toMatchObject({ code:"23514" });
+    await database.query("update orders set payment_status='paid' where id=$1",[t.orderId]);
+    expect((await t.rows()).rows).toHaveLength(2);
+  });
+  it("does not trust staged state when actual destination bytes are missing, and rolls back earlier snapshots", async () => {
+    const t = await orderBindingSetup(), second = t.lines[1]!;
+    const key = [...t.h.object.objects.keys()].find(key => key.includes(`designer-delivery-copies/${t.h.userId}/${second.designVersionId}/`))!;
+    t.h.object.objects.delete(key);
+    await expect(t.bind()).rejects.toThrow(); expect((await t.rows()).rows).toHaveLength(0);
+  });
+  it("preserves immutable order snapshots and independent bytes after source removal and account deletion status", async () => {
+    const t = await orderBindingSetup(); await t.bind(); const before = (await t.rows()).rows;
+    const snapshots = before.map(row => JSON.parse(String(row.snapshot_json)));
+    for (const snapshot of snapshots) {
+      await createPostgresPrivateResultRepository(database).revoke(t.h.userId,snapshot.source.generationId);
+      await t.h.object.storage.remove(snapshot.source.asset.objectKey,new AbortController().signal,snapshot.source.asset.storageIdentity);
+    }
+    await database.query("update profiles set account_status='deleted' where id=$1",[t.h.userId]);
+    expect((await t.rows()).rows).toEqual(before);
+    for (const snapshot of snapshots) expect((await t.h.object.storage.read(snapshot.copy.objectKey,{ signal:new AbortController().signal,maxBytes:snapshot.copy.byteLength,storageIdentity:snapshot.copy.storageIdentity })).length).toBe(snapshot.copy.byteLength);
+    await expect(database.query("update designer_order_deliveries set snapshot_json='{}' where order_id=$1",[t.orderId])).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("delete from orders where id=$1",[t.orderId])).rejects.toMatchObject({ code:"23503" });
+    await expect(t.bind()).rejects.toThrow();
+  });
+  it("rolls back every binding with the caller transaction and exposes no table rows to a non-bypass reader", async () => {
+    const t = await orderBindingSetup(), rollback = Error("synthetic binding rollback");
+    await expect(database.run(async tx => {
+      await createDesignerOrderDeliveriesRepository(scoped(tx),t.h.object.storage).bind(t.h.userId,t.orderId,t.lines,new AbortController().signal);
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect((await t.rows()).rows).toHaveLength(0); await t.bind();
+    const role = `delivery_snapshot_${randomUUID().replaceAll("-","")}`;
+    await database.query(`create role ${role} nologin nosuperuser nobypassrls`);
+    try {
+      await database.query(`grant select on designer_order_deliveries to ${role}`);
+      const visible = await database.run(async tx => { await tx.query(`set local role ${role}`); await tx.query("select set_config('app.account_id',$1,true)",[t.h.userId]); return tx.query("select order_item_id from designer_order_deliveries"); });
+      expect(visible.rows).toHaveLength(0);
+    } finally { await database.query(`drop owned by ${role}`); await database.query(`drop role ${role}`); }
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {
