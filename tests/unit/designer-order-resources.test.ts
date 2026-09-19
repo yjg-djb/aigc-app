@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 import { afterEach,describe,expect,it,vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
-import { createConfiguredDesignerOrderRuntime,createDesignerOrderResourceFactory } from "../../server/candidates/designer-order-resources.ts";
+import { createConfiguredDesignerOrderRuntime,createDesignerOrderResourceFactory,createDesignerOrderRuntimeFromEnvironment } from "../../server/candidates/designer-order-resources.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { ossStorageFixture } from "../fixtures/oss-private-storage.ts";
 import { ossPrivateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
@@ -26,6 +26,16 @@ describe("designer order concrete resource factory",()=>{
   it("keeps disabled runtime inert even with invalid resource configuration",async()=>{
     const t=setup();t.configuration.databaseUrl="invalid";
     expect(await createConfiguredDesignerOrderRuntime({...t.options,environment:{}})).toBeNull();expect(createPostgresDatabase).not.toHaveBeenCalled();expect(t.fixture.object.calls).toHaveLength(0);
+  });
+  it("keeps the environment entry inert when disabled and rejects missing dedicated config before opening",async()=>{
+    const t=setup();
+    expect(await createDesignerOrderRuntimeFromEnvironment({environment:{DESIGNER_ORDERS_DATABASE_URL:"invalid"}})).toBeNull();
+    await expect(createDesignerOrderRuntimeFromEnvironment({environment:{CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:t.gate.schema,DESIGNER_ORDERS_STORAGE_IDENTITY:t.gate.storageIdentity}})).rejects.toThrow("设计订单运行条件未满足");
+    expect(createPostgresDatabase).not.toHaveBeenCalled();expect(t.fixture.object.calls).toHaveLength(0);
+  });
+  it("rejects cross-origin keys even through the explicit configuration factory",()=>{
+    const t=setup();t.configuration.identity.jwksUrl="https://unrelated.invalid/jwks";
+    expect(()=>createDesignerOrderResourceFactory(t.options)).toThrow("设计订单运行条件未满足");expect(createPostgresDatabase).not.toHaveBeenCalled();
   });
   it("captures configuration and verifies real signatures, issuer, audience and consumer role",async()=>{
     const t=setup(),factory=createDesignerOrderResourceFactory(t.options);

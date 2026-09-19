@@ -35,7 +35,7 @@ import { installDesignerOrderIntentsCandidate } from "../../server/candidates/de
 import { createDesignerOrderIntentsService } from "../../server/candidates/designer-order-intents-service.ts";
 import { createDesignerOrderIntentRoutes } from "../../server/api/routes/designer-order-intent-routes.ts";
 import { createDesignerOrderRuntimeCandidate } from "../../server/candidates/designer-order-runtime.ts";
-import { createConfiguredDesignerOrderRuntime } from "../../server/candidates/designer-order-resources.ts";
+import { createConfiguredDesignerOrderRuntime,createDesignerOrderRuntimeFromEnvironment } from "../../server/candidates/designer-order-resources.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
@@ -873,11 +873,16 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
     expect(closed).toBe(1);
   });
-  it("serves configured runtime with real PostgreSQL and signed JWT using captured storage",async()=>{
+  it.each(["explicit","environment"])("serves %s configured runtime with real PostgreSQL and signed JWT using captured storage",async mode=>{
     const t=await assemblySetup(),connection=new URL(url!);connection.pathname=`/${name}`;
     const fixture=agentAppResourceFixture(connection.toString());cleanups.push(async()=>fixture.close());
-    const runtime=await createConfiguredDesignerOrderRuntime({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),
+    const runtime=mode==="explicit"?await createConfiguredDesignerOrderRuntime({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),
       configuration:{databaseUrl:connection.toString(),identity:{issuer:fixture.environment.OIDC_ISSUER_URL!,audience:fixture.environment.OIDC_AUDIENCE!,jwksUrl:fixture.environment.OIDC_JWKS_URL!},storage:{provider:"s3",...t.h.object.config}},
+      transports:{identity:fixture.transports.identity,storage:t.h.object.handler}}):await createDesignerOrderRuntimeFromEnvironment({
+      environment:{...runtimeEnvironment(t.h.object.storage.storageIdentity),DESIGNER_ORDERS_DATABASE_URL:connection.toString(),DESIGNER_ORDERS_IDENTITY_DOMAIN:"consumer",
+        DESIGNER_ORDERS_OIDC_ISSUER_URL:fixture.environment.OIDC_ISSUER_URL,DESIGNER_ORDERS_OIDC_AUDIENCE:fixture.environment.OIDC_AUDIENCE,DESIGNER_ORDERS_OIDC_JWKS_URL:fixture.environment.OIDC_JWKS_URL,
+        DESIGNER_ORDERS_STORAGE_PROVIDER:"s3",DESIGNER_ORDERS_S3_ENDPOINT:t.h.object.config.endpoint,DESIGNER_ORDERS_S3_REGION:t.h.object.config.region,DESIGNER_ORDERS_S3_BUCKET:t.h.object.config.bucket,
+        DESIGNER_ORDERS_S3_EXPECTED_OWNER:t.h.object.config.expectedBucketOwner,DESIGNER_ORDERS_S3_TIMEOUT_MS:"5000",DESIGNER_ORDERS_S3_ACCESS_KEY_ID:t.h.object.config.credentials.accessKeyId,DESIGNER_ORDERS_S3_SECRET_ACCESS_KEY:t.h.object.config.credentials.secretAccessKey},
       transports:{identity:fixture.transports.identity,storage:t.h.object.handler}});
     const server=createServer((req,res)=>{void runtime!.routes[0]!({req,res,url:new URL(req.url!,"http://127.0.0.1")});});
     await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));

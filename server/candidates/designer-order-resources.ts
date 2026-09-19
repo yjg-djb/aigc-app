@@ -1,4 +1,4 @@
-import type { AgentAppResourceConfiguration } from "./agent-app-resource-configuration.ts";
+import { captureDesignerOrderIdentityConfiguration,loadDesignerOrderResourceConfiguration,type DesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
 import { createDesignerOrderRuntimeCandidate, type DesignerOrderRuntimeResources } from "./designer-order-runtime.ts";
 import { assertPrivateStorageIdentity, ossPrivateStorageIdentity, privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { createPostgresDatabase } from "../storage/postgres/database.ts";
@@ -8,7 +8,7 @@ import { selectIdentityVerificationKey } from "../engines/identity-verification-
 import { createPrivateResultStorage } from "../engines/ai-private-result-storage.ts";
 import { createOssPrivateResultStorage } from "../engines/oss-private-result-storage.ts";
 
-type Configuration = Pick<AgentAppResourceConfiguration,"databaseUrl"|"identity"|"storage">;
+type Configuration = DesignerOrderResourceConfiguration;
 export interface DesignerOrderResourceOptions {
   readonly configuration: Configuration;
   /** Test transports only; defaults use existing HTTPS/S3 adapters. */
@@ -23,13 +23,9 @@ export function createDesignerOrderResourceFactory(options:DesignerOrderResource
     const raw=options.configuration;
     const databaseUrl=new URL(raw.databaseUrl);
     if(raw.databaseUrl!==raw.databaseUrl.trim()||!["postgres:","postgresql:"].includes(databaseUrl.protocol)||!databaseUrl.hostname||!databaseUrl.username||!databaseUrl.password||databaseUrl.pathname.length<2||databaseUrl.hash)throw unavailable();
-    for(const value of [raw.identity.issuer,raw.identity.jwksUrl]) {
-      const parsed=new URL(value);
-      if(value!==value.trim()||parsed.protocol!=="https:"||parsed.username||parsed.password||parsed.search||parsed.hash)throw unavailable();
-    }
-    if(!/^[\x21-\x7e]{1,255}$/u.test(raw.identity.audience))throw unavailable();
+    const identity=captureDesignerOrderIdentityConfiguration(raw.identity);
     if(raw.storage.provider!=="s3"&&raw.storage.provider!=="aliyun-oss")throw unavailable();
-    input=Object.freeze({databaseUrl:raw.databaseUrl,identity:Object.freeze({issuer:raw.identity.issuer,audience:raw.identity.audience,jwksUrl:raw.identity.jwksUrl}),storage:Object.freeze({...raw.storage,credentials:Object.freeze({...raw.storage.credentials})})});
+    input=Object.freeze({databaseUrl:raw.databaseUrl,identity,storage:Object.freeze({...raw.storage,credentials:Object.freeze({...raw.storage.credentials})})});
   }catch{throw unavailable();}
   const transports=Object.freeze({...options.transports});
   return async (configuration:Parameters<Parameters<typeof createDesignerOrderRuntimeCandidate>[0]["openResources"]>[0]):Promise<DesignerOrderRuntimeResources>=>{
@@ -78,4 +74,10 @@ export function createDesignerOrderResourceFactory(options:DesignerOrderResource
 export function createConfiguredDesignerOrderRuntime(options:DesignerOrderResourceOptions&{readonly environment:Readonly<Record<string,string|undefined>>}) {
   const environment=Object.freeze({...options.environment});
   return createDesignerOrderRuntimeCandidate({environment,openResources:configuration=>createDesignerOrderResourceFactory(options)(configuration)});
+}
+
+/** One explicit snapshot for gates and resource parsing; disabled remains inert. */
+export function createDesignerOrderRuntimeFromEnvironment(options:{readonly environment:Readonly<Record<string,string|undefined>>;readonly transports?:DesignerOrderResourceOptions["transports"]}) {
+  const environment=Object.freeze({...options.environment}),transports=Object.freeze({...options.transports});
+  return createDesignerOrderRuntimeCandidate({environment,openResources:configuration=>createDesignerOrderResourceFactory({configuration:loadDesignerOrderResourceConfiguration(environment),transports})(configuration)});
 }

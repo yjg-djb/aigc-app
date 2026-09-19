@@ -8,7 +8,7 @@
 
 ## 配置与资源归属
 
-`createDesignerOrderResourceFactory` 接收显式服务端 configuration：databaseUrl、identity（issuer/audience/jwksUrl）和 storage（带 provider 的既有 S3/OSS 配置）。不读取环境文件，不要求 AI/展示服务凭据，不初始化数据库或自动创建账户。外部配置解析器仍待接入；不得将凭据放入客户端或诊断响应。
+`createDesignerOrderResourceFactory` 接收显式服务端 configuration：databaseUrl、identity（issuer/audience/jwksUrl）和 storage（带 provider 的既有 S3/OSS 配置）。不读取环境文件，不要求 AI/展示服务凭据，不初始化数据库或自动创建账户。后续专用环境解析入口见 [设计订单专用配置候选](designer-order-configuration.md)；不得将凭据放入客户端或诊断响应。
 
 工厂核对数据库 URL、HTTPS 身份地址和 audience 格式，复制配置和嵌套凭据；随后打开资源时核对 exact0138 配置和存储身份，调用既有 SDK 构造器继续验证存储参数。无默认 bucket、存储提供方或公有地址兜底。更换配置需关闭旧入口并重新创建。
 
@@ -35,3 +35,5 @@ readiness 继续报告 `privateObjectRead=not_probed`。策略检查不写探测
 本轮结果：运行入口定向 PostgreSQL 测试 12 项通过（128 项筛选跳过不计通过），资源工厂单元测试 9 项通过，共 21 项；未重跑或宣称全套通过。服务端及相关测试 TypeScript、变更 ESLint、452 模块架构和差异检查通过。临时类型检查沿用已安装嵌套 xml-builder 的路径映射，未改变生产依赖配置。
 
 测试环境补充：上述 9 项使用 `node node_modules/vitest/vitest.mjs run --config .tmp/custom-purchase/vitest.config.ts tests/unit/designer-order-resources.test.ts`，临时配置指定 Node 环境并映射已安装的嵌套 xml-builder。复核发现默认 ordinary 环境不能加载服务端 SQL 文件，已为测试补上文件级 `@vitest-environment node`。补充后临时配置下 9 项再次通过；本工作区默认命令仍因顶层 xml-builder 缺失而未加载用例，不计通过，需在依赖完整的管理工作区独立复验。
+
+管理任务随后已在依赖完整的工作区使用默认命令独立验证上述 9/9 通过，无临时配置或 alias。该记录对应资源工厂原始 9 项，不作为后续新增配置用例的验收证据。
