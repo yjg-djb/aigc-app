@@ -18,6 +18,8 @@ import { createDesignerDeliveryCopyService } from "../../server/orchestration/de
 import { installDesignerDeliveryJobsCandidate } from "../../server/candidates/designer-delivery-jobs-migrations.ts";
 import { createDesignerDeliveryJobsRepository } from "../../server/storage/postgres/designer-delivery-jobs-repository.ts";
 import { createDesignerDeliveryJobsService } from "../../server/candidates/designer-delivery-jobs-service.ts";
+import { createDesignerDeliveryInventory } from "../../server/storage/postgres/designer-delivery-inventory.ts";
+import { createDesignerDeliveryInventoryService } from "../../server/orchestration/designer-delivery-inventory-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -406,6 +408,52 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     expect(await t.row()).toMatchObject({ state: "staged", attempt: 2 });
     expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(1);
     expect(t.h.object.calls.some(call => call.operation === "delete")).toBe(false);
+  });
+
+  it("paginates task inventory with an explicit owner boundary and bounded validated cursors", async () => {
+    const t = await jobSetup(), ids = [t.version.designVersionId];
+    await t.jobs.begin(t.h.userId, t.version.designVersionId);
+    for (const version of [2, 3]) {
+      const choice = await t.generate(version), saved = await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, choice);
+      ids.push(saved.designVersionId); await t.jobs.begin(t.h.userId, saved.designVersionId);
+    }
+    const inventory = createDesignerDeliveryInventory(database, t.h.userId), first = await inventory.page(undefined, 1);
+    const second = await inventory.page(first.nextCursor!, 1), third = await inventory.page(second.nextCursor!, 1);
+    expect([...first.items, ...second.items, ...third.items].map(item => item.copy.designVersionId)).toEqual(ids.sort());
+    expect(third.nextCursor).toBeNull();
+    expect((await createDesignerDeliveryInventory(database, t.h.foreign).page(undefined, 20)).items).toHaveLength(0);
+    expect(await createDesignerDeliveryInventory(database, t.h.foreign).current(t.version.designVersionId)).toBeNull();
+    expect(() => inventory.page(undefined, 21)).toThrow(); expect(() => inventory.page("not-a-uuid", 1)).toThrow();
+  });
+  it("audits an independent object after source revocation without changing task state or authorizing a retry", async () => {
+    const t = await jobSetup();
+    await createDesignerDeliveryJobsService(database, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal);
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    const before = await t.row(), inventory = createDesignerDeliveryInventory(database, t.h.userId);
+    const report = await createDesignerDeliveryInventoryService(inventory, t.h.object.storage).inspect(undefined, 10, new AbortController().signal);
+    expect(report.items).toEqual([{ designVersionId: t.version.designVersionId, attempt: 1, state: "staged", observation: "present_verified" }]);
+    expect(await t.row()).toEqual(before);
+    await expect(t.jobs.begin(t.h.userId, t.version.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    expect(t.h.object.calls.some(call => call.operation === "delete")).toBe(false);
+  });
+  it("skips live writers and never treats a missing target after a known failure as deletable", async () => {
+    const t = await jobSetup(), attempt = await t.jobs.begin(t.h.userId, t.version.designVersionId);
+    const inspector = createDesignerDeliveryInventoryService(createDesignerDeliveryInventory(database, t.h.userId), t.h.object.storage);
+    const before = t.h.object.calls.length;
+    expect((await inspector.inspect(undefined, 10, new AbortController().signal)).items[0]?.observation).toBe("skipped_active");
+    expect(t.h.object.calls).toHaveLength(before);
+    await t.jobs.fail(attempt, "failed");
+    expect((await inspector.inspect(undefined, 10, new AbortController().signal)).items[0]).toMatchObject({ state: "failed", observation: "read_unverified", failureCode: "AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE" });
+    expect(await t.row()).toMatchObject({ state: "failed", attempt: 1 });
+  });
+  it("discards a successful object observation when another attempt begins during the read", async () => {
+    const t = await jobSetup(), storage = t.h.object.storage;
+    await createDesignerDeliveryJobsService(database, storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal);
+    const inspector = createDesignerDeliveryInventoryService(createDesignerDeliveryInventory(database, t.h.userId), { ...storage,
+      async read(...args) { const bytes = await storage.read(...args); await t.jobs.begin(t.h.userId, t.version.designVersionId); return bytes; },
+    });
+    expect((await inspector.inspect(undefined, 10, new AbortController().signal)).items[0]?.observation).toBe("task_changed");
+    expect(await t.row()).toMatchObject({ state: "copying", attempt: 2 });
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {
