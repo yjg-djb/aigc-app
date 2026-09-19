@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { isUint8Array } from "node:util/types";
 import { collectPrivateStorageMetadata } from "./private-storage-metadata.ts";
 import { DeleteObjectCommand, GetBucketVersioningCommand, HeadObjectCommand, GetBucketOwnershipControlsCommand, GetBucketPolicyStatusCommand, GetObjectCommand, GetPublicAccessBlockCommand, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
-import type { PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
+import { assertPrivateCleanupKey, type PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
 import { AI_PRIVATE_RESULT_MAX_BYTES, PrivateResultError, privateResultError, privateResultId, privateResultKey, privateResultTypes, validatePrivateResult, type PrivateResultStore } from "../context/ai-private-result.ts";
 
 export interface PrivateResultStorageConfig {
@@ -138,6 +138,7 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity);
       keyMetadata(key);
+      assertPrivateCleanupKey(key);
       return bounded(external, async signal => {
         await privacy(signal);
         const removed = await client.send(new DeleteObjectCommand({ ...target, Key: key }), { abortSignal: signal }); signal.throwIfAborted();

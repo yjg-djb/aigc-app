@@ -28,6 +28,15 @@ describe.each(["s3", "oss"] as const)("private staging copy with synthetic %s tr
     const stage = (port: DesignerDeliveryCopyStore = storage, signal = new AbortController().signal) => createDesignerDeliveryCopyService(versions, port).stage(userId, designVersionId, signal);
     return { fixture, storage, asset, bytes, userId, designVersionId, state, versions, copy, stage };
   }
+  it.each([false, true])("refuses ordinary cleanup of a delivery copy before IO (persisted: %s)", async persisted => {
+    const t = await setup();
+    if (persisted) await t.stage();
+    const before = t.fixture.calls.length;
+    await expect(t.storage.remove(t.copy.objectKey, new AbortController().signal, t.copy.storageIdentity)).rejects.toMatchObject({ code: "AI_PRIVATE_CLEANUP_RETAINED_OBJECT" });
+    expect(t.fixture.calls).toHaveLength(before);
+    expect(t.fixture.objects.size).toBe(persisted ? 2 : 1);
+    if (persisted) expect(await t.storage.read(t.copy.objectKey, { signal: new AbortController().signal, maxBytes: t.bytes.length, storageIdentity: t.copy.storageIdentity })).toEqual(t.bytes);
+  });
   it("creates an independent private copy with concurrent repeat attempts and preserves it after source removal", async () => {
     const t = await setup(), receipts = await Promise.all(Array.from({ length: 4 }, () => t.stage()));
     expect(receipts.every(value => JSON.stringify(value) === JSON.stringify(receipts[0]))).toBe(true);

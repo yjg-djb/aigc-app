@@ -97,6 +97,26 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       resolve: (selection = choice, user = h.userId) => database.run(tx => resolveDesignerPurchaseSource(tx, user, selection)) };
   }
 
+  it("retains bound delivery copies when the real scheduler cleans revoked originals", async () => {
+    const t = await orderBindingSetup(); await t.bind();
+    const before = (await t.rows()).rows;
+    const snapshots = before.map(row => JSON.parse(String(row.snapshot_json)));
+    for (const snapshot of snapshots) await createPostgresPrivateResultRepository(database).revoke(t.h.userId, snapshot.source.generationId);
+    await t.h.runtime().scheduler.runOnce();
+    for (const snapshot of snapshots) expect((await database.query("select state from ai_private_cleanup_jobs where generation_id=$1", [snapshot.source.generationId])).rows).toHaveLength(0);
+    // Respect the immutable revocation timestamp and the real 60-second cleanup grace period.
+    await new Promise(resolve => setTimeout(resolve, 61000));
+    for (let i = 0; i < snapshots.length; i++) await t.h.runtime().scheduler.runOnce();
+    for (const snapshot of snapshots) {
+      await expect(t.h.object.storage.read(snapshot.source.asset.objectKey, { signal: new AbortController().signal, maxBytes: snapshot.copy.byteLength, storageIdentity: snapshot.copy.storageIdentity })).rejects.toThrow();
+      await expect(t.h.object.storage.remove(snapshot.copy.objectKey, new AbortController().signal, snapshot.copy.storageIdentity)).rejects.toMatchObject({ code: "AI_PRIVATE_CLEANUP_RETAINED_OBJECT" });
+      const bytes = await t.h.object.storage.read(snapshot.copy.objectKey, { signal: new AbortController().signal, maxBytes: snapshot.copy.byteLength, storageIdentity: snapshot.copy.storageIdentity });
+      expect(createHash("sha256").update(bytes).digest("hex")).toBe(snapshot.copy.sha256);
+      expect((await database.query("select state from ai_private_cleanup_jobs where generation_id=$1", [snapshot.source.generationId])).rows[0]).toEqual({ state: "absence_observed" });
+    }
+    await t.h.runtime().scheduler.runOnce();
+    expect((await t.rows()).rows).toEqual(before);
+  }, 90000);
   it("resolves persisted merchant origin and the exact confirmed asset without creating commerce state", async () => {
     const t = await setup();
     const counts = () => database.query("select (select count(*) from creation_projects)::text creations,(select count(*) from cart_items)::text carts,(select count(*) from orders)::text orders");

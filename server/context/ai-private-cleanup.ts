@@ -15,6 +15,10 @@ export interface PrivateObjectCleaner {
   readonly storageIdentity?: string;
   remove(objectKey: string, signal: AbortSignal, storageIdentity?: string): Promise<{ readonly objectKey: string; readonly outcome: "absence_observed" }>;
 }
+/** Delivery copies have no approved deletion lifecycle, including unbound or uncertain writes. */
+export function assertPrivateCleanupKey(objectKey: string): void {
+  if (objectKey.startsWith("designer-delivery-copies/")) throw privateResultError("AI_PRIVATE_CLEANUP_RETAINED_OBJECT", 409);
+}
 export function capturePrivateCleanupClaim(value: PrivateCleanupClaim): PrivateCleanupClaim {
   const userId = privateResultId(value.userId), generationId = privateResultId(value.generationId);
   if (!new RegExp(`^ai-private-results/${userId}/${generationId}/[a-f0-9]{64}\\.(png|jpg|webp)$`, "u").test(value.objectKey)) throw privateResultError("AI_PRIVATE_CLEANUP_CLAIM_INVALID", 409);

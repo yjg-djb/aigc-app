@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { isUint8Array } from "node:util/types";
 import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
 import { capturePersonPhotoSource, personPhotoBytes, type PersonPhotoStorage, type PersonPhotoSource } from "../context/try-on-person-media.ts";
-import type { PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
+import { assertPrivateCleanupKey, type PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
 import { AI_PRIVATE_RESULT_MAX_BYTES, privateResultError, privateResultId, privateResultKey, privateResultTypes, validatePrivateResult, type PrivateResultStore } from "../context/ai-private-result.ts";
 import { assertPrivateStorageIdentity, ossPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { createOssTransport, ossXml, xmlRecord, type OssCredentials, type OssTarget } from "./oss-private-transport.ts";
@@ -107,6 +107,7 @@ export function createOssPrivateResultStorage(config: OssPrivateResultStorageCon
     },
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity); metadata(key);
+      assertPrivateCleanupKey(key);
       const signal = deadline(external); await privacy(signal);
       const removed = await request({ method: "DELETE", key, maxBytes: 65536, signal }); unversioned(removed);
       if (removed.status !== 204) throw invalid();
