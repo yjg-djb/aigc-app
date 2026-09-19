@@ -116,7 +116,7 @@ import { platformSupervisionMigration } from "./storage/postgres/platform-superv
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
 import { createPrivateOperationsRuntime, privateOperationsRuntimeMigrations } from "./candidates/private-operations-runtime.ts";
 import { validatePrivateOperationsCandidateEnvironment } from "./candidates/private-operations-configuration.mjs";
-import { validateAgentAppApiEnvironment } from "./candidates/agent-app-api-configuration.mjs";
+import { assertAgentAppApiProfileSupported, validateAgentAppApiEnvironment } from "./candidates/agent-app-api-configuration.mjs";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
 import { isManagedAgentPath } from "./api/agent-app-routing.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
@@ -139,7 +139,9 @@ function loadEnvFile() {
 }
 
 const PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT = Object.freeze({ ...process.env });
+assertAgentAppApiProfileSupported(PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
 loadEnvFile();
+assertAgentAppApiProfileSupported(process.env);
 
 const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
 const AI_REAL_USER_TRAFFIC_ALLOWED = isLocalAdapterAllowed(APP_RUNTIME_MODE)
@@ -673,6 +675,7 @@ export async function startServer(options = {}) {
     if (errors.length) throw new AggregateError(errors, "Managed API workers failed to stop");
   }
   try {
+    assertAgentAppApiProfileSupported(process.env);
     if (options.privateOperationsCandidate !== undefined && options.agentAppCompanion !== undefined) throw Error("CANDIDATE_API_MODE_CONFLICT");
     const companionConfiguration = options.agentAppCompanion === undefined ? null
       : validateAgentAppApiEnvironment(process.env, options.agentAppCompanion, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);

@@ -1,12 +1,27 @@
 // @vitest-environment node
+import { createServer } from "node:http";
 import { afterEach, expect, it, vi } from "vitest";
 import { validateAgentAppApiEnvironment } from "../../server/candidates/agent-app-api-configuration.mjs";
 import { startAgentAppApiCompanion } from "../../server/candidates/agent-app-api-entry.mjs";
 import { agentApiFixtureEnvironment } from "../fixtures/agent-app-api.ts";
 import { DESIGNER_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_APP_SCHEMA } from "../../server/candidates/agent-app-migrations.ts";
+import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-host-profile.ts";
 
 const env = () => agentApiFixtureEnvironment("postgresql://synthetic:only@127.0.0.1:5432/fixture", "http://127.0.0.1:12345/issuer");
 afterEach(() => vi.unstubAllEnvs());
+it.each(["true", "designer-orders-0138", "designer-orders-0138 "])("rejects unsupported profile %s before loading the API runtime", async profile => {
+  const input = { ...env(), ...designerOrderHostProfileEnvironment(), CANDIDATE_DESIGNER_ORDER_HOST_PROFILE: profile };
+  for (const [key, value] of Object.entries(input)) if (value !== undefined) vi.stubEnv(key, value);
+  const loadRuntime = vi.fn(async () => { throw Error("must not load"); });
+  await expect(startAgentAppApiCompanion({ loadRuntime })).rejects.toMatchObject({ code: "AGENT_APP_API_CONFIGURATION_INVALID" });
+  expect(loadRuntime).not.toHaveBeenCalled();
+});
+it.each(["CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_ENABLED", "DESIGNER_ORDERS_STORAGE_IDENTITY", "AGENT_APP_STORAGE_IDENTITY"])("rejects captured order configuration drift in %s", key => {
+  const input = env();
+  const value = key === "CANDIDATE_DESIGNER_ORDER_HOST_PROFILE" ? "disabled" : "changed";
+  expect(() => validateAgentAppApiEnvironment({ ...input, [key]: value }, undefined, input)).toThrow();
+  expect(() => validateAgentAppApiEnvironment(input, undefined, { ...input, [key]: value })).toThrow();
+});
 it("accepts held settlement schema only with captured explicit flags and rejects baseline drift", () => {
   const input = { ...env(), APP_SCHEMA_VERSION: HELD_APP_SCHEMA, AGENT_APP_DESIGNER_ENABLED: "true", AGENT_APP_TRY_ON_ENABLED: "true", AGENT_APP_HELD_ADJUDICATION_ENABLED: "true" };
   expect(validateAgentAppApiEnvironment(input, undefined, { ...input })).toEqual({ submissionScope: "a".repeat(64) });
@@ -40,7 +55,8 @@ it("rejects changed captured configuration, credentials in identity URLs and unr
 });
 it("passes explicit companion options to the existing ordinary API runtime", async () => {
   for (const [key, value] of Object.entries(env())) if (value !== undefined) vi.stubEnv(key, value);
-  const startServer = vi.fn(async () => "fixture-runtime");
-  expect(await startAgentAppApiCompanion({ loadRuntime: async () => ({ startServer }) })).toBe("fixture-runtime");
+  const server = createServer(); // Unbound: this configuration test opens no listener.
+  const startServer = vi.fn(async () => server);
+  expect(await startAgentAppApiCompanion({ loadRuntime: async () => ({ startServer }) })).toBe(server);
   expect(startServer).toHaveBeenCalledExactlyOnceWith({ agentAppCompanion: { submissionScope: "a".repeat(64) } });
 });
