@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicReadState } from "../../shared/api/publicReadState.ts";
 import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "../../shared/api/publicReadState.ts";
-import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
-import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
-import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
+import { assessRuntimeReadiness, createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
+import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
 import type { PublicCatalogPresentationRead, PublicCatalogSearchType } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mergePublicSearchPages, type PublicSearchViewPage } from "./publicSearchPagination.ts";
 
@@ -27,20 +29,29 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
   readonly maxLoaded: number;
 } {
   const session = useMobileSession();
+  const activity = useScreenRequestGate();
   const [attempt, setAttempt] = useState(0);
-  const scope = JSON.stringify([query,type,session.status,session.sessionBinding,attempt]);
-  const paginationOwner = useRef<{ readonly scope: string;readonly cursor: string } | null>(null);
-  const [result, setResult] = useState<{ readonly scope: string;readonly state: PublicSearchState }>({ scope:"",state:{ status:"idle" } });
+  const scopeKey = JSON.stringify([query,type,session.status,session.sessionBinding,attempt,activity.revision]);
+  // A -> B -> A is a new search, even when its text and account match the old one.
+  // Reuse the existing request gate to cancel both readiness and catalog reads.
+  const scope = useMemo(() => ({ key: scopeKey, ...createScreenRequestGate(activity.client) }), [activity.client,scopeKey]);
+  const publicCatalog = useMemo(() => createPublicCatalogRepository(scope.client, {
+    publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined,
+  }), [scope]);
+  const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(scope.client), [scope]);
+  const paginationOwner = useRef<{ readonly scope: typeof scope;readonly cursor: string } | null>(null);
+  const [result, setResult] = useState<{ readonly scope: typeof scope | null;readonly state: PublicSearchState }>({ scope:null,state:{ status:"idle" } });
   const [pageActivity, setPageActivity] = useState<{
-    readonly scope: string;
+    readonly scope: typeof scope | null;
     readonly loading: boolean;
     readonly failure: MobileApiError | null;
-  }>({ scope:"",loading:false,failure:null });
+  }>({ scope:null,loading:false,failure:null });
 
-  useEffect(() => {
-    if (!query) return undefined;
-
-    let active = true;
+  useLayoutEffect(() => {
+    paginationOwner.current = null;
+    if (!query || !activity.active) return () => scope.close();
+    scope.open();
+    let current = true;
     void settlePublicRead(async () => {
       const snapshots = await runtimeReadinessRepository.getSnapshots();
       const assessment = assessRuntimeReadiness(snapshots, "public-read");
@@ -55,34 +66,39 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
       const read = await publicCatalog.search({ query, type, limit: 20 });
       return { ...read.value, capped: false, presentationEvidence:presentationEvidence(read) };
     }, (page) => page.items.length === 0).then((nextState) => {
-      if (active) setResult({ scope,state:nextState });
+      if (current && scope.isActive()) setResult({ scope,state:nextState });
     });
 
     return () => {
-      active = false;
+      current = false;
+      scope.close();
+      if (paginationOwner.current?.scope === scope) paginationOwner.current = null;
     };
-  }, [query, scope, type]);
+  }, [activity.active,publicCatalog,query,runtimeReadinessRepository,scope,type]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const state: PublicSearchState = useMemo(() => !query
     ? publicSearchIdle
     : result.scope === scope ? result.state : publicReadLoading, [query,result,scope]);
   const loadMore = useCallback(() => {
-    if (result.scope !== scope || state.status !== "content" || state.data.capped || !state.data.nextCursor
+    if (!scope.isActive() || result.scope !== scope || state.status !== "content" || state.data.capped || !state.data.nextCursor
       || paginationOwner.current?.scope === scope) return;
     const cursor = state.data.nextCursor;
     const owner = { scope,cursor };
     paginationOwner.current = owner;
     setPageActivity({ scope,loading:true,failure:null });
     void publicCatalog.search({ query,type,cursor,limit:20 }).then((read) => {
-      if (paginationOwner.current !== owner) return;
+      if (!scope.isActive() || paginationOwner.current !== owner) return;
+      // Validate before React's state updater: a bad continuation is a recoverable
+      // page error, not an exception thrown during rendering.
+      const merged = mergePublicSearchPages(state.data,cursor,read.value,presentationEvidence(read),MAX_LOADED);
       setResult((current) => {
         if (current.scope !== scope || current.state.status !== "content"
           || current.state.data.nextCursor !== cursor) return current;
-        return { scope,state:{ status:"content",data:mergePublicSearchPages(current.state.data,cursor,read.value,presentationEvidence(read),MAX_LOADED) } };
+        return { scope,state:{ status:"content",data:merged } };
       });
     }).catch((error: unknown) => {
-      if (paginationOwner.current === owner) {
+      if (scope.isActive() && paginationOwner.current === owner) {
         setPageActivity({
           scope,
           loading:false,
@@ -90,10 +106,12 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
         });
       }
     }).finally(() => {
-      if (paginationOwner.current === owner) paginationOwner.current = null;
-      setPageActivity((current) => current.scope === scope ? { ...current,loading:false } : current);
+      if (paginationOwner.current === owner) {
+        paginationOwner.current = null;
+        if (scope.isActive()) setPageActivity((current) => current.scope === scope ? { ...current,loading:false } : current);
+      }
     });
-  }, [query,result.scope,scope,state,type]);
+  }, [publicCatalog,query,result.scope,scope,state,type]);
   return {
     state,
     retry,
