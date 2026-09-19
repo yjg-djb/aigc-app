@@ -15,6 +15,9 @@ import { designerGuide } from "../fixtures/designer-guide.ts";
 import { installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
 import { createDesignerPurchaseVersionRepository } from "../../server/storage/postgres/designer-purchase-version-repository.ts";
 import { createDesignerDeliveryCopyService } from "../../server/orchestration/designer-delivery-copy-service.ts";
+import { installDesignerDeliveryJobsCandidate } from "../../server/candidates/designer-delivery-jobs-migrations.ts";
+import { createDesignerDeliveryJobsRepository } from "../../server/storage/postgres/designer-delivery-jobs-repository.ts";
+import { createDesignerDeliveryJobsService } from "../../server/candidates/designer-delivery-jobs-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -29,6 +32,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
     await applyPostgresMigrations(database, managementAppRuntimeMigrations);
     await installDesignerPurchaseVersionCandidate(database);
+    await installDesignerDeliveryJobsCandidate(database);
   }, 60000);
   afterAll(async () => {
     for (const close of cleanups.reverse()) await close();
@@ -270,6 +274,138 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     expect(await stage()).toMatchObject({ designVersionId: version.designVersionId, state: "staged" });
     const puts = t.h.object.calls.filter(call => call.operation === "put" && call.request.path.includes("designer-delivery-copies/"));
     expect(puts).toHaveLength(2); expect(puts.every(call => call.request.headers["if-none-match"] === "*")).toBe(true);
+  });
+
+  async function jobSetup() {
+    const t = await setup(), versions = createDesignerPurchaseVersionRepository(database), version = await versions.capture(t.h.userId, t.choice);
+    const jobs = createDesignerDeliveryJobsRepository(database);
+    const row = async () => (await database.query("select * from designer_delivery_jobs where design_version_id=$1", [version.designVersionId])).rows[0];
+    return { ...t, version, jobs, row };
+  }
+  it("allows one active attempt per version under concurrency and preserves it across repository restart", async () => {
+    const t = await jobSetup();
+    const outcomes = await Promise.allSettled(Array.from({ length: 5 }, () => t.jobs.begin(t.h.userId, t.version.designVersionId)));
+    expect(outcomes.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(outcomes.filter(result => result.status === "rejected").every(result => result.reason.code === "DESIGNER_DELIVERY_ATTEMPT_BUSY")).toBe(true);
+    await expect(createDesignerDeliveryJobsRepository(database).begin(t.h.userId, t.version.designVersionId)).rejects.toMatchObject({ code: "DESIGNER_DELIVERY_ATTEMPT_BUSY" });
+    expect(await t.row()).toMatchObject({ state: "copying", attempt: 1 });
+  });
+  it("reclaims an interrupted expired attempt and fences both late success and late failure", async () => {
+    const t = await jobSetup(), short = createDesignerDeliveryJobsRepository(database, 1);
+    const old = await short.begin(t.h.userId, t.version.designVersionId);
+    await database.query("select pg_sleep(1.1)");
+    const next = await t.jobs.begin(t.h.userId, t.version.designVersionId);
+    expect(next.attempt).toBe(2); expect(next.token).not.toBe(old.token);
+    await expect(t.jobs.complete(old, old.copy)).rejects.toMatchObject({ code: "DESIGNER_DELIVERY_ATTEMPT_CONFLICT" });
+    expect(await t.jobs.fail(old, "uncertain")).toBe(false);
+    expect(await t.row()).toMatchObject({ state: "copying", token: next.token, attempt: 2 });
+    expect(await t.jobs.fail(next, "uncertain")).toBe(true);
+  });
+  it("records an uncertain persisted PUT and safely retries with a new generation token", async () => {
+    const t = await jobSetup(), stage = () => createDesignerDeliveryJobsService(database, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal);
+    t.h.object.controls.losePutResponse = true;
+    await expect(stage()).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE" });
+    expect(await t.row()).toMatchObject({ state: "uncertain", attempt: 1 });
+    t.h.object.controls.losePutResponse = false;
+    expect(await stage()).toMatchObject({ state: "staged", attempt: 2 });
+    expect(await t.row()).toMatchObject({ state: "staged", attempt: 2 });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(1);
+  });
+  it("records a known pre-write failure separately from uncertain writes", async () => {
+    const t = await jobSetup(), storage = t.h.object.storage;
+    const service = createDesignerDeliveryJobsService(database, { ...storage, read: async () => { throw Error("SYNTHETIC_READ_FAILURE"); } });
+    await expect(service.stage(t.h.userId, t.version.designVersionId, new AbortController().signal)).rejects.toThrow("SYNTHETIC_READ_FAILURE");
+    expect(await t.row()).toMatchObject({ state: "failed", attempt: 1 });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(0);
+  });
+  it("keeps an actually copied object recoverable when database completion fails", async () => {
+    const t = await jobSetup();
+    const failing: Database = { ...database, run: work => database.run(tx => work({ query: (sql, params) => {
+      if (sql.includes("set state='staged'")) throw Error("SYNTHETIC_COMMIT_FAILURE");
+      return tx.query(sql, params);
+    } })) };
+    await expect(createDesignerDeliveryJobsService(failing, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal)).rejects.toThrow("SYNTHETIC_COMMIT_FAILURE");
+    expect(await t.row()).toMatchObject({ state: "uncertain", attempt: 1 });
+    expect(await createDesignerDeliveryJobsService(database, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal)).toMatchObject({ state: "staged", attempt: 2 });
+  });
+  it("cannot complete or start a new attempt after revocation, but records the failure", async () => {
+    const t = await jobSetup(), attempt = await t.jobs.begin(t.h.userId, t.version.designVersionId);
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(t.jobs.complete(attempt, attempt.copy)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    await expect(database.query("update designer_delivery_jobs set state='staged' where design_version_id=$1", [t.version.designVersionId])).rejects.toMatchObject({ code: "23514" });
+    expect(await t.jobs.fail(attempt, "uncertain")).toBe(true);
+    await expect(t.jobs.begin(t.h.userId, t.version.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+  });
+  it("rejects receipt substitution, immutable task changes and deletion", async () => {
+    const t = await jobSetup(), attempt = await t.jobs.begin(t.h.userId, t.version.designVersionId);
+    expect(() => t.jobs.complete(attempt, { ...attempt.copy, sourceSha256: "0".repeat(64) })).toThrow();
+    await expect(database.query("update designer_delivery_jobs set copy_json='{}' where design_version_id=$1", [t.version.designVersionId])).rejects.toMatchObject({ code: "23514" });
+    await expect(database.query("delete from designer_delivery_jobs where design_version_id=$1", [t.version.designVersionId])).rejects.toMatchObject({ code: "23514" });
+    await expect(t.jobs.begin(t.h.foreign, t.version.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+  });
+  it("hides another owner's task inventory from a non-bypass database role", async () => {
+    const t = await jobSetup(); await t.jobs.begin(t.h.userId, t.version.designVersionId);
+    const role = `delivery_reader_${randomUUID().replaceAll("-", "")}`;
+    await database.query(`create role ${role} nologin nosuperuser nobypassrls`);
+    try {
+      await database.query(`grant select on designer_delivery_jobs to ${role}`);
+      const read = (user: string) => database.run(async tx => {
+        await tx.query(`set local role ${role}`); await tx.query("select set_config('app.account_id',$1,true)", [user]);
+        return (await tx.query("select design_version_id from designer_delivery_jobs where design_version_id=$1", [t.version.designVersionId])).rows;
+      });
+      expect(await read(t.h.userId)).toHaveLength(1); expect(await read(t.h.foreign)).toHaveLength(0);
+    } finally { await database.query(`drop owned by ${role}`); await database.query(`drop role ${role}`); }
+  });
+  it("does not downgrade a committed staged record when the completion response is lost", async () => {
+    const t = await jobSetup();
+    const uncertain: Database = { ...database, async run(work) {
+      let completing = false;
+      const result = await database.run(tx => work({ query: (sql, params) => {
+        if (sql.includes("set state='staged'")) completing = true;
+        return tx.query(sql, params);
+      } }));
+      if (completing) throw Error("SYNTHETIC_COMMITTED_RESPONSE_LOST");
+      return result;
+    } };
+    await expect(createDesignerDeliveryJobsService(uncertain, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal)).rejects.toThrow("SYNTHETIC_COMMITTED_RESPONSE_LOST");
+    expect(await t.row()).toMatchObject({ state: "staged", attempt: 1 });
+    expect(await createDesignerDeliveryJobsService(database, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal)).toMatchObject({ state: "staged", attempt: 2 });
+  });
+  it("surfaces both the copy error and a failure to record it without claiming a terminal state", async () => {
+    const t = await jobSetup();
+    const failing: Database = { ...database, run: work => database.run(tx => work({ query: (sql, params) => {
+      if (sql.includes("set state=$6")) throw Error("SYNTHETIC_BOOKKEEPING_FAILURE");
+      return tx.query(sql, params);
+    } })) };
+    t.h.object.controls.losePutResponse = true;
+    let caught: unknown;
+    try { await createDesignerDeliveryJobsService(failing, t.h.object.storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal); }
+    catch (error) { caught = error; }
+    expect(caught).toBeInstanceOf(AggregateError);
+    const error = caught as AggregateError;
+    expect(error.errors).toHaveLength(2); expect(error.errors[0]).toMatchObject({ code: "AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE" });
+    expect(error.errors[1]).toMatchObject({ message: "SYNTHETIC_BOOKKEEPING_FAILURE" });
+    expect(await t.row()).toMatchObject({ state: "copying", attempt: 1 });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(1);
+  });
+  it("fences an actual late object writer after a replacement attempt has completed", async () => {
+    const t = await jobSetup(), old = await createDesignerDeliveryJobsRepository(database, 1).begin(t.h.userId, t.version.designVersionId);
+    const storage = t.h.object.storage;
+    let release!: () => void, started!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; }), ready = new Promise<void>(resolve => { started = resolve; });
+    const delayed = createDesignerDeliveryCopyService(createDesignerPurchaseVersionRepository(database), { ...storage,
+      async writeDesignerDeliveryCopy(...args) { started(); await gate; return storage.writeDesignerDeliveryCopy(...args); },
+    }).stage(t.h.userId, t.version.designVersionId, new AbortController().signal);
+    try {
+      await ready; await database.query("select pg_sleep(1.1)");
+      expect(await createDesignerDeliveryJobsService(database, storage).stage(t.h.userId, t.version.designVersionId, new AbortController().signal)).toMatchObject({ state: "staged", attempt: 2 });
+    } finally { release(); }
+    const late = await delayed;
+    await expect(t.jobs.complete(old, late)).rejects.toMatchObject({ code: "DESIGNER_DELIVERY_ATTEMPT_CONFLICT" });
+    expect(await t.jobs.fail(old, "uncertain")).toBe(false);
+    expect(await t.row()).toMatchObject({ state: "staged", attempt: 2 });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(1);
+    expect(t.h.object.calls.some(call => call.operation === "delete")).toBe(false);
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {

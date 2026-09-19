@@ -8,6 +8,7 @@ import { applyPostgresMigrations, type PostgresMigration } from "../../server/st
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "../../server/storage/postgres/runtime-schema-gate.ts";
 import { managementAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { designerPurchaseVersionMigrations, installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
+import { designerDeliveryJobsMigrations, installDesignerDeliveryJobsCandidate } from "../../server/candidates/designer-delivery-jobs-migrations.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -112,6 +113,7 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
   it("rehearses and rolls back 0135, then appends only that candidate to management 0123", async () => {
     const { db } = branches.get("current")!, before = await ledger(db), rollback = Error("rehearsal rollback");
     const head = "0135_designer_purchase_versions";
+    await expect(installDesignerDeliveryJobsCandidate(db)).rejects.toThrow("DESIGNER_DELIVERY_JOBS_BASELINE_REQUIRED");
     await expect(db.run(async tx => {
       const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx),
         health: () => db.health(), close: async () => { throw Error("CALLER_OWNS_CONNECTION"); } };
@@ -135,5 +137,28 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
     await expect(installDesignerPurchaseVersionCandidate(db)).rejects.toThrow("DESIGNER_PURCHASE_VERSION_BASELINE_REQUIRED");
     expect(await ledger(db)).toEqual(before);
     expect((await db.query("select to_regclass('designer_purchase_versions') version_table")).rows[0]).toEqual({ version_table: null });
+  });
+  it("rolls back 0136 DDL and ledger, then appends only 0136 and replays exactly", async () => {
+    const { db } = branches.get("current")!, before = await ledger(db), rollback = Error("rollback delivery rehearsal");
+    const head = "0136_designer_delivery_jobs";
+    await expect(db.run(async tx => {
+      const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx), health: () => db.health(), close: async () => {} };
+      expect((await installDesignerDeliveryJobsCandidate(bound)).applied).toEqual([head]);
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select to_regclass('designer_delivery_jobs') jobs")).rows[0]).toEqual({ jobs: null });
+    expect((await installDesignerDeliveryJobsCandidate(db)).applied).toEqual([head]);
+    expect((await installDesignerDeliveryJobsCandidate(db)).applied).toEqual([]);
+    expect((await ledger(db)).slice(0, before.length)).toEqual(before);
+    expect((await readPostgresSchemaGate(db, designerDeliveryJobsMigrations, head)).compatible).toBe(true);
+    expect((await readPostgresSchemaGate(db, designerPurchaseVersionMigrations, "0135_designer_purchase_versions")).compatible).toBe(false);
+    await expect(installDesignerPurchaseVersionCandidate(db)).rejects.toThrow("DESIGNER_PURCHASE_VERSION_BASELINE_REQUIRED");
+  });
+  it.each(["commerce", "draft", "earlier"])("rejects unsupported %s history before installing 0136", async key => {
+    const { db } = branches.get(key)!, before = await ledger(db);
+    await expect(installDesignerDeliveryJobsCandidate(db)).rejects.toThrow("DESIGNER_DELIVERY_JOBS_BASELINE_REQUIRED");
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select to_regclass('designer_delivery_jobs') jobs")).rows[0]).toEqual({ jobs: null });
   });
 });
