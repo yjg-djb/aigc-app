@@ -2,7 +2,8 @@ import type { IncomingMessage } from "node:http";
 import type { IdentityPrincipal } from "../context/account.ts";
 import type { Database } from "../core/database.ts";
 import type { PrivateResultReader } from "../context/ai-private-result.ts";
-import { requirePrivateStorageIdentity,assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { loadDesignerOrderRuntimeConfiguration } from "./designer-order-configuration.ts";
 import { readPostgresSchemaGate } from "../storage/postgres/runtime-schema-gate.ts";
 import { designerOrderIntentsMigrations } from "./designer-order-intents-migrations.ts";
 import { createDesignerOrderIntentsService } from "./designer-order-intents-service.ts";
@@ -25,15 +26,11 @@ export async function createDesignerOrderRuntimeCandidate(options:{
   readonly environment:Readonly<Record<string,string|undefined>>;
   openResources(configuration:Readonly<{schema:typeof schema;storageIdentity:string}>):Promise<DesignerOrderRuntimeResources>;
 }) {
-  const env=options.environment,flag=env.CANDIDATE_DESIGNER_ORDERS_ENABLED;
-  if(flag===undefined||flag==="false")return null;
-  let storageIdentity:string;
-  try{
-    if(flag!=="local-acceptance-only"||env.APP_RUNTIME_MODE!=="staging"||env.SKIP_LOCAL_ENV_FILE!=="true"||env.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED!=="false"||env.APP_SCHEMA_VERSION!==schema)throw unavailable();
-    storageIdentity=requirePrivateStorageIdentity(env.DESIGNER_ORDERS_STORAGE_IDENTITY);
-  }catch{throw unavailable();}
+  const configuration=loadDesignerOrderRuntimeConfiguration(options.environment);
+  if(!configuration)return null;
+  const {storageIdentity}=configuration;
   let resources:DesignerOrderRuntimeResources;
-  try{resources=await options.openResources(Object.freeze({schema,storageIdentity}));}catch{throw unavailable();}
+  try{resources=await options.openResources(configuration);}catch{throw unavailable();}
   // Pin the handles once: admission and business operations must use the same
   // objects even if the factory owner later replaces its resource properties.
   const {database,reader}=resources;

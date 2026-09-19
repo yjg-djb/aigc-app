@@ -10,6 +10,8 @@
 
 `createDesignerOrderRuntimeFromEnvironment({ environment, transports? })` 捕获同一份 environment 供既有门禁与新解析器使用。它不读取 process.env、本地 env 文件或网络配置，不注册正式 host/listener/worker，不迁移数据库。transports 仍仅用于本地测试。
 
+部署前可使用 [离线配置检查工具](designer-order-offline-check.md) 输出不含凭据的配置诊断；离线通过不代表真实服务验收通过。
+
 既有门禁保持不变：`CANDIDATE_DESIGNER_ORDERS_ENABLED=local-acceptance-only`、`APP_RUNTIME_MODE=staging`、`SKIP_LOCAL_ENV_FILE=true`、`AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED=false`、`APP_SCHEMA_VERSION=0138_designer_order_intents`。
 
 以下字段均加 `DESIGNER_ORDERS_` 前缀：

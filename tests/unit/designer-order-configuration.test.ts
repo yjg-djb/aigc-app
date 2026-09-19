@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { describe,expect,it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { inspectDesignerOrderOfflineConfiguration } from "../../server/candidates/designer-order-offline-check.ts";
 import { loadDesignerOrderResourceConfiguration,captureDesignerOrderIdentityConfiguration } from "../../server/candidates/designer-order-configuration.ts";
 import { privateStorageIdentity,ossPrivateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
 
@@ -39,5 +42,39 @@ describe("designer order explicit configuration",()=>{
   });
   it("preserves the exact issuer path and permits only same-origin HTTPS keys",()=>{
     expect(captureDesignerOrderIdentityConfiguration({issuer:"https://identity.synthetic.invalid/consumer/",audience:"consumer",jwksUrl:"https://identity.synthetic.invalid/keys"}).issuer).toBe("https://identity.synthetic.invalid/consumer/");
+  });
+  const enabled=()=>({...environment(),CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents"});
+  it("keeps disabled inspection separate from validated configuration",()=>{
+    expect(inspectDesignerOrderOfflineConfiguration({DESIGNER_ORDERS_DATABASE_URL:"invalid"})).toMatchObject({status:"disabled",configurationChecked:false,releaseReady:false,networkRequests:0,issues:[]});
+    expect(inspectDesignerOrderOfflineConfiguration({...enabled(),APP_RUNTIME_MODE:"production"})).toMatchObject({status:"blocked",configurationChecked:false,issues:[{component:"activation",code:"CONFIGURATION_INVALID"}]});
+  });
+  it("never claims external acceptance even for valid configuration",()=>{
+    const report=inspectDesignerOrderOfflineConfiguration(enabled());
+    expect(report).toMatchObject({status:"configuration_valid",configurationChecked:true,releaseReady:false,networkRequests:0,listenersStarted:false,workersStarted:false});
+    expect(report.externalChecks).toHaveLength(5);expect(report.externalChecks.every(check=>check.status==="not_checked")).toBe(true);
+    const serialized=JSON.stringify(report);for(const value of ["synthetic-secret","synthetic-access","identity.synthetic.invalid","private-storage.invalid","postgresql:"])expect(serialized).not.toContain(value);
+  });
+  it.each([
+    ["DATABASE_URL","secret-invalid-db","database"],["OIDC_AUDIENCE"," secret-audience","consumer_identity"],
+    ["STORAGE_PROVIDER","secret-provider","storage_provider"],["S3_SECRET_ACCESS_KEY"," secret-key","storage_credentials"],
+    ["S3_BUCKET","secret/invalid/bucket","storage_destination"],
+  ])("reports static %s component labels without configuration values",(key,value,component)=>{
+    const report=inspectDesignerOrderOfflineConfiguration({...enabled(),[`DESIGNER_ORDERS_${key}`]:value});
+    expect(report).toMatchObject({status:"blocked",issues:[{component,code:"CONFIGURATION_INVALID"}]});expect(JSON.stringify(report)).not.toContain(value);
+  });
+  const cli=fileURLToPath(new URL("../../scripts/check-designer-order-configuration.mjs",import.meta.url));
+  it("runs the actual offline CLI against synthetic configuration without dependencies or sockets",()=>{
+    const result=spawnSync(process.execPath,[cli,"--check-env"],{encoding:"utf8",env:{SystemRoot:process.env.SystemRoot,...enabled()}});
+    expect(result.status).toBe(0);expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({status:"configuration_valid",releaseReady:false,networkRequests:0});
+    expect(result.stdout).not.toContain("synthetic-secret");
+  });
+  it("returns a nonzero CLI exit for blocked configuration without logging secrets",()=>{
+    const result=spawnSync(process.execPath,[cli,"--check-env"],{encoding:"utf8",env:{SystemRoot:process.env.SystemRoot,...enabled(),DESIGNER_ORDERS_DATABASE_URL:"secret-invalid"}});
+    expect(result.status).toBe(1);expect(result.stderr).toBe("");expect(result.stdout).not.toContain("secret-invalid");expect(JSON.parse(result.stdout).status).toBe("blocked");
+  });
+  it("rejects unrecognized CLI arguments without echoing them",()=>{
+    const result=spawnSync(process.execPath,[cli,"secret-argument"],{encoding:"utf8",env:{SystemRoot:process.env.SystemRoot}});
+    expect(result.status).toBe(2);expect(result.stdout).toBe("");expect(result.stderr).not.toContain("secret-argument");
   });
 });
