@@ -23,4 +23,11 @@ describe('explicit current App supervision activation',()=>{
   it('rejects an identity directory changed after bootstrap captured configuration',()=>{
     expect(()=>validateAgentAppApiEnvironment({...env,STORE_OIDC_ISSUER_URL:'https://changed.invalid/store'},undefined,env)).toThrow();
   });
+  it.each(['0135_designer_purchase_versions','0136_designer_delivery_jobs','0137_designer_order_deliveries','0138_designer_order_intents'])('does not promote either existing entry to %s through the order candidate flag',schema=>{
+    const candidate={...env,APP_SCHEMA_VERSION:schema,CANDIDATE_DESIGNER_ORDERS_ENABLED:'local-acceptance-only'};
+    expect(()=>loadAgentAppHostConfiguration(candidate)).toThrow();
+    expect(()=>validateAgentAppApiEnvironment(candidate)).toThrow();
+    expect(loadAgentAppHostConfiguration(env).managementEnabled).toBe(true);
+    expect(validateAgentAppApiEnvironment(env)).toBeDefined();
+  });
 });
