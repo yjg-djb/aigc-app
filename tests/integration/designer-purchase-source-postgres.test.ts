@@ -35,6 +35,8 @@ import { installDesignerOrderIntentsCandidate } from "../../server/candidates/de
 import { createDesignerOrderIntentsService } from "../../server/candidates/designer-order-intents-service.ts";
 import { createDesignerOrderIntentRoutes } from "../../server/api/routes/designer-order-intent-routes.ts";
 import { createDesignerOrderRuntimeCandidate } from "../../server/candidates/designer-order-runtime.ts";
+import { createConfiguredDesignerOrderRuntime } from "../../server/candidates/designer-order-resources.ts";
+import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -870,6 +872,27 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       reader.storageIdentity="s3-v1:"+"0".repeat(64);expect((await runtime!.readiness()).ready).toBe(false);
     }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
     expect(closed).toBe(1);
+  });
+  it("serves configured runtime with real PostgreSQL and signed JWT using captured storage",async()=>{
+    const t=await assemblySetup(),connection=new URL(url!);connection.pathname=`/${name}`;
+    const fixture=agentAppResourceFixture(connection.toString());cleanups.push(async()=>fixture.close());
+    const runtime=await createConfiguredDesignerOrderRuntime({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),
+      configuration:{databaseUrl:connection.toString(),identity:{issuer:fixture.environment.OIDC_ISSUER_URL!,audience:fixture.environment.OIDC_AUDIENCE!,jwksUrl:fixture.environment.OIDC_JWKS_URL!},storage:{provider:"s3",...t.h.object.config}},
+      transports:{identity:fixture.transports.identity,storage:t.h.object.handler}});
+    const server=createServer((req,res)=>{void runtime!.routes[0]!({req,res,url:new URL(req.url!,"http://127.0.0.1")});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    try{
+      expect((await runtime!.readiness()).ready).toBe(true);
+      const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+      const post=(path:string,body:unknown,claims:Record<string,unknown>={})=>fetch(base+path,{method:"POST",headers:{Authorization:`Bearer ${fixture.token(t.h.userId,claims)}`,"Content-Type":"application/json","Idempotency-Key":t.input.idempotencyKey},body:JSON.stringify(body)});
+      const wrongAudience=await post("",t.input,{aud:"wrong"});expect(wrongAudience.status).toBe(401);await wrongAudience.arrayBuffer();
+      const merchant=await post("",t.input,{app_metadata:{role:"merchant"}});expect(merchant.status).toBe(403);await merchant.arrayBuffer();
+      const prepared=await post("",t.input);expect(prepared.status).toBe(200);await prepared.arrayBuffer();
+      const committed=await post(`/${t.input.idempotencyKey}/commit`,{});expect(committed.status).toBe(200);await committed.arrayBuffer();
+      expect((await t.state()).rows[0]).toMatchObject({orders:1});
+      t.h.object.controls.public=true;expect((await runtime!.readiness()).ready).toBe(false);
+      const unavailable=await post("",t.input);expect(unavailable.status).toBe(503);await unavailable.arrayBuffer();
+    }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
   });
   async function intentHttpSetup(afterCommit?:(signal:AbortSignal)=>Promise<void>,timeoutMs?:number,readGate?:(signal:AbortSignal)=>Promise<void>) {
     const t=await assemblySetup(),reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(key:string,options:Parameters<typeof t.h.object.storage.read>[1])=>{await readGate?.(options.signal);return t.h.object.storage.read(key,options);}};
