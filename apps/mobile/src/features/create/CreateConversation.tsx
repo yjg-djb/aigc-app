@@ -221,7 +221,7 @@ export function CreateConversation({
 }
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 26, backgroundColor: colors.surface },
+  shell: { flex: 1, minHeight: 0, overflow: "hidden", borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface },
   composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
   conversationHidden: { display: "none" },
   header: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingHorizontal: 12 },

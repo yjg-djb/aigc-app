@@ -70,7 +70,7 @@ export function CanvasModelSettings({ models, modelId, onSelectModel, scene, onS
 }
 const styles = StyleSheet.create({
   scroll: { flex: 1 }, content: { paddingTop: 8, paddingBottom: 10 },
-  tabs: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: radii.pill, padding: spacing.xxs, marginTop: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  tabs: { flexDirection: "row", backgroundColor: colors.surface, padding: spacing.xxs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", alignContent: "center", justifyContent: "center", borderRadius: radii.pill, flexDirection: "row", gap: spacing.xxs, flexWrap: "wrap" },
   tabText: { ...typography.label, color: colors.muted }, count: { ...typography.utility, color: colors.muted },
   activeTab: { backgroundColor: colors.ink }, activeText: { color: colors.inverse },

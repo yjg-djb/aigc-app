@@ -15,7 +15,7 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
-import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -298,8 +298,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs, gap: spacing.xs },
-  hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between", ...shadows.card },
+  content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs },
+  hero: { flexShrink: 0, overflow: "hidden", borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between" },
   controlsHidden: { display: "none" },
   // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
   heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },

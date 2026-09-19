@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   liveOutputs: { flexDirection: "row", flexWrap: "wrap", flex: 1, gap: spacing.xxs },
   liveOutput: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xxs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
-  hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
+  hero: { flexShrink: 0, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4" },
   heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },
   heroBackdropTint: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(196,197,201,0.48)" },
   // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   matchBadgeDone: { backgroundColor: colors.success },
   matchBadgeLoading: { backgroundColor: colors.teal },
   matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
-  tabs: { marginTop: spacing.xs, minHeight: touchTargets.minimum, borderRadius: radii.pill, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row" },
+  tabs: { minHeight: touchTargets.minimum, padding: 4, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row" },
   tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
   tabLargeText: { flexDirection: "column", minWidth: 0, paddingVertical: spacing.xxs, gap: 0 },
   tabActive: { backgroundColor: colors.ink },
