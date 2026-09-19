@@ -20,7 +20,7 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
+import type { ConfirmedDesign, TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
@@ -50,12 +50,14 @@ const cartCards: readonly WorkCard[] = [
 ] as const;
 
 type StudioProps = { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void;
-  onOpenAccount: () => void; onCreate: () => void; onOpenProduct?: (id: string) => void; source?: TaskReference };
+  onOpenAccount: () => void; onCreate: () => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign };
 export function StudioScreen(props: StudioProps) {
   const session = useMobileSession();
-  return <StudioCanvas key={`${session.sessionBinding ?? "signed-out"}:${props.source?.id ?? ""}`} {...props} />;
+  const source = props.confirmedDesign?.source ?? props.source;
+  const version = props.confirmedDesign ? `${props.confirmedDesign.confirmationId}:${props.confirmedDesign.design.taskVersion}:${props.confirmedDesign.design.identitySha256}` : "";
+  return <StudioCanvas key={`${session.sessionBinding ?? "signed-out"}:${source?.id ?? ""}:${version}`} {...props} source={source} />;
 }
-function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, source }: StudioProps) {
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenCart, source }: StudioProps) {
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
@@ -225,7 +227,19 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         products={localPreview ? previewWorks : liveProducts}
         onClose={() => setMiniCardOpen(false)}
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
-          else { const productId = selectedItems.find(item => `${item.source}:${item.id}` === id)?.productId; if (productId) onOpenProduct?.(productId); } }}
+          else {
+            clearNoticeTimer();
+            const item = selectedItems.find(item => `${item.source}:${item.id}` === id);
+            // A work must enter a design-aware purchase flow, never the original product checkout.
+            if (item?.source === "work") { setNotice(aiCopy.customPurchaseUnavailable); return; }
+            // Cart IDs identify the saved choice, including its design; reopening the product loses it.
+            if (item?.source === "cart") {
+              if (onOpenCart) onOpenCart(); else setNotice(aiCopy.productEntryUnavailable);
+              return;
+            }
+            if (!item?.productId || !onOpenProduct) { setNotice(aiCopy.productEntryUnavailable); return; }
+            onOpenProduct(item.productId);
+          } }}
       />
       {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy}
         error={live.error ?? tryOn.restoreError ?? result.error ?? modelPreview.error ?? sourceImageError?.error ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}

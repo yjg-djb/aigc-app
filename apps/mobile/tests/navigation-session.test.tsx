@@ -184,13 +184,17 @@ it("opens the existing studio with the confirmed work and clears its source on a
   const view = render(<App />); await flush();
   invoke("bar", "onSelect", "create");
   const source = { id: order, accountId: "80000000-0000-4000-8000-000000000001", agent: "creative", projectId: order };
-  invoke("create", "onDisplay", source); await flush();
+  const confirmed = { source, confirmationId: "confirmation-A", design: { taskId: "upstream-A", taskVersion: 7, identitySha256: "a".repeat(64) }, replayed: false };
+  invoke("create", "onDisplay", confirmed); await flush();
   expect(view.container.querySelector('[data-screen="studio"]')).not.toBeNull();
   expect(view.container.querySelector('[data-screen="creation"]')).toBeNull();
-  expect(harness.props.studio?.source).toEqual(source);
+  expect(harness.props.studio?.confirmedDesign).toEqual(confirmed);
+  invoke("studio", "onOpenCart"); await flush();
+  expect(view.container.querySelector('[data-screen="commerce"]')).not.toBeNull();
+  expect(harness.props.commerce?.route).toBe("cart");
   harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
   invoke("bar", "onSelect", "studio");
-  expect(harness.props.studio?.source).toBeUndefined();
+  expect(harness.props.studio?.confirmedDesign).toBeUndefined();
 });
 
 it("opens login for My and returns to My only after a verified account", async () => {

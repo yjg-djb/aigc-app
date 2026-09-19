@@ -10,7 +10,7 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useDesignerSession } from "./useDesignerSession.ts";
-import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
+import type { ConfirmedDesign } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -57,12 +57,12 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
+export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
 }
 
-function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
+function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (design: ConfirmedDesign) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const shopTemplates = useShopTemplates(!localPreview);

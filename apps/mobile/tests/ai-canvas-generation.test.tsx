@@ -193,7 +193,11 @@ it("only enters studio after authoritative confirmation and recovers a lost conf
   expect(confirms).toHaveLength(2);
   expect(confirms[0]![1].idempotencyKey).toBe(confirms[1]![1].idempotencyKey);
   expect(onDisplay).toHaveBeenCalledTimes(1);
-  expect(onDisplay.mock.calls[0]![0]).toMatchObject({ id, accountId: harness.accountId });
+  expect(onDisplay.mock.calls[0]![0]).toMatchObject({
+    source: { id, accountId: harness.accountId },
+    design: h.tasks.get(id)!.design,
+    confirmationId: expect.any(String),
+  });
   expect(onComplete).not.toHaveBeenCalled();
   expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
 });
@@ -391,16 +395,47 @@ it("stops waiting for an upstream failure held in review and never automatically
   expect(h.tasks.size).toBe(2);
 });
 
-it("selects a real cart garment and opens its product from the existing selected-products basket", async () => {
-  const h = setup(), onOpenProduct = vi.fn();
+it("returns a cart garment to its saved cart instead of losing its selection in the original product", async () => {
+  const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
   h.sources.cart.push(garment("cart", 90, "账号购物车商品"));
-  const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} />); await flush();
+  const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.cart }));
   expect(harness.request).toHaveBeenCalledWith("/api/ai/try-on/sources?source=cart", expect.objectContaining({ auth: "required" }));
   fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 账号购物车商品` })); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   fireEvent.click(view.getByRole("button", { name: "查看账号购物车商品的商品操作" }));
-  expect(onOpenProduct).toHaveBeenCalledWith(uuid(2090)); expect(writes()).toHaveLength(0);
+  expect(onOpenCart).toHaveBeenCalledOnce(); expect(onOpenProduct).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
+});
+
+it.each([null, uuid(2201)])("explains work purchase unavailability without falling back to an original product (%s)", async productId => {
+  const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
+  h.sources.work.push({ ...garment("work", 201, "已确认作品"), productId });
+  const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  fireEvent.click(view.getByRole("button", { name: "查看已确认作品的商品操作" }));
+  expect(view.getByText(canvasCopy.customPurchaseUnavailable)).toBeDefined();
+  expect(onOpenProduct).not.toHaveBeenCalled(); expect(onOpenCart).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
+});
+
+it("still opens an available favorite product", async () => {
+  const h = setup(), onOpenProduct = vi.fn();
+  h.sources.favorite.push(garment("favorite", 202, "收藏原款"));
+  const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} />); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 收藏原款` })); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  fireEvent.click(view.getByRole("button", { name: "查看收藏原款的商品操作" }));
+  expect(onOpenProduct).toHaveBeenCalledWith(uuid(2202)); expect(writes()).toHaveLength(0);
+});
+
+it("explains a missing product route instead of silently swallowing the action", async () => {
+  const h = setup(); h.sources.favorite.push(garment("favorite", 203, "收藏商品"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 收藏商品` })); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  fireEvent.click(view.getByRole("button", { name: "查看收藏商品的商品操作" }));
+  expect(view.getByText(canvasCopy.productEntryUnavailable)).toBeDefined(); expect(writes()).toHaveLength(0);
 });
 
 it("keeps one outfit across all existing tabs, replaces matching slots, and generates one model image without navigation", async () => {

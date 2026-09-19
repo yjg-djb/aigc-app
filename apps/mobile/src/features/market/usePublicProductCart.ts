@@ -22,9 +22,12 @@ export function usePublicProductCart(product: PublicProduct) {
   const selectedVariant = product.variants.find((variant) => variant.id === selectedVariantId) ?? null;
   const selectionReady = product.variants.length === 0 || Boolean(selectedVariant && selectedVariant.stock > 0);
   const targetVariantId = selectedVariant?.id ?? null;
-  const existingItem = selectionReady && cart.state.status === "content"
-    ? cart.state.data.items.find((item) => sameLine(item, product.id, targetVariantId)) ?? null
-    : null;
+  const matchingItems = selectionReady && cart.state.status === "content"
+    ? cart.state.data.items.filter((item) => sameLine(item, product.id, targetVariantId)) : [];
+  // The public detail buys the original product. A design on the same SKU is not that line.
+  const existingItem = matchingItems.find(item => Object.keys(item.customization).length === 0) ?? null;
+  // The current server has one line per product/SKU. Never overwrite a design to add its original.
+  const customizationConflict = !existingItem && matchingItems.length > 0;
 
   const selectVariant = useCallback((variant: PublicProductVariant) => {
     if (variant.productId !== product.id || variant.stock < 1 || mutation.busy || mutation.canRetrySameKey) return;
@@ -33,7 +36,7 @@ export function usePublicProductCart(product: PublicProduct) {
   }, [mutation, product.id]);
 
   const add = useCallback(async (): Promise<CommerceMutationOutcome> => {
-    if (!selectionReady || (cart.state.status !== "content" && cart.state.status !== "empty") || existingItem) return "failure";
+    if (!selectionReady || (cart.state.status !== "content" && cart.state.status !== "empty") || existingItem || customizationConflict) return "failure";
     let written: CommerceCartItem | null = null;
     const input = { productId: product.id, variantId: targetVariantId, quantity: 1, customization: {}, expectedUpdatedAt: null } as const;
     const outcome = await mutation.execute({
@@ -52,7 +55,7 @@ export function usePublicProductCart(product: PublicProduct) {
       }, written, authoritative),
     });
     return outcome;
-  }, [cart.acceptAuthoritative, cart.state.status, existingItem, mutation, product.id, selectionReady, targetVariantId]);
+  }, [cart.acceptAuthoritative, cart.state.status, customizationConflict, existingItem, mutation, product.id, selectionReady, targetVariantId]);
 
   const retryMutation = useCallback(() => mutation.retry(), [mutation]);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
@@ -61,6 +64,7 @@ export function usePublicProductCart(product: PublicProduct) {
     add,
     authenticate,
     cart,
+    customizationConflict,
     existingItem,
     mutation,
     retryMutation,

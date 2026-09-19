@@ -9,6 +9,8 @@ export const aiCanvasCopy = {
   sourceUnavailable: "图片已过期或已移除，请选择其他作品", slotUnavailable: "这件商品暂不支持服装试穿", variantRequired: "请先在商品页选择规格", catalogImageUnavailable: "商品图片暂不可用", sourceRemoved: "不可用",
   imageError: "图片暂时未能加载，请重试", imageLoading: "正在加载图片…",
   dismissError: "关闭错误提示", cart: "购物车", openProduct: "查看商品", retryImage: "重新加载图片",
+  customPurchaseUnavailable: "这件定制作品暂未接通购买，作品已保留。",
+  productEntryUnavailable: "商品暂时无法打开，请重新加载后再试。",
   failureHeld: "本次生成失败，任务待处理。请勿重复提交。", emptyCart: "购物车还是空的",
   source: "我的作品", favorites: "我的收藏", selectDesign: "选择这件设计", design: "产品设计图",
   model: "数字人模特", modelReference: "模特样式预览", scene: "展示场景", scenePlaceholder: "描述光线、背景和场景",

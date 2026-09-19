@@ -210,12 +210,12 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
       { modelId, scene: scene.trim(), outputs: modelId ? ["model_display", "scene"] : ["scene"] });
   });
-  const confirm = (onConfirmed?: (source: TaskReference) => void) => run(async (client, owner) => {
+  const confirm = (onConfirmed?: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
     if (!selected.current) return;
     const task = await client.get(selected.current); owner.fence(); update({ task });
     // Source admission is immutable. Reusing its UUID recovers the same confirmation after restart.
     const confirmed = await client.confirm(prepareConfirmation(client.accountId, task.id, task)); owner.fence(); update({ confirmed });
-    onConfirmed?.(confirmed.source);
+    onConfirmed?.(confirmed);
   });
   const saveDisplay = (modelId: string | null, scene: string) => run(async (client, owner) => {
     if (!state.terms || !state.confirmed) return;
