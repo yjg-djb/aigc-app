@@ -15,7 +15,8 @@ function object(value:unknown,keys:readonly string[]) {
  * trusted authenticator, never request JSON. Not registered in runtime/routes.
  * Recovery returns an existing minimal receipt, not a submission intent/queue.
  */
-export function createDesignerOrderSubmissionService(database:Database,reader:PrivateResultReader) {
+export function createDesignerOrderSubmissionService(database:Database,reader:PrivateResultReader,options:{readonly submissionExpiresAt?:Date}={}) {
+  const submissionExpiresAt=options.submissionExpiresAt?new Date(options.submissionExpiresAt):undefined;
   const owner=(principal:IdentityPrincipal)=>{
     if (principal.accountDomain!=="consumer") throw designerError("ORDER_CONSUMER_REQUIRED",403);
     return privateResultId(principal.accountId);
@@ -26,21 +27,11 @@ export function createDesignerOrderSubmissionService(database:Database,reader:Pr
   };
   return {
     submit(principal:IdentityPrincipal,body:unknown,keyHeader:unknown,signal:AbortSignal) {
-      const userId=owner(principal),row=object(body,["idempotencyKey","addressId","note","lines"]);
-      const key=privateResultId(keyHeader), bodyKey=privateResultId(row.idempotencyKey);
-      if (key!==bodyKey) throw designerError("ORDER_IDEMPOTENCY_KEY_MISMATCH",400);
-      const addressId=privateResultId(row.addressId);
-      if (typeof row.note!=="string" || row.note.length>500 || !Array.isArray(row.lines) || row.lines.length<1 || row.lines.length>50) throw invalid();
-      const lines=row.lines.map(value=>{
-        const line=object(value,["designVersionId","variantId","quantity","expectedQuoteVersion"]);
-        if (typeof line.quantity!=="number" || !Number.isSafeInteger(line.quantity) || line.quantity<1 || line.quantity>99 || typeof line.expectedQuoteVersion!=="string" || !/^[a-f0-9]{64}$/u.test(line.expectedQuoteVersion)) throw invalid();
-        return Object.freeze({designVersionId:privateResultId(line.designVersionId),variantId:line.variantId===null?null:privateResultId(line.variantId),quantity:line.quantity,expectedQuoteVersion:line.expectedQuoteVersion});
-      });
-      const input:DesignerOrderInput=Object.freeze({idempotencyKey:key,addressId,note:row.note,lines:Object.freeze(lines)});
+      const userId=owner(principal),input=captureDesignerOrderSubmission(body,keyHeader);
       return database.run(async tx=>{
         signal.throwIfAborted(); await authorize(tx,userId);
         const bound:Database={query:(sql,params)=>tx.query(sql,params),run:work=>work(tx),health:()=>database.health(),close:async()=>{throw Error("CALLER_OWNS_TRANSACTION");}};
-        return createDesignerOrderAssembly(bound,reader,{requireDeliveryAddress:true}).create(userId,input,signal);
+        return createDesignerOrderAssembly(bound,reader,{requireDeliveryAddress:true,...(submissionExpiresAt?{submissionExpiresAt}:{})}).create(userId,input,signal);
       });
     },
     recover(principal:IdentityPrincipal,keyValue:unknown) {
@@ -56,4 +47,19 @@ export function createDesignerOrderSubmissionService(database:Database,reader:Pr
       });
     },
   };
+}
+
+export function captureDesignerOrderSubmission(body:unknown,keyHeader:unknown):DesignerOrderInput {
+      const row=object(body,["idempotencyKey","addressId","note","lines"]);
+      const key=privateResultId(keyHeader), bodyKey=privateResultId(row.idempotencyKey);
+      if (key!==bodyKey) throw designerError("ORDER_IDEMPOTENCY_KEY_MISMATCH",400);
+      const addressId=privateResultId(row.addressId);
+      if (typeof row.note!=="string" || row.note.length>500 || !Array.isArray(row.lines) || row.lines.length<1 || row.lines.length>50) throw invalid();
+      const lines=row.lines.map(value=>{
+        const line=object(value,["designVersionId","variantId","quantity","expectedQuoteVersion"]);
+        if (typeof line.quantity!=="number" || !Number.isSafeInteger(line.quantity) || line.quantity<1 || line.quantity>99 || typeof line.expectedQuoteVersion!=="string" || !/^[a-f0-9]{64}$/u.test(line.expectedQuoteVersion)) throw invalid();
+        return Object.freeze({designVersionId:privateResultId(line.designVersionId),variantId:line.variantId===null?null:privateResultId(line.variantId),quantity:line.quantity,expectedQuoteVersion:line.expectedQuoteVersion});
+      });
+      const input:DesignerOrderInput=Object.freeze({idempotencyKey:key,addressId,note:row.note,lines:Object.freeze(lines)});
+      return input;
 }

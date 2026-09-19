@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { designerOrderFingerprint } from "../../context/designer-order-fingerprint.ts";
 import type { Database } from "../../core/database.ts";
 import { privateResultId, type PrivateResultReader } from "../../context/ai-private-result.ts";
 import { designerError } from "../../context/designer-session.ts";
@@ -21,8 +21,9 @@ const compare = (a: string,b: string) => a < b ? -1 : a > b ? 1 : 0;
  * A successful standalone call commits order + snapshots + inventory together;
  * a transaction-bound Database preserves its caller's rollback boundary.
  */
-export function createDesignerOrderAssembly(database: Database, reader: PrivateResultReader, options: { readonly requireDeliveryAddress?: boolean } = {}) {
+export function createDesignerOrderAssembly(database: Database, reader: PrivateResultReader, options: { readonly requireDeliveryAddress?: boolean; readonly submissionExpiresAt?: Date } = {}) {
   const requireDeliveryAddress=options.requireDeliveryAddress===true;
+  const submissionExpiresAt=options.submissionExpiresAt?.toISOString();
   return {
     create(user: string,input: DesignerOrderInput,signal: AbortSignal) {
       const userId=privateResultId(user), key=privateResultId(input.idempotencyKey);
@@ -37,7 +38,7 @@ export function createDesignerOrderAssembly(database: Database, reader: PrivateR
         if (seen.has(identity)) throw fail("DUPLICATE_LINE"); seen.add(identity);
         return Object.freeze({ designVersionId,variantId,quantity:line.quantity,expectedQuoteVersion:line.expectedQuoteVersion });
       }).sort((a,b)=>compare(a.designVersionId,b.designVersionId)||compare(a.variantId??"",b.variantId??""));
-      const fingerprint=createHash("sha256").update(JSON.stringify({ namespace:"designer-order-assembly-v1",userId,addressId,note,lines })).digest("hex");
+      const fingerprint=designerOrderFingerprint(userId,{addressId,note,lines});
       return database.run(async tx => {
         signal.throwIfAborted();
         await tx.query("select set_config('app.account_id',$1,true)",[userId]);
@@ -62,6 +63,7 @@ export function createDesignerOrderAssembly(database: Database, reader: PrivateR
           // telephone-format policy. Replay intentionally precedes this check.
           normalizeAddressInput(address);
         }
+        if(submissionExpiresAt && !(await tx.query<{valid:boolean}>("select clock_timestamp()<$1::timestamptz valid",[submissionExpiresAt])).rows[0]!.valid)throw fail("INTENT_EXPIRED");
         const created=(await tx.query<{id:string;order_no:string;status:string;payment_status:string}>(`insert into orders(order_no,user_id,address_id,address_snapshot,subtotal,shipping_fee,total,note,idempotency_key,checkout_request_fingerprint,metadata,payment_due_at)
           values('OD'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('order_number_sequence')::text,10,'0'),$1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,'{"designer_assembly_version":1}'::jsonb,clock_timestamp()+interval '30 minutes') returning id,order_no,status,payment_status`,
           [userId,addressId,address?JSON.stringify(address):null,money(prepared.subtotalMinor),money(prepared.shippingFeeMinor),money(prepared.totalMinor),note,key,fingerprint])).rows[0];

@@ -29,6 +29,8 @@ import { createDesignerOrderAssembly } from "../../server/storage/postgres/desig
 import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
 import { createDesignerOrderSubmissionService } from "../../server/candidates/designer-order-submission-service.ts";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
+import { installDesignerOrderIntentsCandidate } from "../../server/candidates/designer-order-intents-migrations.ts";
+import { createDesignerOrderIntentsService } from "../../server/candidates/designer-order-intents-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -49,6 +51,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     legacyTarget = await orderBindingSetup(); legacyDonor = await orderBindingSetup();
     await database.query("update order_items set fulfillment_id=(select id from order_fulfillments where order_id=$1) where id=$2",[legacyTarget.orderId,legacyDonor.lines[0]!.orderItemId]);
     await installDesignerOrderDeliveriesCandidate(database);
+    await installDesignerOrderIntentsCandidate(database);
   }, 60000);
   afterAll(async () => {
     for (const close of cleanups.reverse()) await close();
@@ -773,6 +776,90 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     return {...t,input,create,state};
   }
   const submissionPrincipal=(accountId:string):IdentityPrincipal=>({accountId,accountDomain:"consumer",issuer:"https://synthetic.invalid",subject:accountId,role:"consumer",email:null,displayName:"synthetic",avatarUrl:null,assuranceLevel:"aal2",authenticationMethods:[]});
+  it("persists a normalized intent without buying and commits once across restarted services and repeated calls", async()=>{
+    const t=await assemblySetup(),principal=submissionPrincipal(t.h.userId),service=createDesignerOrderIntentsService(database,t.h.object.storage);
+    const first=await service.prepare(principal,t.input,t.input.idempotencyKey);
+    expect(first.state).toBe("prepared");
+    expect(await service.prepare(principal,{...t.input,lines:[...t.lines].reverse()},t.input.idempotencyKey)).toEqual(first);
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+    const resumed=createDesignerOrderIntentsService(database,t.h.object.storage);
+    expect((await resumed.recent(principal)).items[0]!.idempotencyKey).toBe(t.input.idempotencyKey);
+    const results=await Promise.all([resumed.commit(principal,t.input.idempotencyKey,new AbortController().signal),service.commit(principal,t.input.idempotencyKey,new AbortController().signal)]);
+    expect(results[0]).toEqual(results[1]);expect(results[0]!.state).toBe("resolved");
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+    expect((await database.query("select payload from designer_order_intents where user_id=$1",[t.h.userId])).rows[0]).toEqual({payload:null});
+    await database.query("delete from addresses where id=$1",[t.input.addressId]);
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId,t.choice.generationId);
+    expect(await resumed.inspect(principal,t.input.idempotencyKey)).toEqual(results[0]);
+  });
+  it("rejects intent key changes and cross-account/domain operations, returning no private request payload", async()=>{
+    const t=await assemblySetup(),principal=submissionPrincipal(t.h.userId),service=createDesignerOrderIntentsService(database,t.h.object.storage);
+    await service.prepare(principal,t.input,t.input.idempotencyKey);
+    await expect(service.prepare(principal,{...t.input,note:"changed"},t.input.idempotencyKey)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT"});
+    expect(await service.inspect(submissionPrincipal(t.h.foreign),t.input.idempotencyKey)).toBeNull();
+    expect((await service.recent(submissionPrincipal(t.h.foreign))).items).toHaveLength(0);
+    await expect(service.commit(submissionPrincipal(t.h.foreign),t.input.idempotencyKey,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_INTENT_NOT_FOUND"});
+    await expect(async()=>service.recent({...principal,accountDomain:"store"})).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_CONSUMER_REQUIRED"});
+    expect(Object.keys((await service.recent(principal)).items[0]!).sort()).toEqual(["createdAt","expiresAt","idempotencyKey","orderId","state"]);
+    await database.query("update profiles set account_status='deletion_scheduled' where id=$1",[t.h.userId]);
+    await expect(service.commit(principal,t.input.idempotencyKey,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_OWNER_UNAVAILABLE"});
+  });
+  it("keeps an intent retryable on copy failure and rolls back intent resolution with the caller transaction", async()=>{
+    const t=await assemblySetup(),principal=submissionPrincipal(t.h.userId),service=createDesignerOrderIntentsService(database,t.h.object.storage);
+    await service.prepare(principal,t.input,t.input.idempotencyKey);
+    const broken=createDesignerOrderIntentsService(database,{storageIdentity:t.h.object.storage.storageIdentity,read:async()=>{throw Error("synthetic unavailable");}});
+    await expect(broken.commit(principal,t.input.idempotencyKey,new AbortController().signal)).rejects.toThrow();
+    expect((await service.inspect(principal,t.input.idempotencyKey))!.state).toBe("prepared");
+    await expect(database.run(async tx=>{await createDesignerOrderIntentsService(scoped(tx),t.h.object.storage).commit(principal,t.input.idempotencyKey,new AbortController().signal);throw Error("outer rollback");})).rejects.toThrow("outer rollback");
+    expect((await service.inspect(principal,t.input.idempotencyKey))!.state).toBe("prepared");
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
+  it("bounds recent intents and blocks direct mutation of identity, payload and resolution", async()=>{
+    const t=await assemblySetup(),principal=submissionPrincipal(t.h.userId),service=createDesignerOrderIntentsService(database,t.h.object.storage);
+    for(let i=0;i<21;i++){const input={...t.input,idempotencyKey:randomUUID()};await service.prepare(principal,input,input.idempotencyKey);}
+    const recent=await service.recent(principal);expect(recent.items).toHaveLength(20);expect(recent.hasMore).toBe(true);
+    const next=await service.recent(principal,recent.nextKey);expect(next.items).toHaveLength(1);expect(next.hasMore).toBe(false);
+    expect(new Set([...recent.items,...next.items].map(row=>row.idempotencyKey)).size).toBe(21);
+    await expect(service.recent(submissionPrincipal(t.h.foreign),recent.nextKey)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_INTENT_CURSOR_INVALID"});
+    await expect(database.query("update designer_order_intents set payload='{}' where user_id=$1",[t.h.userId])).rejects.toMatchObject({code:"23514"});
+    await expect(database.query("update designer_order_intents set expires_at=expires_at+interval '1 hour' where user_id=$1",[t.h.userId])).rejects.toMatchObject({code:"23514"});
+    await expect(database.query("delete from designer_order_intents where user_id=$1",[t.h.userId])).rejects.toMatchObject({code:"23514"});
+  });
+  it("expires unsubmitted payloads but finds an authoritative order before applying expiry", async()=>{
+    const a=await assemblySetup(),b=await assemblySetup();
+    for(const t of [a,b])await createDesignerOrderIntentsService(database,t.h.object.storage).prepare(submissionPrincipal(t.h.userId),t.input,t.input.idempotencyKey);
+    const order=await b.create(),rollback=Error("restore isolated clock");
+    await expect(database.run(async tx=>{
+      await tx.query("create or replace function designer_order_intent_now() returns timestamptz language sql volatile as $$ select clock_timestamp()+interval '31 minutes' $$");
+      const expired=await createDesignerOrderIntentsService(scoped(tx),a.h.object.storage).commit(submissionPrincipal(a.h.userId),a.input.idempotencyKey,new AbortController().signal);
+      expect(expired.state).toBe("expired");expect(expired.order).toBeNull();
+      expect((await tx.query("select payload from designer_order_intents where user_id=$1",[a.h.userId])).rows[0]).toEqual({payload:null});
+      const resolved=await createDesignerOrderIntentsService(scoped(tx),b.h.object.storage).inspect(submissionPrincipal(b.h.userId),b.input.idempotencyKey);
+      expect(resolved).toMatchObject({state:"resolved",order:{orderId:order.orderId}});
+      expect((await tx.query("select id from orders where user_id=$1",[a.h.userId])).rows).toHaveLength(0);
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect((await a.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
+  it("rechecks the intent deadline after waiting for catalog locks before creating an order",async()=>{
+    const t=await assemblySetup(),principal=submissionPrincipal(t.h.userId),service=createDesignerOrderIntentsService(database,t.h.object.storage);
+    const intent=await database.run(async tx=>{
+      await tx.query("create or replace function designer_order_intent_now() returns timestamptz language sql volatile as $$ select clock_timestamp()-interval '29 minutes 59 seconds' $$");
+      const prepared=await createDesignerOrderIntentsService(scoped(tx),t.h.object.storage).prepare(principal,t.input,t.input.idempotencyKey);
+      await tx.query("create or replace function designer_order_intent_now() returns timestamptz language sql volatile as $$ select clock_timestamp() $$");
+      return prepared;
+    });
+    let release!:()=>void,ready!:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve;}),started=new Promise<void>(resolve=>{ready=resolve;});
+    const holder=database.run(async tx=>{await tx.query("select id from products where id=$1 for update",[t.product]);ready();await gate;});
+    await started;
+    const pending=service.commit(principal,t.input.idempotencyKey,new AbortController().signal);
+    const checked=expect(pending).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_INTENT_EXPIRED"});
+    try{await new Promise(resolve=>setTimeout(resolve,Math.max(0,Date.parse(intent.expiresAt)-Date.now()+100)));}finally{release();await holder;}
+    await checked;
+    expect((await service.inspect(principal,t.input.idempotencyKey))!.state).toBe("expired");
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
   it("accepts only trusted consumer-domain submission identity and a strict request allowlist", async () => {
     const t=await assemblySetup(),service=createDesignerOrderSubmissionService(database,t.h.object.storage),principal=submissionPrincipal(t.h.userId);
     for (const accountDomain of ["store","platform",undefined] as const) {

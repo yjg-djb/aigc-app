@@ -10,6 +10,7 @@ import { managementAppRuntimeMigrations } from "../../server/candidates/agent-ap
 import { designerPurchaseVersionMigrations, installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
 import { designerDeliveryJobsMigrations, installDesignerDeliveryJobsCandidate } from "../../server/candidates/designer-delivery-jobs-migrations.ts";
 import { designerOrderDeliveriesMigrations, installDesignerOrderDeliveriesCandidate } from "../../server/candidates/designer-order-deliveries-migrations.ts";
+import { designerOrderIntentsMigrations, installDesignerOrderIntentsCandidate } from "../../server/candidates/designer-order-intents-migrations.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -183,5 +184,23 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
     await expect(installDesignerOrderDeliveriesCandidate(db)).rejects.toThrow("DESIGNER_ORDER_DELIVERIES_BASELINE_REQUIRED");
     expect(await ledger(db)).toEqual(before);
     expect((await db.query("select to_regclass('designer_order_deliveries') snapshot")).rows[0]).toEqual({ snapshot:null });
+  });
+  it("rolls back 0138 then installs only the exact append and replays",async()=>{
+    const {db}=branches.get("current")!,before=await ledger(db),rollback=Error("0138 rollback");
+    await expect(db.run(async tx=>{
+      const bound:Database={query:(sql,params)=>tx.query(sql,params),run:work=>work(tx),health:()=>db.health(),close:async()=>{}};
+      expect((await installDesignerOrderIntentsCandidate(bound)).applied).toEqual(["0138_designer_order_intents"]);throw rollback;
+    })).rejects.toBe(rollback);
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select to_regclass('designer_order_intents') intents")).rows[0]).toEqual({intents:null});
+    expect((await installDesignerOrderIntentsCandidate(db)).applied).toEqual(["0138_designer_order_intents"]);
+    expect((await installDesignerOrderIntentsCandidate(db)).applied).toEqual([]);
+    expect((await ledger(db)).slice(0,before.length)).toEqual(before);
+    expect((await readPostgresSchemaGate(db,designerOrderIntentsMigrations,"0138_designer_order_intents")).compatible).toBe(true);
+    expect((await readPostgresSchemaGate(db,designerOrderDeliveriesMigrations,"0137_designer_order_deliveries")).compatible).toBe(false);
+  });
+  it.each(["commerce","draft","earlier"])("rejects %s before installing 0138",async key=>{
+    const {db}=branches.get(key)!,before=await ledger(db);
+    await expect(installDesignerOrderIntentsCandidate(db)).rejects.toThrow("DESIGNER_ORDER_INTENTS_BASELINE_REQUIRED");expect(await ledger(db)).toEqual(before);
   });
 });
