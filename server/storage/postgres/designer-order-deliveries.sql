@@ -11,6 +11,7 @@ create function guard_designer_order_delivery() returns trigger language plpgsql
 declare s jsonb;
 begin
  if tg_op<>'INSERT' then raise exception 'DESIGNER_ORDER_DELIVERY_IMMUTABLE' using errcode='23514'; end if;
+ perform 1 from orders where id=new.order_id for no key update;
  s:=new.snapshot_json::jsonb;
  if not exists(select 1 from orders o join order_items i on i.order_id=o.id
    join order_fulfillments f on f.id=i.fulfillment_id and f.order_id=o.id and f.store_id=i.store_id
@@ -43,10 +44,13 @@ revoke all on designer_order_deliveries from public;
 
 create function guard_bound_designer_order_item() returns trigger language plpgsql as $$
 begin
+ -- Separate statements deliberately refresh visibility after the parent lock
+ -- wait at READ COMMITTED. Lock both sides of a move in deterministic order.
+ perform 1 from orders where id=new.order_id or (tg_op='UPDATE' and id=old.order_id) order by id for no key update;
  if tg_op='INSERT' then
   if exists(select 1 from designer_order_deliveries where order_id=new.order_id) then
    raise exception 'DESIGNER_BOUND_ORDER_ITEMS_IMMUTABLE' using errcode='23514'; end if;
- elsif exists(select 1 from designer_order_deliveries where order_item_id=old.id) then
+ elsif exists(select 1 from designer_order_deliveries where order_id in (old.order_id,new.order_id)) then
   if (new.id,new.order_id,new.fulfillment_id,new.store_id,new.quantity,new.unit_price,new.line_total,new.price_version,new.customization)
     is distinct from (old.id,old.order_id,old.fulfillment_id,old.store_id,old.quantity,old.unit_price,old.line_total,old.price_version,old.customization)
     or (new.product_id is not null and new.product_id is distinct from old.product_id)
@@ -67,10 +71,14 @@ end $$;
 create trigger designer_bound_order_guard before update on orders for each row execute function guard_bound_designer_order();
 create function guard_bound_designer_fulfillment() returns trigger language plpgsql as $$
 begin
- if exists(select 1 from designer_order_deliveries where order_id=old.order_id)
+ perform 1 from orders where id=new.order_id or (tg_op='UPDATE' and id=old.order_id) order by id for no key update;
+ if tg_op='INSERT' then
+  if exists(select 1 from designer_order_deliveries where order_id=new.order_id) then
+   raise exception 'DESIGNER_BOUND_FULFILLMENT_IMMUTABLE' using errcode='23514'; end if;
+ elsif exists(select 1 from designer_order_deliveries where order_id in (old.order_id,new.order_id))
   and (new.id,new.order_id,new.store_id,new.subtotal)
    is distinct from (old.id,old.order_id,old.store_id,old.subtotal) then
   raise exception 'DESIGNER_BOUND_FULFILLMENT_IMMUTABLE' using errcode='23514'; end if;
  return new;
 end $$;
-create trigger designer_bound_fulfillment_guard before update on order_fulfillments for each row execute function guard_bound_designer_fulfillment();
+create trigger designer_bound_fulfillment_guard before insert or update on order_fulfillments for each row execute function guard_bound_designer_fulfillment();

@@ -780,6 +780,74 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await database.query("update orders set payment_status='paid' where id=$1",[t.orderId]);
     expect((await t.rows()).rows).toHaveLength(2);
   });
+  async function incomingOrderWrites() {
+    const target = await orderBindingSetup(), donor = await orderBindingSetup();
+    const fulfillment = async (orderId: string) => (await database.query<{ id: string }>("select id from order_fulfillments where order_id=$1",[orderId])).rows[0]!.id;
+    const targetFulfillment = await fulfillment(target.orderId), donorFulfillment = await fulfillment(donor.orderId);
+    return { target, donor, writes: [
+      { sql:"update order_items set order_id=$1,fulfillment_id=$2 where id=$3", params:[target.orderId,targetFulfillment,donor.lines[0]!.orderItemId] },
+      { sql:"update order_fulfillments set order_id=$1 where id=$2", params:[target.orderId,donorFulfillment] },
+      { sql:"insert into order_fulfillments(id,order_id,store_id,store_name,subtotal) values($1,$2,$3,'synthetic',0)", params:[randomUUID(),target.orderId,donor.store] },
+      { sql:"insert into order_items(id,order_id,fulfillment_id,store_id,product_name,unit_price,quantity,line_total,price_version) values($1,$2,$3,$4,'synthetic',0,1,0,$5)", params:[randomUUID(),target.orderId,targetFulfillment,target.store,randomUUID()] },
+    ] };
+  }
+  it("rejects moves into and out of bound orders and new fulfillments, preserving unbound assembly and nullable product references", async () => {
+    const t = await incomingOrderWrites();
+    // All incoming operations remain valid before binding (rolled back individually).
+    const rollback = Error("unbound write probe");
+    for (const write of t.writes) await expect(database.run(async tx => { await tx.query(write.sql,write.params); throw rollback; })).rejects.toBe(rollback);
+    await t.target.bind();
+    for (const write of t.writes) await expect(database.query(write.sql,write.params)).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("update order_items set order_id=$1 where id=$2",[t.donor.orderId,t.target.lines[0]!.orderItemId])).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("update order_fulfillments set order_id=$1 where order_id=$2",[t.donor.orderId,t.target.orderId])).rejects.toMatchObject({ code:"23514" });
+    await database.query("update order_items set product_id=null,variant_id=null where order_id=$1",[t.target.orderId]);
+    expect((await t.target.rows()).rows).toHaveLength(2);
+  });
+  it.each([0,1,2,3])("rechecks incoming write %s after waiting for a binding transaction to commit", async index => {
+    const t = await incomingOrderWrites(), write = t.writes[index]!;
+    let release!: () => void, ready!: () => void;
+    const gate = new Promise<void>(resolve => { release=resolve; }), started = new Promise<void>(resolve => { ready=resolve; });
+    const holder = database.run(async tx => {
+      await createDesignerOrderDeliveriesRepository(scoped(tx),t.target.h.object.storage).bind(t.target.h.userId,t.target.orderId,t.target.lines,new AbortController().signal);
+      ready(); await gate;
+    });
+    await started;
+    let pid = 0;
+    const pending = database.run(async tx => { pid=(await tx.query<{ pid:number }>("select pg_backend_pid() pid")).rows[0]!.pid; return tx.query(write.sql,write.params); });
+    const checked = expect(pending).rejects.toMatchObject({ code:"23514" });
+    try {
+      let blocked = false;
+      for (let attempt=0; attempt<100; attempt++) {
+        if (pid && (await database.query<{ blocked:boolean }>("select cardinality(pg_blocking_pids($1))>0 blocked",[pid])).rows[0]!.blocked) { blocked=true; break; }
+        await new Promise(resolve => setTimeout(resolve,10));
+      }
+      expect(blocked).toBe(true);
+    } finally { release(); await holder; }
+    await checked;
+    expect((await t.target.rows()).rows).toHaveLength(2);
+  });
+  it.each([0,1,2,3])("rejects binding after earlier incoming write %s commits while binding waits", async index => {
+    const t = await incomingOrderWrites(), write = t.writes[index]!;
+    let release!: () => void, ready!: () => void;
+    const gate = new Promise<void>(resolve => { release=resolve; }), started = new Promise<void>(resolve => { ready=resolve; });
+    const holder = database.run(async tx => { await tx.query(write.sql,write.params); ready(); await gate; });
+    await started;
+    let pid = 0;
+    const pending = database.run(async tx => {
+      pid=(await tx.query<{ pid:number }>("select pg_backend_pid() pid")).rows[0]!.pid;
+      return createDesignerOrderDeliveriesRepository(scoped(tx),t.target.h.object.storage).bind(t.target.h.userId,t.target.orderId,t.target.lines,new AbortController().signal);
+    });
+    const checked = expect(pending).rejects.toThrow();
+    try {
+      let blocked = false;
+      for (let attempt=0; attempt<100; attempt++) {
+        if (pid && (await database.query<{ blocked:boolean }>("select cardinality(pg_blocking_pids($1))>0 blocked",[pid])).rows[0]!.blocked) { blocked=true; break; }
+        await new Promise(resolve => setTimeout(resolve,10));
+      }
+      expect(blocked).toBe(true);
+    } finally { release(); await holder; }
+    await checked; expect((await t.target.rows()).rows).toHaveLength(0);
+  });
   it("does not trust staged state when actual destination bytes are missing, and rolls back earlier snapshots", async () => {
     const t = await orderBindingSetup(), second = t.lines[1]!;
     const key = [...t.h.object.objects.keys()].find(key => key.includes(`designer-delivery-copies/${t.h.userId}/${second.designVersionId}/`))!;
