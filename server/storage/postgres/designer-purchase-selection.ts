@@ -21,6 +21,9 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
       const variantId = input.variantId === null ? null : privateResultId(input.variantId), quantity = input.quantity;
       if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) throw designerError("PURCHASE_QUANTITY_INVALID", 400);
       return database.run(async tx => {
+        // Shared by single-line quotes and multi-line preparation. Call before
+        // acquiring source/catalog locks when composing a larger transaction.
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`designer-purchase:${userId}`]);
         const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx), health: () => database.health(),
           close: async () => { throw Error("CALLER_OWNS_TRANSACTION"); } };
         const version = await createDesignerPurchaseVersionRepository(bound).resolve(userId, designVersionId);

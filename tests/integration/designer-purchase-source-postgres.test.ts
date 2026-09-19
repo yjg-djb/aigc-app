@@ -22,6 +22,7 @@ import { createDesignerDeliveryInventory } from "../../server/storage/postgres/d
 import { createDesignerDeliveryInventoryService } from "../../server/orchestration/designer-delivery-inventory-service.ts";
 import { createDesignerPurchaseSelectionRepository } from "../../server/storage/postgres/designer-purchase-selection.ts";
 import { createDesignerPurchaseQuoteRepository } from "../../server/storage/postgres/designer-purchase-quote.ts";
+import { createDesignerPurchaseCheckoutRepository } from "../../server/storage/postgres/designer-purchase-checkout.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -44,10 +45,10 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); }
   });
 
-  async function setup(merchant = true) {
+  async function setup(merchant = true, existing?: { store: string; product: string }) {
     const h = await agentAppFixture(database); cleanups.push(h.close);
-    const store = randomUUID(), product = randomUUID(), category = randomUUID();
-    if (merchant) {
+    const store = existing?.store ?? randomUUID(), product = existing?.product ?? randomUUID(), category = randomUUID();
+    if (merchant && !existing) {
       await database.query("insert into product_categories(id,name,slug) values($1::uuid,'服装',$1)", [category]);
       await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'原店铺',$1,'merchant','active',clock_timestamp()+interval '1 day')", [store, h.userId]);
       await database.query("insert into products(id,store_id,category_id,name,category,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'原商品','服装',10,'active')", [product, store, category]);
@@ -617,6 +618,116 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await expect(quotes.quote(t.h.userId, input)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_CURRENCY_UNSUPPORTED" });
     await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
     await expect(quotes.quote(t.h.userId, input)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+  });
+
+  async function checkoutSetup(quantities = [1, 2]) {
+    const t = await jobSetup(), variantId = await variantFor(t.product, Math.max(5, ...quantities)); await configureRules(t.product);
+    const second = await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, await t.generate(2));
+    const quotes = createDesignerPurchaseQuoteRepository(database);
+    const lines = await Promise.all([t.version.designVersionId, second.designVersionId].map(async (designVersionId, index) => {
+      const input = { designVersionId, variantId, quantity: quantities[index]! };
+      return { ...input, expectedQuoteVersion: (await quotes.quote(t.h.userId, input)).quoteVersion };
+    }));
+    return { ...t, lines, variantId, checkout: createDesignerPurchaseCheckoutRepository(database) };
+  }
+  it("keeps different designs distinct but aggregates the same SKU inventory and line shipping", async () => {
+    const t = await checkoutSetup([3, 3]);
+    await expect(t.checkout.prepare(t.h.userId, t.lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE" });
+    await database.query("update product_variants set stock=6 where id=$1", [t.variantId]);
+    const before = (await database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts")).rows;
+    const prepared = await t.checkout.prepare(t.h.userId, t.lines);
+    expect(prepared.lines).toHaveLength(2); expect(new Set(prepared.lines.map(line => line.selectionKey)).size).toBe(2);
+    expect(prepared).toMatchObject({ subtotalMinor: 7950, shippingFeeMinor: 500, totalMinor: 8450, amountUnit: "CNY_fen" });
+    expect((await database.query("select stock from product_variants where id=$1", [t.variantId])).rows[0]).toEqual({ stock: 6 });
+    expect((await database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts")).rows).toEqual(before);
+  });
+  it("produces stable preparation for reversed line order under concurrent single and multi-line requests", async () => {
+    const t = await checkoutSetup(), forward = await t.checkout.prepare(t.h.userId, t.lines);
+    const pending = Array.from({ length: 6 }, (_, index) => t.checkout.prepare(t.h.userId, index % 2 ? [...t.lines].reverse() : t.lines));
+    const single = createDesignerPurchaseQuoteRepository(database).quote(t.h.userId, t.lines[0]!);
+    expect((await Promise.all(pending)).every(result => result.checkoutVersion === forward.checkoutVersion)).toBe(true);
+    expect((await single).quoteVersion).toBe(t.lines[0]!.expectedQuoteVersion);
+  });
+  it("rejects stale rule quotes and exact quote substitution before any business write", async () => {
+    const t = await checkoutSetup();
+    await expect(t.checkout.prepare(t.h.userId, t.lines.map(line => ({ ...line, expectedQuoteVersion: "0".repeat(64) })))).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_QUOTE_CHANGED" });
+    await configureRules(t.product, { version: 1, mode: "fixed", fee_minor: 300, scope: "新商家规则" });
+    await expect(t.checkout.prepare(t.h.userId, t.lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_QUOTE_CHANGED" });
+    expect((await database.query("select stock from product_variants where id=$1", [t.variantId])).rows[0]).toEqual({ stock: 5 });
+  });
+  it("bounds input and rejects duplicate design/SKU rows rather than changing shipping semantics", async () => {
+    const t = await checkoutSetup(), first = t.lines[0]!;
+    for (const lines of [[], Array.from({ length: 51 }, () => first), [first, first], [{ ...first, expectedQuoteVersion: "" }], [{ ...first, quantity: 100 }]]) {
+      expect(() => t.checkout.prepare(t.h.userId, lines)).toThrow();
+    }
+    const mutable = t.lines.map(line => ({ ...line })), pending = t.checkout.prepare(t.h.userId, mutable);
+    mutable[0]!.quantity = 99; mutable[0]!.expectedQuoteVersion = "0".repeat(64); mutable.reverse();
+    expect((await pending).lines.map(line => line.quantity).sort()).toEqual([1, 2]);
+  });
+  it("retains locks for a caller transaction and rechecks changed stock after it ends", async () => {
+    const t = await checkoutSetup(), rollback = Error("synthetic caller rollback");
+    await expect(database.run(async tx => {
+      await createDesignerPurchaseCheckoutRepository(scoped(tx)).prepare(t.h.userId, t.lines);
+      await expect(database.run(async competing => {
+        await competing.query("set local lock_timeout='100ms'"); await competing.query("update product_variants set stock=0 where id=$1", [t.variantId]);
+      })).rejects.toMatchObject({ code: "55P03" });
+      await tx.query("update product_variants set stock=stock-3 where id=$1", [t.variantId]);
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect((await database.query("select stock from product_variants where id=$1", [t.variantId])).rows[0]).toEqual({ stock: 5 });
+    await database.query("update product_variants set stock=2 where id=$1", [t.variantId]);
+    await expect(t.checkout.prepare(t.h.userId, t.lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE" });
+  });
+  it("rejects another owner's versions and revoked sources before producing a bundle", async () => {
+    const t = await checkoutSetup();
+    await expect(t.checkout.prepare(t.h.foreign, t.lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(t.checkout.prepare(t.h.userId, t.lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+  });
+  it("handles different SKUs of one design independently without combining their stock", async () => {
+    const t = await jobSetup(); await configureRules(t.product);
+    const a = await variantFor(t.product, 2), b = await variantFor(t.product, 3), quotes = createDesignerPurchaseQuoteRepository(database);
+    const lines = await Promise.all([a,b].map(async (variantId, index) => {
+      const input = { designVersionId: t.version.designVersionId, variantId, quantity: index + 2 };
+      return { ...input, expectedQuoteVersion: (await quotes.quote(t.h.userId, input)).quoteVersion };
+    }));
+    expect((await createDesignerPurchaseCheckoutRepository(database).prepare(t.h.userId, lines)).lines).toHaveLength(2);
+  });
+  it("rejects aggregate SKU quantities above 99 even when each design line is valid", async () => {
+    const t = await checkoutSetup([50, 50]);
+    await expect(t.checkout.prepare(t.h.userId, t.lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_QUANTITY_INVALID" });
+  });
+  it("rejects bundle money overflow even when individual line amounts fit", async () => {
+    const t = await checkoutSetup([1, 1]);
+    await database.query("update product_variants set price=5000000000.00 where id=$1", [t.variantId]);
+    const quotes = createDesignerPurchaseQuoteRepository(database);
+    const lines = await Promise.all(t.lines.map(async line => ({ ...line, expectedQuoteVersion: (await quotes.quote(t.h.userId, line)).quoteVersion })));
+    await expect(t.checkout.prepare(t.h.userId, lines)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_AMOUNT_INVALID" });
+  });
+  it("orders cross-product locks consistently for opposite selections by two accounts in one store", async () => {
+    const first = await setup(), secondProduct = randomUUID(); await configureRules(first.product);
+    await database.query(`insert into products(id,store_id,category_id,name,category,base_price,status,customization_schema)
+      select $2,store_id,category_id,'另一商品',category,20,'active',customization_schema from products where id=$1`, [first.product,secondProduct]);
+    const second = await setup(true, { product: secondProduct, store: first.store });
+    const versions = createDesignerPurchaseVersionRepository(database), quotes = createDesignerPurchaseQuoteRepository(database);
+    const makeLines = async (t: Awaited<ReturnType<typeof setup>>, nextProduct: string) => {
+      const a = await versions.capture(t.h.userId, t.choice);
+      // Exercise two actual generation snapshots in one user's session. The
+      // generate operation re-resolves the catalog origin after this fixture edit.
+      await database.query("update ai_designer_sessions set template=jsonb_set(template,'{productId}',to_jsonb($2::text)) where id=$1", [t.session.id,nextProduct]);
+      const b = await versions.capture(t.h.userId, await t.generate(2));
+      return Promise.all([a,b].map(async saved => {
+        const line = { designVersionId: saved.designVersionId, variantId: null, quantity: 1 };
+        return { ...line, expectedQuoteVersion: (await quotes.quote(t.h.userId,line)).quoteVersion };
+      }));
+    };
+    const a = await makeLines(first, secondProduct), b = await makeLines(second, first.product);
+    const checkout = createDesignerPurchaseCheckoutRepository(database);
+    const outcomes = await Promise.all([checkout.prepare(first.h.userId,a), checkout.prepare(second.h.userId,[...b].reverse()),
+      checkout.prepare(first.h.userId,[...a].reverse()), checkout.prepare(second.h.userId,b)]);
+    expect(outcomes.map(result => result.lines.map(line => line.productId))).toEqual(Array.from({ length: 4 }, () => [first.product,secondProduct].sort()));
+    expect(outcomes[0]!.checkoutVersion).toBe(outcomes[2]!.checkoutVersion);
+    expect(outcomes[1]!.checkoutVersion).toBe(outcomes[3]!.checkoutVersion);
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {
