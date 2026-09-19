@@ -11,6 +11,8 @@ import { designerPurchaseVersionMigrations, installDesignerPurchaseVersionCandid
 import { designerDeliveryJobsMigrations, installDesignerDeliveryJobsCandidate } from "../../server/candidates/designer-delivery-jobs-migrations.ts";
 import { designerOrderDeliveriesMigrations, installDesignerOrderDeliveriesCandidate } from "../../server/candidates/designer-order-deliveries-migrations.ts";
 import { designerOrderIntentsMigrations, installDesignerOrderIntentsCandidate } from "../../server/candidates/designer-order-intents-migrations.ts";
+import { createDesignerOrderHostSchemaVerifier } from "../../server/candidates/designer-order-host-schema.ts";
+import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-host-profile.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -115,6 +117,7 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
   it("rehearses and rolls back 0135, then appends only that candidate to management 0123", async () => {
     const { db } = branches.get("current")!, before = await ledger(db), rollback = Error("rehearsal rollback");
     await expect(verifyAgentAppSchema(db,true,true,true,true,true)).resolves.toBeUndefined();
+    await expect(createDesignerOrderHostSchemaVerifier({environment:designerOrderHostProfileEnvironment(),database:db})!.verify()).rejects.toMatchObject({code:"DESIGNER_ORDER_HOST_SCHEMA_REQUIRED"});
     const head = "0135_designer_purchase_versions";
     await expect(installDesignerDeliveryJobsCandidate(db)).rejects.toThrow("DESIGNER_DELIVERY_JOBS_BASELINE_REQUIRED");
     await expect(db.run(async tx => {
@@ -206,5 +209,28 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
   it.each(["commerce","draft","earlier"])("rejects %s before installing 0138",async key=>{
     const {db}=branches.get(key)!,before=await ledger(db);
     await expect(installDesignerOrderIntentsCandidate(db)).rejects.toThrow("DESIGNER_ORDER_INTENTS_BASELINE_REQUIRED");expect(await ledger(db)).toEqual(before);
+  });
+  it("captures one profile and database for repeated candidate host schema checks",async()=>{
+    const {db}=branches.get("current")!,before=await ledger(db),environment=designerOrderHostProfileEnvironment(),options={environment,database:db};
+    const verifier=createDesignerOrderHostSchemaVerifier(options)!;
+    environment.APP_SCHEMA_VERSION="0123_management_account_domains";
+    options.database={...db,query:async()=>{throw Error("replacement connection");}};
+    expect(verifier.profile.schema).toBe("0138_designer_order_intents");
+    for(let pass=0;pass<3;pass++)await expect(verifier.verify()).resolves.toBeUndefined();
+    expect((await verifier.read()).compatible).toBe(true);expect(await ledger(db)).toEqual(before);
+  });
+  it.each(["checksum","missing-head","newer-head"])("fails the shared host verifier closed after %s drift without repairing the ledger",async fault=>{
+    const {db}=branches.get("current")!,before=await ledger(db),rollback=Error("restore verifier fault");
+    await expect(db.run(async tx=>{
+      const verifier=createDesignerOrderHostSchemaVerifier({environment:designerOrderHostProfileEnvironment(),database:tx})!;
+      await verifier.verify();
+      if(fault==="checksum")await tx.query("update app_schema_migrations set checksum=$1 where id='0138_designer_order_intents'",["0".repeat(64)]);
+      if(fault==="missing-head")await tx.query("delete from app_schema_migrations where id='0138_designer_order_intents'");
+      if(fault==="newer-head")await tx.query("insert into app_schema_migrations(id,checksum) values('9999_synthetic',$1)",["0".repeat(64)]);
+      const damaged=(await tx.query("select id,checksum from app_schema_migrations order by id")).rows;
+      await expect(verifier.verify()).rejects.toMatchObject({code:"DESIGNER_ORDER_HOST_SCHEMA_REQUIRED"});expect((await verifier.read()).compatible).toBe(false);
+      expect((await tx.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(damaged);throw rollback;
+    })).rejects.toBe(rollback);
+    expect(await ledger(db)).toEqual(before);
   });
 });
