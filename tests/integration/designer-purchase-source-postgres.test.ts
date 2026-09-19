@@ -21,6 +21,7 @@ import { createDesignerDeliveryJobsService } from "../../server/candidates/desig
 import { createDesignerDeliveryInventory } from "../../server/storage/postgres/designer-delivery-inventory.ts";
 import { createDesignerDeliveryInventoryService } from "../../server/orchestration/designer-delivery-inventory-service.ts";
 import { createDesignerPurchaseSelectionRepository } from "../../server/storage/postgres/designer-purchase-selection.ts";
+import { createDesignerPurchaseQuoteRepository } from "../../server/storage/postgres/designer-purchase-quote.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -559,6 +560,63 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
         throw rollback;
       })).rejects.toBe(rollback);
     } finally { release(); await holder; }
+  });
+
+  async function configureRules(product: string, rules: unknown = { version: 1, mode: "fixed", fee_minor: 125, scope: "商家已配置定制范围" }) {
+    await database.query("update products set customization_schema=jsonb_build_object('commerce_rules',$2::jsonb),shipping_fee=2.50 where id=$1", [product,JSON.stringify(rules)]);
+  }
+  it("quotes the exact version and SKU from locked merchant rules using minor units without commerce writes", async () => {
+    const t = await jobSetup(), variantId = await variantFor(t.product); await configureRules(t.product);
+    const input = { designVersionId: t.version.designVersionId, variantId, quantity: 2, price: 0, rules: { mode: "included" } };
+    const quotes = createDesignerPurchaseQuoteRepository(database), before = (await database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts")).rows;
+    const quote = await quotes.quote(t.h.userId, input);
+    expect(quote).toMatchObject({ designVersionId: t.version.designVersionId, variantId, quantity: 2, currency: "CNY", amountUnit: "CNY_fen",
+      basePriceMinor: 1200, customizationFeeMinor: 125, unitPriceMinor: 1325, subtotalMinor: 2650, shippingFeeMinor: 250, totalMinor: 2900, validity: "revalidate_on_submission" });
+    expect((await quotes.quote(t.h.userId, input)).quoteVersion).toBe(quote.quoteVersion);
+    expect((await database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts")).rows).toEqual(before);
+    expect((await database.query("select stock from product_variants where id=$1", [variantId])).rows[0]).toEqual({ stock: 5 });
+  });
+  it("changes quote identity with design version, quantity and merchant rules even without catalog price-version changes", async () => {
+    const t = await jobSetup(); await configureRules(t.product);
+    const quotes = createDesignerPurchaseQuoteRepository(database), input = { designVersionId: t.version.designVersionId, variantId: null, quantity: 1 };
+    const first = await quotes.quote(t.h.userId, input);
+    expect((await quotes.quote(t.h.userId, { ...input, quantity: 2 })).quoteVersion).not.toBe(first.quoteVersion);
+    const second = await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, await t.generate(2));
+    expect((await quotes.quote(t.h.userId, { ...input, designVersionId: second.designVersionId })).quoteVersion).not.toBe(first.quoteVersion);
+    await configureRules(t.product, { version: 1, mode: "fixed", fee_minor: 150, scope: "商家已配置定制范围" });
+    const changed = await quotes.quote(t.h.userId, input);
+    expect(changed.catalogPriceVersion).toBe(first.catalogPriceVersion); expect(changed.quoteVersion).not.toBe(first.quoteVersion);
+    await configureRules(t.product, { version: 1, mode: "fixed", fee_minor: 150, scope: "修改后的商家支持范围" });
+    expect((await quotes.quote(t.h.userId, input)).quoteVersion).not.toBe(changed.quoteVersion);
+  });
+  it("binds actual SKU price, catalog version, shipping and delivery terms in the quote fingerprint", async () => {
+    const t = await jobSetup(), variantId = await variantFor(t.product); await configureRules(t.product);
+    const quotes = createDesignerPurchaseQuoteRepository(database), input = { designVersionId: t.version.designVersionId, variantId, quantity: 1 };
+    let previous = await quotes.quote(t.h.userId, input);
+    for (const sql of [
+      "update product_variants set price=12.01 where id=$1",
+      "update product_variants set price_version=gen_random_uuid() where id=$1",
+      "update products set shipping_fee=3.00 where id=$1",
+      "update products set delivery_max_days=20 where id=$1",
+      "update products set shipping_method='另一配送方式' where id=$1",
+    ]) {
+      await database.query(sql, [sql.startsWith("update product_variants") ? variantId : t.product]);
+      const current = await quotes.quote(t.h.userId, input);
+      expect(current.quoteVersion).not.toBe(previous.quoteVersion); previous = current;
+    }
+  });
+  it.each([null, { version: 1, mode: "disabled", fee_minor: 0, scope: "" }, { version: 1, mode: "area", fee_minor: 1, scope: "unsupported" }])("fails closed when stored customization rules cannot authorize pricing: %j", async rules => {
+    const t = await jobSetup(); await configureRules(t.product, rules);
+    await expect(createDesignerPurchaseQuoteRepository(database).quote(t.h.userId, { designVersionId: t.version.designVersionId, variantId: null, quantity: 1 })).rejects.toMatchObject({ code: rules && rules.mode === "area" ? "AI_DESIGNER_PURCHASE_RULES_INVALID" : "AI_DESIGNER_PURCHASE_RULES_REQUIRED" });
+  });
+  it("does not return a quote for another user, revoked source or unsupported currency", async () => {
+    const t = await jobSetup(); await configureRules(t.product);
+    const quotes = createDesignerPurchaseQuoteRepository(database), input = { designVersionId: t.version.designVersionId, variantId: null, quantity: 1 };
+    await expect(quotes.quote(t.h.foreign, input)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+    await database.query("update products set currency='USD' where id=$1", [t.product]);
+    await expect(quotes.quote(t.h.userId, input)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_CURRENCY_UNSUPPORTED" });
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(quotes.quote(t.h.userId, input)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {
