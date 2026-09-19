@@ -20,6 +20,7 @@ import { createDesignerDeliveryJobsRepository } from "../../server/storage/postg
 import { createDesignerDeliveryJobsService } from "../../server/candidates/designer-delivery-jobs-service.ts";
 import { createDesignerDeliveryInventory } from "../../server/storage/postgres/designer-delivery-inventory.ts";
 import { createDesignerDeliveryInventoryService } from "../../server/orchestration/designer-delivery-inventory-service.ts";
+import { createDesignerPurchaseSelectionRepository } from "../../server/storage/postgres/designer-purchase-selection.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -454,6 +455,110 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     });
     expect((await inspector.inspect(undefined, 10, new AbortController().signal)).items[0]?.observation).toBe("task_changed");
     expect(await t.row()).toMatchObject({ state: "copying", attempt: 2 });
+  });
+
+  async function variantFor(product: string, stock = 5) {
+    const id = randomUUID();
+    await database.query("insert into product_variants(id,product_id,name,sku,price,stock) values($1::uuid,$2,'M 蓝色',$1::text,12,$3)", [id,product,stock]);
+    return id;
+  }
+  const scoped = (tx: QueryExecutor): Database => ({ query: (sql, params) => tx.query(sql, params), run: work => work(tx), health: () => database.health(), close: async () => { throw Error("CALLER_OWNS_TRANSACTION"); } });
+  it("binds two confirmed versions of one SKU to distinct purchase selections without commerce writes", async () => {
+    const t = await jobSetup(), variantId = await variantFor(t.product), selections = createDesignerPurchaseSelectionRepository(database);
+    const second = await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, await t.generate(2));
+    const before = (await database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts")).rows;
+    const a = await selections.resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId, quantity: 2 });
+    const b = await selections.resolve(t.h.userId, { designVersionId: second.designVersionId, variantId, quantity: 2 });
+    expect(a).toMatchObject({ designVersionId: t.version.designVersionId, sourceSha256: t.version.sourceSha256, productId: t.product, storeId: t.store, variantId, quantity: 2 });
+    expect(a.selectionKey).not.toBe(b.selectionKey);
+    expect(a).not.toHaveProperty("price"); expect(a).not.toHaveProperty("creationId"); expect(a).not.toHaveProperty("asset");
+    expect((await selections.resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId, quantity: 3 })).selectionKey).toBe(a.selectionKey);
+    expect((await database.query("select stock from product_variants where id=$1", [variantId])).rows[0]).toEqual({ stock: 5 });
+    expect((await database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts")).rows).toEqual(before);
+  });
+  it("requires a matching SKU when variants exist and rejects inadequate stock", async () => {
+    const t = await jobSetup(), selections = createDesignerPurchaseSelectionRepository(database), designVersionId = t.version.designVersionId;
+    expect(await selections.resolve(t.h.userId, { designVersionId, variantId: null, quantity: 1 })).toMatchObject({ variantId: null });
+    const variantId = await variantFor(t.product, 2), other = await setup(), foreignVariant = await variantFor(other.product);
+    await expect(selections.resolve(t.h.userId, { designVersionId, variantId: null, quantity: 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VARIANT_REQUIRED" });
+    await expect(selections.resolve(t.h.userId, { designVersionId, variantId: foreignVariant, quantity: 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VARIANT_UNAVAILABLE" });
+    await expect(selections.resolve(t.h.userId, { designVersionId, variantId, quantity: 3 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE" });
+    await expect(selections.resolve(t.h.foreign, { designVersionId, variantId, quantity: 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+  });
+  it("validates quantity and captures input before asynchronous work", async () => {
+    const t = await jobSetup(), selections = createDesignerPurchaseSelectionRepository(database);
+    for (const quantity of [0, -1, 1.5, 100, NaN, Infinity]) expect(() => selections.resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId: null, quantity })).toThrow();
+    const mutable = { designVersionId: t.version.designVersionId, variantId: null, quantity: 1 }, pending = selections.resolve(t.h.userId, mutable);
+    mutable.designVersionId = randomUUID(); mutable.quantity = 99;
+    expect(await pending).toMatchObject({ designVersionId: t.version.designVersionId, quantity: 1 });
+  });
+  it("cannot override historical origin through input fields or revive a revoked design", async () => {
+    const t = await jobSetup(), selections = createDesignerPurchaseSelectionRepository(database);
+    const input = { designVersionId: t.version.designVersionId, variantId: null, quantity: 1, productId: randomUUID(), storeId: randomUUID(), price: 0 };
+    expect(await selections.resolve(t.h.userId, input)).toMatchObject({ productId: t.product, storeId: t.store });
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(selections.resolve(t.h.userId, input)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+  });
+  it.each([
+    "update products set status='archived' where id=$1",
+    "update products set customizable=false where id=$1",
+    "update products set brand_rights_current=false where id=$1",
+    "update products set ip_rights_current=false where id=$1",
+    "update stores set status='disabled' where id=$1",
+    "update stores set qualification_expires_at=clock_timestamp()-interval '1 second' where id=$1",
+    "update product_categories set status='disabled' where id=(select category_id from products where id=$1)",
+  ])("rechecks current eligibility independently of historical generation: %s", async sql => {
+    const t = await jobSetup(), rollback = Error("rollback synthetic eligibility change");
+    // Staged changes are visible to this transaction. Roll back without inventing
+    // governance evidence or disabling deferred audit constraints.
+    await expect(database.run(async tx => {
+      await tx.query(sql, [sql.startsWith("update stores") ? t.store : t.product]);
+      await expect(createDesignerPurchaseSelectionRepository(scoped(tx)).resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId: null, quantity: 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE" });
+      throw rollback;
+    })).rejects.toBe(rollback);
+  });
+  it("holds product/store/category and selected stock locks through the caller transaction", async () => {
+    const t = await jobSetup(), variantId = await variantFor(t.product);
+    await database.run(async tx => {
+      await createDesignerPurchaseSelectionRepository(scoped(tx)).resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId, quantity: 1 });
+      for (const [sql, id] of [
+        ["update products set status='archived' where id=$1", t.product],
+        ["update stores set status='disabled' where id=$1", t.store],
+        ["update product_variants set stock=0 where id=$1", variantId],
+        ["update product_categories set status='disabled' where id=(select category_id from products where id=$1)", t.product],
+      ]) await expect(database.run(async competing => {
+        await competing.query("set local lock_timeout='100ms'"); await competing.query(sql!, [id]);
+      })).rejects.toMatchObject({ code: "55P03" });
+    });
+    await database.query("update product_variants set stock=0 where id=$1", [variantId]);
+    await expect(createDesignerPurchaseSelectionRepository(database).resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId, quantity: 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE" });
+  });
+  it("does not let a concurrent new SKU invalidate a base-product selection inside its transaction", async () => {
+    const t = await jobSetup();
+    await database.run(async tx => {
+      await createDesignerPurchaseSelectionRepository(scoped(tx)).resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId: null, quantity: 1 });
+      await expect(database.run(async competing => {
+        await competing.query("set local lock_timeout='100ms'");
+        await competing.query("insert into product_variants(id,product_id,name,price,stock) values($1,$2,'new',12,3)", [randomUUID(), t.product]);
+      })).rejects.toMatchObject({ code: "55P03" });
+    });
+  });
+  it("rechecks a qualification deadline after waiting for a selected SKU lock", async () => {
+    const t = await jobSetup(), variantId = await variantFor(t.product), rollback = Error("rollback temporary deadline");
+    let release!: () => void, started!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; }), ready = new Promise<void>(resolve => { started = resolve; });
+    const holder = database.run(async tx => { await tx.query("select id from product_variants where id=$1 for update", [variantId]); started(); await gate; });
+    await ready;
+    try {
+      await expect(database.run(async tx => {
+        await tx.query("update stores set qualification_expires_at=clock_timestamp()+interval '0.1 second' where id=$1", [t.store]);
+        const timer = setTimeout(release, 350);
+        try {
+          await expect(createDesignerPurchaseSelectionRepository(scoped(tx)).resolve(t.h.userId, { designVersionId: t.version.designVersionId, variantId, quantity: 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE" });
+        } finally { clearTimeout(timer); release(); }
+        throw rollback;
+      })).rejects.toBe(rollback);
+    } finally { release(); await holder; }
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {
