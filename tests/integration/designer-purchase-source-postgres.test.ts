@@ -38,6 +38,8 @@ import { createDesignerOrderRuntimeCandidate } from "../../server/candidates/des
 import { createConfiguredDesignerOrderRuntime,createDesignerOrderRuntimeFromEnvironment } from "../../server/candidates/designer-order-resources.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { inspectDesignerOrderResources } from "../../server/candidates/designer-order-resource-check.ts";
+import { startDesignerOrderApiHost, startConfiguredDesignerOrderApiHost } from "../../server/candidates/designer-order-api-host.ts";
+import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-host-profile.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -806,6 +808,95 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   function runtimeEnvironment(storageIdentity:string|undefined) {
     return {CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents",DESIGNER_ORDERS_STORAGE_IDENTITY:storageIdentity};
   }
+  async function orderHostSetup(readGate?: (signal: AbortSignal) => Promise<void>, db = database) {
+    const t = await assemblySetup(), state = { closed: 0, available: true };
+    const environment = { ...designerOrderHostProfileEnvironment(), ...runtimeEnvironment(t.h.object.storage.storageIdentity), AGENT_APP_STORAGE_IDENTITY: t.h.object.storage.storageIdentity };
+    const openResources = async () => ({ database: db, reader: { storageIdentity: t.h.object.storage.storageIdentity,
+      read: async (key: string, options: Parameters<typeof t.h.object.storage.read>[1]) => { await readGate?.(options.signal); return t.h.object.storage.read(key, options); } },
+      authenticate: async (req: IncomingMessage) => { if (req.headers.authorization !== `Bearer ${t.h.userId}`) throw Object.assign(Error("synthetic unauthorized"), { statusCode: 401 }); return submissionPrincipal(t.h.userId); },
+      preflight: async () => { if (!state.available) throw Error("synthetic unavailable"); }, close: async () => { state.closed++; },
+    });
+    const host = (await startDesignerOrderApiHost({ environment, host: "127.0.0.1", port: 0, shutdownTimeoutMs: 100, logger: { info() {}, warn() {}, error() {} }, openResources }))!;
+    cleanups.push(() => host.shutdown());
+    const base = `http://127.0.0.1:${host.address.port}`, root = "/api/ai/designer/order-intents";
+    const post = (path: string, body: unknown) => fetch(base + root + path, { method: "POST", headers: { Authorization: `Bearer ${t.h.userId}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
+    return { ...t, host, base, root, post, hostState: state, environment, openResources };
+  }
+  it("starts the independent order API host on exact0138 and serves prepare/commit with readiness and shutdown", async () => {
+    const t = await orderHostSetup(), ledger = (await database.query("select id,checksum from app_schema_migrations order by id")).rows;
+    t.environment.APP_SCHEMA_VERSION = "0123_management_account_domains";
+    const ready = await fetch(t.base + "/api/health/ready"); expect(ready.status).toBe(200);
+    expect(await ready.json()).toMatchObject({ ok: true, schema: "0138_designer_order_intents", privateObjectRead: "not_probed" });
+    const missing = await fetch(t.base + "/api/account"); expect(missing.status).toBe(404); await missing.arrayBuffer();
+    const unauthorized = await fetch(t.base + t.root); expect(unauthorized.status).toBe(401); await unauthorized.arrayBuffer();
+    const prepared = await t.post("", t.input); expect(prepared.status).toBe(200); await prepared.arrayBuffer();
+    const committed = await t.post(`/${t.input.idempotencyKey}/commit`, {}); expect(committed.status).toBe(200); await committed.arrayBuffer();
+    expect((await t.state()).rows[0]).toMatchObject({ orders: 1, snapshots: 2 });
+    t.hostState.available = false;
+    const degraded = await fetch(t.base + "/api/health/ready"); expect(degraded.status).toBe(503); await degraded.arrayBuffer();
+    const denied = await t.post("", t.input); expect(denied.status).toBe(503); await denied.arrayBuffer();
+    expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(ledger);
+    await Promise.all([t.host.shutdown(), t.host.shutdown()]); expect(t.hostState.closed).toBe(1);
+    expect((await t.host.readiness()).ok).toBe(false);
+  });
+  it("closes order API host resources once when its listener cannot bind", async () => {
+    const t = await orderHostSetup();
+    await expect(startDesignerOrderApiHost({ environment: t.environment, host: "127.0.0.1", port: t.host.address.port, logger: { info() {}, warn() {}, error() {} }, openResources: t.openResources })).rejects.toMatchObject({ code: "DESIGNER_ORDER_API_HOST_UNAVAILABLE" });
+    expect(t.hostState.closed).toBe(1);
+    expect((await t.host.readiness()).ok).toBe(true);
+    await t.host.shutdown(); expect(t.hostState.closed).toBe(2);
+  });
+  it.each(["missing", "checksum", "extra"])("rejects order API host startup for %s ledger without repairing it", async fault => {
+    const t = await orderHostSetup(); await t.host.shutdown(); const rollback = Error("restore ledger");
+    await expect(database.run(async tx => {
+      if (fault === "missing") await tx.query("delete from app_schema_migrations where id='0138_designer_order_intents'");
+      if (fault === "checksum") await tx.query("update app_schema_migrations set checksum=$1 where id='0138_designer_order_intents'", ["0".repeat(64)]);
+      if (fault === "extra") await tx.query("insert into app_schema_migrations(id,checksum) values('9999_synthetic',$1)", ["0".repeat(64)]);
+      const before = (await tx.query("select id,checksum from app_schema_migrations order by id")).rows;
+      await expect(startDesignerOrderApiHost({ environment: t.environment, host: "127.0.0.1", port: 0,
+        openResources: async () => ({ ...await t.openResources(), database: scoped(tx) }),
+      })).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE" });
+      expect(t.hostState.closed).toBe(2);
+      expect((await tx.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(before);
+      throw rollback;
+    })).rejects.toBe(rollback);
+  });
+  it("aborts an active commit on order API host shutdown before releasing resources", async () => {
+    let entered!: () => void, aborted!: () => void, release!: () => void;
+    const reading = new Promise<void>(resolve => { entered = resolve; }), cancelled = new Promise<void>(resolve => { aborted = resolve; });
+    const released = new Promise<void>(resolve => { release = resolve; });
+    const t = await orderHostSetup(async signal => { entered(); if (signal.aborted) aborted(); else signal.addEventListener("abort", aborted, { once: true }); await released; signal.throwIfAborted(); });
+    try {
+      const prepared = await t.post("", t.input); expect(prepared.status).toBe(200); await prepared.arrayBuffer();
+      const request = t.post(`/${t.input.idempotencyKey}/commit`, {}).then(async response => { await response.arrayBuffer(); }, () => {});
+      await reading; const closing = t.host.shutdown(); await cancelled;
+      expect(t.hostState.closed).toBe(0);
+      release(); await Promise.all([request, closing]); expect(t.hostState.closed).toBe(1);
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 0, snapshots: 0, movements: 0 });
+    } finally { release(); await t.host.shutdown(); }
+  });
+  it("serves the configured order API host with signed consumer JWT and private storage", async () => {
+    const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
+    const fixture = agentAppResourceFixture(connection.toString()); cleanups.push(async () => fixture.close());
+    const host = (await startConfiguredDesignerOrderApiHost({ host: "127.0.0.1", port: 0, logger: { info() {}, warn() {}, error() {} },
+      environment: { ...designerOrderHostProfileEnvironment(), ...runtimeEnvironment(t.h.object.storage.storageIdentity),
+        AGENT_APP_STORAGE_IDENTITY: t.h.object.storage.storageIdentity, DESIGNER_ORDERS_DATABASE_URL: connection.toString(), DESIGNER_ORDERS_IDENTITY_DOMAIN: "consumer",
+        DESIGNER_ORDERS_OIDC_ISSUER_URL: fixture.environment.OIDC_ISSUER_URL, DESIGNER_ORDERS_OIDC_AUDIENCE: fixture.environment.OIDC_AUDIENCE, DESIGNER_ORDERS_OIDC_JWKS_URL: fixture.environment.OIDC_JWKS_URL,
+        DESIGNER_ORDERS_STORAGE_PROVIDER: "s3", DESIGNER_ORDERS_S3_ENDPOINT: t.h.object.config.endpoint, DESIGNER_ORDERS_S3_REGION: t.h.object.config.region, DESIGNER_ORDERS_S3_BUCKET: t.h.object.config.bucket,
+        DESIGNER_ORDERS_S3_EXPECTED_OWNER: t.h.object.config.expectedBucketOwner, DESIGNER_ORDERS_S3_TIMEOUT_MS: "5000", DESIGNER_ORDERS_S3_ACCESS_KEY_ID: t.h.object.config.credentials.accessKeyId, DESIGNER_ORDERS_S3_SECRET_ACCESS_KEY: t.h.object.config.credentials.secretAccessKey },
+      transports: { identity: fixture.transports.identity, storage: t.h.object.handler },
+    }))!;
+    try {
+      const root = `http://127.0.0.1:${host.address.port}/api/ai/designer/order-intents`;
+      const post = (path: string, body: unknown, claims: Record<string, unknown> = {}) => fetch(root + path, { method: "POST", headers: {
+        Authorization: `Bearer ${fixture.token(t.h.userId, claims)}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
+      const wrong = await post("", t.input, { aud: "wrong" }); expect(wrong.status).toBe(401); await wrong.arrayBuffer();
+      const merchant = await post("", t.input, { app_metadata: { role: "merchant" } }); expect(merchant.status).toBe(403); await merchant.arrayBuffer();
+      const prepared = await post("", t.input); expect(prepared.status).toBe(200); await prepared.arrayBuffer();
+      const committed = await post(`/${t.input.idempotencyKey}/commit`, {}); expect(committed.status).toBe(200); await committed.arrayBuffer();
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 1, snapshots: 2 });
+    } finally { await host.shutdown(); }
+  });
   it("does not open resources when runtime is disabled or configuration is invalid",async()=>{
     let opened=0;const openResources=async()=>{opened++;throw Error("must not open");};
     for(const environment of [{},{CANDIDATE_DESIGNER_ORDERS_ENABLED:"false"}])expect(await createDesignerOrderRuntimeCandidate({environment,openResources})).toBeNull();
