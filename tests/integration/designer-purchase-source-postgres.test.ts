@@ -25,6 +25,8 @@ import { createDesignerPurchaseQuoteRepository } from "../../server/storage/post
 import { createDesignerPurchaseCheckoutRepository } from "../../server/storage/postgres/designer-purchase-checkout.ts";
 import { installDesignerOrderDeliveriesCandidate } from "../../server/candidates/designer-order-deliveries-migrations.ts";
 import { createDesignerOrderDeliveriesRepository } from "../../server/storage/postgres/designer-order-deliveries-repository.ts";
+import { createDesignerOrderAssembly } from "../../server/storage/postgres/designer-order-assembly.ts";
+import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -756,6 +758,116 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const bind = () => createDesignerOrderDeliveriesRepository(database,t.h.object.storage).bind(t.h.userId,orderId,lines,new AbortController().signal);
     return { ...t, orderId, lines, bind, rows };
   }
+  async function assemblySetup() {
+    const t=await checkoutSetup(), addressId=randomUUID();
+    for (const line of t.lines) await createDesignerDeliveryJobsService(database,t.h.object.storage).stage(t.h.userId,line.designVersionId,new AbortController().signal);
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
+    const input={idempotencyKey:randomUUID(),addressId,note:"synthetic",lines:t.lines};
+    const create=(request=input)=>createDesignerOrderAssembly(database,t.h.object.storage).create(t.h.userId,request,new AbortController().signal);
+    const state=()=>database.query(`select (select count(*)::int from orders where user_id=$1) orders,
+      (select count(*)::int from designer_order_deliveries where user_id=$1) snapshots,
+      (select count(*)::int from inventory_movements where created_by=$1 and source='checkout') movements,
+      (select stock from product_variants where id=$2) stock`,[t.h.userId,t.variantId]);
+    return {...t,input,create,state};
+  }
+  it("assembles one complete order and one aggregate stock movement under concurrent same-key retries", async () => {
+    const t=await assemblySetup();
+    const results=await Promise.all([t.create(),t.create({...t.input,lines:[...t.lines].reverse()}),t.create()]);
+    expect(new Set(results.map(r=>r.orderId)).size).toBe(1); expect(results.filter(r=>!r.replayed)).toHaveLength(1);
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+    const order=(await database.query("select *,extract(epoch from payment_due_at-created_at)::int ttl from orders where id=$1",[results[0]!.orderId])).rows[0]!;
+    expect(order.ttl).toBeGreaterThanOrEqual(1800); expect(order.ttl).toBeLessThan(1805);
+    expect(order.address_snapshot).toMatchObject({recipient:"synthetic",detail:"synthetic address"});
+    const quote=await createDesignerPurchaseQuoteRepository(database).quote(t.h.userId,t.lines[0]!);
+    expect(order.subtotal).toBe(((quote.unitPriceMinor*3)/100).toFixed(2));
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId,t.choice.generationId);
+    await database.query("update orders set status='paid',payment_status='paid' where id=$1",[results[0]!.orderId]);
+    expect(await t.create()).toMatchObject({orderId:results[0]!.orderId,status:"paid",paymentStatus:"paid",replayed:true});
+    expect((await database.query("select payment_due_at from orders where id=$1",[results[0]!.orderId])).rows[0]!.payment_due_at).toEqual(order.payment_due_at);
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("rejects changes to every fingerprint input and a legacy order key without repeating side effects", async () => {
+    const t=await assemblySetup(); await t.create();
+    const variants=[{...t.input,note:"different"},{...t.input,addressId:randomUUID()},
+      ...["quantity","designVersionId","expectedQuoteVersion"].map(field=>({...t.input,lines:t.lines.map((line,i)=>i?line:{...line,[field]:field==="quantity"?2:field==="designVersionId"?randomUUID():"f".repeat(64)})}))];
+    for (const input of variants) await expect(t.create(input)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_IDEMPOTENCY_CONFLICT"});
+    await database.query("update orders set metadata='{}' where user_id=$1",[t.h.userId]);
+    await expect(t.create()).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_IDEMPOTENCY_CONFLICT"});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("permits only one of different-key orders competing for the same insufficient SKU", async () => {
+    const t=await assemblySetup();
+    const results=await Promise.allSettled([t.create(),t.create({...t.input,idempotencyKey:randomUUID()})]);
+    expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("serializes different buyers competing for the final SKU stock, even with the same key", async () => {
+    const t=await assemblySetup(), other=await setup(true,{store:t.store,product:t.product});
+    const version=await createDesignerPurchaseVersionRepository(database).capture(other.h.userId,other.choice);
+    const line={designVersionId:version.designVersionId,variantId:t.variantId,quantity:3};
+    const quote=await createDesignerPurchaseQuoteRepository(database).quote(other.h.userId,line);
+    await createDesignerDeliveryJobsService(database,other.h.object.storage).stage(other.h.userId,version.designVersionId,new AbortController().signal);
+    const results=await Promise.allSettled([t.create(),createDesignerOrderAssembly(database,other.h.object.storage).create(other.h.userId,
+      {idempotencyKey:t.input.idempotencyKey,addressId:null,note:"",lines:[{...line,expectedQuoteVersion:quote.quoteVersion}]},new AbortController().signal)]);
+    expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
+    const rows=await database.query("select id,user_id from orders where user_id=any($1::uuid[])",[[t.h.userId,other.h.userId]]);
+    expect(rows.rows).toHaveLength(1);
+    expect((await database.query("select stock from product_variants where id=$1",[t.variantId])).rows[0]).toEqual({stock:2});
+    expect((await database.query("select id from inventory_movements where source='checkout' and variant_id=$1",[t.variantId])).rows).toHaveLength(1);
+  });
+  it.each(["copy","inventory","caller","address"])("rolls back all assembly writes on %s failure", async fault => {
+    const t=await assemblySetup(), before=(await t.state()).rows;
+    const operation=database.run(async tx=>{
+      const bound=scoped(tx);
+      const injected: Database={...bound,query:(sql,params)=>sql.startsWith("insert into inventory_movements")?tx.query("select 1/0"):tx.query(sql,params),run:work=>work({query:(sql,params)=>sql.startsWith("insert into inventory_movements")?tx.query("select 1/0"):tx.query(sql,params)})};
+      const reader=fault==="copy"?{storageIdentity:t.h.object.storage.storageIdentity,read:async()=>{throw Error("synthetic missing copy");}}:t.h.object.storage;
+      await createDesignerOrderAssembly(fault==="inventory"?injected:bound,reader).create(t.h.userId,{...t.input,addressId:fault==="address"?randomUUID():t.input.addressId},new AbortController().signal);
+      if(fault==="caller") throw Error("synthetic caller rollback");
+    });
+    await expect(operation).rejects.toThrow(); expect((await t.state()).rows).toEqual(before);
+    expect((await database.query("select id from order_fulfillments where order_id in(select id from orders where user_id=$1)",[t.h.userId])).rows).toHaveLength(0);
+    expect((await t.create()).replayed).toBe(false);
+  });
+  it("retains existing expiry and inventory restoration behavior without replay extending the deadline", async () => {
+    const t=await assemblySetup(), created=await t.create();
+    await database.query("update orders set payment_due_at=clock_timestamp()-interval '1 second' where id=$1",[created.orderId]);
+    expect(await createPostgresCommerceRepository(database).expirePendingOrders(10,t.h.userId)).toBe(1);
+    expect(await t.create()).toMatchObject({orderId:created.orderId,status:"cancelled",replayed:true});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:5});
+    expect(await createPostgresCommerceRepository(database).expirePendingOrders(10,t.h.userId)).toBe(0);
+  });
+  it("assembles base-product designs from two stores with separate fulfillments and no fictitious SKU deduction", async () => {
+    const first=await setup(), second=await setup(); await configureRules(first.product); await configureRules(second.product);
+    const versions=createDesignerPurchaseVersionRepository(database), a=await versions.capture(first.h.userId,first.choice);
+    const session=(await first.service.create(first.h.userId,{idempotencyKey:randomUUID(),template:{id:second.product,title:"另一店铺",productType:"服装",productId:second.product},attributes:{}})).item;
+    await first.service.turn(first.h.userId,session.id,{idempotencyKey:randomUUID(),expectedVersion:1,message:"蓝色夹克",attributes:{}});
+    await first.service.runOnce();
+    const generated=await first.service.generate(first.h.userId,session.id,{idempotencyKey:randomUUID(),expectedVersion:2,expectedPriceVersion:first.h.policies.creative.priceVersion});
+    await first.h.runtime().scheduler.runOnce();
+    const task=await first.h.runtime().service.get(first.h.userId,generated.item.id);
+    const choice={generationId:task.id,...task.design!,idempotencyKey:randomUUID()};
+    const confirmation=await createPostgresConfirmedDesignRepository(database).confirm(first.h.userId,choice);
+    const b=await versions.capture(first.h.userId,{...choice,confirmationId:confirmation.confirmationId});
+    const lines=await Promise.all([a,b].map(async version=>{
+      const line={designVersionId:version.designVersionId,variantId:null,quantity:1};
+      await createDesignerDeliveryJobsService(database,first.h.object.storage).stage(first.h.userId,version.designVersionId,new AbortController().signal);
+      return {...line,expectedQuoteVersion:(await createDesignerPurchaseQuoteRepository(database).quote(first.h.userId,line)).quoteVersion};
+    }));
+    const result=await createDesignerOrderAssembly(database,first.h.object.storage).create(first.h.userId,{idempotencyKey:randomUUID(),addressId:null,note:"",lines},new AbortController().signal);
+    expect((await database.query("select subtotal,shipping_fee,total from orders where id=$1",[result.orderId])).rows[0]).toEqual({subtotal:"22.50",shipping_fee:"5.00",total:"27.50"});
+    expect((await database.query("select id from order_fulfillments where order_id=$1",[result.orderId])).rows).toHaveLength(2);
+    expect((await database.query("select id from inventory_movements where reference_id=$1",[result.orderId])).rows).toHaveLength(0);
+  });
+  it("rejects another account's real address and source, and preserves the captured address on replay", async () => {
+    const t=await assemblySetup(), addressId=randomUUID();
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'foreign','000','foreign')",[addressId,t.h.foreign]);
+    await expect(t.create({...t.input,addressId})).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_ADDRESS_UNAVAILABLE"});
+    await expect(createDesignerOrderAssembly(database,t.h.object.storage).create(t.h.foreign,{...t.input,addressId:null},new AbortController().signal)).rejects.toThrow();
+    const created=await t.create();
+    await database.query("update addresses set detail='changed' where id=$1",[t.input.addressId]);
+    expect((await t.create()).replayed).toBe(true);
+    expect((await database.query("select address_snapshot from orders where id=$1",[created.orderId])).rows[0]!.address_snapshot).toMatchObject({detail:"synthetic address"});
+  });
   it("binds exact order items to independently verified design snapshots and replays without rewriting", async () => {
     const t = await orderBindingSetup(), first = await t.bind(), before = (await t.rows()).rows;
     expect(first.items).toHaveLength(2); expect(first.items.every(item => !item.replayed)).toBe(true);
