@@ -4,10 +4,21 @@ import { loadAgentAppHostConfiguration } from "../../server/candidates/agent-app
 import { startAgentAppHost } from "../../server/candidates/agent-app-host.ts";
 import { agentAppRuntimeMigrations, DESIGNER_APP_SCHEMA, HELD_APP_SCHEMA } from "../../server/candidates/agent-app-migrations.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
+import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-host-profile.ts";
 
 const policy = { scopeHash: "a".repeat(64), provider: "synthetic", model: "synthetic", credits: 1, priceVersion: "synthetic-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" as const };
 const environment = () => agentAppHostEnvironment({ creative: policy, display: { ...policy, scopeHash: "b".repeat(64) } });
 describe("Agent App host explicit configuration", () => {
+  it("keeps fully selected 0138 blocked before resource allocation until host retention integration is reviewed",async()=>{
+    const openResources=vi.fn();
+    await expect(startAgentAppHost({environment:{...environment(),...designerOrderHostProfileEnvironment(),AGENT_APP_WORKER_STALE_MS:"120000"},openResources})).rejects.toMatchObject({code:"AI_AGENT_APP_HOST_CONFIGURATION_INVALID"});
+    expect(openResources).not.toHaveBeenCalled();
+  });
+  it("rejects malformed host profile selection before opening resources",async()=>{
+    const openResources=vi.fn();
+    await expect(startAgentAppHost({environment:{...environment(),CANDIDATE_DESIGNER_ORDER_HOST_PROFILE:"true"},openResources})).rejects.toMatchObject({code:"DESIGNER_ORDER_HOST_PROFILE_INVALID"});
+    expect(openResources).not.toHaveBeenCalled();
+  });
   it("requires explicit held schema and its try-on baseline",()=>{
     const input={...environment(),AGENT_APP_DESIGNER_ENABLED:"true",AGENT_APP_TRY_ON_ENABLED:"true",AGENT_APP_HELD_ADJUDICATION_ENABLED:"true",APP_SCHEMA_VERSION:HELD_APP_SCHEMA,AGENT_APP_WORKER_STALE_MS:"120000"};
     expect(loadAgentAppHostConfiguration(input).heldAdjudicationEnabled).toBe(true);

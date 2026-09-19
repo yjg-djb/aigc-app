@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -53,8 +54,9 @@ describe.skipIf(!url).sequential("Agent App managed candidate host over real Pos
     const creative = await h.runtime().service.get(h.userId, input.idempotencyKey);
     const confirmation = await send(`/api/ai/agent-tasks/${creative.id}/confirm`, { ...creative.design!, idempotencyKey: randomUUID() });
     expect(confirmation.status).toBe(200);
+    const confirmationBody=await confirmation.json() as {confirmationId:string};
     const display = { idempotencyKey: randomUUID(), expectedPriceVersion: h.policies.display.priceVersion, input: { projectId: h.projectId, modelId: randomUUID(), selection: {
-      confirmationId: (await confirmation.json()).confirmationId, sourceTaskId: creative.design!.taskId, sourceTaskVersion: creative.design!.taskVersion,
+      confirmationId: confirmationBody.confirmationId, sourceTaskId: creative.design!.taskId, sourceTaskVersion: creative.design!.taskVersion,
       identityFingerprintSha256: creative.design!.identitySha256, outputs: ["model_display", "scene"], scene: "雪地" } } };
     expect((await send("/api/ai/agent-tasks/display", display)).status).toBe(202);
     await expect.poll(async () => (await h.runtime().service.get(h.userId, display.idempotencyKey)).state, { timeout: 8000 }).toBe("completed");
@@ -66,10 +68,29 @@ describe.skipIf(!url).sequential("Agent App managed candidate host over real Pos
     }
     await host.shutdown(); expect(closed).toHaveBeenCalledOnce();
     host = await boot(); await ready(host); send = request(host, h.userId);
-    expect((await (await send("/api/ai/agent-tasks/display", display)).json()).replayed).toBe(true);
-    expect((await (await send(`/api/ai/agent-tasks/${display.idempotencyKey}`)).json()).state).toBe("completed");
+    expect(await (await send("/api/ai/agent-tasks/display", display)).json()).toMatchObject({replayed:true});
+    expect(await (await send(`/api/ai/agent-tasks/${display.idempotencyKey}`)).json()).toMatchObject({state:"completed"});
     expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(h.display.createTask).toHaveBeenCalledOnce();
     expect(await h.credit()).toMatchObject({ reserved_credits: 0, lifetime_charged_credits: 3 });
+  });
+  it("pins startup, polling, readiness and business to the original database after resource property replacement",async()=>{
+    const {h,environment,logs}=await setup(),ownedDatabase=createPostgresDatabase({connectionString:connection});
+    let replacements=0,closed=0;
+    const resources={...h.runtimeOptions(),database:ownedDatabase,preflight:async()=>{},close:async()=>{closed++;await ownedDatabase.close();}};
+    const host=await startAgentAppHost({environment,logger:logs,openResources:async()=>resources});hosts.push(host);
+    try{
+      await ready(host);
+      resources.database={...ownedDatabase,query:async()=>{replacements++;throw Error("replacement query");},run:async()=>{replacements++;throw Error("replacement transaction");},health:async()=>{replacements++;throw Error("replacement health");}};
+      environment.APP_SCHEMA_VERSION="0138_designer_order_intents";
+      const before=host.snapshot().worker.lastSuccessAt;
+      await expect.poll(()=>host.snapshot().worker.lastSuccessAt).not.toBe(before);
+      expect((await request(host)("/api/health/ready")).status).toBe(200);
+      expect((await request(host,h.userId)("/api/ai/agent-tasks/policies")).status).toBe(200);
+      const input=h.createInput();expect((await request(host,h.userId)("/api/ai/agent-tasks/creative",input)).status).toBe(202);
+      await expect.poll(async()=>(await h.runtime().service.get(h.userId,input.idempotencyKey)).state,{timeout:8000}).toBe("completed");
+      expect(host.snapshot().schema).toBe(AGENT_APP_SCHEMA);expect(replacements).toBe(0);
+    }finally{await host.shutdown();}
+    expect(closed).toBe(1);
   });
   it("never lets a missing/malformed bearer reach the host identity helper and applies CORS/request IDs", async () => {
     const { h, boot } = await setup(), authenticate = vi.fn(h.runtimeOptions().authenticate), host = await boot({ authenticate }); await ready(host);

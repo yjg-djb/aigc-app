@@ -9,6 +9,8 @@ import { assertPrivateStorageIdentity } from "../context/ai-private-storage-iden
 import { createAgentAppRuntime, type AgentAppRuntimeOptions } from "./agent-app-runtime.ts";
 import { loadAgentAppHostConfiguration, type AgentAppHostConfiguration } from "./agent-app-configuration.ts";
 import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_V2_APP_SCHEMA, verifyAgentAppPrices, verifyAgentAppSchema } from "./agent-app-migrations.ts";
+import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
+import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
 
 type Runtime = ReturnType<typeof createAgentAppRuntime>;
 export interface AgentAppHostResources extends Omit<AgentAppRuntimeOptions, "workerId" | "policies"> {
@@ -28,7 +30,11 @@ export interface AgentAppHostOptions {
 
 /** Dedicated local candidate host: no imports of the legacy bootstrap/worker, implicit migrations or signal handlers. */
 export async function startAgentAppHost(options: AgentAppHostOptions) {
-  const configuration = loadAgentAppHostConfiguration(options.environment);
+  const environment = Object.freeze({ ...options.environment });
+  // Keep the existing loader's 0138 startup rejection until companion wiring and
+  // private-copy retention are reviewed. Selection must not bypass that loader.
+  const profile = selectDesignerOrderHostProfile(environment);
+  const configuration = loadAgentAppHostConfiguration(environment);
   const logger = options.logger ?? createJsonLogger("agent-app-candidate");
   let resources: AgentAppHostResources;
   try { resources = await options.openResources(configuration); }
@@ -36,6 +42,8 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     logger.error("agent_app_host_resources_failed", { error: serializeError(error, "AI_AGENT_APP_HOST_RESOURCES_REQUIRED") });
     throw agentAppError("AI_AGENT_APP_HOST_RESOURCES_REQUIRED", 503);
   }
+  const database = resources.database;
+  const designerEnabled = Boolean(resources.designer), tryOnEnabled = Boolean(resources.tryOn);
   const controller = new AbortController();
   let api: ApiServerRuntime | undefined, timer: ReturnType<typeof setTimeout> | undefined;
   let pass: Promise<void> | undefined, stopping = false, stopped = false, shutdownPromise: Promise<void> | undefined;
@@ -48,7 +56,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
   function snapshot() {
     const stale = lastSuccessAt !== null && Date.now() - lastSuccessAt > configuration.workerStaleMs;
     const status = stopped ? "stopped" : stopping ? "stopping" : failed || stale ? "degraded" : lastSuccessAt === null ? "starting" : "ready";
-    return { ok: status === "ready", status, schema: configuration.managementEnabled ? MANAGEMENT_APP_SCHEMA : configuration.tryOnV2Enabled ? TRY_ON_V2_APP_SCHEMA : configuration.heldAdjudicationEnabled ? HELD_APP_SCHEMA : resources.tryOn ? TRY_ON_APP_SCHEMA : resources.designer ? DESIGNER_APP_SCHEMA : AGENT_APP_SCHEMA, worker: { running: pass !== undefined, lastSuccessAt, failed, stale } };
+    return { ok: status === "ready", status, schema: profile?.schema ?? (configuration.managementEnabled ? MANAGEMENT_APP_SCHEMA : configuration.tryOnV2Enabled ? TRY_ON_V2_APP_SCHEMA : configuration.heldAdjudicationEnabled ? HELD_APP_SCHEMA : tryOnEnabled ? TRY_ON_APP_SCHEMA : designerEnabled ? DESIGNER_APP_SCHEMA : AGENT_APP_SCHEMA), worker: { running: pass !== undefined, lastSuccessAt, failed, stale } };
   }
   const close = () => closePromise ??= Promise.resolve().then(() => resources.close());
   function shutdown(signal = "manual"): Promise<void> {
@@ -70,7 +78,10 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     if(Boolean(resources.designer)!==configuration.designerEnabled)throw agentAppError("AI_DESIGNER_CONFIGURATION_INVALID",500);
     if(Boolean(resources.tryOn)!==configuration.tryOnEnabled)throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID",500);
     assertPrivateStorageIdentity(configuration.storageIdentity, resources.storage.storageIdentity);
-    const runtime = createAgentAppRuntime({ ...resources, tryOnV2Enabled: configuration.tryOnV2Enabled, workerId: configuration.workerId, policies: configuration.policies,
+    const candidateSchema = createDesignerOrderHostSchemaVerifier({ environment, database });
+    const verifySchema = () => candidateSchema ? candidateSchema.verify()
+      : verifyAgentAppSchema(database, designerEnabled, tryOnEnabled, configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
+    const runtime = createAgentAppRuntime({ ...resources, database, tryOnV2Enabled: configuration.tryOnV2Enabled, workerId: configuration.workerId, policies: configuration.policies,
       async authenticate(request) {
         if (typeof request.headers.authorization !== "string" || !/^Bearer\s+[^\s]+$/iu.test(request.headers.authorization)) {
           throw agentAppError("AUTHENTICATION_REQUIRED", 401);
@@ -85,8 +96,8 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         }
       },
     });
-    await verifyAgentAppSchema(resources.database, Boolean(resources.designer), Boolean(resources.tryOn), configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
-    await verifyAgentAppPrices(resources.database, configuration.policies);
+    await verifySchema();
+    await verifyAgentAppPrices(database, configuration.policies);
     // Await every check before cleanup even if one fails; none may race resource destruction.
     const checks = await Promise.allSettled([
       Promise.resolve().then(() => resources.creative.preflightSubmission()), Promise.resolve().then(() => resources.display.preflightSubmission()),
@@ -96,8 +107,8 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     const generic = resources.createGenericWorker?.(runtime.genericGenerations);
     async function poll(): Promise<void> {
       try {
-        await verifyAgentAppSchema(resources.database, Boolean(resources.designer), Boolean(resources.tryOn), configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
-        await verifyAgentAppPrices(resources.database, configuration.policies);
+        await verifySchema();
+        await verifyAgentAppPrices(database, configuration.policies);
         controller.signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
           Promise.resolve().then(() => runtime.scheduler.runOnce(controller.signal)), Promise.resolve().then(() => generic?.runOnce(controller.signal)),
@@ -138,10 +149,10 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         const state = snapshot();
         if (!state.ok) return { ok: false, status: state.status, details: { schema: state.schema, worker: state.worker } };
         try {
-          const health = await resources.database.health();
+          const health = await database.health();
           if (!health.reachable) throw agentAppError();
-          await verifyAgentAppSchema(resources.database, Boolean(resources.designer), Boolean(resources.tryOn), configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
-          await verifyAgentAppPrices(resources.database, configuration.policies);
+          await verifySchema();
+          await verifyAgentAppPrices(database, configuration.policies);
           const current = snapshot();
           return { ok: current.ok, status: current.status, details: { schema: current.schema, worker: current.worker } };
         } catch { return { ok: false, status: "degraded", details: { code: "AI_AGENT_APP_HOST_DATABASE_UNAVAILABLE" } }; }

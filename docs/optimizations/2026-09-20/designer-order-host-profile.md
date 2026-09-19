@@ -38,3 +38,5 @@ read 和 verify 每次读取当前完整账本，对照 `designerOrderIntentsMig
 本轮单元测试 36 项（profile 29、旧 management 7）、迁移 PostgreSQL 测试 29 项通过，共 65 项，无筛选跳过；未重跑全业务套件。服务端/相关测试 TypeScript、ESLint、457 模块架构及差异检查通过。使用本机临时 Vitest 配置与既有嵌套 xml-builder 映射，未改生产依赖。
 
 下一步仍需把这一选择器接入 API 配置、bootstrap 只读分支，以及 host 的 startup/poll/readiness/snapshot；本次没有修改这些路径。scheduler 清理/履约副本保留、普通订单回归和完整隔离环境验收也仍是独立前置条件。没有真实服务访问、迁移、部署、UI 或安装包变更。
+
+后续 host 三处检查的统一与仍保留的 0138 启动阻断见 [Agent host 版本检查统一](designer-order-host-gate-wiring.md)；这不代表完整候选 host 已经启用。
