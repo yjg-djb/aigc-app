@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { IncomingMessage } from "node:http";
 import { afterEach,describe,expect,it,vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";

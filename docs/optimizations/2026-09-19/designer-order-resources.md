@@ -33,3 +33,5 @@ readiness 继续报告 `privateObjectRead=not_probed`。策略检查不写探测
 这些是本地组合证据，不是生产身份服务、云 ACL、真实图片、部署或真机验收。真实部署配置与授权后的外部验收仍未完成。
 
 本轮结果：运行入口定向 PostgreSQL 测试 12 项通过（128 项筛选跳过不计通过），资源工厂单元测试 9 项通过，共 21 项；未重跑或宣称全套通过。服务端及相关测试 TypeScript、变更 ESLint、452 模块架构和差异检查通过。临时类型检查沿用已安装嵌套 xml-builder 的路径映射，未改变生产依赖配置。
+
+测试环境补充：上述 9 项使用 `node node_modules/vitest/vitest.mjs run --config .tmp/custom-purchase/vitest.config.ts tests/unit/designer-order-resources.test.ts`，临时配置指定 Node 环境并映射已安装的嵌套 xml-builder。复核发现默认 ordinary 环境不能加载服务端 SQL 文件，已为测试补上文件级 `@vitest-environment node`。补充后临时配置下 9 项再次通过；本工作区默认命令仍因顶层 xml-builder 缺失而未加载用例，不计通过，需在依赖完整的管理工作区独立复验。
