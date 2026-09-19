@@ -34,6 +34,7 @@ import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { installDesignerOrderIntentsCandidate } from "../../server/candidates/designer-order-intents-migrations.ts";
 import { createDesignerOrderIntentsService } from "../../server/candidates/designer-order-intents-service.ts";
 import { createDesignerOrderIntentRoutes } from "../../server/api/routes/designer-order-intent-routes.ts";
+import { createDesignerOrderRuntimeCandidate } from "../../server/candidates/designer-order-runtime.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -779,6 +780,73 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     return {...t,input,create,state};
   }
   const submissionPrincipal=(accountId:string):IdentityPrincipal=>({accountId,accountDomain:"consumer",issuer:"https://synthetic.invalid",subject:accountId,role:"consumer",email:null,displayName:"synthetic",avatarUrl:null,assuranceLevel:"aal2",authenticationMethods:[]});
+  function runtimeEnvironment(storageIdentity:string|undefined) {
+    return {CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents",DESIGNER_ORDERS_STORAGE_IDENTITY:storageIdentity};
+  }
+  it("does not open resources when runtime is disabled or configuration is invalid",async()=>{
+    let opened=0;const openResources=async()=>{opened++;throw Error("must not open");};
+    for(const environment of [{},{CANDIDATE_DESIGNER_ORDERS_ENABLED:"false"}])expect(await createDesignerOrderRuntimeCandidate({environment,openResources})).toBeNull();
+    for(const flag of ["true","TRUE","1","local-acceptance-only "])await expect(createDesignerOrderRuntimeCandidate({environment:{CANDIDATE_DESIGNER_ORDERS_ENABLED:flag},openResources})).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE"});
+    await expect(createDesignerOrderRuntimeCandidate({environment:{...runtimeEnvironment("s3-v1:"+"a".repeat(64)),APP_SCHEMA_VERSION:"0137_designer_order_deliveries"},openResources})).rejects.toThrow();
+    await expect(createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(undefined),openResources})).rejects.toThrow();expect(opened).toBe(0);
+  });
+  it.each(["missing-head","checksum","extra-head"])("fails runtime startup closed for %s without installing migrations",async fault=>{
+    const t=await assemblySetup(),before=(await database.query("select id,checksum from app_schema_migrations order by id")).rows,rollback=Error("restore ledger");let closed=0;
+    await expect(database.run(async tx=>{
+      if(fault==="missing-head")await tx.query("delete from app_schema_migrations where id='0138_designer_order_intents'");
+      if(fault==="checksum")await tx.query("update app_schema_migrations set checksum=$1 where id='0138_designer_order_intents'",["0".repeat(64)]);
+      if(fault==="extra-head")await tx.query("insert into app_schema_migrations(id,checksum) values('9999_synthetic',$1)",["0".repeat(64)]);
+      const broken=(await tx.query("select id,checksum from app_schema_migrations order by id")).rows;
+      await expect(createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),openResources:async()=>({database:scoped(tx),reader:t.h.object.storage,authenticate:async()=>submissionPrincipal(t.h.userId),preflight:async()=>{},close:async()=>{closed++;}})})).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE"});
+      expect((await tx.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(broken);throw rollback;
+    })).rejects.toBe(rollback);
+    expect(closed).toBe(1);expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(before);
+  });
+  it("rejects runtime readiness after live ledger or storage identity drift without repairing either",async()=>{
+    const t=await assemblySetup(),rollback=Error("restore live ledger");let closed=0,reads=0;
+    const reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(...args:Parameters<typeof t.h.object.storage.read>)=>{reads++;return t.h.object.storage.read(...args);}};
+    await expect(database.run(async tx=>{
+      const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(reader.storageIdentity),openResources:async()=>({database:scoped(tx),reader,authenticate:async()=>submissionPrincipal(t.h.userId),preflight:async()=>{},close:async()=>{closed++;}})});
+      try{
+        expect((await runtime!.readiness()).ready).toBe(true);
+        const identity=reader.storageIdentity;reader.storageIdentity="s3-v1:"+"0".repeat(64);
+        expect((await runtime!.readiness()).ready).toBe(false);expect(reader.storageIdentity).not.toBe(identity);
+        reader.storageIdentity=identity;expect((await runtime!.readiness()).ready).toBe(true);
+        await tx.query("update app_schema_migrations set checksum=$1 where id='0138_designer_order_intents'",["0".repeat(64)]);
+        expect((await runtime!.readiness()).ready).toBe(false);
+        expect((await tx.query("select checksum from app_schema_migrations where id='0138_designer_order_intents'")).rows[0]).toEqual({checksum:"0".repeat(64)});
+      }finally{await runtime!.close();}
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect(closed).toBe(1);expect(reads).toBe(0);
+  });
+  it.each(["identity","database","preflight"])("closes partially opened runtime resources once on %s failure",async fault=>{
+    const t=await assemblySetup();let closed=0,reads=0;
+    const reader={storageIdentity:fault==="identity"?"s3-v1:"+"0".repeat(64):t.h.object.storage.storageIdentity,read:async(...args:Parameters<typeof t.h.object.storage.read>)=>{reads++;return t.h.object.storage.read(...args);}};
+    const db=fault==="database"?{...database,query:async()=>{throw Error("synthetic credential secret");}} as Database:database;
+    await expect(createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),openResources:async()=>({database:db,reader,authenticate:async()=>submissionPrincipal(t.h.userId),preflight:async()=>{if(fault==="preflight")throw Error("synthetic provider secret");},close:async()=>{closed++;}})})).rejects.toThrow("设计订单运行条件未满足");
+    expect(closed).toBe(1);expect(reads).toBe(0);
+  });
+  it("composes isolated HTTP routes and rechecks readiness/admission after preflight drift and closure",async()=>{
+    const t=await assemblySetup();let available=true,closed=0,preflights=0;
+    const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),openResources:async()=>({database,reader:t.h.object.storage,
+      authenticate:async req=>{if(req.headers.authorization!==`Bearer ${t.h.userId}`)throw Object.assign(Error("unauthorized"),{statusCode:401});return submissionPrincipal(t.h.userId);},
+      preflight:async()=>{preflights++;if(!available)throw Error("synthetic unavailable");},close:async()=>{closed++;}})});
+    expect(runtime).not.toBeNull();expect(await runtime!.readiness()).toEqual({ready:true,status:"admission_checks_passed",privateObjectRead:"not_probed"});
+    const server=createServer((req,res)=>{void runtime!.routes[0]!({req,res,url:new URL(req.url!,"http://127.0.0.1")}).then(handled=>{if(!handled){res.statusCode=404;res.end();}});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    try{
+      const target=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+      const submit=()=>fetch(target,{method:"POST",headers:{Authorization:`Bearer ${t.h.userId}`,"Content-Type":"application/json","Idempotency-Key":t.input.idempotencyKey},body:JSON.stringify(t.input)});
+      const first=await submit();expect(first.status).toBe(200);await first.arrayBuffer();
+      available=false;expect((await runtime!.readiness()).ready).toBe(false);
+      const denied=await submit();expect(denied.status).toBe(503);expect(await denied.json()).toMatchObject({code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE"});
+      await Promise.all([runtime!.close(),runtime!.close()]);expect(closed).toBe(1);
+      const stopped=await submit();expect(stopped.status).toBe(503);await stopped.arrayBuffer();
+      expect((await runtime!.readiness()).status).toBe("closed");expect(preflights).toBeGreaterThan(2);
+      expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+    }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
+  });
   async function intentHttpSetup(afterCommit?:(signal:AbortSignal)=>Promise<void>,timeoutMs?:number,readGate?:(signal:AbortSignal)=>Promise<void>) {
     const t=await assemblySetup(),reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(key:string,options:Parameters<typeof t.h.object.storage.read>[1])=>{await readGate?.(options.signal);return t.h.object.storage.read(key,options);}};
     const service=createDesignerOrderIntentsService(database,reader),calls={prepare:0};

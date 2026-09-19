@@ -1,0 +1,79 @@
+import type { IncomingMessage } from "node:http";
+import type { IdentityPrincipal } from "../context/account.ts";
+import type { Database } from "../core/database.ts";
+import type { PrivateResultReader } from "../context/ai-private-result.ts";
+import { requirePrivateStorageIdentity,assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { readPostgresSchemaGate } from "../storage/postgres/runtime-schema-gate.ts";
+import { designerOrderIntentsMigrations } from "./designer-order-intents-migrations.ts";
+import { createDesignerOrderIntentsService } from "./designer-order-intents-service.ts";
+import { createDesignerOrderIntentRoutes } from "../api/routes/designer-order-intent-routes.ts";
+
+const schema="0138_designer_order_intents";
+const unavailable=()=>Object.assign(Error("设计订单运行条件未满足"),{code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",statusCode:503});
+export interface DesignerOrderRuntimeResources {
+  readonly database:Database;
+  readonly reader:PrivateResultReader;
+  authenticate(req:IncomingMessage):Promise<IdentityPrincipal>;
+  /** Deployment-owned, read-only OIDC/storage policy checks. Must honor signal.
+   * Supplying a callback is not itself proof of production identity/ACL safety. */
+  preflight(signal:AbortSignal):Promise<void>;
+  /** Owns every resource this factory opened, including partial-open cleanup. */
+  close():Promise<void>;
+}
+/** Disabled by default. No sockets, workers, migrations, env-file loading or registration. */
+export async function createDesignerOrderRuntimeCandidate(options:{
+  readonly environment:Readonly<Record<string,string|undefined>>;
+  openResources(configuration:Readonly<{schema:typeof schema;storageIdentity:string}>):Promise<DesignerOrderRuntimeResources>;
+}) {
+  const env=options.environment,flag=env.CANDIDATE_DESIGNER_ORDERS_ENABLED;
+  if(flag===undefined||flag==="false")return null;
+  let storageIdentity:string;
+  try{
+    if(flag!=="local-acceptance-only"||env.APP_RUNTIME_MODE!=="staging"||env.SKIP_LOCAL_ENV_FILE!=="true"||env.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED!=="false"||env.APP_SCHEMA_VERSION!==schema)throw unavailable();
+    storageIdentity=requirePrivateStorageIdentity(env.DESIGNER_ORDERS_STORAGE_IDENTITY);
+  }catch{throw unavailable();}
+  let resources:DesignerOrderRuntimeResources;
+  try{resources=await options.openResources(Object.freeze({schema,storageIdentity}));}catch{throw unavailable();}
+  const termination=new AbortController(),active=new Set<Promise<unknown>>();
+  let closing=false,closePromise:Promise<void>|undefined;
+  const close=()=>{
+    if(!closePromise){closing=true;termination.abort();closePromise=(async()=>{await Promise.allSettled([...active]);await resources.close();})();}
+    return closePromise;
+  };
+  async function track<T>(work:()=>Promise<T>) {
+    const pending=Promise.resolve().then(work);active.add(pending);
+    try{return await pending;}finally{active.delete(pending);}
+  }
+  async function gate(signal?:AbortSignal) {
+    try{
+      if(closing)throw unavailable();
+      const combined=AbortSignal.any([termination.signal,AbortSignal.timeout(10000),...(signal?[signal]:[])]);
+      combined.throwIfAborted();
+      assertPrivateStorageIdentity(storageIdentity,resources.reader.storageIdentity);
+      if(!(await readPostgresSchemaGate(resources.database,designerOrderIntentsMigrations,schema)).compatible)throw unavailable();
+      combined.throwIfAborted();await resources.preflight(combined);combined.throwIfAborted();
+      // Recheck mutable adapter identity after preflight. Schema reads are exact
+      // admission observations, not a lock held across all subsequent operations.
+      assertPrivateStorageIdentity(storageIdentity,resources.reader.storageIdentity);
+    }catch{throw unavailable();}
+  }
+  try{
+    if(typeof resources.authenticate!=="function"||typeof resources.preflight!=="function"||typeof resources.reader.read!=="function")throw unavailable();
+    await gate();
+  }catch{try{await close();}catch{throw unavailable();}throw unavailable();}
+  const service=createDesignerOrderIntentsService(resources.database,resources.reader);
+  const route=createDesignerOrderIntentRoutes({
+    authenticate:async req=>{if(closing)throw unavailable();return resources.authenticate(req);},
+    service:{
+      prepare:async(...args)=>{await gate();return service.prepare(...args);},
+      inspect:async(...args)=>{await gate();return service.inspect(...args);},
+      recent:async(...args)=>{await gate();return service.recent(...args);},
+      commit:async(principal,key,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return service.commit(principal,key,combined);},
+    },
+  });
+  return Object.freeze({
+    routes:Object.freeze([(context:Parameters<typeof route>[0])=>track(()=>route(context))]),
+    readiness:()=>track(async()=>{try{await gate();return {ready:true as const,status:"admission_checks_passed" as const,privateObjectRead:"not_probed" as const};}catch{return {ready:false as const,status:closing?"closed" as const:"unavailable" as const,privateObjectRead:"not_probed" as const};}}),
+    close,
+  });
+}
