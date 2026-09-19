@@ -37,6 +37,7 @@ import { createDesignerOrderIntentRoutes } from "../../server/api/routes/designe
 import { createDesignerOrderRuntimeCandidate } from "../../server/candidates/designer-order-runtime.ts";
 import { createConfiguredDesignerOrderRuntime,createDesignerOrderRuntimeFromEnvironment } from "../../server/candidates/designer-order-resources.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
+import { inspectDesignerOrderResources } from "../../server/candidates/designer-order-resource-check.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -898,6 +899,22 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       t.h.object.controls.public=true;expect((await runtime!.readiness()).ready).toBe(false);
       const unavailable=await post("",t.input);expect(unavailable.status).toBe(503);await unavailable.arrayBuffer();
     }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
+  });
+  it("probes runtime resources read-only without order, stock, ledger or object mutations",async()=>{
+    const t=await assemblySetup(),connection=new URL(url!);connection.pathname=`/${name}`;
+    const fixture=agentAppResourceFixture(connection.toString());cleanups.push(async()=>fixture.close());
+    const environment={...runtimeEnvironment(fixture.object.storage.storageIdentity),DESIGNER_ORDERS_DATABASE_URL:connection.toString(),DESIGNER_ORDERS_IDENTITY_DOMAIN:"consumer",
+      DESIGNER_ORDERS_OIDC_ISSUER_URL:fixture.environment.OIDC_ISSUER_URL,DESIGNER_ORDERS_OIDC_AUDIENCE:fixture.environment.OIDC_AUDIENCE,DESIGNER_ORDERS_OIDC_JWKS_URL:fixture.environment.OIDC_JWKS_URL,
+      DESIGNER_ORDERS_STORAGE_PROVIDER:"s3",...Object.fromEntries(Object.entries(fixture.environment).filter(([key])=>key.startsWith("AGENT_APP_S3_")).map(([key,value])=>[key.replace("AGENT_APP_","DESIGNER_ORDERS_"),value]))};
+    const before=(await t.state()).rows,ledger=(await database.query("select id,checksum from app_schema_migrations order by id")).rows;
+    const report=await inspectDesignerOrderResources({environment,transports:fixture.transports});
+    expect(report).toMatchObject({status:"resource_checks_passed",cleanup:"closed",releaseReady:false});
+    expect(report.checks.find(check=>check.component==="real_user_token")?.status).toBe("not_checked");
+    expect(fixture.object.calls.every(call=>["block","ownership","owner-challenge","policy","versioning"].includes(call.operation))).toBe(true);
+    expect(fixture.object.objects.size).toBe(0);
+    fixture.object.controls.public=true;
+    expect(await inspectDesignerOrderResources({environment,transports:fixture.transports})).toMatchObject({status:"blocked",cleanup:"runtime_owned"});
+    expect((await t.state()).rows).toEqual(before);expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(ledger);
   });
   async function intentHttpSetup(afterCommit?:(signal:AbortSignal)=>Promise<void>,timeoutMs?:number,readGate?:(signal:AbortSignal)=>Promise<void>) {
     const t=await assemblySetup(),reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(key:string,options:Parameters<typeof t.h.object.storage.read>[1])=>{await readGate?.(options.signal);return t.h.object.storage.read(key,options);}};

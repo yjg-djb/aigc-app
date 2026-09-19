@@ -33,3 +33,5 @@ issues 提供首个阻断组件：activation、database、consumer_identity、st
 验证结果：默认入口配置/CLI 28 项、临时配置资源工厂 11 项、定向 PostgreSQL 13 项通过，共 52 项。PG 筛选跳过 128 项不计通过，未宣称全套回归。临时配置仅沿用本机嵌套 xml-builder 路径映射；服务端及相关测试 TypeScript、ESLint、454 模块架构与差异检查通过。
 
 本轮不进行真实身份服务/云 ACL 探测、不读取真实凭据、不启用生产服务，不改 App 界面或构建安装包。后续外部验收仍需明确的目标、凭据来源和授权范围。
+
+后续获授权的只读资源探测工具及其本地验证范围，见 [设计订单只读资源检查](../2026-09-20/designer-order-resource-check.md)。离线命令不会自动转入该探测。
