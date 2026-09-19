@@ -44,7 +44,8 @@ export function createDesignerOrderDeliveriesRepository(database: Database, read
         const fulfillments = (await tx.query<{ id: string; store_id: string; subtotal_minor: string; status: string }>(
           "select id,store_id,(subtotal*100)::bigint::text subtotal_minor,status from order_fulfillments where order_id=$1 order by id for share", [orderId])).rows;
         const items = (await tx.query<Item>(`select id,product_id,variant_id,store_id,quantity,(unit_price*100)::bigint::text unit_minor,
-          (line_total*100)::bigint::text subtotal_minor,price_version,customization,fulfillment_id from order_items where order_id=$1 order by id for share`, [orderId])).rows;
+          (line_total*100)::bigint::text subtotal_minor,price_version,customization,fulfillment_id from order_items
+          where order_id=$1 or fulfillment_id=any($2::uuid[]) order by id for share`, [orderId,fulfillments.map(f => f.id)])).rows;
         if (items.length !== lines.length || items.some(item => !lines.some(line => line.orderItemId === item.id))) throw conflict();
         const expectedStores = new Map<string, number>();
         for (const quote of prepared.lines) expectedStores.set(quote.storeId,(expectedStores.get(quote.storeId) ?? 0)+quote.subtotalMinor);

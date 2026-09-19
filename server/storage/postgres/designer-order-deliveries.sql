@@ -1,3 +1,8 @@
+-- Enforce new writes without silently accepting or rewriting legacy bad rows.
+-- PostgreSQL's composite FK also serializes concurrent fulfillment key changes.
+alter table order_fulfillments add constraint designer_fulfillment_identity unique(id,order_id,store_id);
+alter table order_items add constraint designer_item_fulfillment_identity
+ foreign key(fulfillment_id,order_id,store_id) references order_fulfillments(id,order_id,store_id) on delete cascade not valid;
 create table designer_order_deliveries (
  order_item_id uuid primary key references order_items(id) on delete restrict,
  order_id uuid not null references orders(id) on delete restrict,
@@ -46,7 +51,11 @@ create function guard_bound_designer_order_item() returns trigger language plpgs
 begin
  -- Separate statements deliberately refresh visibility after the parent lock
  -- wait at READ COMMITTED. Lock both sides of a move in deterministic order.
- perform 1 from orders where id=new.order_id or (tg_op='UPDATE' and id=old.order_id) order by id for no key update;
+ perform 1 from orders where id=new.order_id or (tg_op='UPDATE' and id=old.order_id)
+  or id in (select order_id from order_fulfillments where id=new.fulfillment_id or (tg_op='UPDATE' and id=old.fulfillment_id))
+  order by id for no key update;
+ if not exists(select 1 from order_fulfillments where id=new.fulfillment_id and order_id=new.order_id and store_id=new.store_id) then
+  raise exception 'DESIGNER_ITEM_FULFILLMENT_MISMATCH' using errcode='23514'; end if;
  if tg_op='INSERT' then
   if exists(select 1 from designer_order_deliveries where order_id=new.order_id) then
    raise exception 'DESIGNER_BOUND_ORDER_ITEMS_IMMUTABLE' using errcode='23514'; end if;

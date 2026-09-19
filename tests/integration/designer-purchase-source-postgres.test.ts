@@ -30,6 +30,7 @@ const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreSQL", () => {
   let database: Database, admin: Database;
+  let legacyTarget: Awaited<ReturnType<typeof orderBindingSetup>>, legacyDonor: Awaited<ReturnType<typeof orderBindingSetup>>;
   const name = `purchase_source_${randomUUID().replaceAll("-", "")}`, cleanups: (() => Promise<void>)[] = [];
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
@@ -40,6 +41,9 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await applyPostgresMigrations(database, managementAppRuntimeMigrations);
     await installDesignerPurchaseVersionCandidate(database);
     await installDesignerDeliveryJobsCandidate(database);
+    // Genuine pre-0137 data: independent legacy FKs permit this bad reference.
+    legacyTarget = await orderBindingSetup(); legacyDonor = await orderBindingSetup();
+    await database.query("update order_items set fulfillment_id=(select id from order_fulfillments where order_id=$1) where id=$2",[legacyTarget.orderId,legacyDonor.lines[0]!.orderItemId]);
     await installDesignerOrderDeliveriesCandidate(database);
   }, 60000);
   afterAll(async () => {
@@ -783,9 +787,11 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   async function incomingOrderWrites() {
     const target = await orderBindingSetup(), donor = await orderBindingSetup();
     const fulfillment = async (orderId: string) => (await database.query<{ id: string }>("select id from order_fulfillments where order_id=$1",[orderId])).rows[0]!.id;
-    const targetFulfillment = await fulfillment(target.orderId), donorFulfillment = await fulfillment(donor.orderId);
-    return { target, donor, writes: [
-      { sql:"update order_items set order_id=$1,fulfillment_id=$2 where id=$3", params:[target.orderId,targetFulfillment,donor.lines[0]!.orderItemId] },
+    const targetFulfillment = await fulfillment(target.orderId), donorFulfillment = randomUUID(), emptyStore = randomUUID();
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status) values($1,$2,'synthetic empty',$3,'merchant','active')",[emptyStore,donor.h.foreign,emptyStore]);
+    await database.query("insert into order_fulfillments(id,order_id,store_id,store_name,subtotal) values($1,$2,$3,'synthetic empty',0)",[donorFulfillment,donor.orderId,emptyStore]);
+    return { target, donor, targetFulfillment, writes: [
+      { sql:"update order_items set order_id=$1,fulfillment_id=$2,store_id=$4 where id=$3", params:[target.orderId,targetFulfillment,donor.lines[0]!.orderItemId,target.store] },
       { sql:"update order_fulfillments set order_id=$1 where id=$2", params:[target.orderId,donorFulfillment] },
       { sql:"insert into order_fulfillments(id,order_id,store_id,store_name,subtotal) values($1,$2,$3,'synthetic',0)", params:[randomUUID(),target.orderId,donor.store] },
       { sql:"insert into order_items(id,order_id,fulfillment_id,store_id,product_name,unit_price,quantity,line_total,price_version) values($1,$2,$3,$4,'synthetic',0,1,0,$5)", params:[randomUUID(),target.orderId,targetFulfillment,target.store,randomUUID()] },
@@ -802,6 +808,66 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await expect(database.query("update order_fulfillments set order_id=$1 where order_id=$2",[t.donor.orderId,t.target.orderId])).rejects.toMatchObject({ code:"23514" });
     await database.query("update order_items set product_id=null,variant_id=null where order_id=$1",[t.target.orderId]);
     expect((await t.target.rows()).rows).toHaveLength(2);
+  });
+  it.each([false,true])("rejects independent fulfillment references and store mismatches with bound=%s", async bound => {
+    const t = await incomingOrderWrites(); if (bound) await t.target.bind();
+    await expect(database.query("update order_items set fulfillment_id=$1 where id=$2",[t.targetFulfillment,t.donor.lines[0]!.orderItemId])).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("insert into order_items(id,order_id,fulfillment_id,store_id,product_name,unit_price,quantity,line_total,price_version) values($1,$2,$3,$4,'synthetic',0,1,0,$5)",[randomUUID(),t.donor.orderId,t.targetFulfillment,t.donor.store,randomUUID()])).rejects.toMatchObject({ code:"23514" });
+    await expect(database.query("update order_items set store_id=$1 where id=$2",[t.donor.store,t.target.lines[0]!.orderItemId])).rejects.toMatchObject({ code:"23514" });
+    expect((await database.query("select id from order_items where fulfillment_id=$1",[t.targetFulfillment])).rows).toHaveLength(2);
+  });
+  it("prevents moving a populated unbound fulfillment independently of its item identities", async () => {
+    const t = await incomingOrderWrites();
+    await expect(database.query("update order_fulfillments set order_id=$1 where id=(select fulfillment_id from order_items where id=$2)",[t.target.orderId,t.donor.lines[0]!.orderItemId])).rejects.toMatchObject({ code:"23503" });
+  });
+  it("rejects preexisting foreign-order items hidden under the target fulfillment", async () => {
+    expect((await database.query("select convalidated from pg_constraint where conname='designer_item_fulfillment_identity'")).rows[0]).toEqual({ convalidated:false });
+    for (const t of [legacyTarget,legacyDonor]) {
+      await expect(t.bind()).rejects.toMatchObject({ code:"AI_DESIGNER_ORDER_DELIVERY_BINDING_CONFLICT" });
+      expect((await t.rows()).rows).toHaveLength(0);
+    }
+  });
+  it("preserves ordinary unbound order/fulfillment cascades and actual product/variant SET NULL deletes", async () => {
+    const t = await orderBindingSetup(), product = randomUUID(), variant = randomUUID();
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status) select $1,store_id,category_id,'synthetic deletable',category,10,'active' from products where id=$2",[product,t.product]);
+    await database.query("insert into product_variants(id,product_id,name,price) values($1,$2,'synthetic',10)",[variant,product]);
+    await database.query("update order_items set product_id=$1,variant_id=$2 where order_id=$3",[product,variant,t.orderId]);
+    await database.query("delete from product_variants where id=$1",[variant]);
+    expect((await database.query("select variant_id from order_items where order_id=$1",[t.orderId])).rows.every(row => row.variant_id === null)).toBe(true);
+    await database.query("delete from products where id=$1",[product]);
+    expect((await database.query("select product_id from order_items where order_id=$1",[t.orderId])).rows.every(row => row.product_id === null)).toBe(true);
+    await database.query("delete from order_fulfillments where order_id=$1",[t.orderId]);
+    expect((await database.query("select id from order_items where order_id=$1",[t.orderId])).rows).toHaveLength(0);
+    const second = await orderBindingSetup();
+    await database.query("delete from orders where id=$1",[second.orderId]);
+    expect((await database.query("select id from order_items where order_id=$1 union all select id from order_fulfillments where order_id=$1",[second.orderId])).rows).toHaveLength(0);
+  });
+  it.each(["insert","update"])("rejects a mismatched fulfillment %s after waiting for binding", async operation => {
+    const t = await incomingOrderWrites();
+    let release!: () => void, ready!: () => void;
+    const gate = new Promise<void>(resolve => { release=resolve; }), started = new Promise<void>(resolve => { ready=resolve; });
+    const holder = database.run(async tx => {
+      await createDesignerOrderDeliveriesRepository(scoped(tx),t.target.h.object.storage).bind(t.target.h.userId,t.target.orderId,t.target.lines,new AbortController().signal);
+      ready(); await gate;
+    });
+    await started; let pid=0;
+    const pending = database.run(async tx => {
+      pid=(await tx.query<{ pid:number }>("select pg_backend_pid() pid")).rows[0]!.pid;
+      return operation === "update"
+        ? tx.query("update order_items set fulfillment_id=$1 where id=$2",[t.targetFulfillment,t.donor.lines[0]!.orderItemId])
+        : tx.query("insert into order_items(id,order_id,fulfillment_id,store_id,product_name,unit_price,quantity,line_total,price_version) values($1,$2,$3,$4,'synthetic',0,1,0,$5)",[randomUUID(),t.donor.orderId,t.targetFulfillment,t.donor.store,randomUUID()]);
+    });
+    const checked = expect(pending).rejects.toMatchObject({ code:"23514" });
+    try {
+      let blocked=false;
+      for (let attempt=0; attempt<100; attempt++) {
+        if (pid && (await database.query<{ blocked:boolean }>("select cardinality(pg_blocking_pids($1))>0 blocked",[pid])).rows[0]!.blocked) { blocked=true; break; }
+        await new Promise(resolve => setTimeout(resolve,10));
+      }
+      expect(blocked).toBe(true);
+    } finally { release(); await holder; }
+    await checked;
+    expect((await database.query("select id from order_items where fulfillment_id=$1",[t.targetFulfillment])).rows).toHaveLength(2);
   });
   it.each([0,1,2,3])("rechecks incoming write %s after waiting for a binding transaction to commit", async index => {
     const t = await incomingOrderWrites(), write = t.writes[index]!;
