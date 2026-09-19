@@ -6,7 +6,7 @@ import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations, type PostgresMigration } from "../../server/storage/postgres/migrations.ts";
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "../../server/storage/postgres/runtime-schema-gate.ts";
-import { managementAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { managementAppRuntimeMigrations,verifyAgentAppSchema } from "../../server/candidates/agent-app-migrations.ts";
 import { designerPurchaseVersionMigrations, installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
 import { designerDeliveryJobsMigrations, installDesignerDeliveryJobsCandidate } from "../../server/candidates/designer-delivery-jobs-migrations.ts";
 import { designerOrderDeliveriesMigrations, installDesignerOrderDeliveriesCandidate } from "../../server/candidates/designer-order-deliveries-migrations.ts";
@@ -114,6 +114,7 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
 
   it("rehearses and rolls back 0135, then appends only that candidate to management 0123", async () => {
     const { db } = branches.get("current")!, before = await ledger(db), rollback = Error("rehearsal rollback");
+    await expect(verifyAgentAppSchema(db,true,true,true,true,true)).resolves.toBeUndefined();
     const head = "0135_designer_purchase_versions";
     await expect(installDesignerDeliveryJobsCandidate(db)).rejects.toThrow("DESIGNER_DELIVERY_JOBS_BASELINE_REQUIRED");
     await expect(db.run(async tx => {
@@ -197,6 +198,9 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
     expect((await installDesignerOrderIntentsCandidate(db)).applied).toEqual([]);
     expect((await ledger(db)).slice(0,before.length)).toEqual(before);
     expect((await readPostgresSchemaGate(db,designerOrderIntentsMigrations,"0138_designer_order_intents")).compatible).toBe(true);
+    // A candidate migration cannot transparently upgrade the existing management
+    // host. Its real admission verifier still requires the complete 0123 ledger.
+    await expect(verifyAgentAppSchema(db,true,true,true,true,true)).rejects.toMatchObject({code:"AI_AGENT_APP_HOST_SCHEMA_REQUIRED"});
     expect((await readPostgresSchemaGate(db,designerOrderDeliveriesMigrations,"0137_designer_order_deliveries")).compatible).toBe(false);
   });
   it.each(["commerce","draft","earlier"])("rejects %s before installing 0138",async key=>{
