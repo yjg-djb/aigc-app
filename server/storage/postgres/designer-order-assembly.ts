@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Database } from "../../core/database.ts";
 import { privateResultId, type PrivateResultReader } from "../../context/ai-private-result.ts";
 import { designerError } from "../../context/designer-session.ts";
+import { normalizeAddressInput } from "../../context/commerce.ts";
 import { createDesignerPurchaseCheckoutRepository, type DesignerCheckoutLine } from "./designer-purchase-checkout.ts";
 import { createDesignerOrderDeliveriesRepository, type DesignerOrderDeliveryLine } from "./designer-order-deliveries-repository.ts";
 
@@ -20,7 +21,8 @@ const compare = (a: string,b: string) => a < b ? -1 : a > b ? 1 : 0;
  * A successful standalone call commits order + snapshots + inventory together;
  * a transaction-bound Database preserves its caller's rollback boundary.
  */
-export function createDesignerOrderAssembly(database: Database, reader: PrivateResultReader) {
+export function createDesignerOrderAssembly(database: Database, reader: PrivateResultReader, options: { readonly requireDeliveryAddress?: boolean } = {}) {
+  const requireDeliveryAddress=options.requireDeliveryAddress===true;
   return {
     create(user: string,input: DesignerOrderInput,signal: AbortSignal) {
       const userId=privateResultId(user), key=privateResultId(input.idempotencyKey);
@@ -54,6 +56,12 @@ export function createDesignerOrderAssembly(database: Database, reader: PrivateR
         const prepared=await createDesignerPurchaseCheckoutRepository(bound).prepare(userId,lines);
         const address=addressId === null ? null : (await tx.query("select recipient,phone,province,city,district,detail from addresses where id=$1 and user_id=$2 for share",[addressId,userId])).rows[0];
         if (addressId!==null && !address) throw fail("ADDRESS_UNAVAILABLE");
+        if (requireDeliveryAddress) {
+          if (!address) throw fail("ADDRESS_REQUIRED");
+          // Existing address completeness contract, not a new delivery-region or
+          // telephone-format policy. Replay intentionally precedes this check.
+          normalizeAddressInput(address);
+        }
         const created=(await tx.query<{id:string;order_no:string;status:string;payment_status:string}>(`insert into orders(order_no,user_id,address_id,address_snapshot,subtotal,shipping_fee,total,note,idempotency_key,checkout_request_fingerprint,metadata,payment_due_at)
           values('OD'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('order_number_sequence')::text,10,'0'),$1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,'{"designer_assembly_version":1}'::jsonb,clock_timestamp()+interval '30 minutes') returning id,order_no,status,payment_status`,
           [userId,addressId,address?JSON.stringify(address):null,money(prepared.subtotalMinor),money(prepared.shippingFeeMinor),money(prepared.totalMinor),note,key,fingerprint])).rows[0];

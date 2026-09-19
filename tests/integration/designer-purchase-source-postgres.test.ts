@@ -27,6 +27,8 @@ import { installDesignerOrderDeliveriesCandidate } from "../../server/candidates
 import { createDesignerOrderDeliveriesRepository } from "../../server/storage/postgres/designer-order-deliveries-repository.ts";
 import { createDesignerOrderAssembly } from "../../server/storage/postgres/designer-order-assembly.ts";
 import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
+import { createDesignerOrderSubmissionService } from "../../server/candidates/designer-order-submission-service.ts";
+import type { IdentityPrincipal } from "../../server/context/account.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -770,6 +772,65 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       (select stock from product_variants where id=$2) stock`,[t.h.userId,t.variantId]);
     return {...t,input,create,state};
   }
+  const submissionPrincipal=(accountId:string):IdentityPrincipal=>({accountId,accountDomain:"consumer",issuer:"https://synthetic.invalid",subject:accountId,role:"consumer",email:null,displayName:"synthetic",avatarUrl:null,assuranceLevel:"aal2",authenticationMethods:[]});
+  it("accepts only trusted consumer-domain submission identity and a strict request allowlist", async () => {
+    const t=await assemblySetup(),service=createDesignerOrderSubmissionService(database,t.h.object.storage),principal=submissionPrincipal(t.h.userId);
+    for (const accountDomain of ["store","platform",undefined] as const) {
+      await expect(async()=>service.submit({...principal,accountDomain},t.input,t.input.idempotencyKey,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_CONSUMER_REQUIRED"});
+      await expect(async()=>service.recover({...principal,accountDomain},t.input.idempotencyKey)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_CONSUMER_REQUIRED"});
+    }
+    for (const body of [{...t.input,userId:t.h.foreign},{...t.input,price:0},{...t.input,lines:t.lines.map(line=>({...line,creationId:randomUUID()}))}]) {
+      await expect(async()=>service.submit(principal,body,t.input.idempotencyKey,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_SUBMISSION_INPUT_INVALID"});
+    }
+    await expect(async()=>service.submit(principal,t.input,randomUUID(),new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_IDEMPOTENCY_KEY_MISMATCH"});
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
+  it("requires a complete owned address for first submission but replays after address deletion", async () => {
+    const t=await assemblySetup(),service=createDesignerOrderSubmissionService(database,t.h.object.storage),principal=submissionPrincipal(t.h.userId);
+    await expect(async()=>service.submit(principal,{...t.input,addressId:null},t.input.idempotencyKey,new AbortController().signal)).rejects.toThrow();
+    await expect(database.query("update addresses set detail='' where id=$1",[t.input.addressId])).rejects.toMatchObject({code:"23514"});
+    await database.query("update addresses set detail=chr(9) where id=$1",[t.input.addressId]);
+    await expect(service.submit(principal,t.input,t.input.idempotencyKey,new AbortController().signal)).rejects.toMatchObject({code:"ADDRESS_INPUT_INVALID"});
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+    await database.query("update addresses set detail='synthetic' where id=$1",[t.input.addressId]);
+    const created=await service.submit(principal,t.input,t.input.idempotencyKey,new AbortController().signal);
+    await database.query("delete from addresses where id=$1",[t.input.addressId]);
+    expect(await service.submit(principal,t.input,t.input.idempotencyKey,new AbortController().signal)).toMatchObject({orderId:created.orderId,replayed:true});
+    expect(await service.recover(principal,t.input.idempotencyKey)).toEqual({state:"committed",order:{orderId:created.orderId,orderNo:created.orderNo,status:"pending_payment",paymentStatus:"unpaid"}});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("recovers only the current active account's committed receipt and returns no design or address payload", async () => {
+    const t=await assemblySetup(),service=createDesignerOrderSubmissionService(database,t.h.object.storage),principal=submissionPrincipal(t.h.userId);
+    await service.submit(principal,t.input,t.input.idempotencyKey,new AbortController().signal); // Response intentionally discarded.
+    expect(await service.recover(submissionPrincipal(t.h.foreign),t.input.idempotencyKey)).toEqual({state:"unresolved",order:null});
+    await database.query("update orders set status='paid',payment_status='paid' where user_id=$1",[t.h.userId]);
+    const found=await service.recover(principal,t.input.idempotencyKey);
+    expect(found.state).toBe("committed"); expect(Object.keys(found.order!).sort()).toEqual(["orderId","orderNo","paymentStatus","status"]);
+    expect(found.order).toMatchObject({status:"paid",paymentStatus:"paid"});
+    await database.query("update profiles set account_status='deletion_scheduled' where id=$1",[t.h.userId]);
+    await expect(service.recover(principal,t.input.idempotencyKey)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_OWNER_UNAVAILABLE"});
+  });
+  it.each(["store","platform"])("rejects a claimed consumer principal whose persisted domain is %s", async domain => {
+    const t=await assemblySetup(),service=createDesignerOrderSubmissionService(database,t.h.object.storage),actor=randomUUID(),principal=submissionPrincipal(actor);
+    await database.query("insert into profiles(id,display_name,account_domain) values($1,'synthetic non-consumer',$2)",[actor,domain]);
+    await expect(service.submit(principal,t.input,t.input.idempotencyKey,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_OWNER_UNAVAILABLE"});
+    await expect(service.recover(principal,t.input.idempotencyKey)).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_OWNER_UNAVAILABLE"});
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
+  it("keeps recovery unresolved while submit is uncommitted and resolves the same key after commit", async () => {
+    const t=await assemblySetup(),service=createDesignerOrderSubmissionService(database,t.h.object.storage),principal=submissionPrincipal(t.h.userId);
+    let release!:()=>void,ready!:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve;}),started=new Promise<void>(resolve=>{ready=resolve;});
+    const pending=database.run(async tx=>{
+      await createDesignerOrderSubmissionService(scoped(tx),t.h.object.storage).submit(principal,t.input,t.input.idempotencyKey,new AbortController().signal);
+      ready(); await gate;
+    });
+    await started;
+    try { expect(await service.recover(principal,t.input.idempotencyKey)).toEqual({state:"unresolved",order:null}); }
+    finally { release(); await pending; }
+    expect((await service.recover(principal,t.input.idempotencyKey)).state).toBe("committed");
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
   it("assembles one complete order and one aggregate stock movement under concurrent same-key retries", async () => {
     const t=await assemblySetup();
     const results=await Promise.all([t.create(),t.create({...t.input,lines:[...t.lines].reverse()}),t.create()]);
