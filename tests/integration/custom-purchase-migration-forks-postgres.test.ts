@@ -7,6 +7,7 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations, type PostgresMigration } from "../../server/storage/postgres/migrations.ts";
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "../../server/storage/postgres/runtime-schema-gate.ts";
 import { managementAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { designerPurchaseVersionMigrations, installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -34,7 +35,8 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
   const branches = new Map<string, { db: Database; name: string; manifest: readonly PostgresMigration[]; actor: string }>();
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! });
-    const definitions = [{ name: "current", migrations: managementAppRuntimeMigrations }, ...await histories()];
+    const definitions = [{ name: "current", migrations: managementAppRuntimeMigrations },
+      { name: "earlier", migrations: managementAppRuntimeMigrations.slice(0, -1) }, ...await histories()];
     for (const branch of definitions) {
       const name = `purchase_fork_${randomUUID().replaceAll("-", "")}`;
       await admin.query(`create database ${name}`);
@@ -105,5 +107,33 @@ describe.skipIf(!url).sequential("custom purchase historical forks on disposable
     await expect(db.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1,'super_admin','active',$1,'Synthetic attempted escalation')", [actor])).rejects.toMatchObject({ code: "23514" });
     expect((await db.query("select user_id from platform_admin_role_assignments where user_id=$1", [actor])).rows).toEqual([]);
     expect((await db.query("select relrowsecurity from pg_class where oid='management_accounts'::regclass")).rows[0]).toEqual({ relrowsecurity: true });
+  });
+
+  it("rehearses and rolls back 0135, then appends only that candidate to management 0123", async () => {
+    const { db } = branches.get("current")!, before = await ledger(db), rollback = Error("rehearsal rollback");
+    const head = "0135_designer_purchase_versions";
+    await expect(db.run(async tx => {
+      const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx),
+        health: () => db.health(), close: async () => { throw Error("CALLER_OWNS_CONNECTION"); } };
+      expect((await installDesignerPurchaseVersionCandidate(bound)).applied).toEqual([head]);
+      expect((await readPostgresSchemaGate(tx, designerPurchaseVersionMigrations, head)).compatible).toBe(true);
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select to_regclass('designer_purchase_versions') version_table")).rows[0]).toEqual({ version_table: null });
+    expect((await installDesignerPurchaseVersionCandidate(db)).applied).toEqual([head]);
+    expect((await installDesignerPurchaseVersionCandidate(db)).applied).toEqual([]);
+    expect((await ledger(db)).slice(0, before.length)).toEqual(before);
+    expect((await readPostgresSchemaGate(db, designerPurchaseVersionMigrations, head)).compatible).toBe(true);
+    // The production manifest still declares 0123; installing the candidate is not a transparent runtime upgrade.
+    expect(managementAppRuntimeMigrations.at(-1)!.id).toBe("0123_management_account_domains");
+    expect((await readPostgresSchemaGate(db, managementAppRuntimeMigrations, "0123_management_account_domains")).compatible).toBe(false);
+  });
+
+  it.each(["commerce", "draft", "earlier"])("rejects unsupported %s history before installing 0135", async key => {
+    const { db } = branches.get(key)!, before = await ledger(db);
+    await expect(installDesignerPurchaseVersionCandidate(db)).rejects.toThrow("DESIGNER_PURCHASE_VERSION_BASELINE_REQUIRED");
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select to_regclass('designer_purchase_versions') version_table")).rows[0]).toEqual({ version_table: null });
   });
 });

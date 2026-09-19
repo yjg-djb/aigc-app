@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
@@ -12,6 +12,8 @@ import { createPostgresPrivateResultRepository } from "../../server/storage/post
 import { resolveDesignerPurchaseSource, type DesignerPurchaseSelection } from "../../server/storage/postgres/designer-purchase-source.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
+import { installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
+import { createDesignerPurchaseVersionRepository } from "../../server/storage/postgres/designer-purchase-version-repository.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -25,6 +27,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
     await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
     await applyPostgresMigrations(database, managementAppRuntimeMigrations);
+    await installDesignerPurchaseVersionCandidate(database);
   }, 60000);
   afterAll(async () => {
     for (const close of cleanups.reverse()) await close();
@@ -160,5 +163,92 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       } };
       return resolveDesignerPurchaseSource(corrupt, t.h.userId, t.choice);
     })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_CONFLICT" });
+  });
+
+  it("persists one stable version across concurrent captures and reconnects", async () => {
+    const t = await setup(), repo = createDesignerPurchaseVersionRepository(database);
+    const captures = await Promise.all(Array.from({ length: 6 }, () => repo.capture(t.h.userId, t.choice)));
+    expect(captures.filter(c => !c.replayed)).toHaveLength(1);
+    expect(new Set(captures.map(c => c.designVersionId)).size).toBe(1);
+    const receipt = captures[0]!;
+    expect(receipt.designVersionId).not.toBe(t.choice.generationId);
+    expect(receipt.designVersionId).not.toBe(t.choice.confirmationId);
+    expect(receipt).not.toHaveProperty("creationId");
+    const address = new URL(url!); address.pathname = `/${name}`;
+    const connected = createPostgresDatabase({ connectionString: address.toString() });
+    try {
+      expect(await createDesignerPurchaseVersionRepository(connected).resolve(t.h.userId, receipt.designVersionId))
+        .toMatchObject({ designVersionId: receipt.designVersionId, sourceSha256: receipt.sourceSha256, source: await t.resolve() });
+    } finally { await connected.close(); }
+  });
+
+  it("keeps two confirmed versions of one SKU separate without overwriting the first", async () => {
+    const t = await setup(), repo = createDesignerPurchaseVersionRepository(database);
+    const first = await repo.capture(t.h.userId, t.choice), original = await repo.resolve(t.h.userId, first.designVersionId);
+    const nextChoice = await t.generate(2), next = await repo.capture(t.h.userId, nextChoice);
+    expect(next.designVersionId).not.toBe(first.designVersionId);
+    expect(await repo.resolve(t.h.userId, first.designVersionId)).toEqual(original);
+    expect(await repo.capture(t.h.userId, t.choice)).toEqual({ ...first, replayed: true });
+    expect((await repo.resolve(t.h.userId, next.designVersionId)).source).toMatchObject({ sessionVersion: 3, productId: t.product });
+  });
+
+  it("rejects capture/read by another owner and version mismatch without writing rows", async () => {
+    const t = await setup(), repo = createDesignerPurchaseVersionRepository(database), receipt = await repo.capture(t.h.userId, t.choice);
+    const before = (await database.query("select id from designer_purchase_versions")).rows;
+    await expect(repo.capture(t.h.foreign, t.choice)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    await expect(repo.resolve(t.h.foreign, receipt.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+    await expect(repo.capture(t.h.userId, { ...t.choice, taskVersion: t.choice.taskVersion + 1 })).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_CONFLICT" });
+    expect((await database.query("select id from designer_purchase_versions")).rows).toEqual(before);
+  });
+
+  it("rolls back a capture with its caller transaction and can retry without a partial version", async () => {
+    const t = await setup(), failed = Error("synthetic capture rollback");
+    await expect(database.run(async tx => {
+      const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx), health: () => database.health(), close: async () => {} };
+      await createDesignerPurchaseVersionRepository(bound).capture(t.h.userId, t.choice);
+      throw failed;
+    })).rejects.toBe(failed);
+    expect((await database.query("select id from designer_purchase_versions where confirmation_id=$1", [t.choice.confirmationId])).rows).toEqual([]);
+    expect((await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, t.choice)).replayed).toBe(false);
+  });
+
+  it("database guards prevent rewriting, deleting or forging version sources", async () => {
+    const t = await setup(), repo = createDesignerPurchaseVersionRepository(database), receipt = await repo.capture(t.h.userId, t.choice);
+    await expect(database.query("update designer_purchase_versions set source_sha256=$2 where id=$1", [receipt.designVersionId, "a".repeat(64)])).rejects.toMatchObject({ code: "23514" });
+    await expect(database.query("delete from designer_purchase_versions where id=$1", [receipt.designVersionId])).rejects.toMatchObject({ code: "23514" });
+    const forged = JSON.stringify({ ...await t.resolve(), storeId: randomUUID() });
+    await expect(database.query(`insert into designer_purchase_versions(id,user_id,confirmation_id,generation_id,source_json,source_sha256)
+      values($1,$2,$3,$4,$5,$6)`, [randomUUID(), t.h.userId, t.choice.confirmationId, t.choice.generationId, forged,
+      createHash("sha256").update(forged).digest("hex")])).rejects.toMatchObject({ code: "23514" });
+    expect((await repo.resolve(t.h.userId, receipt.designVersionId)).source.storeId).toBe(t.store);
+  });
+
+  it("persistent receipts cannot revive revoked sources on read or replay", async () => {
+    const t = await setup(), repo = createDesignerPurchaseVersionRepository(database), receipt = await repo.capture(t.h.userId, t.choice);
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(repo.resolve(t.h.userId, receipt.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    await expect(repo.capture(t.h.userId, t.choice)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    expect((await database.query("select id from designer_purchase_versions where id=$1", [receipt.designVersionId])).rows).toHaveLength(1);
+  });
+
+  it("enforces owner and revocation policies for a database role without RLS bypass", async () => {
+    const t = await setup(), receipt = await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, t.choice);
+    const role = `purchase_reader_${randomUUID().replaceAll("-", "")}`;
+    await database.query(`create role ${role} nologin nosuperuser nobypassrls`);
+    try {
+      await database.query(`grant select on designer_purchase_versions,profiles,ai_private_results to ${role}`);
+      const read = (user: string) => database.run(async tx => {
+        await tx.query(`set local role ${role}`);
+        await tx.query("select set_config('app.account_id',$1,true)", [user]);
+        return (await tx.query("select id from designer_purchase_versions where id=$1", [receipt.designVersionId])).rows;
+      });
+      expect(await read(t.h.userId)).toHaveLength(1);
+      expect(await read(t.h.foreign)).toHaveLength(0);
+      await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+      expect(await read(t.h.userId)).toHaveLength(0);
+    } finally {
+      await database.query(`drop owned by ${role}`);
+      await database.query(`drop role ${role}`);
+    }
   });
 });
