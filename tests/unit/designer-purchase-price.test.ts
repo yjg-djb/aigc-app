@@ -24,3 +24,6 @@ it("rejects overflow and unsupported currency", () => {
   expect(() => priceDesignerSelection({ ...base, basePrice: "9999999999.99", quantity: 99 })).toThrow();
   expect(() => priceDesignerSelection({ ...base, currency: "USD" })).toThrow();
 });
+it.each([["disabled"], ["included"], ["fixed"], {}, { mode: "included" }, null, 0, true].map(mode => ({ mode })))("rejects non-string modes without coercion: %j", ({ mode }) => {
+  expect(() => priceDesignerSelection({ ...base, rules: { ...base.rules, mode, fee_minor: 0 } })).toThrow();
+});

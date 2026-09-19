@@ -18,7 +18,7 @@ export function priceDesignerSelection(input: {
   if (input.rules == null) throw designerError("PURCHASE_RULES_REQUIRED", 409);
   if (typeof input.rules !== "object" || Array.isArray(input.rules)) throw designerError("PURCHASE_RULES_INVALID", 409);
   const rules = input.rules as Record<string, unknown>;
-  if (rules.version !== 1 || !["included", "fixed", "disabled"].includes(String(rules.mode)) ||
+  if (rules.version !== 1 || typeof rules.mode !== "string" || !["included", "fixed", "disabled"].includes(rules.mode) ||
     !Number.isSafeInteger(rules.fee_minor) || Number(rules.fee_minor) < 0 || Number(rules.fee_minor) > 100_000_000 ||
     (rules.mode !== "fixed" && rules.fee_minor !== 0) || typeof rules.scope !== "string" || rules.scope.length > 500 ||
     (rules.mode !== "disabled" && !rules.scope.trim())) throw designerError("PURCHASE_RULES_INVALID", 409);
