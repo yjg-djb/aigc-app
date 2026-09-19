@@ -1,3 +1,4 @@
+import { captureDesignerDeliveryCopy, type DesignerDeliveryCopyStore } from "../context/designer-delivery-copy.ts";
 import { privateStorageIdentity, assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
 import { capturePersonPhotoSource, personPhotoBytes, type PersonPhotoStorage, type PersonPhotoSource } from "../context/try-on-person-media.ts";
@@ -19,7 +20,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & DesignerDeliveryCopyStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
@@ -72,7 +73,7 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     if (version.$metadata.httpStatusCode !== 200 || version.Status !== undefined || version.MFADelete !== undefined) throw invalid();
   }
   function keyMetadata(key: string) {
-    const match = /^(?:ai-private-results|company-private-assets|personal-models|personal-model-quarantine)\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
+    const match = /^(?:ai-private-results|designer-delivery-copies|company-private-assets|personal-models|personal-model-quarantine)\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
     if (!match) throw invalid();
     const contentType = Object.entries(privateResultTypes).find(([, extension]) => extension === match[4])![0] as keyof typeof privateResultTypes;
     privateResultId(match[1]); privateResultId(match[2]);
@@ -165,6 +166,11 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
       const value = validatePrivateResult(input), key = privateResultKey(value);
       await writeObject(value, key, received, options.signal);
       return { ...value, objectKey: key };
+    },
+    async writeDesignerDeliveryCopy(input: Parameters<DesignerDeliveryCopyStore["writeDesignerDeliveryCopy"]>[0], bytes: Uint8Array, options: { readonly signal: AbortSignal }) {
+      const value = captureDesignerDeliveryCopy(input);
+      if (input.objectKey !== value.objectKey) throw invalid();
+      await writeObject(value, value.objectKey, bytes, options.signal); return value;
     },
     async writeCompanyAsset(input: Parameters<CompanyAssetStore["writeCompanyAsset"]>[0], received: Uint8Array, options: Parameters<CompanyAssetStore["writeCompanyAsset"]>[2]) {
       const value = captureCompanyAsset(input);

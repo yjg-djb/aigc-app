@@ -10,7 +10,7 @@ export function syntheticPrivateS3(timeoutMs = 100) {
   const calls: { operation: string; request: SyntheticS3Request; signal?: AbortSignal }[] = [];
   const controls = {
     block: true, ownership: "BucketOwnerEnforced", public: false, status: 200, putStatus: 200,
-    versioning: "", deleteStatus: 204, retainOnDelete: false, deleteMarker: false, headStatus: 0,
+    versioning: "", deleteStatus: 204, retainOnDelete: false, deleteMarker: false, headStatus: 0, losePutResponse: false,
     ignoreOwner: false, ownerChallengeStatus: 403, ownerChallengeCode: "AccessDenied",
     before: (async () => {}) as (operation: string) => Promise<void>,
     body: undefined as Readable | undefined,
@@ -41,6 +41,7 @@ export function syntheticPrivateS3(timeoutMs = 100) {
       if (!Buffer.isBuffer(request.body) && !(request.body instanceof Uint8Array)) throw new Error("SYNTHETIC_BODY_INVALID");
       objects.set(key, { bytes: Buffer.from(request.body), headers: { "content-length": request.headers["content-length"]!, "content-type": request.headers["content-type"]!,
         "cache-control": request.headers["cache-control"]!, "x-amz-server-side-encryption": request.headers["x-amz-server-side-encryption"]! } });
+      if (controls.losePutResponse) throw Error("SYNTHETIC_UNCERTAIN_WRITE");
       return response(200, "", { etag: '"synthetic"' });
     }
     const object = objects.get(key);

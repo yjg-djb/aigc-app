@@ -14,6 +14,7 @@ import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 import { installDesignerPurchaseVersionCandidate } from "../../server/candidates/designer-purchase-version-migrations.ts";
 import { createDesignerPurchaseVersionRepository } from "../../server/storage/postgres/designer-purchase-version-repository.ts";
+import { createDesignerDeliveryCopyService } from "../../server/orchestration/designer-delivery-copy-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -229,6 +230,46 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await expect(repo.resolve(t.h.userId, receipt.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
     await expect(repo.capture(t.h.userId, t.choice)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
     expect((await database.query("select id from designer_purchase_versions where id=$1", [receipt.designVersionId])).rows).toHaveLength(1);
+  });
+
+  it("stages one independent object per persisted version across concurrent attempts without commerce writes", async () => {
+    const t = await setup(), versions = createDesignerPurchaseVersionRepository(database);
+    const version = await versions.capture(t.h.userId, t.choice);
+    const service = createDesignerDeliveryCopyService(versions, t.h.object.storage);
+    const counts = () => database.query("select (select count(*) from cart_items)::text carts,(select count(*) from orders)::text orders");
+    const before = await counts();
+    const copies = await Promise.all(Array.from({ length: 4 }, () => service.stage(t.h.userId, version.designVersionId, new AbortController().signal)));
+    expect(copies.every(copy => JSON.stringify(copy) === JSON.stringify(copies[0]))).toBe(true);
+    expect(copies[0]).toMatchObject({ designVersionId: version.designVersionId, sourceSha256: version.sourceSha256, state: "staged" });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(1);
+    expect((await counts()).rows).toEqual(before.rows);
+    await expect(service.stage(t.h.foreign, version.designVersionId, new AbortController().signal)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+  });
+
+  it.each(["after-read", "after-write"])("source revocation %s prevents a staging receipt and any subsequent retry", async point => {
+    const t = await setup(), versions = createDesignerPurchaseVersionRepository(database), version = await versions.capture(t.h.userId, t.choice);
+    const storage = t.h.object.storage, revoke = () => createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    const service = createDesignerDeliveryCopyService(versions, { ...storage,
+      async read(...args) { const bytes = await storage.read(...args); if (point === "after-read") await revoke(); return bytes; },
+      async writeDesignerDeliveryCopy(...args) { const receipt = await storage.writeDesignerDeliveryCopy(...args); if (point === "after-write") await revoke(); return receipt; },
+    });
+    await expect(service.stage(t.h.userId, version.designVersionId, new AbortController().signal)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(point === "after-write" ? 1 : 0);
+    await expect(createDesignerDeliveryCopyService(versions, storage).stage(t.h.userId, version.designVersionId, new AbortController().signal)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+    expect(t.h.object.calls.some(call => call.operation === "delete")).toBe(false);
+  });
+
+  it("explicitly recovers an uncertain PUT with fresh PostgreSQL authorization", async () => {
+    const t = await setup(), versions = createDesignerPurchaseVersionRepository(database), version = await versions.capture(t.h.userId, t.choice);
+    const stage = () => createDesignerDeliveryCopyService(createDesignerPurchaseVersionRepository(database), t.h.object.storage)
+      .stage(t.h.userId, version.designVersionId, new AbortController().signal);
+    t.h.object.controls.losePutResponse = true;
+    await expect(stage()).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE" });
+    expect([...t.h.object.objects.keys()].filter(key => key.includes("designer-delivery-copies/"))).toHaveLength(1);
+    t.h.object.controls.losePutResponse = false;
+    expect(await stage()).toMatchObject({ designVersionId: version.designVersionId, state: "staged" });
+    const puts = t.h.object.calls.filter(call => call.operation === "put" && call.request.path.includes("designer-delivery-copies/"));
+    expect(puts).toHaveLength(2); expect(puts.every(call => call.request.headers["if-none-match"] === "*")).toBe(true);
   });
 
   it("enforces owner and revocation policies for a database role without RLS bypass", async () => {

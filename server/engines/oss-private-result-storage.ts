@@ -1,3 +1,4 @@
+import { captureDesignerDeliveryCopy, type DesignerDeliveryCopyStore } from "../context/designer-delivery-copy.ts";
 import { createHash } from "node:crypto";
 import { isUint8Array } from "node:util/types";
 import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
@@ -26,7 +27,7 @@ function document(response: Wire, root: string) {
 }
 
 /** Native OSS checks are explicit; AWS-compatible success is never used as privacy evidence. */
-export function createOssPrivateResultStorage(config: OssPrivateResultStorageConfig, fetcher?: typeof fetch): PrivateResultStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
+export function createOssPrivateResultStorage(config: OssPrivateResultStorageConfig, fetcher?: typeof fetch): PrivateResultStore & DesignerDeliveryCopyStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const input = Object.freeze({ ...config, credentials: Object.freeze({ ...config.credentials }) });
   const storageIdentity = ossPrivateStorageIdentity(input), request = createOssTransport(input, fetcher);
   let closed = false;
@@ -44,7 +45,7 @@ export function createOssPrivateResultStorage(config: OssPrivateResultStorageCon
     signal.throwIfAborted();
   }
   function metadata(key: string) {
-    const match = /^(?:ai-private-results|company-private-assets|personal-models|personal-model-quarantine)\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/([a-f0-9]{64})\.(png|jpg|webp)$/u.exec(key);
+    const match = /^(?:ai-private-results|designer-delivery-copies|company-private-assets|personal-models|personal-model-quarantine)\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/([a-f0-9]{64})\.(png|jpg|webp)$/u.exec(key);
     if (!match) throw invalid(); privateResultId(match[1]); privateResultId(match[2]);
     return { sha256: match[3]!, contentType: Object.entries(privateResultTypes).find(([, extension]) => extension === match[4])![0] };
   }
@@ -90,6 +91,11 @@ export function createOssPrivateResultStorage(config: OssPrivateResultStorageCon
     async write(input: Parameters<PrivateResultStore["write"]>[0], bytes: Uint8Array, options: Parameters<PrivateResultStore["write"]>[2]) {
       const value = validatePrivateResult(input), objectKey = privateResultKey(value);
       await writeObject(value, objectKey, bytes, options.signal); return { ...value, objectKey };
+    },
+    async writeDesignerDeliveryCopy(input: Parameters<DesignerDeliveryCopyStore["writeDesignerDeliveryCopy"]>[0], bytes: Uint8Array, options: { readonly signal: AbortSignal }) {
+      const value = captureDesignerDeliveryCopy(input);
+      if (input.objectKey !== value.objectKey) throw invalid();
+      await writeObject(value, value.objectKey, bytes, options.signal); return value;
     },
     async writeCompanyAsset(input: Parameters<CompanyAssetStore["writeCompanyAsset"]>[0], bytes: Uint8Array, options: Parameters<CompanyAssetStore["writeCompanyAsset"]>[2]) {
       const value = captureCompanyAsset(input); await writeObject(value, value.objectKey, bytes, options.signal); return value;
