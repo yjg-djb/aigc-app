@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { createServer,request as httpRequest,type IncomingMessage,type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -31,6 +33,7 @@ import { createDesignerOrderSubmissionService } from "../../server/candidates/de
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { installDesignerOrderIntentsCandidate } from "../../server/candidates/designer-order-intents-migrations.ts";
 import { createDesignerOrderIntentsService } from "../../server/candidates/designer-order-intents-service.ts";
+import { createDesignerOrderIntentRoutes } from "../../server/api/routes/designer-order-intent-routes.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -776,6 +779,115 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     return {...t,input,create,state};
   }
   const submissionPrincipal=(accountId:string):IdentityPrincipal=>({accountId,accountDomain:"consumer",issuer:"https://synthetic.invalid",subject:accountId,role:"consumer",email:null,displayName:"synthetic",avatarUrl:null,assuranceLevel:"aal2",authenticationMethods:[]});
+  async function intentHttpSetup(afterCommit?:(signal:AbortSignal)=>Promise<void>,timeoutMs?:number,readGate?:(signal:AbortSignal)=>Promise<void>) {
+    const t=await assemblySetup(),reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(key:string,options:Parameters<typeof t.h.object.storage.read>[1])=>{await readGate?.(options.signal);return t.h.object.storage.read(key,options);}};
+    const service=createDesignerOrderIntentsService(database,reader),calls={prepare:0};
+    const completed:{req:IncomingMessage;res:ServerResponse}[]=[];
+    const route=createDesignerOrderIntentRoutes({authenticate:async req=>{
+      const token=req.headers.authorization?.replace("Bearer ","");
+      if(token==="platform")return {...submissionPrincipal(t.h.userId),accountDomain:"platform"};
+      if(token!==t.h.userId&&token!==t.h.foreign)throw Object.assign(Error("synthetic authentication"),{statusCode:401});
+      return submissionPrincipal(token);
+    },...(timeoutMs?{timeoutMs}:{}),service:{...service,prepare:async(principal,body,key)=>{calls.prepare++;return service.prepare(principal,body,key);},commit:async(principal,key,signal)=>{const result=await service.commit(principal,key,signal);await afterCommit?.(signal);return result;}}});
+    const server=createServer((req,res)=>{void route({req,res,url:new URL(req.url!,"http://127.0.0.1")}).then(handled=>{if(!handled){res.statusCode=404;res.end();}completed.push({req,res});});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    cleanups.push(()=>new Promise<void>((resolve,reject)=>{server.close(error=>error?reject(error):resolve());server.closeAllConnections();}));
+    const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+    const request=(path="",init:RequestInit={})=>fetch(`${base}${path}`,{...init,headers:{Authorization:`Bearer ${t.h.userId}`,"Content-Type":"application/json",...init.headers}});
+    const post=(path:string,body:unknown,key=t.input.idempotencyKey)=>request(path,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify(body)});
+    return {...t,base,request,post,completed,calls};
+  }
+  it("serves real HTTP prepare/list/inspect/commit with owner isolation and repeated commit",async()=>{
+    const t=await intentHttpSetup(),key=t.input.idempotencyKey;
+    const prepared=await t.post("",t.input);expect(prepared.status).toBe(200);expect(await prepared.json()).toMatchObject({intent:{state:"prepared"}});
+    expect(prepared.headers.get("cache-control")).toContain("no-store");
+    expect(await (await t.request()).json()).toMatchObject({items:[{idempotencyKey:key}]});
+    const foreign=await t.request(`/${key}`,{headers:{Authorization:`Bearer ${t.h.foreign}`}});expect(await foreign.json()).toEqual({intent:null});
+    const first=await t.post(`/${key}/commit`,{}),second=await t.post(`/${key}/commit`,{});
+    expect(first.status).toBe(200);expect(await second.json()).toEqual(await first.json());
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+    const found=await (await t.request(`/${key}`)).json() as {intent:{state:string;order:Record<string,unknown>}};expect(found.intent.state).toBe("resolved");
+    expect(Object.keys(found.intent.order).sort()).toEqual(["orderId","orderNo","paymentStatus","status"]);
+    expect(t.completed.every(({req})=>req.listenerCount("aborted")===0)).toBe(true);
+  });
+  it("rejects HTTP credential domains, body/query substitution, key mismatch, malformed and oversized JSON",async()=>{
+    const t=await intentHttpSetup(),key=t.input.idempotencyKey;
+    const unauth=await fetch(t.base,{method:"POST",body:"{"});expect(unauth.status).toBe(401);expect(unauth.headers.get("cache-control")).toContain("no-store");
+    expect((await t.request("",{headers:{Authorization:"Bearer platform"}})).status).toBe(403);
+    expect((await t.request("?beforeKey=x&beforeKey=y")).status).toBe(400);
+    expect((await t.request(`/${key}?userId=${t.h.foreign}`)).status).toBe(400);
+    expect((await t.post("",{...t.input,userId:t.h.foreign})).status).toBe(400);
+    expect((await t.post("",t.input,randomUUID())).status).toBe(400);
+    expect((await t.post(`/${key}/commit`,{},randomUUID())).status).toBe(400);
+    expect((await t.post(`/${key}/commit`,{lines:t.lines})).status).toBe(400);
+    expect((await t.request("",{method:"POST",headers:{"Idempotency-Key":key},body:"{"})).status).toBe(400);
+    expect((await t.request("",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({large:"x".repeat(66000)})})).status).toBe(413);
+    expect((await t.request("",{method:"POST",headers:{"Idempotency-Key":key,"Content-Type":"text/plain"},body:"{}"})).status).toBe(415);
+    expect((await t.request("",{method:"DELETE"})).status).toBe(405);
+    expect((await t.request("/unexpected")).status).toBe(404);
+    expect((await fetch(t.base.replace("/ai/designer/order-intents","/orders"))).status).toBe(404);
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
+  it("recovers a committed order by original HTTP key after the response connection is lost",async()=>{
+    let committed!:()=>void;const ready=new Promise<void>(resolve=>{committed=resolve;});
+    const t=await intentHttpSetup(async signal=>{committed();await new Promise<void>(resolve=>{if(signal.aborted)resolve();else signal.addEventListener("abort",()=>resolve(),{once:true});});});
+    await t.post("",t.input);
+    const controller=new AbortController();
+    const pending=t.request(`/${t.input.idempotencyKey}/commit`,{method:"POST",headers:{"Idempotency-Key":t.input.idempotencyKey},body:"{}",signal:controller.signal});
+    const rejected=expect(pending).rejects.toThrow();await ready;controller.abort();await rejected;
+    expect(await (await t.request(`/${t.input.idempotencyKey}`)).json()).toMatchObject({intent:{state:"resolved"}});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("sanitizes unknown HTTP failures even when the database commit already succeeded",async()=>{
+    const t=await intentHttpSetup(async()=>{throw Object.assign(Error("SQL private-object-key synthetic-secret"),{statusCode:400,code:"23514",details:{payload:"secret"}});});
+    await t.post("",t.input);
+    const failed=await t.post(`/${t.input.idempotencyKey}/commit`,{});expect(failed.status).toBe(500);
+    expect(failed.headers.get("cache-control")).toContain("no-store");
+    const body=await failed.text();expect(body).toContain("DESIGNER_ORDER_INTERNAL_ERROR");expect(body).not.toMatch(/SQL|private-object-key|synthetic-secret|payload|23514/u);
+    expect(await (await t.request(`/${t.input.idempotencyKey}`)).json()).toMatchObject({intent:{state:"resolved"}});
+  });
+  it("cancels a timed-out HTTP response and preserves recovery with the original key",async()=>{
+    const t=await intentHttpSetup(async signal=>{await new Promise<void>(resolve=>{if(signal.aborted)resolve();else signal.addEventListener("abort",()=>resolve(),{once:true});});},1000);
+    await t.post("",t.input);
+    const timeout=await t.post(`/${t.input.idempotencyKey}/commit`,{});expect(timeout.status).toBe(504);
+    expect(await timeout.json()).toMatchObject({code:"DESIGNER_ORDER_HTTP_TIMEOUT",retryable:false});
+    expect(await (await t.request(`/${t.input.idempotencyKey}`)).json()).toMatchObject({intent:{state:"resolved"}});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("maps real HTTP source revocation and missing/aggregate SKU validation to explicit business errors",async()=>{
+    const a=await intentHttpSetup();await createPostgresPrivateResultRepository(database).revoke(a.h.userId,a.choice.generationId);
+    const revoked=await a.post("",a.input);expect(revoked.status).toBe(404);expect(await revoked.json()).toMatchObject({code:"AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE"});
+    const b=await intentHttpSetup();
+    const missing=await b.post("",{...b.input,lines:b.lines.map(line=>({...line,variantId:null}))});
+    expect(missing.status).toBe(409);expect(await missing.json()).toMatchObject({code:"AI_DESIGNER_PURCHASE_VARIANT_REQUIRED"});
+    await database.query("update product_variants set stock=200 where id=$1",[b.variantId]);
+    const lines=await Promise.all(b.lines.map(async line=>{const next={...line,quantity:50};return {...next,expectedQuoteVersion:(await createDesignerPurchaseQuoteRepository(database).quote(b.h.userId,next)).quoteVersion};}));
+    const aggregate=await b.post("",{...b.input,lines});expect(aggregate.status).toBe(400);expect(await aggregate.json()).toMatchObject({code:"AI_DESIGNER_PURCHASE_QUANTITY_INVALID"});
+    expect((await b.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:200});
+  });
+  it("aborts HTTP commit during private-copy verification, rolls back, then retries the original intent",async()=>{
+    let reading!:()=>void,first=true;const ready=new Promise<void>(resolve=>{reading=resolve;});
+    const t=await intentHttpSetup(undefined,undefined,async signal=>{
+      if(!first)return;first=false;reading();
+      await new Promise<void>((_,reject)=>{if(signal.aborted)reject(signal.reason);else signal.addEventListener("abort",()=>reject(signal.reason),{once:true});});
+    });
+    await t.post("",t.input);const controller=new AbortController();
+    const pending=t.request(`/${t.input.idempotencyKey}/commit`,{method:"POST",headers:{"Idempotency-Key":t.input.idempotencyKey},body:"{}",signal:controller.signal});
+    const rejected=expect(pending).rejects.toThrow();await ready;controller.abort();await rejected;
+    expect(await (await t.request(`/${t.input.idempotencyKey}`)).json()).toMatchObject({intent:{state:"prepared",order:null}});
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+    expect(await (await t.post(`/${t.input.idempotencyKey}/commit`,{})).json()).toMatchObject({intent:{state:"resolved"}});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:2});
+  });
+  it("enforces the real HTTP streaming limit on chunked bodies before business invocation",async()=>{
+    const t=await intentHttpSetup();
+    const status=await new Promise<number|null>(resolve=>{
+      const req=httpRequest(t.base,{method:"POST",headers:{Authorization:`Bearer ${t.h.userId}`,"Content-Type":"application/json","Idempotency-Key":t.input.idempotencyKey,"Transfer-Encoding":"chunked"}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode??null));});
+      req.on("error",()=>resolve(null));req.write('{"large":"');for(let i=0;i<8;i++)req.write("x".repeat(10000));req.end('"}');
+    });
+    expect([413,null]).toContain(status);expect(t.calls.prepare).toBe(0);
+    expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
+  });
   it("persists a normalized intent without buying and commits once across restarted services and repeated calls", async()=>{
     const t=await assemblySetup(),principal=submissionPrincipal(t.h.userId),service=createDesignerOrderIntentsService(database,t.h.object.storage);
     const first=await service.prepare(principal,t.input,t.input.idempotencyKey);
