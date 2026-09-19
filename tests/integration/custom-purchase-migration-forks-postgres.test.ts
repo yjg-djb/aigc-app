@@ -1,0 +1,109 @@
+// @vitest-environment node
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "../../server/core/database.ts";
+import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
+import { applyPostgresMigrations, type PostgresMigration } from "../../server/storage/postgres/migrations.ts";
+import { initializePostgresSchemaGate, readPostgresSchemaGate } from "../../server/storage/postgres/runtime-schema-gate.ts";
+import { managementAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+
+const url = process.env.DESIGNER_TEST_DATABASE_URL;
+if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
+type HistoricalMigration = { id: string; checksum: string; statements?: string[] };
+type History = { name: string; commit: string; migrations: HistoricalMigration[] };
+
+/** SQL snapshots come from the exact commits recorded in the fixture. Unchanged
+ * steps reuse current definitions only when both ID and checksum still match. */
+async function histories() {
+  const fixture = JSON.parse(await readFile(new URL("../fixtures/custom-purchase-histories.json", import.meta.url), "utf8")) as { histories: History[] };
+  const current = new Map(managementAppRuntimeMigrations.map(m => [m.id, m]));
+  return fixture.histories.map(history => ({ ...history, migrations: history.migrations.map(m => {
+    if (m.statements) {
+      if (createHash("sha256").update(m.statements.join("")).digest("hex") !== m.checksum) throw Error("HISTORICAL_SQL_CHECKSUM_MISMATCH");
+      return { id: m.id, checksum: m.checksum, async up(tx) { for (const sql of m.statements!) await tx.query(sql); } } satisfies PostgresMigration;
+    }
+    const known = current.get(m.id);
+    if (!known || known.checksum !== m.checksum) throw Error(`HISTORICAL_PREFIX_CHANGED:${m.id}`);
+    return known;
+  }) }));
+}
+
+describe.skipIf(!url).sequential("custom purchase historical forks on disposable PostgreSQL databases", () => {
+  let admin: Database;
+  const branches = new Map<string, { db: Database; name: string; manifest: readonly PostgresMigration[]; actor: string }>();
+  beforeAll(async () => {
+    admin = createPostgresDatabase({ connectionString: url! });
+    const definitions = [{ name: "current", migrations: managementAppRuntimeMigrations }, ...await histories()];
+    for (const branch of definitions) {
+      const name = `purchase_fork_${randomUUID().replaceAll("-", "")}`;
+      await admin.query(`create database ${name}`);
+      const address = new URL(url!); address.pathname = `/${name}`;
+      const db = createPostgresDatabase({ connectionString: address.toString() });
+      const actor = randomUUID(); branches.set(branch.name, { db, name, manifest: branch.migrations, actor });
+      // The Python task store is a real prerequisite of App 0120, outside its ledger.
+      if (branch.migrations.some(m => m.id.startsWith("0120_"))) await db.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
+      await applyPostgresMigrations(db, branch.migrations);
+      await db.query("insert into profiles(id,display_name,identity_issuer,identity_subject) values($1::uuid,'Existing consumer','https://synthetic.invalid',$1::text)", [actor]);
+    }
+  }, 60000);
+  afterAll(async () => {
+    for (const { db, name } of branches.values()) { await db.close(); await admin.query(`drop database if exists ${name}`); }
+    await admin?.close();
+  });
+  const ledger = async (db: Database) => (await db.query("select id,checksum,applied_at::text from app_schema_migrations order by id")).rows;
+
+  it.each(["current", "commerce", "draft"])("replays the exact %s history without changing checksums, timestamps or existing accounts", async key => {
+    const { db, manifest, actor } = branches.get(key)!;
+    const before = await ledger(db), account = (await db.query("select * from profiles where id=$1", [actor])).rows;
+    expect(await applyPostgresMigrations(db, manifest)).toEqual({ applied: [], current: manifest.map(m => m.id) });
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select * from profiles where id=$1", [actor])).rows).toEqual(account);
+    expect((await readPostgresSchemaGate(db, manifest, manifest.at(-1)!.id)).compatible).toBe(true);
+  });
+
+  it.each([["commerce", "draft"], ["draft", "commerce"]])("rejects %s → %s at both executor and runtime gate without rewriting history", async (from, to) => {
+    const { db } = branches.get(from)!, target = branches.get(to)!.manifest;
+    const before = await ledger(db);
+    // Generic slices are supported, but a conflicting 0124 may not be appended.
+    const conflict = target.find(m => m.id.startsWith("0124_"))!;
+    await expect(applyPostgresMigrations(db, [conflict])).rejects.toThrow("PostgreSQL migration sequence conflict: 0124");
+    await expect(initializePostgresSchemaGate(db, target, target.at(-1)!.id)).rejects.toThrow("SCHEMA_LEDGER_PREFIX_INVALID");
+    expect(await ledger(db)).toEqual(before);
+  });
+
+  it("rolls back both DDL and ledger when a later appended migration fails", async () => {
+    const { db, manifest } = branches.get("current")!, before = await ledger(db);
+    const sql = "create table purchase_rehearsal_probe (id integer primary key)", fail = "select * from deliberate_missing_purchase_rehearsal_relation";
+    const additions = [sql, fail].map((statement, index): PostgresMigration => ({ id: `9${index}00_rehearsal_only`,
+      checksum: createHash("sha256").update(statement).digest("hex"), async up(tx) { await tx.query(statement); } }));
+    await expect(applyPostgresMigrations(db, [...manifest, ...additions])).rejects.toMatchObject({ code: "42P01" });
+    expect(await ledger(db)).toEqual(before);
+    expect((await db.query("select to_regclass('public.purchase_rehearsal_probe') probe")).rows[0]).toEqual({ probe: null });
+  });
+
+  it("rejects historical checksum drift before running a missing earlier migration", async () => {
+    const { db, manifest } = branches.get("current")!, before = await ledger(db);
+    let invoked = false;
+    const probe: PostgresMigration = { id: "0000_rehearsal_only", checksum: "a".repeat(64), async up(tx) {
+      invoked = true; await tx.query("create table purchase_checksum_probe(id integer)");
+    } };
+    await expect(db.run(async tx => {
+      await tx.query("update app_schema_migrations set checksum=$1 where id=$2", ["0".repeat(64), manifest.at(-1)!.id]);
+      const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx),
+        health: () => db.health(), close: async () => { throw Error("CALLER_OWNS_CONNECTION"); } };
+      await applyPostgresMigrations(bound, [probe, ...manifest]);
+    })).rejects.toThrow("PostgreSQL migration checksum changed");
+    expect(invoked).toBe(false);
+    expect(await ledger(db)).toEqual(before);
+  });
+
+  it.each(["current", "draft"])("keeps %s management account isolation after a rejected fork", async key => {
+    const { db, actor } = branches.get(key)!;
+    expect((await db.query("select account_domain from profiles where id=$1", [actor])).rows[0]).toEqual({ account_domain: "consumer" });
+    expect((await db.query("select id from management_accounts where id=$1", [actor])).rows).toEqual([]);
+    await expect(db.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1,'super_admin','active',$1,'Synthetic attempted escalation')", [actor])).rejects.toMatchObject({ code: "23514" });
+    expect((await db.query("select user_id from platform_admin_role_assignments where user_id=$1", [actor])).rows).toEqual([]);
+    expect((await db.query("select relrowsecurity from pg_class where oid='management_accounts'::regclass")).rows[0]).toEqual({ relrowsecurity: true });
+  });
+});
