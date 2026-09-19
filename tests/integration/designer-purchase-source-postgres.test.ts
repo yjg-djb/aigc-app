@@ -847,6 +847,30 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect((await t.state()).rows[0]).toEqual({orders:0,snapshots:0,movements:0,stock:5});
     }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
   });
+  it.each(["startup-preflight","after-startup"])("pins runtime database and reader through %s resource replacement",async timing=>{
+    const t=await assemblySetup();let reads=0,replacementCalls=0,closed=0;
+    const reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(...args:Parameters<typeof t.h.object.storage.read>)=>{reads++;return t.h.object.storage.read(...args);}};
+    const replacement=async()=>{replacementCalls++;throw Error("replacement must not be used");};
+    const resources={database,reader,authenticate:async()=>submissionPrincipal(t.h.userId),
+      preflight:async()=>{if(timing==="startup-preflight")swap();},close:async()=>{closed++;}};
+    function swap(){resources.database={...database,query:replacement,run:replacement};resources.reader={storageIdentity:"s3-v1:"+"0".repeat(64),read:replacement};}
+    const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(reader.storageIdentity),openResources:async()=>resources});
+    if(timing==="after-startup")swap();
+    const server=createServer((req,res)=>{void runtime!.routes[0]!({req,res,url:new URL(req.url!,"http://127.0.0.1")});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    try{
+      expect((await runtime!.readiness()).ready).toBe(true);
+      const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+      const post=(path:string,body:unknown)=>fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":t.input.idempotencyKey},body:JSON.stringify(body)});
+      const prepared=await post("",t.input);expect(prepared.status).toBe(200);await prepared.arrayBuffer();
+      const committed=await post(`/${t.input.idempotencyKey}/commit`,{});expect(committed.status).toBe(200);await committed.arrayBuffer();
+      expect(reads).toBeGreaterThan(0);expect(replacementCalls).toBe(0);
+      expect((await t.state()).rows[0]).toMatchObject({orders:1});
+      // The original reader remains the admission target, including live drift.
+      reader.storageIdentity="s3-v1:"+"0".repeat(64);expect((await runtime!.readiness()).ready).toBe(false);
+    }finally{await runtime!.close();await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});}
+    expect(closed).toBe(1);
+  });
   async function intentHttpSetup(afterCommit?:(signal:AbortSignal)=>Promise<void>,timeoutMs?:number,readGate?:(signal:AbortSignal)=>Promise<void>) {
     const t=await assemblySetup(),reader={storageIdentity:t.h.object.storage.storageIdentity,read:async(key:string,options:Parameters<typeof t.h.object.storage.read>[1])=>{await readGate?.(options.signal);return t.h.object.storage.read(key,options);}};
     const service=createDesignerOrderIntentsService(database,reader),calls={prepare:0};

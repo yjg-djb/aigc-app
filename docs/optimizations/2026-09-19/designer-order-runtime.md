@@ -27,6 +27,8 @@
 
 资源工厂负责提供 database、明确身份的 reader、authenticate、只读 preflight 和 close。真实部署需复用可信认证能力，验证 issuer、audience 和 consumer 域；注入任意函数不算完成真实 JWT 验签验收。既有接口和业务服务继续校验消费者身份与有效账户。
 
+入口在资源工厂返回后立即固定 database 和 reader 对象引用，启动检查、后续准入和实际业务均使用这两个对象。外部替换资源容器的同名属性不会切换运行中的连接；原 reader 的 storageIdentity 仍逐次读取并核对，身份漂移会拒绝准入。这不是深度冻结，也不能约束适配器内部自行切换连接；工厂的 preflight 和 close 仍必须绑定并检查、释放同一套实际资源。更换资源应关闭旧入口并创建新入口。
+
 preflight 由部署方实现真实认证配置与存储策略检查，必须遵守 AbortSignal。readiness 成功只报告 `admission_checks_passed`，同时明确 `privateObjectRead=not_probed`：未读取任意私有图片，也未写入探测对象，不能据此断言每个图片都可读。具体副本仍在真实提交时验证内容长度、哈希和归属，不允许公有 URL 或其他存储位置兜底。
 
 检查失败返回脱敏的 503 `AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE`，不泄露底层异常。检查提供 10 秒协作式取消信号，不保证强制终止不响应取消的数据库或外部回调。
@@ -42,3 +44,7 @@ close 可重复调用，只关闭一次：先拒绝新业务并触发取消，�
 验证结果：完整回归 188 项通过（来源/订单/HTTP PG 136、迁移 PG 25、定价单元 27），随后新增的运行后漂移定向测试 1 项通过，共 189 个不同用例；定向运行跳过的 136 项不重复计数。服务端及相关测试 TypeScript、变更 ESLint、451 模块架构检查通过。临时类型检查沿用已安装嵌套 xml-builder 的映射，生产依赖配置未改变。
 
 正式运行适配器、真实认证/存储验收、客户端调用及恢复提示仍待后续完成。UI 变化须按既有要求另行审核。
+
+后续资源一致性修正新增 2 个真实 PostgreSQL + loopback HTTP 场景：在启动 preflight 中或启动完成后替换外部 database/reader 属性，原句柄依然完成 prepare 和 commit；替代句柄调用数为零，原 reader 身份漂移仍使 readiness 失败。该修正不代表已完成真实资源工厂。
+
+本轮运行入口定向回归 11 项通过（包含上述 2 项），128 项因筛选跳过，不计为本轮通过；未声称重跑全套。服务端/相关测试 TypeScript、ESLint、451 模块架构和差异检查通过。

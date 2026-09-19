@@ -34,6 +34,9 @@ export async function createDesignerOrderRuntimeCandidate(options:{
   }catch{throw unavailable();}
   let resources:DesignerOrderRuntimeResources;
   try{resources=await options.openResources(Object.freeze({schema,storageIdentity}));}catch{throw unavailable();}
+  // Pin the handles once: admission and business operations must use the same
+  // objects even if the factory owner later replaces its resource properties.
+  const {database,reader}=resources;
   const termination=new AbortController(),active=new Set<Promise<unknown>>();
   let closing=false,closePromise:Promise<void>|undefined;
   const close=()=>{
@@ -49,19 +52,19 @@ export async function createDesignerOrderRuntimeCandidate(options:{
       if(closing)throw unavailable();
       const combined=AbortSignal.any([termination.signal,AbortSignal.timeout(10000),...(signal?[signal]:[])]);
       combined.throwIfAborted();
-      assertPrivateStorageIdentity(storageIdentity,resources.reader.storageIdentity);
-      if(!(await readPostgresSchemaGate(resources.database,designerOrderIntentsMigrations,schema)).compatible)throw unavailable();
+      assertPrivateStorageIdentity(storageIdentity,reader.storageIdentity);
+      if(!(await readPostgresSchemaGate(database,designerOrderIntentsMigrations,schema)).compatible)throw unavailable();
       combined.throwIfAborted();await resources.preflight(combined);combined.throwIfAborted();
       // Recheck mutable adapter identity after preflight. Schema reads are exact
       // admission observations, not a lock held across all subsequent operations.
-      assertPrivateStorageIdentity(storageIdentity,resources.reader.storageIdentity);
+      assertPrivateStorageIdentity(storageIdentity,reader.storageIdentity);
     }catch{throw unavailable();}
   }
   try{
-    if(typeof resources.authenticate!=="function"||typeof resources.preflight!=="function"||typeof resources.reader.read!=="function")throw unavailable();
+    if(typeof resources.authenticate!=="function"||typeof resources.preflight!=="function"||typeof reader.read!=="function")throw unavailable();
     await gate();
   }catch{try{await close();}catch{throw unavailable();}throw unavailable();}
-  const service=createDesignerOrderIntentsService(resources.database,resources.reader);
+  const service=createDesignerOrderIntentsService(database,reader);
   const route=createDesignerOrderIntentRoutes({
     authenticate:async req=>{if(closing)throw unavailable();return resources.authenticate(req);},
     service:{
