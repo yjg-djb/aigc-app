@@ -1,5 +1,7 @@
 # API 候选配置与普通启动入口保护
 
+后续进展：完整共享 profile 加独立 API 显式开关的组合已接通，见 [普通 API 与设计订单组合](designer-order-api-companion.md)。本文记录此前阻断实现；未带新增开关的旧候选配置仍保持阻断。
+
 0138 host profile 的共享校验此前只在 Agent host 路径使用。API companion 校验及直接 bootstrap 路径没有识别该字段；例如旧账本配置带误写 profile 时，该意图可能被静默忽略。普通 bootstrap 还保留自动初始化迁移路径，因此在完成新 companion 的路由和资源归属之前，必须先明确拒绝不支持的候选 profile。
 
 本轮新增 `assertAgentAppApiProfileSupported`，复用共享 profile 选择器。格式错误或依赖不完整的 profile 直接失败；完整的 `designer-orders-0138` 返回 `DESIGNER_ORDER_API_INTEGRATION_REQUIRED`。未设置或显式 disabled 沿用旧入口规则。不是把旧 0123 配置改名成新版本，也没有开放 0138 API。

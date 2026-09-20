@@ -1,5 +1,7 @@
 # 独立订单 API 的本机验收入口
 
+后续普通 API 的显式组合见 [统一 API 配套](designer-order-api-companion.md)。本文的独立入口及其验证结果保留，不能与后续组合验收重复计数。
+
 新增 `startDesignerOrderApiHost` 及专用配置包装器 `startConfiguredDesignerOrderApiHost`。它们把已有 exact0138 runtime、订单意向路由和通用 HTTP server 组成一个可启动、可停止的本机服务。没有引用旧 bootstrap、注册 CLI、安装迁移或启动 scheduler；普通 API companion 与 Agent host 的 0138 阻断保持不变。
 
 这一步完成独立订单接口的网络和资源生命周期验收，不是完整普通 API companion 集成。账户、支付、商家管理、设计生成等路由仍归原服务；访问本入口的 `/api/account` 返回 404。

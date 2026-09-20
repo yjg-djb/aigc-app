@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer,request as httpRequest,type IncomingMessage,type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
@@ -40,6 +40,9 @@ import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { inspectDesignerOrderResources } from "../../server/candidates/designer-order-resource-check.ts";
 import { startDesignerOrderApiHost, startConfiguredDesignerOrderApiHost } from "../../server/candidates/designer-order-api-host.ts";
 import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-host-profile.ts";
+import { designerOrderApiCompanionEnvironment } from "../fixtures/designer-order-api-companion.ts";
+import { validateAgentAppApiEnvironment } from "../../server/candidates/agent-app-api-configuration.mjs";
+import { isolatedProcessEnvironment } from "../../scripts/postgres-verification-policy.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -822,6 +825,106 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const post = (path: string, body: unknown) => fetch(base + root + path, { method: "POST", headers: { Authorization: `Bearer ${t.h.userId}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
     return { ...t, host, base, root, post, hostState: state, environment, openResources };
   }
+  async function companionSetup() {
+    const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
+    const fixture = agentAppResourceFixture(connection.toString()), nativeFetch = globalThis.fetch;
+    const environment = designerOrderApiCompanionEnvironment(fixture.environment);
+    const os = isolatedProcessEnvironment(process.env);
+    for (const key of Object.keys(process.env)) if (!(key in os)) vi.stubEnv(key, undefined);
+    for (const [key, value] of Object.entries(environment)) vi.stubEnv(key, value);
+    vi.stubGlobal("fetch", ((address, init) => {
+      if (String(address).startsWith("http://127.0.0.1:")) return nativeFetch(address, init);
+      return fixture.transports.identity!(address, init);
+    }) as typeof fetch);
+    vi.resetModules();
+    const restore = () => { fixture.close(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules(); };
+    try {
+      const bootstrap = await import("../../server/bootstrap.mjs");
+      return { ...t, fixture, environment, bootstrap, restore };
+    } catch (error) { restore(); throw error; }
+  }
+  it("serves the unified order companion with account and order routes on one exact0138 API", async () => {
+    const t = await companionSetup(); let api: import("../../server/api/server.ts").ApiServerRuntime | undefined;
+    try {
+      const ledger = (await database.query("select id,checksum from app_schema_migrations order by id")).rows;
+      const started = await t.bootstrap.startServer({ agentAppCompanion: validateAgentAppApiEnvironment(t.environment), returnRuntime: true, manageSignals: false,
+        designerOrderTransports: { identity: t.fixture.transports.identity, storage: t.h.object.handler } });
+      if (!("server" in started)) throw Error("runtime expected"); api = started;
+      const base = `http://127.0.0.1:${(api.server.address() as AddressInfo).port}`, root = "/api/ai/designer/order-intents";
+      const request = (path: string, init: RequestInit = {}) => fetch(base + path, { ...init, headers: { Authorization: `Bearer ${t.fixture.token(t.h.userId)}`, ...init.headers } });
+      const account = await request("/api/account"); expect(account.status).toBe(200); await account.arrayBuffer();
+      const ready = await request("/api/health/ready"); expect(ready.status).toBe(200); expect(await ready.json()).toMatchObject({ schemaCompatible: true, databaseSchemaVersion: "0138_designer_order_intents", designerOrders: { ready: true } });
+      const post = (path: string, body: unknown) => request(root + path, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
+      const prepared = await post("", t.input); expect(prepared.status).toBe(200); await prepared.arrayBuffer();
+      const committed = await post(`/${t.input.idempotencyKey}/commit`, {}); expect(committed.status).toBe(200); await committed.arrayBuffer();
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 1, snapshots: 2 });
+      const orders = await request("/api/orders"); expect(orders.status).toBe(200); await orders.arrayBuffer();
+      const head = ledger.find(row => row.id === "0138_designer_order_intents")!;
+      try {
+        await database.query("update app_schema_migrations set checksum=$1 where id=$2", ["0".repeat(64), head.id]);
+        const drifted = await request("/api/health/ready"); expect(drifted.status).toBe(503); await drifted.arrayBuffer();
+        const denied = await post("", t.input); expect(denied.status).toBe(503); await denied.arrayBuffer();
+      } finally { await database.query("update app_schema_migrations set checksum=$1 where id=$2", [head.checksum, head.id]); }
+      const forbidden = await request(root, { headers: { Authorization: `Bearer ${t.fixture.token(t.h.userId, { aud: "wrong" })}` } }); expect(forbidden.status).toBe(401); await forbidden.arrayBuffer();
+      t.h.object.controls.public = true;
+      const degraded = await request("/api/health/ready"); expect(degraded.status).toBe(503); expect(await degraded.json()).toMatchObject({ code: "INTERNAL_ERROR", retryable: true });
+      expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(ledger);
+      await Promise.all([api.shutdown(), api.shutdown()]); expect(api.server.listening).toBe(false);
+    } finally { await api?.shutdown(); t.restore(); }
+  });
+  it("refuses unified order companion direct ordinary startup without changing its ledger", async () => {
+    const t = await companionSetup();
+    try {
+      const ledger = (await database.query("select id,checksum from app_schema_migrations order by id")).rows;
+      await expect(t.bootstrap.startServer({ returnRuntime: true, manageSignals: false })).rejects.toThrow("DESIGNER_ORDER_API_COMPANION_REQUIRED");
+      expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(ledger);
+    } finally { t.restore(); }
+  });
+  it("cancels an in-flight commit before unified order companion shutdown releases its pools", async () => {
+    const t = await companionSetup(); let api: import("../../server/api/server.ts").ApiServerRuntime | undefined;
+    let entered!: () => void, aborted = false;
+    const reading = new Promise<void>(resolve => { entered = resolve; });
+    t.h.object.controls.before = async operation => {
+      if (operation !== "get") return;
+      const signal = t.h.object.calls.at(-1)!.signal!;
+      entered();
+      await new Promise<void>(resolve => { if (signal.aborted) resolve(); else signal.addEventListener("abort", () => resolve(), { once: true }); });
+      aborted = true; signal.throwIfAborted();
+    };
+    try {
+      const started = await t.bootstrap.startServer({ agentAppCompanion: validateAgentAppApiEnvironment(t.environment), returnRuntime: true, manageSignals: false,
+        designerOrderTransports: { identity: t.fixture.transports.identity, storage: t.h.object.handler } });
+      if (!("server" in started)) throw Error("runtime expected"); api = started;
+      const base = `http://127.0.0.1:${(api.server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+      const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Authorization: `Bearer ${t.fixture.token(t.h.userId)}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
+      const prepared = await post("", t.input); expect(prepared.status).toBe(200); await prepared.arrayBuffer();
+      const committing = post(`/${t.input.idempotencyKey}/commit`, {}).then(async response => { await response.arrayBuffer(); }, () => {});
+      await reading;
+      const closing = api.shutdown(); expect(api.shutdown()).toBe(closing);
+      await Promise.all([closing, committing]); expect(aborted).toBe(true); expect(api.server.listening).toBe(false);
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 0, snapshots: 0, movements: 0 });
+    } finally { await api?.shutdown(); t.restore(); }
+  });
+  it.each(["missing", "checksum", "extra"])("rejects unified order companion %s ledger without automatic migration", async fault => {
+    const t = await companionSetup();
+    const head = (await database.query<{ id: string; checksum: string; applied_at: Date }>("select * from app_schema_migrations where id='0138_designer_order_intents'")).rows[0]!;
+    try {
+      if (fault === "missing") await database.query("delete from app_schema_migrations where id=$1", [head.id]);
+      if (fault === "checksum") await database.query("update app_schema_migrations set checksum=$1 where id=$2", ["0".repeat(64), head.id]);
+      if (fault === "extra") await database.query("insert into app_schema_migrations(id,checksum) values('9999_synthetic',$1)", ["0".repeat(64)]);
+      const before = (await database.query("select * from app_schema_migrations order by id")).rows;
+      const calls = t.h.object.calls.length;
+      await expect(t.bootstrap.startServer({ agentAppCompanion: validateAgentAppApiEnvironment(t.environment), returnRuntime: true, manageSignals: false,
+        designerOrderTransports: { identity: t.fixture.transports.identity, storage: t.h.object.handler },
+      })).rejects.toThrow("AGENT_APP_API_MIGRATION_REQUIRED");
+      expect((await database.query("select * from app_schema_migrations order by id")).rows).toEqual(before);
+      expect(t.h.object.calls).toHaveLength(calls);
+    } finally {
+      await database.query("delete from app_schema_migrations where id='9999_synthetic'");
+      await database.query("insert into app_schema_migrations(id,checksum,applied_at) values($1,$2,$3) on conflict(id) do update set checksum=excluded.checksum", [head.id, head.checksum, head.applied_at]);
+      t.restore();
+    }
+  });
   it("starts the independent order API host on exact0138 and serves prepare/commit with readiness and shutdown", async () => {
     const t = await orderHostSetup(), ledger = (await database.query("select id,checksum from app_schema_migrations order by id")).rows;
     t.environment.APP_SCHEMA_VERSION = "0123_management_account_domains";

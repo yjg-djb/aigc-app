@@ -117,6 +117,9 @@ import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.t
 import { createPrivateOperationsRuntime, privateOperationsRuntimeMigrations } from "./candidates/private-operations-runtime.ts";
 import { validatePrivateOperationsCandidateEnvironment } from "./candidates/private-operations-configuration.mjs";
 import { assertAgentAppApiProfileSupported, validateAgentAppApiEnvironment } from "./candidates/agent-app-api-configuration.mjs";
+import { selectDesignerOrderHostProfile } from "./candidates/designer-order-host-profile.ts";
+import { designerOrderIntentsMigrations } from "./candidates/designer-order-intents-migrations.ts";
+import { createDesignerOrderRuntimeFromEnvironment } from "./candidates/designer-order-resources.ts";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
 import { isManagedAgentPath } from "./api/agent-app-routing.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
@@ -142,6 +145,7 @@ const PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT = Object.freeze({ ...process.env 
 assertAgentAppApiProfileSupported(PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
 loadEnvFile();
 assertAgentAppApiProfileSupported(process.env);
+if (selectDesignerOrderHostProfile(process.env)) validateAgentAppApiEnvironment(process.env, undefined, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
 
 const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
 const AI_REAL_USER_TRAFFIC_ALLOWED = isLocalAdapterAllowed(APP_RUNTIME_MODE)
@@ -666,10 +670,12 @@ function startRefundCommandWorker(){if(!refundCommandScheduler||!refundGateway.c
 export async function startServer(options = {}) {
   let runtime = null;
   let agentApp = null;
+  let designerOrders = null;
   async function stopManagedWorkers(reason) {
     const results = await Promise.allSettled([
       Promise.resolve().then(() => alipayRuntime?.stop()),
       Promise.resolve().then(() => agentApp?.shutdown(reason)),
+      Promise.resolve().then(() => designerOrders?.close()),
     ]);
     const errors = results.filter(result => result.status === "rejected").map(result => result.reason);
     if (errors.length) throw new AggregateError(errors, "Managed API workers failed to stop");
@@ -679,6 +685,8 @@ export async function startServer(options = {}) {
     if (options.privateOperationsCandidate !== undefined && options.agentAppCompanion !== undefined) throw Error("CANDIDATE_API_MODE_CONFLICT");
     const companionConfiguration = options.agentAppCompanion === undefined ? null
       : validateAgentAppApiEnvironment(process.env, options.agentAppCompanion, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
+    const orderProfile = selectDesignerOrderHostProfile(PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
+    if ((orderProfile || selectDesignerOrderHostProfile(process.env)) && (!companionConfiguration || options.agentApp !== undefined)) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
     if (options.agentApp !== undefined) {
       if (!companionConfiguration || !options.agentApp || ["handleRequest", "snapshot", "shutdown"].some(key => typeof options.agentApp[key] !== "function")) throw Error("AGENT_APP_API_HOST_INVALID");
       agentApp = options.agentApp;
@@ -690,7 +698,7 @@ export async function startServer(options = {}) {
     }
     const baseMigrations = companionConfiguration ? (PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_V2_ENABLED==="true" ? tryOnV2AppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_HELD_ADJUDICATION_ENABLED==="true" ? heldAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_ENABLED==="true" ? tryOnAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_DESIGNER_ENABLED==="true" ? designerAppRuntimeMigrations : agentAppRuntimeMigrations)
       : candidateConfiguration ? privateOperationsRuntimeMigrations : postgresSchemaMigrations;
-    const selectedMigrations = companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
+    const selectedMigrations = orderProfile ? designerOrderIntentsMigrations : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
       : MANAGEMENT_SUPERVISION_ENABLED ? [...baseMigrations, platformSupervisionMigration, ...(MANAGEMENT_ACCOUNTS_ENABLED ? [managementAccountMigration] : [])] : baseMigrations;
     if (companionConfiguration && !(await readPostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)).compatible) {
       throw Error("AGENT_APP_API_MIGRATION_REQUIRED");
@@ -700,6 +708,10 @@ export async function startServer(options = {}) {
         : await initializePostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)
       : { applied:[],current:[] };
     const databaseSchemaVersion = migrationResult.current.at(-1) || null;
+    if (orderProfile) {
+      designerOrders = await createDesignerOrderRuntimeFromEnvironment({ environment: PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT, transports: options.designerOrderTransports });
+      if (!designerOrders) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
+    }
     const privateOperationsRuntime = candidateConfiguration ? await createPrivateOperationsRuntime({
       database: postgresRuntime.database, submissionScope: candidateConfiguration.submissionScope,
       authenticate: async req => {
@@ -734,8 +746,9 @@ export async function startServer(options = {}) {
             && /^[A-Za-z0-9_-]{32,256}$/u.test(requestUrl.searchParams.get("access_token") ?? "");
           if ((isManagedAgentPath(req.url) && !grantReader) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
         }
-        if (agentApp && isManagedAgentPath(req.url)) { await agentApp.handleRequest(req, res); return; }
         const url = new URL(req.url, `http://${req.headers.host}`);
+        if (designerOrders) for (const route of designerOrders.routes) if (await route({ req, res, url })) return;
+        if (agentApp && isManagedAgentPath(req.url)) { await agentApp.handleRequest(req, res); return; }
         if (await privateOperationsRuntime.handle({ req, res, url })) return;
         await handle(req, res);
       } : handle,
@@ -754,17 +767,19 @@ export async function startServer(options = {}) {
           : null;
         const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
         const alipay = alipayRuntime?.snapshot() ?? null;
+        const orderReadiness = designerOrders ? await designerOrders.readiness() : null;
         const ok = (!postgresHealth || postgresHealth.reachable)
           && schemaCompatible !== false
           && workerReleaseCompatible !== false
           && alertDeliveryCompatible
-          && (!alipay || alipay.workerReady);
+          && (!alipay || alipay.workerReady)
+          && (!orderReadiness || orderReadiness.ready);
         return {
           ok,
           status: !postgresHealth || postgresHealth.reachable
             ? schemaCompatible === false ? "schema_version_mismatch"
               : workerReleaseCompatible === false ? "worker_release_mismatch"
-                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : "ready"
+                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : orderReadiness && !orderReadiness.ready ? "designer_orders_unavailable" : "ready"
             : "database_unavailable",
           details: {
             releaseSha: APP_RELEASE_SHA || null,
@@ -777,6 +792,7 @@ export async function startServer(options = {}) {
             alertDeliveryRequired:REQUIRE_ALERT_DELIVERY,
             postgres: postgresHealth,
             alipay,
+            ...(orderReadiness ? { designerOrders: orderReadiness } : {}),
             ...(agentApp ? { agentApp: agentApp.snapshot() } : {}),
           },
         };
@@ -790,6 +806,14 @@ export async function startServer(options = {}) {
         finally { await (postgresRuntime?.close() ?? Promise.resolve()); }
       },
     });
+    if (designerOrders) {
+      const stopHttp = runtime.shutdown.bind(runtime);
+      let closing;
+      runtime.shutdown = signal => closing ??= (async () => {
+        const results = await Promise.allSettled([designerOrders.close(), stopHttp(signal)]);
+        if (results.some(result => result.status === "rejected")) throw Error("DESIGNER_ORDER_API_CLOSE_FAILED");
+      })();
+    }
     await runtime.start();
     alipayRuntime?.startWorkers();
     if (!candidateConfiguration) {

@@ -1,5 +1,6 @@
 import { managementAppEnabled, MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
+import { loadDesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
 export const AGENT_APP_API_SCHEMA = "0116_oss_private_storage_candidate";
 export const DESIGNER_APP_API_SCHEMA = "0117_designer_session_candidate";
 export const TRY_ON_APP_API_SCHEMA = "0119_display_try_on_candidate";
@@ -11,24 +12,38 @@ const fixed = Object.freeze({ APP_RUNTIME_MODE: "staging", SKIP_LOCAL_ENV_FILE: 
   OBSERVABILITY_INLINE_WORKER: "false", PAYMENT_QUERY_INLINE_WORKER: "false", REFUND_COMMAND_INLINE_WORKER: "false" });
 const keys = [...Object.keys(fixed), "MANAGEMENT_SUPERVISION_ENABLED", "MANAGEMENT_ACCOUNTS_ENABLED", "APP_SCHEMA_VERSION", "AGENT_APP_DESIGNER_ENABLED", "AGENT_APP_TRY_ON_ENABLED", "AGENT_APP_TRY_ON_V2_ENABLED", "AGENT_APP_HELD_ADJUDICATION_ENABLED", "CANDIDATE_PRIVATE_OPERATIONS_SCOPE", "DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
 keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_ENABLED", "DESIGNER_ORDERS_STORAGE_IDENTITY", "AGENT_APP_STORAGE_IDENTITY");
+keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
 const invalid = () => Object.assign(new Error("Agent App companion configuration is invalid."), { code: "AGENT_APP_API_CONFIGURATION_INVALID", statusCode: 500 });
 for (const domain of ["STORE", "PLATFORM"]) {
   for (const field of ["ISSUER_URL", "AUDIENCE", "CLIENT_ID", "JWKS_URL"]) keys.push(`${domain}_OIDC_${field}`);
 }
 
-/** Until companion routing/lifecycle is integrated, no API entry may ignore this profile.
+/** Explicit API opt-in is separate from the still-blocked Agent worker host.
  * Call before environment-file loading and before allocating runtime resources. */
 export function assertAgentAppApiProfileSupported(environment) {
-  if (selectDesignerOrderHostProfile(environment)) throw Object.assign(
+  const profile = selectDesignerOrderHostProfile(environment);
+  const enabled = environment.CANDIDATE_DESIGNER_ORDER_API_ENABLED;
+  if (!profile) { if (enabled !== undefined && enabled !== "false") throw invalid(); return; }
+  if (enabled !== "local-acceptance-only") throw Object.assign(
     new Error("Designer order API companion integration is required."),
     { code: "DESIGNER_ORDER_API_INTEGRATION_REQUIRED", statusCode: 503 },
   );
+  const resources = loadDesignerOrderResourceConfiguration(environment);
+  if (Object.entries(fixed).some(([key, value]) => environment[key] !== value)
+    || resources.databaseUrl !== environment.DATABASE_URL
+    || resources.identity.issuer !== environment.OIDC_ISSUER_URL
+    || resources.identity.audience !== environment.OIDC_AUDIENCE
+    || resources.identity.jwksUrl !== environment.OIDC_JWKS_URL
+    || !["127.0.0.1", "::1"].includes(environment.API_HOST)
+    || !/^(0|[1-9][0-9]{0,4})$/u.test(environment.API_PORT ?? "") || Number(environment.API_PORT) > 65535
+    || ["ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].some(key => environment[key] !== undefined)) throw invalid();
 }
 
 /** Ordinary account/content/admin API on the explicitly migrated Agent schema; no Agent execution here. */
 export function validateAgentAppApiEnvironment(environment, requested, captured) {
   try {
     assertAgentAppApiProfileSupported(environment);
+    const profile = selectDesignerOrderHostProfile(environment);
     if (!environment || Object.entries(fixed).some(([key, value]) => environment[key] !== value)) throw invalid();
     const management = managementAppEnabled(environment);
     if (management && environment.AGENT_APP_TRY_ON_V2_ENABLED !== "true") throw invalid();
@@ -40,7 +55,7 @@ export function validateAgentAppApiEnvironment(environment, requested, captured)
     if(held!==undefined&&held!=="true"&&held!=="false" || held==="true"&&tryOn!=="true")throw invalid();
     if(tryOn!==undefined&&tryOn!=="true"&&tryOn!=="false" || tryOn==="true"&&designer!=="true")throw invalid();
     if(designer!==undefined&&designer!=="true"&&designer!=="false"
-      ||environment.APP_SCHEMA_VERSION!==(management?MANAGEMENT_APP_SCHEMA:tryOnV2==="true"?TRY_ON_V2_APP_API_SCHEMA:held==="true"?HELD_APP_API_SCHEMA:tryOn==="true"?TRY_ON_APP_API_SCHEMA:designer==="true"?DESIGNER_APP_API_SCHEMA:AGENT_APP_API_SCHEMA))throw invalid();
+      ||environment.APP_SCHEMA_VERSION!==(profile?.schema ?? (management?MANAGEMENT_APP_SCHEMA:tryOnV2==="true"?TRY_ON_V2_APP_API_SCHEMA:held==="true"?HELD_APP_API_SCHEMA:tryOn==="true"?TRY_ON_APP_API_SCHEMA:designer==="true"?DESIGNER_APP_API_SCHEMA:AGENT_APP_API_SCHEMA)))throw invalid();
     const submissionScope = environment.CANDIDATE_PRIVATE_OPERATIONS_SCOPE;
     if (!/^[a-f0-9]{64}$/u.test(submissionScope ?? "")) throw invalid();
     for (const key of ["DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_JWKS_URL"]) {
@@ -55,6 +70,8 @@ export function validateAgentAppApiEnvironment(environment, requested, captured)
     if (requested !== undefined && (!requested || typeof requested !== "object" || Array.isArray(requested)
       || Object.keys(requested).join(",") !== "submissionScope" || requested.submissionScope !== submissionScope)) throw invalid();
     if (captured !== undefined && keys.some(key => captured[key] !== environment[key])) throw invalid();
+    if (captured !== undefined && profile && [...new Set([...Object.keys(environment), ...Object.keys(captured)])]
+      .some(key => key.startsWith("DESIGNER_ORDERS_") && captured[key] !== environment[key])) throw invalid();
     return Object.freeze({ submissionScope });
   } catch { throw invalid(); }
 }
