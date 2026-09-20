@@ -49,6 +49,8 @@ import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { createPostgresTryOnPersonMediaRepository } from "../../server/storage/postgres/try-on-person-media-repository.ts";
 import { createTryOnPersonMediaService } from "../../server/orchestration/try-on-person-media-service.ts";
+import { createJwtIdentityProvider } from "../../server/engines/identity-provider.ts";
+import { startAgentAppExperience } from "../../server/candidates/agent-app-experience-entry.mjs";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -108,10 +110,10 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       resolve: (selection = choice, user = h.userId) => database.run(tx => resolveDesignerPurchaseSource(tx, user, selection)) };
   }
 
-  async function workerSetup(h:Awaited<ReturnType<typeof agentAppFixture>>) {
+  async function workerSetup(h:Awaited<ReturnType<typeof agentAppFixture>>, captured:Readonly<Record<string,string|undefined>>={}) {
     const closed=vi.fn(),unavailable=async():Promise<never>=>{throw Error("SYNTHETIC_MEDIA_UNAVAILABLE");};
     const environment={...agentAppHostEnvironment(h.policies),...designerOrderHostProfileEnvironment(),
-      CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000"};
+      CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000",...captured};
     const resources:AgentAppHostResources={...h.runtimeOptions(),preflight:async()=>{},close:async()=>{closed();},
       designer:{engine:{guideConfigured:true,guideProvider:"synthetic",guideModel:"synthetic",guide:async()=>designerGuide()},
         allowance:{id:randomUUID(),maximumCalls:10,dailyUserLimit:10,expiresAt:new Date(Date.now()+3600000).toISOString()},generationEnabled:true},
@@ -903,10 +905,10 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const post = (path: string, body: unknown) => fetch(base + root + path, { method: "POST", headers: { Authorization: `Bearer ${t.h.userId}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
     return { ...t, host, base, root, post, hostState: state, environment, openResources };
   }
-  async function companionSetup() {
+  async function companionSetup(worker=false) {
     const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
     const fixture = agentAppResourceFixture(connection.toString()), nativeFetch = globalThis.fetch;
-    const environment = designerOrderApiCompanionEnvironment(fixture.environment);
+    const environment:NodeJS.ProcessEnv = {...(worker?{...agentAppHostEnvironment(t.h.policies),CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000"}:{}),...designerOrderApiCompanionEnvironment(fixture.environment)};
     const os = isolatedProcessEnvironment(process.env);
     for (const key of Object.keys(process.env)) if (!(key in os)) vi.stubEnv(key, undefined);
     for (const [key, value] of Object.entries(environment)) vi.stubEnv(key, value);
@@ -921,6 +923,91 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       return { ...t, fixture, environment, bootstrap, restore };
     } catch (error) { restore(); throw error; }
   }
+  async function combinedSetup(overrides:Partial<AgentAppHostResources>={},targetPatch:Record<string,string>={}) {
+    const t=await companionSetup(true);
+    try {
+      const worker=await workerSetup(t.h,{...t.environment,...targetPatch});
+      const identity=createJwtIdentityProvider({issuer:t.environment.OIDC_ISSUER_URL!,audience:t.environment.OIDC_AUDIENCE!,jwksUrl:t.environment.OIDC_JWKS_URL!,fetch:t.fixture.transports.identity});
+      const host=await worker.boot({authenticate:req=>identity.authenticate(req.headers.authorization),...overrides});
+      return {...t,worker,host,start:()=>t.bootstrap.startServer({agentAppCompanion:validateAgentAppApiEnvironment(t.environment),agentApp:host,returnRuntime:true,manageSignals:false,
+        designerOrderTransports:{identity:t.fixture.transports.identity,storage:t.h.object.handler}})};
+    } catch(error) {t.restore();throw error;}
+  }
+  it("starts and stops the actual experience entry on the combined 0138 API",async()=>{
+    const t=await combinedSetup();let experience:Awaited<ReturnType<typeof startAgentAppExperience>>|undefined;
+    try {
+      experience=await startAgentAppExperience({startHost:async()=>t.host,loadRuntime:async()=>({
+        startServer:(options:Parameters<typeof t.bootstrap.startServer>[0])=>t.bootstrap.startServer({...options,
+          designerOrderTransports:{identity:t.fixture.transports.identity,storage:t.h.object.handler}}),
+      })});
+      const base=`http://127.0.0.1:${(experience.address as AddressInfo).port}`;
+      await expect.poll(async()=>(await fetch(base+"/api/health/ready")).status).toBe(200);
+      await experience.shutdown();expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();
+    } finally {await experience?.shutdown();await t.host.shutdown();t.restore();}
+  });
+  it("runs generation and order submission through one combined 0138 API with live worker readiness",async()=>{
+    let fail=false;
+    const t=await combinedSetup({pruneMediaGrants:async()=>{if(fail)throw Error("synthetic cleanup failure");return 0;}});
+    let api:import("../../server/api/server.ts").ApiServerRuntime|undefined;
+    try {
+      const started=await t.start();if(!("server" in started))throw Error("runtime expected");api=started;
+      expect(()=>t.host.assertCompanionEnvironment({...t.environment,AGENT_APP_STORAGE_IDENTITY:"s3-v1:"+"0".repeat(64)})).toThrow();
+      const base=`http://127.0.0.1:${(api.server.address() as AddressInfo).port}`;
+      const request=(path:string,body?:unknown)=>fetch(base+path,{method:body===undefined?"GET":"POST",headers:{Authorization:`Bearer ${t.fixture.token(t.h.userId)}`,"Content-Type":"application/json","Idempotency-Key":t.input.idempotencyKey},...(body===undefined?{}:{body:JSON.stringify(body)})});
+      await expect.poll(()=>t.host.snapshot().status).toBe("ready");
+      const ready=await request("/api/health/ready");expect(ready.status).toBe(200);expect(await ready.json()).toMatchObject({agentApp:{ok:true,schema:"0138_designer_order_intents"},designerOrders:{ready:true}});
+      const input=t.h.createInput();expect((await request("/api/ai/agent-tasks/creative",input)).status).toBe(202);
+      await expect.poll(async()=>(await t.h.runtime().service.get(t.h.userId,input.idempotencyKey)).state,{timeout:8000}).toBe("completed");
+      expect((await request("/api/ai/designer/order-intents",t.input)).status).toBe(200);
+      expect((await request(`/api/ai/designer/order-intents/${t.input.idempotencyKey}/commit`,{})).status).toBe(200);
+      expect((await t.state()).rows[0]).toMatchObject({orders:1,snapshots:2});
+      fail=true;await expect.poll(()=>t.host.snapshot().status).toBe("degraded");
+      const degraded=await request("/api/health/ready");expect(degraded.status).toBe(503);expect(await degraded.json()).toMatchObject({code:"INTERNAL_ERROR",retryable:true});
+      fail=false;await expect.poll(()=>t.host.snapshot().status).toBe("ready");expect((await request("/api/health/ready")).status).toBe(200);
+      // An isolated worker database health failure must also make the combined API unavailable.
+      const health=database.health;database.health=async()=>{throw Error("synthetic unavailable worker connection");};
+      try {const response=await request("/api/health/ready");expect(response.status).toBe(503);expect(await response.json()).toMatchObject({code:"INTERNAL_ERROR",retryable:true});}
+      finally {database.health=health;}
+      await api.shutdown();expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();
+    } finally {await api?.shutdown();await t.host.shutdown();t.restore();}
+  });
+  it.each(["DATABASE_URL","OIDC_ISSUER_URL","OIDC_AUDIENCE","OIDC_JWKS_URL"])("rejects combined 0138 API target drift in %s and closes the supplied host",async key=>{
+    const t=await combinedSetup({},{[key]:"synthetic-different-target"});
+    try {
+      await expect(t.start()).rejects.toMatchObject({code:"AI_AGENT_APP_COMPANION_TARGET_MISMATCH"});
+      expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();
+    } finally {await t.host.shutdown();t.restore();}
+  });
+  it("cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown",async()=>{
+    let block=false,enterWorker!:()=>void,releaseWorker!:()=>void,enterOrder!:()=>void,aborted=false;
+    const workerEntered=new Promise<void>(resolve=>{enterWorker=resolve;}),workerRelease=new Promise<void>(resolve=>{releaseWorker=resolve;}),orderEntered=new Promise<void>(resolve=>{enterOrder=resolve;});
+    const t=await combinedSetup({pruneMediaGrants:async()=>{if(block){enterWorker();await workerRelease;}return 0;}});
+    let api:import("../../server/api/server.ts").ApiServerRuntime|undefined;
+    try {
+      const started=await t.start();if(!("server" in started))throw Error("runtime expected");api=started;
+      const base=`http://127.0.0.1:${(api.server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+      const post=(path:string,body:unknown)=>fetch(base+path,{method:"POST",headers:{Authorization:`Bearer ${t.fixture.token(t.h.userId)}`,"Content-Type":"application/json","Idempotency-Key":t.input.idempotencyKey},body:JSON.stringify(body)});
+      expect((await post("",t.input)).status).toBe(200);
+      block=true;await workerEntered;
+      t.h.object.controls.before=async operation=>{
+        if(operation!=="get")return;const signal=t.h.object.calls.at(-1)!.signal!;enterOrder();
+        await new Promise<void>(resolve=>{if(signal.aborted)resolve();else signal.addEventListener("abort",()=>resolve(),{once:true});});
+        aborted=true;signal.throwIfAborted();
+      };
+      const committing=post(`/${t.input.idempotencyKey}/commit`,{}).then(async response=>{await response.arrayBuffer();},()=>{});
+      await orderEntered;const closing=api.shutdown();expect(api.shutdown()).toBe(closing);
+      let closed=false;void closing.then(()=>{closed=true;});
+      await expect.poll(()=>aborted).toBe(true);expect(t.host.snapshot().status).toBe("stopping");expect(t.worker.closed).not.toHaveBeenCalled();expect(closed).toBe(false);
+      releaseWorker();await Promise.all([closing,committing]);expect(t.worker.closed).toHaveBeenCalledOnce();expect(api.server.listening).toBe(false);
+      expect((await t.state()).rows[0]).toMatchObject({orders:0,snapshots:0,movements:0});
+    } finally {releaseWorker();await api?.shutdown();await t.host.shutdown();t.restore();}
+  });
+  it("closes the supplied worker when combined 0138 API startup finds a missing ledger head",async()=>{
+    const t=await combinedSetup(),head=(await database.query("select id,checksum from app_schema_migrations where id='0138_designer_order_intents'")).rows[0]!;
+    await database.query("delete from app_schema_migrations where id=$1",[head.id]);
+    try {await expect(t.start()).rejects.toThrow("AGENT_APP_API_MIGRATION_REQUIRED");expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();}
+    finally {await database.query("insert into app_schema_migrations(id,checksum) values($1,$2)",[head.id,head.checksum]);await t.host.shutdown();t.restore();}
+  });
   it("serves the unified order companion with account and order routes on one exact0138 API", async () => {
     const t = await companionSetup(); let api: import("../../server/api/server.ts").ApiServerRuntime | undefined;
     try {

@@ -1,5 +1,7 @@
 # 0138 独立 Agent worker 本地验收
 
+后续统一 API 与 host 组合入口的接通、共同健康检查和停机证据见 [0138 统一 API 与 Agent host 组合](designer-order-combined-host.md)。以下为独立 worker 阶段记录。
+
 本轮使独立 `startAgentAppHost` 可以在明确开启 `CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED=local-acceptance-only` 后使用完整 `designer-orders-0138` profile。仅选择 profile 或开启订单 API 不会启动 worker；缺少 profile、部分功能、错误版本、非本地验收模式、不同私有存储身份仍会在打开资源前拒绝。默认旧入口规则不变。
 
 候选 host 沿用同一数据库引用，在 startup、每轮 poll 和 readiness 读取完整 exact0138 账本；不自动迁移或修复。价格、功能资源、存储身份与 preflight 校验保持有效。候选模式拒绝附加 generic worker 工厂，避免这次开关顺带启动未经本轮验证的其他 worker。

@@ -13,12 +13,13 @@ const fixed = Object.freeze({ APP_RUNTIME_MODE: "staging", SKIP_LOCAL_ENV_FILE: 
 const keys = [...Object.keys(fixed), "MANAGEMENT_SUPERVISION_ENABLED", "MANAGEMENT_ACCOUNTS_ENABLED", "APP_SCHEMA_VERSION", "AGENT_APP_DESIGNER_ENABLED", "AGENT_APP_TRY_ON_ENABLED", "AGENT_APP_TRY_ON_V2_ENABLED", "AGENT_APP_HELD_ADJUDICATION_ENABLED", "CANDIDATE_PRIVATE_OPERATIONS_SCOPE", "DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
 keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_ENABLED", "DESIGNER_ORDERS_STORAGE_IDENTITY", "AGENT_APP_STORAGE_IDENTITY");
 keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
+keys.push("CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED", "CANDIDATE_AGENT_APP_ENABLED");
 const invalid = () => Object.assign(new Error("Agent App companion configuration is invalid."), { code: "AGENT_APP_API_CONFIGURATION_INVALID", statusCode: 500 });
 for (const domain of ["STORE", "PLATFORM"]) {
   for (const field of ["ISSUER_URL", "AUDIENCE", "CLIENT_ID", "JWKS_URL"]) keys.push(`${domain}_OIDC_${field}`);
 }
 
-/** Explicit API opt-in is separate from the still-blocked Agent worker host.
+/** Explicit API opt-in is separate from the Agent worker host opt-in.
  * Call before environment-file loading and before allocating runtime resources. */
 export function assertAgentAppApiProfileSupported(environment) {
   const profile = selectDesignerOrderHostProfile(environment);
@@ -71,7 +72,7 @@ export function validateAgentAppApiEnvironment(environment, requested, captured)
       || Object.keys(requested).join(",") !== "submissionScope" || requested.submissionScope !== submissionScope)) throw invalid();
     if (captured !== undefined && keys.some(key => captured[key] !== environment[key])) throw invalid();
     if (captured !== undefined && profile && [...new Set([...Object.keys(environment), ...Object.keys(captured)])]
-      .some(key => key.startsWith("DESIGNER_ORDERS_") && captured[key] !== environment[key])) throw invalid();
+      .some(key => (key.startsWith("DESIGNER_ORDERS_") || key.startsWith("AGENT_APP_")) && captured[key] !== environment[key])) throw invalid();
     return Object.freeze({ submissionScope });
   } catch { throw invalid(); }
 }

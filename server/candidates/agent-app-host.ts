@@ -140,30 +140,43 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         throw error;
       }
     });
+    const readiness = () => track(async () => {
+      const state = snapshot();
+      if (!state.ok) return { ok: false, status: state.status, details: { schema: state.schema, worker: state.worker } };
+      try {
+        const health = await database.health();
+        if (!health.reachable) throw agentAppError();
+        await verifySchema();
+        await verifyAgentAppPrices(database, configuration.policies);
+        const current = snapshot();
+        return { ok: current.ok, status: current.status, details: { schema: current.schema, worker: current.worker } };
+      } catch { return { ok: false, status: "degraded", details: { code: "AI_AGENT_APP_HOST_DATABASE_UNAVAILABLE" } }; }
+    });
+    // Compare captured deployment targets without returning credentials or connection strings.
+    // Injected resource factories remain trusted adapters, as with standalone host startup.
+    function assertCompanionEnvironment(companion: Readonly<Record<string, string | undefined>>) {
+      try {
+        if (!profile || stopping || stopped || selectDesignerOrderHostProfile(companion)?.id !== profile.id) throw Error();
+        loadAgentAppHostConfiguration(companion);
+        const targets = ["DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
+        if (targets.some(key => !environment[key] || environment[key] !== companion[key])) throw Error();
+        if ([...new Set([...Object.keys(environment), ...Object.keys(companion)])]
+          .some(key => key.startsWith("AGENT_APP_") && environment[key] !== companion[key])) throw Error();
+      } catch { throw agentAppError("AI_AGENT_APP_COMPANION_TARGET_MISMATCH", 503); }
+    }
     api = createApiServer({ host: configuration.host, port: configuration.port, appOrigin: configuration.appOrigin,
       appEnv: "staging", nodeEnv: "development", trustedProxyHops: 0, shutdownTimeoutMs: configuration.shutdownTimeoutMs, logger,
       hooks: { initializeRequestContext, send, sendError(response, error) {
         const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 500;
         sendError(response, status >= 500 || !Number.isInteger(status) ? agentAppError("AI_AGENT_APP_HOST_REQUEST_UNAVAILABLE", 503) : error);
       } },
-      readiness: () => track(async () => {
-        const state = snapshot();
-        if (!state.ok) return { ok: false, status: state.status, details: { schema: state.schema, worker: state.worker } };
-        try {
-          const health = await database.health();
-          if (!health.reachable) throw agentAppError();
-          await verifySchema();
-          await verifyAgentAppPrices(database, configuration.policies);
-          const current = snapshot();
-          return { ok: current.ok, status: current.status, details: { schema: current.schema, worker: current.worker } };
-        } catch { return { ok: false, status: "degraded", details: { code: "AI_AGENT_APP_HOST_DATABASE_UNAVAILABLE" } }; }
-      }),
+      readiness,
       // This same tracked/sanitized handler can be mounted by the ordinary App API.
       dispatch: handleRequest,
     });
     await api.start();
     pass = poll();
-    return Object.freeze({ address: api.server.address() as AddressInfo, snapshot, shutdown, handleRequest });
+    return Object.freeze({ address: api.server.address() as AddressInfo, snapshot, shutdown, handleRequest, readiness, assertCompanionEnvironment });
   } catch (error) {
     logger.error("agent_app_host_start_failed", { error: serializeError(error, "AI_AGENT_APP_HOST_START_FAILED") });
     await shutdown("startup-failed");

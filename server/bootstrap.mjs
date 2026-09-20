@@ -686,10 +686,14 @@ export async function startServer(options = {}) {
     const companionConfiguration = options.agentAppCompanion === undefined ? null
       : validateAgentAppApiEnvironment(process.env, options.agentAppCompanion, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
     const orderProfile = selectDesignerOrderHostProfile(PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
-    if ((orderProfile || selectDesignerOrderHostProfile(process.env)) && (!companionConfiguration || options.agentApp !== undefined)) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
+    if ((orderProfile || selectDesignerOrderHostProfile(process.env)) && !companionConfiguration) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
     if (options.agentApp !== undefined) {
       if (!companionConfiguration || !options.agentApp || ["handleRequest", "snapshot", "shutdown"].some(key => typeof options.agentApp[key] !== "function")) throw Error("AGENT_APP_API_HOST_INVALID");
       agentApp = options.agentApp;
+      if (orderProfile) {
+        if (["readiness", "assertCompanionEnvironment"].some(key => typeof agentApp[key] !== "function")) throw Error("AGENT_APP_API_HOST_INVALID");
+        await agentApp.assertCompanionEnvironment(PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
+      }
     }
     const candidateConfiguration = companionConfiguration ?? (options.privateOperationsCandidate === undefined ? null
       : validatePrivateOperationsCandidateEnvironment(process.env, options.privateOperationsCandidate, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT));
@@ -768,18 +772,20 @@ export async function startServer(options = {}) {
         const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
         const alipay = alipayRuntime?.snapshot() ?? null;
         const orderReadiness = designerOrders ? await designerOrders.readiness() : null;
+        const agentReadiness = agentApp ? (typeof agentApp.readiness === "function" ? await agentApp.readiness() : agentApp.snapshot()) : null;
         const ok = (!postgresHealth || postgresHealth.reachable)
           && schemaCompatible !== false
           && workerReleaseCompatible !== false
           && alertDeliveryCompatible
           && (!alipay || alipay.workerReady)
-          && (!orderReadiness || orderReadiness.ready);
+          && (!orderReadiness || orderReadiness.ready)
+          && (!agentReadiness || agentReadiness.ok);
         return {
           ok,
           status: !postgresHealth || postgresHealth.reachable
             ? schemaCompatible === false ? "schema_version_mismatch"
               : workerReleaseCompatible === false ? "worker_release_mismatch"
-                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : orderReadiness && !orderReadiness.ready ? "designer_orders_unavailable" : "ready"
+                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : orderReadiness && !orderReadiness.ready ? "designer_orders_unavailable" : agentReadiness && !agentReadiness.ok ? "agent_app_unavailable" : "ready"
             : "database_unavailable",
           details: {
             releaseSha: APP_RELEASE_SHA || null,
@@ -793,7 +799,7 @@ export async function startServer(options = {}) {
             postgres: postgresHealth,
             alipay,
             ...(orderReadiness ? { designerOrders: orderReadiness } : {}),
-            ...(agentApp ? { agentApp: agentApp.snapshot() } : {}),
+            ...(agentReadiness ? { agentApp: { ...agentApp.snapshot(), ...agentReadiness } } : {}),
           },
         };
       },
@@ -810,7 +816,12 @@ export async function startServer(options = {}) {
       const stopHttp = runtime.shutdown.bind(runtime);
       let closing;
       runtime.shutdown = signal => closing ??= (async () => {
-        const results = await Promise.allSettled([designerOrders.close(), stopHttp(signal)]);
+        // Stop both producers immediately; socket draining alone must not delay cancellation.
+        const results = await Promise.allSettled([
+          Promise.resolve().then(() => designerOrders.close()),
+          Promise.resolve().then(() => agentApp?.shutdown(signal)),
+          Promise.resolve().then(() => stopHttp(signal)),
+        ]);
         if (results.some(result => result.status === "rejected")) throw Error("DESIGNER_ORDER_API_CLOSE_FAILED");
       })();
     }

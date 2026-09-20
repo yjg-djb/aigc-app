@@ -20,7 +20,8 @@ it("accepts only an explicitly selected complete order companion with identical 
       { CANDIDATE_DESIGNER_ORDER_HOST_PROFILE: undefined }, { DESIGNER_ORDERS_DATABASE_URL: "postgresql://synthetic:only@127.0.0.1:5432/other" },
       { OIDC_AUDIENCE: "other" }, { OIDC_ISSUER_URL: "https://other.invalid" }, { OIDC_JWKS_URL: "https://other.invalid/jwks" },
       { API_HOST: "0.0.0.0" }, { API_PORT: "65536" }, { ALIPAY_SERVER_CONFIG_PATH: "synthetic.json" }]) expect(() => validateAgentAppApiEnvironment({ ...input, ...patch })).toThrow();
-    for (const patch of [{ DESIGNER_ORDERS_S3_SECRET_ACCESS_KEY: "changed" }, { DESIGNER_ORDERS_UNEXPECTED: "changed" }]) {
+    for (const patch of [{ DESIGNER_ORDERS_S3_SECRET_ACCESS_KEY: "changed" }, { DESIGNER_ORDERS_UNEXPECTED: "changed" },
+      { AGENT_APP_S3_SECRET_ACCESS_KEY: "changed" }, { AGENT_APP_UNEXPECTED: "changed" }, { CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED: "local-acceptance-only" }]) {
       expect(() => validateAgentAppApiEnvironment({ ...input, ...patch }, undefined, input)).toThrow();
       expect(() => validateAgentAppApiEnvironment(input, undefined, { ...input, ...patch })).toThrow();
     }
