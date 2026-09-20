@@ -23,6 +23,7 @@ import type { MerchantStore } from "../features/merchant/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
 import { useOrderActionIntent } from "../features/orders/useOrderActionIntent";
+import { MerchantDesignDownload } from "../features/orders/MerchantDesignDownload";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
@@ -168,7 +169,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
 
             <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <h3 className="mb-3 text-[14px] font-extrabold text-slate-900">本店商品</h3>
-              <div className="space-y-3">{selected.order_items?.map(item => <div key={item.id} className="flex gap-3"><div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-[13px] bg-slate-100">{item.product_image && <img src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-[12px] font-extrabold text-slate-900">{item.product_name}</p><p className="mt-1 text-[10px] text-slate-400">{item.sku || "无 SKU"} · ×{item.quantity}</p></div><strong className="text-[12px] text-slate-900">¥{Number(item.line_total).toLocaleString("zh-CN")}</strong></div>)}</div>
+              <div className="space-y-3">{selected.order_items?.map(item => <div key={item.id} className="flex gap-3"><div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-[13px] bg-slate-100">{item.product_image && <img src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-[12px] font-extrabold text-slate-900">{item.product_name}</p><p className="mt-1 text-[10px] text-slate-400">{item.sku || "无 SKU"} · ×{item.quantity}</p>{Boolean(item.customization?.designer_purchase) && <MerchantDesignDownload itemId={item.id} productName={item.product_name} eligible={selected.orders?.payment_status === "paid" && ["paid", "processing", "shipped", "completed"].includes(selected.status) && selected.store_id === store.id && item.store_id === store.id && item.fulfillment_id === selected.id} />}</div><strong className="text-[12px] text-slate-900">¥{Number(item.line_total).toLocaleString("zh-CN")}</strong></div>)}</div>
             </section>
 
             <section className="rounded-[22px] bg-white p-4 text-[11px] leading-6 text-slate-600 shadow-sm ring-1 ring-slate-100">
