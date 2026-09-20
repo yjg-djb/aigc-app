@@ -27,3 +27,5 @@
 后续新增 [普通用户状态迁移与16项Linux验证](./session-state-transition-rehearsal.md)：真实owner.lock下仅向前改变模板和revision，保留数据库卷。跨用户维护guard及实际服务控制仍待整合，尚未形成可执行的线上维护工具。
 
 后续新增 [服务控制与12项隔离验证](./session-service-control-rehearsal.md)：固定停止/启动命令、不可覆盖派发记录已与切换流程和真实日志组合测试；systemctl/guard仍为替身，尚未形成可上线的完整入口。
+
+后续新增 [停服期间审核时效组件](./session-proof-window-rehearsal.md)：18项确定性及8项Linux落盘测试通过，证明采样与本机启动时钟绑定，已有证据不得刷新维护窗口。完整生产guard/工厂函数仍待整合。
