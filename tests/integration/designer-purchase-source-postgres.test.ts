@@ -54,6 +54,9 @@ import { startAgentAppExperience } from "../../server/candidates/agent-app-exper
 import { managementAccountId } from "../../server/context/management-account.ts";
 import { createDesignerMerchantDeliveryService } from "../../server/candidates/designer-merchant-delivery-service.ts";
 import { readMerchantDesign } from "../../src/app/features/orders/merchantDesignDownloadApi.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createDesignerPurchaseClient } from "../../apps/mobile/src/shared/ai/designerPurchaseClient.ts";
+import { createDesignerOrderClient } from "../../apps/mobile/src/shared/commerce/designerOrderClient.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -1296,6 +1299,64 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       const stopped=await request(path);expect(stopped.status).toBe(403);await stopped.arrayBuffer();
       const health=await fetch(base+"/api/health/ready");expect(health.status).toBe(200);expect(await health.json()).toMatchObject({designerOrders:{ready:true},databaseSchemaVersion:"0138_designer_order_intents"});
     }finally{await api?.shutdown();t.restore();}
+  });
+  it("runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write", async () => {
+    const t = await companionSetup();
+    let api: { shutdown: () => Promise<void> } | undefined;
+    try {
+      const started = await t.bootstrap.startServer({ agentAppCompanion: validateAgentAppApiEnvironment(t.environment), returnRuntime: true, manageSignals: false,
+        designerOrderTransports: { identity: t.fixture.transports.identity, storage: t.h.object.handler } });
+      if (!("server" in started)) throw Error("runtime expected"); api = started;
+      const base = `http://127.0.0.1:${(started.server.address() as AddressInfo).port}`;
+      // A new confirmation has no pre-staged copy; HTTP commit must prepare it.
+      const selection = await t.generate(3), task = await t.h.runtime().service.get(t.h.userId, selection.generationId);
+      let loseReceipt = true;
+      const attempts: { path: string; method: string; key: string | null }[] = [];
+      const transport: typeof fetch = async (address, init) => {
+        const path = new URL(String(address)).pathname;
+        attempts.push({ path, method: init?.method ?? "GET", key: new Headers(init?.headers).get("idempotency-key") });
+        const response = await fetch(address, init);
+        if (path.endsWith("/commit") && response.ok && loseReceipt) {
+          loseReceipt = false; await response.arrayBuffer(); throw new TypeError("synthetic response lost after server commit");
+        }
+        return response;
+      };
+      const session = { accessToken: t.fixture.token(t.h.userId), sessionBinding: "synthetic-mobile-consumer" };
+      const recovery = vi.fn(async () => session);
+      const makeTransport = () => createMobileApiClient({ configuration: { status: "configured", baseUrl: base, timeoutMs: 10000 },
+        metadata: { platform: "unknown", version: "synthetic" }, fetchImplementation: transport,
+        sessionProvider: { readAccessSession: async () => session, recoverAccessSession: recovery } });
+      const purchases = createDesignerPurchaseClient(makeTransport(), () => {});
+      const context = await purchases.context({ source: { version: 1, accountId: t.h.userId, projectId: task.projectId, agent: "creative", id: task.id },
+        design: { taskId: selection.taskId, taskVersion: selection.taskVersion, identitySha256: selection.identitySha256 }, confirmationId: selection.confirmationId, replayed: false });
+      expect(context).toMatchObject({ productId: t.product, storeId: t.store, variantRequired: true });
+      const quote = await purchases.quote({ designVersionId: context.designVersionId, variantId: t.variantId, quantity: 2 });
+      expect(quote.totalMinor).toBe(2900);
+      const original = createDesignerOrderClient(makeTransport(), () => {}), key = randomUUID();
+      expect((await original.addresses()).some(address => address.id === t.input.addressId)).toBe(true);
+      expect((await original.recent()).items).toEqual([]);
+      expect(await original.prepare({ idempotencyKey: key, addressId: t.input.addressId, note: "synthetic mobile order",
+        lines: [{ designVersionId: context.designVersionId, variantId: t.variantId, quantity: 2, expectedQuoteVersion: quote.quoteVersion }] })).toMatchObject({ state: "prepared", order: null });
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 0, stock: 5 });
+      expect((await database.query("select count(*)::int count from designer_delivery_jobs where design_version_id=$1", [context.designVersionId])).rows[0]).toEqual({ count: 0 });
+      // Recreate both clients: recovery uses server history, not retained in-memory input.
+      const restored = createDesignerOrderClient(makeTransport(), () => {});
+      expect((await restored.recent()).items).toEqual([expect.objectContaining({ idempotencyKey: key, state: "prepared" })]);
+      const reviewed = await restored.review(key);
+      expect(reviewed.review).toMatchObject({ totalMinor: 2900, note: "synthetic mobile order", address: { detail: "synthetic address" } });
+      expect(reviewed.review!.lines).toEqual([expect.objectContaining({ designVersionId: context.designVersionId, quantity: 2 })]);
+      await expect(restored.commit(key, reviewed.review!.reviewVersion)).rejects.toMatchObject({ kind: "network" });
+      const writes = attempts.filter(attempt => attempt.method === "POST").length;
+      const receipt = await restored.inspect(key);
+      expect(receipt).toMatchObject({ state: "resolved", order: { paymentStatus: "unpaid", status: "pending_payment" } });
+      expect((await restored.recent()).items).toEqual([expect.objectContaining({ idempotencyKey: key, state: "resolved", orderId: receipt!.order!.orderId })]);
+      expect(await restored.review(key)).toEqual({ intent: receipt, review: null });
+      expect(attempts.filter(attempt => attempt.method === "POST")).toHaveLength(writes);
+      expect(attempts.filter(attempt => attempt.path.endsWith("/commit"))).toEqual([{ path: `/api/ai/designer/order-intents/${key}/commit`, method: "POST", key }]);
+      expect(recovery).not.toHaveBeenCalled();
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 1, snapshots: 1, stock: 3 });
+      expect((await database.query("select design_version_id from designer_delivery_jobs where design_version_id=$1", [context.designVersionId])).rows).toHaveLength(1);
+    } finally { await api?.shutdown(); t.restore(); }
   });
   async function ordinaryCommerceSetup() {
     const t = await companionSetup();
