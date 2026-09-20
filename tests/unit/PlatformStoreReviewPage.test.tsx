@@ -17,6 +17,30 @@ function historyItem(id:string,storeId:string,action:StoreGovernanceEvent["actio
 
 describe("PlatformStoreReviewPage",()=>{
   beforeEach(()=>{for(const mock of Object.values(merchant))mock.mockReset();});
+  it("preserves qualification retry intent but requires a fresh detail after a version conflict",async()=>{
+    const item=queueItem("d1000000-0000-4000-8000-000000000001","资质版本店铺");
+    merchant.listStoreApplications.mockResolvedValue({items:[item],next_cursor:null,has_more:false});
+    merchant.listStoreGovernanceHistory.mockResolvedValue({items:[],next_cursor:null,has_more:false});
+    merchant.getStoreGovernanceDetail.mockResolvedValueOnce(detail(item)).mockResolvedValue({...detail(item),review_revision:"b".repeat(64)});
+    merchant.updateStoreQualification.mockRejectedValueOnce(new Error("保存结果未知，请重试")).mockRejectedValueOnce(new ApiRequestError("店铺资料已变化，请重新打开详情。",409,"STORE_GOVERNANCE_REVISION_CONFLICT",null)).mockResolvedValueOnce({});
+    const user=userEvent.setup();render(<PlatformStoreReviewPage onBack={vi.fn()}/>);
+    await user.click(await screen.findByRole("button",{name:/资质版本店铺/u}));
+    await user.type(await screen.findByRole("textbox",{name:"核验依据"}),"本次资质核验依据");
+    await user.click(screen.getByRole("button",{name:"保存资质"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("保存结果未知");
+    await user.click(screen.getByRole("button",{name:"保存资质"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("重新打开详情");
+    expect(screen.queryByRole("button",{name:"保存资质"})).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:/资质版本店铺/u}));
+    await user.type(await screen.findByRole("textbox",{name:"核验依据"}),"本次资质核验依据");
+    await user.click(screen.getByRole("button",{name:"保存资质"}));
+    expect(await screen.findByText("商家资质回执已确认，权威详情与治理记录已重读")).toBeInTheDocument();
+    const calls=merchant.updateStoreQualification.mock.calls;
+    expect(calls[0]?.[2]).toBe(calls[1]?.[2]);
+    expect(calls[0]?.[3]).toBe("a".repeat(64));
+    expect(calls[2]?.[2]).not.toBe(calls[1]?.[2]);
+    expect(calls[2]?.[3]).toBe("b".repeat(64));
+  });
   it("requires reopening changed details and sends the newly viewed revision with a new intent",async()=>{
     const item=queueItem("d1000000-0000-4000-8000-000000000001","版本测试店铺");
     merchant.listStoreApplications.mockResolvedValue({items:[item],next_cursor:null,has_more:false});

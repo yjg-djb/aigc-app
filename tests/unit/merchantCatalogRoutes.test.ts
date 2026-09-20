@@ -6,10 +6,11 @@ function request(path: string,method: string,headers: Record<string,string>={}) 
 
 describe("merchant catalog routes",()=>{
   it.each([undefined,null,"",123,"a".repeat(63)])("rejects missing or malformed review revision %s before invoking the service",async revision=>{
-    const transitionStore=vi.fn(),service=new Proxy({transitionStore} as Record<string,unknown>,{get(target,name){return target[name as string]||vi.fn();}}) as never;
+    const transitionStore=vi.fn(),updateStoreQualification=vi.fn(),service=new Proxy({transitionStore,updateStoreQualification} as Record<string,unknown>,{get(target,name){return target[name as string]||vi.fn();}}) as never;
     const route=createMerchantCatalogRoutes({service,authenticate:async()=>({id:"reviewer"}),readJsonBody:async()=>({decision:"approve",expected_revision:revision}),send:vi.fn()});
     await expect(route({req:request("/api/admin/store-applications/store-1","PATCH"),res:{} as never,url:new URL("http://test/api/admin/store-applications/store-1")})).rejects.toMatchObject({statusCode:400,code:"STORE_GOVERNANCE_REVISION_REQUIRED"});
-    expect(transitionStore).not.toHaveBeenCalled();
+    await expect(route({req:request("/api/admin/store-applications/store-1/qualification","PATCH"),res:{} as never,url:new URL("http://test/api/admin/store-applications/store-1/qualification")})).rejects.toMatchObject({statusCode:400,code:"STORE_GOVERNANCE_REVISION_REQUIRED"});
+    expect(transitionStore).not.toHaveBeenCalled();expect(updateStoreQualification).not.toHaveBeenCalled();
   });
   it("keeps import status and returns the exact caller-owned idempotency receipt",async()=>{
     const key="d8000000-0000-4000-8000-000000000008",executeProductImport=vi.fn(async(_principal: unknown,body: unknown,header:unknown)=>({ item:{body},key:String(header),replayed:false }));

@@ -173,6 +173,25 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
     await expect(catalog.transitionStore(admin, storeId, { ...refreshedRequest, idempotency_key: staleKey }, staleKey)).rejects.toMatchObject({ code: "STORE_GOVERNANCE_REVISION_CONFLICT" });
     expect(await onboard.read(applicant)).toMatchObject({ store: { status: "pending", application: { entity_name: "已重新提交的主体" } } });
   });
+  it("serializes identical qualification saves and rejects competing edits from an old detail", async () => {
+    const applicant=principal("store"),pending=await onboard.submit(applicant,form,randomUUID()) as StoreOnboardingState,storeId=pending.store!.id;
+    const detail=await catalog.getStoreApplicationDetail(admin,storeId),key=randomUUID();
+    const body={qualification_type:"经营资质",qualification_number:"SNAPSHOT-001",qualification_expires_at:new Date(Date.now()+90*86400000).toISOString(),reason:"核验并发保存测试",idempotency_key:key,expected_revision:detail.review_revision};
+    const results=await Promise.all(Array.from({length:6},()=>catalog.updateStoreQualification(admin,storeId,body,key)));
+    expect(results.filter(result=>!result.replayed)).toHaveLength(1);
+    expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1 and action='qualification_update'",[storeId])).rows[0]).toEqual({n:1});
+    const staleKey=randomUUID();
+    await expect(catalog.updateStoreQualification(admin,storeId,{...body,qualification_number:"STALE-UPDATE",idempotency_key:staleKey},staleKey)).rejects.toMatchObject({code:"STORE_GOVERNANCE_REVISION_CONFLICT",statusCode:409});
+    const fresh=await catalog.getStoreApplicationDetail(admin,storeId);
+    await expect(catalog.updateStoreQualification(admin,storeId,{...body,expected_revision:fresh.review_revision},key)).rejects.toMatchObject({code:"STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT"});
+    const requests=Array.from({length:3},(_,index)=>({...body,idempotency_key:randomUUID(),qualification_number:`FRESH-${index}`,expected_revision:fresh.review_revision}));
+    const outcomes=await Promise.allSettled(requests.map(request=>catalog.updateStoreQualification(admin,storeId,request,request.idempotency_key)));
+    expect(outcomes.filter(result=>result.status==="fulfilled")).toHaveLength(1);
+    for(const outcome of outcomes)if(outcome.status==="rejected")expect(outcome.reason).toMatchObject({code:"STORE_GOVERNANCE_REVISION_CONFLICT",statusCode:409});
+    const winner=requests[outcomes.findIndex(result=>result.status==="fulfilled")]!;
+    expect(await catalog.getStoreApplicationDetail(admin,storeId)).toMatchObject({qualification_number:winner.qualification_number,status:"pending"});
+    expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1 and action='qualification_update'",[storeId])).rows[0]).toEqual({n:2});
+  });
   async function approvedApplicant() {
     const applicant = principal("store");
     const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;

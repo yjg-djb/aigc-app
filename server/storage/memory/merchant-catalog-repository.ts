@@ -57,8 +57,10 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
     async findStore(storeId) { const item=stores.get(storeId);return item ? clone({...item,review_revision:reviewRevision(item)}) : null; },
     async listStoreHistory(actorId,storeId,query) { const eligible=events.filter(item=>item.store_id===storeId&&(!query.cursor||item.created_at<query.cursor.at||(item.created_at===query.cursor.at&&item.id<query.cursor.id))).sort((left,right)=>right.created_at.localeCompare(left.created_at)||right.id.localeCompare(left.id)),page=eligible.slice(0,query.limit),items=page.map(({id,store_id,action,from_status,to_status,reason,created_at})=>({id,store_id,action,from_status,to_status,reason,created_at})),last=page.at(-1);return clone({items,nextCursor:eligible.length>query.limit&&last?encodeStoreGovernanceHistoryCursor(last.created_at,last.id,actorId,storeId):null}); },
     async updateStoreQualification(input) {
-      const replay=events.find(item=>item.source_event_key===input.sourceEventKey);
-      if (replay) return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true };
+      const fingerprint=JSON.stringify(input),replay=events.find(item=>item.source_event_key===input.sourceEventKey);
+      if (replay) { if(reviewFingerprints.get(input.sourceEventKey)!==fingerprint)throw merchantCatalogError("幂等键已用于其他治理操作",409,"STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT");return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true }; }
+      if (input.expectedRevision!==undefined && input.expectedRevision!==reviewRevision(storeById(input.storeId))) throw merchantCatalogError("店铺资料已变化，请重新打开详情，核对后再操作。",409,"STORE_GOVERNANCE_REVISION_CONFLICT");
+      reviewFingerprints.set(input.sourceEventKey,fingerprint);
       const current=storeById(input.storeId);const timestamp=now();const updated={ ...current,qualification_type:input.qualificationType,qualification_number:input.qualificationNumber,qualification_expires_at:input.expiresAt,qualification_verified_at:timestamp,qualification_updated_by:input.actorId,updated_at:timestamp };
       stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:"qualification_update",from_status:current.status,to_status:current.status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return { item:clone(updated),idempotencyKey:input.idempotencyKey,replayed:false };
     },

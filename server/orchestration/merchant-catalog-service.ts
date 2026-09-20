@@ -79,7 +79,9 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
         throw merchantCatalogError("请完整填写资质类型、编号、未来到期日和更新依据",400,"STORE_QUALIFICATION_INVALID");
       }
       const key=governanceKey(input,headerKey);
-      const result=await repository.updateStoreQualification({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,qualificationType,qualificationNumber,expiresAt:expiresAt.toISOString(),reason,idempotencyKey:key,sourceEventKey:`store-qualification:${principal.accountId}:${key}` });
+      const expectedRevision=input.expected_revision;
+      if (expectedRevision!==undefined && (typeof expectedRevision!=="string" || !/^[a-f0-9]{64}$/u.test(expectedRevision))) throw merchantCatalogError("请重新打开店铺详情后再操作。",400,"STORE_GOVERNANCE_REVISION_REQUIRED");
+      const result=await repository.updateStoreQualification({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,qualificationType,qualificationNumber,expiresAt:expiresAt.toISOString(),reason,idempotencyKey:key,sourceEventKey:`store-qualification:${principal.accountId}:${key}`,...(typeof expectedRevision==="string"?{expectedRevision}:{}) });
       return { item:result.item,key:result.idempotencyKey,replayed:result.replayed };
     },
     async transitionStore(principal: IdentityPrincipal,storeId: string,body: unknown,headerKey: unknown) {

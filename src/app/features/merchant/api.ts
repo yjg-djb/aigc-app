@@ -52,9 +52,9 @@ export async function listStoreGovernanceHistory(storeId:string,input:{cursor?:s
   return apiRequest(`/api/admin/store-applications/${encodeURIComponent(storeId)}/history?${query.toString()}`);
 }
 
-export async function updateStoreQualification(storeId: string,input: StoreQualificationInput,idempotencyKey: string): Promise<StoreApplication> {
+export async function updateStoreQualification(storeId: string,input: StoreQualificationInput,idempotencyKey: string,expectedRevision: string): Promise<StoreApplication> {
   const result=await apiRequestWithMetadata<StoreApplication>(`/api/admin/store-applications/${encodeURIComponent(storeId)}/qualification`,{
-    method:"PATCH",headers:{ "Idempotency-Key":idempotencyKey },body:JSON.stringify({ ...input,idempotency_key:idempotencyKey }),
+    method:"PATCH",headers:{ "Idempotency-Key":idempotencyKey },body:JSON.stringify({ ...input,idempotency_key:idempotencyKey,expected_revision:expectedRevision }),
   });
   if (result.idempotencyKey!==idempotencyKey || result.idempotencyReplayed===null) throw new Error("店铺资质幂等回执无效，请使用同一意图重试");
   return result.data;

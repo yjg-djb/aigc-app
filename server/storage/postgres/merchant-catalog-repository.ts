@@ -295,10 +295,12 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
     async listStoreHistory(actorId,storeId,query) { const params:unknown[]=[storeId],where=["store_id=$1::uuid"];if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(created_at,id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);const result=await database.query<JsonObject>(`select id,store_id,action,from_status,to_status,reason,created_at,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from store_governance_events where ${where.join(" and ")} order by created_at desc,id desc limit $${params.length}`,params),page=rows(result).slice(0,query.limit),last=page.at(-1);return{items:page.map(governanceHistoryItem),nextCursor:result.rows.length>query.limit&&last?encodeStoreGovernanceHistoryCursor(last.cursor_at,last.id,actorId,storeId):null}; },
     updateStoreQualification(input) {
       return database.run(async tx=>{
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [input.sourceEventKey]);
         const fingerprint=sourceFingerprint(input);
         const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint,input.idempotencyKey);if (replay) return replay;
         const currentRow=first(await tx.query<JsonObject>("select * from stores where id=$1::uuid for update",[input.storeId]));
         if (!currentRow) throw merchantCatalogError("店铺不存在",404,"STORE_NOT_FOUND");
+        if (input.expectedRevision !== undefined && !(await tx.query("select id from stores s where id=$1::uuid and encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex')=$2", [input.storeId,input.expectedRevision])).rows.length) throw merchantCatalogError("店铺资料已变化，请重新打开详情，核对后再操作。",409,"STORE_GOVERNANCE_REVISION_CONFLICT");
         const current=store(currentRow);
         const updatedRow=first(await tx.query<JsonObject>(`
           update stores set qualification_type=$2,qualification_number=$3,qualification_expires_at=$4::timestamptz,
