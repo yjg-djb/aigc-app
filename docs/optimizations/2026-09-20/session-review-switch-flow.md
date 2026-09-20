@@ -48,3 +48,6 @@
 
 
 后续新增 [Host组合与独立状态读取](./session-host-rehearsal.md)，26项Linux测试通过（含10项既有worker回归）。root不抢服务状态锁、维护锁传递和入口阶段guard已接线；数据库/空闲及安装验证仍待真实接入，尚未进行完整线上维护。
+
+
+后续新增 [固定只读数据库与空闲检查](./session-database-rehearsal.md)：精确SQL白名单与八类业务空闲检查接入Host，44项测试通过（含回归）。PostgreSQL只读限制已在临时数据库实测；完整真实主机组合、安装与摘要加载入口仍待完成。

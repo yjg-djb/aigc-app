@@ -194,6 +194,31 @@ class HostTests(R.WorkerTests):
         with self.assertRaises(ValueError):
             H.StateReader({'before': R.M['new-state'], 'after': R.M['old-state']})
 
+    def test_database_factory_rechecks_authorization_on_each_query(self):
+        callbacks = {}
+        class Database:
+            def __init__(inner, common, runtimes, read_state, guard, renewal, window):
+                inner.guard = guard
+            def database(inner, sql):
+                self.assertTrue(inner.guard())
+                return {'checked': True}
+            def verify_idle(inner, state):
+                self.assertTrue(inner.guard())
+                return True
+        def build(*args):
+            callbacks['database'], callbacks['idle'] = args[7:9]
+            return self.op
+        modules = {'database': SimpleNamespace(Database=Database), 'renewal': object(), 'window': object()}
+        with patch.object(H, 'build', side_effect=build):
+            self.assertIs(H.build_with_database(None, None, modules, {}, {}, None, None, None), self.op)
+        self.assertEqual(callbacks['database']('synthetic query'), {'checked': True})
+        self.assertTrue(callbacks['idle']({}))
+        self.host.authorization = lambda plan, mode: False
+        with self.assertRaises(ValueError):
+            callbacks['database']('synthetic query')
+        with self.assertRaises(ValueError):
+            callbacks['idle']({})
+
 
 if __name__ == '__main__':
     result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(HostTests))

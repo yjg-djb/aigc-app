@@ -196,3 +196,18 @@ def build(common, progress, modules, runtimes, admission_modules, binding, autho
     host = Host(common, modules, runtimes, admission_modules, binding, authorization, database, idle)
     operator = modules['operator'].SwitchOperator(modules, common, progress, host, binding.baseline_units(), sample)
     return host.attach(operator)
+
+
+def build_with_database(common, progress, modules, runtimes, admission_modules, binding, authorization, sample):
+    """Wire fixed SQL/idle adapters; still requires verified installation/consent."""
+    attached = {}
+    operator = build(common, progress, modules, runtimes, admission_modules, binding, authorization,
+                     lambda sql: attached['database'].database(sql),
+                     lambda state: attached['database'].verify_idle(state), sample)
+    def guard():
+        require(operator.assert_lease_and_plan(operator.plan))
+        require(operator.host.authorize(operator.plan, operator.mode))
+        return True
+    attached['database'] = modules['database'].Database(common, runtimes, operator.host.reader.read,
+                                                       guard, modules['renewal'], modules['window'])
+    return operator
