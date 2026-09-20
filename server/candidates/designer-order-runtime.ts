@@ -8,6 +8,8 @@ import { readPostgresSchemaGate } from "../storage/postgres/runtime-schema-gate.
 import { designerOrderIntentsMigrations } from "./designer-order-intents-migrations.ts";
 import { createDesignerOrderIntentsService } from "./designer-order-intents-service.ts";
 import { createDesignerOrderIntentRoutes } from "../api/routes/designer-order-intent-routes.ts";
+import { createDesignerMerchantDeliveryService } from "./designer-merchant-delivery-service.ts";
+import { createDesignerMerchantDeliveryRoutes } from "../api/routes/designer-merchant-delivery-routes.ts";
 
 const schema="0138_designer_order_intents";
 const unavailable=()=>Object.assign(Error("设计订单运行条件未满足"),{code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",statusCode:503});
@@ -72,6 +74,13 @@ export async function createDesignerOrderRuntimeCandidate(options:{
     },
   });
   return Object.freeze({
+    createMerchantDeliveryRoute(authenticate:(req:IncomingMessage)=>Promise<IdentityPrincipal>) {
+      const delivery=createDesignerMerchantDeliveryService(database,reader);
+      const merchantRoute=createDesignerMerchantDeliveryRoutes({authenticate,read:async(principal,itemId,signal)=>{
+        const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return delivery.read(principal,itemId,combined);
+      }});
+      return (context:Parameters<typeof merchantRoute>[0])=>track(()=>merchantRoute(context));
+    },
     routes:Object.freeze([(context:Parameters<typeof route>[0])=>track(()=>route(context))]),
     readiness:()=>track(async()=>{try{await gate();return {ready:true as const,status:"admission_checks_passed" as const,privateObjectRead:"not_probed" as const};}catch{return {ready:false as const,status:closing?"closed" as const:"unavailable" as const,privateObjectRead:"not_probed" as const};}}),
     close,

@@ -52,6 +52,7 @@ import { createTryOnPersonMediaService } from "../../server/orchestration/try-on
 import { createJwtIdentityProvider } from "../../server/engines/identity-provider.ts";
 import { startAgentAppExperience } from "../../server/candidates/agent-app-experience-entry.mjs";
 import { managementAccountId } from "../../server/context/management-account.ts";
+import { createDesignerMerchantDeliveryService } from "../../server/candidates/designer-merchant-delivery-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -876,6 +877,64 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const bind = () => createDesignerOrderDeliveriesRepository(database,t.h.object.storage).bind(t.h.userId,orderId,lines,new AbortController().signal);
     return { ...t, orderId, lines, bind, rows };
   }
+  async function merchantDeliverySetup() {
+    const t=await orderBindingSetup();await t.bind();
+    const issuer="https://store.synthetic.invalid",subject=randomUUID(),accountId=managementAccountId("store",issuer,subject);
+    const principal:IdentityPrincipal={...submissionPrincipal(accountId),accountDomain:"store",role:"merchant",issuer,subject};
+    await database.query("insert into profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'store',$2,$3,'Synthetic fulfillment manager')",[accountId,issuer,subject]);
+    await database.query("insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id) values($1,'store',$2,$3,'Synthetic fulfillment manager',$4)",[accountId,issuer,subject,t.store]);
+    const pay=async()=>{await database.query("update orders set status='paid',payment_status='paid' where id=$1",[t.orderId]);await database.query("update order_fulfillments set status='paid' where order_id=$1",[t.orderId]);};
+    return {...t,principal,pay};
+  }
+  it("delivers only paid order copies to their independent store, including after original revocation",async()=>{
+    const t=await merchantDeliverySetup(),read=vi.fn((...args:Parameters<typeof t.h.object.storage.read>)=>t.h.object.storage.read(...args));
+    const service=createDesignerMerchantDeliveryService(database,{storageIdentity:t.h.object.storage.storageIdentity,read});
+    const item=t.lines[0]!.orderItemId,signal=new AbortController().signal;
+    await expect(service.read(t.principal,item,signal)).rejects.toMatchObject({statusCode:404});expect(read).not.toHaveBeenCalled();
+    await t.pay();
+    for(const p of [{...t.principal,accountDomain:"consumer" as const},{...t.principal,accountDomain:"platform" as const},{...t.principal,assuranceLevel:"aal1" as const},{...t.principal,subject:randomUUID()}])await expect(service.read(p,item,signal)).rejects.toMatchObject({statusCode:404});
+    expect(read).not.toHaveBeenCalled();
+    const snapshots=(await t.rows()).rows.map(row=>JSON.parse(String(row.snapshot_json)) as {orderItemId:string;source:{generationId:string};copy:{objectKey:string;sha256:string}});
+    for(const snapshot of snapshots)await createPostgresPrivateResultRepository(database).revoke(t.h.userId,snapshot.source.generationId);
+    for(const snapshot of snapshots){const result=await service.read(t.principal,snapshot.orderItemId,signal);expect(createHash("sha256").update(result.bytes).digest("hex")).toBe(snapshot.copy.sha256);expect(Object.keys(result).sort()).toEqual(["bytes","contentType"]);}
+    await database.query("update management_accounts set status='suspended' where id=$1",[t.principal.accountId]);
+    const calls=read.mock.calls.length;await expect(service.read(t.principal,item,signal)).rejects.toMatchObject({statusCode:404});expect(read).toHaveBeenCalledTimes(calls);
+  });
+  it.each(["account","refund"])("discards copied bytes when %s authority is revoked during object IO",async change=>{
+    const t=await merchantDeliverySetup();await t.pay();
+    const service=createDesignerMerchantDeliveryService(database,{storageIdentity:t.h.object.storage.storageIdentity,read:async(...args)=>{
+      const bytes=await t.h.object.storage.read(...args);
+      if(change==="account")await database.query("update management_accounts set status='suspended' where id=$1",[t.principal.accountId]);
+      else await database.query("update orders set status='refunded',payment_status='refunded' where id=$1",[t.orderId]);
+      return bytes;
+    }});
+    await expect(service.read(t.principal,t.lines[0]!.orderItemId,new AbortController().signal)).rejects.toMatchObject({statusCode:404});
+  });
+  it("denies another independently registered store and corrupt delivery bytes",async()=>{
+    const t=await merchantDeliverySetup();await t.pay();
+    const subject=randomUUID(),accountId=managementAccountId("store",t.principal.issuer,subject),storeId=randomUUID();
+    await database.query("insert into stores(id,name,slug,store_type,status) values($1,'Other store',$1::uuid::text,'merchant','active')",[storeId]);
+    await database.query("insert into profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'store',$2,$3,'Other manager')",[accountId,t.principal.issuer,subject]);
+    await database.query("insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id) values($1,'store',$2,$3,'Other manager',$4)",[accountId,t.principal.issuer,subject,storeId]);
+    const read=vi.fn(async()=>new Uint8Array([0])),service=createDesignerMerchantDeliveryService(database,{storageIdentity:t.h.object.storage.storageIdentity,read});
+    await expect(service.read({...t.principal,accountId,subject},t.lines[0]!.orderItemId,new AbortController().signal)).rejects.toMatchObject({statusCode:404});
+    expect(read).not.toHaveBeenCalled();
+    await expect(service.read(t.principal,t.lines[0]!.orderItemId,new AbortController().signal)).rejects.toMatchObject({statusCode:404});
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+  it("serves paid merchant design bytes through the gated runtime without exposing a storage URL",async()=>{
+    const t=await merchantDeliverySetup();await t.pay();
+    const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),openResources:async()=>({database,reader:t.h.object.storage,authenticate:async()=>submissionPrincipal(t.h.userId),preflight:async()=>{},close:async()=>{}})});
+    const route=runtime!.createMerchantDeliveryRoute(async()=>t.principal);
+    const server=createServer((req,res)=>{void route({req,res,url:new URL(req.url!,"http://localhost")}).then(handled=>{if(!handled){res.statusCode=404;res.end();}});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    try{
+      const url=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/merchant/order-items/${t.lines[0]!.orderItemId}/design-content`;
+      const result=await fetch(url);expect(result.status).toBe(200);expect(result.headers.get("cache-control")).toBe("private, no-store");expect(result.headers.get("x-content-type-options")).toBe("nosniff");expect((await result.arrayBuffer()).byteLength).toBeGreaterThan(0);
+      await database.query("update orders set status='refunded',payment_status='refunded' where id=$1",[t.orderId]);
+      const denied=await fetch(url);expect(denied.status).toBe(404);expect(await denied.text()).not.toContain("designer-delivery-copies/");
+    }finally{await runtime!.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  });
   async function assemblySetup() {
     const t=await checkoutSetup(), addressId=randomUUID();
     for (const line of t.lines) await createDesignerDeliveryJobsService(database,t.h.object.storage).stage(t.h.userId,line.designVersionId,new AbortController().signal);

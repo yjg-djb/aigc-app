@@ -716,6 +716,8 @@ export async function startServer(options = {}) {
       designerOrders = await createDesignerOrderRuntimeFromEnvironment({ environment: PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT, transports: options.designerOrderTransports });
       if (!designerOrders) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
     }
+    const designerMerchantRoute = designerOrders && MANAGEMENT_ACCOUNTS_ENABLED
+      ? designerOrders.createMerchantDeliveryRoute(authenticateIdentity) : null;
     const privateOperationsRuntime = candidateConfiguration ? await createPrivateOperationsRuntime({
       database: postgresRuntime.database, submissionScope: candidateConfiguration.submissionScope,
       authenticate: async req => {
@@ -751,6 +753,7 @@ export async function startServer(options = {}) {
           if ((isManagedAgentPath(req.url) && !grantReader) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
         }
         const url = new URL(req.url, `http://${req.headers.host}`);
+        if (designerMerchantRoute && await designerMerchantRoute({ req, res, url })) return;
         if (designerOrders) for (const route of designerOrders.routes) if (await route({ req, res, url })) return;
         if (agentApp && isManagedAgentPath(req.url)) { await agentApp.handleRequest(req, res); return; }
         if (await privateOperationsRuntime.handle({ req, res, url })) return;
