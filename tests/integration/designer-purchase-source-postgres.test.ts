@@ -43,6 +43,7 @@ import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-
 import { designerOrderApiCompanionEnvironment } from "../fixtures/designer-order-api-companion.ts";
 import { validateAgentAppApiEnvironment } from "../../server/candidates/agent-app-api-configuration.mjs";
 import { isolatedProcessEnvironment } from "../../scripts/postgres-verification-policy.ts";
+import { createCommerceService } from "../../server/orchestration/commerce-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -871,6 +872,115 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(ledger);
       await Promise.all([api.shutdown(), api.shutdown()]); expect(api.server.listening).toBe(false);
     } finally { await api?.shutdown(); t.restore(); }
+  });
+  async function ordinaryCommerceSetup() {
+    const t = await companionSetup();
+    try {
+      const api = await t.bootstrap.startServer({ agentAppCompanion: validateAgentAppApiEnvironment(t.environment), returnRuntime: true, manageSignals: false,
+        designerOrderTransports: { identity: t.fixture.transports.identity, storage: t.h.object.handler } });
+      if (!("server" in api)) throw Error("runtime expected");
+      const base = `http://127.0.0.1:${(api.server.address() as AddressInfo).port}`;
+      const request = (path: string, method = "GET", body?: unknown, key = randomUUID(), actor = t.h.userId) => fetch(base + path, {
+        method, headers: { Authorization: `Bearer ${t.fixture.token(actor)}`, "Content-Type": "application/json", "Idempotency-Key": key },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const cart = async (quantity: number, actor = t.h.userId) => {
+        const added = await request("/api/cart", "POST", { productId: t.product, variantId: t.variantId, quantity, customization: {} }, randomUUID(), actor);
+        expect(added.status).toBe(201); await added.arrayBuffer();
+        const response = await request("/api/cart", "GET", undefined, randomUUID(), actor); expect(response.status).toBe(200);
+        const snapshot = await response.json() as { cart_version: string; items: { product_id: string; variant_id: string; quantity: number; customization: Record<string, unknown>; products: { price_version: string } }[] };
+        return { items: snapshot.items.map(item => ({ product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity, customization: item.customization, expected_price_version: item.products.price_version })),
+          expectedCartVersion: snapshot.cart_version, addressId: actor === t.h.userId ? t.input.addressId : null, note: "synthetic ordinary checkout" };
+      };
+      const stock = async () => (await database.query<{ stock: number }>("select stock from product_variants where id=$1", [t.variantId])).rows[0]!.stock;
+      return { ...t, request, cart, stock, stop: async () => { try { await api.shutdown(); } finally { t.restore(); } } };
+    } catch (error) { t.restore(); throw error; }
+  }
+  it("keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138", async () => {
+    const t = await ordinaryCommerceSetup();
+    try {
+      const input = await t.cart(2), key = randomUUID(), initialStock = await t.stock();
+      const copies = (await database.query("select * from designer_delivery_jobs where user_id=$1 order by design_version_id", [t.h.userId])).rows;
+      const io = t.h.object.calls.length;
+      const responses = await Promise.all(Array.from({ length: 3 }, () => t.request("/api/orders", "POST", input, key)));
+      expect(responses.map(response => response.status).sort()).toEqual([200, 200, 201]);
+      const orders = await Promise.all(responses.map(response => response.json() as Promise<{ id: string; status: string; order_items: { fulfillment_id: string }[] }>));
+      const orderId = orders[0]!.id; expect(new Set(orders.map(order => order.id)).size).toBe(1);
+      expect(orders[0]!.order_items).toHaveLength(1); expect(orders[0]!.order_items[0]!.fulfillment_id).toBeTruthy();
+      expect(await t.stock()).toBe(initialStock - 2);
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 1, snapshots: 0, movements: 1 });
+      const membership = await database.query<{ bad: number }>(`select count(*)::int bad from order_items i left join order_fulfillments f
+        on f.id=i.fulfillment_id and f.order_id=i.order_id and f.store_id=i.store_id where i.order_id=$1 and f.id is null`, [orderId]);
+      expect(membership.rows[0]!.bad).toBe(0);
+      const conflict = await t.request("/api/orders", "POST", { ...input, note: "changed" }, key); expect(conflict.status).toBe(409); await conflict.arrayBuffer();
+      await database.query("update orders set payment_due_at=clock_timestamp()-interval '1 second' where id=$1", [orderId]);
+      for (const response of await Promise.all(Array.from({ length: 3 }, () => t.request(`/api/orders/${orderId}`)))) {
+        expect(response.status).toBe(200); await response.arrayBuffer();
+      }
+      // SKIP LOCKED permits a concurrent reader to see the pre-expiry snapshot.
+      const final = await t.request(`/api/orders/${orderId}`); expect(final.status).toBe(200);
+      expect(await final.json()).toMatchObject({ id: orderId, status: "cancelled" });
+      expect(await t.stock()).toBe(initialStock);
+      const restored = await database.query<{ count: number; delta: number }>("select count(*)::int count,coalesce(sum(delta),0)::int delta from inventory_movements where source='order_expiry' and reference_id=$1", [orderId]);
+      expect(restored.rows[0]).toEqual({ count: 1, delta: 2 });
+      const replay = await t.request("/api/orders", "POST", input, key); expect(replay.status).toBe(200); expect(await replay.json()).toMatchObject({ id: orderId, status: "cancelled" });
+      expect(await t.stock()).toBe(initialStock);
+      expect((await database.query("select * from designer_delivery_jobs where user_id=$1 order by design_version_id", [t.h.userId])).rows).toEqual(copies);
+      expect(t.h.object.calls).toHaveLength(io);
+    } finally { await t.stop(); }
+  });
+  it("prevents ordinary checkout overselling across consumers on unified0138", async () => {
+    const t = await ordinaryCommerceSetup();
+    try {
+      const first = await t.cart(3), second = await t.cart(3, t.h.foreign);
+      const responses = await Promise.all([t.request("/api/orders", "POST", first), t.request("/api/orders", "POST", second, randomUUID(), t.h.foreign)]);
+      expect(responses.map(response => response.status).sort()).toEqual([201, 409]);
+      for (const response of responses) {
+        if (response.status === 409) expect(await response.json()).toMatchObject({ code: "CHECKOUT_STOCK_SHORTAGE" });
+        else await response.arrayBuffer();
+      }
+      expect(await t.stock()).toBe(2);
+      expect((await database.query<{ count: number; quantity: number }>("select count(*)::int count,sum(quantity)::int quantity from order_items where variant_id=$1", [t.variantId])).rows[0]).toEqual({ count: 1, quantity: 3 });
+      expect((await database.query<{ count: number }>("select count(*)::int count from inventory_movements where variant_id=$1 and source='checkout'", [t.variantId])).rows[0]!.count).toBe(1);
+      expect((await database.query<{ count: number }>("select count(*)::int count from cart_items where variant_id=$1", [t.variantId])).rows[0]!.count).toBe(1);
+    } finally { await t.stop(); }
+  });
+  it("rejects stale ordinary checkout price and cart versions without writes on unified0138", async () => {
+    const t = await ordinaryCommerceSetup();
+    try {
+      const input = await t.cart(2), before = (await t.state()).rows;
+      await database.query("update product_variants set price_version=$1 where id=$2", [randomUUID(), t.variantId]);
+      const price = await t.request("/api/orders", "POST", input); expect(price.status).toBe(409); expect(await price.json()).toMatchObject({ code: "CHECKOUT_PRICE_CHANGED" });
+      await database.query("update product_variants set price_version=$1 where id=$2", [input.items[0]!.expected_price_version, t.variantId]);
+      await database.query("update commerce_cart_states set version=$1 where user_id=$2", [randomUUID(), t.h.userId]);
+      const cart = await t.request("/api/orders", "POST", input); expect(cart.status).toBe(409); expect(await cart.json()).toMatchObject({ code: "CHECKOUT_CART_VERSION_CONFLICT" });
+      expect((await t.state()).rows).toEqual(before);
+      expect((await database.query<{ quantity: number }>("select quantity from cart_items where user_id=$1", [t.h.userId])).rows).toEqual([{ quantity: 2 }]);
+    } finally { await t.stop(); }
+  });
+  it("restores ordinary order stock once through the existing admin cancellation service on unified0138", async () => {
+    const t = await ordinaryCommerceSetup();
+    try {
+      const input = await t.cart(2), response = await t.request("/api/orders", "POST", input);
+      expect(response.status).toBe(201); const order = await response.json() as { id: string };
+      const repository = createPostgresCommerceRepository(database, true), service = createCommerceService(repository);
+      // Trusted service principal only: this is not an independent platform JWT/HTTP acceptance test.
+      const principal = { ...submissionPrincipal(randomUUID()), accountDomain: "platform" as const, role: "admin" as const, assuranceLevel: "aal2" as const };
+      await repository.ensurePrincipal(principal); // The cancelling administrator already exists before concurrent actions.
+      const key = randomUUID(), body = { action: "cancel", note: "synthetic admin cancellation", idempotency_key: key };
+      const settled = await Promise.allSettled(Array.from({ length: 3 }, () => service.transitionAdmin(principal, order.id, body, key)));
+      expect(settled.every(result => result.status === "fulfilled")).toBe(true);
+      const outcomes = settled.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+      expect(outcomes.filter(result => !result.replayed)).toHaveLength(1);
+      expect(outcomes.every(result => result.item.status === "cancelled")).toBe(true);
+      expect(await t.stock()).toBe(5);
+      expect((await database.query<{ count: number; delta: number }>("select count(*)::int count,sum(delta)::int delta from inventory_movements where source='order_restore' and reference_id=$1", [order.id])).rows[0]).toEqual({ count: 1, delta: 2 });
+      expect(await repository.expirePendingOrders(10, t.h.userId)).toBe(0);
+      const changedKey = randomUUID();
+      await expect(service.transitionAdmin(principal, order.id, { ...body, idempotency_key: changedKey }, changedKey)).rejects.toMatchObject({ code: "ORDER_ACTION_STATE_CONFLICT" });
+      expect(await t.stock()).toBe(5);
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 1, snapshots: 0, movements: 1 });
+    } finally { await t.stop(); }
   });
   it("refuses unified order companion direct ordinary startup without changing its ledger", async () => {
     const t = await companionSetup();
