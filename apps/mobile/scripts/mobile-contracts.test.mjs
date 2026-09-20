@@ -1381,7 +1381,9 @@ test("binds public-search continuation to session metadata and bounded strict pa
   assert.match(hook, /useMobileSession\(\)/);
   assert.match(hook, /session\.status,session\.sessionBinding/);
   assert.match(hook, /const MAX_LOADED = 100/);
-  assert.match(hook, /mergePublicSearchPages\(current\.state\.data,cursor,read\.value,presentationEvidence\(read\),MAX_LOADED\)/);
+  assert.match(hook, /const merged = mergePublicSearchPages\(state\.data,cursor,read\.value,presentationEvidence\(read\),MAX_LOADED\)/);
+  assert.match(hook, /current\.state\.data\.nextCursor !== cursor/);
+  assert.match(hook, /data:merged/);
   assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_SCOPE_MISMATCH/);
   assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_INVALID/);
   assert.doesNotMatch(pagination, /new Map/);
@@ -2018,7 +2020,9 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(hook, /publicCatalog\.getProductDetail\(productId,\{ variantLimit:PAGE_SIZE,reviewLimit:PAGE_SIZE \}\)/);
   assert.match(screen, /<PublicProductCartPanel/);
   assert.match(cartPanel, /disabled=\{action\.disabled\}/);
-  assert.match(cartPanel, /onPress=\{action\.onPress\}/);
+  assert.match(cartPanel, /onPress=\{action\.purchase \? \(\) => void purchase\(\) : action\.onPress\}/);
+  assert.match(cartPanel, /const outcome = await controller\.add\(\)/);
+  assert.match(cartPanel, /token === intent\.current && outcome === "success"\) onOpenCart\(\)/);
   assert.match(cartHook, /useCommerceCart\(\)/);
   assert.match(cartHook, /operation: "commerce-cart-add"/);
   assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
