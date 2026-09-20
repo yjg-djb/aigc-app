@@ -3,6 +3,7 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
 import { assertStoreApplicant, type StoreOnboardingRepository } from "../../context/store-onboarding.ts";
 import { managementAccountError } from "../../context/management-account.ts";
+import { lockIdentityProfileKeys } from "./identity-profile-sync.ts";
 
 type Row = Record<string, unknown>;
 const object = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
@@ -33,7 +34,10 @@ export function createPostgresStoreOnboardingRepository(database: Database): Sto
       return view(await owned(tx, p.accountId));
     }); },
     submit(p, input, revision, key) { return database.run(async tx => {
+      assertStoreApplicant(p);
+      await lockIdentityProfileKeys(tx,p);
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`store-onboarding:${p.accountId}`]);
+      if ((await tx.query("select id from profiles where identity_issuer=$1 and identity_subject=$2 and id<>$3::uuid",[p.issuer,p.subject,p.accountId])).rows.length) throw managementAccountError("此身份已关联其他账号，请联系平台处理。",409);
       const account = await check(tx, p);
       if (account) throw managementAccountError("此账号已绑定店铺，无需再次申请。", 409);
       const existing = await owned(tx, p.accountId);

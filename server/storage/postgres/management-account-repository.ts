@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
+import { lockIdentityProfileKeys } from "./identity-profile-sync.ts";
 import { managementAccountId, managementAccountError, type ManagementAccountRepository } from "../../context/management-account.ts";
 type Row = Record<string, unknown>;
 const view = (row: Row): Row => ({ ...row, version: Number(row.version) });
@@ -44,8 +45,9 @@ export function createPostgresManagementAccountRepository(database: Database): M
     register(actor,input) {return database.run(async tx=>{
       const receipt=await intent(tx,actor,input.key,input); if(receipt.prior)return receipt.prior;
       const id=managementAccountId(input.domain,input.issuer,input.subject);
+      await lockIdentityProfileKeys(tx,{accountId:id,issuer:input.issuer,subject:input.subject});
       if(input.storeId && !(await tx.query("select id from stores where id=$1 and status='active' for share",[input.storeId])).rows.length) throw managementAccountError("只能绑定已经开通的店铺",409);
-      if((await tx.query("select id from profiles where id=$1",[id])).rows.length)throw managementAccountError("该管理身份已经登记或存在冲突",409);
+      if((await tx.query("select id from profiles where id=$1 or (identity_issuer=$2 and identity_subject=$3)",[id,input.issuer,input.subject])).rows.length)throw managementAccountError("该管理身份已经登记或存在冲突",409);
       await tx.query("insert into profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1,$2,$3,$4,$5)",[id,input.domain,input.issuer,input.subject,input.displayName]);
       const row=(await tx.query<Row>("insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id) values($1,$2,$3,$4,$5,$6) returning *",[id,input.domain,input.issuer,input.subject,input.displayName,input.storeId])).rows[0]!;
       const result=view(row);await audit(tx,actor,input.reason,result,receipt.eventKey,receipt.fingerprint); return result;
