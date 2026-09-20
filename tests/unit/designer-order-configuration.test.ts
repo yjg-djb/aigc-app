@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { inspectDesignerOrderOfflineConfiguration } from "../../server/candidates/designer-order-offline-check.ts";
 import { loadDesignerOrderResourceConfiguration,captureDesignerOrderIdentityConfiguration } from "../../server/candidates/designer-order-configuration.ts";
 import { privateStorageIdentity,ossPrivateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
+import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-host-profile.ts";
 
 function environment():Record<string,string>{return {
   DESIGNER_ORDERS_DATABASE_URL:"postgresql://synthetic:synthetic@127.0.0.1:1/orders",
@@ -63,6 +64,24 @@ describe("designer order explicit configuration",()=>{
     expect(report).toMatchObject({status:"blocked",issues:[{component,code:"CONFIGURATION_INVALID"}]});expect(JSON.stringify(report)).not.toContain(value);
   });
   const cli=fileURLToPath(new URL("../../scripts/check-designer-order-configuration.mjs",import.meta.url));
+  const hostEnvironment=()=>({...designerOrderHostProfileEnvironment(),...enabled(),AGENT_APP_STORAGE_IDENTITY:enabled().DESIGNER_ORDERS_STORAGE_IDENTITY});
+  it("checks the selected host profile without treating it as deployment acceptance",()=>{
+    expect(inspectDesignerOrderOfflineConfiguration(hostEnvironment())).toMatchObject({status:"configuration_valid",hostProfileStatus:"configuration_valid",releaseReady:false});
+    expect(inspectDesignerOrderOfflineConfiguration(enabled()).hostProfileStatus).toBe("not_selected");
+    expect(inspectDesignerOrderOfflineConfiguration({...enabled(),CANDIDATE_DESIGNER_ORDER_HOST_PROFILE:"disabled"}).hostProfileStatus).toBe("not_selected");
+  });
+  it.each([
+    ["MANAGEMENT_ACCOUNTS_ENABLED","false"],["AI_INLINE_WORKER","true"],
+    ["AGENT_APP_STORAGE_IDENTITY","s3-v1:"+"0".repeat(64)],
+    ["CANDIDATE_DESIGNER_ORDERS_ENABLED","false"],["CANDIDATE_DESIGNER_ORDER_HOST_PROFILE","secret-invalid-profile"],
+  ])("blocks CLI preflight for incompatible host field %s",(key,value)=>{
+    const result=spawnSync(process.execPath,[cli,"--check-env"],{encoding:"utf8",env:{SystemRoot:process.env.SystemRoot,...hostEnvironment(),[key]:value}});
+    expect(result.status).toBe(1);expect(result.stderr).toBe("");
+    const report=JSON.parse(result.stdout);
+    expect(report).toMatchObject({status:"blocked",hostProfileStatus:"blocked",releaseReady:false,networkRequests:0,workersStarted:false});
+    expect(report.issues).toContainEqual({component:"host_profile",code:"CONFIGURATION_INVALID"});
+    expect(result.stdout).not.toContain("secret-invalid-profile");expect(result.stdout).not.toContain("synthetic-secret");
+  });
   it("runs the actual offline CLI against synthetic configuration without dependencies or sockets",()=>{
     const result=spawnSync(process.execPath,[cli,"--check-env"],{encoding:"utf8",env:{SystemRoot:process.env.SystemRoot,...enabled()}});
     expect(result.status).toBe(0);expect(result.stderr).toBe("");
