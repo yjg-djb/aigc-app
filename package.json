@@ -28,7 +28,7 @@
     "restart:staging": "powershell -ExecutionPolicy Bypass -File scripts/restart-staging.ps1",
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:app-api-contract": "node --test tests/contract/app-api-gateway.contract.test.mjs",
-    "test:candidate-tooling": "node --test tests/unit/mobile-candidate-v3-input.test.mjs tests/contract/mobile-candidate-private-page.contract.test.mjs tests/unit/mobile-staging-build-binding.test.mjs tests/unit/alipay-merchant-preflight.test.mjs tests/unit/alipay-server-configuration.test.mjs tests/unit/alipay-signing-policy.test.mjs",
+    "test:candidate-tooling": "node --test tests/unit/mobile-candidate-v3-input.test.mjs tests/contract/mobile-candidate-private-page.contract.test.mjs tests/unit/mobile-staging-build-binding.test.mjs tests/unit/alipay-merchant-preflight.test.mjs tests/unit/alipay-server-configuration.test.mjs tests/unit/alipay-signing-policy.test.mjs tests/unit/consumer-session-policy-guard.test.mjs",
     "test:unit": "vitest run && vitest run --config apps/mobile/tests/navigation-lifecycle.config.ts && node --test tests/unit/mobile-native-gateway.test.mjs tests/unit/mobile-sms-challenge.test.mjs && pnpm test:app-api-contract && pnpm test:candidate-tooling",
     "typecheck": "tsc -b",
     "verify:postgres": "powershell -ExecutionPolicy Bypass -File scripts/verify-postgres.ps1",
