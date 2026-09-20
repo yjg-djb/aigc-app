@@ -36,6 +36,8 @@
 
 ## 一次审核执行器源码与故障演练
 
+启动绑定配套最新进展见 [切换流程与失败恢复](./session-review-switch-flow.md)：源码状态机与18项合成适配器测试已完成，真实主机适配器和服务切换演练仍待完成。
+
 新增 ops/mobile-candidate/renew-session-review.py 与同名 .mjs。绑定当前管理控制脚本/清单、runtimeTemplateSha256、API 镜像、当前完整 123 条迁移账本的规范化摘要，以及 progress revision=214 的规范化摘要 6e19a20f6518fdb89447d090740fa686d3dec6ad07c00106f39e1f1ba2fefe30。本轮通过独立只读采样重新确认该日志摘要，未调用新执行器的任何线上模式。
 
 Python 暴露 run(mode, node_source)，没有自动执行 CLI。check 使用既有部署锁做检查，不读取密封凭据、不创建审核意图、不启动调用容器；它不是完全无副作用的公网只读探测，因为会持有现有锁。renew 只允许不存在意图且新证明不存在时首次派发；reconcile 必须有本次完整匹配的不可覆盖意图，只核对数据库结果、保留/补写回执，不读取凭据、不派发审核。已有意图再次 renew 明确要求改用 reconcile，不能自动重发。
