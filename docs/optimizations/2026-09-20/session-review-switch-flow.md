@@ -31,3 +31,5 @@
 后续新增 [停服期间审核时效组件](./session-proof-window-rehearsal.md)：18项确定性及8项Linux落盘测试通过，证明采样与本机启动时钟绑定，已有证据不得刷新维护窗口。完整生产guard/工厂函数仍待整合。
 
 后续新增 [统一源码入口与10项组合演练](./session-switch-operator-rehearsal.md)：流程、日志、时效、派发及单元文件已整合；实际Host与跨用户迁移协议未完成，入口仍不可直接用于线上维护。
+
+后续接入 [审核回执/额度组件与20项组合测试](./session-review-evidence-rehearsal.md)，并在候选就绪后、开放入口前新增真实数据库复核接口；数据库和Host在测试中仍为合成实现，生产适配层未完成。

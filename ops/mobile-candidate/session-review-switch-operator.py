@@ -58,6 +58,10 @@ class SwitchOperator:
 
     def verify_candidate_ready(self, opened):
         require(self.host.verify_ready('after', opened))
+        # The DB is running again. Recheck actual receipts/budgets before
+        # opening admission; cached evidence alone cannot prove preservation.
+        if self.read_entry()['stage'] != 'complete':
+            require(self.host.verify_review_and_budget('live'))
         return True
 
     def verify_idle(self):
