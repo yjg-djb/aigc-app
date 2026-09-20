@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-09-20T13:22:30.189932+00:00",
+  "status": "current-effective-units-verified",
+  "unitCount": 2,
+  "baseUnitAndThemeHashesVerified": 4,
+  "dropinsVerified": 2,
+  "effectiveCommandsVerified": 3,
+  "serverModified": false,
+  "leaseAcquired": false,
+  "candidateUploaded": false,
+  "bindingSourceSha256": "44edb95333fa7525dc9aa3b7bc1922a3c88ac11693de8c4050ecf56b5741fc9f"
+}
