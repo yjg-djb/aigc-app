@@ -52,3 +52,19 @@
 当前版本两份清单已完整比对，但历史控制链所有上游交付的递归验真、有效 systemd 配置核对及锁持有者核对仍待完成。下一步按当前管理控制链准备会话维护操作层与真实隔离演练；不得调用历史升级/恢复入口，不直接 SQL 更新登录期限。维护窗口尚未执行，30/90 天仍未应用。
 
 首次只读审计因把 ecs-user 状态文件误按 root 校验而停止；核对现有属主实现后仅修正审计器的精确路径要求。第二次因使用 API 风格的期限字段名而查询失败，随后只读检查 information_schema，改用实际 sso_idle_timeout/sso_max_lifespan 完成查询。两次失败均未写入数据库或服务器配置。
+
+## 服务启动配置与重启阻断核对（同日后续）
+
+systemctl show 的实际 ExecStart 和 ExecStopPost、recovery ExecStart 均指向 management-20260913-v2/runtime/linux-runner.py，executionId 和 authority 与记录一致；主服务 active/running，恢复服务 inactive/dead。两服务实际 drop-in 列表均只有既有 80-ido-login-theme.conf 与 90-ido-ai-experience.conf。本次未逐字比对完整 unit 文件，不据路径一致宣称全部 unit 验真完成。
+
+lslocks 观测到 supervisor PID 2896903 持有 /var/lib/ido-mobile-candidate-v1/owner.lock；未见命名的业务部署锁路径，但输出包含无法解析路径的条目，因此不能据此证明部署锁空闲。没有尝试获取任何锁。
+
+当前控制脚本引用的 management-restart-control-20260913-v1 脚本/清单摘要，及其引用的 api-result-recovery-20260913-v1 脚本/清单摘要，均与实际 sha256sum 相符。更深层历史链与这两份上游清单的全部子文件仍未递归验证，未执行它们的 operator/load_control。
+
+### 新发现：当前版本的启动审核证明已过期
+
+当前只读启动器 api-start.mjs 的 probeId=71cde990-3a06-431b-b13f-90690f2a5fc0，与已读上游派生记录相同；其公开 acceptanceId=f6d938d899d14c6a68756f17777200070e8eb48ba3ff5588809f9b212fff9803。对该单条记录使用强制只读事务查询，found=true、allowed=true、completedAt=2026-09-13T15:16:48.238481Z、freshWithin24Hours=false。没有读取访问密钥来重算 scope，以上绑定依据当前启动器和派生记录。
+
+已进一步直接读取运行中 API 镜像 /app 内源码确认：agent-app-host 启动调用 resources.preflight，资源检查调用 review.preflight，再调用 assertAcceptance；仓库查询要求 completed_at 在过去 24 小时内。启动器绑定的现有证明不满足该条件。服务当前健康不能证明重启可用；不能先停服务再发现门禁失败。没有执行重启来验证失败，也未声称所有现有业务均正常或均受影响。
+
+处理顺序调整：先准备符合现有预算和审批的当前版本审核证明更新方案及启动绑定方案（旧记录不改日期，门禁不放宽）；确认维护窗口和恢复余量覆盖有效期，再进行会话维护。旧 renew-startup-review.py 固定历史进度摘要与调用次数，不能重放。当前只增加本地维护流程的 verifyRestartPrerequisites 前置检查及故障回归，未调用审核服务、未续期、未改启动配置、未停服。

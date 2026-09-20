@@ -48,12 +48,20 @@ export async function executeConsumerSessionMaintenance(ops, expectedBinding) {
     entry = await ops.inspectEntry(expected);
     if (typeof entry?.admissionOpen !== "boolean") throw Error("ADMISSION_UNKNOWN");
     requireTrue(await ops.verifyReady(entry.admissionOpen)); requireTrue(await ops.verifyIdle());
+    // Healthy running processes do not prove that their startup dependencies are
+    // still valid. The adapter must check the same bound runtime and cover the
+    // authorized maintenance/recovery window, without renewing evidence here.
+    report.stage = "restart-preflight";
+    requireTrue(await ops.verifyRestartPrerequisites(expected));
     if (entry.admissionOpen) {
       await mutate("close-admission", async () => { closeAttempted = true; await ops.closeAdmission(); });
       closed = true;
     }
     requireTrue(await ops.verifyReady(false)); requireTrue(await ops.verifyIdle());
-    await mutate("stop-runtime", async () => { stopped = true; await ops.stopCurrentRuntime(expected); });
+    await mutate("stop-runtime", async () => {
+      requireTrue(await ops.verifyRestartPrerequisites(expected));
+      stopped = true; await ops.stopCurrentRuntime(expected);
+    });
     requireTrue(await ops.verifyAllStopped());
     await mutate("start-offline", async () => { offline = true; await ops.startIdentityDatabase(); });
     requireTrue(await mutate("backup-and-restore-rehearsal", () => ops.backupAndVerifyRestore(expected)));

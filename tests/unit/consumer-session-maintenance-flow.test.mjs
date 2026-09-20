@@ -14,6 +14,7 @@ function fixture({ opened = true, fault = "", uncertainApplied = false, lostLeas
   const mutate = name => { mutations.push(name); return event(name); };
   const ops = {
     assertMaintenanceAuthorization: () => event("authorization"),
+    verifyRestartPrerequisites: actual => { assert.deepEqual(actual, binding); return event("restart-prerequisites"); },
     assertLeaseAndBinding: actual => { assert.deepEqual(actual, binding); if (failed && lostLease) throw Error("lease lost"); return event("lease"); },
     inspectEntry: () => ({ admissionOpen: open }), verifyReady: expected => { assert.equal(open, expected); return event(`ready-${expected}`); }, verifyIdle: () => event("idle"),
     journalIntent: stage => event(`journal-${stage}`),
@@ -42,8 +43,24 @@ test("backs up before modifying, journals before writes, revokes before same-run
   for (const [a, b] of [["stop", "backup"], ["backup", "admin"], ["seal", "apply"], ["apply", "revoke"], ["revoked", "cleanup"], ["no-writers", "restore"], ["restore", "open"], ["journal-apply-policy", "apply"]]) assert.ok(f.events.indexOf(a) < f.events.indexOf(b));
   assert.ok(report.adminRevoked && report.runtimeRestored && report.admissionRestored);
 });
-for (const fault of ["authorization", "lease", "idle", "ready-true"]) test(`no mutations if entry ${fault} fails`, async () => {
+for (const fault of ["authorization", "lease", "idle", "ready-true", "restart-prerequisites"]) test(`no mutations if entry ${fault} fails`, async () => {
   const f = fixture({ fault }); await failure(f); assert.deepEqual(f.mutations, []);
+});
+test("expired or unavailable startup evidence never closes admission", async () => {
+  for (const value of [false, undefined]) {
+    const f = fixture(); f.ops.verifyRestartPrerequisites = () => value;
+    const report = await failure(f);
+    assert.equal(report.stage, "restart-preflight"); assert.deepEqual(f.mutations, []);
+    assert.equal(f.open(), true); assert.equal(report.policyState, "not_attempted");
+  }
+});
+test("startup evidence lost while draining is rechecked before stopping", async () => {
+  const f = fixture(); let calls = 0;
+  f.ops.verifyRestartPrerequisites = () => ++calls === 1;
+  const report = await failure(f);
+  assert.equal(calls, 2); assert.deepEqual(f.mutations, ["close", "open"]);
+  assert.equal(report.policyState, "not_attempted"); assert.equal(report.admissionRestored, true);
+  assert.equal(report.handoffRequired, false);
 });
 for (const fault of ["stop", "database", "backup", "admin", "seal"]) test(`recovers the same runtime after ${fault} failure without applying policy`, async () => {
   const f = fixture({ fault }), report = await failure(f);
