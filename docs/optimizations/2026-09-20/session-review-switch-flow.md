@@ -42,3 +42,6 @@
 
 
 后续新增 [跨用户状态迁移连接与11项Linux测试](./session-transition-channel-rehearsal.md)：实际root→UID1000、专用管道、维护锁继承和状态迁移已验证；外层guard仍为合成实现，生产worker加载与Host接线尚待完成。
+
+
+后续新增 [固定源码worker及维护入口接线](./session-transition-worker-rehearsal.md)：10项新Linux测试与原10项入口回归通过，子进程使用六份固定摘要内存源码，迁移失败阻断单元选择。账户/common/guard部分仍为测试替身，完整生产Host工厂和安装验证尚待完成。

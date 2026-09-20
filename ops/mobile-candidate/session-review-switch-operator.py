@@ -14,10 +14,11 @@ def require(value):
 
 
 class SwitchOperator:
-    def __init__(self, modules, common, progress, host, baseline_units, sample):
+    def __init__(self, modules, common, progress, host, baseline_units, sample, transition_worker=None):
         self.flow = modules['flow']
         self.plan = copy.deepcopy(self.flow.PLAN)
         self.host, self.mode = host, None
+        self.transition_worker = transition_worker
         self.journal = modules['journal'].SwitchJournal(common, progress, self.plan)
         self.window = modules['window'].RestartWindow(common, self.journal, self.plan, sample)
         self.services = modules['services'].ServiceControl(common, self.journal, self.service_guard)
@@ -148,7 +149,8 @@ class SwitchOperator:
         self.selection_guard()
         # Host must execute the verified state-transition module as ecs-user,
         # with the root lease still held and each child guard authenticated.
-        require(self.host.transition_candidate(self.selection_guard))
+        worker = self.host if self.transition_worker is None else self.transition_worker
+        require(worker.transition_candidate(self.selection_guard))
         require(self.host.verify_candidate_state())
         self.units.select_candidate()
         return self.verify_candidate_selected()

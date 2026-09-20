@@ -223,3 +223,8 @@ SSH 复查仍在 TCP 22 连接阶段超时，未获取新的主机绑定。继�
 ## 跨用户状态迁移连接完成隔离验证
 
 新增父子进程专用管道及继承维护锁协议，实际 root→UID1000 调用状态迁移。11项Linux测试通过，含父进程SIGKILL、超时、消息拒绝及已写入后确认失败不倒退/不重复。维护guard仍为合成实现，生产worker加载与真实Host接线尚待完成；见 [连接演练及限制](./session-transition-channel-rehearsal.md)。测试容器已清理，未部署、停服、调用审核或构建；30/90天仍未上线。
+
+
+## 固定源码worker接入维护入口
+
+新增六份固定摘要源码的内存加载worker，并支持SwitchOperator显式注入。10项新Linux测试及原10项维护入口回归通过：真实跨用户迁移、源码变化拒绝、精确后继读回与失败阻断单元选择已验证。账户/common/guard仍有合成边界，完整生产Host工厂及工具安装验证尚待完成，见 [worker演练记录](./session-transition-worker-rehearsal.md)。未部署、停服、调用审核或构建；30/90天仍未上线。
