@@ -8,6 +8,7 @@ const httpErrors=new Set(["NOT_FOUND","METHOD","QUERY","DISABLED","CONTENT_TYPE"
 const business=new Set([
   "AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",
   "AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE",
+  "AI_DESIGNER_ORDER_INTENT_REVIEW_CHANGED",
   "AI_PRIVATE_RESULT_INPUT_INVALID","ADDRESS_INPUT_INVALID","AI_DESIGNER_ORDER_CONSUMER_REQUIRED","AI_DESIGNER_ORDER_OWNER_UNAVAILABLE",
   "AI_DESIGNER_ORDER_SUBMISSION_INPUT_INVALID","AI_DESIGNER_ORDER_IDEMPOTENCY_KEY_MISMATCH","AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT",
   "AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE","AI_DESIGNER_ORDER_INTENT_NOT_FOUND","AI_DESIGNER_ORDER_INTENT_CURSOR_INVALID",
@@ -25,7 +26,8 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
   readonly service?:{
     prepare(principal:Principal,body:unknown,key:unknown):Promise<unknown>;
     inspect(principal:Principal,key:unknown):Promise<unknown>;
-    commit(principal:Principal,key:unknown,signal:AbortSignal):Promise<unknown>;
+    commit(principal:Principal,key:unknown,signal:AbortSignal,reviewVersion?:string):Promise<unknown>;
+    review?(principal:Principal,key:unknown):Promise<unknown>;
     recent(principal:Principal,cursor?:unknown):Promise<unknown>;
   };
   readonly timeoutMs?:number;
@@ -48,15 +50,16 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
       const principal=await options.authenticate(req);authenticated=true;controller.signal.throwIfAborted();
       if(principal.accountDomain!=="consumer")throw reject("AI_DESIGNER_ORDER_CONSUMER_REQUIRED",403);
       const parts=url.pathname===root?[]:url.pathname.slice(root.length+1).split("/");
-      if(parts.length>2 || parts.length>0&&!uuid.test(parts[0]!) || parts.length===2&&parts[1]!=="commit")throw reject("DESIGNER_ORDER_HTTP_NOT_FOUND",404);
-      const commit=parts.length===2,list=parts.length===0&&req.method==="GET";
-      if(commit?req.method!=="POST":parts.length===1?req.method!=="GET":req.method!=="GET"&&req.method!=="POST")throw reject("DESIGNER_ORDER_HTTP_METHOD",405);
+      if(parts.length>2 || parts.length>0&&!uuid.test(parts[0]!) || parts.length===2&&!["commit","review"].includes(parts[1]!))throw reject("DESIGNER_ORDER_HTTP_NOT_FOUND",404);
+      const commit=parts[1]==="commit",review=parts[1]==="review",list=parts.length===0&&req.method==="GET";
+      if(commit?req.method!=="POST":parts.length>=1?req.method!=="GET":req.method!=="GET"&&req.method!=="POST")throw reject("DESIGNER_ORDER_HTTP_METHOD",405);
       const query=[...url.searchParams.keys()];
       if(list?query.some(key=>key!=="beforeKey")||query.length>1:query.length>0)throw reject("DESIGNER_ORDER_HTTP_QUERY");
       if(!options.service)throw reject("DESIGNER_ORDER_HTTP_DISABLED",503);
       let result:unknown;
       if(req.method==="GET") {
-        result=list?await options.service.recent(principal,url.searchParams.get("beforeKey")??undefined):{intent:await options.service.inspect(principal,parts[0]!)};
+        if(review&&!options.service.review)throw reject("DESIGNER_ORDER_HTTP_DISABLED",503);
+        result=review?await options.service.review!(principal,parts[0]!):list?await options.service.recent(principal,url.searchParams.get("beforeKey")??undefined):{intent:await options.service.inspect(principal,parts[0]!)};
       }else{
         if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/iu.test(req.headers["content-type"]??""))throw reject("DESIGNER_ORDER_HTTP_CONTENT_TYPE",415);
         const key=req.headers["idempotency-key"];
@@ -70,8 +73,12 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
           throw error;
         }
         controller.signal.throwIfAborted();
-        if(commit && (!body || typeof body!=="object" || Array.isArray(body)||Object.keys(body).length))throw reject("DESIGNER_ORDER_HTTP_COMMIT_BODY");
-        result={intent:commit?await options.service.commit(principal,key,controller.signal):await options.service.prepare(principal,body,key)};
+        let reviewVersion:string|undefined;
+        if(commit){
+          if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(field=>field!=="reviewVersion"))throw reject("DESIGNER_ORDER_HTTP_COMMIT_BODY");
+          if("reviewVersion" in body){if(typeof body.reviewVersion!=="string"||!/^[a-f0-9]{64}$/u.test(body.reviewVersion))throw reject("DESIGNER_ORDER_HTTP_COMMIT_BODY");reviewVersion=body.reviewVersion;}
+        }
+        result={intent:commit?await options.service.commit(principal,key,controller.signal,reviewVersion):await options.service.prepare(principal,body,key)};
       }
       controller.signal.throwIfAborted();send(res,200,result);
     }catch(error){

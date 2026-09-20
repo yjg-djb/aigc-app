@@ -1,4 +1,5 @@
 import type { IdentityPrincipal } from "../context/account.ts";
+import { createHash } from "node:crypto";
 import type { Database,QueryExecutor } from "../core/database.ts";
 import { privateResultId,type PrivateResultReader } from "../context/ai-private-result.ts";
 import { designerError } from "../context/designer-session.ts";
@@ -33,7 +34,34 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
     if(intent.expired && intent.state==="prepared")await tx.query("update designer_order_intents set state='expired',payload=null where user_id=$1 and idempotency_key=$2",[userId,intent.idempotency_key]);
     return Object.freeze({idempotencyKey:intent.idempotency_key,state:intent.expired?"expired" as const:intent.state,expiresAt:intent.expires_at.toISOString(),order:null});
   }
+  async function reviewPrepared(tx:QueryExecutor,userId:string,intent:Intent) {
+    const input=captureDesignerOrderSubmission(intent.payload,intent.idempotency_key);
+    if(designerOrderFingerprint(userId,input)!==intent.request_fingerprint)throw fail("PAYLOAD_MISMATCH");
+    const checkout=await createDesignerPurchaseCheckoutRepository(scoped(tx)).prepare(userId,input.lines);
+    const address=(await tx.query<{recipient:string;phone:string;province:string;city:string;district:string;detail:string}>(
+      "select recipient,phone,province,city,district,detail from addresses where id=$1 and user_id=$2 for share",[input.addressId,userId])).rows[0];
+    if(!address)throw fail("ADDRESS_UNAVAILABLE");normalizeAddressInput(address);
+    const lines=[];
+    for(const quote of checkout.lines){
+      const names=(await tx.query<{product_name:string;variant_name:string|null}>("select p.name product_name,v.name variant_name from products p left join product_variants v on v.id=$2 and v.product_id=p.id where p.id=$1",[quote.productId,quote.variantId])).rows[0];
+      if(!names)throw fail("REVIEW_CHANGED");
+      lines.push({designVersionId:quote.designVersionId,variantId:quote.variantId,productName:names.product_name,variantName:names.variant_name,
+        quantity:quote.quantity,unitPriceMinor:quote.unitPriceMinor,shippingFeeMinor:quote.shippingFeeMinor,totalMinor:quote.totalMinor});
+    }
+    const basis={idempotencyKey:intent.idempotency_key,address,lines,note:input.note,totalMinor:checkout.totalMinor,currency:"CNY" as const,amountUnit:"CNY_fen" as const};
+    const reviewVersion=createHash("sha256").update(JSON.stringify([intent.request_fingerprint,basis])).digest("hex");
+    return {...basis,reviewVersion};
+  }
   return {
+    review(principal:IdentityPrincipal,keyValue:unknown) {
+      const userId=owner(principal),key=privateResultId(keyValue);
+      return database.run(async tx=>{
+        await lock(tx,userId,key);await authorize(tx,userId);const saved=await read(tx,userId,key);
+        if(!saved)return {intent:null,review:null};
+        const intent=await reconcile(tx,userId,saved);
+        return {intent,review:intent.state==="prepared"?await reviewPrepared(tx,userId,saved):null};
+      });
+    },
     prepare(principal:IdentityPrincipal,body:unknown,keyHeader:unknown) {
       const userId=owner(principal),input=captureDesignerOrderSubmission(body,keyHeader),fingerprint=designerOrderFingerprint(userId,input);
       return database.run(async tx=>{
@@ -55,7 +83,7 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
       const userId=owner(principal),key=privateResultId(keyValue);
       return database.run(async tx=>{await lock(tx,userId,key);await authorize(tx,userId);const intent=await read(tx,userId,key);return intent?reconcile(tx,userId,intent):null;});
     },
-    async commit(principal:IdentityPrincipal,keyValue:unknown,signal:AbortSignal) {
+    async commit(principal:IdentityPrincipal,keyValue:unknown,signal:AbortSignal,expectedReviewVersion?:string) {
       const userId=owner(principal),key=privateResultId(keyValue);
       if(options.stageDelivery) {
         // Admit the exact saved intent before copying. Release the transaction
@@ -64,6 +92,7 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
           signal.throwIfAborted();await lock(tx,userId,key);await authorize(tx,userId);
           const intent=await read(tx,userId,key);if(!intent)throw fail("NOT_FOUND");
           if((await reconcile(tx,userId,intent)).state!=="prepared")return [];
+          if(expectedReviewVersion!==undefined && (await reviewPrepared(tx,userId,intent)).reviewVersion!==expectedReviewVersion)throw fail("REVIEW_CHANGED");
           const input=captureDesignerOrderSubmission(intent.payload,key);
           if(designerOrderFingerprint(userId,input)!==intent.request_fingerprint)throw fail("PAYLOAD_MISMATCH");
           await createDesignerPurchaseCheckoutRepository(scoped(tx)).prepare(userId,input.lines);
@@ -78,6 +107,7 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
         const intent=await read(tx,userId,key);if(!intent)throw fail("NOT_FOUND");
         const current=await reconcile(tx,userId,intent);
         if(current.state!=="prepared")return current;
+        if(expectedReviewVersion!==undefined && (await reviewPrepared(tx,userId,intent)).reviewVersion!==expectedReviewVersion)throw fail("REVIEW_CHANGED");
         const input=captureDesignerOrderSubmission(intent.payload,key);
         if(designerOrderFingerprint(userId,input)!==intent.request_fingerprint)throw fail("PAYLOAD_MISMATCH");
         await createDesignerOrderSubmissionService(scoped(tx),reader,{submissionExpiresAt:intent.expires_at}).submit(principal,input,key,signal);

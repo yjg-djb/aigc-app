@@ -2,26 +2,26 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { createDesignerOrderClient, type DesignerIntent, type DesignerOrderInput, type DesignerRecent } from "../../shared/commerce/designerOrderClient.ts";
+import { createDesignerOrderClient, type DesignerIntent, type DesignerOrderInput, type DesignerRecent, type DesignerOrderReview } from "../../shared/commerce/designerOrderClient.ts";
 import type { CommerceAddress } from "../../shared/commerce/commerceTypes.ts";
 import type { PurchaseQuote } from "../../shared/ai/designerPurchaseClient.ts";
 import { designerOrderCopy as copy } from "../../shared/messages/designerPurchase.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 
 type Pending = { input: DesignerOrderInput; address: CommerceAddress; quote: PurchaseQuote };
-/** Server history survives process loss. Unknown historic requests are read-only:
- * their payload is not available for the user to review, so never commit them here. */
+/** Server history is read first; recovered orders need a fresh review before commit. */
 export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string; quote: PurchaseQuote | null; onLock: () => void }) {
   const gate = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false), pending = useRef<Pending | null>(null);
   const [addresses, setAddresses] = useState<readonly CommerceAddress[]>([]), [addressId, setAddressId] = useState<string | null>(null);
   const [history, setHistory] = useState<readonly DesignerRecent[]>([]), [cursor, setCursor] = useState<string | null>(null), [checked, setChecked] = useState(false);
   const [intent, setIntent] = useState<DesignerIntent | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const [captured, setCaptured] = useState<Pending | null>(null), [uncertain, setUncertain] = useState(false);
+  const [restoredKey, setRestoredKey] = useState<string | null>(null), [review, setReview] = useState<DesignerOrderReview | null>(null);
   const scope = `${binding}:${gate.active}:${gate.revision}`, [observed, setObserved] = useState(scope);
-  if (scope !== observed) { setObserved(scope); setBusy(false); setChecked(false); setIntent(null); setUncertain(true); }
+  if (scope !== observed) { setObserved(scope); setBusy(false); setChecked(false); setIntent(null); setUncertain(true); setReview(null); }
   useLayoutEffect(() => { const counter = epoch; counter.current++; flight.current = false;
     return () => { counter.current++; }; }, [scope]);
-  async function run(operation: "load" | "older" | "prepare" | "inspect" | "commit", key?: string) {
+  async function run(operation: "load" | "older" | "prepare" | "inspect" | "commit" | "review", key?: string) {
     if (!gate.isActive() || flight.current) return;
     const ticket = ++epoch.current;
     const fence = () => { if (ticket !== epoch.current || !gate.isActive()) throw Error("DESIGNER_ORDER_SCOPE_CHANGED"); };
@@ -45,10 +45,19 @@ export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string
           pending.current = { input, address, quote }; setCaptured(pending.current); onLock();
         }
         setUncertain(true); const result = await client.prepare(pending.current.input); fence(); setIntent(result); setUncertain(false);
+      } else if (operation === "review") {
+        const target = restoredKey ?? key; if (!target) return;
+        setRestoredKey(target); setReview(null); setIntent(null); onLock();
+        const result = await client.review(target); fence(); setReview(result.review); setIntent(result.intent); setUncertain(false);
       } else if (operation === "inspect") {
         const target = pending.current?.input.idempotencyKey ?? key; if (!target) return;
         const result = await client.inspect(target); fence(); setIntent(result); setUncertain(false);
       } else {
+        if (restoredKey) {
+          if (!review || uncertain || intent?.state !== "prepared" || review.idempotencyKey !== restoredKey) return;
+          const version = review.reviewVersion; setUncertain(true); setReview(null);
+          const result = await client.commit(restoredKey, version); fence(); setIntent(result); setUncertain(false); return;
+        }
         const current = pending.current;
         if (!current || uncertain || intent?.state !== "prepared" || intent.idempotencyKey !== current.input.idempotencyKey) return;
         setUncertain(true); const result = await client.commit(current.input.idempotencyKey); fence(); setIntent(result); setUncertain(false);
@@ -59,11 +68,24 @@ export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string
   const disabled = busy || !gate.active;
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.body}>{copy.title}</Text>
-    {!captured ? <>
+    {restoredKey ? <>
+      <Text selectable style={styles.body}>{copy.reference} {restoredKey}</Text>
+      <Action label={copy.review} disabled={disabled} onPress={() => void run("review")} />
+      {review ? <>
+        <Text style={styles.body}>{review.address.recipient} · {review.address.phone} · {review.address.province}{review.address.city}{review.address.district}{review.address.detail}</Text>
+        {review.lines.map(line => <View key={`${line.designVersionId}:${line.variantId}`}>
+          <Text style={styles.body}>{line.productName} · {line.variantName ?? copy.standard} · {line.quantity}{copy.units} · ¥{(line.totalMinor / 100).toFixed(2)}</Text>
+          <Text selectable style={styles.body}>{copy.designVersion} {line.designVersionId}</Text>
+        </View>)}
+        {review.note ? <Text style={styles.body}>{review.note}</Text> : null}
+        <Text style={styles.body}>{copy.total} ¥{(review.totalMinor / 100).toFixed(2)}</Text>
+        <Action label={copy.commit} disabled={disabled || uncertain || intent?.state !== "prepared"} onPress={() => void run("commit")} />
+      </> : null}
+    </> : !captured ? <>
       <Action label={copy.load} disabled={disabled} onPress={() => void run("load")} />
       {cursor ? <Action label={copy.older} disabled={disabled} onPress={() => void run("older")} /> : null}
       {history.some(row => row.state === "prepared") ? <Text style={styles.body}>{copy.historicPending}</Text> : null}
-      {history.map(row => <Action key={row.idempotencyKey} label={`${copy.inspect} ${row.idempotencyKey}`} disabled={disabled} onPress={() => void run("inspect", row.idempotencyKey)} />)}
+      {history.map(row => <Action key={row.idempotencyKey} label={`${row.state === "prepared" ? copy.review : copy.inspect} ${row.idempotencyKey}`} disabled={disabled} onPress={() => void run(row.state === "prepared" ? "review" : "inspect", row.idempotencyKey)} />)}
       {checked && !addresses.length ? <Text style={styles.body}>{copy.noAddress}</Text> : null}
       {addresses.map(address => <Action key={address.id} label={`${address.recipient} · ${address.phone} · ${address.province}${address.city}${address.district}${address.detail}`}
         selected={addressId === address.id} disabled={disabled} onPress={() => setAddressId(address.id)} />)}
@@ -78,7 +100,7 @@ export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string
     </>}
     {busy ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.busy}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={styles.body}>{copy.error}</Text> : null}
-    {captured && uncertain ? <Text style={styles.body}>{copy.uncertain}</Text> : null}
+    {(captured || restoredKey) && uncertain ? <Text style={styles.body}>{copy.uncertain}</Text> : null}
     {intent?.state === "expired" ? <Text style={styles.body}>{copy.expired}</Text> : null}
     {intent?.order ? <Text selectable accessibilityLiveRegion="polite" style={styles.body}>{copy.created} {intent.order.orderNo} · {intent.order.paymentStatus === "paid" ? copy.paid : copy.orderStatus}</Text> : null}
     <Text style={styles.body}>{copy.paymentBoundary}</Text>

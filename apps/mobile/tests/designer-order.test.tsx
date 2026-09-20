@@ -15,6 +15,9 @@ const resolved = (key: string) => ({ ...prepared(key), state: "resolved", order:
 const reply = (data: unknown) => ({ status: 200, data });
 beforeEach(() => { gate.active = true; gate.revision = 0; gate.requestWithMetadata.mockReset(); });
 afterEach(cleanup);
+const review = { idempotencyKey: id(8), reviewVersion: "b".repeat(64), address: { recipient: address.recipient, phone: address.phone, province: address.province, city: address.city, district: address.district, detail: address.detail },
+  lines: [{ designVersionId: id(1), variantId: id(2), productName: "原订单夹克", variantName: "M 蓝色", quantity: 2, unitPriceMinor: 1325, shippingFeeMinor: 250, totalMinor: 2900 }],
+  note: "", totalMinor: 2900, currency: "CNY", amountUnit: "CNY_fen" };
 function mount() { return render(<DesignerOrderPanel binding="synthetic-account-binding" quote={quote} onLock={vi.fn()} />); }
 async function choose(view: ReturnType<typeof mount>) {
   fireEvent.click(view.getByText(copy.load));
@@ -80,4 +83,40 @@ it("rejects mismatched keys, malformed state/order relationships and late accoun
   const bound = createDesignerOrderClient({ requestWithMetadata }, () => { if (!active) throw Error("session changed"); });
   const pending = bound.inspect(id(8)); active = false; release(reply({ intent: prepared(id(8)) }));
   await expect(pending).rejects.toThrow("session changed");
+});
+it("restores server review after remount and commits only the reviewed original key on explicit confirmation", async () => {
+  const item = { idempotencyKey: id(8), state: "prepared", expiresAt: at, createdAt: at, orderId: null };
+  gate.requestWithMetadata.mockResolvedValueOnce(reply({ items: [item], hasMore: false, nextKey: null }))
+    .mockResolvedValueOnce(reply({ items: [address], item_limit: 20 }))
+    .mockResolvedValueOnce(reply({ intent: prepared(id(8)), review }))
+    .mockResolvedValueOnce(reply({ intent: resolved(id(8)) }));
+  const view = mount(); await choose(view);
+  fireEvent.click(view.getByText(`${copy.review} ${id(8)}`));
+  await waitFor(() => expect(view.getByText(/原订单夹克/)).toBeTruthy());
+  expect(view.getByText(/确认金额 ¥29.00/)).toBeTruthy();
+  expect(gate.requestWithMetadata.mock.calls.every(([, options]) => options.method === "GET")).toBe(true);
+  fireEvent.click(view.getByText(copy.commit)); await waitFor(() => expect(view.getByText(/SYNTHETIC-ORDER/)).toBeTruthy());
+  expect(gate.requestWithMetadata.mock.calls[3]).toEqual([`${root}/${id(8)}/commit`, expect.objectContaining({ method: "POST", idempotencyKey: id(8), body: { reviewVersion: review.reviewVersion }, replayPolicy: "never" })]);
+  expect(view.queryByText(copy.commit)).toBeNull();
+});
+it("requires a new review after a recovered commit is rejected, without replacing the original key", async () => {
+  const item = { idempotencyKey: id(8), state: "prepared", expiresAt: at, createdAt: at, orderId: null };
+  gate.requestWithMetadata.mockResolvedValueOnce(reply({ items: [item], hasMore: false, nextKey: null }))
+    .mockResolvedValueOnce(reply({ items: [address], item_limit: 20 })).mockResolvedValueOnce(reply({ intent: prepared(id(8)), review }))
+    .mockRejectedValueOnce(Error("review changed"));
+  const view = mount(); await choose(view); fireEvent.click(view.getByText(`${copy.review} ${id(8)}`));
+  await waitFor(() => expect(view.getByText(copy.commit)).toBeTruthy()); fireEvent.click(view.getByText(copy.commit));
+  await waitFor(() => expect(view.getByText(copy.error)).toBeTruthy()); expect(view.queryByText(copy.commit)).toBeNull();
+  const changed = { ...review, reviewVersion: "c".repeat(64), address: { ...review.address, detail: "新地址" } };
+  gate.requestWithMetadata.mockResolvedValueOnce(reply({ intent: prepared(id(8)), review: changed }));
+  fireEvent.click(view.getByText(copy.review)); await waitFor(() => expect(view.getByText(/新地址/)).toBeTruthy());
+  expect(view.getByText(copy.commit)).toBeTruthy();
+  expect(gate.requestWithMetadata.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+});
+it("rejects crossed review identities and inconsistent line totals", async () => {
+  const requestWithMetadata = vi.fn(), client = createDesignerOrderClient({ requestWithMetadata }, () => {});
+  for (const changed of [{ ...review, idempotencyKey: id(9) }, { ...review, totalMinor: 1 }, { ...review, lines: [{ ...review.lines[0], totalMinor: 1 }] }]) {
+    requestWithMetadata.mockResolvedValue(reply({ intent: prepared(id(8)), review: changed }));
+    await expect(client.review(id(8))).rejects.toThrow();
+  }
 });

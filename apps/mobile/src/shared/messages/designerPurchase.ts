@@ -9,7 +9,8 @@ export const designerOrderCopy = {
   inspect: "查询提交结果", retryPrepare: "用原编号重新准备", total: "确认金额", units: "件", reference: "本次提交编号",
   busy: "正在核对订单，请稍候…", uncertain: "提交结果尚未确认，请先查询原编号，勿重复下单。",
   error: "订单请求未完成。请查询提交结果；若价格或库存已变，请返回重新报价。",
-  historicPending: "存在尚未完成的提交。请先查询原记录；若无法恢复本次选择，请等待记录过期后重新读取，避免重复下单。",
+  historicPending: "存在尚未完成的提交。请先复核原订单明细，再决定是否继续提交。",
+  review: "读取并复核原订单", standard: "标准规格", designVersion: "作品版本",
   noAddress: "暂无收货地址，请先到账号的地址管理中添加，再回来读取。", expired: "这次提交已过期，请返回重新选择并获取报价。",
   created: "服务端订单", paid: "已支付", orderStatus: "请在订单中心查看最新付款状态", paymentBoundary: "提交订单不会自动付款。创建成功后，请到订单中心查看和处理付款。",
 } as const;

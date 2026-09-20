@@ -83,8 +83,9 @@ export async function createDesignerOrderRuntimeCandidate(options:{
     service:{
       prepare:async(...args)=>{await gate();return service.prepare(...args);},
       inspect:async(...args)=>{await gate();return service.inspect(...args);},
+      review:async(...args)=>{await gate();return service.review(...args);},
       recent:async(...args)=>{await gate();return service.recent(...args);},
-      commit:async(principal,key,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return service.commit(principal,key,combined);},
+      commit:async(principal,key,signal,reviewVersion)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return service.commit(principal,key,combined,reviewVersion);},
     },
   });
   const purchase=createDesignerPurchaseService(database);

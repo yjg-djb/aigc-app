@@ -1025,6 +1025,31 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   function runtimeEnvironment(storageIdentity:string|undefined) {
     return {CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents",DESIGNER_ORDERS_STORAGE_IDENTITY:storageIdentity};
   }
+  it("reviews an owned saved intent through HTTP and fences address changes before recovered commit",async()=>{
+    const t=await assemblySetup(),key=t.input.idempotencyKey,service=createDesignerOrderIntentsService(database,t.h.object.storage);
+    let principal=submissionPrincipal(t.h.userId);await service.prepare(principal,t.input,key);
+    const route=createDesignerOrderIntentRoutes({authenticate:async()=>principal,service});
+    const server=createServer((req,res)=>{void route({req,res,url:new URL(req.url!,"http://localhost")});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/order-intents/${key}`;
+    const commit=(version:string)=>fetch(`${base}/commit`,{method:"POST",headers:{"content-type":"application/json","idempotency-key":key},body:JSON.stringify({reviewVersion:version})});
+    try{
+      const response=await fetch(`${base}/review`);expect(response.status).toBe(200);expect(response.headers.get("cache-control")).toBe("no-store");
+      const original=await response.json();expect(original).toMatchObject({intent:{state:"prepared"},review:{idempotencyKey:key,currency:"CNY",amountUnit:"CNY_fen",address:{detail:"synthetic address"}}});
+      expect(original.review.lines).toHaveLength(2);expect(original.review.lines[0]).toMatchObject({productName:"原商品",variantName:"M 蓝色"});
+      expect(JSON.stringify(original)).not.toMatch(/objectKey|source_json|identityJson|sourceSha256/u);
+      expect((await t.state()).rows[0]).toMatchObject({orders:0,stock:5});
+      principal=submissionPrincipal(t.h.foreign);expect(await (await fetch(`${base}/review`)).json()).toEqual({intent:null,review:null});principal=submissionPrincipal(t.h.userId);
+      await database.query("update addresses set detail='new reviewed address' where id=$1",[t.input.addressId]);
+      const stale=await commit(original.review.reviewVersion);expect(stale.status).toBe(409);expect(await stale.json()).toMatchObject({code:"AI_DESIGNER_ORDER_INTENT_REVIEW_CHANGED"});
+      expect((await t.state()).rows[0]).toMatchObject({orders:0,stock:5});
+      const refreshed=await (await fetch(`${base}/review`)).json();expect(refreshed.review.reviewVersion).not.toBe(original.review.reviewVersion);
+      expect((await commit(refreshed.review.reviewVersion)).status).toBe(200);
+      expect(await (await fetch(`${base}/review`)).json()).toMatchObject({intent:{state:"resolved"},review:null});
+      expect((await commit(original.review.reviewVersion)).status).toBe(200);
+      expect((await t.state()).rows[0]).toMatchObject({orders:1,stock:2});
+    }finally{await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  });
   it("revalidates merchant price after production-copy IO and leaves the original intent unresolved",async()=>{
     const t=await checkoutSetup(),addressId=randomUUID(),key=randomUUID(),principal=submissionPrincipal(t.h.userId);
     await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
