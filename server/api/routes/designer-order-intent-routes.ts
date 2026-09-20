@@ -7,6 +7,7 @@ const reject=(code:string,statusCode=400)=>Object.assign(Error("订单提交请�
 const httpErrors=new Set(["NOT_FOUND","METHOD","QUERY","DISABLED","CONTENT_TYPE","KEY","TOO_LARGE","JSON","COMMIT_BODY"].map(suffix=>`DESIGNER_ORDER_HTTP_${suffix}`));
 const business=new Set([
   "AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",
+  "AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE",
   "AI_PRIVATE_RESULT_INPUT_INVALID","ADDRESS_INPUT_INVALID","AI_DESIGNER_ORDER_CONSUMER_REQUIRED","AI_DESIGNER_ORDER_OWNER_UNAVAILABLE",
   "AI_DESIGNER_ORDER_SUBMISSION_INPUT_INVALID","AI_DESIGNER_ORDER_IDEMPOTENCY_KEY_MISMATCH","AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT",
   "AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE","AI_DESIGNER_ORDER_INTENT_NOT_FOUND","AI_DESIGNER_ORDER_INTENT_CURSOR_INVALID",
@@ -77,7 +78,7 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
       if(!res.destroyed && !res.writableEnded){
         const e=error&&typeof error==="object"?error as {code?:unknown;statusCode?:unknown}:{};
         const own=typeof e.code==="string"&&httpErrors.has(e.code)&&typeof e.statusCode==="number"&&e.statusCode>=400&&e.statusCode<=599;
-        const allowed=typeof e.code==="string"&&business.has(e.code)&&typeof e.statusCode==="number"&&e.statusCode>=400&&(e.statusCode<500||e.code==="AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE"&&e.statusCode===503);
+        const allowed=typeof e.code==="string"&&business.has(e.code)&&typeof e.statusCode==="number"&&e.statusCode>=400&&(e.statusCode<500||["AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE","AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE"].includes(e.code)&&e.statusCode===503);
         const auth=!authenticated&&(e.statusCode===401||e.statusCode===403);
         const status=auth?Number(e.statusCode):own||allowed?Number(e.statusCode):500;
         send(res,status,{code:auth?"DESIGNER_ORDER_AUTH_REQUIRED":own||allowed?e.code:"DESIGNER_ORDER_INTERNAL_ERROR",message:"请求未完成，请保留原提交编号查询结果。",retryable:false});

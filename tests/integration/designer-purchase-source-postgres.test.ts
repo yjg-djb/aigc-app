@@ -987,9 +987,63 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     return {...t,input,create,state};
   }
   const submissionPrincipal=(accountId:string):IdentityPrincipal=>({accountId,accountDomain:"consumer",issuer:"https://synthetic.invalid",subject:accountId,role:"consumer",email:null,displayName:"synthetic",avatarUrl:null,assuranceLevel:"aal2",authenticationMethods:[]});
+  it.each([false,true])("prepares missing production copies on HTTP commit and recovers the original intent after storage failure=%s",async(failFirst)=>{
+    const t=await checkoutSetup(),addressId=randomUUID(),key=randomUUID();
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
+    let failing=failFirst;
+    const write=vi.fn(async(...args:Parameters<typeof t.h.object.storage.writeDesignerDeliveryCopy>)=>{
+      if(failing)throw Error("synthetic private storage credential must not escape");
+      return t.h.object.storage.writeDesignerDeliveryCopy(...args);
+    });
+    const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),
+      openResources:async()=>({database,reader:t.h.object.storage,deliveryStorage:{storageIdentity:t.h.object.storage.storageIdentity,read:(...args)=>t.h.object.storage.read(...args),writeDesignerDeliveryCopy:write},
+        authenticate:async()=>submissionPrincipal(t.h.userId),preflight:async()=>{},close:async()=>{}})});
+    const server=createServer((req,res)=>{void(async()=>{for(const route of runtime!.routes)if(await route({req,res,url:new URL(req.url!,"http://localhost")}))return;res.writeHead(404);res.end();})();});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/order-intents`;
+    const post=(suffix:string,body:unknown)=>fetch(base+suffix,{method:"POST",headers:{"content-type":"application/json","idempotency-key":key},body:JSON.stringify(body)});
+    try {
+      const input={idempotencyKey:key,addressId,note:"synthetic",lines:t.lines};
+      expect((await post("",input)).status).toBe(200);expect(write).not.toHaveBeenCalled();
+      expect((await database.query("select count(*)::int count from designer_delivery_jobs where user_id=$1",[t.h.userId])).rows[0]).toEqual({count:0});
+      if(failFirst){
+        const failure=await post(`/${key}/commit`,{});expect(failure.status).toBe(503);
+        const body=await failure.text();expect(body).toContain("AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE");expect(body).not.toContain("credential");
+        expect((await database.query("select count(*)::int count from orders where user_id=$1",[t.h.userId])).rows[0]).toEqual({count:0});
+        expect((await database.query("select stock from product_variants where id=$1",[t.variantId])).rows[0]).toEqual({stock:5});
+        expect(await (await fetch(`${base}/${key}`)).json()).toMatchObject({intent:{state:"prepared"}});failing=false;
+      }
+      const response=await post(`/${key}/commit`,{});expect(response.status).toBe(200);
+      const receipt=await response.json();expect(receipt).toMatchObject({intent:{state:"resolved",order:{paymentStatus:"unpaid"}}});
+      const calls=write.mock.calls.length;
+      expect(await (await post(`/${key}/commit`,{})).json()).toEqual(receipt);expect(write).toHaveBeenCalledTimes(calls);
+      expect((await database.query("select count(*)::int count from orders where user_id=$1",[t.h.userId])).rows[0]).toEqual({count:1});
+      expect((await database.query("select count(*)::int count from designer_order_deliveries where user_id=$1",[t.h.userId])).rows[0]).toEqual({count:2});
+      expect((await database.query("select stock from product_variants where id=$1",[t.variantId])).rows[0]).toEqual({stock:2});
+    }finally{await runtime!.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  });
   function runtimeEnvironment(storageIdentity:string|undefined) {
     return {CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents",DESIGNER_ORDERS_STORAGE_IDENTITY:storageIdentity};
   }
+  it("revalidates merchant price after production-copy IO and leaves the original intent unresolved",async()=>{
+    const t=await checkoutSetup(),addressId=randomUUID(),key=randomUUID(),principal=submissionPrincipal(t.h.userId);
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
+    const input={idempotencyKey:key,addressId,note:"synthetic",lines:[t.lines[0]!]};
+    const jobs=createDesignerDeliveryJobsService(database,t.h.object.storage);
+    const stage=vi.fn(async(user:string,version:string,signal:AbortSignal)=>{
+      await jobs.stage(user,version,signal);
+      await configureRules(t.product,{version:1,mode:"fixed",fee_minor:300,scope:"changed during IO"});
+    });
+    const service=createDesignerOrderIntentsService(database,t.h.object.storage,{stageDelivery:stage});
+    await service.prepare(principal,input,key);
+    await expect(service.commit(principal,key,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_PURCHASE_QUOTE_CHANGED"});
+    expect(stage).toHaveBeenCalledOnce();
+    expect(await service.inspect(principal,key)).toMatchObject({state:"prepared",order:null});
+    expect((await database.query("select count(*)::int count from orders where user_id=$1",[t.h.userId])).rows[0]).toEqual({count:0});
+    expect((await database.query("select stock from product_variants where id=$1",[t.variantId])).rows[0]).toEqual({stock:5});
+    await expect(service.commit(principal,key,new AbortController().signal)).rejects.toMatchObject({code:"AI_DESIGNER_PURCHASE_QUOTE_CHANGED"});
+    expect(stage).toHaveBeenCalledOnce();
+  });
   async function orderHostSetup(readGate?: (signal: AbortSignal) => Promise<void>, db = database) {
     const t = await assemblySetup(), state = { closed: 0, available: true };
     const environment = { ...designerOrderHostProfileEnvironment(), ...runtimeEnvironment(t.h.object.storage.storageIdentity), AGENT_APP_STORAGE_IDENTITY: t.h.object.storage.storageIdentity };

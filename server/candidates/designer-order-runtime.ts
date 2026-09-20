@@ -12,12 +12,15 @@ import { createDesignerMerchantDeliveryService } from "./designer-merchant-deliv
 import { createDesignerMerchantDeliveryRoutes } from "../api/routes/designer-merchant-delivery-routes.ts";
 import { createDesignerPurchaseService } from "./designer-purchase-service.ts";
 import { createDesignerPurchaseRoutes } from "../api/routes/designer-purchase-routes.ts";
+import type { DesignerDeliveryCopyStore } from "../context/designer-delivery-copy.ts";
+import { createDesignerDeliveryJobsService } from "./designer-delivery-jobs-service.ts";
 
 const schema="0138_designer_order_intents";
 const unavailable=()=>Object.assign(Error("设计订单运行条件未满足"),{code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",statusCode:503});
 export interface DesignerOrderRuntimeResources {
   readonly database:Database;
   readonly reader:PrivateResultReader;
+  readonly deliveryStorage?:DesignerDeliveryCopyStore;
   authenticate(req:IncomingMessage):Promise<IdentityPrincipal>;
   /** Deployment-owned, read-only OIDC/storage policy checks. Must honor signal.
    * Supplying a callback is not itself proof of production identity/ACL safety. */
@@ -37,7 +40,7 @@ export async function createDesignerOrderRuntimeCandidate(options:{
   try{resources=await options.openResources(configuration);}catch{throw unavailable();}
   // Pin the handles once: admission and business operations must use the same
   // objects even if the factory owner later replaces its resource properties.
-  const {database,reader}=resources;
+  const {database,reader,deliveryStorage}=resources;
   const termination=new AbortController(),active=new Set<Promise<unknown>>();
   let closing=false,closePromise:Promise<void>|undefined;
   const close=()=>{
@@ -54,18 +57,27 @@ export async function createDesignerOrderRuntimeCandidate(options:{
       const combined=AbortSignal.any([termination.signal,AbortSignal.timeout(10000),...(signal?[signal]:[])]);
       combined.throwIfAborted();
       assertPrivateStorageIdentity(storageIdentity,reader.storageIdentity);
+      if(deliveryStorage)assertPrivateStorageIdentity(storageIdentity,deliveryStorage.storageIdentity);
       if(!(await readPostgresSchemaGate(database,designerOrderIntentsMigrations,schema)).compatible)throw unavailable();
       combined.throwIfAborted();await resources.preflight(combined);combined.throwIfAborted();
       // Recheck mutable adapter identity after preflight. Schema reads are exact
       // admission observations, not a lock held across all subsequent operations.
       assertPrivateStorageIdentity(storageIdentity,reader.storageIdentity);
+      if(deliveryStorage)assertPrivateStorageIdentity(storageIdentity,deliveryStorage.storageIdentity);
     }catch{throw unavailable();}
   }
   try{
     if(typeof resources.authenticate!=="function"||typeof resources.preflight!=="function"||typeof reader.read!=="function")throw unavailable();
+    if(deliveryStorage&&(typeof deliveryStorage.read!=="function"||typeof deliveryStorage.writeDesignerDeliveryCopy!=="function"))throw unavailable();
     await gate();
   }catch{try{await close();}catch{throw unavailable();}throw unavailable();}
-  const service=createDesignerOrderIntentsService(database,reader);
+  const deliveryJobs=deliveryStorage?createDesignerDeliveryJobsService(database,deliveryStorage):null;
+  const service=createDesignerOrderIntentsService(database,reader,deliveryJobs?{stageDelivery:async(user,version,signal)=>{
+    await gate(signal);
+    try{return await deliveryJobs.stage(user,version,signal);}catch{
+      throw Object.assign(Error("订单设计准备未完成，请使用原提交编号查询或重试。"),{code:"AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE",statusCode:503});
+    }
+  }}:{});
   const route=createDesignerOrderIntentRoutes({
     authenticate:async req=>{if(closing)throw unavailable();return resources.authenticate(req);},
     service:{

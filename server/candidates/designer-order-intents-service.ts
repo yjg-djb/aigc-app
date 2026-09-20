@@ -11,7 +11,9 @@ type Intent={idempotency_key:string;request_fingerprint:string;payload:unknown;s
 type Receipt={id:string;order_no:string;status:string;payment_status:string;checkout_request_fingerprint:string;candidate:unknown};
 const fail=(code:string)=>designerError(`ORDER_INTENT_${code}`,409);
 /** Unregistered 0138 candidate. No automatic purchase/retry, no client-session authority. */
-export function createDesignerOrderIntentsService(database:Database,reader:PrivateResultReader) {
+export function createDesignerOrderIntentsService(database:Database,reader:PrivateResultReader,options:{
+  stageDelivery?(userId:string,designVersionId:string,signal:AbortSignal):Promise<unknown>;
+}={}) {
   const owner=(principal:IdentityPrincipal)=>{if(principal.accountDomain!=="consumer")throw designerError("ORDER_CONSUMER_REQUIRED",403);return privateResultId(principal.accountId);};
   const scoped=(tx:QueryExecutor):Database=>({query:(sql,params)=>tx.query(sql,params),run:work=>work(tx),health:()=>database.health(),close:async()=>{throw Error("CALLER_OWNS_TRANSACTION");}});
   async function authorize(tx:QueryExecutor,userId:string) {
@@ -53,8 +55,24 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
       const userId=owner(principal),key=privateResultId(keyValue);
       return database.run(async tx=>{await lock(tx,userId,key);await authorize(tx,userId);const intent=await read(tx,userId,key);return intent?reconcile(tx,userId,intent):null;});
     },
-    commit(principal:IdentityPrincipal,keyValue:unknown,signal:AbortSignal) {
+    async commit(principal:IdentityPrincipal,keyValue:unknown,signal:AbortSignal) {
       const userId=owner(principal),key=privateResultId(keyValue);
+      if(options.stageDelivery) {
+        // Admit the exact saved intent before copying. Release the transaction
+        // before object IO; the final order transaction rechecks all authority.
+        const versions=await database.run(async tx=>{
+          signal.throwIfAborted();await lock(tx,userId,key);await authorize(tx,userId);
+          const intent=await read(tx,userId,key);if(!intent)throw fail("NOT_FOUND");
+          if((await reconcile(tx,userId,intent)).state!=="prepared")return [];
+          const input=captureDesignerOrderSubmission(intent.payload,key);
+          if(designerOrderFingerprint(userId,input)!==intent.request_fingerprint)throw fail("PAYLOAD_MISMATCH");
+          await createDesignerPurchaseCheckoutRepository(scoped(tx)).prepare(userId,input.lines);
+          const address=(await tx.query("select recipient,phone,province,city,district,detail from addresses where id=$1 and user_id=$2 for share",[input.addressId,userId])).rows[0];
+          if(!address)throw fail("ADDRESS_UNAVAILABLE");normalizeAddressInput(address);
+          return [...new Set(input.lines.map(line=>line.designVersionId))].sort();
+        });
+        for(const version of versions){signal.throwIfAborted();await options.stageDelivery(userId,version,signal);}
+      }
       return database.run(async tx=>{
         signal.throwIfAborted();await lock(tx,userId,key);await authorize(tx,userId);
         const intent=await read(tx,userId,key);if(!intent)throw fail("NOT_FOUND");

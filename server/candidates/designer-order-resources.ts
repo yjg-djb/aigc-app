@@ -43,7 +43,7 @@ export function createDesignerOrderResourceFactory(options:DesignerOrderResource
       database=createPostgresDatabase({connectionString:input.databaseUrl,connectionTimeoutMs:5000,maxConnections:10,idleTimeoutMs:30000});
       const ownedDatabase=database,ownedStorage=storage;
       let closePromise:Promise<void>|undefined;
-      return Object.freeze<DesignerOrderRuntimeResources>({database:ownedDatabase,reader:ownedStorage,
+      return Object.freeze<DesignerOrderRuntimeResources>({database:ownedDatabase,reader:ownedStorage,deliveryStorage:ownedStorage,
         async authenticate(request){
           const principal=await identity.authenticate(request.headers.authorization);
           if(principal.role!=="consumer"||(principal.accountDomain!==undefined&&principal.accountDomain!=="consumer"))throw Object.assign(Error("消费者身份必需"),{code:"AI_DESIGNER_ORDER_CONSUMER_REQUIRED",statusCode:403});
