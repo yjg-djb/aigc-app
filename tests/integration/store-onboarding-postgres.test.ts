@@ -13,6 +13,7 @@ import { createPostgresMerchantCatalogRepository } from "../../server/storage/po
 import { createPostgresPlatformGovernanceRepository } from "../../server/storage/postgres/platform-governance-repository.ts";
 import { createPostgresManagementAccountRepository } from "../../server/storage/postgres/management-account-repository.ts";
 import { managementAccountId } from "../../server/context/management-account.ts";
+import { normalizeStoreApplication } from "../../server/context/merchant-catalog.ts";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import type { Database } from "../../server/core/database.ts";
 import type { StoreOnboardingState } from "../../src/app/features/management/storeOnboardingApi.ts";
@@ -122,6 +123,32 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
     expect(await onboard.read(applicant)).toEqual(corrected);
     expect((await db.query("select count(*)::int n from stores where owner_id=$1", [applicant.accountId])).rows[0]).toEqual({ n: 1 });
     await expect(accounts.assertAccess(applicant)).rejects.toMatchObject({ statusCode: 403 });
+  });
+  it.each(["independent", "legacy repository"] as const)("requires new qualification verification after corrected submission through %s", async entry => {
+    const applicant = principal("store");
+    const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;
+    const storeId = pending.store!.id;
+    const qualify = async () => {
+      const key = randomUUID();
+      return catalog.updateStoreQualification(admin, storeId, { qualification_type: "经营资质", qualification_number: "SYNTHETIC-RESUBMIT", qualification_expires_at: new Date(Date.now() + 90 * 86400000).toISOString(), reason: "核验本次申请主体", idempotency_key: key }, key);
+    };
+    await qualify();
+    const qualificationBefore = (await db.query("select qualification_type,qualification_number,qualification_expires_at,qualification_verified_at,qualification_updated_by from stores where id=$1", [storeId])).rows[0];
+    const rejectKey = randomUUID();
+    await catalog.transitionStore(admin, storeId, { decision: "reject", reason: "主体信息需要修正", idempotency_key: rejectKey }, rejectKey);
+    const rejected = await onboard.read(applicant) as StoreOnboardingState;
+    const corrected = { ...form, entity_name: "修正后的不同经营主体", expected_revision: rejected.revision };
+    if (entry === "independent") await onboard.submit(applicant, corrected, randomUUID());
+    else await createPostgresMerchantCatalogRepository(db).submitStoreApplication(applicant.accountId, normalizeStoreApplication(corrected));
+    expect((await db.query("select qualification_type,qualification_number,qualification_expires_at,qualification_verified_at,qualification_updated_by from stores where id=$1", [storeId])).rows[0]).toEqual(qualificationBefore);
+    const approveKey = randomUUID(), approval = { decision: "approve", reason: "审批修正后的申请", idempotency_key: approveKey };
+    await expect(catalog.transitionStore(admin, storeId, approval, approveKey)).rejects.toMatchObject({ code: "STORE_QUALIFICATION_REQUIRED", statusCode: 409 });
+    await expect(accounts.assertAccess(applicant)).rejects.toMatchObject({ statusCode: 403 });
+    expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1 and action='approve'", [storeId])).rows[0]).toEqual({ n: 0 });
+    await qualify();
+    await catalog.transitionStore(admin, storeId, approval, approveKey);
+    expect(await onboard.read(applicant)).toMatchObject({ authorized: true, store: { status: "active", application: { entity_name: corrected.entity_name } } });
+    expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1 and action='qualification_update'", [storeId])).rows[0]).toEqual({ n: 2 });
   });
   async function approvedApplicant() {
     const applicant = principal("store");

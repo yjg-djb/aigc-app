@@ -322,6 +322,9 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
         const expected={ approve:"pending",reject:"pending",disable:"active",restore:"disabled" }[input.decision];
         if (current.status!==expected) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_GOVERNANCE_STATE_CONFLICT");
         if (["approve","restore"].includes(input.decision) && !["current","expiring"].includes(qualificationState(current))) throw merchantCatalogError("请先补全有效商家资质，再通过审核或恢复营业",409,"STORE_QUALIFICATION_REQUIRED");
+        // Compare in PostgreSQL to preserve microseconds, while holding the application row lock.
+        // Preserve audited qualification evidence, but never use it to approve a later application.
+        if (input.decision === "approve" && (await tx.query("select id from stores where id=$1::uuid and qualification_verified_at < submitted_at", [input.storeId])).rows.length) throw merchantCatalogError("申请资料已重新提交，请重新核验商家资质后再审核。",409,"STORE_QUALIFICATION_REQUIRED");
         const next=input.decision==="approve" || input.decision==="restore" ? "active" : input.decision==="disable" ? "disabled" : "rejected";
         const updatedRow=first(await tx.query<JsonObject>(`
           update stores set status=$2,rejection_reason=case when $3='reject' then $4 else null end,
