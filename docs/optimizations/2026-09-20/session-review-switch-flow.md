@@ -39,3 +39,6 @@
 随后用户明确授权该次核验，2026-09-20 21:22:30已在服务器直接只读验证当前两个单元及三条生效命令通过，见上述记录和JSON证据。没有上传候选文件、修改服务或取得维护授权，其他Host连接仍待实现。
 
 后续新增 [健康及入口组件与17项隔离测试](./session-health-admission-rehearsal.md)：真实入口文件与状态验证器已测试，HTTPS/Docker/systemctl和guard仍为替身，尚未接成生产Host，未修改线上入口。
+
+
+后续新增 [跨用户状态迁移连接与11项Linux测试](./session-transition-channel-rehearsal.md)：实际root→UID1000、专用管道、维护锁继承和状态迁移已验证；外层guard仍为合成实现，生产worker加载与Host接线尚待完成。
