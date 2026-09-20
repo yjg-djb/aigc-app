@@ -23,3 +23,5 @@
 后续完成了 [服务单元选择组件与14项Linux验证](./session-unit-selection-rehearsal.md)：实际文件替换和进程中断恢复已验证，systemctl与外层guard仍为替身，尚未完成整个生产适配器或真实停服/启动演练。
 
 后续完成 [切换日志与15项Linux验证](./session-switch-journal-rehearsal.md)：状态机接入既有Progress写入和flock，验证启动意图落盘后强制中断不重发启动。运行状态文件迁移与服务控制仍未接入。
+
+后续新增 [普通用户状态迁移与16项Linux验证](./session-state-transition-rehearsal.md)：真实owner.lock下仅向前改变模板和revision，保留数据库卷。跨用户维护guard及实际服务控制仍待整合，尚未形成可执行的线上维护工具。
