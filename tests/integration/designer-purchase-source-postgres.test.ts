@@ -1119,22 +1119,32 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const post = (path: string, body: unknown) => fetch(base + root + path, { method: "POST", headers: { Authorization: `Bearer ${t.h.userId}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
     return { ...t, host, base, root, post, hostState: state, environment, openResources };
   }
-  async function companionSetup(worker=false) {
+  async function companionSetup(worker=false,management=false) {
     const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
     const fixture = agentAppResourceFixture(connection.toString(),"https://synthetic.invalid"), nativeFetch = globalThis.fetch;
+    const managers=management?{store:agentAppResourceFixture(connection.toString(),"https://store.synthetic.invalid"),platform:agentAppResourceFixture(connection.toString(),"https://platform.synthetic.invalid")}:null;
     const environment:NodeJS.ProcessEnv = {...(worker?{...agentAppHostEnvironment(t.h.policies),CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000"}:{}),...designerOrderApiCompanionEnvironment(fixture.environment)};
+    if(managers){
+      environment.MANAGEMENT_SUPERVISION_ENABLED="true";environment.MANAGEMENT_ACCOUNTS_ENABLED="true";
+      for(const domain of ["store","platform"] as const){const prefix=domain.toUpperCase()+"_OIDC_";
+        environment[prefix+"ISSUER_URL"]=managers[domain].environment.OIDC_ISSUER_URL;
+        environment[prefix+"JWKS_URL"]=managers[domain].environment.OIDC_JWKS_URL;
+        environment[prefix+"AUDIENCE"]=domain;environment[prefix+"CLIENT_ID"]=domain;
+      }
+    }
     const os = isolatedProcessEnvironment(process.env);
     for (const key of Object.keys(process.env)) if (!(key in os)) vi.stubEnv(key, undefined);
     for (const [key, value] of Object.entries(environment)) vi.stubEnv(key, value);
     vi.stubGlobal("fetch", ((address, init) => {
       if (String(address).startsWith("http://127.0.0.1:")) return nativeFetch(address, init);
+      if(managers)for(const domain of ["store","platform"] as const)if(String(address)===managers[domain].environment.OIDC_JWKS_URL)return managers[domain].transports.identity!(address,init);
       return fixture.transports.identity!(address, init);
     }) as typeof fetch);
     vi.resetModules();
-    const restore = () => { fixture.close(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules(); };
+    const restore = () => { fixture.close();managers?.store.close();managers?.platform.close(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules(); };
     try {
       const bootstrap = await import("../../server/bootstrap.mjs");
-      return { ...t, fixture, environment, bootstrap, restore };
+      return { ...t, fixture, managers, environment, bootstrap, restore };
     } catch (error) { restore(); throw error; }
   }
   async function combinedSetup(overrides:Partial<AgentAppHostResources>={},targetPatch:Record<string,string>={}) {
@@ -1250,6 +1260,42 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(ledger);
       await Promise.all([api.shutdown(), api.shutdown()]); expect(api.server.listening).toBe(false);
     } finally { await api?.shutdown(); t.restore(); }
+  });
+  it("routes independent store identities through the unified 0138 API for order details and private production downloads",async()=>{
+    const t=await companionSetup(false,true);let api:import("../../server/api/server.ts").ApiServerRuntime|undefined;
+    try{
+      const order=await t.create(),subject=randomUUID(),foreignSubject=randomUUID(),foreignStore=randomUUID();
+      const issuer=t.managers!.store.environment.OIDC_ISSUER_URL!;
+      const accountId=managementAccountId("store",issuer,subject);
+      await database.query("insert into stores(id,name,slug,store_type,status) values($1,'Foreign shop',$1::uuid::text,'merchant','active')",[foreignStore]);
+      for(const [sub,shop] of [[subject,t.store],[foreignSubject,foreignStore]]){
+        const id=managementAccountId("store",issuer,sub!);
+        await database.query("insert into profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'store',$2,$3,'Synthetic manager')",[id,issuer,sub]);
+        await database.query("insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id) values($1,'store',$2,$3,'Synthetic manager',$4)",[id,issuer,sub,shop]);
+      }
+      const token=(domain:"store"|"platform",sub=subject,claims:Record<string,unknown>={})=>t.managers![domain].token(sub,{aud:domain,azp:domain,acr:"2",amr:["totp"],...claims});
+      const started=await t.bootstrap.startServer({agentAppCompanion:validateAgentAppApiEnvironment(t.environment),returnRuntime:true,manageSignals:false,designerOrderTransports:{identity:t.fixture.transports.identity,storage:t.h.object.handler}});
+      if(!("server" in started))throw Error("runtime expected");api=started;
+      const base=`http://127.0.0.1:${(api.server.address() as AddressInfo).port}`;
+      const request=(path:string,bearer=token("store"),scope="store")=>fetch(base+path,{headers:{Authorization:`Bearer ${bearer}`,"X-IDO-Identity-Scope":scope}});
+      const item=(await database.query("select id,fulfillment_id from order_items where order_id=$1 order by id",[order.orderId])).rows[0]!;
+      const path=`/api/merchant/order-items/${item.id}/design-content`;
+      const unpaid=await request(path);expect(unpaid.status).toBe(404);await unpaid.arrayBuffer();
+      await database.query("update orders set status='paid',payment_status='paid' where id=$1",[order.orderId]);
+      await database.query("update order_fulfillments set status='paid' where order_id=$1",[order.orderId]);
+      const list=await request("/api/merchant/orders?limit=20");expect(list.status).toBe(200);expect(await list.json()).toMatchObject({items:expect.arrayContaining([expect.objectContaining({id:item.fulfillment_id})])});
+      const detail=await request(`/api/merchant/orders/${item.fulfillment_id}`);expect(detail.status).toBe(200);
+      expect(await detail.json()).toMatchObject({store_id:t.store,orders:{payment_status:"paid"},order_items:expect.arrayContaining([expect.objectContaining({id:item.id,customization:{designer_purchase:expect.any(Object)}})])});
+      for(const [bearer,scope,status] of [[t.fixture.token(t.h.userId),"store",401],[token("platform"),"store",401],[token("store"),"platform",403],[token("store",foreignSubject),"store",404],[token("store",subject,{acr:"1",amr:[]}),"store",404]] as const){
+        const denied=await request(path,bearer,scope);expect(denied.status).toBe(status);expect(await denied.text()).not.toContain("designer-delivery-copies/");
+      }
+      const snapshot=JSON.parse(String((await database.query("select snapshot_json from designer_order_deliveries where order_item_id=$1",[item.id])).rows[0]!.snapshot_json)) as {copy:{sha256:string}};
+      const downloaded=await request(path);expect(downloaded.status).toBe(200);expect(downloaded.headers.get("cache-control")).toBe("private, no-store");
+      expect(createHash("sha256").update(new Uint8Array(await downloaded.arrayBuffer())).digest("hex")).toBe(snapshot.copy.sha256);
+      await database.query("update management_accounts set status='suspended' where id=$1",[accountId]);
+      const stopped=await request(path);expect(stopped.status).toBe(403);await stopped.arrayBuffer();
+      const health=await fetch(base+"/api/health/ready");expect(health.status).toBe(200);expect(await health.json()).toMatchObject({designerOrders:{ready:true},databaseSchemaVersion:"0138_designer_order_intents"});
+    }finally{await api?.shutdown();t.restore();}
   });
   async function ordinaryCommerceSetup() {
     const t = await companionSetup();
