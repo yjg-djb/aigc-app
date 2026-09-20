@@ -29,6 +29,7 @@ export default defineConfig({
           'tests/unit/alipay-server-configuration.test.mjs',
           'tests/unit/alipay-signing-policy.test.mjs',
           'tests/unit/consumer-session-policy-guard.test.mjs',
+          'tests/unit/consumer-session-maintenance-flow.test.mjs',
           // Runs next in test:unit with its explicit native boundary and DOM renderer.
           'apps/mobile/tests/**',
           // Native aliases belong only to the separate PostgreSQL project.
