@@ -51,3 +51,6 @@
 
 
 后续新增 [固定只读数据库与空闲检查](./session-database-rehearsal.md)：精确SQL白名单与八类业务空闲检查接入Host，44项测试通过（含回归）。PostgreSQL只读限制已在临时数据库实测；完整真实主机组合、安装与摘要加载入口仍待完成。
+
+
+2026-09-21完成 [完整Host组合与18文件安装校验](../2026-09-21/session-combined-installation-rehearsal.md)，15项测试通过。真实文件与worker已连通，外部服务仍为替身；可信交付装载/只读预检入口及线上验收仍待完成。
