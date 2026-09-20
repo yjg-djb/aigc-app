@@ -45,3 +45,6 @@
 
 
 后续新增 [固定源码worker及维护入口接线](./session-transition-worker-rehearsal.md)：10项新Linux测试与原10项入口回归通过，子进程使用六份固定摘要内存源码，迁移失败阻断单元选择。账户/common/guard部分仍为测试替身，完整生产Host工厂和安装验证尚待完成。
+
+
+后续新增 [Host组合与独立状态读取](./session-host-rehearsal.md)，26项Linux测试通过（含10项既有worker回归）。root不抢服务状态锁、维护锁传递和入口阶段guard已接线；数据库/空闲及安装验证仍待真实接入，尚未进行完整线上维护。
