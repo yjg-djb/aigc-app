@@ -32,3 +32,11 @@ API 接受结构有效的 host 后拥有其关闭职责。候选挂接校验或�
 最初一条 readiness 断言误以为 503 会保留内部状态，已按现有脱敏协议修正后通过，未更改生产错误格式。旧 management 测试最初因本机缺少 Expo 基础 tsconfig 无法转译，后使用忽略目录下的临时内联转译配置，并在其要求的专用临时数据库运行通过；不改移动端、依赖或项目 tsconfig。这是运行期回归证据，不是移动端类型/构建验收。其余测试沿用临时 Vitest xml-builder 映射。失败、跳过及重跑不重复计数。
 
 首次 `profiles_identity_subject_idx` 并发同步缺陷仍未修复，消费者/管理域投影隔离的独立复现与修复仍待后续处理。本轮没有真实环境访问、迁移、部署、重启、UI 或安装包变更，也未完成真实资源工厂、个人照片/试衣全部路径或商家私有交付读取的验收。
+
+## 管理复核后的类型夹具修正
+
+管理任务扩大严格类型检查后发现 `agent-app-experience.test.ts` 的旧 mock 不满足完整 host/API 类型：缺少 address、readiness、目标比较方法、完整 snapshot 和 API lifecycle/start；无参数 `vi.fn` 的调用记录也不能按带 options 参数读取。上一阶段本机临时测试类型清单未包含这个文件，因此当时的通过记录不能视为相关测试全部静态通过。
+
+后续小修复用实际函数签名约束 `vi.fn`，通过 `satisfies` 检查完整夹具；API 夹具使用未监听的真实 HTTP Server 和 lifecycle，失败路径也复用完整 host 夹具。没有使用 any、双重断言或关闭检查，未改生产代码。四文件 84 项单元测试再次通过，ESLint 和差异检查通过，未重复 PostgreSQL 验证。
+
+复核指定的五文件严格 tsc 在本机直接执行时，仅剩共享依赖缺少顶层 `@aws-sdk/xml-builder` 解析错误。随后使用忽略目录临时配置保留相同 ES2023/Bundler/allowJs/isolatedModules/strict/noUncheckedIndexedAccess/noUncheckedSideEffectImports 等选项和同一五文件清单，只加入已安装嵌套 xml-builder 的路径映射，检查通过；没有设置 skipLibCheck，也未修改依赖或项目类型配置。日常本机检查清单同时补入 experience 测试，避免再次漏检。上述重跑不增加 119 个不同用例的计数。
