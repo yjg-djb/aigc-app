@@ -3,6 +3,7 @@ import { requirePrivateStorageIdentity } from "../context/ai-private-storage-ide
 import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_V2_APP_SCHEMA } from "./agent-app-migrations.ts";
 
 import { managementAppEnabled, MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
+import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 
 export interface AgentAppHostConfiguration {
   readonly managementEnabled: boolean;
@@ -31,6 +32,9 @@ const required = Object.freeze({
 export function loadAgentAppHostConfiguration(environment: Readonly<Record<string, string | undefined>>): AgentAppHostConfiguration {
   try {
     if (Object.entries(required).some(([name, value]) => environment[name] !== value)) throw invalid();
+    const profile = selectDesignerOrderHostProfile(environment);
+    const workerOptIn = environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED;
+    if (profile ? workerOptIn !== "local-acceptance-only" : workerOptIn !== undefined && workerOptIn !== "false") throw invalid();
     const designerEnabled=environment.AGENT_APP_DESIGNER_ENABLED==="true";
     const tryOnEnabled = environment.AGENT_APP_TRY_ON_ENABLED === "true";
     const heldAdjudicationEnabled = environment.AGENT_APP_HELD_ADJUDICATION_ENABLED === "true";
@@ -44,7 +48,7 @@ export function loadAgentAppHostConfiguration(environment: Readonly<Record<strin
     if (environment.AGENT_APP_TRY_ON_ENABLED !== undefined && !["true", "false"].includes(environment.AGENT_APP_TRY_ON_ENABLED)
       || tryOnEnabled && !designerEnabled) throw invalid();
     if(environment.AGENT_APP_DESIGNER_ENABLED!==undefined&&!['true','false'].includes(environment.AGENT_APP_DESIGNER_ENABLED)
-      ||environment.APP_SCHEMA_VERSION!==(managementEnabled?MANAGEMENT_APP_SCHEMA:tryOnV2Enabled?TRY_ON_V2_APP_SCHEMA:heldAdjudicationEnabled?HELD_APP_SCHEMA:tryOnEnabled?TRY_ON_APP_SCHEMA:designerEnabled?DESIGNER_APP_SCHEMA:AGENT_APP_SCHEMA))throw invalid();
+      ||environment.APP_SCHEMA_VERSION!==(profile?.schema ?? (managementEnabled?MANAGEMENT_APP_SCHEMA:tryOnV2Enabled?TRY_ON_V2_APP_SCHEMA:heldAdjudicationEnabled?HELD_APP_SCHEMA:tryOnEnabled?TRY_ON_APP_SCHEMA:designerEnabled?DESIGNER_APP_SCHEMA:AGENT_APP_SCHEMA)))throw invalid();
     function integer(name: string, min: number, max: number) {
       const raw = environment[name];
       if (typeof raw !== "string" || !/^(0|[1-9][0-9]*)$/u.test(raw)) throw invalid();

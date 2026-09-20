@@ -4,7 +4,7 @@ import { designerOrderIntentsMigrations } from "./designer-order-intents-migrati
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 
 /** Captures one profile and connection for startup/poll/readiness reuse.
- * Not wired into any host. Never installs or repairs a migration. */
+ * Never installs or repairs a migration. */
 export function createDesignerOrderHostSchemaVerifier(options:{readonly environment:Readonly<Record<string,string|undefined>>;readonly database:QueryExecutor}) {
   const profile=selectDesignerOrderHostProfile(options.environment);
   if(!profile)return null;

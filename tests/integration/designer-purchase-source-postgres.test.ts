@@ -44,6 +44,11 @@ import { designerOrderApiCompanionEnvironment } from "../fixtures/designer-order
 import { validateAgentAppApiEnvironment } from "../../server/candidates/agent-app-api-configuration.mjs";
 import { isolatedProcessEnvironment } from "../../scripts/postgres-verification-policy.ts";
 import { createCommerceService } from "../../server/orchestration/commerce-service.ts";
+import { startAgentAppHost, type AgentAppHostResources } from "../../server/candidates/agent-app-host.ts";
+import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
+import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { createPostgresTryOnPersonMediaRepository } from "../../server/storage/postgres/try-on-person-media-repository.ts";
+import { createTryOnPersonMediaService } from "../../server/orchestration/try-on-person-media-service.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -103,7 +108,76 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       resolve: (selection = choice, user = h.userId) => database.run(tx => resolveDesignerPurchaseSource(tx, user, selection)) };
   }
 
-  it("retains bound delivery copies when the real scheduler cleans revoked originals", async () => {
+  async function workerSetup(h:Awaited<ReturnType<typeof agentAppFixture>>) {
+    const closed=vi.fn(),unavailable=async():Promise<never>=>{throw Error("SYNTHETIC_MEDIA_UNAVAILABLE");};
+    const environment={...agentAppHostEnvironment(h.policies),...designerOrderHostProfileEnvironment(),
+      CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000"};
+    const resources:AgentAppHostResources={...h.runtimeOptions(),preflight:async()=>{},close:async()=>{closed();},
+      designer:{engine:{guideConfigured:true,guideProvider:"synthetic",guideModel:"synthetic",guide:async()=>designerGuide()},
+        allowance:{id:randomUUID(),maximumCalls:10,dailyUserLimit:10,expiresAt:new Date(Date.now()+3600000).toISOString()},generationEnabled:true},
+      tryOn:{sources:createPostgresTryOnSourceRepository(database),media:{readSource:unavailable,materialize:unavailable,resolveModel:unavailable},
+        personal:createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database),h.object.storage,
+          {scopeHash:"a".repeat(64),policyVersion:"synthetic-v1",reviewPersonal:unavailable},
+          {retentionMs:3600000,uploadTtlMs:60000,consentVersion:"synthetic-v1"}),sourceGrants:{readGrant:unavailable}},
+    };
+    async function boot(overrides:Partial<AgentAppHostResources>={}) {
+      const host=await startAgentAppHost({environment,openResources:async()=>({...resources,...overrides}),logger:{info:vi.fn(),warn:vi.fn(),error:vi.fn()}});
+      cleanups.push(()=>host.shutdown());return host;
+    }
+    return {boot,closed};
+  }
+  it("runs creative work automatically on the explicit 0138 worker host and stops on ledger drift",async()=>{
+    const h=await agentAppFixture(database);cleanups.push(h.close);const t=await workerSetup(h),host=await t.boot();
+    const request=(path:string,body?:unknown)=>fetch(`http://127.0.0.1:${host.address.port}${path}`,{
+      method:body===undefined?"GET":"POST",headers:{Authorization:`Bearer ${h.userId}`,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    try {
+      await expect.poll(()=>host.snapshot().status).toBe("ready");expect(host.snapshot().schema).toBe("0138_designer_order_intents");
+      const input=h.createInput();expect((await request("/api/ai/agent-tasks/creative",input)).status).toBe(202);
+      await expect.poll(async()=>(await h.runtime().service.get(h.userId,input.idempotencyKey)).state,{timeout:8000}).toBe("completed");
+      expect((await request("/api/health/ready")).status).toBe(200);
+      await database.query("insert into app_schema_migrations(id,checksum) values('9999_worker_drift',$1)",["a".repeat(64)]);
+      try {
+        expect((await request("/api/health/ready")).status).toBe(503);
+        await expect.poll(()=>host.snapshot().status).toBe("degraded");
+        expect((await request("/api/ai/agent-tasks/creative",h.createInput())).status).toBe(503);
+        expect(h.creative.createTask).toHaveBeenCalledOnce();
+        expect((await database.query("select id from app_schema_migrations where id='9999_worker_drift'")).rowCount).toBe(1);
+      } finally {await database.query("delete from app_schema_migrations where id='9999_worker_drift'");}
+      await expect.poll(()=>host.snapshot().status).toBe("ready");
+    } finally {await host.shutdown();}
+    expect(t.closed).toHaveBeenCalledOnce();
+  });
+  it("rejects an incomplete ledger before any 0138 worker preflight or task execution",async()=>{
+    const h=await agentAppFixture(database);cleanups.push(h.close);const t=await workerSetup(h),preflight=vi.fn();
+    const head=(await database.query("select id,checksum from app_schema_migrations where id='0138_designer_order_intents'")).rows[0]!;
+    await database.query("delete from app_schema_migrations where id=$1",[head.id]);
+    try {
+      await expect(t.boot({preflight})).rejects.toMatchObject({code:"AI_AGENT_APP_HOST_START_FAILED"});
+      expect(preflight).not.toHaveBeenCalled();expect(h.creative.createTask).not.toHaveBeenCalled();
+      expect((await database.query("select id from app_schema_migrations where id=$1",[head.id])).rowCount).toBe(0);
+    } finally {await database.query("insert into app_schema_migrations(id,checksum) values($1,$2)",[head.id,head.checksum]);}
+    expect(t.closed).toHaveBeenCalledOnce();
+  });
+  it("rejects generic worker injection on the 0138 worker host and closes once",async()=>{
+    const h=await agentAppFixture(database);cleanups.push(h.close);const t=await workerSetup(h),createGenericWorker=vi.fn(()=>({runOnce:vi.fn()}));
+    await expect(t.boot({createGenericWorker})).rejects.toMatchObject({code:"AI_AGENT_APP_HOST_START_FAILED"});
+    expect(createGenericWorker).not.toHaveBeenCalled();expect(t.closed).toHaveBeenCalledOnce();
+  });
+  it("waits for an in-flight 0138 scheduler cleanup before closing resources",async()=>{
+    const h=await agentAppFixture(database);cleanups.push(h.close);const t=await workerSetup(h);
+    let enter!:()=>void,release!:()=>void;
+    const entered=new Promise<void>(resolve=>{enter=resolve;}),pending=new Promise<void>(resolve=>{release=resolve;});
+    const host=await t.boot({pruneMediaGrants:async()=>{enter();await pending;return 0;}});
+    try {
+      await entered;const stopping=host.shutdown();expect(host.shutdown()).toBe(stopping);
+      // Give premature asynchronous cleanup a chance to run while the scheduler is held.
+      await new Promise(resolve=>setTimeout(resolve,25));
+      expect(host.snapshot().status).toBe("stopping");expect(t.closed).not.toHaveBeenCalled();
+    }
+    finally {release();await host.shutdown();}
+    expect(t.closed).toHaveBeenCalledOnce();expect(host.snapshot().status).toBe("stopped");
+  });
+  it("retains bound delivery copies when the real 0138 worker host cleans revoked originals", async () => {
     const t = await orderBindingSetup(); await t.bind();
     const before = (await t.rows()).rows;
     const snapshots = before.map(row => JSON.parse(String(row.snapshot_json)));
@@ -112,7 +186,9 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     for (const snapshot of snapshots) expect((await database.query("select state from ai_private_cleanup_jobs where generation_id=$1", [snapshot.source.generationId])).rows).toHaveLength(0);
     // Respect the immutable revocation timestamp and the real 60-second cleanup grace period.
     await new Promise(resolve => setTimeout(resolve, 61000));
-    for (let i = 0; i < snapshots.length; i++) await t.h.runtime().scheduler.runOnce();
+    const worker=await workerSetup(t.h),host=await worker.boot();
+    try {
+    await expect.poll(async()=>(await database.query("select count(*)::int n from ai_private_cleanup_jobs where generation_id=any($1::uuid[]) and state='absence_observed'",[snapshots.map(snapshot=>snapshot.source.generationId)])).rows[0]!.n,{timeout:8000}).toBe(snapshots.length);
     for (const snapshot of snapshots) {
       await expect(t.h.object.storage.read(snapshot.source.asset.objectKey, { signal: new AbortController().signal, maxBytes: snapshot.copy.byteLength, storageIdentity: snapshot.copy.storageIdentity })).rejects.toThrow();
       await expect(t.h.object.storage.remove(snapshot.copy.objectKey, new AbortController().signal, snapshot.copy.storageIdentity)).rejects.toMatchObject({ code: "AI_PRIVATE_CLEANUP_RETAINED_OBJECT" });
@@ -120,8 +196,9 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(snapshot.copy.sha256);
       expect((await database.query("select state from ai_private_cleanup_jobs where generation_id=$1", [snapshot.source.generationId])).rows[0]).toEqual({ state: "absence_observed" });
     }
-    await t.h.runtime().scheduler.runOnce();
     expect((await t.rows()).rows).toEqual(before);
+    } finally {await host.shutdown();}
+    expect(worker.closed).toHaveBeenCalledOnce();
   }, 90000);
   it("resolves persisted merchant origin and the exact confirmed asset without creating commerce state", async () => {
     const t = await setup();

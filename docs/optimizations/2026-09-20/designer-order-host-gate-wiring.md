@@ -1,5 +1,7 @@
 # Agent host 版本检查统一与启动阻断
 
+以下为接线阶段历史记录。后续独立 worker 的显式受控启用和实际验证见 [0138 独立 Agent worker 本地验收](designer-order-worker-host.md)，统一 API 与 Agent host 的组合入口仍待验收。
+
 本轮将 `startAgentAppHost` 的启动、每轮 poll 和 readiness 三处账本检查集中到同一个 verifySchema 函数。后续候选模式使用既有共享 verifier；默认模式仍调用原 verifyAgentAppSchema。价格检查和数据库健康检查同时绑定到工厂最初返回的 database，与实际 runtime 使用同一个对象。
 
 启动时捕获 environment 快照并校验显式 profile，随后仍执行未修改的旧 host 配置加载器。原配置加载器继续拒绝 0138，因此本轮新增的候选检查分支尚不可通过公开启动入口进入。完整候选选择和错误 profile 都在资源打开前拒绝。不能把这次代码接线称为“0138 host 已可运行”。

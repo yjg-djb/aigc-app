@@ -9,10 +9,20 @@ import { designerOrderHostProfileEnvironment } from "../fixtures/designer-order-
 const policy = { scopeHash: "a".repeat(64), provider: "synthetic", model: "synthetic", credits: 1, priceVersion: "synthetic-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" as const };
 const environment = () => agentAppHostEnvironment({ creative: policy, display: { ...policy, scopeHash: "b".repeat(64) } });
 describe("Agent App host explicit configuration", () => {
-  it("keeps fully selected 0138 blocked before resource allocation until host retention integration is reviewed",async()=>{
+  it("keeps fully selected 0138 blocked without the separate worker opt-in",async()=>{
     const openResources=vi.fn();
     await expect(startAgentAppHost({environment:{...environment(),...designerOrderHostProfileEnvironment(),AGENT_APP_WORKER_STALE_MS:"120000"},openResources})).rejects.toMatchObject({code:"AI_AGENT_APP_HOST_CONFIGURATION_INVALID"});
     expect(openResources).not.toHaveBeenCalled();
+  });
+  it("accepts only an explicit worker opt-in with the complete 0138 profile",()=>{
+    const input={...environment(),...designerOrderHostProfileEnvironment(),AGENT_APP_WORKER_STALE_MS:"120000",CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only"};
+    expect(loadAgentAppHostConfiguration(input).managementEnabled).toBe(true);
+    for(const value of ["true","false","","local-acceptance-only "]) expect(()=>loadAgentAppHostConfiguration({...input,CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:value})).toThrow();
+    expect(()=>loadAgentAppHostConfiguration({...environment(),CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only"})).toThrow();
+    for(const key of Object.keys(designerOrderHostProfileEnvironment())) {
+      const incomplete:Record<string,string>={...input};delete incomplete[key];
+      expect(()=>loadAgentAppHostConfiguration(incomplete)).toThrow();
+    }
   });
   it("rejects malformed host profile selection before opening resources",async()=>{
     const openResources=vi.fn();

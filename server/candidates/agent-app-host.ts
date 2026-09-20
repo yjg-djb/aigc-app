@@ -31,8 +31,8 @@ export interface AgentAppHostOptions {
 /** Dedicated local candidate host: no imports of the legacy bootstrap/worker, implicit migrations or signal handlers. */
 export async function startAgentAppHost(options: AgentAppHostOptions) {
   const environment = Object.freeze({ ...options.environment });
-  // Keep the existing loader's 0138 startup rejection until companion wiring and
-  // private-copy retention are reviewed. Selection must not bypass that loader.
+  // Profile selection alone never starts workers: the loader requires a separate
+  // explicit local worker opt-in, in addition to the complete shared contract.
   const profile = selectDesignerOrderHostProfile(environment);
   const configuration = loadAgentAppHostConfiguration(environment);
   const logger = options.logger ?? createJsonLogger("agent-app-candidate");
@@ -75,6 +75,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     return shutdownPromise;
   }
   try {
+    if (profile && resources.createGenericWorker) throw agentAppError("AI_AGENT_APP_HOST_GENERIC_WORKER_FORBIDDEN", 500);
     if(Boolean(resources.designer)!==configuration.designerEnabled)throw agentAppError("AI_DESIGNER_CONFIGURATION_INVALID",500);
     if(Boolean(resources.tryOn)!==configuration.tryOnEnabled)throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID",500);
     assertPrivateStorageIdentity(configuration.storageIdentity, resources.storage.storageIdentity);
