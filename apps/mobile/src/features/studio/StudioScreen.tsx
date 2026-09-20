@@ -26,6 +26,8 @@ import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
 import { selectedTryOnItems } from "./tryOnSelection.ts";
+import { DesignerPurchaseScreen } from "../commerce/DesignerPurchaseScreen.tsx";
+import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -57,10 +59,11 @@ export function StudioScreen(props: StudioProps) {
   const version = props.confirmedDesign ? `${props.confirmedDesign.confirmationId}:${props.confirmedDesign.design.taskVersion}:${props.confirmedDesign.design.identitySha256}` : "";
   return <StudioCanvas key={`${session.sessionBinding ?? "signed-out"}:${source?.id ?? ""}:${version}`} {...props} source={source} />;
 }
-function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenCart, source }: StudioProps) {
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenCart, source, confirmedDesign }: StudioProps) {
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
+  const [purchaseOpen, setPurchaseOpen] = useState(false);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
   const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
   const [outputId, setOutputId] = useState<string | null>(null);
@@ -189,8 +192,16 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
 
+  if (purchaseOpen && confirmedDesign && !localPreview && boundary.status === "ready" && session.sessionBinding) {
+    return <DesignerPurchaseScreen binding={session.sessionBinding} confirmed={confirmedDesign} onBack={() => setPurchaseOpen(false)} />;
+  }
+
   return (
     <View style={styles.screen}>
+      {!localPreview && confirmedDesign && boundary.status === "ready" ? <Pressable accessibilityRole="button" onPress={() => setPurchaseOpen(true)}
+        style={({ pressed }) => ({ minHeight: touchTargets.minimum, padding: spacing.md, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+        <Text style={{ ...typography.body, color: colors.ink }}>{designerPurchaseCopy.open}</Text>
+      </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
         {localPreview ? <><Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />

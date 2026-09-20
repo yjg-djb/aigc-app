@@ -417,6 +417,18 @@ it.each([null, uuid(2201)])("explains work purchase unavailability without falli
   expect(onOpenProduct).not.toHaveBeenCalled(); expect(onOpenCart).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
 });
 
+it("opens quotation only for the explicitly confirmed design and returns without ordinary checkout", async () => {
+  setup(); const onCheckout = vi.fn(), onOpenProduct = vi.fn();
+  const confirmedDesign = { source: { version: 1 as const, accountId: harness.accountId, projectId: uuid(2), agent: "creative" as const, id: uuid(3) },
+    design: { taskId: uuid(4), taskVersion: 1, identitySha256: "a".repeat(64) }, confirmationId: uuid(5), replayed: false };
+  const view = render(<StudioScreen {...studioProps} confirmedDesign={confirmedDesign} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
+  fireEvent.click(view.getByText("查看这件作品的定制报价"));
+  expect(view.getByText("定制作品报价")).toBeDefined();
+  expect(view.getByText("当前可查看报价，定制下单暂未开放。")).toBeDefined();
+  expect(onCheckout).not.toHaveBeenCalled(); expect(onOpenProduct).not.toHaveBeenCalled();
+  fireEvent.click(view.getByText("返回试穿")); expect(view.getByText("查看这件作品的定制报价")).toBeDefined();
+});
+
 it("still opens an available favorite product", async () => {
   const h = setup(), onOpenProduct = vi.fn();
   h.sources.favorite.push(garment("favorite", 202, "收藏原款"));
