@@ -45,6 +45,13 @@ function contentStorageFixture(): Database {
     const [a, b, c, d] = parameters;
     if (sql.startsWith("select set_config(") || sql.startsWith("select pg_advisory_xact_lock(")
       || sql.startsWith("insert into profiles(") || sql.startsWith("insert into account_roles(")) return [];
+    if (sql.includes("from profiles p where id=$1::uuid for update")) {
+      const principal = [owner, other].find(item => item.accountId === a);
+      return principal ? [{ domain: "consumer", identity_issuer: principal.issuer, identity_subject: principal.subject }] : [];
+    }
+    if (sql === "select id from profiles where identity_issuer=$1 and identity_subject=$2") {
+      return [owner, other].filter(item => item.issuer === a && item.subject === b).map(item => ({ id: item.accountId }));
+    }
     if (sql.startsWith("select e.request_fingerprint,c.* from content_creation_events")) {
       const event = events.get(String(a));
       const creation = event && creations.get(String(event.creation_id));

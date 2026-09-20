@@ -1,3 +1,4 @@
+import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { storeAccountPredicate } from "./management-store-scope.ts";
 import { authorizeStoreApplicant } from "./management-account-repository.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
@@ -127,6 +128,7 @@ async function templateContext(executor: QueryExecutor,storeId: string,productId
 }
 
 async function ensureActor(executor: QueryExecutor,principal: IdentityPrincipal): Promise<void> {
+  await lockIdentityProfile(executor,principal);
   await executor.query(`
     insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url)
     values($1::uuid,$2,$3,$4,$5,$6)

@@ -2,9 +2,9 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import type { AgentAppResourceFactoryOptions } from "../../server/candidates/agent-app-resources.ts";
 import { syntheticPrivateS3 } from "./private-result-s3.ts";
 
-export function agentAppResourceFixture(databaseUrl: string) {
+export function agentAppResourceFixture(databaseUrl: string, issuer = "https://identity.synthetic.invalid") {
   const object = syntheticPrivateS3(5000), { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  const issuer = "https://identity.synthetic.invalid", audience = "agent-app-synthetic";
+  const audience = "agent-app-synthetic";
   const environment: Record<string, string> = {
     DATABASE_URL: databaseUrl, OIDC_ISSUER_URL: issuer, OIDC_AUDIENCE: audience, OIDC_JWKS_URL: `${issuer}/jwks`,
     AGENT_APP_CREATIVE_BASE_URL: "https://agents.synthetic.invalid/api/v1", AGENT_APP_DISPLAY_BASE_URL: "https://agents.synthetic.invalid/api/v1",

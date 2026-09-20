@@ -37,10 +37,10 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
       .map(value=>Buffer.from(JSON.stringify(value)).toString('base64url')).join('.');
     return `${prefix}.${sign('sha256',Buffer.from(prefix),{key:keys.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url')}`;
   }
-  async function request(path: string, domain: 'consumer'|'store'|'platform' = 'platform', body?: Record<string,unknown>, method = body ? 'PATCH' : 'GET') {
+  async function request<T=unknown>(path: string, domain: 'consumer'|'store'|'platform' = 'platform', body?: Record<string,unknown>, method = body ? 'PATCH' : 'GET') {
     const key = typeof body?.idempotency_key === 'string' ? body.idempotency_key : randomUUID();
     const response = await fetch(base+path,{method,headers:{Authorization:`Bearer ${token(domain)}`,'Content-Type':'application/json','Idempotency-Key':key},...(body?{body:JSON.stringify(body)}:{})});
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: await response.json() as T };
   }
   const change = (action: string, version: number) => ({action,expected_version:version,reason:'Local APP integration verification',idempotency_key:randomUUID()});
   beforeAll(async () => {
@@ -52,9 +52,9 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
     const baseline=(await db.query('select id,checksum from app_schema_migrations order by id')).rows;
     await applyPostgresMigrations(db,managementAppRuntimeMigrations);
     expect((await db.query('select id,checksum from app_schema_migrations order by id')).rows.slice(0,-2)).toEqual(baseline);
-    fixture=await agentAppFixture(db); subject=fixture.userId;
     await new Promise<void>(resolve=>jwks.listen(0,'127.0.0.1',resolve)); const socket=jwks.address(); if(!socket||typeof socket==='string')throw Error('JWKS_REQUIRED');
     issuer=`http://127.0.0.1:${socket.port}/realms`;
+    fixture=await agentAppFixture(db,300,"hold_for_review_v1",`${issuer}/consumer`); subject=fixture.userId;
     store=managementAccountId('store',`${issuer}/store`,subject); platform=managementAccountId('platform',`${issuer}/platform`,subject);
     const shop=randomUUID();
     await db.query("insert into stores(id,owner_id,name,slug,store_type,status) values($1,$2,'App integration shop',$1::uuid::text,'merchant','active')",[shop,subject]);
@@ -76,12 +76,13 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
       authenticate:req=>identity.authenticate(req.headers.authorization),preflight:async()=>{},close:async()=>{},
       designer:{engine:{guideConfigured:true,guideProvider:'synthetic',guideModel:'integration',guide:async()=>designerGuide()},allowance:{id:randomUUID(),maximumCalls:10,dailyUserLimit:10,expiresAt:new Date(Date.now()+3600000).toISOString()},generationEnabled:true},
       tryOn:{sources:createPostgresTryOnSourceRepository(db),media:{readSource:unavailable,materialize:unavailable,resolveModel:unavailable},
-        personal:{begin:unavailable,upload:unavailable,complete:unavailable,status:unavailable,readAuthorized:unavailable,issueReadGrant:unavailable,readGrant:unavailable,revoke:unavailable,cleanupNext:async()=>false},sourceGrants:{readGrant:unavailable}}
+        personal:{begin:unavailable,upload:unavailable,complete:unavailable,status:unavailable,authorize:unavailable,readAuthorized:unavailable,issueReadGrant:unavailable,readGrant:unavailable,revoke:unavailable,cleanupNext:async()=>false},sourceGrants:{readGrant:unavailable}}
     })});
     await vi.waitFor(()=>expect(host.snapshot().status).toBe('ready'));
     for(const [key,value] of Object.entries(environment))vi.stubEnv(key,value);
     const {startServer}=await import('../../server/bootstrap.mjs');
-    api=await startServer({agentAppCompanion:{submissionScope:fixture.policies.creative.scopeHash},agentApp:host,returnRuntime:true,manageSignals:false});
+    const started=await startServer({agentAppCompanion:{submissionScope:fixture.policies.creative.scopeHash},agentApp:host,returnRuntime:true,manageSignals:false});
+    if(!('server' in started))throw Error('API_RUNTIME_REQUIRED');api=started;
     const socketApi=api.server.address(); if(!socketApi||typeof socketApi==='string')throw Error('API_REQUIRED'); base=`http://127.0.0.1:${socketApi.port}`;
     app=createMobileApiClient({configuration:{status:'configured',baseUrl:base,timeoutMs:10000},metadata:{platform:'ios',version:'integration'},sessionProvider:{readAccessSession:async()=>({accessToken:token('consumer'),sessionBinding:subject}),recoverAccessSession:recovered}});
   },60000);
@@ -104,7 +105,7 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
     for(const domain of ['consumer','store'] as const)expect((await request('/api/admin/access',domain)).status).toBe(401);
     for(const domain of ['consumer','platform'] as const)expect((await request('/api/merchant/store',domain)).status).toBe(401);
     for(const domain of ['store','platform'] as const){expect((await request('/api/account',domain)).status).toBe(401);expect((await request('/api/ai/agent-tasks/policies',domain)).status).toBe(401);}
-    const users=await request('/api/admin/users'); expect(users.body.items.map((row:{id:string})=>row.id)).not.toContain(store);expect(users.body.items.map((row:{id:string})=>row.id)).not.toContain(platform);
+    const users=await request<{items:{id:string}[]}>('/api/admin/users'); expect(users.body.items.map(row=>row.id)).not.toContain(store);expect(users.body.items.map(row=>row.id)).not.toContain(platform);
   });
   it('enforces platform suspension immediately in App and direct Agent access without token refresh',async()=>{
     expect((await request(`/api/admin/users/${subject}`,'platform',change('suspend',1))).status).toBe(200);
@@ -120,20 +121,21 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
     expect((await request(`/api/admin/users/${subject}`,'platform',disabled)).status).toBe(200);
     expect((await request(`/api/admin/users/${subject}`,'platform',disabled)).status).toBe(200);
     const blocked=fixture.createInput();await expect(app.request('/api/ai/agent-tasks/creative',{auth:'required',method:'POST',body:blocked,idempotencyKey:blocked.idempotencyKey})).rejects.toMatchObject({status:429});
-    expect(fixture.creative.createTask).not.toHaveBeenCalled();expect((await fixture.credit()).reserved_credits).toBe(before.reserved_credits);
+    const afterBlocked=await fixture.credit();if(!before||!afterBlocked)throw Error('CREDIT_FIXTURE_REQUIRED');
+    expect(fixture.creative.createTask).not.toHaveBeenCalled();expect(afterBlocked.reserved_credits).toBe(before.reserved_credits);
     expect((await request(`/api/admin/users/${subject}`,'platform',{...disabled,...change('quota',2),active_limit:1,credit_delta:0})).status).toBe(200);
     const input=fixture.createInput();await app.request('/api/ai/agent-tasks/creative',{auth:'required',method:'POST',body:input,idempotencyKey:input.idempotencyKey});
     await expect.poll(async()=>await app.request<{state:string}>(`/api/ai/agent-tasks/${input.idempotencyKey}`,{auth:'required'}).then(task=>task.state),{timeout:10000}).toBe('completed');
     await app.request('/api/ai/agent-tasks/creative',{auth:'required',method:'POST',body:input,idempotencyKey:input.idempotencyKey});expect(fixture.creative.createTask).toHaveBeenCalledTimes(1);
   });
   it('keeps App publications pending until platform review and reflects withdrawal',async()=>{
-    const settings=await request('/api/admin/content-settings');
+    const settings=await request<{version:number}>('/api/admin/content-settings');
     expect((await request('/api/admin/content-settings','platform',{expected_version:Number(settings.body.version),require_publication_review:true,reason:'Require local APP review',idempotency_key:randomUUID()})).status).toBe(200);
     const content=createPostgresContentRepository(db,{publicationGovernanceEnabled:true}); const draft={product_id:null,title:'App integration work',payload:{}};
     const saved=await content.saveCreation(subject,draft,randomUUID(),contentFingerprint(draft));const id=String(saved.item.id),key=randomUUID();
     const published=await app.request<{publication_status:string}>(`/api/content/publications/${id}`,{auth:'required',method:'PATCH',idempotencyKey:key,body:{expected_version:0,content_kind:'product',title:draft.title,body:'Local integration original work',idempotency_key:key}});
     expect(published.publication_status).toBe('pending_review');
-    const queue=await request('/api/admin/content-publications');expect(queue.body.items.some((item:{id:string})=>item.id===id)).toBe(true);
+    const queue=await request<{items:{id:string}[]}>('/api/admin/content-publications');expect(queue.body.items.some(item=>item.id===id)).toBe(true);
     expect((await request(`/api/admin/content-publications/${id}`,'platform',{action:'approve',reason:'Reviewed local test work',expected_version:1,idempotency_key:randomUUID()})).status).toBe(200);
     const mine=await app.request<{items:{id:string;publication_status:string}[]}>('/api/content/publications/mine',{auth:'required'});expect(mine.items.find(item=>item.id===id)?.publication_status).toBe('published');
     const reporter=createMobileApiClient({configuration:{status:'configured',baseUrl:base,timeoutMs:10000},metadata:{platform:'ios',version:'integration'},sessionProvider:{readAccessSession:async()=>({accessToken:token('consumer',fixture.foreign),sessionBinding:fixture.foreign}),recoverAccessSession:recovered}});

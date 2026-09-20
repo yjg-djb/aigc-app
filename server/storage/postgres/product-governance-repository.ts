@@ -1,3 +1,4 @@
+import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { storeAccountPredicate } from "./management-store-scope.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import {
@@ -43,6 +44,7 @@ function product(row:Row): MerchantProduct {
 }
 
 async function ensureActor(tx:QueryExecutor,principal:IdentityPrincipal):Promise<void> {
+  await lockIdentityProfile(tx,principal);
   await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6)
     on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,updated_at=now()`,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);
   await synchronizeIdentityRole(tx,principal.accountId,principal.role);

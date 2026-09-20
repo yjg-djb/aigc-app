@@ -18,9 +18,9 @@ import { syntheticPrivateS3 } from "./private-result-s3.ts";
 import { reviewedDesignWire } from "./creative-agent-reviewed-design.ts";
 import { displayResultWire } from "./display-agent-result.ts";
 
-export async function agentAppFixture(database: Database, dispatchTtlSeconds = 300, undeliveredPolicy: AgentUndeliveredPolicy = "hold_for_review_v1") {
+export async function agentAppFixture(database: Database, dispatchTtlSeconds = 300, undeliveredPolicy: AgentUndeliveredPolicy = "hold_for_review_v1", identityIssuer = "https://synthetic.invalid") {
   const userId = randomUUID(), foreign = randomUUID(), projectId = randomUUID(), creativeScope = createHash("sha256").update(userId).digest("hex"), displayScope = createHash("sha256").update(foreign).digest("hex");
-  const principal = (id: string): IdentityPrincipal => ({ accountId: id, issuer: "https://synthetic.invalid", subject: id, role: "consumer", email: null, displayName: "Synthetic App", avatarUrl: null, assuranceLevel: "aal2", authenticationMethods: [] });
+  const principal = (id: string): IdentityPrincipal => ({ accountId: id, issuer: identityIssuer, subject: id, role: "consumer", email: null, displayName: "Synthetic App", avatarUrl: null, assuranceLevel: "aal2", authenticationMethods: [] });
   const generations = createPostgresAiGenerationRepository(database);
   for (const id of [userId, foreign]) await generations.ensurePrincipal(principal(id));
   const object = syntheticPrivateS3(5000), bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");

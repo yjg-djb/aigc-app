@@ -1,5 +1,7 @@
 # 0138 统一 API 与 Agent host 组合
 
+后续首次身份同步并发问题及三域资料保护的修复见 [首次身份同步并发与账号域保护](identity-profile-concurrent-sync.md)。下文保留本阶段当时的验收和待办记录。
+
 本轮允许完整 0138 订单 companion 接入已明确开启的 Agent host。同一个 API 可以提供账户、订单和生成路由；现有 experience 入口把同一环境快照交给两个组件。订单 API 与 worker 的两个 local-acceptance-only 开关仍分别必需，未修改默认启动模式。
 
 ## 资源目标与运行状态

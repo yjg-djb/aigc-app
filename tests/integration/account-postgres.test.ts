@@ -425,7 +425,7 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
       await waitForStage(statusLocked.promise,transition);
       const observed=createPostgresAccountRepository(observeLifecycleLock(database,async(phase,pid)=>{
         if (phase==="before") identityPid.resolve(pid);
-      },statement=>statement.trimStart().startsWith("insert into profiles(")));
+      },statement=>statement.includes("from profiles p where id=$1::uuid for update")));
       synchronizing=observed.ensureIdentity(changedIdentity(accountId));
       const settled=Promise.allSettled([synchronizing]);
       const pid=await waitForStage(identityPid.promise,synchronizing);

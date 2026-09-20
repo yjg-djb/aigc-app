@@ -51,6 +51,7 @@ import { createPostgresTryOnPersonMediaRepository } from "../../server/storage/p
 import { createTryOnPersonMediaService } from "../../server/orchestration/try-on-person-media-service.ts";
 import { createJwtIdentityProvider } from "../../server/engines/identity-provider.ts";
 import { startAgentAppExperience } from "../../server/candidates/agent-app-experience-entry.mjs";
+import { managementAccountId } from "../../server/context/management-account.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -907,7 +908,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   }
   async function companionSetup(worker=false) {
     const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
-    const fixture = agentAppResourceFixture(connection.toString()), nativeFetch = globalThis.fetch;
+    const fixture = agentAppResourceFixture(connection.toString(),"https://synthetic.invalid"), nativeFetch = globalThis.fetch;
     const environment:NodeJS.ProcessEnv = {...(worker?{...agentAppHostEnvironment(t.h.policies),CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000"}:{}),...designerOrderApiCompanionEnvironment(fixture.environment)};
     const os = isolatedProcessEnvironment(process.env);
     for (const key of Object.keys(process.env)) if (!(key in os)) vi.stubEnv(key, undefined);
@@ -1129,8 +1130,11 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect(response.status).toBe(201); const order = await response.json() as { id: string };
       const repository = createPostgresCommerceRepository(database, true), service = createCommerceService(repository);
       // Trusted service principal only: this is not an independent platform JWT/HTTP acceptance test.
-      const principal = { ...submissionPrincipal(randomUUID()), accountDomain: "platform" as const, role: "admin" as const, assuranceLevel: "aal2" as const };
-      await repository.ensurePrincipal(principal); // The cancelling administrator already exists before concurrent actions.
+      const subject=randomUUID(),issuer="https://synthetic.invalid/platform";
+      const principal = { ...submissionPrincipal(managementAccountId("platform",issuer,subject)),issuer,subject,accountDomain: "platform" as const, role: "admin" as const, assuranceLevel: "aal2" as const };
+      // Provision a genuine platform projection; generic identity sync must not create one as a consumer.
+      await database.query("insert into profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'platform',$2,$3,'synthetic administrator')",[principal.accountId,issuer,subject]);
+      await database.query("insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'platform',$2,$3,'synthetic administrator')",[principal.accountId,issuer,subject]);
       const key = randomUUID(), body = { action: "cancel", note: "synthetic admin cancellation", idempotency_key: key };
       const settled = await Promise.allSettled(Array.from({ length: 3 }, () => service.transitionAdmin(principal, order.id, body, key)));
       expect(settled.every(result => result.status === "fulfilled")).toBe(true);

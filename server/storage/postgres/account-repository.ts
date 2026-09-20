@@ -1,3 +1,4 @@
+import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { createHash } from "node:crypto";
 
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -163,6 +164,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
   return {
     async ensureIdentity(principal) {
       await database.run(async transaction => {
+        await lockIdentityProfile(transaction,principal);
         const synchronized = await transaction.query<{ readonly id: string }>(`
           insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url)
           values($1,$2,$3,$4,$5,$6)
