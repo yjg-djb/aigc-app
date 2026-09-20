@@ -29,3 +29,5 @@
 后续新增 [服务控制与12项隔离验证](./session-service-control-rehearsal.md)：固定停止/启动命令、不可覆盖派发记录已与切换流程和真实日志组合测试；systemctl/guard仍为替身，尚未形成可上线的完整入口。
 
 后续新增 [停服期间审核时效组件](./session-proof-window-rehearsal.md)：18项确定性及8项Linux落盘测试通过，证明采样与本机启动时钟绑定，已有证据不得刷新维护窗口。完整生产guard/工厂函数仍待整合。
+
+后续新增 [统一源码入口与10项组合演练](./session-switch-operator-rehearsal.md)：流程、日志、时效、派发及单元文件已整合；实际Host与跨用户迁移协议未完成，入口仍不可直接用于线上维护。
