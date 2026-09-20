@@ -424,7 +424,7 @@ it("opens quotation only for the explicitly confirmed design and returns without
   const view = render(<StudioScreen {...studioProps} confirmedDesign={confirmedDesign} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
   fireEvent.click(view.getByText("查看这件作品的定制报价"));
   expect(view.getByText("定制作品报价")).toBeDefined();
-  expect(view.getByText("当前可查看报价，定制下单暂未开放。")).toBeDefined();
+  expect(view.getByText("收货与下单")).toBeDefined();
   expect(onCheckout).not.toHaveBeenCalled(); expect(onOpenProduct).not.toHaveBeenCalled();
   fireEvent.click(view.getByText("返回试穿")); expect(view.getByText("查看这件作品的定制报价")).toBeDefined();
 });

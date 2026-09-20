@@ -42,7 +42,7 @@ it("lets the user select a SKU, obtain server prices, and clears prices on quant
   await waitFor(() => expect(view.getByText("本次合计 ¥15.75")).toBeTruthy());
   expect(gate.requestWithMetadata.mock.calls[1]![1]).toMatchObject({ expectedSessionBinding: "synthetic-account-binding", body: selection });
   fireEvent.click(view.getByText(copy.more)); expect(view.queryByText("本次合计 ¥15.75")).toBeNull();
-  expect(view.getByText(copy.pending)).toBeTruthy();
+  expect(view.getByText("收货与下单")).toBeTruthy();
 });
 
 it("discards a late quote after focus loss and permits explicit recovery", async () => {

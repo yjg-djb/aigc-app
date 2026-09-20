@@ -5,19 +5,21 @@ import type { ConfirmedDesign } from "../../shared/ai/agentClient/types.ts";
 import { createDesignerPurchaseClient, type PurchaseContext, type PurchaseQuote } from "../../shared/ai/designerPurchaseClient.ts";
 import { designerPurchaseCopy as copy } from "../../shared/messages/designerPurchase.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { DesignerOrderPanel } from "./DesignerOrderPanel.tsx";
 
 /** Mounted for one account/confirmation; prices are observations, never order authority. */
 export function DesignerPurchaseScreen({ binding, confirmed, onBack }: { binding: string; confirmed: ConfirmedDesign; onBack: () => void }) {
   const gate = useScreenRequestGate(), epoch = useRef(0), inFlight = useRef(false);
   const [context, setContext] = useState<PurchaseContext | null>(null), [variant, setVariant] = useState<string | null>(null), [quantity, setQuantity] = useState(1);
   const [quote, setQuote] = useState<PurchaseQuote | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
+  const [locked, setLocked] = useState(false);
   const scope = `${binding}:${confirmed.confirmationId}:${gate.active}:${gate.revision}`;
   const [observedScope, setObservedScope] = useState(scope);
   if (observedScope !== scope) { setObservedScope(scope); setBusy(false); setQuote(null); setError(false); }
   useLayoutEffect(() => { const counter = epoch; counter.current++; inFlight.current = false;
     return () => { counter.current++; }; }, [scope]);
   async function load(mode: "context" | "quote") {
-    if (!gate.isActive() || inFlight.current) return;
+    if (!gate.isActive() || inFlight.current || locked) return;
     const ticket = ++epoch.current;
     const fence = () => { if (ticket !== epoch.current || !gate.isActive()) throw Error("PURCHASE_SCREEN_INACTIVE"); };
     const client = createDesignerPurchaseClient({ requestWithMetadata: (path, options) => gate.client.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
@@ -33,17 +35,17 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack }: { binding
   return <ScrollView contentContainerStyle={styles.content}>
     <Action label={copy.back} onPress={onBack} />
     <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
-    <Action label={copy.load} disabled={busy || !gate.active} onPress={() => void load("context")} />
+    <Action label={copy.load} disabled={locked || busy || !gate.active} onPress={() => void load("context")} />
     {busy ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.loading}</Text> : null}
     {error && gate.active ? <Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text> : null}
     {context ? <View style={styles.card}>
       <Text style={styles.body}>{copy.variant}</Text>
-      {context.variants.length ? context.variants.map(item => <Action key={item.id} label={item.name} selected={variant === item.id} disabled={busy || !gate.active}
+      {context.variants.length ? context.variants.map(item => <Action key={item.id} label={item.name} selected={variant === item.id} disabled={locked || busy || !gate.active}
         onPress={() => { epoch.current++; setVariant(item.id); setQuote(null); setError(false); }} />) : <Text style={styles.body}>{copy.standard}</Text>}
       <Text style={styles.body}>{copy.quantity} · {quantity}</Text>
-      <Action label={copy.less} disabled={busy || !gate.active || quantity <= 1} onPress={() => changeQuantity(quantity - 1)} />
-      <Action label={copy.more} disabled={busy || !gate.active || quantity >= 99} onPress={() => changeQuantity(quantity + 1)} />
-      <Action label={copy.quote} disabled={busy || !gate.active || context.variantRequired && variant === null} onPress={() => void load("quote")} />
+      <Action label={copy.less} disabled={locked || busy || !gate.active || quantity <= 1} onPress={() => changeQuantity(quantity - 1)} />
+      <Action label={copy.more} disabled={locked || busy || !gate.active || quantity >= 99} onPress={() => changeQuantity(quantity + 1)} />
+      <Action label={copy.quote} disabled={locked || busy || !gate.active || context.variantRequired && variant === null} onPress={() => void load("quote")} />
     </View> : null}
     {shownQuote ? <View accessibilityLiveRegion="polite" style={styles.card}>
       <Text style={styles.title}>{copy.total} ¥{(shownQuote.totalMinor / 100).toFixed(2)}</Text>
@@ -51,7 +53,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack }: { binding
       <Text style={styles.body}>{copy.shipping} ¥{(shownQuote.shippingFeeMinor / 100).toFixed(2)}</Text>
       <Text style={styles.body}>{shownQuote.scope}</Text><Text style={styles.body}>{copy.note}</Text>
     </View> : null}
-    <Text style={styles.body}>{copy.pending}</Text>
+    <DesignerOrderPanel binding={binding} quote={shownQuote} onLock={() => setLocked(true)} />
   </ScrollView>;
 }
 function Action({ label, onPress, disabled = false, selected = false }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
