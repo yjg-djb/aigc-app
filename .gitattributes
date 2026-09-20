@@ -1,6 +1,7 @@
 *.sh text eol=lf
 ops/mobile-candidate/session-review-*.py text eol=lf
 ops/mobile-candidate/session-review-tools-manifest.json text eol=lf
+ops/mobile-candidate/session-review-preflight-delivery.json text eol=lf
 ops/mobile-candidate/renew-session-review.py text eol=lf
 ops/mobile-candidate/derive-session-review-runtime.py text eol=lf
 ops/media-repair/*.py text eol=lf
