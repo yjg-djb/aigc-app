@@ -25,3 +25,16 @@
 3. 用新证据准备受控操作层和隔离演练，再提交具体维护窗口。当前没有可批准执行的维护交付，30/90 天仍未应用，真实店铺账号验收仍待办。
 
 本轮只新增事实记录，不修改业务或维护代码，因此不重复运行上一轮 81 项工具测试；其通过结论仍仅属于此前代码和本地模拟。
+
+## SSH 恢复及实际挂载核对（同日后续）
+
+用户补充当前 113.110.146.128/32 的安全组规则后，连接从超时变为公钥拒绝。用户提供的 sshd 日志明确显示 correct key but not from a permitted host，authorized_keys 第 2 行仍只允许历史来源。用户按带备份的命令追加本次来源后，原密钥及固定 known_hosts 严格校验的 hostname 成功返回 ido-staging-app-01。此结论替代前文连接阻断状态；不是更换或重建密钥。
+
+随后只读 Docker 元数据与现有控制源码，确认：
+
+- 当前 API、agent 及 identity-db 启动文件挂载于 /srv/ido-mobile-candidate-v1/management-20260913-v2/release/34bcd68236c945dcaa6c181b1d505867；候选容器均报告运行约 6 天，两个候选数据库报告 healthy。
+- 当前目录 ai-deployment-manifest.json 的实际 SHA256 为 d814700ff464f393686a180b83a0bd6765cc3c3ee8230eef6f293a73909fb150，与 management-switch-20260913-v2/switch-management-runtime.py 中 AFTER/MANIFEST 常量一致。这里只比对摘要和路径，尚未完成递归控制链及清单内全部文件验真。
+- 公开部署状态 /var/lib/ido-mobile-candidate-v1/state.json 报告 revision=1805、status=ready、pending=null，runtimeTemplateSha256=ee439bbc2ec17aa0f39e1976fe04a53990172ae8c959f84ce7e940657de98473，authoritySha256=9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6。
+- 状态中的身份卷 ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-identity-db 与实际容器 /var/lib/postgresql/data 的可写 volume 挂载名称一致。
+
+上述为分次只读观测，不是持锁的一致性快照；状态摘要不能直接当作维护流程 runtimeSha256 的既定定义。后续须验证当前控制链、持久日志与锁归属，明确绑定字段语义，并核对完整数据库账本后再准备真实操作层。没有执行任何历史切换脚本、解密凭据、创建管理员、停止服务或改数据库；30/90 天仍未应用。
