@@ -53,6 +53,7 @@ import { createJwtIdentityProvider } from "../../server/engines/identity-provide
 import { startAgentAppExperience } from "../../server/candidates/agent-app-experience-entry.mjs";
 import { managementAccountId } from "../../server/context/management-account.ts";
 import { createDesignerMerchantDeliveryService } from "../../server/candidates/designer-merchant-delivery-service.ts";
+import { readMerchantDesign } from "../../src/app/features/orders/merchantDesignDownloadApi.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -973,6 +974,41 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       await database.query("update orders set status='refunded',payment_status='refunded' where id=$1",[t.orderId]);
       const denied=await fetch(url);expect(denied.status).toBe(404);expect(await denied.text()).not.toContain("designer-delivery-copies/");
     }finally{await runtime!.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  });
+  it("downloads through the actual web client and signed store JWT over HTTP, denying unpaid and refunded orders",async()=>{
+    const t=await merchantDeliverySetup(),fixture=agentAppResourceFixture(url!,t.principal.issuer);
+    const identity=createJwtIdentityProvider({issuer:fixture.environment.OIDC_ISSUER_URL!,audience:fixture.environment.OIDC_AUDIENCE!,jwksUrl:fixture.environment.OIDC_JWKS_URL!,accountDomain:"store",fetch:fixture.transports.identity});
+    const read=vi.fn((...args:Parameters<typeof t.h.object.storage.read>)=>t.h.object.storage.read(...args));
+    const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),openResources:async()=>({database,reader:{storageIdentity:t.h.object.storage.storageIdentity,read},authenticate:async()=>submissionPrincipal(t.h.userId),preflight:async()=>{},close:async()=>{}})});
+    const route=runtime!.createMerchantDeliveryRoute(req=>identity.authenticate(req.headers.authorization));
+    const server=createServer((req,res)=>{void route({req,res,url:new URL(req.url!,"http://localhost")}).then(handled=>{if(!handled){res.statusCode=404;res.end();}});});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    const origin=`http://127.0.0.1:${(server.address() as AddressInfo).port}`,nativeFetch=globalThis.fetch;
+    // Only substitute the browser's relative URL resolution; requests and body streaming use real loopback HTTP.
+    const transport=vi.spyOn(globalThis,"fetch").mockImplementation((input,init)=>{
+      if(typeof input!=="string"||!/^\/api\/merchant\/order-items\/[0-9a-f-]+\/design-content$/u.test(input))throw Error("Unexpected download destination");
+      return nativeFetch(origin+input,init);
+    });
+    const item=t.lines[0]!.orderItemId,scope={accessToken:fixture.token(t.principal.subject,{acr:"2"}),isCurrent:()=>true};
+    const download=(token=scope.accessToken)=>readMerchantDesign(item,{...scope,accessToken:token},new AbortController().signal);
+    try{
+      await expect(download()).rejects.toMatchObject({status:404});expect(read).not.toHaveBeenCalled();
+      await t.pay();
+      await expect(download(fixture.token(t.principal.subject,{acr:"2",aud:"foreign-audience"}))).rejects.toMatchObject({status:401});
+      await expect(download(fixture.token(t.principal.subject,{acr:"1"}))).rejects.toMatchObject({status:404});
+      await expect(download(fixture.token(randomUUID(),{acr:"2"}))).rejects.toMatchObject({status:404});
+      expect(read).not.toHaveBeenCalled();
+      const snapshots=await t.rows(),snapshot=JSON.parse(String(snapshots.rows.find(row=>row.order_item_id===item)!.snapshot_json)) as {copy:{sha256:string;byteLength:number}};
+      const file=await download();
+      expect(file.filename).toBe(`order-design-${item}.${file.extension}`);
+      expect(file.blob.size).toBe(snapshot.copy.byteLength);
+      expect(createHash("sha256").update(new Uint8Array(await file.blob.arrayBuffer())).digest("hex")).toBe(snapshot.copy.sha256);
+      expect(read).toHaveBeenCalledTimes(1);
+      await database.query("update orders set status='refunded',payment_status='refunded' where id=$1",[t.orderId]);
+      await expect(download()).rejects.toMatchObject({status:404});expect(read).toHaveBeenCalledTimes(1);
+      expect((await t.rows()).rows).toEqual(snapshots.rows);
+      expect(transport.mock.calls.every(([,init])=>init?.cache==="no-store"&&init.redirect==="error"&&init.credentials==="omit")).toBe(true);
+    }finally{transport.mockRestore();await runtime!.close();await fixture.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
   });
   async function assemblySetup() {
     const t=await checkoutSetup(), addressId=randomUUID();
