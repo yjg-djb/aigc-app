@@ -38,3 +38,17 @@
 - 状态中的身份卷 ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-identity-db 与实际容器 /var/lib/postgresql/data 的可写 volume 挂载名称一致。
 
 上述为分次只读观测，不是持锁的一致性快照；状态摘要不能直接当作维护流程 runtimeSha256 的既定定义。后续须验证当前控制链、持久日志与锁归属，明确绑定字段语义，并核对完整数据库账本后再准备真实操作层。没有执行任何历史切换脚本、解密凭据、创建管理员、停止服务或改数据库；30/90 天仍未应用。
+
+## 完整账本与当前交付文件核对（18:31 北京时间）
+
+证据：[只读结果](./current-runtime-readonly-evidence.json)。通过既有 SSH stdin 执行一次性审计，不落地远程脚本，不导入或执行部署控制代码。读取文件时限制大小、拒绝符号链接，复核 inode/大小/时间/属主；当前运行状态文件及其私有目录按实际 ecs-user 属主核对，其余交付文件与维护日志按 root 核对。这与两类状态各自的现有实现一致，没有修改权限。
+
+- management-20260913-v2 的清单中全部 80 个文件，其长度和 SHA256 匹配；management-switch-20260913-v2 的全部 4 个控制文件也匹配 delivery.json。当前管理日志的 deliverySha256 与已读控制清单一致，managementActivation.stage=opened，日志 phase=opened、revision=214。
+- 应用库强制只读事务读取完整迁移 id/checksum（上限 1001，实际 123 条），按 id 排序后与本地 managementAppRuntimeMigrations 逐项完全一致，末项为 0123_management_account_domains。没有发现迁移账本分叉。这里只证明账本，尚未验证所有实际表结构、账本外依赖、运行角色权限、订单归属计数或数据量。
+- 身份库另一只读事务确认 consumer 域空闲 300 秒、最长 600 秒、access 60 秒、刷新令牌轮换开启、重复次数 0。store/platform 域均空闲 1800 秒、最长 36000 秒、access 300 秒；master 单独存在。本次只投影域的启用状态及这些期限字段，没有读取用户、密码、令牌或客户端秘密；不代替完整域/客户端配置与覆盖值审查。
+- 审计前后运行状态和部署日志原始字节不变；状态仍 ready、pending=null、revision=1805。没有获取任何锁，不能把两次相等当作持锁快照或维护期间不变的承诺。
+- 从当前源码确认业务部署锁为 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/lock，日志为同目录 progress.json；运行 supervisor 的 owner.lock 是另一层现有资源所有权锁，不能混为一把或另建替代锁。本次未尝试获取锁，未证明当前无持锁者。
+
+当前版本两份清单已完整比对，但历史控制链所有上游交付的递归验真、有效 systemd 配置核对及锁持有者核对仍待完成。下一步按当前管理控制链准备会话维护操作层与真实隔离演练；不得调用历史升级/恢复入口，不直接 SQL 更新登录期限。维护窗口尚未执行，30/90 天仍未应用。
+
+首次只读审计因把 ecs-user 状态文件误按 root 校验而停止；核对现有属主实现后仅修正审计器的精确路径要求。第二次因使用 API 风格的期限字段名而查询失败，随后只读检查 information_schema，改用实际 sso_idle_timeout/sso_max_lifespan 完成查询。两次失败均未写入数据库或服务器配置。
