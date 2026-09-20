@@ -102,6 +102,67 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
     expect((await db.query("select account_domain from profiles where id=$1", [owner])).rows[0]?.account_domain).toBe("consumer");
     expect((await db.query("select * from management_accounts where id=$1", [owner])).rowCount).toBe(0);
   });
+  it("accepts one correction per rejected revision and never overwrites it with an old retry", async () => {
+    const applicant = principal("store"), initialKey = randomUUID();
+    const pending = await onboard.submit(applicant, form, initialKey) as StoreOnboardingState;
+    const rejectKey = randomUUID();
+    await catalog.transitionStore(admin, pending.store!.id, { decision: "reject", reason: "请补充申请资料", idempotency_key: rejectKey }, rejectKey);
+    const rejected = await onboard.read(applicant) as StoreOnboardingState;
+    expect(await onboard.submit(applicant, form, initialKey)).toEqual(rejected);
+    const requests = Array.from({ length: 4 }, (_, index) => ({ key: randomUUID(), body: { ...form, name: `修正申请 ${index}`, expected_revision: rejected.revision } }));
+    const outcomes = await Promise.allSettled(requests.map(request => onboard.submit(applicant, request.body, request.key)));
+    expect(outcomes.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    for (const result of outcomes) if (result.status === "rejected") expect(result.reason).toMatchObject({ code: "MANAGEMENT_ACCOUNT_DENIED", statusCode: 409 });
+    const winner = requests[outcomes.findIndex(result => result.status === "fulfilled")]!;
+    const corrected = await onboard.read(applicant) as StoreOnboardingState;
+    expect(corrected).toMatchObject({ authorized: false, store: { id: pending.store!.id, name: winner.body.name, status: "pending", rejection_reason: null } });
+    expect(corrected.revision).not.toBe(rejected.revision);
+    expect(await onboard.submit(applicant, winner.body, winner.key)).toEqual(corrected);
+    await expect(onboard.submit(applicant, form, initialKey)).rejects.toMatchObject({ statusCode: 409 });
+    expect(await onboard.read(applicant)).toEqual(corrected);
+    expect((await db.query("select count(*)::int n from stores where owner_id=$1", [applicant.accountId])).rows[0]).toEqual({ n: 1 });
+    await expect(accounts.assertAccess(applicant)).rejects.toMatchObject({ statusCode: 403 });
+  });
+  async function approvedApplicant() {
+    const applicant = principal("store");
+    const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;
+    const storeId = pending.store!.id, qualificationKey = randomUUID(), approveKey = randomUUID();
+    await catalog.updateStoreQualification(admin, storeId, { qualification_type: "经营资质", qualification_number: "SYNTHETIC-STATUS", qualification_expires_at: new Date(Date.now() + 90 * 86400000).toISOString(), reason: "状态并发测试", idempotency_key: qualificationKey }, qualificationKey);
+    const approval = { decision: "approve", reason: "状态并发测试", idempotency_key: approveKey };
+    await catalog.transitionStore(admin, storeId, approval, approveKey);
+    return { applicant, storeId, approval, approveKey };
+  }
+  it("keeps a disabled store disabled when the old approval request is retried", async () => {
+    const { applicant, storeId, approval, approveKey } = await approvedApplicant();
+    const disableKey = randomUUID();
+    await catalog.transitionStore(admin, storeId, { decision: "disable", reason: "暂停营业测试", idempotency_key: disableKey }, disableKey);
+    const outcomes = await Promise.all(Array.from({ length: 4 }, () => catalog.transitionStore(admin, storeId, approval, approveKey)));
+    expect(outcomes.every(result => result.replayed)).toBe(true);
+    expect(await onboard.read(applicant)).toMatchObject({ authorized: false, store: { status: "disabled" } });
+    expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1 and action='approve'", [storeId])).rows[0]).toEqual({ n: 1 });
+    expect((await db.query("select count(*)::int n from platform_admin_audit_events where resource_type='management_account' and resource_id=$1", [applicant.accountId])).rows[0]).toEqual({ n: 1 });
+  });
+  it("keeps account suspension effective across concurrent store restoration and stale status retries", async () => {
+    const { applicant, storeId } = await approvedApplicant();
+    const disableKey = randomUUID(), restoreKey = randomUUID(), suspendKey = randomUUID();
+    await catalog.transitionStore(admin, storeId, { decision: "disable", reason: "恢复并发测试", idempotency_key: disableKey }, disableKey);
+    const suspend = () => accounts.setStatus(admin.accountId, applicant.accountId, "suspended", 1, "停用并发测试", suspendKey);
+    await Promise.all([
+      catalog.transitionStore(admin, storeId, { decision: "restore", reason: "恢复并发测试", idempotency_key: restoreKey }, restoreKey),
+      suspend(),
+    ]);
+    expect((await db.query("select status from stores where id=$1", [storeId])).rows[0]).toEqual({ status: "active" });
+    expect((await db.query("select status,version::int from management_accounts where id=$1", [applicant.accountId])).rows[0]).toEqual({ status: "suspended", version: 2 });
+    await expect(accounts.assertAccess(applicant)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(onboard.read(applicant)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(onboard.submit(applicant, form, randomUUID())).rejects.toMatchObject({ statusCode: 403 });
+    await expect(accounts.setStatus(admin.accountId, applicant.accountId, "active", 1, "旧版本恢复测试", randomUUID())).rejects.toMatchObject({ statusCode: 409 });
+    await accounts.setStatus(admin.accountId, applicant.accountId, "active", 2, "显式恢复账号", randomUUID());
+    await suspend();
+    expect((await db.query("select status,version::int from management_accounts where id=$1", [applicant.accountId])).rows[0]).toEqual({ status: "active", version: 3 });
+    expect(await onboard.read(applicant)).toMatchObject({ authorized: true, store: { status: "active" } });
+    expect((await db.query("select count(*)::int n from platform_admin_audit_events where resource_type='management_account' and resource_id=$1", [applicant.accountId])).rows[0]).toEqual({ n: 3 });
+  });
   it.each(["read", "submit"] as const)("serializes approval against applicant %s without a deadlock", async operation => {
     const applicant = principal("store");
     const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;
