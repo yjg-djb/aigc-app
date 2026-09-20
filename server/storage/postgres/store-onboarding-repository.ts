@@ -26,21 +26,24 @@ function view(row?: Row, account?: Row) {
 export function createPostgresStoreOnboardingRepository(database: Database): StoreOnboardingRepository {
   return {
     read(p) { return database.run(async tx => {
+      assertStoreApplicant(p);
+      // Approval locks the store before its owner's profile/account. Use the same order.
+      const existing = await owned(tx, p.accountId);
       const account = await check(tx, p);
       if (account) {
         const row = (await tx.query<Row>(`select *,to_char(updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') revision from stores where id=$1`, [account.store_id])).rows[0];
         return view(row, account);
       }
-      return view(await owned(tx, p.accountId));
+      return view(existing);
     }); },
     submit(p, input, revision, key) { return database.run(async tx => {
       assertStoreApplicant(p);
       await lockIdentityProfileKeys(tx,p);
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`store-onboarding:${p.accountId}`]);
       if ((await tx.query("select id from profiles where identity_issuer=$1 and identity_subject=$2 and id<>$3::uuid",[p.issuer,p.subject,p.accountId])).rows.length) throw managementAccountError("此身份已关联其他账号，请联系平台处理。",409);
+      const existing = await owned(tx, p.accountId);
       const account = await check(tx, p);
       if (account) throw managementAccountError("此账号已绑定店铺，无需再次申请。", 409);
-      const existing = await owned(tx, p.accountId);
       const fingerprint = createHash("sha256").update(JSON.stringify({ input, revision })).digest("hex");
       const receipt = object(object(existing?.application)._onboarding);
       if (receipt.key === key) {

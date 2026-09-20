@@ -14,6 +14,7 @@ import { createPostgresPlatformGovernanceRepository } from "../../server/storage
 import { createPostgresManagementAccountRepository } from "../../server/storage/postgres/management-account-repository.ts";
 import { managementAccountId } from "../../server/context/management-account.ts";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
+import type { Database } from "../../server/core/database.ts";
 import type { StoreOnboardingState } from "../../src/app/features/management/storeOnboardingApi.ts";
 
 const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
@@ -100,5 +101,35 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
     const key = randomUUID(); await catalog.transitionStore(admin, id, { decision: "approve", reason: "本地旧账号隔离测试", idempotency_key: key }, key);
     expect((await db.query("select account_domain from profiles where id=$1", [owner])).rows[0]?.account_domain).toBe("consumer");
     expect((await db.query("select * from management_accounts where id=$1", [owner])).rowCount).toBe(0);
+  });
+  it.each(["read", "submit"] as const)("serializes approval against applicant %s without a deadlock", async operation => {
+    const applicant = principal("store");
+    const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;
+    const storeId = pending.store!.id;
+    const qualificationKey = randomUUID();
+    await catalog.updateStoreQualification(admin, storeId, { qualification_type: "经营资质", qualification_number: "SYNTHETIC-RACE", qualification_expires_at: new Date(Date.now() + 90 * 86400000).toISOString(), reason: "并发审核测试", idempotency_key: qualificationKey }, qualificationKey);
+    let entered!: () => void, release!: () => void;
+    const locked = new Promise<void>(resolve => { entered = resolve; });
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const observed: Database = { query: (sql, params) => db.query(sql, params), health: () => db.health(), close: async () => {},
+      run: work => db.run(tx => work({ query: async <Row extends object>(sql: string, params?: readonly unknown[]) => {
+        const result = await tx.query<Row>(sql, params);
+        if (sql === "select * from stores where id=$1::uuid for update") { entered(); await gate; }
+        return result;
+      } })),
+    };
+    const reviewing = createMerchantCatalogService(createPostgresMerchantCatalogRepository(observed, true), governance);
+    const key = randomUUID();
+    const approval = Promise.allSettled([reviewing.transitionStore(admin, storeId, { decision: "approve", reason: "并发审核测试", idempotency_key: key }, key)]);
+    await locked;
+    const application = Promise.allSettled([operation === "read" ? onboard.read(applicant) : onboard.submit(applicant, { ...form, expected_revision: pending.revision }, randomUUID())]);
+    try {
+      await expect.poll(async () => Number((await db.query("select count(*)::int n from pg_locks l join pg_stat_activity a on a.pid=l.pid where a.datname=current_database() and l.locktype='transactionid' and not l.granted")).rows[0]!.n)).toBeGreaterThan(0);
+    } finally { release(); }
+    const [approved, result] = await Promise.all([approval, application]);
+    expect(approved[0]).toMatchObject({ status: "fulfilled" });
+    expect(result[0]).toMatchObject(operation === "read" ? { status: "fulfilled", value: { authorized: true, store: { status: "active" } } } : { status: "rejected", reason: { code: "MANAGEMENT_ACCOUNT_DENIED", statusCode: 409 } });
+    expect(await onboard.read(applicant)).toMatchObject({ authorized: true, store: { status: "active" } });
+    expect((await db.query("select count(*)::int n from platform_admin_audit_events where resource_type='management_account' and resource_id=$1", [applicant.accountId])).rows[0]).toEqual({ n: 1 });
   });
 });
