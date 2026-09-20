@@ -10,6 +10,8 @@ import { createDesignerOrderIntentsService } from "./designer-order-intents-serv
 import { createDesignerOrderIntentRoutes } from "../api/routes/designer-order-intent-routes.ts";
 import { createDesignerMerchantDeliveryService } from "./designer-merchant-delivery-service.ts";
 import { createDesignerMerchantDeliveryRoutes } from "../api/routes/designer-merchant-delivery-routes.ts";
+import { createDesignerPurchaseService } from "./designer-purchase-service.ts";
+import { createDesignerPurchaseRoutes } from "../api/routes/designer-purchase-routes.ts";
 
 const schema="0138_designer_order_intents";
 const unavailable=()=>Object.assign(Error("设计订单运行条件未满足"),{code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",statusCode:503});
@@ -73,6 +75,11 @@ export async function createDesignerOrderRuntimeCandidate(options:{
       commit:async(principal,key,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return service.commit(principal,key,combined);},
     },
   });
+  const purchase=createDesignerPurchaseService(database);
+  const purchaseRoute=createDesignerPurchaseRoutes({authenticate:req=>resources.authenticate(req),service:{
+    context:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.context(principal,body,combined);},
+    quote:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.quote(principal,body,combined);},
+  }});
   return Object.freeze({
     createMerchantDeliveryRoute(authenticate:(req:IncomingMessage)=>Promise<IdentityPrincipal>) {
       const delivery=createDesignerMerchantDeliveryService(database,reader);
@@ -81,7 +88,7 @@ export async function createDesignerOrderRuntimeCandidate(options:{
       }});
       return (context:Parameters<typeof merchantRoute>[0])=>track(()=>merchantRoute(context));
     },
-    routes:Object.freeze([(context:Parameters<typeof route>[0])=>track(()=>route(context))]),
+    routes:Object.freeze([(context:Parameters<typeof route>[0])=>track(()=>route(context)),(context:Parameters<typeof purchaseRoute>[0])=>track(()=>purchaseRoute(context))]),
     readiness:()=>track(async()=>{try{await gate();return {ready:true as const,status:"admission_checks_passed" as const,privateObjectRead:"not_probed" as const};}catch{return {ready:false as const,status:closing?"closed" as const:"unavailable" as const,privateObjectRead:"not_probed" as const};}}),
     close,
   });

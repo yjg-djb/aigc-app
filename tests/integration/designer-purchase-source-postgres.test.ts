@@ -694,6 +694,45 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   async function configureRules(product: string, rules: unknown = { version: 1, mode: "fixed", fee_minor: 125, scope: "商家已配置定制范围" }) {
     await database.query("update products set customization_schema=jsonb_build_object('commerce_rules',$2::jsonb),shipping_fee=2.50 where id=$1", [product,JSON.stringify(rules)]);
   }
+  it("serves authenticated purchase context and authoritative quotes through the gated runtime without commerce writes", async () => {
+    const t=await setup(),variantId=await variantFor(t.product);await configureRules(t.product);
+    let principal=submissionPrincipal(t.h.userId);
+    const runtime=await createDesignerOrderRuntimeCandidate({environment:runtimeEnvironment(t.h.object.storage.storageIdentity),
+      openResources:async()=>({database,reader:t.h.object.storage,authenticate:async()=>principal,preflight:async()=>{},close:async()=>{}})});
+    const server=createServer((req,res)=>{void (async()=>{
+      for(const route of runtime!.routes)if(await route({req,res,url:new URL(req.url!,"http://localhost")}))return;
+      res.writeHead(404);res.end();
+    })();});
+    await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+    const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/`;
+    const post=(path:string,body:unknown)=>fetch(base+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+    const counts=()=>database.query("select (select count(*) from orders)::text orders,(select count(*) from cart_items)::text carts,(select count(*) from designer_delivery_jobs)::text jobs");
+    const before=(await counts()).rows;
+    try {
+      const responses=await Promise.all([post("purchase-context",t.choice),post("purchase-context",t.choice)]);
+      expect(responses.map(response=>response.status)).toEqual([200,200]);
+      expect(responses[0]!.headers.get("cache-control")).toBe("no-store");
+      const a=await responses[0]!.json(),b=await responses[1]!.json();expect(a).toEqual(b);
+      expect(a.context).toEqual({designVersionId:expect.any(String),confirmationId:t.choice.confirmationId,productId:t.product,storeId:t.store,
+        variants:[{id:variantId,name:"M 蓝色"}],variantRequired:true,validity:"quote_required"});
+      const input={designVersionId:a.context.designVersionId,variantId,quantity:2};
+      const response=await post("purchase-quote",input);expect(response.status).toBe(200);
+      const {quote}=await response.json();expect(quote).toMatchObject({totalMinor:2900,amountUnit:"CNY_fen",quantity:2,validity:"revalidate_on_submission"});
+      for(const key of ["sourceSha256","selectionKey","objectKey","source","identityJson"])expect(quote).not.toHaveProperty(key);
+      expect((await post("purchase-context",{...t.choice,productId:randomUUID()})).status).toBe(400);
+      expect((await post("purchase-quote",{...input,totalMinor:1})).status).toBe(400);
+      expect((await post("purchase-quote",{...input,quantity:6})).status).toBe(409);
+      await configureRules(t.product,{version:1,mode:"fixed",fee_minor:150,scope:"商家新配置"});
+      const changed=await (await post("purchase-quote",input)).json();expect(changed.quote.totalMinor).toBe(2950);expect(changed.quote.quoteVersion).not.toBe(quote.quoteVersion);
+      const foreign=await setup();principal=submissionPrincipal(foreign.h.userId);
+      expect((await post("purchase-context",t.choice)).status).toBeGreaterThanOrEqual(400);
+      expect((await post("purchase-quote",input)).status).toBe(404);
+      principal=submissionPrincipal(t.h.userId);await database.query("update profiles set account_status='suspended' where id=$1",[t.h.userId]);
+      expect((await post("purchase-context",t.choice)).status).toBe(403);
+      expect((await counts()).rows).toEqual(before);
+      expect((await database.query("select stock from product_variants where id=$1",[variantId])).rows[0]).toEqual({stock:5});
+    } finally {await runtime!.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  });
   it("quotes the exact version and SKU from locked merchant rules using minor units without commerce writes", async () => {
     const t = await jobSetup(), variantId = await variantFor(t.product); await configureRules(t.product);
     const input = { designVersionId: t.version.designVersionId, variantId, quantity: 2, price: 0, rules: { mode: "included" } };

@@ -1,0 +1,68 @@
+import type { IdentityPrincipal } from "../context/account.ts";
+import type { Database, QueryExecutor } from "../core/database.ts";
+import { privateResultId } from "../context/ai-private-result.ts";
+import { designerError } from "../context/designer-session.ts";
+import { createDesignerPurchaseVersionRepository } from "../storage/postgres/designer-purchase-version-repository.ts";
+import { createDesignerPurchaseQuoteRepository } from "../storage/postgres/designer-purchase-quote.ts";
+
+function fields(body: unknown, keys: readonly string[]) {
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+    Object.keys(body).length !== keys.length || keys.some(key => !Object.hasOwn(body, key)))
+    throw designerError("PURCHASE_INPUT_INVALID", 400);
+  return body as Record<string, unknown>;
+}
+
+/** Authenticated preparation only. Context options are observations; quote and
+ * order submission independently revalidate catalog, source and inventory. */
+export function createDesignerPurchaseService(database: Database) {
+  const scoped = (tx: QueryExecutor): Database => ({ query: (sql, params) => tx.query(sql, params),
+    run: work => work(tx), health: () => database.health(), close: async () => { throw Error("CALLER_OWNS_TRANSACTION"); } });
+  async function run<T>(principal: IdentityPrincipal, signal: AbortSignal, work: (db: Database, user: string) => Promise<T>) {
+    if (principal.accountDomain !== "consumer") throw designerError("ORDER_CONSUMER_REQUIRED", 403);
+    const user = privateResultId(principal.accountId);
+    return database.run(async tx => {
+      signal.throwIfAborted();
+      await tx.query("select set_config('app.account_id',$1,true)", [user]);
+      await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`designer-purchase:${user}`]);
+      if (!(await tx.query("select id from profiles where id=$1 and account_domain='consumer' and account_status='active'", [user])).rows.length)
+        throw designerError("ORDER_OWNER_UNAVAILABLE", 403);
+      const result = await work(scoped(tx), user);
+      signal.throwIfAborted();
+      return result;
+    });
+  }
+  return {
+    context(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
+      const input = fields(body, ["confirmationId", "generationId", "taskId", "taskVersion", "identitySha256"]);
+      const selection = { confirmationId: privateResultId(input.confirmationId), generationId: privateResultId(input.generationId),
+        taskId: privateResultId(input.taskId), taskVersion: input.taskVersion, identitySha256: input.identitySha256 };
+      if (typeof selection.taskVersion !== "number" || !Number.isSafeInteger(selection.taskVersion) || selection.taskVersion < 1 ||
+        typeof selection.identitySha256 !== "string" || !/^[a-f0-9]{64}$/u.test(selection.identitySha256)) throw designerError("PURCHASE_INPUT_INVALID", 400);
+      const captured = { ...selection, taskVersion: selection.taskVersion, identitySha256: selection.identitySha256 };
+      return run(principal, signal, async (db, user) => {
+        const versions = createDesignerPurchaseVersionRepository(db), version = await versions.capture(user, captured);
+        const { source } = await versions.resolve(user, version.designVersionId);
+        const variants = (await db.query<{ id: string; name: string }>(
+          "select id,name from product_variants where product_id=$1 order by id", [source.productId])).rows;
+        return { designVersionId: version.designVersionId, confirmationId: version.confirmationId,
+          productId: source.productId, storeId: source.storeId, variants,
+          variantRequired: variants.length > 0, validity: "quote_required" as const };
+      });
+    },
+    quote(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
+      const input = fields(body, ["designVersionId", "variantId", "quantity"]);
+      const designVersionId = privateResultId(input.designVersionId), variantId = input.variantId === null ? null : privateResultId(input.variantId);
+      if (typeof input.quantity !== "number" || !Number.isSafeInteger(input.quantity) || input.quantity < 1 || input.quantity > 99)
+        throw designerError("PURCHASE_QUANTITY_INVALID", 400);
+      const quantity = input.quantity;
+      return run(principal, signal, async (db, user) => {
+        const quote = await createDesignerPurchaseQuoteRepository(db).quote(user, { designVersionId, variantId, quantity });
+        return { designVersionId, variantId, quantity, quoteVersion: quote.quoteVersion, currency: quote.currency,
+          amountUnit: quote.amountUnit, rules: quote.rules, basePriceMinor: quote.basePriceMinor,
+          customizationFeeMinor: quote.customizationFeeMinor, unitPriceMinor: quote.unitPriceMinor,
+          subtotalMinor: quote.subtotalMinor, shippingFeeMinor: quote.shippingFeeMinor, totalMinor: quote.totalMinor,
+          delivery: quote.delivery, validity: quote.validity };
+      });
+    },
+  };
+}
