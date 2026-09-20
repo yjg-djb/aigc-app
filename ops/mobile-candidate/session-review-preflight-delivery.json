@@ -4,12 +4,12 @@
     "session-review-installation.py": {
       "bytes": 4079,
       "mode": "0444",
-      "sha256": "ff3735865a1808099369ad811985c7753e5ef607cc714654e0db4bdec4b0685b"
+      "sha256": "1226def46800c4b508990ef9114600d4c57b786470633e8730e33748194ea8f5"
     },
     "session-review-preflight.py": {
       "bytes": 7408,
       "mode": "0444",
-      "sha256": "e2b69e2d47ac824c4663c7cec81c905556e6400bd86ec873f80f35af75932de7"
+      "sha256": "a6463c127bcccb88927f9afea31bfef45cb3e62b3bba0959eb866e2acf119787"
     }
   },
   "command": [
@@ -23,5 +23,5 @@
   "maintenanceAuthorized": false,
   "targetHost": "ido-staging-app-01",
   "toolsDirectory": "/srv/ido-mobile-candidate-v1/session-review-tools-20260920-v1",
-  "toolsManifestSha256": "b77550941301f8da10830f52ae8f5a7dad8fd0184aa843d6af3015ba9c816670"
+  "toolsManifestSha256": "6ede794ae2ee33fcdebb71a35103a93b274279a08dd396a909a18bddf52eb612"
 }

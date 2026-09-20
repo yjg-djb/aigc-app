@@ -1,0 +1,549 @@
+{
+  "archiveBytes": 4638720,
+  "archiveSha256": "2ef97737d504d779a37d23fe2ea1ccfa59671254a6d12d48d65d3ae099dbe536",
+  "bootstrapFiles": 3,
+  "directories": [
+    "management-session-review-20260920-v1",
+    "management-session-review-20260920-v1/admission",
+    "management-session-review-20260920-v1/management-web",
+    "management-session-review-20260920-v1/management-web/.vite",
+    "management-session-review-20260920-v1/management-web/assets",
+    "management-session-review-20260920-v1/operations",
+    "management-session-review-20260920-v1/release",
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867",
+    "management-session-review-20260920-v1/runtime",
+    "session-review-preflight-20260921-v1",
+    "session-review-tools-20260920-v1"
+  ],
+  "files": {
+    "management-session-review-20260920-v1/ai-deployment-manifest.json": {
+      "bytes": 18691,
+      "mode": "0444",
+      "sha256": "8913f216239d98a23c3c7c8db24c7b7be0e9941f8956311b2ae9cfbf6a857378"
+    },
+    "management-session-review-20260920-v1/deploy.py": {
+      "bytes": 17202,
+      "mode": "0444",
+      "sha256": "342b183fcfd0b47b4d8a7fbdd8513bc8a1ed191e95df8979a47b17ed5b179d66"
+    },
+    "management-session-review-20260920-v1/management-web/.vite/manifest.json": {
+      "bytes": 12856,
+      "mode": "0444",
+      "sha256": "7500f4257767e521b360480e1086899d1d8b09ad539002af639f62f0c440d031"
+    },
+    "management-session-review-20260920-v1/management-web/assets/AfterSalesOperationsPage-DzmS0nDo.js": {
+      "bytes": 38391,
+      "mode": "0444",
+      "sha256": "5b9760d0664a6ebc212525222e2da7dab0f81032f5541a2ac9bc7bfe82e856ae"
+    },
+    "management-session-review-20260920-v1/management-web/assets/AiManualTasks-DR0Vy-ZA.js": {
+      "bytes": 5218,
+      "mode": "0444",
+      "sha256": "6a1e1081e4491a0258ea255aecc7c2cbfa575fdaa90ff83d134b913f5a4a1173"
+    },
+    "management-session-review-20260920-v1/management-web/assets/AiTaskList-Bc168959.js": {
+      "bytes": 3198,
+      "mode": "0444",
+      "sha256": "5fa7260f896c6a67289589d74ffe08dfecf1ed3ac4d63fb0e4f0ee9f8924e1ef"
+    },
+    "management-session-review-20260920-v1/management-web/assets/ContentSafetyPanel-BqeETjkB.js": {
+      "bytes": 16164,
+      "mode": "0444",
+      "sha256": "0c8f4d9108764763bf7605b90279340581789a2e6aff9d2aba29bc09a612db34"
+    },
+    "management-session-review-20260920-v1/management-web/assets/ManagementAccounts-CInTMtzB.js": {
+      "bytes": 7361,
+      "mode": "0444",
+      "sha256": "b57c4799514af87360f35f3b6863d1ef3fee588adc56ea5938540e654161e1a2"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantInventoryCenter-Bdq3nL1y.js": {
+      "bytes": 8355,
+      "mode": "0444",
+      "sha256": "7baa15258c13e2affab5514d5d01a2249ce228d7cdb1dddeaa1f2f0500c2e4c0"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantManufacturingPanel-Jsu3Xkbw.js": {
+      "bytes": 8353,
+      "mode": "0444",
+      "sha256": "53401f185d19d7817eb03ad9452b2b3c149440693e56d556b185aa2323501657"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantOrderManagementPage-C6cR1eQo.js": {
+      "bytes": 11684,
+      "mode": "0444",
+      "sha256": "5212699bffcfe9dc63b9ea4ac3402f029dd7d22881be84244049c2b24258274d"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantProductCategoryField-Cn89KebP.js": {
+      "bytes": 3849,
+      "mode": "0444",
+      "sha256": "50d4142aa292e627a59af861dab6808f818bf2b33f2c69a020384235e3f8d85b"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantProductImportPanel-CZiBo32t.js": {
+      "bytes": 11731,
+      "mode": "0444",
+      "sha256": "32d2dfc899ec9698af427ae200709a370fcdb60d09ea1ce99828c43fc02fa6f4"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantProductPolicySection-DzbB_91K.js": {
+      "bytes": 5942,
+      "mode": "0444",
+      "sha256": "1772ec2d71ad407acc953ef048472e765472994ace06328cb5c7ed93bbb2ac5f"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantProductVariantManager-m7Ceen6Q.js": {
+      "bytes": 16828,
+      "mode": "0444",
+      "sha256": "dc272a941610c4498b4db445ef39d6a6e3eeab8592b91fc853b518cfaa66eae5"
+    },
+    "management-session-review-20260920-v1/management-web/assets/MerchantSettlementPage-D3t3mwxC.js": {
+      "bytes": 8482,
+      "mode": "0444",
+      "sha256": "b2793b1de8b7b502c841719eda7f40dc9fb78ea8b78e5f318306ff2b623280ea"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PlatformAdminCenterPage-DkbAkHYa.js": {
+      "bytes": 30674,
+      "mode": "0444",
+      "sha256": "7d4296f6a77a5167886e1ce686e2048cf9f23024f3b52d8971b310b1af66c601"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PlatformFinance-DN6xE4oT.js": {
+      "bytes": 10584,
+      "mode": "0444",
+      "sha256": "0020e8c9c82fb37de0abc734246f3f8d2fdfe4069fa96814991faa3ba633c037"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PlatformOrderManagementPage-QQ49uDiV.js": {
+      "bytes": 12318,
+      "mode": "0444",
+      "sha256": "b7a020b3739d764796c33debdf2a64f461a8c7a0462db37546f83d57485f75c8"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PlatformProductReviewPage-VQORQyuN.js": {
+      "bytes": 15626,
+      "mode": "0444",
+      "sha256": "808bfb26045ffb4435cf9a63a913b76b07a3083d9df3d7f3fa8566c57df98159"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PlatformStoreReviewPage-sfV5-T6c.js": {
+      "bytes": 19700,
+      "mode": "0444",
+      "sha256": "0e5be57385c84d91430ec5e116b0fee227f1b090fe22b6375a58583cc385074f"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PolicyEditor-BcwuM-Lg.js": {
+      "bytes": 8107,
+      "mode": "0444",
+      "sha256": "10f38cb5a62a291fe9dde44d098d7e29c6918aa99823932d91cb8e4ccbe80f3f"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PrivateRecoveryPanel-DBVlIz3T.js": {
+      "bytes": 19513,
+      "mode": "0444",
+      "sha256": "64343d14314f3f0cc6054ff0b76cc4141bd301591ca2eeda7a847133a2ef362d"
+    },
+    "management-session-review-20260920-v1/management-web/assets/PublicationReview-C_CeF_sN.js": {
+      "bytes": 7290,
+      "mode": "0444",
+      "sha256": "3a837561661e65ad966b751002650cf0ac557adaa590ff2ec5c20bac8323b6e5"
+    },
+    "management-session-review-20260920-v1/management-web/assets/StoreProductManagerPage-CS_ZdFN4.js": {
+      "bytes": 26681,
+      "mode": "0444",
+      "sha256": "08997430d4540711d111c9b826096f810d40f9ab94752575ea4c2329f295535b"
+    },
+    "management-session-review-20260920-v1/management-web/assets/StoreProfile-Dxqd0g9L.js": {
+      "bytes": 2433,
+      "mode": "0444",
+      "sha256": "ab950b3d9a3a2175755e95f4d75fcb198fe0099a9e772dfc7ad4e62373baac9e"
+    },
+    "management-session-review-20260920-v1/management-web/assets/UserManagement-DJR2ouBx.js": {
+      "bytes": 7173,
+      "mode": "0444",
+      "sha256": "8be754be3e26a5bfa5602bd91699a682a3f53833fededbc8a7c05a5e88e14fe7"
+    },
+    "management-session-review-20260920-v1/management-web/assets/api-CR6FPX6l.js": {
+      "bytes": 5171,
+      "mode": "0444",
+      "sha256": "b3cd48c8657d285e17fc2e46c2b668a0917ac38005dc99edcd406895ae8c3104"
+    },
+    "management-session-review-20260920-v1/management-web/assets/api-aShkRUnB.js": {
+      "bytes": 4772,
+      "mode": "0444",
+      "sha256": "680fc647ab5c88eec6ce53325487462f12bc99fa1c457db90ab5f0611e412884"
+    },
+    "management-session-review-20260920-v1/management-web/assets/icons-OQeKyCSW.js": {
+      "bytes": 20020,
+      "mode": "0444",
+      "sha256": "cfc9007be476d07904f515ded4c444151f6aab3b08431800e002d26333f5653d"
+    },
+    "management-session-review-20260920-v1/management-web/assets/management-DcUns0y2.css": {
+      "bytes": 179529,
+      "mode": "0444",
+      "sha256": "07d28ba364a36258ff0a296bbb7e0cfa88dad5222685324950e6c96f80ca1cc0"
+    },
+    "management-session-review-20260920-v1/management-web/assets/management-KxSG1gUw.js": {
+      "bytes": 29420,
+      "mode": "0444",
+      "sha256": "b7197fdc4182a98802724458ca2911edf72c1722b909e5ec7ea651f272f95dc3"
+    },
+    "management-session-review-20260920-v1/management-web/assets/managementLabels-CQUAdBL4.js": {
+      "bytes": 929,
+      "mode": "0444",
+      "sha256": "5e3b56f1f882ce7c25a5830704ff9746dc6cb383614b7a6b9d504c4a2d03112e"
+    },
+    "management-session-review-20260920-v1/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "mode": "0444",
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "management-session-review-20260920-v1/management-web/assets/useManagementPage-CMccO5tE.js": {
+      "bytes": 921,
+      "mode": "0444",
+      "sha256": "fa8a8f704f0c34900ee3e80c9a454fbe79a59613959068f55aa59f5aef17737f"
+    },
+    "management-session-review-20260920-v1/management-web/assets/useOrderActionIntent-BwQm9VRL.js": {
+      "bytes": 3220,
+      "mode": "0444",
+      "sha256": "032998e2d6bddd5f27cbf1ae4dd68c3fefe33f805e381c5438e40df15cfbf852"
+    },
+    "management-session-review-20260920-v1/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "mode": "0444",
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "management-session-review-20260920-v1/management-web/index.html": {
+      "bytes": 657,
+      "mode": "0444",
+      "sha256": "2946353b3193a68687a4551405683f750a69365a329cb0fb36c049d60d1f9a70"
+    },
+    "management-session-review-20260920-v1/management-web/management-web-manifest.json": {
+      "bytes": 9981,
+      "mode": "0444",
+      "sha256": "96f021fe4ffdc0a4343dfd06aa51e47b968c42a84fdc391999121ef8c085c1c8"
+    },
+    "management-session-review-20260920-v1/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "mode": "0444",
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "management-session-review-20260920-v1/operations/agent-schema.py": {
+      "bytes": 8859,
+      "mode": "0444",
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "management-session-review-20260920-v1/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "mode": "0444",
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "management-session-review-20260920-v1/operations/api-environment.json": {
+      "bytes": 4564,
+      "mode": "0444",
+      "sha256": "20e13fa5109a285ebc44b655071f2a979519d24d421f07aa862df2f974cbdbc2"
+    },
+    "management-session-review-20260920-v1/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "mode": "0444",
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "management-session-review-20260920-v1/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "mode": "0444",
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "management-session-review-20260920-v1/operations/api-start.mjs": {
+      "bytes": 4440,
+      "mode": "0444",
+      "sha256": "7e2405d4ee65fdb45e607d344100dd9c9f0672c8fe4c62354746d2c42dea35ba"
+    },
+    "management-session-review-20260920-v1/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "mode": "0444",
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "management-session-review-20260920-v1/operations/deployment-common.py": {
+      "bytes": 10174,
+      "mode": "0444",
+      "sha256": "677fddcb9bfa4e37f98562efcca351470cd01019f4a6b9b1f4886b9c296d5963"
+    },
+    "management-session-review-20260920-v1/operations/deployment-database.py": {
+      "bytes": 14827,
+      "mode": "0444",
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "management-session-review-20260920-v1/operations/model-allowance.json": {
+      "bytes": 754,
+      "mode": "0444",
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "mode": "0444",
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4440,
+      "mode": "0444",
+      "sha256": "7e2405d4ee65fdb45e607d344100dd9c9f0672c8fe4c62354746d2c42dea35ba"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "mode": "0444",
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "mode": "0444",
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 4793,
+      "mode": "0444",
+      "sha256": "2788459528d93a5d194202201d4499ff2cd853d2b8f4510db262cfa1ce922574"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 3140,
+      "mode": "0444",
+      "sha256": "f7e383989918d1f712142ab8fa7ebe66ec5e8129f34218d2db0de10f1f2b7f6f"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 646,
+      "mode": "0444",
+      "sha256": "63ddacab1870fc8385dd5c2224d241a9ef4785b185c441e99fd1d5103212d949"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 642,
+      "mode": "0444",
+      "sha256": "37894bc7517a7fa264908957db0f43d0a386c28a3ef39a434970ee119b83fe9a"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "mode": "0444",
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "mode": "0444",
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 114,
+      "mode": "0444",
+      "sha256": "cc2664c9c65ef83886344300242d6edb04d7d5726f5d93576658866b860d9f8b"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "mode": "0444",
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 12519,
+      "mode": "0444",
+      "sha256": "8aa0f3413d33310dd0657f97a17b6d2d03397f304ca17807668ef512f66ba3d5"
+    },
+    "management-session-review-20260920-v1/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "mode": "0444",
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "management-session-review-20260920-v1/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "mode": "0444",
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "management-session-review-20260920-v1/runtime/linux-admission.py": {
+      "bytes": 1631,
+      "mode": "0444",
+      "sha256": "14130009278bf83ad4c0bafc171dd55c5a5d6cbb4a943d8b5c906dbb1a557971"
+    },
+    "management-session-review-20260920-v1/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "mode": "0444",
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "management-session-review-20260920-v1/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "mode": "0444",
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "management-session-review-20260920-v1/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "mode": "0444",
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "management-session-review-20260920-v1/runtime/linux-health.py": {
+      "bytes": 11316,
+      "mode": "0444",
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "management-session-review-20260920-v1/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "mode": "0444",
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "management-session-review-20260920-v1/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "mode": "0444",
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "management-session-review-20260920-v1/runtime/linux-release.py": {
+      "bytes": 9150,
+      "mode": "0444",
+      "sha256": "082abe3f904558d0af3b3d3a449e6c36089cc63928a10e536b86886b48accdaf"
+    },
+    "management-session-review-20260920-v1/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "mode": "0444",
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "management-session-review-20260920-v1/runtime/linux-runtime-template.json": {
+      "bytes": 23082,
+      "mode": "0444",
+      "sha256": "fc57d69b9117afbd80619aa454311f470c9929302cec76158c0e63bd206ce484"
+    },
+    "management-session-review-20260920-v1/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "mode": "0444",
+      "sha256": "6adddfefe58d0fd75fe58533abaac837cbdab3bc16777e72df8210c3a6edb6e6"
+    },
+    "management-session-review-20260920-v1/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "mode": "0444",
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "management-session-review-20260920-v1/runtime/linux-service.py": {
+      "bytes": 3319,
+      "mode": "0444",
+      "sha256": "4a327b3329c808d4c63b9136d38b16151f2df4b13b99671d1141e2b0decbe599"
+    },
+    "management-session-review-20260920-v1/runtime/linux-start.py": {
+      "bytes": 16699,
+      "mode": "0444",
+      "sha256": "1ac4ac702e489abb1a44cc5c165fd7bd7a8bfd02c1cdcc8ef90ca67b43969466"
+    },
+    "management-session-review-20260920-v1/runtime/linux-state.py": {
+      "bytes": 13461,
+      "mode": "0444",
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "management-session-review-20260920-v1/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "mode": "0444",
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "management-session-review-20260920-v1/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "mode": "0444",
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "session-review-preflight-20260921-v1/session-review-installation.py": {
+      "bytes": 4079,
+      "mode": "0444",
+      "sha256": "1226def46800c4b508990ef9114600d4c57b786470633e8730e33748194ea8f5"
+    },
+    "session-review-preflight-20260921-v1/session-review-preflight-delivery.json": {
+      "bytes": 943,
+      "mode": "0444",
+      "sha256": "9d33633cf4b04c9b96550f8c59a26f906cb2bee3263d27d34efc70aa61248928"
+    },
+    "session-review-preflight-20260921-v1/session-review-preflight.py": {
+      "bytes": 7408,
+      "mode": "0444",
+      "sha256": "a6463c127bcccb88927f9afea31bfef45cb3e62b3bba0959eb866e2acf119787"
+    },
+    "session-review-tools-20260920-v1/deployment-common.py": {
+      "bytes": 10159,
+      "mode": "0444",
+      "sha256": "4aebcbbdb1115a3f9cce3cc706c9dfe484897dd4ccfb644f833d9a5e9adb64d6"
+    },
+    "session-review-tools-20260920-v1/derive-session-review-runtime.py": {
+      "bytes": 6173,
+      "mode": "0444",
+      "sha256": "8031018241d7bf26d702a34b58475aa66cb09c87f0eb6abe57222906cc6073fc"
+    },
+    "session-review-tools-20260920-v1/renew-session-review.py": {
+      "bytes": 11199,
+      "mode": "0444",
+      "sha256": "be69455f323980b2687e186e2d5f04155e1513e302047739fcc79940f571f1f1"
+    },
+    "session-review-tools-20260920-v1/session-review-admission.py": {
+      "bytes": 3422,
+      "mode": "0444",
+      "sha256": "483f51baa7abeaf80c2523b6aa4f121918feb1793fae63dea84cd03eb5185950"
+    },
+    "session-review-tools-20260920-v1/session-review-database.py": {
+      "bytes": 5800,
+      "mode": "0444",
+      "sha256": "96d59151cb7cb253f1c4d500dee44878ea3f3db7a4a8abd5579245f49b002259"
+    },
+    "session-review-tools-20260920-v1/session-review-evidence.py": {
+      "bytes": 4300,
+      "mode": "0444",
+      "sha256": "7a07b5a1b3a9bd57a632e76aae5b9a50837762f78fd32367ed848eb4dbe6ac42"
+    },
+    "session-review-tools-20260920-v1/session-review-health.py": {
+      "bytes": 5842,
+      "mode": "0444",
+      "sha256": "ab1741ccd5e137e36c482d6f285fff3d4f260ac558ff01bc374eca0e40ff3ae1"
+    },
+    "session-review-tools-20260920-v1/session-review-host.py": {
+      "bytes": 9972,
+      "mode": "0444",
+      "sha256": "b6d35bf16b67de035a85f57846c0d0fcc6995c26ded2682f70a30dfa5e0674be"
+    },
+    "session-review-tools-20260920-v1/session-review-proof-window.py": {
+      "bytes": 5991,
+      "mode": "0444",
+      "sha256": "72f2eb973c516f0cdba80dec67ee005e74167d7916bfa3aab313e7870b1f2144"
+    },
+    "session-review-tools-20260920-v1/session-review-runtime-binding.py": {
+      "bytes": 4434,
+      "mode": "0444",
+      "sha256": "44edb95333fa7525dc9aa3b7bc1922a3c88ac11693de8c4050ecf56b5741fc9f"
+    },
+    "session-review-tools-20260920-v1/session-review-service-control.py": {
+      "bytes": 4382,
+      "mode": "0444",
+      "sha256": "67e786e1302c6ea850bc1ad789868f2de332ea5f271e0e058746b95af16a02e3"
+    },
+    "session-review-tools-20260920-v1/session-review-state-transition.py": {
+      "bytes": 4325,
+      "mode": "0444",
+      "sha256": "8a95997edc0f18751cc4862680e73575d8578f162e84e00bfe07efdbe38b0168"
+    },
+    "session-review-tools-20260920-v1/session-review-switch-flow.py": {
+      "bytes": 7356,
+      "mode": "0444",
+      "sha256": "cecf1500974919a03d1b32c6fac31503fa75495b3f4a0bf43e15f6387b99b539"
+    },
+    "session-review-tools-20260920-v1/session-review-switch-journal.py": {
+      "bytes": 6079,
+      "mode": "0444",
+      "sha256": "95bd6a06bf5756160736ae5d3d318d6dd2848393d782d3d805709c6ffc582011"
+    },
+    "session-review-tools-20260920-v1/session-review-switch-operator.py": {
+      "bytes": 6541,
+      "mode": "0444",
+      "sha256": "eb3f8176c6dff4bf1f9949e2f44e166b057a0ce9c7986b3fe3730a78677b479f"
+    },
+    "session-review-tools-20260920-v1/session-review-tools-manifest.json": {
+      "bytes": 2318,
+      "mode": "0444",
+      "sha256": "6ede794ae2ee33fcdebb71a35103a93b274279a08dd396a909a18bddf52eb612"
+    },
+    "session-review-tools-20260920-v1/session-review-transition-channel.py": {
+      "bytes": 6368,
+      "mode": "0444",
+      "sha256": "e3fab7441fdf408965024d097bd74f052ed1df84e2a7b1b8b4c69adb365a2f67"
+    },
+    "session-review-tools-20260920-v1/session-review-transition-worker.py": {
+      "bytes": 5889,
+      "mode": "0444",
+      "sha256": "98bd2e74323a900c05c453813476a59cf3a5aea1e86b704729677bdcd3fce12b"
+    },
+    "session-review-tools-20260920-v1/session-review-unit-switch.py": {
+      "bytes": 5905,
+      "mode": "0444",
+      "sha256": "8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea"
+    }
+  },
+  "format": "ido-session-source-delivery-v1",
+  "installed": false,
+  "maintenanceAuthorized": false,
+  "mobileBuild": false,
+  "moderationPosts": 0,
+  "runtimeFiles": 82,
+  "serviceOperations": [],
+  "targetBase": "/srv/ido-mobile-candidate-v1",
+  "toolFilesIncludingManifest": 19
+}

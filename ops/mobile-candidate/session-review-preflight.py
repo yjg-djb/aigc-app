@@ -13,8 +13,8 @@ import sys
 import types
 
 VERIFIER = Path('/srv/ido-mobile-candidate-v1/session-review-preflight-20260921-v1/session-review-installation.py')
-VERIFIER_PIN = 'ff3735865a1808099369ad811985c7753e5ef607cc714654e0db4bdec4b0685b'
-MANIFEST_PIN = 'b77550941301f8da10830f52ae8f5a7dad8fd0184aa843d6af3015ba9c816670'
+VERIFIER_PIN = '1226def46800c4b508990ef9114600d4c57b786470633e8730e33748194ea8f5'
+MANIFEST_PIN = '6ede794ae2ee33fcdebb71a35103a93b274279a08dd396a909a18bddf52eb612'
 ALIASES = {'common': 'deployment-common', 'derive': 'derive-session-review-runtime', 'renewal': 'renew-session-review',
            **{key: 'session-review-' + suffix for key, suffix in {
                'flow': 'switch-flow', 'units': 'unit-switch', 'binding': 'runtime-binding', 'host': 'host',

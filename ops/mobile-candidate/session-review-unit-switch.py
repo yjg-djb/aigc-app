@@ -79,6 +79,7 @@ class UnitSelection:
         folder = ROOT / (unit + '.d')
         fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
         temporary = '.session-unit-' + secrets.token_hex(16)
+        created = False
         try:
             opened, named = os.fstat(fd), folder.lstat()
             require((opened.st_dev, opened.st_ino) == (named.st_dev, named.st_ino))
@@ -86,6 +87,7 @@ class UnitSelection:
             require(self.C.read(folder / DROPIN, mode=0o644) == expected)
             out = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
                           0o600, dir_fd=fd)
+            created = True
             with os.fdopen(out, 'wb') as stream:
                 stream.write(content)
                 os.fchmod(stream.fileno(), 0o644)
@@ -96,13 +98,17 @@ class UnitSelection:
             require((opened.st_dev, opened.st_ino) == (named.st_dev, named.st_ino))
             require(self.C.read(folder / DROPIN, mode=0o644) == expected)
             os.replace(temporary, DROPIN, src_dir_fd=fd, dst_dir_fd=fd)
+            created = False
             os.fsync(fd)
         finally:
             try:
-                os.unlink(temporary, dir_fd=fd)
-            except FileNotFoundError:
-                pass
-            os.close(fd)
+                if created:
+                    try:
+                        os.unlink(temporary, dir_fd=fd)
+                    except FileNotFoundError:
+                        pass  # Only this call's exclusively created file.
+            finally:
+                os.close(fd)
 
     def select_candidate(self):
         self.inspect()  # Validate BOTH units before the first write.

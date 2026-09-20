@@ -11,6 +11,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 SRC = Path('/work/src')
 
@@ -59,6 +60,26 @@ class Controller:
 
 
 class UnitTests(unittest.TestCase):
+    def test_temporary_collision_preserves_existing_file(self):
+        temporary = self.path().parent / ('.session-unit-' + 'a' * 32)
+        temporary.write_bytes(b'not-owned-by-this-call')
+        with patch.object(U.secrets, 'token_hex', return_value='a' * 32):
+            with self.assertRaises(FileExistsError):
+                self.adapter.replace(U.MAIN, U.dropins(U.BEFORE)[U.MAIN], U.dropins(U.AFTER)[U.MAIN])
+        self.assertEqual(temporary.read_bytes(), b'not-owned-by-this-call')
+        self.assertEqual(self.path().read_bytes(), U.dropins(U.BEFORE)[U.MAIN])
+
+    def test_post_replace_name_reuse_is_not_deleted(self):
+        temporary = self.path().parent / ('.session-unit-' + 'b' * 32)
+        original = U.os.replace
+        def replace(*args, **kwargs):
+            original(*args, **kwargs)
+            temporary.write_bytes(b'new-owner-after-replace')
+        with patch.object(U.secrets, 'token_hex', return_value='b' * 32), patch.object(U.os, 'replace', side_effect=replace):
+            self.adapter.replace(U.MAIN, U.dropins(U.BEFORE)[U.MAIN], U.dropins(U.AFTER)[U.MAIN])
+        self.assertEqual(temporary.read_bytes(), b'new-owner-after-replace')
+        self.assertEqual(self.path().read_bytes(), U.dropins(U.AFTER)[U.MAIN])
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir='/work', prefix='unit-test-')
         self.addCleanup(self.tmp.cleanup)
