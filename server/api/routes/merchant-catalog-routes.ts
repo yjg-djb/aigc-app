@@ -54,7 +54,12 @@ export function createMerchantCatalogRoutes<Principal>({ service,authenticate,re
     if (qualificationId && req.method==="PATCH") { const result=await service.updateStoreQualification(await authenticate(req),qualificationId,await readJsonBody(req),req.headers["idempotency-key"]);sendGovernance(res,send,result);return true; }
     const applicationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)$/u);
     if (applicationId && req.method==="GET") { send(res,200,await service.getStoreApplicationDetail(await authenticate(req),applicationId));return true; }
-    if (applicationId && req.method==="PATCH") { const result=await service.transitionStore(await authenticate(req),applicationId,await readJsonBody(req),req.headers["idempotency-key"]);sendGovernance(res,send,result);return true; }
+    if (applicationId && req.method==="PATCH") {
+      const principal=await authenticate(req),body=await readJsonBody(req);
+      // HTTP callers must supply the snapshot they actually viewed. Never fetch it on their behalf.
+      if (!body || typeof body!=="object" || !("expected_revision" in body) || typeof body.expected_revision!=="string" || !/^[a-f0-9]{64}$/u.test(body.expected_revision)) throw Object.assign(new Error("请重新打开店铺详情后再操作。"),{statusCode:400,code:"STORE_GOVERNANCE_REVISION_REQUIRED"});
+      const result=await service.transitionStore(principal,applicationId,body,req.headers["idempotency-key"]);sendGovernance(res,send,result);return true;
+    }
     if (url.pathname==="/api/merchant/store" && req.method==="GET") { send(res,200,await service.getMerchantStore(await authenticate(req)));return true; }
     if (url.pathname==="/api/merchant/store" && req.method==="PATCH") { send(res,200,await service.updateMerchantStore(await authenticate(req),await readJsonBody(req)));return true; }
     if (url.pathname==="/api/merchant/manufacturing-profile" && req.method==="GET") { send(res,200,await service.getManufacturingProfile(await authenticate(req)));return true; }

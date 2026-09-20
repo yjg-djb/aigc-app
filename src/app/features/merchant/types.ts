@@ -13,6 +13,7 @@ export type StoreGovernanceQueueStatus = Exclude<StoreApplicationStatus,"draft">
 export type StoreQualificationState = "current" | "expiring" | "expired" | "missing";
 
 export type StoreApplication = Omit<MerchantStore, "status"> & {
+  review_revision?: string;
   owner_id?: string | null;
   status: StoreApplicationStatus;
   application?: {

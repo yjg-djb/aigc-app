@@ -31,6 +31,7 @@ export interface StoreApplicationInput {
 }
 
 export interface MerchantStore {
+  readonly review_revision?: string;
   readonly id: string;
   readonly owner_id: string | null;
   readonly name: string;
@@ -250,7 +251,7 @@ export interface MerchantCatalogRepository {
   findStore(storeId: string): Promise<MerchantStore | null>;
   listStoreHistory(actorId:string,storeId:string,query:StoreGovernanceHistoryQuery):Promise<StoreGovernanceHistoryPage>;
   updateStoreQualification(input: { readonly storeId: string; readonly actorId: string; readonly qualificationType: string; readonly qualificationNumber: string; readonly expiresAt: string; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string }): Promise<StoreGovernanceMutation>;
-  transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string }, allowManagementBinding?: boolean): Promise<StoreGovernanceMutation>;
+  transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string; readonly expectedRevision?: string }, allowManagementBinding?: boolean): Promise<StoreGovernanceMutation>;
   updateStoreProfile(storeId: string,ownerId: string,patch: { readonly name: string; readonly description: string | null; readonly logo_url: string | null }): Promise<MerchantStore>;
   getManufacturingProfile(storeId: string): Promise<ManufacturingProfile | null>;
   saveManufacturingProfile(storeId: string,input: ManufacturingProfileInput): Promise<{ readonly profile: ManufacturingProfile; readonly templatesDeactivated: number }>;

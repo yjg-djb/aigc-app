@@ -387,7 +387,9 @@ function writableFetch() {
     if (url.pathname === "/api/merchant/store") return json(200, { store:state.store || null });
     if (url.pathname === "/api/store-application" && method === "GET") return json(200, { store:null });
     if (url.pathname === "/api/store-application" && method === "POST") return json(201, { id:"store-1", owner_id:"user-merchant", status:"pending" });
+    if (url.pathname === "/api/admin/store-applications/store-1" && method === "GET") return json(200, { id:"store-1",review_revision:"a".repeat(64) });
     if (url.pathname === "/api/admin/store-applications/store-1" && method === "PATCH") {
+      expect(body.expected_revision).toBe("a".repeat(64));
       state.store = { id:"store-1", owner_id:"user-merchant", status:"active" };
       const key=new Headers(init.headers).get("Idempotency-Key");
       return json(200,state.store,{"X-Idempotency-Key":key,"X-Idempotency-Replayed":"false"});

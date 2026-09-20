@@ -905,9 +905,11 @@ async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
     expected:[200, 201], label:"store application create", method:"POST", token:merchantToken,
   });
   assert(application?.id && application.status === "pending", "Store application did not enter pending review");
+  const { payload:reviewDetail } = await api(fetchImpl, config, `/api/admin/store-applications/${encodeURIComponent(application.id)}`, { label:"store application review snapshot",token:adminToken });
+  assert(typeof reviewDetail?.review_revision === "string" && /^[a-f0-9]{64}$/u.test(reviewDetail.review_revision), "Store review snapshot is missing");
   const storeReviewKey=crypto.randomUUID();
   const { headers:storeReviewHeaders,payload:approvedStore } = await api(fetchImpl, config, `/api/admin/store-applications/${encodeURIComponent(application.id)}`, {
-    body:{ decision:"approve",reason:`staging verification ${runId}`,idempotency_key:storeReviewKey },headers:{ "Idempotency-Key":storeReviewKey },
+    body:{ decision:"approve",reason:`staging verification ${runId}`,idempotency_key:storeReviewKey,expected_revision:reviewDetail.review_revision },headers:{ "Idempotency-Key":storeReviewKey },
     label:"store application approval", method:"PATCH", token:adminToken,
   });
   assert(storeReviewHeaders.get("X-Idempotency-Key")===storeReviewKey&&["true","false"].includes(String(storeReviewHeaders.get("X-Idempotency-Replayed"))),"Store review returned an invalid idempotency receipt");

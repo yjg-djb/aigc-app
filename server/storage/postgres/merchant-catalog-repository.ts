@@ -45,6 +45,7 @@ function optionalTimestamp(value: unknown): string | null { return value ? times
 
 function store(row: JsonObject): MerchantStore {
   return {
+    ...(typeof row.review_revision === "string" ? { review_revision: row.review_revision } : {}),
     id:String(row.id),owner_id:row.owner_id ? String(row.owner_id) : null,name:String(row.name),slug:String(row.slug),
     store_type:row.store_type as MerchantStore["store_type"],logo_url:row.logo_url ? String(row.logo_url) : null,
     description:row.description ? String(row.description) : null,status:row.status as MerchantStore["status"],
@@ -290,7 +291,7 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
         from stores s cross join clock where ${where.join(" and ")} order by ${sortColumn} desc,s.id desc limit $${params.length}`,params);
       const page=rows(result).slice(0,query.limit),last=page.at(-1);return{items:page.map(governanceQueueItem),nextCursor:result.rows.length>query.limit&&last?encodeStoreGovernanceQueueCursor(last.cursor_at,last.id,last.cursor_as_of,actorId,query.status,query.qualification):null};
     },
-    async findStore(storeId) { const row=first(await database.query<JsonObject>("select * from stores where id=$1::uuid",[storeId]));return row ? store(row) : null; },
+    async findStore(storeId) { const row=first(await database.query<JsonObject>("select s.*,encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex') review_revision from stores s where id=$1::uuid",[storeId]));return row ? store(row) : null; },
     async listStoreHistory(actorId,storeId,query) { const params:unknown[]=[storeId],where=["store_id=$1::uuid"];if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(created_at,id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);const result=await database.query<JsonObject>(`select id,store_id,action,from_status,to_status,reason,created_at,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from store_governance_events where ${where.join(" and ")} order by created_at desc,id desc limit $${params.length}`,params),page=rows(result).slice(0,query.limit),last=page.at(-1);return{items:page.map(governanceHistoryItem),nextCursor:result.rows.length>query.limit&&last?encodeStoreGovernanceHistoryCursor(last.cursor_at,last.id,actorId,storeId):null}; },
     updateStoreQualification(input) {
       return database.run(async tx=>{
@@ -320,6 +321,7 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
         if (!currentRow) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");
         const current=store(currentRow);
         const expected={ approve:"pending",reject:"pending",disable:"active",restore:"disabled" }[input.decision];
+        if (input.expectedRevision !== undefined && !(await tx.query("select id from stores s where id=$1::uuid and encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex')=$2", [input.storeId,input.expectedRevision])).rows.length) throw merchantCatalogError("店铺资料已变化，请重新打开详情，核对后再操作。",409,"STORE_GOVERNANCE_REVISION_CONFLICT");
         if (current.status!==expected) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_GOVERNANCE_STATE_CONFLICT");
         if (["approve","restore"].includes(input.decision) && !["current","expiring"].includes(qualificationState(current))) throw merchantCatalogError("请先补全有效商家资质，再通过审核或恢复营业",409,"STORE_QUALIFICATION_REQUIRED");
         // Compare in PostgreSQL to preserve microseconds, while holding the application row lock.

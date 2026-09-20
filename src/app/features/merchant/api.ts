@@ -33,16 +33,18 @@ export async function listStoreApplications(input:{status:StoreGovernanceQueueSt
   return apiRequest(`/api/admin/store-applications?${query.toString()}`);
 }
 
-export async function reviewStoreApplication(storeId: string, decision: "approve" | "reject" | "disable" | "restore", reason: string|undefined,idempotencyKey: string): Promise<StoreApplication> {
+export async function reviewStoreApplication(storeId: string, decision: "approve" | "reject" | "disable" | "restore", reason: string|undefined,idempotencyKey: string,expectedRevision: string): Promise<StoreApplication> {
   const result=await apiRequestWithMetadata<StoreApplication>(`/api/admin/store-applications/${encodeURIComponent(storeId)}`, {
-    method: "PATCH",headers:{ "Idempotency-Key":idempotencyKey },body:JSON.stringify({ decision,reason,idempotency_key:idempotencyKey }),
+    method: "PATCH",headers:{ "Idempotency-Key":idempotencyKey },body:JSON.stringify({ decision,reason,idempotency_key:idempotencyKey,expected_revision:expectedRevision }),
   });
   if (result.idempotencyKey!==idempotencyKey || result.idempotencyReplayed===null) throw new Error("店铺治理幂等回执无效，请使用同一意图重试");
   return result.data;
 }
 
 export async function getStoreGovernanceDetail(storeId: string): Promise<StoreApplication> {
-  return apiRequest<StoreApplication>(`/api/admin/store-applications/${encodeURIComponent(storeId)}`);
+  const item=await apiRequest<StoreApplication>(`/api/admin/store-applications/${encodeURIComponent(storeId)}`);
+  if (typeof item.review_revision!=="string" || !/^[a-f0-9]{64}$/u.test(item.review_revision)) throw new Error("店铺详情版本缺失，请重新读取详情。");
+  return item;
 }
 
 export async function listStoreGovernanceHistory(storeId:string,input:{cursor?:string;limit?:number}={}):Promise<StoreGovernancePage<StoreGovernanceEvent>> {

@@ -150,6 +150,29 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
     expect(await onboard.read(applicant)).toMatchObject({ authorized: true, store: { status: "active", application: { entity_name: corrected.entity_name } } });
     expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1 and action='qualification_update'", [storeId])).rows[0]).toEqual({ n: 2 });
   });
+  it("rejects stale review snapshots even when status stays pending, then replays only the original intent", async () => {
+    const applicant = principal("store");
+    const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;
+    const storeId = pending.store!.id;
+    const oldDetail = await catalog.getStoreApplicationDetail(admin, storeId);
+    expect(oldDetail.review_revision).toMatch(/^[a-f0-9]{64}$/u);
+    // Same visible millisecond, distinct database snapshot: do not round revisions through JS Dates.
+    await db.query("update stores set updated_at=updated_at+interval '1 microsecond' where id=$1", [storeId]);
+    const fresh = await catalog.getStoreApplicationDetail(admin, storeId);
+    expect(fresh.review_revision).not.toBe(oldDetail.review_revision);
+    const key = randomUUID(), request = { decision: "reject", reason: "审核版本检查", idempotency_key: key, expected_revision: oldDetail.review_revision };
+    await expect(catalog.transitionStore(admin, storeId, request, key)).rejects.toMatchObject({ statusCode: 409, code: "STORE_GOVERNANCE_REVISION_CONFLICT" });
+    expect((await db.query("select count(*)::int n from store_governance_events where store_id=$1", [storeId])).rows[0]).toEqual({ n: 0 });
+    const refreshedRequest = { ...request, expected_revision: fresh.review_revision };
+    await catalog.transitionStore(admin, storeId, refreshedRequest, key);
+    await expect(catalog.transitionStore(admin, storeId, refreshedRequest, key)).resolves.toMatchObject({ replayed: true });
+    await expect(catalog.transitionStore(admin, storeId, request, key)).rejects.toMatchObject({ code: "STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT" });
+    const rejected = await onboard.read(applicant) as StoreOnboardingState;
+    await onboard.submit(applicant, { ...form, entity_name: "已重新提交的主体", expected_revision: rejected.revision }, randomUUID());
+    const staleKey = randomUUID();
+    await expect(catalog.transitionStore(admin, storeId, { ...refreshedRequest, idempotency_key: staleKey }, staleKey)).rejects.toMatchObject({ code: "STORE_GOVERNANCE_REVISION_CONFLICT" });
+    expect(await onboard.read(applicant)).toMatchObject({ store: { status: "pending", application: { entity_name: "已重新提交的主体" } } });
+  });
   async function approvedApplicant() {
     const applicant = principal("store");
     const pending = await onboard.submit(applicant, form, randomUUID()) as StoreOnboardingState;

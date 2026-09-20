@@ -10,6 +10,19 @@ const admin: IdentityPrincipal={ ...base,accountId:"d2000000-0000-4000-8000-0000
 function platform(permissions:readonly string[]=["platform.merchant.read","platform.merchant.review","platform.merchant.govern"]):PlatformGovernanceRepository{return{ensurePrincipal:async()=>undefined,access:async(userId:string)=>({userId,roles:[],permissions,source:"postgres"})} as unknown as PlatformGovernanceRepository;}
 
 describe("merchant catalog service",()=>{
+  it("checks snapshot and replay intent consistently in the memory repository",async()=>{
+    const service=createMerchantCatalogService(createMemoryMerchantCatalogRepository(),platform());
+    const application=await service.submitStoreApplication(base,{name:"版本测试店铺",store_type:"merchant",description:"版本校验测试说明",entity_type:"company",entity_name:"测试公司",contact_name:"联系人",contact_phone:"13800000000",product_categories:["配饰"],accept_agreement:true});
+    const old=await service.getStoreApplicationDetail(admin,application.id),key=crypto.randomUUID();
+    const qKey=crypto.randomUUID();
+    await service.updateStoreQualification(admin,application.id,{qualification_type:"营业执照",qualification_number:"REVISION-001",qualification_expires_at:new Date(Date.now()+90*86400000).toISOString(),reason:"版本测试核验",idempotency_key:qKey},qKey);
+    const request={decision:"approve",reason:"版本测试",idempotency_key:key,expected_revision:old.review_revision};
+    await expect(service.transitionStore(admin,application.id,request,key)).rejects.toMatchObject({code:"STORE_GOVERNANCE_REVISION_CONFLICT"});
+    const fresh=await service.getStoreApplicationDetail(admin,application.id),accepted={...request,expected_revision:fresh.review_revision};
+    await service.transitionStore(admin,application.id,accepted,key);
+    await expect(service.transitionStore(admin,application.id,accepted,key)).resolves.toMatchObject({replayed:true});
+    await expect(service.transitionStore(admin,application.id,request,key)).rejects.toMatchObject({code:"STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT"});
+  });
   it("requires qualification before approval and isolates store ownership",async()=>{
     const repository=createMemoryMerchantCatalogRepository();const service=createMerchantCatalogService(repository,platform());
     const application=await service.submitStoreApplication(base,{ name:"测试店铺",store_type:"merchant",description:"提供小批量数字制造",entity_type:"company",entity_name:"测试制造有限公司",contact_name:"张工",contact_phone:"13800000000",product_categories:["配饰"],accept_agreement:true });

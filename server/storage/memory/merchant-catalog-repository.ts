@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   assertCatalogTaskExecutionSupported,
   assertCatalogTaskWriteSupported,
@@ -24,12 +25,14 @@ import {
 
 function clone<T>(value: T): T { return structuredClone(value); }
 function now(): string { return new Date().toISOString(); }
+function reviewRevision(value: MerchantStore): string { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
 
 export function createMemoryMerchantCatalogRepository(seedProducts: readonly ManagedProduct[]=[],seedCategories:readonly {readonly id:string;readonly name:string;readonly status?:"active"|"disabled";readonly allows_products?:boolean}[]=[]): MerchantCatalogRepository {
   const stores=new Map<string,MerchantStore>();const ownerStores=new Map<string,string>();const profiles=new Map<string,ManufacturingProfile>();
   const templates=new Map<string,ProductTemplate>();const events: StoreGovernanceEvent[]=[];const tasks=new Map<string,CatalogTask>();const taskItems=new Map<string,CatalogTaskItemSummary[]>(),rollbackReceipts=new Map<string,{taskId:string;fingerprint:string}>();
   const products=new Map(seedProducts.map(item=>[item.id,clone(item)]));
   const principals=new Set<string>();
+  const reviewFingerprints=new Map<string,string>();
   function storeById(id: string): MerchantStore { const item=stores.get(id);if (!item) throw merchantCatalogError("店铺不存在",404,"STORE_NOT_FOUND");return item; }
   return {
     async ensurePrincipal(principal) { principals.add(principal.accountId); },
@@ -51,7 +54,7 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
     async listStoreApplications(actorId,query) {
       const asOf=query.cursor?.asOf??now(),sortAt=(item:MerchantStore)=>query.qualification&&query.qualification!=="missing"?String(item.qualification_expires_at):item.updated_at,eligible=[...stores.values()].filter(item=>item.status===query.status&&(!query.qualification||qualificationState(item,Date.parse(asOf))===query.qualification)).filter(item=>!query.cursor||sortAt(item)<query.cursor.at||(sortAt(item)===query.cursor.at&&item.id<query.cursor.id)).sort((left,right)=>sortAt(right).localeCompare(sortAt(left))||right.id.localeCompare(left.id)),page=eligible.slice(0,query.limit),items=page.map((item):StoreGovernanceQueueItem=>({id:item.id,name:item.name,store_type:item.store_type,logo_url:item.logo_url,description:item.description,status:item.status as StoreGovernanceQueueItem["status"],application_entity_name:typeof item.application.entity_name==="string"?item.application.entity_name:null,submitted_at:item.submitted_at,qualification_type:item.qualification_type,qualification_expires_at:item.qualification_expires_at,qualification_state:qualificationState(item,Date.parse(asOf)),updated_at:item.updated_at})),last=page.at(-1);return clone({items,nextCursor:eligible.length>query.limit&&last?encodeStoreGovernanceQueueCursor(sortAt(last),last.id,asOf,actorId,query.status,query.qualification):null});
     },
-    async findStore(storeId) { return clone(stores.get(storeId) || null); },
+    async findStore(storeId) { const item=stores.get(storeId);return item ? clone({...item,review_revision:reviewRevision(item)}) : null; },
     async listStoreHistory(actorId,storeId,query) { const eligible=events.filter(item=>item.store_id===storeId&&(!query.cursor||item.created_at<query.cursor.at||(item.created_at===query.cursor.at&&item.id<query.cursor.id))).sort((left,right)=>right.created_at.localeCompare(left.created_at)||right.id.localeCompare(left.id)),page=eligible.slice(0,query.limit),items=page.map(({id,store_id,action,from_status,to_status,reason,created_at})=>({id,store_id,action,from_status,to_status,reason,created_at})),last=page.at(-1);return clone({items,nextCursor:eligible.length>query.limit&&last?encodeStoreGovernanceHistoryCursor(last.created_at,last.id,actorId,storeId):null}); },
     async updateStoreQualification(input) {
       const replay=events.find(item=>item.source_event_key===input.sourceEventKey);
@@ -60,13 +63,14 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
       stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:"qualification_update",from_status:current.status,to_status:current.status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return { item:clone(updated),idempotencyKey:input.idempotencyKey,replayed:false };
     },
     async transitionStore(input) {
-      const replay=events.find(item=>item.source_event_key===input.sourceEventKey);if (replay) return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true };
+      const fingerprint=JSON.stringify(input),replay=events.find(item=>item.source_event_key===input.sourceEventKey);if (replay) { if(reviewFingerprints.get(input.sourceEventKey)!==fingerprint)throw merchantCatalogError("幂等键已用于其他治理操作",409,"STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT");return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true }; }
       const current=storeById(input.storeId);const expected={ approve:"pending",reject:"pending",disable:"active",restore:"disabled" }[input.decision];
+      if (input.expectedRevision!==undefined && input.expectedRevision!==reviewRevision(current)) throw merchantCatalogError("店铺资料已变化，请重新打开详情，核对后再操作。",409,"STORE_GOVERNANCE_REVISION_CONFLICT");
       if (current.status!==expected) throw merchantCatalogError("店铺状态已变化",409,"STORE_GOVERNANCE_STATE_CONFLICT");
       if (["approve","restore"].includes(input.decision) && !["current","expiring"].includes(qualificationState(current))) throw merchantCatalogError("店铺资质无效",409,"STORE_QUALIFICATION_REQUIRED");
       const status=input.decision==="approve" || input.decision==="restore" ? "active" : input.decision==="disable" ? "disabled" : "rejected";const timestamp=now();
       const updated: MerchantStore={ ...current,status,rejection_reason:input.decision==="reject" ? input.reason : null,suspension_reason:input.decision==="disable" ? input.reason : null,reviewed_at:["approve","reject"].includes(input.decision) ? timestamp : current.reviewed_at,reviewed_by:input.actorId,updated_at:timestamp };
-      stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:input.decision,from_status:current.status,to_status:status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return { item:clone(updated),idempotencyKey:input.idempotencyKey,replayed:false };
+      stores.set(input.storeId,updated);reviewFingerprints.set(input.sourceEventKey,fingerprint);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:input.decision,from_status:current.status,to_status:status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return { item:clone(updated),idempotencyKey:input.idempotencyKey,replayed:false };
     },
     async updateStoreProfile(storeId,ownerId,patch) { const current=storeById(storeId);if (current.owner_id!==ownerId || current.status!=="active") throw merchantCatalogError("店铺不可编辑",409,"STORE_PROFILE_CONFLICT");const updated={ ...current,...patch,updated_at:now() };stores.set(storeId,updated);return clone(updated); },
     async getManufacturingProfile(storeId) { return clone(profiles.get(storeId) || null); },

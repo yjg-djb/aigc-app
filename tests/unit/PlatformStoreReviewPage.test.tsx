@@ -8,14 +8,35 @@ const merchant=vi.hoisted(()=>({
 vi.mock("../../src/app/features/merchant/api",()=>merchant);
 
 import { PlatformStoreReviewPage } from "../../src/app/components/PlatformStoreReviewPage";
+import { ApiRequestError } from "../../src/app/services/httpClient";
 import type { StoreApplication,StoreGovernanceEvent,StoreGovernanceQueueItem } from "../../src/app/features/merchant/types";
 
 function queueItem(id:string,name:string):StoreGovernanceQueueItem{return{id,name,store_type:"merchant",logo_url:null,description:"治理队列测试店铺",status:"pending",application_entity_name:`${name}主体`,submitted_at:"2026-09-02T00:00:00.000001Z",qualification_type:"营业执照",qualification_expires_at:"2027-09-02T00:00:00.000000Z",qualification_state:"current",updated_at:"2026-09-02T00:00:00.000001Z"};}
-function detail(item:StoreGovernanceQueueItem):StoreApplication{return{...item,slug:`store-${item.id.slice(0,4)}`,application:{entity_type:"company",entity_name:item.application_entity_name||undefined,contact_name:"治理联系人",contact_phone:"13800000000",product_categories:["配饰"]},qualification_number:"LICENSE-001"};}
+function detail(item:StoreGovernanceQueueItem):StoreApplication{return{...item,review_revision:"a".repeat(64),slug:`store-${item.id.slice(0,4)}`,application:{entity_type:"company",entity_name:item.application_entity_name||undefined,contact_name:"治理联系人",contact_phone:"13800000000",product_categories:["配饰"]},qualification_number:"LICENSE-001"};}
 function historyItem(id:string,storeId:string,action:StoreGovernanceEvent["action"]="qualification_update"):StoreGovernanceEvent{return{id,store_id:storeId,action,from_status:"pending",to_status:"pending",reason:"治理记录测试",created_at:"2026-09-02T00:00:00.000001Z"};}
 
 describe("PlatformStoreReviewPage",()=>{
   beforeEach(()=>{for(const mock of Object.values(merchant))mock.mockReset();});
+  it("requires reopening changed details and sends the newly viewed revision with a new intent",async()=>{
+    const item=queueItem("d1000000-0000-4000-8000-000000000001","版本测试店铺");
+    merchant.listStoreApplications.mockResolvedValue({items:[item],next_cursor:null,has_more:false});
+    merchant.listStoreGovernanceHistory.mockResolvedValue({items:[],next_cursor:null,has_more:false});
+    merchant.getStoreGovernanceDetail.mockResolvedValueOnce(detail(item)).mockResolvedValueOnce({...detail(item),review_revision:"b".repeat(64)});
+    merchant.reviewStoreApplication.mockRejectedValueOnce(new ApiRequestError("店铺资料已变化，请重新打开详情，核对后再操作。",409,"STORE_GOVERNANCE_REVISION_CONFLICT",null)).mockResolvedValueOnce({});
+    const user=userEvent.setup();render(<PlatformStoreReviewPage onBack={vi.fn()}/>);
+    await user.click(await screen.findByRole("button",{name:/版本测试店铺/u}));
+    await user.type(await screen.findByRole("textbox",{name:"治理说明"}),"审核不通过原因");
+    await user.click(screen.getByRole("button",{name:"退回修改"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("重新打开详情");
+    expect(screen.queryByRole("button",{name:"退回修改"})).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:/版本测试店铺/u}));
+    await user.type(await screen.findByRole("textbox",{name:"治理说明"}),"重新核对后的原因");
+    await user.click(screen.getByRole("button",{name:"退回修改"}));
+    expect(await screen.findByText("店铺驳回回执已确认，权威队列已重读")).toBeInTheDocument();
+    expect(merchant.reviewStoreApplication.mock.calls[0]?.[4]).toBe("a".repeat(64));
+    expect(merchant.reviewStoreApplication.mock.calls[1]?.[4]).toBe("b".repeat(64));
+    expect(merchant.reviewStoreApplication.mock.calls[0]?.[3]).not.toBe(merchant.reviewStoreApplication.mock.calls[1]?.[3]);
+  });
 
   it("recovers both continuations, keeps private detail out of the queue, and reuses an ambiguous write intent",async()=>{
     const first=queueItem("d1000000-0000-4000-8000-000000000001","第一页店铺"),second=queueItem("d2000000-0000-4000-8000-000000000002","第二页店铺"),firstEvent=historyItem("d3000000-0000-4000-8000-000000000003",first.id),secondEvent=historyItem("d4000000-0000-4000-8000-000000000004",first.id,"reject");
