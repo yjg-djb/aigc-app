@@ -47,6 +47,7 @@ export function createMaintenanceChannel(input: Readable, output: Writable, plan
     if (await request(operation, args) !== true) { fail(); throw Error('DESIGNER_MAINTENANCE_CHANNEL_ACK'); }
   };
   const requireActive = () => { if (!active || poisoned) throw Error('DESIGNER_MAINTENANCE_CHANNEL_INACTIVE'); };
+  input.resume(); // The private bootstrap reader hands over a paused stream.
   return {
     async withExclusiveLease<T>(work: () => Promise<T>): Promise<T> {
       if (used) throw Error('DESIGNER_MAINTENANCE_CHANNEL_USED');

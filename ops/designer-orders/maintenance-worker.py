@@ -47,7 +47,9 @@ class Pipe:
         return (line + b'\n').decode('utf-8', errors='strict')
 
     def write(self, text):
-        raw = text.encode('utf-8')
+        self.write_bytes(text.encode('utf-8'))
+
+    def write_bytes(self, raw):
         require(len(raw) <= CHANNEL.LIMIT)
         while raw:
             self.wait(True)
@@ -142,7 +144,7 @@ def attach_container(identifier, config):
                             close_fds=True, cwd='/', env={'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'})
 
 
-def run_verified_container(common, binding, journal, inspect, source_guard, reconcile, timeout=120):
+def run_verified_container(common, binding, journal, inspect, source_guard, reconcile, credentials, timeout=120):
     """Start a frozen, pre-created migration container; never confuse Docker CLI exit with worker exit.
 
     Caller persists the exact container binding before calling, holds Progress, and
@@ -155,6 +157,8 @@ def run_verified_container(common, binding, journal, inspect, source_guard, reco
     require(all(isinstance(binding[key], str) and re.fullmatch('[a-f0-9]{64}', binding[key]) is not None
                 for key in ('containerId', 'databaseContainerId', 'planSha256')))
     require(binding['planSha256'] == journal.plan_sha)
+    require(re.fullmatch('[a-f0-9]{32}', binding['executionId']) is not None
+            and credentials.execution_id == binding['executionId'])
     require(binding['labels'].get('io.ido.designer-migration.plan') == binding['planSha256']
             and binding['labels'].get('io.ido.designer-migration.role') == 'schema-worker')
     require(journal.assert_lease() is True and source_guard() is True)
@@ -166,6 +170,20 @@ def run_verified_container(common, binding, journal, inspect, source_guard, reco
         try:
             process = attach_container(binding['containerId'], config)
             pipe = Pipe(process.stdout.fileno(), process.stdin.fileno(), deadline)
+            # Only the existing verified credential provider may supply this role.
+            # No credential is part of Docker's command, environment or persisted binding.
+            password = credentials.frame('app-db')
+            frame = bytearray()
+            try:
+                require(isinstance(password, bytearray) and re.fullmatch(b'[a-f0-9]{64}\n', password) is not None)
+                frame.extend(('ido-designer-private-input-v1 ' + binding['planSha256'] + '\n').encode('ascii'))
+                frame.extend(password)
+                require(journal.assert_lease() is True and source_guard() is True)
+                pipe.write_bytes(frame)
+            finally:
+                if isinstance(password, bytearray):
+                    password[:] = b'\0' * len(password)
+                frame[:] = b'\0' * len(frame)
             ended = CHANNEL.serve(pipe, pipe, journal, inspect) is True
             require(ended)
             require(process.wait(timeout=max(0.01, deadline - time.monotonic())) == 0)

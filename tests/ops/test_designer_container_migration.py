@@ -19,12 +19,15 @@ W = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(W)
 NODE = 'sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55'
 PG = 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94'
-URL = 'postgresql://synthetic:synthetic@127.0.0.1:5432/app_test'
+PASSWORD = 'd' * 64
+URL = 'postgresql://synthetic:' + PASSWORD + '@127.0.0.1:5432/app_test'
 IMPORTS = "import {createPostgresDatabase} from '/app/server/storage/postgres/database.ts'; const db=createPostgresDatabase({connectionString:" + json.dumps(URL) + '});'
-WORKER = IMPORTS + """
+WORKER = """
+import {openMaintenanceDatabase} from '/app/ops/designer-orders/maintenance-input.ts';
 import {runDesignerMaintenanceMigration,designerMigrationPlanSha} from '/app/ops/designer-orders/maintenance-migration.ts';
 import {createMaintenanceChannel} from '/app/ops/designer-orders/maintenance-channel.ts';
 const plan=JSON.parse(process.argv[1]),mode=process.argv[2];
+const db=await openMaintenanceDatabase(process.stdin,plan,{user:'synthetic',database:'app_test'});
 if(mode==='timeout'||mode==='lost-attachment'){setInterval(()=>{},1000);} else {
  const host=createMaintenanceChannel(process.stdin,process.stdout,designerMigrationPlanSha(plan));
  const database=mode==='lost-commit'?{query:(...args)=>db.query(...args),health:()=>db.health(),close:()=>db.close(),
@@ -74,7 +77,9 @@ class PortablePipe(W.Pipe):
         return (line + b'\n').decode()
 
     def write(self, text):
-        raw = text.encode()
+        self.write_bytes(text.encode())
+
+    def write_bytes(self, raw):
         while raw:
             raw = raw[os.write(self.writer, raw[:4096]):]
 
@@ -111,7 +116,8 @@ class ContainerMigrationTests(unittest.TestCase):
         try:
             cls.db = docker(['run', '-d', '--name', 'ido-designer-migration-db-' + uuid.uuid4().hex[:12], '--network', 'none',
                              '--tmpfs', '/var/lib/postgresql/data:rw', '-e', 'POSTGRES_USER=synthetic',
-                             '-e', 'POSTGRES_DB=app_test', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', PG]).decode().strip()
+                             '-e', 'POSTGRES_DB=app_test', '-e', 'POSTGRES_PASSWORD=' + PASSWORD,
+                             '-e', 'POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256', PG]).decode().strip()
             for _ in range(40):
                 ready = subprocess.run(['docker', 'exec', cls.db, 'pg_isready', '-U', 'synthetic'], capture_output=True)
                 settled = subprocess.run(['docker', 'exec', cls.db, 'sh', '-c', 'test "$(cat /proc/1/comm)" = postgres'], capture_output=True)
@@ -156,9 +162,16 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
 
     def create_worker(self, mode):
         name = 'ido-designer-migration-worker-' + uuid.uuid4().hex[:12]
+        plan = dict(self.plan)
+        if mode == 'wrong-identity':
+            plan['databaseIdentity'] = 'e' * 64
+        plan_sha = hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')], separators=(',', ':')).encode()).hexdigest()
         labels = dict(inspect('image', NODE)['Config'].get('Labels') or {})
-        labels.update({'io.ido.designer-migration.plan': self.plan_sha, 'io.ido.designer-migration.role': 'schema-worker'})
-        command = ['--input-type=module', '--eval', WORKER, json.dumps(self.plan), mode]
+        labels.update({'io.ido.designer-migration.plan': plan_sha, 'io.ido.designer-migration.role': 'schema-worker'})
+        command = ['--input-type=module', '--eval', WORKER, json.dumps(plan), mode]
+        if mode in ('normal', 'wrong-identity', 'wrong-password'):
+            command = ['/app/ops/designer-orders/maintenance-entry.ts', json.dumps(plan),
+                       json.dumps(dict(user='synthetic', database='app_test'))]
         args = ['create', '-i', '--name', name, '--network', 'container:' + self.db, '--user', '1000:1000',
                 '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--restart', 'no',
                 '--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount',
@@ -168,7 +181,8 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         identifier = docker([*args, '--entrypoint', 'node', NODE, *command]).decode().strip()
         self.workers.append(identifier)
         value = inspect('container', identifier)
-        return dict(containerId=identifier, databaseContainerId=self.db, planSha256=self.plan_sha,
+        self.assertNotIn(PASSWORD, json.dumps(value['Config']))
+        return dict(containerId=identifier, databaseContainerId=self.db, planSha256=plan_sha, executionId=self.plan['executionId'],
                     image=value['Image'], name=name, labels=labels, command=command, environment=value['Config']['Env'],
                     mounts={m['Destination']: dict(source=m['Source'], type=m['Type'], rw=m['RW']) for m in value['Mounts']})
 
@@ -196,6 +210,14 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
 
         def run(mode, success):
             binding = self.create_worker(mode)
+            journal.plan_sha = binding['planSha256']
+            password = bytearray((('f' * 64 if mode == 'wrong-password' else PASSWORD) + '\n').encode())
+            credentials = types.SimpleNamespace(execution_id=self.plan['executionId'], frame=lambda role: password)
+            protocol_calls = []
+
+            def inspect_evidence():
+                protocol_calls.append('inspect')
+                return evidence()
 
             def reconcile(code, ended):
                 self.assertTrue(held)
@@ -206,14 +228,21 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                 return outcome['state'] == 'target'
 
             if success:
-                self.assertEqual(W.run_verified_container(common, binding, journal, evidence, lambda: True, reconcile),
+                self.assertEqual(W.run_verified_container(common, binding, journal, inspect_evidence, lambda: True, reconcile, credentials),
                                  {'status': 'migration-complete', 'admissionOpened': False})
             else:
                 with self.assertRaises(ValueError):
-                    W.run_verified_container(common, binding, journal, evidence, lambda: True, reconcile,
+                    W.run_verified_container(common, binding, journal, inspect_evidence, lambda: True, reconcile, credentials,
                                              timeout=2 if mode == 'timeout' else 120)
+            if mode in ('wrong-identity', 'wrong-password'):
+                self.assertEqual(protocol_calls, [])  # Refuse before the migration protocol starts.
+            self.assertEqual(password, bytearray(len(password)))
             return binding
 
+        run('wrong-password', False)
+        self.assertIsNone(read())
+        run('wrong-identity', False)
+        self.assertIsNone(read())
         timed = run('timeout', False)
         self.assertEqual(inspect('container', timed['containerId'])['State']['ExitCode'], 137)
         self.assertIsNone(read())
@@ -235,7 +264,9 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertEqual(read()['stage'], 'migration-complete')
         run('normal', True)
         self.assertEqual(ledger_bytes(), committed)
-        self.assertEqual([row[3] for row in outcomes], ['source', 'source', 'target', 'target', 'target'])
+        self.assertEqual([row[3] for row in outcomes], ['source', 'source', 'source', 'source', 'target', 'target', 'target'])
+        self.diagnostic.seek(0)
+        self.assertNotIn(PASSWORD.encode(), self.diagnostic.read())
         held = False
 
 
