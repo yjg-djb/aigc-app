@@ -1,5 +1,9 @@
 """Two real disposable PostgreSQL volumes; synthetic lease/runtime-stop evidence."""
 import copy
+import hashlib
+import json
+import os
+from pathlib import Path
 import types
 import unittest
 import test_designer_database_containment as F
@@ -20,19 +24,105 @@ class HandoffTests(unittest.TestCase):
                 fixtures.append(fixture)
                 F.docker(['exec', fixture.container, 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'synthetic_test',
                     '-c', "CREATE TABLE handoff_marker(value text); INSERT INTO handoff_marker VALUES ('" + fixture.role + "');"])
-            common = types.SimpleNamespace(inspect=F.inspect, docker=F.docker)
+            # Windows adapter for public fixture files/intent only. Production
+            # uses pinned Linux common's root ownership/O_NOFOLLOW checks.
+            canonical = lambda value: json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+            def read(path, **kwargs):
+                for fixture in fixtures:
+                    if str(path).replace('\\', '/') == fixture.mapped:
+                        return fixture.launcher.read_bytes()
+                return Path(path).read_bytes()
+            def write_new(path, raw, mode):
+                with path.open('xb') as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            common = types.SimpleNamespace(inspect=F.inspect, docker=F.docker, read=read, write_new=write_new,
+                                           canonical=canonical, PRIVATE=Path(App.temp.name))
             lease = types.SimpleNamespace(assert_lease=lambda: True)
             bindings = {fixture.role: fixture.binding for fixture in fixtures}
             handoff = F.M.DatabaseHandoff(common, lease, lambda: True, bindings, scope_sha256=App.scope_sha)
             with self.assertRaises(ValueError):
                 handoff.verify_released()
-            for fixture in fixtures:
-                F.docker(['stop', '--time', '30', fixture.container])
-            # Exited databases still attached: neither volume can be handed off.
+            plan = dict(executionId=App.execution, databaseIdentity='b' * 64,
+                        deliverySha256='d' * 64, image='sha256:' + 'e' * 64, backupSha256='f' * 64)
+            plan_sha = hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')],
+                                                 separators=(',', ':')).encode()).hexdigest()
+            journal = types.SimpleNamespace(plan_sha=plan_sha, assert_lease=lambda: True,
+                read=lambda: dict(planSha256=plan_sha, stage='migration-complete'))
+            valid_target = False
+            target_calls = 0
+            def target():
+                nonlocal target_calls
+                target_calls += 1
+                return dict(state='target' if valid_target else 'source', schema='0138_designer_order_intents',
+                            databaseIdentity=plan['databaseIdentity'], admissionOpened=False)
+            def retirement():
+                return F.M.DatabaseRetirement(handoff, journal, plan, guard=lambda: True, target=target)
             with self.assertRaises(ValueError):
-                handoff.verify_released()
+                retirement().retire()
+            self.assertFalse(retirement().intent.exists())
+            valid_target = True
+            # A foreign second database must prevent touching the first one.
+            def foreign_second(kind, name):
+                value = F.inspect(kind, name)
+                if kind == 'container' and name == Identity.container:
+                    value['Config']['Labels']['io.ido.designer-maintenance.scope'] = '0' * 64
+                return value
+            common.inspect = foreign_second
+            with self.assertRaises(ValueError):
+                retirement().retire()
+            self.assertFalse(retirement().intent.exists())
+            self.assertTrue(F.inspect('container', App.container)['State']['Running'])
+            common.inspect = F.inspect
+            fail_action = 'stop'
+            mutations = []
+            def interrupted(args):
+                nonlocal fail_action
+                result = F.docker(args)
+                if args[:2] in (['container', 'stop'], ['container', 'rm']):
+                    mutations.append(list(args))
+                    self.assertNotIn('--force', args)
+                    self.assertNotIn('--volumes', args)
+                    if args[1] == fail_action:
+                        fail_action = None
+                        raise OSError('SYNTHETIC_REPLY_LOST_AFTER_' + args[1])
+                return result
+            common.docker = interrupted
+            with self.assertRaises(OSError):
+                retirement().retire()
+            receipt = retirement().intent.read_bytes()
+            self.assertFalse(F.inspect('container', App.container)['State']['Running'])
+            # A durable record from another binding cannot authorize recovery.
+            retirement().intent.write_bytes(b'foreign-retirement')
+            with self.assertRaises(ValueError):
+                retirement().retire()
+            retirement().intent.write_bytes(receipt)
+            def unclean_exit(kind, name):
+                value = F.inspect(kind, name)
+                if kind == 'container' and name == App.container:
+                    value['State']['ExitCode'] = 137
+                return value
+            common.inspect = unclean_exit
+            with self.assertRaises(ValueError):
+                retirement().retire()
+            common.inspect = F.inspect
+            self.assertEqual(len(mutations), 1)  # Neither refusal removes a database.
+            with self.assertRaises(ValueError):
+                handoff.verify_released()  # Stopped still attached.
+            fail_action = 'rm'
+            with self.assertRaises(OSError):
+                retirement().retire()
+            result = retirement().retire()
+            self.assertEqual(result['status'], 'maintenance-databases-released')
+            before = len(mutations)
+            self.assertEqual(retirement().retire(), result)
+            self.assertEqual(len(mutations), before)
+            self.assertEqual(target_calls, 2)  # source refusal + original target preflight, never after stop.
+            self.assertEqual(retirement().intent.read_bytes(), receipt)
+            self.assertEqual(sum(args[1] == 'stop' for args in mutations), 2)
+            self.assertEqual(sum(args[1] == 'rm' for args in mutations), 2)
             for fixture in fixtures:
-                F.docker(['rm', fixture.container])  # No force, no volume removal.
                 fixture.container = None
             self.assertTrue(handoff.verify_released())
             peer = F.docker(['create', '--network', 'none', '--mount',
@@ -71,6 +161,8 @@ class HandoffTests(unittest.TestCase):
             if peer:
                 F.docker(['rm', peer])
             for fixture in reversed(fixtures):
+                if fixture.container and not F.docker(['container', 'ls', '-aq', '--no-trunc', '--filter', 'id=' + fixture.container]).strip():
+                    fixture.container = None
                 fixture.tearDownClass()
 
 

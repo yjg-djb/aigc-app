@@ -10,6 +10,8 @@
 
 服务控制器还要求 `released=DatabaseHandoff.verify_released`（`maintenance-database.py`）：启动派发前确认两份固定卷均无任何容器挂载，包括已停止容器。正式服务开始持卷后不再使用空卷检查判定就绪。该检查器只读，不授权停止/删除维护容器或删除卷；实际固定 ID 退场调度仍需宿主接线。
 
+固定维护容器退场使用同文件的 `DatabaseRetirement.retire`。先绑定已完成迁移、权威 target 回读及两库配置，再持久化意图，按固定 ID 停止并移除正常退出容器（不删卷、不强制移除）。恢复重读实际容器及卷，保留原意图；缺少首次意图不能把已经消失的维护库当作成功。宿主仍须提供实际 guard/journal/readback，并在正式服务就绪后重新核验真实数据库状态。
+
 `maintenance-state-transition.py` 与 `maintenance-transition-worker.py` 固定本次旧/新运行时模板及源码包；真实非 root 状态文件、锁和进程退出恢复共 6 项测试通过。宿主控制尚未统一装配，见 [状态转换](../../docs/optimizations/2026-09-21/designer-state-transition.md)。
 
 `maintenance-selection.py` 提供固定 0123→0138 的服务 drop-in 选择；同计划迁移完成、新鲜 target 回读及维护前提通过后才允许写入。6 项 Linux 文件/日志测试通过，生产宿主与运行时状态转换仍未装配，见 [服务配置选择](../../docs/optimizations/2026-09-21/designer-unit-selection.md)。
