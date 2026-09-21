@@ -1,7 +1,7 @@
 // Linux-only, network=none test namespace. Synthetic keys stay in the signer child.
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
-import { generateKeyPairSync, randomUUID, verify, constants } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, verify, constants, createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -80,6 +80,12 @@ async function probe() {
     const environment = { ...agentAppHostEnvironment(policies), ...designerOrderApiCompanionEnvironment(fixture.environment),
       CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED: 'local-acceptance-only', AGENT_APP_WORKER_STALE_MS: '120000',
       CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE: 'alipay-loopback-acceptance', ALIPAY_SERVER_CONFIG_PATH: '/tmp/alipay.json' };
+    if (process.env.DESIGNER_EDGE_PROBE === 'isolated-internal-network') {
+      const bytes = await readFile('/probe-config/contract.json');
+      Object.assign(environment, { API_HOST: '0.0.0.0', API_PORT: '8787',
+        CANDIDATE_DESIGNER_DEPLOYMENT_PROFILE: 'staging-edge-0138', CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE: 'alipay-edge-acceptance',
+        DESIGNER_DEPLOYMENT_CONTRACT_PATH: '/probe-config/contract.json', DESIGNER_DEPLOYMENT_CONTRACT_SHA256: createHash('sha256').update(bytes).digest('hex') });
+    }
     Object.assign(process.env, environment);
     globalThis.fetch = (url, init) => String(url).startsWith('http://127.0.0.1:') ? nativeFetch(url, init) : fixture.transports.identity(url, init);
     const unavailable = async () => { throw Error('SYNTHETIC_UPSTREAM_EXECUTION_FORBIDDEN'); };
@@ -113,6 +119,15 @@ async function probe() {
     const blocked = await fetch(base + `/api/orders/${request.orderId}/payment-intents`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     assert.equal(blocked.status, 503); await blocked.arrayBuffer();
     assert.equal(await command('start'), publicKey); await signer.check(); await signAndVerify(); await waitReady(200);
+    if (process.env.DESIGNER_EDGE_PROBE === 'isolated-internal-network') {
+      console.log('DESIGNER_EDGE_PROBE_READY');
+      let done = false;
+      for (let index = 0; index < 300; index++) {
+        try { done = await readFile('/tmp/edge-probe-complete', 'utf8') === 'complete'; } catch (error) { if (error.code !== 'ENOENT') throw error; }
+        if (done) break; await delay(1000);
+      }
+      assert.equal(done, true, 'EDGE_PROBE_COMPLETION_REQUIRED');
+    }
     await experience.shutdown(); assert.equal(host.snapshot().status, 'stopped');
     console.log(JSON.stringify({ status: 'designer-signer-linux-passed', readySequence: [200, 503, 200], rsa2Verified: true,
       outagePaymentStatus: 503, signerSeparateProcess: true, syntheticKeys: true, channelRequests: 0, realPayment: false, releaseReady: false }));

@@ -10,6 +10,7 @@ import { createAgentAppRuntime, type AgentAppRuntimeOptions } from "./agent-app-
 import { loadAgentAppHostConfiguration, type AgentAppHostConfiguration } from "./agent-app-configuration.ts";
 import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_V2_APP_SCHEMA, verifyAgentAppPrices, verifyAgentAppSchema } from "./agent-app-migrations.ts";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
+import { designerDeploymentEnabled } from "./designer-deployment-profile.mjs";
 import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
 
 type Runtime = ReturnType<typeof createAgentAppRuntime>;
@@ -157,7 +158,10 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     function assertCompanionEnvironment(companion: Readonly<Record<string, string | undefined>>) {
       try {
         if (!profile || stopping || stopped || selectDesignerOrderHostProfile(companion)?.id !== profile.id) throw Error();
-        loadAgentAppHostConfiguration(companion);
+        // Public edge listener differs from this host's private listener only
+        // under the independently verified deployment contract.
+        loadAgentAppHostConfiguration(designerDeploymentEnabled(companion)
+          ? { ...companion, API_HOST: "127.0.0.1", API_PORT: "0" } : companion);
         const targets = ["DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
         if (targets.some(key => !environment[key] || environment[key] !== companion[key])) throw Error();
         if ([...new Set([...Object.keys(environment), ...Object.keys(companion)])]

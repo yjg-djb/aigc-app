@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+后续新增独立 `staging-edge-0138` 服务端部署模式，绑定root只读合同及源码/范围摘要，见 [部署模式验收](../../docs/optimizations/2026-09-21/designer-deployment-profile.md)。`deployment-contract.mjs`只准备公开合同内容，不安装、不启用模式。现有overlay/组装器尚未包含新镜像和合同挂载，不可据此直接部署；以下本地模式限制仍有效。
+
 当前部署阻塞：真实统一入口要求设计师 API/worker 分别显式启用，仅允许回环监听，并拒绝支付宝/Stripe 配置。现网0123模板不能直接叠加本配置后运行0138。`check-startup.mjs` 调用两个实际入口的配置检查；`prepare-runtime.mjs` 在创建输出目录前，用公开配置和合成凭据执行检查，失败不生成交付。检查通过也只代表配置通过，不代表服务已启动或发布已获准。不得通过移除支付配置、放宽监听限制或跳过检查宣称具备部署能力。
 
 隔离支付共存验证增加显式 `CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE=alipay-loopback-acceptance`：必须同时启用设计师 API/worker 和 Agent，提供绝对路径的支付宝公开配置，且保持回环监听。默认配置仍拒绝支付，Stripe仍拒绝，启动前后profile漂移仍拒绝。实际 bootstrap 继续校验公开密钥和独立签名 socket，不接受私钥回退。此入口用于先验证同进程兼容性，未加入部署overlay，也不授权公网发布；签名服务缺失时不得宣称整体ready。

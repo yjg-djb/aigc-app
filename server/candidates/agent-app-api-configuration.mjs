@@ -2,6 +2,7 @@ import { managementAppEnabled, MANAGEMENT_APP_SCHEMA } from "./management-app-co
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { loadDesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
 import { isAbsolute } from "node:path";
+import { deploymentKeys, designerDeploymentEnabled } from "./designer-deployment-profile.mjs";
 export const AGENT_APP_API_SCHEMA = "0116_oss_private_storage_candidate";
 export const DESIGNER_APP_API_SCHEMA = "0117_designer_session_candidate";
 export const TRY_ON_APP_API_SCHEMA = "0119_display_try_on_candidate";
@@ -16,6 +17,7 @@ keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_EN
 keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
 keys.push("CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED", "CANDIDATE_AGENT_APP_ENABLED");
 keys.push("CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE");
+keys.push(...deploymentKeys, "APP_RELEASE_SHA");
 const invalid = () => Object.assign(new Error("Agent App companion configuration is invalid."), { code: "AGENT_APP_API_CONFIGURATION_INVALID", statusCode: 500 });
 for (const domain of ["STORE", "PLATFORM"]) {
   for (const field of ["ISSUER_URL", "AUDIENCE", "CLIENT_ID", "JWKS_URL"]) keys.push(`${domain}_OIDC_${field}`);
@@ -27,18 +29,19 @@ export function assertAgentAppApiProfileSupported(environment) {
   const profile = selectDesignerOrderHostProfile(environment);
   const enabled = environment.CANDIDATE_DESIGNER_ORDER_API_ENABLED;
   const paymentProfile = environment.CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE;
+  const deployed = designerDeploymentEnabled(environment);
   if (!profile) { if (enabled !== undefined && enabled !== "false" || paymentProfile !== undefined) throw invalid(); return; }
   if (enabled !== "local-acceptance-only") throw Object.assign(
     new Error("Designer order API companion integration is required."),
     { code: "DESIGNER_ORDER_API_INTEGRATION_REQUIRED", statusCode: 503 },
   );
   const resources = loadDesignerOrderResourceConfiguration(environment);
-  // Explicit isolated coexistence lane. The default remains payment-free and all
-  // lanes remain loopback-only. Bootstrap must still validate public key files
+  // Default remains payment-free and local acceptance remains loopback-only.
+  // A separate pinned deployment contract admits the edge lane. Bootstrap validates public key files
   // and use the existing isolated signing socket; this is not release admission.
   const alipay = environment.ALIPAY_SERVER_CONFIG_PATH;
   if (paymentProfile === undefined ? alipay !== undefined
-    : paymentProfile !== "alipay-loopback-acceptance" || typeof alipay !== "string"
+    : paymentProfile !== (deployed ? "alipay-edge-acceptance" : "alipay-loopback-acceptance") || typeof alipay !== "string"
       || !isAbsolute(alipay) || alipay !== alipay.trim() || alipay.startsWith("//") || alipay.startsWith("\\\\")
       || environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED !== "local-acceptance-only"
       || environment.CANDIDATE_AGENT_APP_ENABLED !== "local-acceptance-only") throw invalid();
@@ -47,7 +50,7 @@ export function assertAgentAppApiProfileSupported(environment) {
     || resources.identity.issuer !== environment.OIDC_ISSUER_URL
     || resources.identity.audience !== environment.OIDC_AUDIENCE
     || resources.identity.jwksUrl !== environment.OIDC_JWKS_URL
-    || !["127.0.0.1", "::1"].includes(environment.API_HOST)
+    || !deployed && !["127.0.0.1", "::1"].includes(environment.API_HOST)
     || !/^(0|[1-9][0-9]{0,4})$/u.test(environment.API_PORT ?? "") || Number(environment.API_PORT) > 65535
     || ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].some(key => environment[key] !== undefined)) throw invalid();
 }
