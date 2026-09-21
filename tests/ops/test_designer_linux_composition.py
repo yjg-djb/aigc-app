@@ -249,6 +249,10 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertEqual(len(opens), 2)
         self.assertEqual(replay.attachments, [])
         self.assertEqual({r: s.binding for r, s in replay_handoff.sources.items()}, {r: s.binding for r, s in handoff.sources.items()})
+        self.assertEqual(self.takeover.readback(plan['databaseIdentity']), dict(state='source',
+            schema='0123_management_account_domains', databaseIdentity=plan['databaseIdentity'], admissionOpened=False))
+        with self.assertRaises(ValueError):
+            self.takeover.readback('0' * 64)
         receipt_raw = self.common.read(self.common.PRIVATE / 'designer-backup-complete.json', mode=0o400)
         receipt = json.loads(receipt_raw)['receipt']
         self.assertEqual(set(receipt['databases']), {'app-db', 'identity-db'})
@@ -261,8 +265,7 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
             def reconcile(code, ended):
                 self.assertFalse(inspect('container', binding['containerId'])['State']['Running'])
                 journal.assert_lease()
-                raw = self.node(M.IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(plan['databaseIdentity']) + ")));}finally{await db.close();}")
-                outcome = json.loads(raw)
+                outcome = self.takeover.readback(plan['databaseIdentity'])
                 outcomes.append(outcome['state'])
                 return outcome['state'] == 'target'
 
@@ -313,6 +316,8 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertEqual(self.takeover.source('app-db'), self.db['app-db'])
         baseline = {unit: dict(unit=b'fixture-unit', theme=b'fixture-theme') for unit in F.FLOW.U.BASE.UNITS}
         def selected_readback():
+            return self.takeover.readback(plan['databaseIdentity'])
+        def successor_readback():
             raw = self.node(M.IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(plan['databaseIdentity']) + ")));}finally{await db.close();}")
             return json.loads(raw)
         frozen_raw, window_raw = self.flow.frozen.read_bytes(), self.flow.intent.read_bytes()
@@ -366,7 +371,7 @@ finally {await db.close();}
                 "SELECT json_build_array('ido-designer-maintenance-database-v1',c.system_identifier::text,d.oid::text,d.datname) FROM pg_control_system() c CROSS JOIN pg_database d WHERE d.datname=current_database();"])
             identity_hash = hashlib.sha256(json.dumps(json.loads(identity_raw), separators=(',', ':')).encode()).hexdigest()
             self.assertEqual(identity_hash, self.scope['databaseIdentity' if role == 'app-db' else 'identityDatabaseIdentity'])
-        self.assertEqual(selected_readback(), dict(state='target', schema='0138_designer_order_intents',
+        self.assertEqual(successor_readback(), dict(state='target', schema='0138_designer_order_intents',
             databaseIdentity=plan['databaseIdentity'], admissionOpened=False))
         self.assertEqual(ledger(), committed)
         self.assertTrue(retirement.verify_receipt())  # Receipt survives rightful successor ownership.

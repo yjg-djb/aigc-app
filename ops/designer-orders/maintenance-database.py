@@ -5,6 +5,7 @@ maintenance plan. Never construct a production binding from untrusted live inspe
 """
 import copy
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -285,6 +286,34 @@ class DatabaseTakeover:
         env = dict(item.split('=', 1) for item in self.specs[role]['environment'])
         return dict(containerId=current['Id'], image=self.specs[role]['image'],
                     user=env['POSTGRES_USER'], database=env['POSTGRES_DB'])
+
+    def readback(self, expected_identity):
+        """Fixed read-only SQL against the exact owned maintenance app-db.
+
+        No credentials or per-query Node container. The original live window,
+        lease, closed ingress and stopped business writers remain required.
+        This is not an expired-window cleanup authorization.
+        """
+        require(re.fullmatch('[a-f0-9]{64}', expected_identity) is not None)
+        path = Path(__file__).with_name('maintenance-successor-database.py')
+        spec = importlib.util.spec_from_file_location('designer_maintenance_ledger', path)
+        reader = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reader)
+        source = self.source('app-db')
+        before = self.C.inspect('container', source['containerId'])
+        raw = self.C.docker(['exec', '-i', '--user', 'postgres', source['containerId'], 'psql', '-X', '--no-password',
+            '-h', '/var/run/postgresql', '-p', '5432', '-U', source['user'], '-d', source['database'],
+            '-qAt', '-v', 'ON_ERROR_STOP=1'], (reader.BASE.PREFIX + reader.SQL + '\nROLLBACK;\n').encode(),
+            timeout=15, limit=65536)
+        require(type(raw) is bytes and 0 < len(raw) <= 65536)
+        require(self.source('app-db') == source)
+        after = self.C.inspect('container', source['containerId'])
+        require(before['Id'] == after['Id'] == source['containerId'] and before['Image'] == after['Image'] == source['image']
+                and before['RestartCount'] == after['RestartCount']
+                and before['State']['StartedAt'] == after['State']['StartedAt'])
+        result = reader.classify(reader.BASE.decode(raw), expected_identity, source['database'])
+        self.check()
+        return result
 
     def close(self):
         # Attachment closure is NOT daemon-side termination or permission to
