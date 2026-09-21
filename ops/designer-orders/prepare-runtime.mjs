@@ -4,6 +4,8 @@ import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { deriveLauncher } from './prepare-launcher.mjs';
+import { bindDesignerOrderResources } from './bind-resources.mjs';
+import { inspectDesignerStartup } from './check-startup.mjs';
 
 const fail = () => { throw Error('DESIGNER_RUNTIME_PREPARATION_REFUSED'); };
 const require = value => { if (!value) fail(); };
@@ -74,6 +76,16 @@ delete manifest.orderExpiryUpdate;
 files['ai-deployment-manifest.json'] = encode(manifest);
 // Do not carry over the image-only deployment CLI into a schema migration delivery.
 files['deploy.py'] = Buffer.from('raise SystemExit("DESIGNER_0138_MIGRATION_OPERATOR_REQUIRED")\n');
+// Exercise actual startup gates using public configuration plus synthetic injected secrets.
+// Passing the resource/profile checker alone does not establish combined host compatibility.
+const injected = bindDesignerOrderResources({ ...api.environment,
+  DATABASE_URL: `postgresql://postgres:${'a'.repeat(64)}@app-db:5432/ido_mobile_candidate_${id}`,
+  AGENT_APP_OSS_ACCESS_KEY_ID: 'LTAIsyntheticKey', AGENT_APP_OSS_SECRET_ACCESS_KEY: 'syntheticSecretKey' });
+const startupReport = inspectDesignerStartup(injected);
+if (startupReport.status !== 'configuration_passed') {
+  console.log(JSON.stringify({ syntheticCredentials: true, ...startupReport }));
+  throw Error('DESIGNER_FULL_STARTUP_CONFIGURATION_REQUIRED');
+}
 mkdirSync(allowed, { recursive: true }); mkdirSync(output);
 for (const [name, bytes] of Object.entries(files)) {
   const path = resolve(output, name); mkdirSync(resolve(path, '..'), { recursive: true }); writeFileSync(path, bytes, { flag: 'wx' });
