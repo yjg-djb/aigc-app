@@ -299,10 +299,62 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertEqual(plan2, plan)
         self.assertEqual(journal2.read(), journal.read())
         self.assertEqual(evidence2(), evidence())
-        run('normal', True)
+        source_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                         for p in (ROOT / 'ops/designer-orders').glob('*.ts')}
+        def verify_sources():
+            self.assertEqual({p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in (ROOT / 'ops/designer-orders').glob('*.ts')}, source_hashes)
+            return True
+        worker_secret_opens, worker_secret_closes = [], []
+        def worker_credentials():
+            worker_secret_opens.append(True)
+            return types.SimpleNamespace(execution_id=self.common.ID,
+                frame=lambda role: bytearray((M.PASSWORD + '\n').encode()),
+                close=lambda: worker_secret_closes.append(True))
+        def migrate(*, recover=False):
+            return self.flow.migrate_with_worker(self.takeover, B, self.host_key,
+                self.host_root + '/ops/designer-orders', verify_sources, worker_credentials, recover=recover)
+        # Production create/dispatch path, including a real lost Docker create reply.
+        self.common.docker = lost_create
+        with self.assertRaises(OSError):
+            migrate()
+        worker_name = 'ido-designer-migration-' + self.common.ID
+        created_worker = inspect('container', worker_name)
+        self.owned.append(created_worker['Id'])
+        self.assertEqual(created_worker['State']['Status'], 'created')
+        self.assertEqual(worker_secret_opens, [])
+        self.assertFalse((self.common.PRIVATE / 'designer-worker-binding.json').exists())
+        self.common.docker = original_docker
+        original_cas = F.FLOW.J.MaintenanceJournal.compare_and_set
+        def lose_completion(instance, old, new):
+            if new['stage'] == 'migration-complete':
+                raise OSError('TEST_COMPLETION_RECORD_INTERRUPTED')
+            return original_cas(instance, old, new)
+        F.FLOW.J.MaintenanceJournal.compare_and_set = lose_completion
+        try:
+            with self.assertRaises(ValueError):
+                migrate()
+        finally:
+            F.FLOW.J.MaintenanceJournal.compare_and_set = original_cas
+        actual_worker = inspect('container', worker_name)
+        self.assertEqual(actual_worker['Id'], created_worker['Id'])
+        self.assertEqual(actual_worker['State']['Status'], 'exited')
+        self.assertEqual(journal.read()['stage'], 'migration-intent')
+        # An uncertain dispatch is never retried; explicit authoritative recovery
+        # finishes the journal only after observing the committed exact target.
+        with self.assertRaises(ValueError):
+            migrate()
+        self.assertEqual(worker_secret_opens, [True])
+        self.assertEqual(migrate(recover=True), dict(status='migration-complete', admissionOpened=False))
+        self.assertTrue((self.common.PRIVATE / 'designer-worker-recovery.json').exists())
+        outcomes.append(self.takeover.readback(plan['databaseIdentity'])['state'])
         self.assertEqual(self.progress.value['revision'], before + 1)
         self.assertEqual(journal.read()['stage'], 'migration-complete')
-        run('replay', True)
+        self.assertEqual(migrate(), dict(status='migration-complete', admissionOpened=False))
+        self.assertEqual(inspect('container', worker_name)['State']['StartedAt'], actual_worker['State']['StartedAt'])
+        self.assertEqual(worker_secret_opens, [True])
+        self.assertEqual(worker_secret_closes, [True])
+        outcomes.append(self.takeover.readback(plan['databaseIdentity'])['state'])
         self.assertEqual(self.progress.value['revision'], before + 1)
         self.assertEqual(ledger(), committed)
         self.assertEqual(self.common.read(self.common.PRIVATE / 'designer-backup-complete.json', mode=0o400), receipt_raw)

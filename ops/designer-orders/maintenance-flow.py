@@ -24,6 +24,7 @@ E = load('maintenance-backup-engine')
 U = load('maintenance-selection')
 V = load('maintenance-service-control')
 D = load('maintenance-database')
+W = load('maintenance-worker')
 
 
 def require(ok):
@@ -350,6 +351,19 @@ class MaintenanceFlow:
         """Production wiring: neither readiness nor DB success is caller supplied."""
         return self.services_with_successor(observer, retirement, binding, backup, source, host_key,
                                             ready=binding.successor_health(observer))
+
+    def migrate_with_worker(self, resources, backup, host_key, source_directory, verify_sources, credentials, *, recover=False):
+        """Dispatch the fixed entry from the same stopped/backup/frozen-plan boundary."""
+        require(resources.C is self.C and type(recover) is bool)
+        plan, journal, evidence = self.prepare_with_engine(backup, resources.source, host_key)
+        def guard():
+            evidence()
+            resources.source('app-db')
+            return True
+        worker = W.OwnedWorker(self.C, journal, plan, resources.source('app-db'),
+                              source_directory, verify_sources, guard)
+        readback = lambda: resources.readback(plan['databaseIdentity'])
+        return worker.recover(evidence, readback) if recover else worker.run_once(evidence, readback, credentials)
 
     def finish_candidate(self, observer, resources, handoff, binding, transition_worker, backup, host_key, *, recover=False):
         """One phase-aware entry: select -> transition -> retire -> ready/cleanup.

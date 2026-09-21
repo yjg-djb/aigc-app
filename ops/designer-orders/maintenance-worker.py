@@ -11,6 +11,10 @@ import signal
 import subprocess
 import time
 import tempfile
+import copy
+import hashlib
+import json
+import re
 
 spec = importlib.util.spec_from_file_location('designer_worker_channel', Path(__file__).with_name('maintenance-channel.py'))
 CHANNEL = importlib.util.module_from_spec(spec)
@@ -20,6 +24,147 @@ spec.loader.exec_module(CHANNEL)
 def require(ok):
     if not ok:
         raise ValueError('DESIGNER_MAINTENANCE_WORKER_REFUSED')
+
+
+class OwnedWorker:
+    """Durable single dispatch of the fixed entry; loader verifies mounted source.
+
+    A lost create reply can recover the same never-started container. Once a
+    dispatch claim exists, only observation/recovery is allowed, never restart.
+    No credentials are persisted or passed to Docker configuration.
+    """
+    def __init__(self, common, journal, plan, source, source_directory, verify_sources, guard):
+        self.C, self.journal = common, journal
+        self.plan = copy.deepcopy(plan)
+        self.guard, self.verify_sources = guard, verify_sources
+        require(set(plan) == {'executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256'})
+        sha = hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity',
+            'deliverySha256', 'image', 'backupSha256')], separators=(',', ':')).encode()).hexdigest()
+        require(sha == journal.plan_sha and plan['executionId'] == common.ID)
+        require(re.fullmatch('sha256:[a-f0-9]{64}', plan['image']) is not None)
+        require(re.fullmatch('[a-f0-9]{64}', source['containerId']) is not None)
+        require(all(re.fullmatch('[a-zA-Z0-9_]+', source[k]) for k in ('user', 'database')))
+        require(Path(source_directory).is_absolute() and ',' not in str(source_directory))
+        self.check()
+        image = common.inspect('image', plan['image'])
+        require(image['Id'] == plan['image'])
+        labels = dict(image['Config'].get('Labels') or {})
+        labels.update({'io.ido.designer-migration.plan': sha, 'io.ido.designer-migration.role': 'schema-worker'})
+        self.spec = dict(databaseContainerId=source['containerId'], planSha256=sha,
+            executionId=common.ID, image=plan['image'], name='ido-designer-migration-' + common.ID,
+            labels=labels, environment=list(image['Config'].get('Env') or []),
+            command=['/app/ops/designer-orders/maintenance-entry.ts', common.canonical(plan).decode(),
+                     common.canonical({k: source[k] for k in ('user', 'database')}).decode()],
+            mounts={'/app/ops/designer-orders': dict(source=str(source_directory), type='bind', rw=False)})
+        self.binding = None
+
+    def check(self):
+        require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+
+    def path(self, suffix):
+        return self.C.PRIVATE / ('designer-worker-' + suffix + '.json')
+
+    def record(self, suffix, value):
+        self.check()
+        path = self.path(suffix)
+        if not path.exists() and not path.is_symlink():
+            self.C.write_new(path, self.C.canonical(value), 0o400)
+        require(self.C.read(path, mode=0o400) == self.C.canonical(value))
+
+    def ensure(self):
+        self.check()
+        rows = self.C.docker(['container', 'ls', '-aq', '--no-trunc', '--filter',
+                             'name=^/' + self.spec['name'] + '$']).decode().split()
+        require(len(rows) <= 1 and all(re.fullmatch('[a-f0-9]{64}', cid) for cid in rows))
+        require(not rows or self.path('create').exists())
+        self.record('create', dict(format='ido-designer-worker-create-v1', spec=self.spec))
+        if self.path('binding').exists() or self.path('binding').is_symlink():
+            require(len(rows) == 1)
+            binding = {**self.spec, 'containerId': rows[0]}
+            self.record('binding', binding)
+        else:
+            require(not self.path('dispatch').exists() and not self.path('dispatch').is_symlink())
+            if not rows:
+                args = ['container', 'create', '--interactive', '--name', self.spec['name'], '--network',
+                    'container:' + self.spec['databaseContainerId'], '--user', '1000:1000', '--read-only',
+                    '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--restart', 'no',
+                    '--log-driver', 'none', '--memory', '384m', '--pids-limit', '64']
+                for key, value in self.spec['labels'].items():
+                    args += ['--label', key + '=' + value]
+                args += ['--mount', 'type=bind,source=' + self.spec['mounts']['/app/ops/designer-orders']['source'] +
+                         ',target=/app/ops/designer-orders,readonly', '--entrypoint', 'node', self.spec['image'],
+                         *self.spec['command']]
+                self.check()
+                cid = self.C.docker(args).decode().strip()
+                require(re.fullmatch('[a-f0-9]{64}', cid) is not None)
+            else:
+                cid = rows[0]
+            binding = {**self.spec, 'containerId': cid}
+            require(container_state(self.C, binding)['Status'] == 'created')
+            self.record('binding', binding)
+        state = container_state(self.C, binding)
+        require(state['Status'] == 'created' or self.path('dispatch').exists())
+        self.check()
+        self.binding = binding
+        return copy.deepcopy(binding)
+
+    def run_once(self, evidence, readback, credentials):
+        self.ensure()
+        claim = dict(format='ido-designer-worker-dispatch-v1', binding=self.binding)
+        if self.path('dispatch').exists() or self.path('dispatch').is_symlink():
+            self.record('dispatch', claim)
+            # An uncertain dispatch must use explicit recovery. A finished one
+            # is accepted only with both durable completion and fresh DB state.
+            state = container_state(self.C, self.binding)
+            require(state['Status'] == 'exited' and state['Running'] is False)
+            require(self.journal.read() == {'planSha256': self.journal.plan_sha, 'stage': 'migration-complete'})
+            evidence()
+            require(self.target(readback()) is True)
+            self.check()
+            return dict(status='migration-complete', admissionOpened=False)
+        secret = credentials()
+        try:
+            require(secret.execution_id == self.C.ID)
+            self.record('dispatch', claim)
+            return run_verified_container(self.C, self.binding, self.journal, evidence, self.check_true,
+                lambda code, ended: self.target(readback()), secret)
+        finally:
+            secret.close()
+
+    def check_true(self):
+        self.check()
+        return True
+
+    def recover(self, evidence, readback):
+        """Within the original window, reconcile a claimed dispatch; never restart.
+
+        Post-expiry cleanup uses recover_verified_container with its separately
+        verified cleanup boundary. This method cannot grant that authorization.
+        """
+        self.ensure()
+        require(self.path('dispatch').exists())
+        self.record('dispatch', dict(format='ido-designer-worker-dispatch-v1', binding=self.binding))
+        def save(value):
+            self.record('recovery', value)
+            return True
+        result = recover_verified_container(self.C, self.binding, self.journal, self.check_true,
+            expected_plan_sha256=self.journal.plan_sha, expected_database_identity=self.plan['databaseIdentity'],
+            readback=readback, record=save)
+        evidence()
+        require(self.target(result['outcome']) is True)
+        before = self.journal.read()
+        require(before in ({'planSha256': self.journal.plan_sha, 'stage': 'migration-intent'},
+                           {'planSha256': self.journal.plan_sha, 'stage': 'migration-complete'}))
+        require(self.target(readback()) is True)
+        self.check()
+        if before['stage'] == 'migration-intent':
+            self.journal.compare_and_set(before, {'planSha256': self.journal.plan_sha, 'stage': 'migration-complete'})
+        self.check()
+        return dict(status='migration-complete', admissionOpened=False)
+
+    def target(self, outcome):
+        return outcome == dict(state='target', schema='0138_designer_order_intents',
+            databaseIdentity=self.plan['databaseIdentity'], admissionOpened=False)
 
 
 class Pipe:
