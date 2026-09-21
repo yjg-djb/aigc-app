@@ -84,3 +84,7 @@
 新公开运行时 `.tmp/business-release/designer-runtime-20260922-v5`：manifest `0a6df9ccbefab4484a625eec3f3aa4986cc5235e6a5fd73cb2352d4c47603ab4`，template `05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263`。复用原已验收服务端镜像 `sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55`（源码 `43664e10fa8759d9dc8fa114273475315a868858`），没有新镜像/安装包构建。64 项 Linux 组合检查通过，含实际模板加载、全部启动文件摘要验证及错误启动文件拒绝。
 
 服务器已上传原镜像归档和旧 v3 公开候选到独立用户暂存目录 `/home/ecs-user/designer-prestage-20260922-1e8f5f1fb`；旧 v3 不得安装或启用。此前上传不等于已安装、已切换；当前线上仍是健康的旧 0123，Progress revision 235。Git 回退基线 `1e8f5f1fb` 与标签 `checkpoint/designer-host-assembly-before-20260922` 只覆盖源码；服务器暂存文件须独立处理。
+
+### 2026-09-22：已完成真实服务器的非激活交付
+
+修正后的v5已在服务器独立目录安装，现有镜像已导入；真实主机对84个清单文件和16个启动/realm材料验证通过。候选入口关闭，旧0123服务真实健康，Progress仍为opened/revision235；没有停写、业务迁移或服务切换。原用户暂存中的v3不可用。最新组合检查68项通过。完整摘要、服务器修改边界、真实基线和下一执行入口工作见 [持续推进记录](../2026-09-22/continuous-mainline.md)。仍在里程碑1，不能声称整体App已跑通。
