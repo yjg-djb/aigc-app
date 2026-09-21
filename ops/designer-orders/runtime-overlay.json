@@ -1,0 +1,48 @@
+{
+  "format": "ido-designer-orders-runtime-overlay-v1",
+  "scope": "configuration-preparation-only",
+  "standaloneRuntime": false,
+  "fixedEnvironment": {
+    "CANDIDATE_DESIGNER_ORDER_HOST_PROFILE": "designer-orders-0138",
+    "CANDIDATE_DESIGNER_ORDERS_ENABLED": "local-acceptance-only",
+    "APP_RUNTIME_MODE": "staging",
+    "SKIP_LOCAL_ENV_FILE": "true",
+    "AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED": "false",
+    "APP_SCHEMA_VERSION": "0138_designer_order_intents",
+    "MANAGEMENT_SUPERVISION_ENABLED": "true",
+    "MANAGEMENT_ACCOUNTS_ENABLED": "true",
+    "AGENT_APP_DESIGNER_ENABLED": "true",
+    "AGENT_APP_TRY_ON_ENABLED": "true",
+    "AGENT_APP_HELD_ADJUDICATION_ENABLED": "true",
+    "AGENT_APP_TRY_ON_V2_ENABLED": "true",
+    "AI_ENGINE_ENABLED": "false",
+    "AI_INLINE_WORKER": "false",
+    "OBSERVABILITY_INLINE_WORKER": "false",
+    "PAYMENT_QUERY_INLINE_WORKER": "false",
+    "REFUND_COMMAND_INLINE_WORKER": "false",
+    "DESIGNER_ORDERS_IDENTITY_DOMAIN": "consumer",
+    "DESIGNER_ORDERS_STORAGE_PROVIDER": "aliyun-oss",
+    "DESIGNER_ORDERS_OSS_REGION": "cn-shenzhen",
+    "DESIGNER_ORDERS_OSS_TIMEOUT_MS": "5000"
+  },
+  "requiredPrivateEnvironment": [
+    "DESIGNER_ORDERS_DATABASE_URL",
+    "DESIGNER_ORDERS_OIDC_ISSUER_URL",
+    "DESIGNER_ORDERS_OIDC_AUDIENCE",
+    "DESIGNER_ORDERS_OIDC_JWKS_URL",
+    "DESIGNER_ORDERS_STORAGE_IDENTITY",
+    "AGENT_APP_STORAGE_IDENTITY",
+    "DESIGNER_ORDERS_OSS_BUCKET",
+    "DESIGNER_ORDERS_OSS_EXPECTED_OWNER",
+    "DESIGNER_ORDERS_OSS_INTERNAL",
+    "DESIGNER_ORDERS_OSS_ACCESS_KEY_ID",
+    "DESIGNER_ORDERS_OSS_SECRET_ACCESS_KEY"
+  ],
+  "optionalPrivateEnvironment": ["DESIGNER_ORDERS_OSS_SESSION_TOKEN"],
+  "mustRetain": [
+    "verified-base-api-and-agent-host-configuration",
+    "independent-consumer-store-platform-identity-domains",
+    "alipay-runtime-and-commerce-maintenance-scheduler",
+    "private-storage-policy-and-equal-source-delivery-identity"
+  ]
+}
