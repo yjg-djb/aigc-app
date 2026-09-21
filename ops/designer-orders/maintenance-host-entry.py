@@ -10,6 +10,7 @@ import types
 import copy
 
 OLD = Path('/srv/ido-mobile-candidate-v1/order-expiry-tools-20260921-v1')
+OLD_RUNTIME = Path('/srv/ido-mobile-candidate-v1/order-expiry-20260921-v1')
 OLD_MANIFEST = 'e48cd57c2fe9927e6b67eacb148c8e3e5179a22a896abb37edad45d641077163'
 OLD_VERIFIER = '5537a1ca48bcc0587987f256062d35c1693013c46a8b9b6ee5434db1544f77cc'
 BASELINE = '171687e20a3b3eaeb525580ccf75b33db4f0772db09d03208b0fdf2942e63b2a'
@@ -190,7 +191,7 @@ def execute(verifier, expected_sha, *, mode, authorize):
         else:
             require(flow.intent.exists() and flow.frozen.exists())
 
-        old_root = Path('/srv/ido-mobile-candidate-v1/order-expiry-20260921-v1')
+        old_root = OLD_RUNTIME
         old = ctx['runtimes']['after']
         def old_file(relative):
             data = C.read(old_root / relative)

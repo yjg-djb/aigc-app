@@ -177,6 +177,140 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
     def test_real_dual_backup_migration_lost_commit_and_resume(self):
         self.exercise_composition(expire=False)
 
+    def test_actual_host_entry_runs_real_takeover_backup_migration_and_resume(self):
+        E = load(ROOT / 'ops/designer-orders/maintenance-host-entry.py')
+        self.progress.close()
+        baseline = {**self.initial, 'phase': 'opened', 'revision': 235}
+        (self.common.PRIVATE / 'progress.json').write_bytes(self.common.canonical(baseline))
+        E.BASELINE = hashlib.sha256(self.common.canonical(baseline)).hexdigest()
+        E.IDENTITIES = {key: self.scope[key] for key in ('databaseIdentity', 'identityDatabaseIdentity')}
+        runtime = ROOT / '.tmp/business-release/expiry-runtime-20260921-v1/runtime'
+        E.OLD_RUNTIME = Path(self.host_root) / runtime.relative_to(ROOT)
+        module = E.module
+        # Docker bind sources use daemon paths; Python sibling imports use the
+        # suite's /work mount. Production has one shared absolute host path.
+        E.module = lambda name, raw, path: module(name, raw,
+            runtime / Path(path).relative_to(E.OLD_RUNTIME) if str(path).startswith(str(E.OLD_RUNTIME) + '/') else path)
+        template = dict(compose={'services': {}}, volumes={})
+        for index, (_, (role, user, database, image)) in enumerate(B.SOURCES.items()):
+            template['compose']['services'][role] = dict(image=image, environment={'POSTGRES_USER': user, 'POSTGRES_DB': database})
+            template['volumes'][role] = dict(name=self.volumes[index], labels={'io.ido.designer-test': self.run_id})
+        old = self.context['runtimes']['after']
+        old['template'] = template
+        old['manifest']['files'] = json.loads((runtime / 'ai-deployment-manifest.json').read_bytes())['files']
+        read = self.common.read
+        def relocated(path, *args, **kwargs):
+            if str(path).startswith(str(E.OLD_RUNTIME) + '/'):
+                return (runtime / Path(path).relative_to(E.OLD_RUNTIME)).read_bytes()
+            if path == Path(F.FLOW.U.AFTER) / 'runtime/linux-admission.py':
+                return b'def verify(*args):\n return False\n'
+            return read(path, *args, **kwargs)
+        self.common.read = relocated
+        original_progress = self.common.Progress
+        def progress(pin):
+            self.progress = original_progress(pin)
+            return self.progress
+        self.common.Progress = progress
+        self.common.target = lambda: None  # Explicit disposable-host identity fixture.
+        window = self.context['modules']['window']
+        self.context['modules']['operator'].F.PLAN.update(acceptanceId=window.ACCEPTANCE, afterTemplate=window.TEMPLATE)
+        proof_queries, credential_opens, credential_closes = [], [], []
+        def query(sql):
+            self.assertEqual(sql, window.SQL)
+            proof_queries.append(True)
+            return dict(databaseNow=time.time(), acceptanceId=window.ACCEPTANCE, scopeHash=window.SCOPE,
+                state='completed', purpose='probe', decision='allow', completedAt=time.time() - 3600)
+        # Provider/old HTTP readiness are controlled observations, not paid calls.
+        self.context['modules']['renewal'] = object()
+        self.context['modules']['database'] = types.SimpleNamespace(Database=lambda *args: types.SimpleNamespace(
+            verify_schema=lambda: True, verify_idle=lambda state: state['status'] == 'ready', database=query))
+        self.context['backup'] = B
+        def credentials():
+            credential_opens.append(True)
+            return types.SimpleNamespace(execution_id=self.common.ID,
+                frame=lambda role: bytearray((M.PASSWORD + '\n').encode()),
+                close=lambda: credential_closes.append(True))
+        self.common.credentials = credentials
+        command = self.common.command
+        def stop(args, **kwargs):
+            result = command(args, **kwargs)
+            if args[:2] == ['/usr/bin/systemctl', 'stop']:
+                for value in self.db.values():
+                    docker(['stop', '--time', '30', value['containerId']])
+                    docker(['rm', value['containerId']])
+                    self.owned.remove(value['containerId'])
+            return result
+        self.common.command = stop
+        test = self
+        class Flow(F.FLOW.MaintenanceFlow):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                test.flow = self
+            def prepare_with_takeover(self, *args, **kwargs):
+                result = super().prepare_with_takeover(*args, **kwargs)
+                test.takeover = result[3]
+                return result
+            def finish_candidate(self, observer, resources, handoff, *args):
+                # Stop at a named test boundary, never synthesize service readiness.
+                self._window('selection')
+                frozen = self.read(self.frozen)
+                test.assertEqual(self.journal(frozen).read()['stage'], 'migration-complete')
+                test.assertEqual(resources.readback(frozen['plan']['databaseIdentity'])['state'], 'target')
+                test.assertEqual(set(handoff.sources), {'app-db', 'identity-db'})
+                return dict(status='test-host-migration-verified-finish-not-executed')
+        def observer(ctx, current, *args):
+            result = F.FLOW.S.RuntimeStopGuard(ctx, current)
+            result.health.verify_ready = lambda *args: True
+            return result
+        def delivery(folder, manifest, image):
+            self.assertEqual((folder, manifest, image), (F.FLOW.U.AFTER, F.FLOW.U.MANIFEST, M.NODE))
+            return inspect('image', image)['Id'] == M.NODE
+        sources = {p.name: p.read_bytes() for p in (ROOT / 'ops/designer-orders').glob('*') if p.is_file()}
+        def verify(_):
+            self.assertEqual({p.name: p.read_bytes() for p in (ROOT / 'ops/designer-orders').glob('*') if p.is_file()}, sources)
+            return sources
+        loaded = {'flow': types.SimpleNamespace(**{**vars(F.FLOW), 'MaintenanceFlow': Flow,
+            'S': types.SimpleNamespace(RuntimeStopGuard=observer, TransitionStopGuard=observer)}),
+            'runtime-binding': types.SimpleNamespace(RuntimeBinding=lambda C: types.SimpleNamespace(verify_image_delivery=delivery)),
+            'transition-worker': types.SimpleNamespace(PINS={}, StateTransitionWorker=lambda *args: object()),
+            'host-key': types.SimpleNamespace(HostKey=lambda C: self.host_key)}
+        E.context = lambda *args: (self.context, loaded, sources)
+        verifier = types.SimpleNamespace(ROOT=Path(self.host_root) / 'ops', decode=json.loads, verify=verify)
+        def execute(mode):
+            return E.execute(verifier, 'f' * 64, mode=mode, authorize=lambda action, scope: scope == self.scope)
+        try:
+            original_cas = F.FLOW.J.MaintenanceJournal.compare_and_set
+            def interrupt_completion(journal, before, after):
+                if after['stage'] == 'migration-complete':
+                    raise OSError('TEST_HOST_COMPLETION_INTERRUPTED')
+                return original_cas(journal, before, after)
+            F.FLOW.J.MaintenanceJournal.compare_and_set = interrupt_completion
+            try:
+                with self.assertRaises(ValueError):
+                    execute('apply')
+            finally:
+                F.FLOW.J.MaintenanceJournal.compare_and_set = original_cas
+            self.assertEqual(self.progress.value['revision'], 236)
+            worker = inspect('container', 'ido-designer-migration-' + self.common.ID)
+            self.assertEqual(worker['State']['Status'], 'exited')
+            proof = (self.common.PRIVATE / 'designer-review-clock.json').read_bytes()
+            intent = self.flow.intent.read_bytes()
+            self.assertIsNone(self.progress.fd)
+            self.assertEqual(execute('resume')['status'], 'test-host-migration-verified-finish-not-executed')
+            self.assertEqual(execute('resume')['status'], 'test-host-migration-verified-finish-not-executed')
+            self.assertEqual(inspect('container', worker['Id'])['State']['StartedAt'], worker['State']['StartedAt'])
+            self.assertEqual(self.progress.value['revision'], 237)
+            self.assertEqual(self.stops, 1)
+            self.assertEqual(len(credential_opens), 2)  # One dual-DB provider plus one worker provider.
+            self.assertEqual(credential_opens, credential_closes)
+            self.assertEqual(proof_queries, [True])
+            self.assertEqual((self.common.PRIVATE / 'designer-review-clock.json').read_bytes(), proof)
+            self.assertEqual(self.flow.intent.read_bytes(), intent)
+        finally:
+            rows = docker(['container', 'ls', '-aq', '--filter', 'name=^/ido-designer-migration-' + self.common.ID + '$']).decode().split()
+            for cid in rows:
+                self.owned.append(cid)
+
     def test_expired_worker_cleanup_reads_database_without_completing_journal(self):
         self.exercise_composition(expire=True)
 

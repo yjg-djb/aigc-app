@@ -1,4 +1,6 @@
+param([string]$TestCase = '')
 $ErrorActionPreference = 'Stop'
+if ($TestCase -and $TestCase -notmatch '^LinuxCompositionTests\.[a-z_]+$') { throw 'INVALID_TEST_CASE' }
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $toolsDir = Join-Path $repo '.tmp/designer-linux-tools'
 # Prepared local test dependencies only. Never download, build or silently change versions here.
@@ -32,5 +34,8 @@ $dockerArgs = @(
     '--env', 'DESIGNER_TEST_COMMON_PATH=/fixture/deployment-common.py', '--env', "DESIGNER_TEST_CONTAINER=$testName",
     '--entrypoint', 'python3', 'sha256:738cd158bb519eaca684daf6745db44d7165995f579d38df403e36ef8f44fc84', '-B', '-c', $bootstrap
 )
+if ($TestCase) {
+    $dockerArgs[$dockerArgs.Length - 1] = $bootstrap.Replace('runpy.run_path(sys.argv[0],run_name="__main__")', "sys.argv.append('$TestCase')`nrunpy.run_path(sys.argv[0],run_name=`"__main__`")")
+}
 & docker @dockerArgs
 if ($LASTEXITCODE -ne 0) { throw 'DESIGNER_LINUX_COMPOSITION_TEST_FAILED' }
