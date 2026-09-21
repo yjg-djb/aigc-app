@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-stop-guard.py` 已接入固定 0123 安装上下文的真实状态读取、入口检查和 RuntimeHealth.verify_all_stopped。服务器只读验证确认运行中的业务会被拒绝，6 项隔离状态测试通过，见 [真实停写检查接入](../../docs/optimizations/2026-09-21/designer-maintenance-stop-guard.md)。本模块不关闭入口或停止服务，仍须编排持久化停写意图、期限、新备份和后续迁移。
+
 `maintenance-host-key.py` 已在目标服务器内存中使用固定 common 和真实 systemd-creds 完成随机数据加解密、篡改拒绝，未写测试文件或读取业务数据。备份执行器现要求显式注入该适配器，见 [主机密钥接入](../../docs/optimizations/2026-09-21/designer-maintenance-host-key.md)。单项宿主验证已完成，整套 Linux 备份与停写组合仍待验收。
 
 `maintenance-backup-engine.py` 已将真实 pg_dump、AES-GCM、隔离恢复和指纹校验接到 BackupEvidence，5 项 Docker 双库备份测试通过，见 [实际备份执行器](../../docs/optimizations/2026-09-21/designer-maintenance-backup-engine.md)。服务器 systemd-creds 主机密钥、Linux 执行环境及真实停写来源尚待组合验收，没有生成线上新备份。
