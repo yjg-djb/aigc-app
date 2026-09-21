@@ -71,3 +71,24 @@ class UnitSelection:
         self.guard()
         return {'status': 'candidate-units-selected', 'planSha256': self.journal.plan_sha,
                 'serviceStarted': False, 'admissionOpened': False}
+
+    def selected_guard(self):
+        # inspect invokes the ordinary guard; never recurse through this guard.
+        require(self.units.inspect() == BASE.dropins(AFTER))
+        return True
+
+    def select_and_transition(self, worker):
+        """Select both units before the service-user state writer can run.
+
+        The verified worker independently reads back the exact target state.
+        A lost reply is recovered by re-observing files/state on the next call;
+        no separate success marker can become stale after a partial transition.
+        The stopped callback must validate both fixed templates during recovery.
+        """
+        require(callable(getattr(worker, 'transition_candidate', None)))
+        self.select()
+        self.selected_guard()
+        require(worker.transition_candidate(self.selected_guard) is True)
+        self.selected_guard()
+        return {'status': 'candidate-selected-stopped', 'planSha256': self.journal.plan_sha,
+                'serviceStarted': False, 'admissionOpened': False}
