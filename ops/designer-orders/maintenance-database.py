@@ -172,7 +172,19 @@ class DatabaseRetirement:
 
     def check_intent(self):
         self.check()
+        self.verify_receipt()
+
+    def verify_receipt(self):
+        """Read bound target-preflight evidence even after successor owns volumes.
+
+        Does not prove release/readiness or authorize an operation. The startup
+        host must separately check the current gates, units, lease and phase.
+        """
+        require(self.journal.assert_lease() is True)
+        require(self.journal.read() == {'planSha256': self.record['planSha256'], 'stage': 'migration-complete'})
         require(self.C.read(self.intent, mode=0o400) == self.C.canonical(self.record))
+        require(self.journal.assert_lease() is True)
+        return True
 
     def retire(self):
         self.check()

@@ -22,6 +22,7 @@ def load(name):
 S, B, J = load('maintenance-stop-guard'), load('maintenance-backup'), load('maintenance-journal')
 E = load('maintenance-backup-engine')
 U = load('maintenance-selection')
+V = load('maintenance-service-control')
 
 
 def require(ok):
@@ -73,8 +74,9 @@ class MaintenanceFlow:
         return hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')],
                                         separators=(',', ':')).encode()).hexdigest()
 
-    def _window(self, action):
-        # Shared immutable scope/window checks; service topology is phase-specific.
+    def _boundary(self, action):
+        # Shared immutable scope checks, also usable for explicitly authorized
+        # owned cleanup after expiry. This does not authorize another start.
         self.lease()
         require(self.authorize(action, copy.deepcopy(self.scope)) is True)
         record = self.read(self.intent)
@@ -82,6 +84,12 @@ class MaintenanceFlow:
         require(record['format'] == 'ido-designer-stop-intent-v1' and record['scope'] == self.scope
                 and record['baselineSha256'] == self.baseline_sha
                 and type(record['windowSeconds']) is int and 0 < record['windowSeconds'] <= 1800)
+        self.clock.validate_clock(record['started'])
+        self.lease()
+        return record
+
+    def _window(self, action):
+        record = self._boundary(action)
         require(self.clock.elapsed(record['started'], self.sample()) < record['windowSeconds'])
         self.lease()
         return record
@@ -222,3 +230,63 @@ class MaintenanceFlow:
         """Prepare a selector using actual sealed-archive/key/restore-proof checks."""
         return self.prepare_selection(stopped, self._engine_factory(backup, source, host_key), baseline,
                                       readback=readback, delivery=delivery)
+
+    def prepare_service_control(self, observer, retirement, backup_factory, *, selected, ready, readback, delivery):
+        """Bind phase-aware start/cleanup to existing evidence; no old-DB query.
+
+        selected verifies effective target units even while active. ready uses
+        actual runtime health; readback queries the successor DB, only after
+        ready passes. Observer is the verified dual-template stop/state reader.
+        """
+        require(observer.C is self.C and observer.progress is self.progress and retirement.C is self.C)
+        require(retirement.journal.progress is self.progress)
+        require(all(callable(fn) for fn in (selected, ready, readback, delivery)))
+        self.lease()
+        record, frozen = self.read(self.intent), self.read(self.frozen)
+        require(retirement.plan == frozen['plan'])
+        scope = {**copy.deepcopy(self.scope), 'stopIntentSha256': B.digest(record)}
+        scope_sha = B.digest({'format': 'ido-designer-backup-scope-v1', **scope})
+        require(all(source.binding['scopeSha256'] == scope_sha for source in retirement.handoff.sources.values()))
+        journal = self.journal(frozen)
+
+        def boundary(action):
+            require(action in ('start', 'stop'))
+            current = self._window('start') if action == 'start' else self._boundary('cleanup')
+            require(current == record and self.read(self.frozen) == frozen)
+            require(self.read(self.dispatch) == {'format': 'ido-designer-stop-dispatch-v1',
+                                               'stopIntentSha256': scope['stopIntentSha256']})
+            require(retirement.verify_receipt() is True)
+            require(observer.admission() is False and selected() is True)
+            require(observer.state()['runtimeTemplateSha256'] ==
+                    '3a1420f599bb0e3e040852d16ed4374241a9d87c2ead4c7afb93106005893096')
+            require(journal.assert_lease() is True)
+            return True
+
+        def backup_guard(value):
+            require(value == scope and boundary('start') is True)
+            return True
+
+        backup = backup_factory(copy.deepcopy(scope), backup_guard)
+        require(isinstance(backup, B.BackupEvidence) and backup.scope == scope)
+
+        def guard(action):
+            boundary(action)
+            if action == 'start':
+                require(delivery(U.AFTER, U.MANIFEST, U.IMAGE) is True)
+                require(backup.verify_plan(frozen['plan']) == {'backupSha256': frozen['plan']['backupSha256'],
+                        'backupAfterStop': True, 'backupRestoreVerified': True})
+            return boundary(action)
+
+        def ready_after_start():
+            guard('start')
+            require(ready() is True)
+            require(readback() == {'state': 'target', 'schema': '0138_designer_order_intents',
+                    'databaseIdentity': frozen['plan']['databaseIdentity'], 'admissionOpened': False})
+            return guard('start')
+
+        return V.ServiceControl(self.C, journal, frozen['plan'], guard=guard, ready=ready_after_start,
+            stopped=observer.verify, released=retirement.handoff.verify_released)
+
+    def services_with_engine(self, observer, retirement, backup, source, host_key, *, selected, ready, readback, delivery):
+        return self.prepare_service_control(observer, retirement, self._engine_factory(backup, source, host_key),
+            selected=selected, ready=ready, readback=readback, delivery=delivery)
