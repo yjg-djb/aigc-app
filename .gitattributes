@@ -1,4 +1,5 @@
 *.sh text eol=lf
+ops/designer-orders/*.mjs text eol=lf
 scripts/check-session-review-delivery.py text eol=lf
 scripts/install-session-review-delivery.py text eol=lf
 ops/mobile-candidate/session-review-*.py text eol=lf
