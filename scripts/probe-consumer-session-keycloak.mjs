@@ -8,6 +8,8 @@ const target = "ido-candidate-34bcd68236c945dcaa6c181b1d505867";
 let admin;
 try {
   if (process.env.IDO_LOCAL_SYNTHETIC !== "yes") throw Error("LOCAL_ONLY");
+  const mode = process.env.IDO_FIXTURE_POLICY_MODE ?? 'apply';
+  if (!['apply', 'baseline-only', 'fail-after-apply'].includes(mode)) throw Error('MODE_INVALID');
   const secret = Buffer.from(process.env.IDO_FIXTURE_SECRET ?? "", "hex");
   const transport = createConsumerSessionTransport();
   admin = createConsumerSessionAdmin({ runId: process.env.IDO_FIXTURE_RUN, secret, transport,
@@ -29,10 +31,16 @@ try {
       attributeOverrides: summarize(consumer.realm.attributes ?? {}), writes: 0 }));
     process.exitCode = 2;
   }
-  if (plan) {
+  if (plan && mode === 'baseline-only') {
+    console.log(JSON.stringify({ status: 'real-keycloak-original-policy-verified', writes: 0 }));
+  } else if (plan) {
     await client.applyPolicy(plan.request);
     const result = verifyConsumerSessionPolicyChange(before, await client.readPolicySnapshot());
     console.log(JSON.stringify({ status: "real-keycloak-policy-readback-matched", verified: result.status === "supplied_readback_matches", writes: 1 }));
+    if (mode === 'fail-after-apply') {
+      console.log(JSON.stringify({ status: 'real-keycloak-injected-post-apply-failure' }));
+      process.exitCode = 3;
+    }
   }
 } catch {
   console.log(JSON.stringify({ status: "real-keycloak-probe-refused" })); process.exitCode = 1;

@@ -60,6 +60,35 @@ def main():
             raise ValueError('FIXTURE_LOGIN_FAILED')
         print(json.dumps({'stage': role, 'realmsVerified': 3}), flush=True)
         return value
+    def policy_probe(mode):
+        node = create('policy-' + mode, NODE, ['--network', 'container:' + kc, '-e', 'IDO_LOCAL_SYNTHETIC=yes',
+            '-e', 'IDO_FIXTURE_POLICY_MODE=' + mode, '-e', 'IDO_FIXTURE_RUN=' + run, '-e', 'IDO_FIXTURE_SECRET=' + secret],
+            ['node', '/work/scripts/probe-consumer-session-keycloak.mjs'])
+        # Copy only the public modules used by this probe, not the workspace.
+        public = folder / ('work-' + mode)
+        (public / 'ops/mobile-candidate').mkdir(parents=True)
+        (public / 'scripts').mkdir()
+        for name in ['consumer-session-admin.mjs', 'consumer-session-transport.mjs', 'consumer-session-policy-client.mjs',
+                     'consumer-session-policy-guard.mjs', 'consumer-session-policy-20260919.json']:
+            (public / 'ops/mobile-candidate' / name).write_bytes((ROOT / 'ops/mobile-candidate' / name).read_bytes())
+        (public / 'scripts/probe-consumer-session-keycloak.mjs').write_bytes((ROOT / 'scripts/probe-consumer-session-keycloak.mjs').read_bytes())
+        docker(['cp', str(public), node + ':/work'])
+        result = docker(['start', '-a', node], timeout=180, check=False)
+        statuses = []
+        for line in result.stdout.decode().splitlines():
+            value = json.loads(line)
+            if not str(value.get('status', '')).startswith('real-keycloak-'):
+                raise ValueError('FIXTURE_OUTPUT_INVALID')
+            statuses.append(value)
+            print(json.dumps(value), flush=True)
+        remaining = docker(['exec', pg, 'psql', '-XAtq', '-U', 'keycloak', '-d', 'keycloak', '-c',
+            "SELECT count(*) FROM client WHERE client_id='session-maintenance-" + run + "';"]).stdout.strip()
+        print(json.dumps({'databaseAdministratorAbsent': remaining == b'0', 'probeExitCode': result.returncode}), flush=True)
+        expected = 3 if mode == 'fail-after-apply' else 0
+        if mode == 'fail-after-apply' and not any(v.get('status') == 'real-keycloak-injected-post-apply-failure' for v in statuses):
+            raise ValueError('FIXTURE_FAILURE_NOT_INJECTED')
+        if result.returncode != expected or remaining != b'0':
+            raise ValueError('FIXTURE_PROBE_NOT_PASSED')
     try:
         network = docker(['network', 'create', '--internal', '--label', LABEL + '=' + run, prefix]).stdout.decode().strip()
         pg = create('pg', PG, ['--network', prefix, '--network-alias', 'postgres', '--tmpfs', '/var/lib/postgresql/data:rw,size=512m',
@@ -88,28 +117,7 @@ def main():
         else:
             raise ValueError('FIXTURE_KEYCLOAK_START_TIMEOUT')
         original_login = login_probe('login-before', kc)
-        node = create('node', NODE, ['--network', 'container:' + kc, '-e', 'IDO_LOCAL_SYNTHETIC=yes',
-            '-e', 'IDO_FIXTURE_RUN=' + run, '-e', 'IDO_FIXTURE_SECRET=' + secret])
-        # Copy only the public modules used by this probe, not the workspace.
-        public = folder / 'work'
-        (public / 'ops/mobile-candidate').mkdir(parents=True)
-        (public / 'scripts').mkdir()
-        for name in ['consumer-session-admin.mjs', 'consumer-session-transport.mjs', 'consumer-session-policy-client.mjs',
-                     'consumer-session-policy-guard.mjs', 'consumer-session-policy-20260919.json']:
-            (public / 'ops/mobile-candidate' / name).write_bytes((ROOT / 'ops/mobile-candidate' / name).read_bytes())
-        (public / 'scripts/probe-consumer-session-keycloak.mjs').write_bytes((ROOT / 'scripts/probe-consumer-session-keycloak.mjs').read_bytes())
-        docker(['cp', str(public), node + ':/work'])
-        result = docker(['start', '-a', node], timeout=180, check=False)
-        for line in result.stdout.decode().splitlines():
-            value = json.loads(line)
-            if not str(value.get('status', '')).startswith('real-keycloak-'):
-                raise ValueError('FIXTURE_OUTPUT_INVALID')
-            print(json.dumps(value), flush=True)
-        remaining = docker(['exec', pg, 'psql', '-XAtq', '-U', 'keycloak', '-d', 'keycloak', '-c',
-            "SELECT count(*) FROM client WHERE client_id='session-maintenance-" + run + "';"]).stdout.strip()
-        print(json.dumps({'databaseAdministratorAbsent': remaining == b'0', 'probeExitCode': result.returncode}), flush=True)
-        if result.returncode or remaining != b'0':
-            raise ValueError('FIXTURE_PROBE_NOT_PASSED')
+        policy_probe('baseline-only')
         # Stop the sole writer before taking a stable, full database baseline.
         docker(['stop', '--time=30', kc])
         spec = importlib.util.spec_from_file_location('identity_audit', ROOT / 'ops/mobile-candidate/identity-database-audit.py')
@@ -166,6 +174,19 @@ def main():
             'tables': len(before['tables']), 'rows': sum(map(len, before['tables'].values())),
             'snapshotDigest': audit.digest(before), 'tamperedBackupRejected': True, 'wrongKeyRejected': True,
             'sourceUnchanged': True}), flush=True)
+        # Backup and exact isolated restore must pass before the real PUT.
+        print(json.dumps({'stage': 'prechange-backup-verified-before-write'}), flush=True)
+        docker(['start', kc])
+        login_probe('login-before-change', kc)
+        policy_probe('fail-after-apply')
+        docker(['stop', '--time=30', kc])
+        failed_source = snapshot(pg)
+        if failed_source['tables']['realm'] == before['tables']['realm']:
+            raise ValueError('FIXTURE_POLICY_NOT_CHANGED')
+        for table in ('user_entity', 'credential', 'user_role_mapping', 'keycloak_role'):
+            if failed_source['tables'][table] != before['tables'][table]:
+                raise ValueError('FIXTURE_IDENTITY_CHANGED_BY_POLICY')
+        print(json.dumps({'stage': 'injected-failure-recovering-prechange-backup'}), flush=True)
         # Run a fresh identity process against only the restored database. No
         # realm import or bootstrap can recreate missing users or credentials.
         recovered_kc = create('recovered-kc', KC, ['--network', 'container:' + restore,
@@ -180,10 +201,11 @@ def main():
         for table in ('user_entity', 'credential', 'user_role_mapping', 'keycloak_role', 'realm', 'client'):
             if before['tables'][table] != after_login['tables'][table]:
                 raise ValueError('FIXTURE_RESTORED_IDENTITY_CHANGED')
-        if snapshot(pg) != before:
+        if snapshot(pg) != failed_source:
             raise ValueError('FIXTURE_SOURCE_CHANGED_DURING_RECOVERY')
         print(json.dumps({'status': 'real-keycloak-restored-login-matched', 'realmsVerified': 3,
-            'sameSubjects': True, 'credentialsAndRolesUnchanged': True, 'sourceUnchanged': True}), flush=True)
+            'sameSubjects': True, 'credentialsAndRolesUnchanged': True, 'sourceUnchanged': True,
+            'prechangeRealmRestored': True, 'injectedFailureRecovered': True}), flush=True)
     finally:
         for cid in reversed(owned):
             info = json.loads(docker(['inspect', cid]).stdout)[0]
