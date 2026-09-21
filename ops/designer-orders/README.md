@@ -2,6 +2,8 @@
 
 当前部署阻塞：真实统一入口要求设计师 API/worker 分别显式启用，仅允许回环监听，并拒绝支付宝/Stripe 配置。现网0123模板不能直接叠加本配置后运行0138。`check-startup.mjs` 调用两个实际入口的配置检查；`prepare-runtime.mjs` 在创建输出目录前，用公开配置和合成凭据执行检查，失败不生成交付。检查通过也只代表配置通过，不代表服务已启动或发布已获准。不得通过移除支付配置、放宽监听限制或跳过检查宣称具备部署能力。
 
+隔离支付共存验证增加显式 `CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE=alipay-loopback-acceptance`：必须同时启用设计师 API/worker 和 Agent，提供绝对路径的支付宝公开配置，且保持回环监听。默认配置仍拒绝支付，Stripe仍拒绝，启动前后profile漂移仍拒绝。实际 bootstrap 继续校验公开密钥和独立签名 socket，不接受私钥回退。此入口用于先验证同进程兼容性，未加入部署overlay，也不授权公网发布；签名服务缺失时不得宣称整体ready。
+
 runtime-overlay.json 是统一 API/Agent 候选配置的增量清单，不是完整启动模板，也不是迁移或发布命令。仅准备深圳 OSS 路线；真实 bucket、owner、路由及权限尚未核验。
 
 fixedEnvironment 为可审的非秘密值。requiredPrivateEnvironment 只列变量名，实际值由服务器密封配置提供，不写入仓库或日志。数据库必须与统一 API 使用同一个已核验的0138数据库；消费者身份必须绑定真实消费者issuer/audience，不得复用店铺或平台身份。两个 STORAGE_IDENTITY 必须由实际存储参数通过现有 ossPrivateStorageIdentity 算法计算并相等，不手写虚构摘要。

@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { alipayAppKeys, alipayPlatformKeys } from "../fixtures/alipay-app.ts";
 import { createServer,request as httpRequest,type IncomingMessage,type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -1124,7 +1127,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const post = (path: string, body: unknown) => fetch(base + root + path, { method: "POST", headers: { Authorization: `Bearer ${t.h.userId}`, "Content-Type": "application/json", "Idempotency-Key": t.input.idempotencyKey }, body: JSON.stringify(body) });
     return { ...t, host, base, root, post, hostState: state, environment, openResources };
   }
-  async function companionSetup(worker=false,management=false) {
+  async function companionSetup(worker=false,management=false,patch:Record<string,string>={}) {
     const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
     const fixture = agentAppResourceFixture(connection.toString(),"https://synthetic.invalid"), nativeFetch = globalThis.fetch;
     const managers=management?{store:agentAppResourceFixture(connection.toString(),"https://store.synthetic.invalid"),platform:agentAppResourceFixture(connection.toString(),"https://platform.synthetic.invalid")}:null;
@@ -1137,6 +1140,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
         environment[prefix+"AUDIENCE"]=domain;environment[prefix+"CLIENT_ID"]=domain;
       }
     }
+    Object.assign(environment, patch);
     const os = isolatedProcessEnvironment(process.env);
     for (const key of Object.keys(process.env)) if (!(key in os)) vi.stubEnv(key, undefined);
     for (const [key, value] of Object.entries(environment)) vi.stubEnv(key, value);
@@ -1152,8 +1156,8 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       return { ...t, fixture, managers, environment, bootstrap, restore };
     } catch (error) { restore(); throw error; }
   }
-  async function combinedSetup(overrides:Partial<AgentAppHostResources>={},targetPatch:Record<string,string>={}) {
-    const t=await companionSetup(true);
+  async function combinedSetup(overrides:Partial<AgentAppHostResources>={},targetPatch:Record<string,string>={},environmentPatch:Record<string,string>={}) {
+    const t=await companionSetup(true,false,environmentPatch);
     try {
       const worker=await workerSetup(t.h,{...t.environment,...targetPatch});
       const identity=createJwtIdentityProvider({issuer:t.environment.OIDC_ISSUER_URL!,audience:t.environment.OIDC_AUDIENCE!,jwksUrl:t.environment.OIDC_JWKS_URL!,fetch:t.fixture.transports.identity});
@@ -1173,6 +1177,38 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       await expect.poll(async()=>(await fetch(base+"/api/health/ready")).status).toBe(200);
       await experience.shutdown();expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();
     } finally {await experience?.shutdown();await t.host.shutdown();t.restore();}
+  });
+  it("cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent",async()=>{
+    const directory=await mkdtemp(join(tmpdir(),"ido-designer-alipay-"));
+    let t:Awaited<ReturnType<typeof combinedSetup>>|undefined;
+    let experience:Awaited<ReturnType<typeof startAgentAppExperience>>|undefined;
+    try {
+      const app=join(directory,"app.pem"),platform=join(directory,"platform.pem"),config=join(directory,"public.json");
+      await writeFile(app,alipayAppKeys.publicKey.export({type:"spki",format:"pem"}));
+      await writeFile(platform,alipayPlatformKeys.publicKey.export({type:"spki",format:"pem"}));
+      await writeFile(config,JSON.stringify({appId:"2021000000000001",sellerId:"2088000000000001",keyMode:"public_key",
+        notifyUrl:"https://synthetic.invalid/api/payments/provider-events/alipay",signerSocketPath:`/run/ido-absent-${randomUUID()}.sock`,
+        alipayPublicKeyPath:platform,registeredAppPublicKeyPath:app}));
+      t=await combinedSetup({}, {}, {CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE:"alipay-loopback-acceptance",ALIPAY_SERVER_CONFIG_PATH:config});
+      const current=t,created=await t.create();
+      expect((await database.query("select extract(epoch from payment_due_at-created_at)::int seconds from orders where id=$1",[created.orderId])).rows[0]).toEqual({seconds:1800});
+      const snapshots=(await database.query("select * from designer_order_deliveries where order_id=$1 order by order_item_id",[created.orderId])).rows;
+      await database.query("update orders set payment_due_at=clock_timestamp()-interval '1 second' where id=$1",[created.orderId]);
+      experience=await startAgentAppExperience({startHost:async()=>current.host,loadRuntime:async()=>({
+        startServer:(options:Parameters<typeof current.bootstrap.startServer>[0])=>current.bootstrap.startServer({...options,
+          designerOrderTransports:{identity:current.fixture.transports.identity,storage:current.h.object.handler}}),
+      })});
+      const base=`http://127.0.0.1:${(experience.address as AddressInfo).port}`;
+      await expect.poll(async()=>(await database.query("select status from orders where id=$1",[created.orderId])).rows[0]?.status,{timeout:8000}).toBe("cancelled");
+      expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:5});
+      expect(await createPostgresCommerceRepository(database).expirePendingOrders(10,t.h.userId)).toBe(0);
+      expect((await database.query("select * from designer_order_deliveries where order_id=$1 order by order_item_id",[created.orderId])).rows).toEqual(snapshots);
+      const ready=await fetch(base+"/api/health/ready");expect(ready.status).toBe(503);
+      const payment=await fetch(base+`/api/orders/${created.orderId}/payment-intents`,{method:"POST",headers:{Authorization:`Bearer ${t.fixture.token(t.h.userId)}`,"Content-Type":"application/json"},body:JSON.stringify({provider:"alipay"})});
+      expect(payment.status).toBe(503);
+      await expect.poll(()=>current.host.snapshot().status).toBe("ready");
+      await experience.shutdown();expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();
+    } finally {await experience?.shutdown();await t?.host.shutdown();t?.restore();await rm(directory,{recursive:true,force:true});}
   });
   it("runs generation and order submission through one combined 0138 API with live worker readiness",async()=>{
     let fail=false;

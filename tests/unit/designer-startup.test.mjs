@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { validateAgentAppApiEnvironment } from '../../server/candidates/agent-app-api-configuration.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { inspectDesignerStartup } from '../../ops/designer-orders/check-startup.mjs';
@@ -38,4 +40,16 @@ test('each opt-in is required and no input is mutated', () => {
     const source = { ...environment() }; delete source[key]; const before = { ...source };
     assert.equal(inspectDesignerStartup(source).status, 'blocked'); assert.deepEqual(source, before);
   }
+});
+
+test('explicit Alipay coexistence remains loopback-only, complete and immutable', () => {
+  const input = { ...environment(), CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE: 'alipay-loopback-acceptance', ALIPAY_SERVER_CONFIG_PATH: fileURLToPath(import.meta.url) };
+  assert.equal(inspectDesignerStartup(input).status, 'configuration_passed');
+  for (const patch of [{ API_HOST: '0.0.0.0' }, { STRIPE_SECRET_KEY: '' }, { STRIPE_WEBHOOK_SECRET: '' },
+    { ALIPAY_SERVER_CONFIG_PATH: undefined }, { ALIPAY_SERVER_CONFIG_PATH: 'relative.json' },
+    { CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE: 'true' }, { CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED: undefined },
+    { CANDIDATE_AGENT_APP_ENABLED: undefined }, { CANDIDATE_DESIGNER_ORDER_HOST_PROFILE: undefined }]) {
+    assert.equal(inspectDesignerStartup({ ...input, ...patch }).status, 'blocked');
+  }
+  assert.throws(() => validateAgentAppApiEnvironment(input, undefined, { ...input, CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE: undefined }));
 });

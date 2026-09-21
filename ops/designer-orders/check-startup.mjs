@@ -7,7 +7,8 @@ export function inspectDesignerStartup(environment) {
   if (environment.CANDIDATE_DESIGNER_ORDER_API_ENABLED !== 'local-acceptance-only') issues.push('API_OPT_IN_REQUIRED');
   if (environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED !== 'local-acceptance-only') issues.push('WORKER_OPT_IN_REQUIRED');
   if (!['127.0.0.1', '::1'].includes(environment.API_HOST)) issues.push('API_LOOPBACK_REQUIRED');
-  if (['ALIPAY_SERVER_CONFIG_PATH', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'].some(key => environment[key] !== undefined)) issues.push('PAYMENT_RUNTIME_NOT_SUPPORTED');
+  if (['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'].some(key => environment[key] !== undefined)
+    || environment.ALIPAY_SERVER_CONFIG_PATH !== undefined && environment.CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE !== 'alipay-loopback-acceptance') issues.push('PAYMENT_RUNTIME_NOT_SUPPORTED');
   let api = false, worker = false;
   try { validateAgentAppApiEnvironment(environment); api = true; } catch { issues.push('API_STARTUP_GATE_REFUSED'); }
   // The experience entry creates the Agent listener privately, overriding only its host and port.
