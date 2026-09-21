@@ -27,9 +27,12 @@ def main():
         (imports / (name + '.json')).write_text(json.dumps({'realm': name, 'enabled': True, 'sslRequired': 'none',
             'ssoSessionIdleTimeout': 300, 'ssoSessionMaxLifespan': 600, 'accessTokenLifespan': 60,
             'revokeRefreshToken': True, 'refreshTokenMaxReuse': 0,
-            'clients': [{'clientId': 'ido-mobile', 'enabled': True, 'publicClient': True, 'standardFlowEnabled': True}],
+            'clients': [{'clientId': 'ido-mobile', 'enabled': True, 'publicClient': True, 'standardFlowEnabled': True},
+                        {'clientId': 'fixture-login', 'enabled': True, 'publicClient': True,
+                         'standardFlowEnabled': False, 'directAccessGrantsEnabled': True}],
             'roles': {'realm': [{'name': 'fixture-reader'}]},
-            'users': [{'username': 'fixture-user', 'enabled': True, 'realmRoles': ['fixture-reader'],
+            'users': [{'username': 'fixture-user', 'enabled': True, 'firstName': 'Synthetic', 'lastName': 'Fixture',
+                       'email': 'fixture@example.invalid', 'emailVerified': True, 'realmRoles': ['fixture-reader'],
                        'credentials': [{'type': 'password', 'value': 'synthetic-rehearsal-only', 'temporary': False}]}]}))
     owned = []
     network = None
@@ -45,6 +48,18 @@ def main():
             'node': ['node', '/work/scripts/probe-consumer-session-keycloak.mjs']}.get(role, []))]).stdout.decode().strip()
         owned.append(cid)
         return cid
+    def login_probe(role, identity):
+        probe = create(role, NODE, ['--network', 'container:' + identity, '-e', 'IDO_LOCAL_SYNTHETIC=yes'],
+                       ['node', '/login-probe.mjs'])
+        docker(['cp', str(ROOT / 'scripts/probe-consumer-session-login.mjs'), probe + ':/login-probe.mjs'])
+        result = docker(['start', '-a', probe], timeout=150, check=False)
+        value = json.loads(result.stdout)
+        if result.returncode or value.get('status') != 'real-keycloak-login-passed' or len(value.get('subjects', {})) != 3:
+            print(json.dumps({'stage': role, 'failedStep': value.get('step', 'unknown'),
+                              'diagnostic': value.get('diagnostic')}), flush=True)
+            raise ValueError('FIXTURE_LOGIN_FAILED')
+        print(json.dumps({'stage': role, 'realmsVerified': 3}), flush=True)
+        return value
     try:
         network = docker(['network', 'create', '--internal', '--label', LABEL + '=' + run, prefix]).stdout.decode().strip()
         pg = create('pg', PG, ['--network', prefix, '--network-alias', 'postgres', '--tmpfs', '/var/lib/postgresql/data:rw,size=512m',
@@ -72,6 +87,7 @@ def main():
             time.sleep(1)
         else:
             raise ValueError('FIXTURE_KEYCLOAK_START_TIMEOUT')
+        original_login = login_probe('login-before', kc)
         node = create('node', NODE, ['--network', 'container:' + kc, '-e', 'IDO_LOCAL_SYNTHETIC=yes',
             '-e', 'IDO_FIXTURE_RUN=' + run, '-e', 'IDO_FIXTURE_SECRET=' + secret])
         # Copy only the public modules used by this probe, not the workspace.
@@ -150,6 +166,24 @@ def main():
             'tables': len(before['tables']), 'rows': sum(map(len, before['tables'].values())),
             'snapshotDigest': audit.digest(before), 'tamperedBackupRejected': True, 'wrongKeyRejected': True,
             'sourceUnchanged': True}), flush=True)
+        # Run a fresh identity process against only the restored database. No
+        # realm import or bootstrap can recreate missing users or credentials.
+        recovered_kc = create('recovered-kc', KC, ['--network', 'container:' + restore,
+            '-e', 'KC_DB=postgres', '-e', 'KC_DB_URL=jdbc:postgresql://127.0.0.1:5432/keycloak',
+            '-e', 'KC_DB_USERNAME=keycloak', '-e', 'KC_DB_PASSWORD=local-synthetic-only'],
+            ['start-dev', '--http-host=127.0.0.1'])
+        docker(['start', recovered_kc])
+        if login_probe('login-after-restore', recovered_kc) != original_login:
+            raise ValueError('FIXTURE_RESTORED_LOGIN_IDENTITY_CHANGED')
+        docker(['stop', '--time=30', recovered_kc])
+        after_login = snapshot(restore)
+        for table in ('user_entity', 'credential', 'user_role_mapping', 'keycloak_role', 'realm', 'client'):
+            if before['tables'][table] != after_login['tables'][table]:
+                raise ValueError('FIXTURE_RESTORED_IDENTITY_CHANGED')
+        if snapshot(pg) != before:
+            raise ValueError('FIXTURE_SOURCE_CHANGED_DURING_RECOVERY')
+        print(json.dumps({'status': 'real-keycloak-restored-login-matched', 'realmsVerified': 3,
+            'sameSubjects': True, 'credentialsAndRolesUnchanged': True, 'sourceUnchanged': True}), flush=True)
     finally:
         for cid in reversed(owned):
             info = json.loads(docker(['inspect', cid]).stdout)[0]
