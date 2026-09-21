@@ -1,5 +1,7 @@
 # 0138 停写、备份与迁移准备流程组合
 
+后续进展：`prepare_with_engine` 已直接接入实际备份引擎，并完成 [同一 Linux 进程的真实双库备份与迁移组合](./designer-linux-composition.md)。以下受控夹具说明是本文件最初 7 项测试的边界；最新组合已使用实际数据库、备份和容器迁移，但服务/主机密钥仍受控。
+
 主线位置：里程碑 1「完整升级与失败恢复演练」，目前完成准备阶段的统一流程接线，不代表上线或完整 App 验收。基线 `5e77251a6`，检查点 `checkpoint/designer-flow-before-20260921`。
 
 `maintenance-flow.py` 组合现有 RuntimeStopGuard、入口关闭算法、BackupEvidence、MaintenanceJournal 和同一份真实 Progress。已核验宿主加载器必须提供固定上下文、预先核准的 Progress 基线摘要、交付/双库身份范围、授权检查和实际备份工厂；没有 CLI 或默认同意。授权检查仍负责实际操作授权、审核有效期、交付核验以及相应阶段的业务空闲条件。本模块的维护期限不替代这些条件，也不延长既有审核期限。

@@ -31,7 +31,9 @@ const plan=JSON.parse(process.argv[1]),mode=process.argv[2];
 const db=await openMaintenanceDatabase(process.stdin,plan,{user:'synthetic',database:'app_test'});
 if(mode==='timeout'||mode==='lost-attachment'){setInterval(()=>{},1000);} else {
  const host=createMaintenanceChannel(process.stdin,process.stdout,designerMigrationPlanSha(plan));
- const database=mode==='lost-commit'?{query:(...args)=>db.query(...args),health:()=>db.health(),close:()=>db.close(),
+ const database=mode==='before-commit'?{query:(...args)=>db.query(...args),health:()=>db.health(),close:()=>db.close(),
+   run:work=>db.run(async tx=>{await work(tx);throw Error('SYNTHETIC_BEFORE_COMMIT');})}:
+ mode==='lost-commit'?{query:(...args)=>db.query(...args),health:()=>db.health(),close:()=>db.close(),
    run:async work=>{await db.run(work);throw Error('SYNTHETIC_COMMIT_REPLY_LOST');}}:db;
  try {await runDesignerMaintenanceMigration(database,plan,host);} catch(error) {console.error(error.message);process.exitCode=1;}
  finally {await db.close();}

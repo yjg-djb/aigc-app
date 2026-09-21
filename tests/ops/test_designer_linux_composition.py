@@ -1,0 +1,215 @@
+"""Actual Linux pipes/Progress + dual dump/restore + Node migration on local Docker.
+Service state and host-key sealing remain explicitly synthetic; no live installation.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+import types
+import unittest
+import uuid
+import importlib.util
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+
+def load(path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+ROOT = Path(__file__).parents[2]
+F = load(Path(__file__).with_name('test_designer_maintenance_flow.py'))
+M = load(Path(__file__).with_name('test_designer_container_migration.py'))
+B = load(ROOT / 'ops/management/backup-rehearsal.py')
+W = load(ROOT / 'ops/designer-orders/maintenance-worker.py')
+
+
+def docker(args, raw=None):
+    return B.command(B.DOCKER + args, raw)
+
+
+def inspect(kind, name):
+    return json.loads(docker([kind, 'inspect', name]))[0]
+
+
+class LinuxCompositionTests(unittest.TestCase):
+    def setUp(self):
+        F.MaintenanceFlowTests.setUp(self)
+        self.owned = []
+        self.run_id = uuid.uuid4().hex[:12]
+        self.db = {}
+        self.baseline_plan = None
+        try:
+            owner = inspect('container', os.environ['DESIGNER_TEST_CONTAINER'])
+            self.host_root = next(m['Source'] for m in owner['Mounts'] if m['Destination'] == '/work')
+            # Docker Desktop reports Windows bind paths even to its Linux client.
+            if len(self.host_root) > 2 and self.host_root[1:3] in (':\\', ':/'):
+                self.host_root = '/run/desktop/mnt/host/' + self.host_root[0].lower() + self.host_root[2:].replace('\\', '/')
+            # Daemon-owned absolute bind source, discovered from this exact test container.
+            self.assertTrue(self.host_root.startswith('/'))
+            B.SOURCES = {short: (role, user, database, M.PG) for short, role, user, database in
+                         [('app', 'app-db', 'synthetic', 'app_test'), ('identity', 'identity-db', 'identity_user', 'identity_test')]}
+            identities = {}
+            for short, (role, user, database, image) in B.SOURCES.items():
+                cid = docker(['run', '-d', '--name', 'ido-designer-linux-' + self.run_id + '-' + short,
+                    '--network', 'none', '--log-driver', 'none', '--tmpfs', '/var/lib/postgresql/data:rw',
+                    '-e', 'POSTGRES_USER=' + user, '-e', 'POSTGRES_DB=' + database,
+                    '-e', 'POSTGRES_PASSWORD=' + M.PASSWORD, '-e', 'POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256', image]).decode().strip()
+                self.owned.append(cid)
+                self.db[role] = dict(containerId=cid, image=image, user=user, database=database)
+                for _ in range(60):
+                    ready = subprocess.run(B.DOCKER + ['exec', cid, 'pg_isready', '-U', user], capture_output=True)
+                    settled = subprocess.run(B.DOCKER + ['exec', cid, 'sh', '-c', 'test "$(cat /proc/1/comm)" = postgres'], capture_output=True)
+                    if ready.returncode == settled.returncode == 0:
+                        break
+                    time.sleep(0.2)
+                else:
+                    self.fail('TEST_DATABASE_START_TIMEOUT')
+                raw = docker(['exec', cid, 'psql', '-X', '-qAt', '-U', user, '-d', database, '-c',
+                    "SELECT json_build_array('ido-designer-maintenance-database-v1',c.system_identifier::text,d.oid::text,d.datname) FROM pg_control_system() c CROSS JOIN pg_database d WHERE d.datname=current_database();"])
+                identities[role] = hashlib.sha256(json.dumps(json.loads(raw), separators=(',', ':')).encode()).hexdigest()
+            self.node(M.IMPORTS + """
+import {readFile} from 'node:fs/promises';
+import {applyPostgresMigrations} from '/app/server/storage/postgres/migrations.ts';
+import {managementAppRuntimeMigrations} from '/app/server/candidates/agent-app-migrations.ts';
+try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMigrations(db,managementAppRuntimeMigrations);}finally{await db.close();}
+""")
+            identity = self.db['identity-db']
+            docker(['exec', identity['containerId'], 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', identity['user'],
+                    '-d', identity['database'], '-c', "CREATE TABLE fixture(id integer primary key, value text); INSERT INTO fixture VALUES(1,'synthetic');"])
+            self.scope.update(databaseIdentity=identities['app-db'], identityDatabaseIdentity=identities['identity-db'], image=M.NODE)
+            # Actual Linux clock, not the controlled clock from the smaller fixture.
+            self.flow = F.FLOW.MaintenanceFlow(self.context, self.progress, self.scope, baseline_sha256=self.baseline,
+                                            authorize=lambda action, scope: self.allowed and scope == self.scope)
+            self.common.inspect = inspect
+            observed_docker = self.common.docker
+            self.common.docker = lambda args, **kwargs: (observed_docker(args) if any(
+                'label=io.ido.mobile-candidate-deployment=' in arg for arg in args) else docker(args))
+            master = os.urandom(32)
+
+            def seal(raw):
+                nonce = os.urandom(12)
+                return nonce + AESGCM(master).encrypt(nonce, raw, b'linux-test-host-key')
+
+            self.host_key = types.SimpleNamespace(encrypt=seal,
+                decrypt=lambda raw: AESGCM(master).decrypt(raw[:12], raw[12:], b'linux-test-host-key'))
+        except BaseException:
+            self.tearDown()
+            raise
+
+    def new_flow(self):
+        return F.MaintenanceFlowTests.new_flow(self)
+
+    def node(self, script):
+        return docker(['run', '--rm', '--network', 'container:' + self.db['app-db']['containerId'], '--read-only',
+            '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--mount',
+            'type=bind,source=' + self.host_root + '/ops/designer-orders,target=/app/ops/designer-orders,readonly',
+            '--mount', 'type=bind,source=' + self.host_root + '/ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql,target=/fixture.sql,readonly',
+            '--entrypoint', 'node', M.NODE, '--input-type=module', '--eval', script])
+
+    def database_source(self, role):
+        value = self.db[role]
+        state = inspect('container', value['containerId'])
+        self.assertEqual(state['Image'], value['image'])
+        self.assertEqual(state['HostConfig']['NetworkMode'], 'none')
+        self.assertTrue(state['State']['Running'])
+        return dict(value)
+
+    def create_worker(self, plan, mode):
+        sha = self.flow.plan_sha(plan)
+        name = 'ido-designer-linux-' + self.run_id + '-' + mode
+        labels = dict(inspect('image', M.NODE)['Config'].get('Labels') or {})
+        labels.update({'io.ido.designer-migration.plan': sha, 'io.ido.designer-migration.role': 'schema-worker'})
+        command = (['--input-type=module', '--eval', M.WORKER, json.dumps(plan), mode] if mode in ('before-commit', 'lost-commit') else
+                   ['/app/ops/designer-orders/maintenance-entry.ts', json.dumps(plan), json.dumps(dict(user='synthetic', database='app_test'))])
+        args = ['create', '-i', '--name', name, '--network', 'container:' + self.db['app-db']['containerId'],
+                '--user', '1000:1000', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+                '--restart', 'no', '--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount',
+                'type=bind,source=' + self.host_root + '/ops/designer-orders,target=/app/ops/designer-orders,readonly']
+        for key, value in labels.items():
+            args += ['--label', key + '=' + value]
+        cid = docker([*args, '--entrypoint', 'node', M.NODE, *command]).decode().strip()
+        self.owned.append(cid)
+        value = inspect('container', cid)
+        binding = dict(containerId=cid, databaseContainerId=self.db['app-db']['containerId'], planSha256=sha,
+            executionId=self.common.ID, image=M.NODE, name=name, labels=labels, command=command,
+            environment=value['Config']['Env'], mounts={m['Destination']: dict(source=m['Source'], type=m['Type'], rw=m['RW']) for m in value['Mounts']})
+        self.assertNotIn(M.PASSWORD, json.dumps(value['Config']))
+        path = self.common.PRIVATE / ('worker-' + mode + '.json')
+        self.common.write_new(path, self.common.canonical(binding), 0o400)
+        self.assertEqual(json.loads(self.common.read(path, mode=0o400)), binding)
+        return binding
+
+    def tearDown(self):
+        for cid in reversed(self.owned):
+            docker(['rm', '-f', cid])
+        F.MaintenanceFlowTests.tearDown(self)
+
+    def test_real_dual_backup_migration_lost_commit_and_resume(self):
+        self.flow.prepare(1800)
+        plan, journal, evidence = self.flow.prepare_with_engine(B, self.database_source, self.host_key)
+        receipt_raw = self.common.read(self.common.PRIVATE / 'designer-backup-complete.json', mode=0o400)
+        receipt = json.loads(receipt_raw)['receipt']
+        self.assertEqual(set(receipt['databases']), {'app-db', 'identity-db'})
+        self.assertTrue(all(row['archiveBytes'] > 100 for row in receipt['databases'].values()))
+        outcomes = []
+
+        def run(mode, success):
+            binding = self.create_worker(plan, mode)
+
+            def reconcile(code, ended):
+                self.assertFalse(inspect('container', binding['containerId'])['State']['Running'])
+                journal.assert_lease()
+                raw = self.node(M.IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(plan['databaseIdentity']) + ")));}finally{await db.close();}")
+                outcome = json.loads(raw)
+                outcomes.append(outcome['state'])
+                return outcome['state'] == 'target'
+
+            credentials = types.SimpleNamespace(execution_id=self.common.ID,
+                frame=lambda role: bytearray((M.PASSWORD + '\n').encode()))
+            def source_guard():
+                evidence()
+                self.database_source('app-db')
+                return True
+            if success:
+                self.assertEqual(W.run_verified_container(self.common, binding, journal, evidence, source_guard,
+                    reconcile, credentials), dict(status='migration-complete', admissionOpened=False))
+            else:
+                with self.assertRaises(ValueError):
+                    W.run_verified_container(self.common, binding, journal, evidence, source_guard, reconcile, credentials)
+
+        run('before-commit', False)
+        self.assertEqual(journal.read()['stage'], 'migration-intent')
+        self.assertEqual(outcomes, ['source'])
+        run('lost-commit', False)
+        self.assertEqual(journal.read()['stage'], 'migration-intent')
+        self.assertEqual(outcomes, ['source', 'target'])
+        def ledger():
+            return docker(['exec', self.db['app-db']['containerId'], 'psql', '-X', '-qAt', '-U', 'synthetic', '-d', 'app_test',
+                           '-c', 'SELECT json_agg(t ORDER BY id) FROM app_schema_migrations t;'])
+        committed = ledger()
+        self.assertEqual(len(json.loads(committed)), 127)
+        # Reopen verified plan/backup/journal under the same actual Progress lease.
+        before = self.progress.value['revision']
+        plan2, journal2, evidence2 = self.flow.prepare_with_engine(B, self.database_source, self.host_key)
+        self.assertEqual(plan2, plan)
+        self.assertEqual(journal2.read(), journal.read())
+        self.assertEqual(evidence2(), evidence())
+        run('normal', True)
+        self.assertEqual(self.progress.value['revision'], before + 1)
+        self.assertEqual(journal.read()['stage'], 'migration-complete')
+        run('replay', True)
+        self.assertEqual(self.progress.value['revision'], before + 1)
+        self.assertEqual(ledger(), committed)
+        self.assertEqual(self.common.read(self.common.PRIVATE / 'designer-backup-complete.json', mode=0o400), receipt_raw)
+        self.assertEqual(self.stops, 1)
+        self.assertFalse(self.flow.stop_guard.admission())
+        self.assertEqual(outcomes, ['source', 'target', 'target', 'target'])
+
+
+if __name__ == '__main__':
+    unittest.main()

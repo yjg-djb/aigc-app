@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+最新验收：[真实 Linux 备份与迁移组合](../../docs/optimizations/2026-09-21/designer-linux-composition.md) 已跑通同一 Progress 下的双库导出/加密/隔离恢复、实际容器迁移、提交前回滚、提交回复丢失恢复和重放。生产服务/主机凭据及升级后启动恢复仍待接入，线上尚未升级。
+
 `maintenance-flow.py` 已将本次停写意图和不可刷新期限、一次停止派发、双库备份凭证、固定迁移计划与同一 Progress 日志组合成准备流程。7 项 Linux 组合测试通过；真实宿主备份/容器执行/启动恢复仍待统一装配，见 [维护准备流程](../../docs/optimizations/2026-09-21/designer-maintenance-flow.md)。
 
 **当前推进以 [主线收敛审查](../../docs/optimizations/2026-09-21/designer-mainline-convergence.md) 为准。** 以下分项记录是历史证据，不等于整链或上线完成。本轮修正维护数据库只支持业务库、且备份前依赖最终计划摘要的衔接问题；两库共 16 项隔离 Docker 测试通过。下一验收目标是完整升级与失败恢复演练，不继续以增加单独工具作为主线完成标准。

@@ -20,6 +20,7 @@ def load(name):
 
 
 S, B, J = load('maintenance-stop-guard'), load('maintenance-backup'), load('maintenance-journal')
+E = load('maintenance-backup-engine')
 
 
 def require(ok):
@@ -161,3 +162,15 @@ class MaintenanceFlow:
 
         inspect()
         return copy.deepcopy(plan), journal, inspect
+
+    def prepare_with_engine(self, backup, source, host_key):
+        """Wire the verified dump/restore engine, not caller-authored success evidence.
+
+        Loader verifies backup module, source containment and host-key provider.
+        Sources are maintenance databases already bound to this stopped scope.
+        """
+        def factory(scope, guard):
+            scope_sha = B.digest({'format': 'ido-designer-backup-scope-v1', **scope})
+            engine = E.BackupEngine(self.C, backup, scope, scope_sha, guard, source, host_key)
+            return B.BackupEvidence(self.C, scope, guard, engine.create_and_restore, engine.verify_restore)
+        return self.prepare_migration(factory)
