@@ -61,3 +61,38 @@ def build(context, progress, authorization):
     return modules['host'].build_with_database(
         context['common'], progress, modules, context['runtimes'], context['gates'],
         context['binding'], authorization, context['backup'], context['projection'], modules['window'].clock)
+
+
+def execute(context, request):
+    """Dispatch only an explicitly scoped request using the existing journal.
+
+    Caller must verify the installation and obtain actual operator consent.
+    A scope string is not itself evidence of user approval. No CLI is exposed.
+    """
+    require(isinstance(request, dict) and set(request) == {'mode', 'authorization'})
+    mode = request['mode']
+    require(mode in ('apply', 'recover', 'finish'))
+    operator_module = context['modules']['operator']
+    plan, journal = operator_module.F.PLAN, operator_module.J
+    require(request['authorization'] == plan['scope'] == 'order-expiry-image-only-0123')
+    common = context['common']
+    path = common.PRIVATE / 'progress.json'
+    raw = common.read(path, mode=0o600)
+    value = json.loads(raw)
+    # Preserve the prior session-review record and every unrelated baseline
+    # field. Recovery may add only this switch's events and revision/phase.
+    baseline = {k: v for k, v in value.items() if k != journal.FIELD}
+    baseline.update(revision=journal.BASE.BASELINE_REVISION, phase='opened')
+    require(hashlib.sha256(journal.canonical(baseline)).hexdigest() == journal.BASE.BASELINE_SHA)
+    progress = common.Progress(value['manifestSha256'])
+    try:
+        require(common.read(path, mode=0o600) == raw)
+        def authorization(selected_plan, selected_mode):
+            return selected_plan == plan and selected_mode == mode
+        operator = build(context, progress, authorization)
+        require(operator.assert_lease_and_plan(plan))
+        entry = operator.read_entry()
+        require((entry is None) if mode == 'apply' else (entry is not None))
+        return operator.execute(mode)
+    finally:
+        progress.close()

@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 
 def load(name, path):
@@ -15,6 +16,7 @@ def load(name, path):
 
 T = load('original_operator_tests', '/work/src/rehearse-session-switch-operator.py')
 O = load('expiry_operator', '/work/ops/mobile-candidate/order-expiry-switch-operator.py')
+X = load('expiry_context', '/work/ops/mobile-candidate/order-expiry-context.py')
 T.H.J, T.H.F = O.J, O.F.FLOW
 T.H.BASE.update(revision=225, sessionReviewSwitch={'syntheticHistory': True})
 O.J.BASE.BASELINE_SHA = hashlib.sha256(O.J.canonical(T.H.BASE)).hexdigest()
@@ -45,6 +47,37 @@ class Backup:
 
 
 class Tests(T.OperatorTests):
+    def dispatch(self, mode):
+        self.progress.close()
+        def build(context, progress, authorization):
+            self.progress = progress
+            self.host.authorize = authorization
+            self.operator = self.make()
+            return self.operator
+        with patch.object(X, 'build', build):
+            return X.execute({'common': T.H.C, 'modules': {'operator': O}},
+                             {'mode': mode, 'authorization': O.F.PLAN['scope']})
+
+    def test_entry_with_real_journal_apply_then_finish(self):
+        self.assertEqual(self.dispatch('apply')['status'], 'candidate-ready')
+        calls = list(self.host.fake.calls)
+        self.assertEqual(self.dispatch('finish')['status'], 'candidate-ready')
+        self.assertEqual(calls, self.host.fake.calls)
+        self.assertEqual(self.backup.created, 1)
+        self.assertIsNone(self.progress.fd)
+
+    def test_entry_recovers_partial_transition_without_second_stop(self):
+        self.host.transition_failure = True
+        with self.assertRaises(T.H.F.SwitchFailed):
+            self.dispatch('apply')
+        self.assertIsNone(self.progress.fd)
+        self.assertFalse(self.host.opened)
+        self.host.transition_failure = False
+        self.assertEqual(self.dispatch('recover')['status'], 'candidate-ready')
+        self.assertEqual(sum(a == 'stop' for a, _, _ in self.host.fake.calls), 1)
+        self.assertEqual(sum(a == 'start' for a, _, _ in self.host.fake.calls), 1)
+        self.assertEqual(self.backup.created, 1)
+
     def make(self):
         if not hasattr(self, 'backup'):
             self.backup = Backup()
