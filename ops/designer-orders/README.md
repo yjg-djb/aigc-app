@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-worker.py` 为已核验的直接迁移子进程提供降权启动、整体超时、退出回收及持锁核对接口。进程与协议正常结束、完成日志和权威回读均满足才返回完成，见 [迁移进程管理](../../docs/optimizations/2026-09-21/designer-maintenance-worker.md)。真实数据库回读和停写/备份证据尚未接入；不是线上升级入口。
+
 `maintenance-channel.ts` 实现迁移协调器的 MigrationHost 管道客户端；`maintenance-channel.py` 将同一通道连接到已持锁的日志对象与显式证据检查函数。真实 Python/Node 管道、真实 Progress 和异常回复测试通过，见 [跨进程维护通道](../../docs/optimizations/2026-09-21/designer-maintenance-channel.md)。尚未提供线上进程监督入口或真实停写/备份证据检查函数，不能据此启动线上迁移。
 
 `maintenance-common.py` 按固定摘要加载现有 deployment-common，拒绝被改动或权限不安全的文件。已用该真实 Progress 在隔离 Linux 中验证正常持久化及替换日志前后 SIGKILL 恢复，见 [真实 Progress 验收](../../docs/optimizations/2026-09-21/designer-real-progress.md)。加载器不授权宿主、不创建 Progress、不读取凭据；线上入口及跨语言桥接仍待完成。

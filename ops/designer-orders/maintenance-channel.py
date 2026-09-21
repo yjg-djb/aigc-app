@@ -20,7 +20,7 @@ def serve(reader, writer, journal, inspect):
     while True:
         raw = reader.readline(LIMIT + 1)
         if not raw:
-            return  # EOF is never a completion record.
+            return False  # EOF is never a completion record.
         try:
             require(len(raw.encode('utf-8')) <= LIMIT and raw.endswith('\n'))
             request = json.loads(raw)
@@ -61,9 +61,9 @@ def serve(reader, writer, journal, inspect):
             writer.write(response)
             writer.flush()
             if operation == 'end':
-                return
+                return True
         except Exception:
             # No raw exception or host data leaves the private protocol.
             writer.write('{"ok":false,"error":"DESIGNER_MAINTENANCE_CHANNEL_REFUSED"}\n')
             writer.flush()
-            return
+            return False
