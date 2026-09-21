@@ -18,6 +18,7 @@ class ServiceControlTests(unittest.TestCase):
         self.selected = True
         self.closed = True
         self.cleaned = True
+        self.volumes_released = True
         self.commands = {}
         def command(args, **kwargs):
             self.service_calls.append(args)
@@ -55,7 +56,31 @@ class ServiceControlTests(unittest.TestCase):
             guard=lambda action: self.selected and self.closed and
                 (self.allowed_start if action == 'start' else self.allowed_stop),
             ready=lambda: self.active and self.healthy and self.closed,
-            stopped=lambda: not self.active and self.cleaned and self.closed)
+            stopped=lambda: not self.active and self.cleaned and self.closed,
+            released=lambda: self.volumes_released)
+
+    def test_attached_volumes_block_start_before_claim(self):
+        self.volumes_released = False
+        with self.assertRaises(ValueError):
+            self.control.start()
+        self.assertFalse(self.control.receipt('start'))
+        self.assertEqual(self.commands, {})
+
+    def test_reappearing_attachment_after_claim_blocks_start(self):
+        original = self.control.claim
+        def claimed(*args):
+            original(*args)
+            self.volumes_released = False
+        self.control.claim = claimed
+        with self.assertRaisesRegex(RuntimeError, 'CANDIDATE_STOPPED'):
+            self.control.start()
+        self.assertEqual(self.commands, {'stop': 1})
+
+    def test_ready_replay_allows_new_runtime_to_own_volumes(self):
+        self.control.start()
+        self.volumes_released = False
+        self.assertEqual(self.new_control().start()['status'], 'candidate-ready-closed')
+        self.assertEqual(self.commands, {'start': 1})
 
     def test_start_ready_closed_and_replay_never_redispatches(self):
         result = self.control.start()

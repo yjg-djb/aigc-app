@@ -29,24 +29,37 @@ def require(ok):
 
 
 class ServiceControl(BASE.ServiceControl):
-    def __init__(self, common, journal, plan, *, guard, ready, stopped):
+    def __init__(self, common, journal, plan, *, guard, ready, stopped, released):
         require(set(plan) == {'executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256'})
         require(plan['executionId'] == common.ID and plan['deliverySha256'] == MANIFEST and plan['image'] == IMAGE)
         plan_sha = hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')],
                                              separators=(',', ':')).encode()).hexdigest()
-        require(plan_sha == journal.plan_sha and all(callable(fn) for fn in (guard, ready, stopped)))
+        require(plan_sha == journal.plan_sha and all(callable(fn) for fn in (guard, ready, stopped, released)))
         # Original dispatch algorithm reads an entry only to persist its binding.
         # Our phase check uses the actual completed migration journal below.
         bound = types.SimpleNamespace(assert_lease=journal.assert_lease, read_entry=journal.read)
         super().__init__(common, bound, guard)
         self.expected = {'planSha256': plan_sha, 'stage': 'migration-complete'}
         self.ready, self.stopped = ready, stopped
+        self.released, self.dispatching_start = released, False
 
     def check(self, action, stage):
         require(BASE.os.geteuid() == 0 and action in ('start', 'stop') and stage == action + '-intent')
         require(self.journal.assert_lease() is True and self.journal.read_entry() == self.expected)
         require(self.guard(action) is True)
+        if action == 'start' and self.dispatching_start:
+            require(self.released() is True)
         require(self.journal.assert_lease() is True and self.journal.read_entry() == self.expected)
+
+    def start_candidate_once(self):
+        # Recheck on each original pre-dispatch guard, including after the
+        # durable claim. Once started, the new runtime legitimately owns volumes.
+        require(self.dispatching_start is False)
+        self.dispatching_start = True
+        try:
+            return super().start_candidate_once()
+        finally:
+            self.dispatching_start = False
 
     def receipt(self, action):
         path = self.C.PRIVATE / ('designer-service-' + action + '-dispatch.json')

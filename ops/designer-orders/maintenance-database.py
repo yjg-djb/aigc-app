@@ -85,3 +85,41 @@ class DatabaseContainment:
         require(self.binding == b)
         return {'containerId': b['containerId'], 'image': b['image'], 'volume': b['volume'],
                 'scopeSha256': b['scopeSha256'], 'role': b['role']}
+
+
+class DatabaseHandoff:
+    """Read-only start interlock: both pinned volumes must have no attachments.
+
+    A stopped container still owns an attachment and can be restarted. The
+    maintenance host must separately stop/remove its owned containers, never
+    remove volumes. This observation cannot authorize that removal itself.
+    """
+    def __init__(self, common, lease, stopped, bindings, *, scope_sha256):
+        require(set(bindings) == {'app-db', 'identity-db'})
+        self.sources = {role: DatabaseContainment(common, lease, stopped, binding, scope_sha256=scope_sha256)
+                        for role, binding in bindings.items()}
+        require(all(source.binding['role'] == role for role, source in self.sources.items()))
+        require(len({source.binding['executionId'] for source in self.sources.values()}) == 1)
+        require(len({source.binding['volume'] for source in self.sources.values()}) == 2)
+        require(len({source.binding['containerId'] for source in self.sources.values()}) == 2)
+        self.C = common
+
+    def verify_released(self):
+        observations = {}
+        # Re-observe both after the first pass, under the same caller-held lease.
+        for pass_number in range(2):
+            for role, source in self.sources.items():
+                source.guard()
+                b = source.binding
+                volume = self.C.inspect('volume', b['volume'])
+                require(volume['Name'] == b['volume'] and volume['Driver'] == 'local'
+                        and volume['Scope'] == 'local' and volume.get('Options') in (None, {})
+                        and volume.get('Labels') == b['volumeLabels'])
+                peers = self.C.docker(['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + b['volume']])
+                require(peers.strip() == b'')
+                if pass_number == 0:
+                    observations[role] = copy.deepcopy(volume)
+                else:
+                    require(volume == observations[role])
+                source.guard()
+        return True
