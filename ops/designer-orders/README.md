@@ -1,6 +1,6 @@
 # 0138配套配置准备
 
-`maintenance-migration.ts` 已将原子迁移接入维护证据与意图日志接口，覆盖提交前检查和提交状态不确定时的恢复；真实宿主锁/备份/落盘适配仍未提供，见 [维护门禁验收](../../docs/optimizations/2026-09-21/designer-maintenance-gates.md)。不得用测试适配器执行线上迁移。
+`maintenance-migration.ts` 已将原子迁移接入维护证据与意图日志接口，覆盖提交前检查和提交状态不确定时的恢复，见 [维护门禁验收](../../docs/optimizations/2026-09-21/designer-maintenance-gates.md)。`maintenance-journal.py` 新增复用现有 Progress 锁与文件的落盘适配，已完成隔离 Linux 文件系统验证，见 [日志与维护锁验收](../../docs/optimizations/2026-09-21/designer-maintenance-journal.md)。真实宿主停写/备份证据、已核验 Progress 加载及 Python 与 TypeScript 桥接仍待完成；不得用测试适配器执行线上迁移。
 
 维护迁移核心：`atomic-migration.ts` 只接受调用方已验证的Database，四步迁移同一事务提交，提供rehearse与幂等apply；它没有CLI，也不证明写入者已停。宿主维护锁/停写/备份适配尚待接入，详见 [原子迁移与恢复顺序](../../docs/optimizations/2026-09-21/designer-atomic-maintenance.md)。禁止直接把它作为线上升级命令使用。
 
