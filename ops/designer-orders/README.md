@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-database.py` 对预先固定的维护 PostgreSQL 做只读隔离检查，要求数据卷无其他容器占用，镜像/标签/环境/启动文件一致且无外部网络入口。6 项隔离 Docker 验证通过，见 [维护数据库隔离](../../docs/optimizations/2026-09-21/designer-maintenance-containment.md)。真实业务停写检查由外层提供，未接入线上或新备份流程。
+
 `maintenance-readback.ts` 提供只读数据库身份与精确迁移账本回读，先等待迁移事务锁，再区分 source/target/unknown。5 项真实 PostgreSQL 验证通过，见 [数据库权威回读](../../docs/optimizations/2026-09-21/designer-maintenance-readback.md)。身份需预先固定，不能在恢复时自动接受；尚未接入线上宿主 reconcile 回调。
 
 `maintenance-worker.py` 为已核验的直接迁移子进程提供降权启动、整体超时、退出回收及持锁核对接口。进程与协议正常结束、完成日志和权威回读均满足才返回完成，见 [迁移进程管理](../../docs/optimizations/2026-09-21/designer-maintenance-worker.md)。真实数据库回读和停写/备份证据尚未接入；不是线上升级入口。
