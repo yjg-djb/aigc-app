@@ -25,3 +25,20 @@ BASE.PINS = {
 PINS = BASE.PINS
 load_sources = BASE.load_sources
 StateTransitionWorker = BASE.StateTransitionWorker
+
+# Keep the bounded root reader's filesystem/owner checks unchanged. Only its
+# two accepted template hashes differ from the original maintenance release.
+raw = (Path(__file__).parents[1] / 'mobile-candidate/session-review-host.py').read_bytes().replace(b'\r\n', b'\n')
+if hashlib.sha256(raw).hexdigest() != 'b6d35bf16b67de035a85f57846c0d0fcc6995c26ded2682f70a30dfa5e0674be':
+    raise ValueError('DESIGNER_STATE_READER_CHANGED')
+HOST = types.ModuleType('private_designer_state_reader')
+exec(compile(raw, 'verified-designer-state-reader', 'exec'), HOST.__dict__)
+HOST.TEMPLATES = {
+    'before': '41484d9577a4d5bb8c71235a73f5c1bcf62f73de7f6854bb85f708310cd8a8a0',
+    'after': '3a1420f599bb0e3e040852d16ed4374241a9d87c2ead4c7afb93106005893096',
+}
+
+
+def state_reader(sources):
+    modules = load_sources(sources)
+    return HOST.StateReader({'before': modules['old-state'], 'after': modules['new-state']})

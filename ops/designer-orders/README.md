@@ -2,6 +2,8 @@
 
 服务选择与状态转换组合入口为 `maintenance-selection.py` 的 `select_and_transition`，配套固定 `maintenance-transition-worker.py`。Linux 组合验证见 [验证记录](../../docs/optimizations/2026-09-21/designer-selection-composition.md)，执行 `tests/ops/run_designer_selection_composition.ps1`。这一步保持服务停止，尚不构成生产宿主升级入口。
 
+切换期间使用 `maintenance-transition-worker.py` 的固定双模板 `state_reader` 及 `maintenance-stop-guard.py` 的 `TransitionStopGuard`；原 `RuntimeStopGuard` 保留迁移前仅接受旧模板的约束。外层仍须验证模块/候选入口模块及安装环境，传入已有 Progress，不得用切换检查替代迁移前检查。
+
 `maintenance-state-transition.py` 与 `maintenance-transition-worker.py` 固定本次旧/新运行时模板及源码包；真实非 root 状态文件、锁和进程退出恢复共 6 项测试通过。宿主控制尚未统一装配，见 [状态转换](../../docs/optimizations/2026-09-21/designer-state-transition.md)。
 
 `maintenance-selection.py` 提供固定 0123→0138 的服务 drop-in 选择；同计划迁移完成、新鲜 target 回读及维护前提通过后才允许写入。6 项 Linux 文件/日志测试通过，生产宿主与运行时状态转换仍未装配，见 [服务配置选择](../../docs/optimizations/2026-09-21/designer-unit-selection.md)。

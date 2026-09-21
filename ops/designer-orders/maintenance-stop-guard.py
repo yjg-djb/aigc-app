@@ -63,7 +63,8 @@ class RuntimeStopGuard:
         opened = self.admission()
         require(self.state() == before and self.admission() is opened)
         self.assert_lease()
-        return {'runtimeStatus': before['status'], 'admissionOpen': opened, 'runtimeTemplateSha256': TEMPLATE}
+        return {'runtimeStatus': before['status'], 'admissionOpen': opened,
+                'runtimeTemplateSha256': before['runtimeTemplateSha256']}
 
     def verify(self):
         self.assert_lease()
@@ -72,3 +73,31 @@ class RuntimeStopGuard:
         require(self.state() == before)
         self.assert_lease()
         return True
+
+
+class TransitionStopGuard(RuntimeStopGuard):
+    """Read-only observation across the two fixed templates during selection.
+
+    The caller supplies the verified transition module/source bundle and target
+    admission module. Existing installed gates must also remain closed. This
+    class never relaxes the pre-migration RuntimeStopGuard's old-template rule.
+    """
+    def __init__(self, context, progress, transition, sources, candidate_gate):
+        from pathlib import Path
+        self.candidate_gate = candidate_gate
+        self.candidate_directory = Path('/srv/ido-mobile-candidate-v1/designer-orders-0138-20260921-v1/admission')
+        super().__init__(context, progress)
+        self.reader = transition.state_reader(sources)
+        self.runtimes = {key: {'manifest': {'newTemplateSha256': module.RUNTIME.TEMPLATE_SHA256}, 'state': module}
+                         for key, module in self.reader.states.items()}
+        self.health = context['modules']['health'].RuntimeHealth(
+            self.C, context['binding'], self.runtimes, self.reader.read, self.admission)
+
+    def state(self):
+        # Reader validates the fixed template, file identity, mode and service owner.
+        return self.reader.read()
+
+    def admission(self):
+        require(super().admission() is False)
+        require(self.candidate_gate.verify(self.candidate_directory) is False)
+        return False
