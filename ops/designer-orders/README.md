@@ -15,3 +15,5 @@ fixedEnvironment 为可审的非秘密值。requiredPrivateEnvironment 只列变
 正式升级前仍需固定完整运行配置与镜像、共享数据库进程清单、停写后新备份及维护恢复方案。原订单到期上线备份不能覆盖随后产生的新数据。不要给旧0123服务直接设置这份overlay，也不要绕过 local-acceptance-only 或真实AI流量关闭限制。
 
 测试：`node --test tests/unit/designer-runtime-overlay.test.mjs`。测试使用不存在的合成端点及内存配置，不访问网络，不启动服务，不接触真实凭据。
+
+`bind-resources.mjs` 提供显式内存绑定：可信启动器完成原密封帧校验和注入后，将同一数据库、已验证消费者身份及OSS资料映射到 DESIGNER_ORDERS_*。调用前必须已经选择0138完整profile并验证目标身份；函数不推断身份信任、不解密、不修改process.env或文件，不接管服务。已有目标字段与来源冲突时拒绝，不覆盖秘密。它尚未接入已安装启动器；当前0123启动器不能直接调用后用于0138启动，需另行准备精确版本绑定并重新冻结运行时清单。
