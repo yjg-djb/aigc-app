@@ -287,6 +287,31 @@ class DatabaseTakeover:
         return dict(containerId=current['Id'], image=self.specs[role]['image'],
                     user=env['POSTGRES_USER'], database=env['POSTGRES_DB'])
 
+    def reopen(self):
+        """Reconstruct immutable ownership after retirement without ensuring DBs.
+
+        No live-container observation, credentials, new claim, create or start.
+        This only returns bound readers; finish/cleanup must authorize and verify
+        its own current stage before acting. In particular it does not grant a
+        new maintenance window when the original one has expired.
+        """
+        require(self.lease.assert_lease() is True)
+        sources = {}
+        for role in self.ROLES:
+            spec = self.specs[role]
+            require(self.C.read(self.path(role, 'create'), mode=0o400) == self.C.canonical(
+                dict(format='ido-designer-database-create-v1', spec=spec)))
+            binding = json.loads(self.C.read(self.path(role, 'binding'), mode=0o400))
+            require(set(binding) == {*spec, 'containerId'} and {key: binding[key] for key in spec} == spec)
+            source = DatabaseContainment(self.C, self.lease, self.stopped, binding, scope_sha256=self.scope_sha)
+            require(self.C.read(self.path(role, 'start'), mode=0o400) == self.C.canonical(
+                dict(format='ido-designer-database-start-v1', binding=binding)))
+            sources[role] = source
+        require(self.lease.assert_lease() is True)
+        self.sources = sources
+        return DatabaseHandoff(self.C, self.lease, self.stopped,
+            {role: source.binding for role, source in sources.items()}, scope_sha256=self.scope_sha)
+
     def readback(self, expected_identity):
         """Fixed read-only SQL against the exact owned maintenance app-db.
 

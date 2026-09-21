@@ -350,3 +350,82 @@ class MaintenanceFlow:
         """Production wiring: neither readiness nor DB success is caller supplied."""
         return self.services_with_successor(observer, retirement, binding, backup, source, host_key,
                                             ready=binding.successor_health(observer))
+
+    def finish_candidate(self, observer, resources, handoff, binding, transition_worker, backup, host_key, *, recover=False):
+        """One phase-aware entry: select -> transition -> retire -> ready/cleanup.
+
+        The verified loader reopens durable resources WITHOUT starting them on
+        recovery. Once retirement has begun, neither selection nor maintenance
+        SQL can be replayed: its database may already be gone. A service dispatch
+        receipt similarly permits observation/owned cleanup, never a second start.
+        """
+        require(type(recover) is bool and observer.C is self.C and observer.progress is self.progress
+                and resources.C is self.C and binding.C is self.C and handoff.C is self.C)
+        self.lease()
+        record, frozen = self.read(self.intent), self.read(self.frozen)
+        plan, journal = frozen['plan'], self.journal(frozen)
+        scope = {**copy.deepcopy(self.scope), 'stopIntentSha256': B.digest(record)}
+        scope_sha = B.digest({'format': 'ido-designer-backup-scope-v1', **scope})
+        require(resources.scope_sha == scope_sha and set(handoff.sources) == {'app-db', 'identity-db'})
+        require({role: source.binding for role, source in resources.sources.items()} ==
+                {role: source.binding for role, source in handoff.sources.items()})
+        require(all(source.binding['scopeSha256'] == scope_sha for source in handoff.sources.values()))
+        require(journal.read() == {'planSha256': journal.plan_sha, 'stage': 'migration-complete'})
+
+        def selected():
+            self.lease()
+            require(self.read(self.frozen) == frozen and self.read(self.intent) == record)
+            require(self.read(self.dispatch) == {'format': 'ido-designer-stop-dispatch-v1',
+                                                'stopIntentSha256': scope['stopIntentSha256']})
+            require(binding.verify_effective_units('after') is True and observer.admission() is False)
+            require(observer.state()['runtimeTemplateSha256'] ==
+                    '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263')
+            return True
+
+        def retirement_boundary(value):
+            require(value == scope)
+            # An immutable target-preflight receipt permits completing owned
+            # stop/removal after expiry; it does not permit another service start.
+            if retirement.intent.exists() or retirement.intent.is_symlink():
+                self._boundary('cleanup')
+                retirement.verify_receipt()
+            else:
+                self._window('selection')
+            require(selected() is True and observer.verify() is True)
+            return True
+
+        evidence = self._engine_factory(backup, resources.source, host_key)(scope, retirement_boundary)
+        def retire_guard():
+            retirement_boundary(scope)
+            require(evidence.verify_plan(plan) == {'backupSha256': plan['backupSha256'],
+                    'backupAfterStop': True, 'backupRestoreVerified': True})
+            return True
+
+        retirement = D.DatabaseRetirement(handoff, journal, plan, guard=retire_guard,
+                                          target=lambda: resources.readback(plan['databaseIdentity']))
+        if recover:
+            require(retirement.verify_receipt() is True and selected() is True)
+            control = self.services_for_candidate(observer, retirement, binding, backup, resources.source, host_key)
+            return control.recover_candidate()
+
+        if not retirement.intent.exists() and not retirement.intent.is_symlink():
+            # These calls require live maintenance DB ownership. They must only
+            # run before retirement, including partial unit/template recovery.
+            selection = self.select_with_engine(observer, backup, resources.source, host_key,
+                binding.baseline_units(), readback=lambda: resources.readback(plan['databaseIdentity']),
+                delivery=binding.verify_image_delivery)
+            selection.select_and_transition(transition_worker)
+        require(selected() is True)
+        control = self.services_for_candidate(observer, retirement, binding, backup, resources.source, host_key)
+        if not control.receipt('start'):
+            retirement.retire()
+        else:
+            require(retirement.verify_receipt() is True)
+        # ServiceControl owns a new dispatch's failure recovery. A previous
+        # uncertain dispatch is also cleaned up if its fresh readiness fails.
+        try:
+            return control.start()
+        except Exception:
+            if control.receipt('start') and not control.receipt('stop'):
+                control.recover_candidate()
+            raise

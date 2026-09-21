@@ -353,6 +353,15 @@ finally {await db.close();}
         self.assertTrue(handoff.verify_released())
         self.assertEqual(retirement.retire(), retired)
         self.assertTrue(retirement.verify_receipt())
+        reopened = F.FLOW.D.DatabaseTakeover(self.common, self.flow.stop_guard, self.flow.stop_guard.verify,
+            lambda: self.fail('Metadata reopening cannot authorize/start databases'), template, launcher_host,
+            options['launcher_sha256'], self.takeover.scope_sha,
+            lambda *args: self.fail('Retired containers cannot be started'),
+            lambda: self.fail('Recovery metadata cannot decrypt credentials'))
+        restored_handoff = reopened.reopen()
+        self.assertEqual({r: s.binding for r, s in restored_handoff.sources.items()},
+                         {r: s.binding for r, s in handoff.sources.items()})
+        self.assertTrue(restored_handoff.verify_released())
         for index, (_, (role, user, database, image)) in enumerate(B.SOURCES.items()):
             successor = docker(['run', '-d', '--name', 'ido-designer-linux-' + self.run_id + '-successor-' + role,
                 '--network', 'none', '--log-driver', 'none', '--mount',
