@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-backup-engine.py` 已将真实 pg_dump、AES-GCM、隔离恢复和指纹校验接到 BackupEvidence，5 项 Docker 双库备份测试通过，见 [实际备份执行器](../../docs/optimizations/2026-09-21/designer-maintenance-backup-engine.md)。服务器 systemd-creds 主机密钥、Linux 执行环境及真实停写来源尚待组合验收，没有生成线上新备份。
+
 `maintenance-backup.py` 将备份尝试与本次停写边界、两个数据库身份、交付和镜像绑定，验证完成后才提供最终计划的 backupSha256。7 项受控备份结果、真实 Linux 文件持久化测试通过，见 [停写后备份证明](../../docs/optimizations/2026-09-21/designer-maintenance-backup.md)。实际加密备份/恢复执行器和真实停写回调仍待接入，未生成线上新备份。
 
 `maintenance-database.py` 对预先固定的维护 PostgreSQL 做只读隔离检查，要求数据卷无其他容器占用，镜像/标签/环境/启动文件一致且无外部网络入口。6 项隔离 Docker 验证通过，见 [维护数据库隔离](../../docs/optimizations/2026-09-21/designer-maintenance-containment.md)。真实业务停写检查由外层提供，未接入线上或新备份流程。
