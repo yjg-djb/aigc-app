@@ -11,3 +11,4 @@ ops/mobile-candidate/derive-session-review-runtime.py text eol=lf
 ops/media-repair/*.py text eol=lf
 ops/media-repair/*.mjs text eol=lf
 docs/parallel/2026-09-16/B41-mobile-upload-manifest.json text eol=lf
+scripts/probe-designer-signer-linux.mjs text eol=lf
