@@ -1,4 +1,5 @@
 """Disposable real Keycloak/PostgreSQL; synthetic data only, no public ports."""
+import importlib.util
 import json
 from pathlib import Path
 import secrets
@@ -26,7 +27,10 @@ def main():
         (imports / (name + '.json')).write_text(json.dumps({'realm': name, 'enabled': True, 'sslRequired': 'none',
             'ssoSessionIdleTimeout': 300, 'ssoSessionMaxLifespan': 600, 'accessTokenLifespan': 60,
             'revokeRefreshToken': True, 'refreshTokenMaxReuse': 0,
-            'clients': [{'clientId': 'ido-mobile', 'enabled': True, 'publicClient': True, 'standardFlowEnabled': True}]}))
+            'clients': [{'clientId': 'ido-mobile', 'enabled': True, 'publicClient': True, 'standardFlowEnabled': True}],
+            'roles': {'realm': [{'name': 'fixture-reader'}]},
+            'users': [{'username': 'fixture-user', 'enabled': True, 'realmRoles': ['fixture-reader'],
+                       'credentials': [{'type': 'password', 'value': 'synthetic-rehearsal-only', 'temporary': False}]}]}))
     owned = []
     network = None
     def docker(args, raw=None, timeout=60, check=True):
@@ -34,10 +38,10 @@ def main():
         if check and r.returncode:
             raise ValueError('FIXTURE_DOCKER_' + args[0])
         return r
-    def create(role, image, args):
+    def create(role, image, args, command=None):
         cid = docker(['create', '--pull=never', '--name', prefix + '-' + role,
             '--label', LABEL + '=' + run, '--log-driver=none', '--memory=1g', '--pids-limit=256',
-            *args, image, *({'kc': ['-c', 'export IDO_TEMP_ADMIN_SECRET="$IDO_FIXTURE_SECRET"; /opt/keycloak/bin/kc.sh bootstrap-admin service --client-id "$IDO_FIXTURE_ADMIN" --client-secret:env=IDO_TEMP_ADMIN_SECRET --no-prompt && exec /opt/keycloak/bin/kc.sh start-dev --import-realm --http-host=127.0.0.1'],
+            *args, image, *(command if command is not None else {'kc': ['-c', 'export IDO_TEMP_ADMIN_SECRET="$IDO_FIXTURE_SECRET"; /opt/keycloak/bin/kc.sh bootstrap-admin service --client-id "$IDO_FIXTURE_ADMIN" --client-secret:env=IDO_TEMP_ADMIN_SECRET --no-prompt && exec /opt/keycloak/bin/kc.sh start-dev --import-realm --http-host=127.0.0.1'],
             'node': ['node', '/work/scripts/probe-consumer-session-keycloak.mjs']}.get(role, []))]).stdout.decode().strip()
         owned.append(cid)
         return cid
@@ -50,6 +54,8 @@ def main():
             if docker(['exec', pg, 'pg_isready', '-U', 'keycloak'], check=False).returncode == 0:
                 break
             time.sleep(.5)
+        else:
+            raise ValueError('FIXTURE_POSTGRES_START_TIMEOUT')
         secret = secrets.token_hex(32)
         kc = create('kc', KC, ['--network', prefix, '--entrypoint', '/bin/bash',
             '-e', 'KC_DB=postgres', '-e', 'KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak',
@@ -88,6 +94,62 @@ def main():
         print(json.dumps({'databaseAdministratorAbsent': remaining == b'0', 'probeExitCode': result.returncode}), flush=True)
         if result.returncode or remaining != b'0':
             raise ValueError('FIXTURE_PROBE_NOT_PASSED')
+        # Stop the sole writer before taking a stable, full database baseline.
+        docker(['stop', '--time=30', kc])
+        spec = importlib.util.spec_from_file_location('identity_audit', ROOT / 'ops/mobile-candidate/identity-database-audit.py')
+        audit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(audit)
+
+        def snapshot(cid):
+            def query(sql):
+                return docker(['exec', '-i', cid, 'psql', '-XAtq', '--no-password', '-U', 'keycloak', '-d', 'keycloak',
+                    '-v', 'ON_ERROR_STOP=1'], raw=("BEGIN READ ONLY; SET LOCAL statement_timeout='8s';\n" + sql + '\nROLLBACK;').encode()).stdout.decode()
+            return audit.snapshot(query)
+
+        before = snapshot(pg)
+        for table in ('user_entity', 'credential', 'user_role_mapping'):
+            if len(before['tables'].get(table, [])) < 3:
+                raise ValueError('FIXTURE_IDENTITY_ROWS_MISSING')
+        cipher = create('cipher', NODE, ['--network=none'], ['node', '-e', 'setInterval(()=>{},1000)'])
+        docker(['cp', str(ROOT / 'ops/mobile-candidate/identity-backup-cipher.mjs'), cipher + ':/cipher.mjs'])
+        docker(['start', cipher])
+        key = secrets.token_hex(32).encode()
+        plain = docker(['exec', pg, 'pg_dump', '--no-password', '-U', 'keycloak', '--format=custom', '--dbname=keycloak']).stdout
+
+        def crypt(mode, data, supplied_key=key, check=True):
+            return docker(['exec', '-i', cipher, 'node', '/cipher.mjs', mode], raw=supplied_key + b'\n' + data, check=check)
+
+        sealed = crypt('--encrypt', plain).stdout
+        del plain
+        backup = folder / 'identity-backup.aesgcm'
+        with backup.open('xb') as stream:
+            stream.write(sealed)
+        sealed = backup.read_bytes()
+        damaged = sealed[:-1] + bytes([sealed[-1] ^ 1])
+        for data, candidate_key in ((damaged, key), (sealed, secrets.token_hex(32).encode())):
+            rejected = crypt('--decrypt', data, candidate_key, check=False)
+            if rejected.returncode == 0 or rejected.stdout:
+                raise ValueError('FIXTURE_UNAUTHENTICATED_PLAINTEXT')
+        restore = create('restore', PG, ['--network=none', '--tmpfs', '/var/lib/postgresql/data:rw,size=512m',
+            '-e', 'POSTGRES_DB=keycloak', '-e', 'POSTGRES_USER=keycloak', '-e', 'POSTGRES_PASSWORD=local-synthetic-only'])
+        docker(['start', restore])
+        for _ in range(60):
+            if docker(['exec', restore, 'pg_isready', '-U', 'keycloak'], check=False).returncode == 0:
+                break
+            time.sleep(.5)
+        else:
+            raise ValueError('FIXTURE_RESTORE_START_TIMEOUT')
+        restored_plain = crypt('--decrypt', sealed).stdout
+        docker(['exec', '-i', restore, 'pg_restore', '--exit-on-error', '--single-transaction', '--no-password',
+            '-U', 'keycloak', '-d', 'keycloak'], raw=restored_plain)
+        del restored_plain, key
+        restored = snapshot(restore)
+        if before != restored or before != snapshot(pg):
+            raise ValueError('FIXTURE_DATABASE_RESTORE_MISMATCH')
+        print(json.dumps({'status': 'real-keycloak-encrypted-database-restore-matched',
+            'tables': len(before['tables']), 'rows': sum(map(len, before['tables'].values())),
+            'snapshotDigest': audit.digest(before), 'tamperedBackupRejected': True, 'wrongKeyRejected': True,
+            'sourceUnchanged': True}), flush=True)
     finally:
         for cid in reversed(owned):
             info = json.loads(docker(['inspect', cid]).stdout)[0]
