@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+维护迁移核心：`atomic-migration.ts` 只接受调用方已验证的Database，四步迁移同一事务提交，提供rehearse与幂等apply；它没有CLI，也不证明写入者已停。宿主维护锁/停写/备份适配尚待接入，详见 [原子迁移与恢复顺序](../../docs/optimizations/2026-09-21/designer-atomic-maintenance.md)。禁止直接把它作为线上升级命令使用。
+
 独立 `staging-edge-0138` 服务端部署模式绑定root只读合同及源码/范围摘要，见 [部署模式验收](../../docs/optimizations/2026-09-21/designer-deployment-profile.md)。组装器现已接入新镜像收据与合同只读挂载，见 [新镜像与交付验收](../../docs/optimizations/2026-09-21/designer-image-delivery.md)。它只准备文件，不安装、不启用线上服务；仍须完成0138迁移维护流程。
 
 默认本地模式要求设计师API/worker分别显式启用、回环监听并拒绝支付；隔离支付模式和独立部署模式各有额外严格条件。现网0123模板不能直接叠加overlay运行0138。`check-startup.mjs` 调用两个实际入口的配置检查；`prepare-runtime.mjs` 在创建输出目录前，用公开配置、合成凭据和相同合同字节执行检查，失败不生成交付。检查通过不代表目标私有资源和维护流程已经验收，不可跳过检查或移除支付配置宣称具备部署能力。
