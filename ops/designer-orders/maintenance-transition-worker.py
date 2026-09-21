@@ -19,8 +19,8 @@ BASE.PINS = {
     'new-runtime': (AFTER / 'linux-runtime.py', '30ebd7ea4598b3918ce50a80880250182a2535086b21165acd3e0b618d17e86a'),
     'old-state': (BEFORE / 'linux-state.py', 'bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04'),
     'new-state': (AFTER / 'linux-state.py', 'bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04'),
-    'transition': (TOOLS / 'maintenance-state-transition.py', '34b273e4384bccf5d8af9b2d6df3cb7eb09c4ca9ee6c73b54444098ffc07ec48'),
-    'channel': (TOOLS / 'session-review-transition-channel.py', 'e3fab7441fdf408965024d097bd74f052ed1df84e2a7b1b8b4c69adb365a2f67'),
+    'transition': (TOOLS / 'designer-orders/maintenance-state-transition.py', '34b273e4384bccf5d8af9b2d6df3cb7eb09c4ca9ee6c73b54444098ffc07ec48'),
+    'channel': (TOOLS / 'mobile-candidate/session-review-transition-channel.py', 'e3fab7441fdf408965024d097bd74f052ed1df84e2a7b1b8b4c69adb365a2f67'),
 }
 PINS = BASE.PINS
 load_sources = BASE.load_sources
