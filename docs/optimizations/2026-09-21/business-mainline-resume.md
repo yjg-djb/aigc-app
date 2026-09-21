@@ -24,3 +24,18 @@
 3. 真实店铺登录、已付款定制订单及生产图下载仍缺真实验收；支付与手机发布缺口保留。每次手机安装包构建仍单独批准。
 
 本轮源码交付脚本实际运行和 ESLint 通过。此前订单取消266项验证是既有证据，本轮没有重新计算为新增测试。上述归档尚未上传或部署。
+
+## 同0123服务器 API 镜像已准备
+
+提交业务交付基线后，复用 `scripts/prepare-management-api-image.mjs` 生成干净已提交源码上下文；初次缺少输出父目录，创建本地父目录后正常完成。固定原有基础镜像 `sha256:94971749994c8ef944491364cd951c048e3134943fb3c7de8f47c51cb347d187`，执行禁网、禁止拉取的服务器 Docker 构建，无依赖安装或升级。
+
+- 镜像源码：`7b4a76a12a5a825b362c9db66dc986a0ec499c84`，包含半小时取消修复。
+- 本地标签：`ido-management-api:7b4a76a12a5a`。
+- 镜像 ID：`sha256:7a8117250553f56a24ece39aa3cfb72f1303a72f2317392cffa7173681947e3e`。
+- 源码清单：487 文件，摘要 `3bb41099df12a324eea71bac35db15cb3045d55595e9866fdafff727470de74b`。
+- 独立验证原基础层前缀完全保留，最终 USER=1000:1000、NODE_ENV=production、APP_RUNTIME_MODE=staging、APP_SCHEMA_VERSION=0123_management_account_domains；真实 AI 用户流量保持关闭。
+- 在额外的只读、禁网、去除 capabilities 的临时容器中再次核对源码摘要、文件集合和模块导入，通过后自动清理。
+
+镜像内包含当前完整 server 源码，因此不是仅一个文件的热补丁。此次检查未启动连接真实数据库/存储的 staging host，尚不能证明新旧配套进程完全兼容；旧管理升级计划的读取验证不是执行0121→0123迁移，实际目标仍为既有0123，未执行任何迁移。
+
+本地回执 `.tmp/management-check/order-expiry-api-image-receipt.json`，上下文 `.tmp/management-check/api-image-7b4a76a12a5a/`。下一项是候选镜像在0123及当前配套配置下的业务运行验收、固定新运行包与切换恢复方案，再推进线上切换。新镜像尚未上传或部署；本次是服务器镜像，不是手机安装包。
