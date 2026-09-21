@@ -63,3 +63,13 @@ class RuntimeBinding(BASE.RuntimeBinding):
         image = self.C.inspect('image', U.IMAGE)
         require(image['Id'] == U.IMAGE and image['Config']['User'] == '1000:1000')
         return True
+
+    def successor_database(self, observer, guard, expected_identity):
+        require(observer.C is self.C)
+        spec = importlib.util.spec_from_file_location('designer_bound_successor_database',
+            Path(__file__).with_name('maintenance-successor-database.py'))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        runtime = self.candidate()
+        runtime['state'] = observer.reader.states['after']
+        return module.SuccessorDatabase(self.C, runtime, observer.state, guard, expected_identity)

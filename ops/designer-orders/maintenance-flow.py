@@ -301,3 +301,14 @@ class MaintenanceFlow:
         return self.services_with_engine(observer, retirement, backup, source, host_key,
             selected=lambda: binding.verify_effective_units('after'), ready=ready, readback=readback,
             delivery=binding.verify_image_delivery)
+
+    def services_with_successor(self, observer, retirement, binding, backup, source, host_key, *, ready):
+        """Use the bound successor's fixed read-only query after ready succeeds."""
+        require(binding.C is self.C and observer.C is self.C)
+        def query_guard():
+            self._window('start')
+            require(observer.admission() is False and binding.verify_effective_units('after') is True)
+            return True
+        database = binding.successor_database(observer, query_guard, self.scope['databaseIdentity'])
+        return self.services_with_binding(observer, retirement, binding, backup, source, host_key,
+                                          ready=ready, readback=database.readback)

@@ -26,6 +26,7 @@ F = load(Path(__file__).with_name('test_designer_maintenance_flow.py'))
 M = load(Path(__file__).with_name('test_designer_container_migration.py'))
 B = load(ROOT / 'ops/management/backup-rehearsal.py')
 W = load(ROOT / 'ops/designer-orders/maintenance-worker.py')
+SUCCESSOR = load(ROOT / 'ops/designer-orders/maintenance-successor-database.py')
 
 
 def docker(args, raw=None):
@@ -257,6 +258,39 @@ finally {await db.close();}
         self.assertEqual(report['readySequence'], [200, 503, 200])
         self.assertEqual(ledger(), committed)
         self.assertFalse(self.flow.stop_guard.admission())
+        # Actual fixed psql/socket command against an isolated copy of the
+        # migrated DB. Host runtime metadata/labels remain explicit fixtures.
+        cid = self.db['app-db']['containerId']
+        target_name = 'ido_mobile_candidate_' + SUCCESSOR.BASE.ID
+        for sql in ('CREATE ROLE postgres LOGIN SUPERUSER;', 'CREATE DATABASE ' + target_name + ' TEMPLATE app_test;'):
+            docker(['exec', cid, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'synthetic', '-d', 'app_test', '-c', sql])
+        identity_sql = "SELECT json_build_array('ido-designer-maintenance-database-v1',c.system_identifier::text,d.oid::text,d.datname) FROM pg_control_system() c CROSS JOIN pg_database d WHERE d.datname=current_database();"
+        identity_raw = docker(['exec', cid, 'psql', '-X', '-qAt', '-U', 'postgres', '-d', target_name, '-c', identity_sql])
+        expected_identity = hashlib.sha256(json.dumps(json.loads(identity_raw), separators=(',', ':')).encode()).hexdigest()
+        def successor_inspect(kind, identifier):
+            value = inspect(kind, identifier)
+            self.assertEqual((kind, identifier), ('container', cid))
+            value['Config']['Labels'] = {'io.ido.mobile-candidate-deployment': SUCCESSOR.BASE.ID,
+                                        'io.ido.mobile-candidate-role': 'app-db'}
+            return value
+        common = types.SimpleNamespace(inspect=successor_inspect,
+            docker=lambda args, raw, **kwargs: B.command(B.DOCKER + args, raw))
+        state = dict(runtimeTemplateSha256=SUCCESSOR.TEMPLATE, status='ready', pending=None,
+                     resources={'container': {'app-db': cid}})
+        runtime = dict(manifest=dict(newTemplateSha256=SUCCESSOR.TEMPLATE, schema=SUCCESSOR.SCHEMA),
+            template={'compose': {'services': {'app-db': {'image': M.PG}}}},
+            state=types.SimpleNamespace(RUNTIME=types.SimpleNamespace(TEMPLATE_SHA256=SUCCESSOR.TEMPLATE), validate=lambda *args: True))
+        reader = SUCCESSOR.SuccessorDatabase(common, runtime, lambda: state.copy(), lambda: True, expected_identity)
+        self.assertEqual(reader.readback(), dict(state='target', schema=SUCCESSOR.SCHEMA,
+                                               databaseIdentity=expected_identity, admissionOpened=False))
+        foreign = SUCCESSOR.SuccessorDatabase(common, runtime, lambda: state.copy(), lambda: True, '0' * 64)
+        with self.assertRaises(ValueError):
+            foreign.readback()
+        docker(['exec', cid, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', target_name,
+                '-c', "UPDATE app_schema_migrations SET checksum=repeat('0',64) WHERE id='0138_designer_order_intents';"])
+        with self.assertRaises(ValueError):
+            reader.readback()
+        self.assertEqual(ledger(), committed)  # Tampering was confined to the disposable copy.
 
 
 if __name__ == '__main__':
