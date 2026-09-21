@@ -41,6 +41,8 @@ class LinuxCompositionTests(unittest.TestCase):
     def setUp(self):
         F.MaintenanceFlowTests.setUp(self)
         self.owned = []
+        self.volumes = []
+        self.takeover = None
         self.run_id = uuid.uuid4().hex[:12]
         self.db = {}
         self.baseline_plan = None
@@ -56,8 +58,11 @@ class LinuxCompositionTests(unittest.TestCase):
                          [('app', 'app-db', 'synthetic', 'app_test'), ('identity', 'identity-db', 'identity_user', 'identity_test')]}
             identities = {}
             for short, (role, user, database, image) in B.SOURCES.items():
+                volume = 'ido-designer-linux-' + self.run_id + '-' + short + '-data'
+                docker(['volume', 'create', '--label', 'io.ido.designer-test=' + self.run_id, volume])
+                self.volumes.append(volume)
                 cid = docker(['run', '-d', '--name', 'ido-designer-linux-' + self.run_id + '-' + short,
-                    '--network', 'none', '--log-driver', 'none', '--tmpfs', '/var/lib/postgresql/data:rw',
+                    '--network', 'none', '--log-driver', 'none', '--mount', 'type=volume,source=' + volume + ',target=/var/lib/postgresql/data',
                     '-e', 'POSTGRES_USER=' + user, '-e', 'POSTGRES_DB=' + database,
                     '-e', 'POSTGRES_PASSWORD=' + M.PASSWORD, '-e', 'POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256', image]).decode().strip()
                 self.owned.append(cid)
@@ -89,8 +94,14 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                                             authorize=lambda action, scope: self.allowed and scope == self.scope)
             self.common.inspect = inspect
             observed_docker = self.common.docker
-            self.common.docker = lambda args, **kwargs: (observed_docker(args) if any(
-                'label=io.ido.mobile-candidate-deployment=' in arg for arg in args) else docker(args))
+            def common_docker(args, raw=None, **kwargs):
+                if any('label=io.ido.mobile-candidate-deployment=' in arg for arg in args):
+                    return observed_docker(args)
+                try:
+                    return B.command(B.DOCKER + args, raw, **kwargs)
+                except Exception:
+                    raise self.common.DeployError('TEST_DOCKER_FAILED') from None
+            self.common.docker = common_docker
             master = os.urandom(32)
 
             def seal(raw):
@@ -147,13 +158,97 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         return binding
 
     def tearDown(self):
+        if self.takeover is not None:
+            self.takeover.close()
+        for role in ('app-db', 'identity-db'):
+            name = 'ido-designer-maintenance-' + self.common.ID + '-' + role
+            rows = docker(['container', 'ls', '-aq', '--filter', 'name=^/' + name + '$']).decode().split()
+            for cid in rows:
+                # Only this disposable test's source volumes authorize cleanup.
+                value = inspect('container', cid)
+                if any(m.get('Name') in self.volumes for m in value['Mounts']):
+                    docker(['rm', '-f', cid])
         for cid in reversed(self.owned):
             docker(['rm', '-f', cid])
+        for volume in self.volumes:
+            docker(['volume', 'rm', volume])
         F.MaintenanceFlowTests.tearDown(self)
 
     def test_real_dual_backup_migration_lost_commit_and_resume(self):
         self.flow.prepare(1800)
-        plan, journal, evidence = self.flow.prepare_with_engine(B, self.database_source, self.host_key)
+        self.flow.stop()
+        # Real old PostgreSQL owners release both persistent source volumes.
+        for source in self.db.values():
+            docker(['stop', '--time', '30', source['containerId']])
+            docker(['rm', source['containerId']])
+            self.owned.remove(source['containerId'])
+        runtime = ROOT / '.tmp/business-release/expiry-runtime-20260921-v1/runtime'
+        start = load(runtime / 'runtime/linux-start.py')
+        launcher = runtime / 'release' / self.common.ID / 'service-start.sh'
+        launcher_host = self.host_root + '/' + launcher.relative_to(ROOT).as_posix()
+        read = self.common.read
+        # Explicit fixture mount translation; production receives real root-owned paths.
+        self.common.read = lambda path, *args, **kwargs: (launcher.read_bytes() if str(path) == launcher_host else read(path, *args, **kwargs))
+        template = dict(compose={'services': {}}, volumes={})
+        for index, (_, (role, user, database, image)) in enumerate(B.SOURCES.items()):
+            template['compose']['services'][role] = dict(image=image, environment={'POSTGRES_USER': user, 'POSTGRES_DB': database})
+            template['volumes'][role] = dict(name=self.volumes[index], labels={'io.ido.designer-test': self.run_id})
+        frames, opens = [], []
+        def credentials():
+            opens.append(True)
+            def frame(role):
+                value = bytearray((M.PASSWORD + '\n').encode())
+                frames.append(value)
+                return value
+            return types.SimpleNamespace(execution_id=self.common.ID, frame=frame, close=lambda: None)
+        options = dict(observer=self.flow.stop_guard, template=template, launcher=launcher_host,
+            launcher_sha256=hashlib.sha256(launcher.read_bytes()).hexdigest(), attachment=start.Attachment, credentials=credentials)
+        original_docker = self.common.docker
+        window_before = self.flow.intent.read_bytes()
+        def lost_create(args, raw=None, **kwargs):
+            result = original_docker(args, raw, **kwargs)
+            if args[:2] == ['container', 'create']:
+                raise OSError('TEST_CREATE_REPLY_LOST')
+            return result
+        self.common.docker = lost_create
+        with self.assertRaises(OSError):
+            self.flow.prepare_with_takeover(B, self.host_key, **options)
+        app_name = 'ido-designer-maintenance-' + self.common.ID + '-app-db'
+        created = inspect('container', app_name)
+        self.assertEqual(created['State']['Status'], 'created')
+        self.assertEqual(opens, [])
+        self.assertFalse((self.common.PRIVATE / 'designer-database-app-db-binding.json').exists())
+        self.assertFalse((self.common.PRIVATE / 'designer-backup-intent.json').exists())
+        def lost_ready(args, raw=None, **kwargs):
+            result = original_docker(args, raw, **kwargs)
+            if raw == b"BEGIN READ ONLY; SET LOCAL statement_timeout='3s'; SELECT 1; ROLLBACK;":
+                raise OSError('TEST_DATABASE_READY_REPLY_LOST')
+            return result
+        self.common.docker = lost_ready
+        with self.assertRaises(OSError):
+            self.flow.prepare_with_takeover(B, self.host_key, **options)
+        started = inspect('container', app_name)
+        self.assertEqual(started['Id'], created['Id'])
+        self.assertTrue(started['State']['Running'])
+        self.assertTrue((self.common.PRIVATE / 'designer-database-app-db-start.json').exists())
+        self.assertFalse((self.common.PRIVATE / 'designer-database-identity-db-start.json').exists())
+        self.common.docker = original_docker
+        plan, journal, evidence, self.takeover, handoff = self.flow.prepare_with_takeover(B, self.host_key, **options)
+        self.db = {role: self.takeover.source(role) for role in self.takeover.ROLES}
+        self.assertEqual(len(opens), 2)  # First app start, then untouched identity start only.
+        self.assertEqual(len(frames), 2)
+        self.assertTrue(all(not any(frame) for frame in frames))
+        self.assertEqual(inspect('container', app_name)['State']['StartedAt'], started['State']['StartedAt'])
+        self.assertEqual(self.flow.intent.read_bytes(), window_before)
+        for role, source in handoff.sources.items():
+            self.assertEqual(source.verify()['containerId'], self.db[role]['containerId'])
+            self.assertNotIn(M.PASSWORD, json.dumps(inspect('container', self.db[role]['containerId'])['Config']))
+        # Re-entry observes both started owners; no secret provider or second attach.
+        replay_plan, _, _, replay, replay_handoff = self.flow.prepare_with_takeover(B, self.host_key, **options)
+        self.assertEqual(replay_plan, plan)
+        self.assertEqual(len(opens), 2)
+        self.assertEqual(replay.attachments, [])
+        self.assertEqual({r: s.binding for r, s in replay_handoff.sources.items()}, {r: s.binding for r, s in handoff.sources.items()})
         receipt_raw = self.common.read(self.common.PRIVATE / 'designer-backup-complete.json', mode=0o400)
         receipt = json.loads(receipt_raw)['receipt']
         self.assertEqual(set(receipt['databases']), {'app-db', 'identity-db'})
@@ -215,6 +310,7 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         # Only effective-unit/delivery observations remain controlled here; this
         # check does not execute unit replacement or pretend to start systemd.
         self.units_valid = False
+        self.assertEqual(self.takeover.source('app-db'), self.db['app-db'])
         baseline = {unit: dict(unit=b'fixture-unit', theme=b'fixture-theme') for unit in F.FLOW.U.BASE.UNITS}
         def selected_readback():
             raw = self.node(M.IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(plan['databaseIdentity']) + ")));}finally{await db.close();}")
@@ -222,7 +318,7 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         frozen_raw, window_raw = self.flow.frozen.read_bytes(), self.flow.intent.read_bytes()
         revision = self.progress.value['revision']
         for _ in range(2):
-            selection = self.flow.select_with_engine(self.flow.stop_guard, B, self.database_source, self.host_key,
+            selection = self.flow.select_with_engine(self.flow.stop_guard, B, self.takeover.source, self.host_key,
                 baseline, readback=selected_readback,
                 delivery=lambda *args: args == (F.FLOW.U.AFTER, F.FLOW.U.MANIFEST, F.FLOW.U.IMAGE))
             self.assertEqual(selection.plan, plan)
@@ -238,6 +334,44 @@ try {console.log(JSON.stringify({compatible:(await readPostgresSchemaGate(db,man
 finally {await db.close();}
 """, image='sha256:7a8117250553f56a24ece39aa3cfb72f1303a72f2317392cffa7173681947e3e')
         self.assertEqual(json.loads(old_gate), {'compatible': False})
+        # Retire the actual provisioned owners using this migration's completed
+        # journal and authoritative source DB readback. Unit/state selection is
+        # still a fixture; volume release and successor ownership are real.
+        def retirement_guard():
+            self.flow._window('selection')
+            self.assertTrue(self.flow.stop_guard.verify())
+            return True
+        retirement = F.FLOW.D.DatabaseRetirement(handoff, journal, plan,
+            guard=retirement_guard, target=selected_readback)
+        retired = retirement.retire()
+        self.assertEqual(retired['status'], 'maintenance-databases-released')
+        self.assertTrue(handoff.verify_released())
+        self.assertEqual(retirement.retire(), retired)
+        self.assertTrue(retirement.verify_receipt())
+        for index, (_, (role, user, database, image)) in enumerate(B.SOURCES.items()):
+            successor = docker(['run', '-d', '--name', 'ido-designer-linux-' + self.run_id + '-successor-' + role,
+                '--network', 'none', '--log-driver', 'none', '--mount',
+                'type=volume,source=' + self.volumes[index] + ',target=/var/lib/postgresql/data',
+                '-e', 'POSTGRES_USER=' + user, '-e', 'POSTGRES_DB=' + database, image]).decode().strip()
+            self.owned.append(successor)
+            self.db[role] = dict(containerId=successor, image=image, user=user, database=database)
+            for _ in range(60):
+                result = subprocess.run(B.DOCKER + ['exec', successor, 'pg_isready', '-h', '127.0.0.1', '-U', user], capture_output=True)
+                if result.returncode == 0:
+                    break
+                time.sleep(.2)
+            else:
+                self.fail('TEST_SUCCESSOR_DATABASE_START_TIMEOUT')
+            identity_raw = docker(['exec', successor, 'psql', '-X', '-qAt', '-U', user, '-d', database, '-c',
+                "SELECT json_build_array('ido-designer-maintenance-database-v1',c.system_identifier::text,d.oid::text,d.datname) FROM pg_control_system() c CROSS JOIN pg_database d WHERE d.datname=current_database();"])
+            identity_hash = hashlib.sha256(json.dumps(json.loads(identity_raw), separators=(',', ':')).encode()).hexdigest()
+            self.assertEqual(identity_hash, self.scope['databaseIdentity' if role == 'app-db' else 'identityDatabaseIdentity'])
+        self.assertEqual(selected_readback(), dict(state='target', schema='0138_designer_order_intents',
+            databaseIdentity=plan['databaseIdentity'], admissionOpened=False))
+        self.assertEqual(ledger(), committed)
+        self.assertTrue(retirement.verify_receipt())  # Receipt survives rightful successor ownership.
+        with self.assertRaises(ValueError):
+            handoff.verify_released()  # Occupied volumes cannot authorize a second startup.
         # Run the real combined App/Agent entry on this exact migrated database.
         # Synthetic upstreams and signer are deliberate; no paid provider is reachable.
         startup_id = docker(['create', '--name', 'ido-designer-linux-' + self.run_id + '-startup',

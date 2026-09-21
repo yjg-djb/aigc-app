@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import time
 
 
 def require(ok):
@@ -46,7 +47,7 @@ class DatabaseContainment:
         # runtime state and absence of original runtime containers/networks.
         require(self.stopped() is True)
 
-    def verify(self, *, allow_exited=False):
+    def verify(self, *, allow_exited=False, allow_created=False):
         from pathlib import Path
         self.guard()
         b = copy.deepcopy(self.binding)
@@ -56,13 +57,18 @@ class DatabaseContainment:
                 and volume.get('Options') in (None, {}) and volume.get('Labels') == b['volumeLabels'])
         value = self.C.inspect('container', b['containerId'])
         host, config, state = value['HostConfig'], value['Config'], value['State']
+        environment = config['Env']
+        require(isinstance(environment, list) and all(isinstance(item, str) and '=' in item for item in environment))
+        actual_env = dict(item.split('=', 1) for item in environment)
+        require(len(actual_env) == len(environment) and actual_env == dict(item.split('=', 1) for item in b['environment']))
         require(value['Id'] == b['containerId'] and value['Name'] == '/' + b['name'] and value['Image'] == b['image'])
         require(config['Labels'] == b['containerLabels'] and config['Entrypoint'] == ['/bin/bash']
-                and config['Cmd'] == ['/candidate-start.sh', b['role']] and config['Env'] == b['environment']
+                and config['Cmd'] == ['/candidate-start.sh', b['role']]
                 and config['User'] == '' and config['WorkingDir'] == '')
-        require(type(allow_exited) is bool)
+        require(type(allow_exited) is bool and type(allow_created) is bool and not (allow_exited and allow_created))
         lifecycle = (state['Status'] == 'running' and state['Running'] is True) or (
-            allow_exited and state['Status'] == 'exited' and state['Running'] is False and state['ExitCode'] == 0)
+            allow_exited and state['Status'] == 'exited' and state['Running'] is False and state['ExitCode'] == 0) or (
+            allow_created and state['Status'] == 'created' and state['Running'] is False and state['ExitCode'] == 0)
         require(lifecycle
                 and all(state[key] is False for key in ('Paused', 'Restarting', 'Dead', 'OOMKilled'))
                 and state.get('Error', '') == '')
@@ -90,6 +96,202 @@ class DatabaseContainment:
         require(self.binding == b)
         return {'containerId': b['containerId'], 'image': b['image'], 'volume': b['volume'],
                 'scopeSha256': b['scopeSha256'], 'role': b['role']}
+
+
+class DatabaseTakeover:
+    """Create/attach the two stopped runtime volumes under durable one-use claims.
+
+    template/launcher/Attachment come from the verified old release, never live
+    container spec adoption. The caller keeps the original lease/window held.
+    No credential decryption until BOTH exact containers have passed preflight.
+    Interrupted create can recover only a matching, never-started container;
+    interrupted start is observation-only, never another private stdin dispatch.
+    """
+    ROLES = ('app-db', 'identity-db')
+
+    def __init__(self, common, lease, stopped, guard, template, launcher, launcher_sha256,
+                 scope_sha256, attachment, credentials):
+        self.C, self.lease, self.stopped, self.guard = common, lease, stopped, guard
+        self.scope_sha, self.attachment, self.credentials = scope_sha256, attachment, credentials
+        self.specs, self.sources, self.attachments = {}, {}, []
+        require(re.fullmatch('[a-f0-9]{64}', scope_sha256) is not None)
+        require(hashlib.sha256(common.read(Path(launcher))).hexdigest() == launcher_sha256)
+        for role in self.ROLES:
+            service, volume = template['compose']['services'][role], template['volumes'][role]
+            image = common.inspect('image', service['image'])
+            require(image['Id'] == service['image'])
+            overrides = service['environment']
+            require(set(overrides) == {'POSTGRES_USER', 'POSTGRES_DB'})
+            require(all(isinstance(v, str) and re.fullmatch('[a-zA-Z0-9_]+', v) for v in overrides.values()))
+            environment = list(image['Config'].get('Env') or [])
+            # Freeze expected values from the pinned image plus public overrides.
+            # Docker may reorder Env; containment rejects changed/duplicate keys.
+            for key, value in overrides.items():
+                matches = [i for i, item in enumerate(environment) if item.split('=', 1)[0] == key]
+                require(len(matches) <= 1)
+                if matches:
+                    environment[matches[0]] = key + '=' + value
+                else:
+                    environment.append(key + '=' + value)
+            labels = dict(image['Config'].get('Labels') or {})
+            labels.update({'io.ido.designer-maintenance': common.ID,
+                           'io.ido.designer-maintenance.scope': scope_sha256,
+                           'io.ido.designer-maintenance.role': role})
+            self.specs[role] = dict(executionId=common.ID, scopeSha256=scope_sha256, role=role,
+                image=service['image'], name='ido-designer-maintenance-' + common.ID + '-' + role,
+                volume=volume['name'], volumeLabels=volume['labels'], containerLabels=labels,
+                launcher=str(launcher), launcherSha256=launcher_sha256, environment=environment)
+            # Validate all binding syntax before persisting anything or creating resources.
+            DatabaseContainment(common, lease, stopped, {**self.specs[role], 'containerId': '0' * 64},
+                                scope_sha256=scope_sha256)
+        require(len({v['volume'] for v in self.specs.values()}) == 2)
+
+    def check(self):
+        require(self.lease.assert_lease() is True and self.stopped() is True and self.guard() is True)
+
+    def path(self, role, suffix):
+        require(role in self.ROLES)
+        return self.C.PRIVATE / ('designer-database-' + role + '-' + suffix + '.json')
+
+    def record(self, path, value):
+        self.check()
+        if not path.exists() and not path.is_symlink():
+            self.C.write_new(path, self.C.canonical(value), 0o400)
+        require(self.C.read(path, mode=0o400) == self.C.canonical(value))
+
+    def find(self, role):
+        name = self.specs[role]['name']
+        rows = self.C.docker(['container', 'ls', '-aq', '--no-trunc', '--filter', 'name=^/' + name + '$']).decode().split()
+        require(len(rows) <= 1 and all(re.fullmatch('[a-f0-9]{64}', v) for v in rows))
+        return rows[0] if rows else None
+
+    def free(self, role):
+        spec = self.specs[role]
+        volume = self.C.inspect('volume', spec['volume'])
+        require(volume['Name'] == spec['volume'] and volume['Driver'] == 'local' and volume['Scope'] == 'local'
+                and volume.get('Options') in (None, {}) and volume.get('Labels') == spec['volumeLabels'])
+        require(not self.C.docker(['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + spec['volume']]).strip())
+
+    def observe(self, role, *, created=False):
+        self.check()
+        source = self.sources[role]
+        result = source.verify(allow_created=created)
+        current = self.C.inspect('container', result['containerId'])
+        require(current['Config']['OpenStdin'] is True and current['Config']['Tty'] is False
+                and current['HostConfig']['AutoRemove'] is False)
+        return current
+
+    def create(self, role):
+        spec = self.specs[role]
+        intent, bound = self.path(role, 'create'), self.path(role, 'binding')
+        identifier = self.find(role)
+        require(identifier is None or intent.exists())  # Never adopt a pre-existing foreign name.
+        self.record(intent, dict(format='ido-designer-database-create-v1', spec=spec))
+        if bound.exists() or bound.is_symlink():
+            binding = json.loads(self.C.read(bound, mode=0o400))
+            require(binding == {**spec, 'containerId': identifier})
+        else:
+            if identifier is None:
+                # A persisted start claim must never recreate a disappeared owner.
+                require(not self.path(role, 'start').exists())
+                self.free(role)
+                args = ['container', 'create', '--name', spec['name'], '--interactive', '--network', 'none',
+                    '--restart', 'no', '--log-driver', 'none', '--memory', '512m', '--pids-limit', '128',
+                    '--security-opt', 'no-new-privileges']
+                for key, value in spec['containerLabels'].items():
+                    args += ['--label', key + '=' + value]
+                for item in spec['environment']:
+                    args += ['--env', item]
+                args += ['--mount', 'type=volume,source=' + spec['volume'] + ',target=/var/lib/postgresql/data',
+                    '--mount', 'type=bind,source=' + spec['launcher'] + ',target=/candidate-start.sh,readonly',
+                    '--entrypoint', '/bin/bash', spec['image'], '/candidate-start.sh', role]
+                self.check()
+                raw = self.C.docker(args).decode().strip()
+                require(re.fullmatch('[a-f0-9]{64}', raw) is not None and self.find(role) == raw)
+                identifier = raw
+            binding = {**spec, 'containerId': identifier}
+            source = DatabaseContainment(self.C, self.lease, self.stopped, binding, scope_sha256=self.scope_sha)
+            source.verify(allow_created=True)
+            require(self.C.inspect('container', identifier)['State']['Status'] == 'created')
+            self.record(bound, binding)
+        self.sources[role] = DatabaseContainment(self.C, self.lease, self.stopped, binding, scope_sha256=self.scope_sha)
+        return self.observe(role, created=True)
+
+    def ensure(self):
+        self.check()
+        # Check both available volumes/names before creating the first resource.
+        for role in self.ROLES:
+            if self.find(role) is None:
+                require(not self.path(role, 'binding').exists() and not self.path(role, 'start').exists())
+                self.free(role)
+            else:
+                require(self.path(role, 'create').exists())
+                require(self.C.read(self.path(role, 'create'), mode=0o400) == self.C.canonical(
+                    dict(format='ido-designer-database-create-v1', spec=self.specs[role])))
+        for role in self.ROLES:
+            current = self.create(role)
+            require(current['State']['Status'] == 'created' or self.path(role, 'start').exists())
+        secret = None
+        try:
+            for role in self.ROLES:
+                current = self.observe(role, created=True)
+                path = self.path(role, 'start')
+                claim = dict(format='ido-designer-database-start-v1', binding=self.sources[role].binding)
+                if path.exists() or path.is_symlink():
+                    self.record(path, claim)
+                else:
+                    require(current['State']['Status'] == 'created')
+                    if secret is None:
+                        self.check()
+                        secret = self.credentials()
+                        require(secret.execution_id == self.C.ID)
+                    self.record(path, claim)  # Persist BEFORE Docker start or private input.
+                    self.check()
+                    attachment = self.attachment(current['Id'])
+                    self.attachments.append(attachment)
+                    frame = secret.frame(role)
+                    try:
+                        attachment.send(frame, role, self.C.ID)
+                    finally:
+                        frame[:] = b'\0' * len(frame)
+                deadline = time.monotonic() + 45
+                while True:
+                    current = self.observe(role, created=True)
+                    if current['State']['Status'] == 'created':
+                        require(time.monotonic() < deadline)
+                        time.sleep(.2)
+                        continue
+                    try:
+                        result = self.source(role)
+                        self.C.docker(['exec', result['containerId'], 'pg_isready', '-h', '127.0.0.1',
+                            '-U', result['user'], '-d', result['database']], timeout=5, limit=1024)
+                        raw = self.C.docker(['exec', '-i', result['containerId'], 'psql', '-X', '--no-password',
+                            '-U', result['user'], '-d', result['database'], '-qAt', '-v', 'ON_ERROR_STOP=1'],
+                            b"BEGIN READ ONLY; SET LOCAL statement_timeout='3s'; SELECT 1; ROLLBACK;", timeout=5, limit=1024)
+                        require(raw.strip() == b'1')
+                        break
+                    except self.C.DeployError:
+                        require(time.monotonic() < deadline)
+                        time.sleep(.2)
+        finally:
+            if secret is not None:
+                secret.close()
+        self.check()
+        return DatabaseHandoff(self.C, self.lease, self.stopped,
+            {role: source.binding for role, source in self.sources.items()}, scope_sha256=self.scope_sha)
+
+    def source(self, role):
+        current = self.observe(role)
+        env = dict(item.split('=', 1) for item in self.specs[role]['environment'])
+        return dict(containerId=current['Id'], image=self.specs[role]['image'],
+                    user=env['POSTGRES_USER'], database=env['POSTGRES_DB'])
+
+    def close(self):
+        # Attachment closure is NOT daemon-side termination or permission to
+        # remove volumes. DatabaseRetirement owns the separate release protocol.
+        for attachment in self.attachments:
+            attachment.close()
+        self.attachments.clear()
 
 
 class DatabaseHandoff:

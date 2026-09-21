@@ -126,6 +126,19 @@ class ContainmentTests(unittest.TestCase):
         self.assertEqual(self.checker(altered=reordered).verify()['containerId'], self.container)
         self.assertEqual(calls, 2)
 
+    def test_environment_order_is_ignored_but_duplicate_keys_are_refused(self):
+        self.assertEqual(self.checker(altered=lambda v: v['Config']['Env'].reverse()).verify()['containerId'], self.container)
+        with self.assertRaises(ValueError):
+            self.checker(altered=lambda v: v['Config']['Env'].append(v['Config']['Env'][0])).verify()
+
+    def test_created_state_requires_explicit_provisioning_boundary(self):
+        created = lambda v: v['State'].update(Status='created', Running=False, ExitCode=0)
+        with self.assertRaises(ValueError):
+            self.checker(altered=created).verify()
+        self.assertEqual(self.checker(altered=created).verify(allow_created=True)['containerId'], self.container)
+        with self.assertRaises(ValueError):
+            self.checker(altered=created).verify(allow_created=True, allow_exited=True)
+
     def test_stopped_extra_volume_peer_is_rejected(self):
         self.__class__.peer = docker(['create', '--network', 'none', '--mount',
                                      f'type=volume,source={self.volume},target=/var/lib/postgresql/data', IMAGE]).decode().strip()

@@ -23,6 +23,7 @@ S, B, J = load('maintenance-stop-guard'), load('maintenance-backup'), load('main
 E = load('maintenance-backup-engine')
 U = load('maintenance-selection')
 V = load('maintenance-service-control')
+D = load('maintenance-database')
 
 
 def require(ok):
@@ -191,6 +192,35 @@ class MaintenanceFlow:
     def prepare_with_engine(self, backup, source, host_key):
         """Loader verifies backup module, stopped source containment and host key."""
         return self.prepare_migration(self._engine_factory(backup, source, host_key))
+
+    def prepare_with_takeover(self, backup, host_key, *, observer, template, launcher, launcher_sha256,
+                              attachment, credentials):
+        """Stop once, bind real old volumes, privately start DBs, then dump/restore.
+
+        Outer loader verifies the dual-template observer, old template/launcher/
+        Attachment and credential provider. Resources stay owned until retirement;
+        failure never restarts business writers or deletes either volume.
+        """
+        require(observer.C is self.C and observer.progress is self.progress)
+        scope = self.stop()
+        scope_sha = B.digest({'format': 'ido-designer-backup-scope-v1', **scope})
+
+        def guard():
+            # Containment remains usable after unit/template selection. The
+            # migration/backup boundary separately requires the old units; a
+            # readonly source observation must not impose them after selection.
+            require(B.digest(self._window('backup')) == scope['stopIntentSha256'])
+            return True
+
+        resources = D.DatabaseTakeover(self.C, observer, observer.verify, guard,
+            template, launcher, launcher_sha256, scope_sha, attachment, credentials)
+        try:
+            handoff = resources.ensure()
+            plan, journal, inspect = self.prepare_with_engine(backup, resources.source, host_key)
+            return plan, journal, inspect, resources, handoff
+        except BaseException:
+            resources.close()
+            raise
 
     def prepare_selection(self, stopped, backup_factory, baseline, *, readback, delivery):
         """Reopen existing evidence under the original stop boundary; never ensure.

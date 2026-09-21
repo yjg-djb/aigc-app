@@ -54,9 +54,22 @@ Git只能回退源码。已安装的非激活目录/镜像是独立服务器状�
 优先完成**同一实际宿主执行入口**，不要再以增加一个独立适配器当作完成里程碑：
 
 1. 通过固定摘要核验本次维护源码及既有0123上下文，复用同一真实Progress锁。`MaintenanceFlow` 实际线上构造必须显式传 `baseline_phase='opened'` 及上述核验过的基线。进度历史阶段不是实际入口状态；入口和写入者仍单独检查。
-2. 将实际 systemd 凭据、两库维护容器的创建/持久化绑定、现有 `DatabaseContainment` 与 `BackupEngine`、主机密钥组装；不得把现有测试中的受控 source/lease/target 回调带到线上。可参考已有 `ops/management/cutover-databases.py` 和 `ops/mobile-candidate/identity-private-resources.py` 的真实启动/私有stdin机制，但不能直接运行其历史固定计划。
+2. `MaintenanceFlow.prepare_with_takeover` 已接入真实两库创建/持久化绑定、原启动器私有stdin和 `BackupEngine`；宿主还须提供经过固定摘要验证的双模板observer、旧template/launcher/Attachment、systemd凭据provider及HostKey。不得把测试中的受控服务状态/密钥封装带到线上，也不能直接执行历史固定维护计划。
 3. 同一入口完成关闭入口/停写、停写后新双库备份恢复核验、容器迁移/真实回读、`select_and_transition`、`DatabaseRetirement`、`services_for_candidate`。注意部分配置切换和退场后不能再连接已关闭维护库作为启动前置条件；服务失败清理不能擅自换回旧镜像接0138数据库。
 4. 用实际Linux组合验收提交前失败、提交回复丢失、启动失败和恢复，再进入既定受控升级窗口；只在全部前置已完成且当前授权范围匹配时停写。不得先停服再现场补实现。
 5. 里程碑2核实真正在线版本并验收定制订单、库存和30分钟未支付取消；随后里程碑3记录实际店铺/已付款定制单与真机待验收边界。用户曾说明没有登录，不得制造商户登录或支付通过。
 
 在真机构建等待点暂停自动接续并汇总；没有本次明确许可绝不构建/重试安装包或上传构建源。不派生任务或代理，不重复创建自动化，不反复运行未变化测试。已授权工作连续推进，不要求用户逐小步回复。
+
+## 2026-09-22 接管至后继数据卷的实际组合结果
+
+本轮基线 `f7c481382fdfdc0a2efca2d8e81343f559d4fa00`，标签 `checkpoint/designer-database-takeover-before-20260922`。未操作服务器、未改变交付归档/镜像、未构建安装包。
+
+- 在原 `maintenance-database.py` 中实现 `DatabaseTakeover`，由同一个 `MaintenanceFlow.prepare_with_takeover` 调用：停写 → 原卷两库接管 → 双库新备份/恢复核验 → 冻结迁移计划。创建规格先持久化，完整容器ID另行持久化；私有启动前先验证两库并记录一次启动派发，凭据仅在此时取得，使用后清零。外部回复不确定时不另起容器、不重启已启动库、不重发凭据。
+- 原 `DatabaseContainment` 默认仍拒绝created/exited；接管显式允许created，退场显式允许正常exited，两个选项不能同时开启。真实Docker会重排Env，因此比较无重复键的完整键值映射，额外/错误/重复项仍拒绝。
+- `prepare_with_takeover` 必须使用同一Progress的observer；线上应传 `TransitionStopGuard`。资源只读观察保留原期限/范围和真实停写检查，不在配置切换后错误要求旧配置仍生效；备份/迁移自己的旧配置检查未改变。
+- 扩展现有 `run_designer_linux_composition.ps1` 的同一实际链路：原PG停止/释放两个持久卷 → 原启动器私有stdin接管 → 实际加密双备份/隔离恢复 → 提交前失败/提交回复丢失/迁移重入 → `DatabaseRetirement` 实际停库移除容器 → 两个后继PG挂载原卷 → 两库原身份和127条账本不变 → 实际App/Agent启动及失败清理 → 固定后继SQL验证。最终通过，53.711秒。
+- 接管链路注入两个真实Docker边界故障：create完成但回复丢失；启动完成且SQL就绪但回复丢失。最终仍为原容器ID/StartedAt，两个库各一次凭据帧，原停写意图逐字不变；再次进入不取凭据、不附加启动流。维护库退场可重入，后继占卷后旧退场记录仍可读，但再次“空卷”检查拒绝。
+- 容器归属/环境/生命周期回归20项通过；受影响的选择/启动组合68项通过。系统服务、双模板运行状态、HTTP传输和主机密钥封装仍有明确夹具，不能把上述结果算作实际宿主整链或已上线。
+
+**继续方向：** 不再重新实现数据库接管。完成同一个固定源码宿主加载入口，把本次接管接到实际迁移worker创建/权威回读、双模板选择与转换、退场、`services_for_candidate`，并覆盖真实systemd阶段和失败恢复。只有此完整入口及当前审核有效期等前置通过后才允许停线上服务。当前仍在里程碑1，尚未到受控0138上线或真机构建等待点，自动接续保持有效。
