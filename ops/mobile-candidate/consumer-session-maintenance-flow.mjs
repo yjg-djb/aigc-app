@@ -69,7 +69,7 @@ export async function executeConsumerSessionMaintenance(ops, expectedBinding) {
     before = structuredClone(await ops.readPolicySnapshot());
     const plan = prepareConsumerSessionPolicy(before);
     // The baseline may contain client secrets; only the adapter's encrypted store may persist it.
-    await mutate("seal-baseline", () => ops.sealBaseline(structuredClone(before), plan.snapshotSha256));
+    requireTrue(await mutate("seal-baseline", () => ops.sealBaseline(structuredClone(before), plan.snapshotSha256)));
     await mutate("apply-policy", async () => { report.policyState = "unknown"; await ops.applyPolicy(plan.request); });
     verifyConsumerSessionPolicyChange(before, await ops.readPolicySnapshot()); report.policyState = "applied";
     requireTrue(await ops.verifyOriginalIdentityPreserved()); preserved = true;

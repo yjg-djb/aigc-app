@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { randomBytes } from "node:crypto";
+import { sealAndVerifySessionBaseline } from "../../ops/mobile-candidate/consumer-session-baseline.mjs";
 import { executeConsumerSessionMaintenance, ConsumerSessionMaintenanceFailed } from "../../ops/mobile-candidate/consumer-session-maintenance-flow.mjs";
 
 const binding = { runtimeSha256: "a".repeat(64), manifestSha256: "b".repeat(64), identityVolume: "synthetic-current-identity" };
@@ -118,6 +120,29 @@ test("a false backup verification result is a failure and cannot start an admini
 });
 test("the original baseline stays isolated from mutable adapter caches and sealing", async () => {
   const f = fixture(); f.ops.readPolicySnapshot = () => f.snapshots;
-  f.ops.sealBaseline = value => { value[0].realm.ssoSessionIdleTimeout = 999; };
+  f.ops.sealBaseline = value => { value[0].realm.ssoSessionIdleTimeout = 999; return true; };
   const report = await executeConsumerSessionMaintenance(f.ops, binding); assert.equal(report.policyState, "applied"); assert.equal(report.status, "policy-applied-runtime-restored");
+});
+
+test("unverified encrypted baseline prevents every policy write", async () => {
+  for (const result of [false, undefined]) {
+    const f = fixture(); f.ops.sealBaseline = () => result;
+    const report = await failure(f);
+    assert.equal(report.policyState, "not_attempted"); assert.ok(!f.mutations.includes("apply"));
+    assert.equal(report.adminRevoked, true); assert.equal(report.runtimeRestored, true);
+  }
+});
+
+for (const corrupt of [false, true]) test(`maintenance consumes verified encrypted readback corrupt=${corrupt}`, async () => {
+  const f = fixture(), key = randomBytes(32); let encrypted;
+  f.ops.sealBaseline = (snapshot, expectedSha256) => sealAndVerifySessionBaseline({
+    snapshot, expectedSha256, key, context: { ...binding, runId: "c".repeat(24) },
+    store: { assertLease: async () => f.ops.assertLeaseAndBinding(binding),
+      writeNew: async bytes => { assert.equal(encrypted, undefined); encrypted = Buffer.from(bytes); },
+      read: async () => { const result = Buffer.from(encrypted); if (corrupt) result[result.length - 1] ^= 1; return result; } },
+  });
+  const report = corrupt ? await failure(f) : await executeConsumerSessionMaintenance(f.ops, binding);
+  assert.equal(report.policyState, corrupt ? "not_attempted" : "applied");
+  assert.equal(f.mutations.includes("apply"), !corrupt);
+  assert.equal(report.adminRevoked, true); assert.equal(report.runtimeRestored, true);
 });
