@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { deriveLauncher } from './prepare-launcher.mjs';
 import { bindDesignerOrderResources } from './bind-resources.mjs';
 import { inspectDesignerStartup } from './check-startup.mjs';
+import { inspectDesignerIngress } from './check-ingress.mjs';
 
 const fail = () => { throw Error('DESIGNER_RUNTIME_PREPARATION_REFUSED'); };
 const require = value => { if (!value) fail(); };
@@ -44,6 +45,7 @@ for (const [name, content] of Object.entries(launchers)) {
 }
 const prior = JSON.parse(original[templateName]), template = JSON.parse(files[templateName]);
 const api = template.compose.services.api, originalApi = prior.compose.services.api;
+require(inspectDesignerIngress(prior).status === 'topology_matched');
 require(api.image === parent.images['api-image.tar.gz'].image && api.environment.APP_RELEASE_SHA === parent.apiSourceCommit);
 const overlay = JSON.parse(readFileSync(new URL('./runtime-overlay.json', import.meta.url)));
 api.environment = { ...api.environment, ...overlay.fixedEnvironment,
