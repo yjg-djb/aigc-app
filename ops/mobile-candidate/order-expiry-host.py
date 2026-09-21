@@ -43,3 +43,23 @@ class Host(BASE.Host):
             BASE.require(record == {'format': 'ido-order-expiry-schema-v1', 'plan': plan, 'schema': D.EXPECTED})
         BASE.require(self.reader.read() == state and op.journal.assert_lease())
         return True
+
+
+def build_with_database(common, progress, modules, runtimes, admission_modules, binding,
+                        authorization, backup, projection, sample):
+    """Compose verified modules; outer loader still owns installation/consent."""
+    attached = {}
+    host = Host(common, modules, runtimes, admission_modules, binding, authorization,
+                lambda sql: attached['database'].database(sql),
+                lambda state: attached['database'].verify_idle(state))
+    operator = modules['operator'].SwitchOperator(
+        common, progress, host, binding.baseline_units(),
+        lambda: modules['maintenance'].create(common, attached['operator'], backup, projection), sample=sample)
+    attached['operator'] = host.attach(operator)
+    def guard():
+        BASE.require(operator.assert_lease_and_plan(operator.plan))
+        BASE.require(host.authorize(operator.plan, operator.mode))
+        return True
+    attached['database'] = modules['database'].Database(common, runtimes, host.reader.read,
+                                                       guard, modules['renewal'], modules['window'])
+    return operator

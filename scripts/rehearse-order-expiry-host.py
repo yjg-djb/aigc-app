@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 def load(name, path):
@@ -27,6 +28,41 @@ exec(compile(source, 'adapted-host-tests', 'exec'), T.__dict__)
 
 
 class Tests(T.HostTests):
+    def test_new_factory_wires_database_and_lazy_maintenance(self):
+        capture = {}
+        class Host:
+            def __init__(inner, common, modules, runtimes, gates, binding, authorization, database, idle):
+                inner.database, inner.idle = database, idle
+                inner.reader = SimpleNamespace(read=lambda: {})
+            def attach(inner, op):
+                return op
+            def authorize(inner, plan, mode):
+                return self.authorized
+        def operator(common, progress, host, baseline, factory, sample):
+            capture.update(host=host, factory=factory)
+            return SimpleNamespace(plan={'fixture': True}, mode='apply',
+                                   assert_lease_and_plan=lambda plan: True)
+        class Database:
+            def __init__(inner, common, runtimes, read, guard, renewal, window):
+                inner.guard = guard
+            def database(inner, sql):
+                assert inner.guard()
+                return sql
+            def verify_idle(inner, state):
+                return inner.guard()
+        self.authorized = True
+        modules = {'operator': SimpleNamespace(SwitchOperator=operator),
+                   'maintenance': SimpleNamespace(create=lambda common, op, backup, projection: (op, backup, projection)),
+                   'database': SimpleNamespace(Database=Database), 'renewal': object(), 'window': object()}
+        with patch.object(N, 'Host', Host):
+            op = N.build_with_database(None, None, modules, {}, {}, SimpleNamespace(baseline_units=lambda: {}),
+                                       None, 'backup-module', 'projection-module', lambda: {})
+        self.assertEqual(capture['factory'](), (op, 'backup-module', 'projection-module'))
+        self.assertEqual(capture['host'].database('fixed-query'), 'fixed-query')
+        self.authorized = False
+        with self.assertRaises(ValueError):
+            capture['host'].database('fixed-query')
+
     def schema_fixture(self):
         C.PRIVATE = Path(self.temp.name)
         self.host.C = C
