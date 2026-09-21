@@ -6,6 +6,8 @@
 
 维护窗口及备份接线使用 `MaintenanceFlow.select_with_engine`：只核验原期限/停止派发/固定计划/已完成迁移及已有密封备份，返回 UnitSelection，不刷新期限、不重新导出。调用者仍提供验证过的 TransitionStopGuard、基线 unit 字节、真实数据库回读和交付检查；不构成可直接上线的 CLI。
 
+`maintenance-service-control.py` 提供固定新版本的一次性启动与失败停止恢复，绑定同一完成迁移日志。调用者必须提供阶段区分的实际授权/期限/备份/目标配置/入口检查及 ready/stopped 观察；不能直接使用启动后仍要求 stopped 的选择器 guard。失败恢复不切换旧镜像、不打开入口、不删除派发记录以重试。当前仅完成隔离控制测试，完整宿主装配仍待验收。
+
 `maintenance-state-transition.py` 与 `maintenance-transition-worker.py` 固定本次旧/新运行时模板及源码包；真实非 root 状态文件、锁和进程退出恢复共 6 项测试通过。宿主控制尚未统一装配，见 [状态转换](../../docs/optimizations/2026-09-21/designer-state-transition.md)。
 
 `maintenance-selection.py` 提供固定 0123→0138 的服务 drop-in 选择；同计划迁移完成、新鲜 target 回读及维护前提通过后才允许写入。6 项 Linux 文件/日志测试通过，生产宿主与运行时状态转换仍未装配，见 [服务配置选择](../../docs/optimizations/2026-09-21/designer-unit-selection.md)。
