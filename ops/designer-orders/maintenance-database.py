@@ -319,25 +319,44 @@ class DatabaseTakeover:
         lease, closed ingress and stopped business writers remain required.
         This is not an expired-window cleanup authorization.
         """
+        return self._readback(expected_identity, lambda: self.source('app-db'), self.check)
+
+    def readback_for_cleanup(self, expected_identity, cleanup_guard):
+        """Read only under explicit owned-cleanup authority, without live-window renewal."""
+        require(callable(cleanup_guard))
+        def check():
+            require(self.lease.assert_lease() is True and cleanup_guard() is True)
+            self.reopen()  # Revalidate original immutable claims; never provision.
+            require(self.stopped() is True)
+        def source():
+            check()
+            bound = self.sources['app-db']
+            value = bound.verify()
+            env = dict(item.split('=', 1) for item in bound.binding['environment'])
+            return dict(containerId=value['containerId'], image=value['image'],
+                        user=env['POSTGRES_USER'], database=env['POSTGRES_DB'])
+        return self._readback(expected_identity, source, check)
+
+    def _readback(self, expected_identity, source_reader, check):
         require(re.fullmatch('[a-f0-9]{64}', expected_identity) is not None)
         path = Path(__file__).with_name('maintenance-successor-database.py')
         spec = importlib.util.spec_from_file_location('designer_maintenance_ledger', path)
         reader = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(reader)
-        source = self.source('app-db')
+        source = source_reader()
         before = self.C.inspect('container', source['containerId'])
         raw = self.C.docker(['exec', '-i', '--user', 'postgres', source['containerId'], 'psql', '-X', '--no-password',
             '-h', '/var/run/postgresql', '-p', '5432', '-U', source['user'], '-d', source['database'],
             '-qAt', '-v', 'ON_ERROR_STOP=1'], (reader.BASE.PREFIX + reader.SQL + '\nROLLBACK;\n').encode(),
             timeout=15, limit=65536)
         require(type(raw) is bytes and 0 < len(raw) <= 65536)
-        require(self.source('app-db') == source)
+        require(source_reader() == source)
         after = self.C.inspect('container', source['containerId'])
         require(before['Id'] == after['Id'] == source['containerId'] and before['Image'] == after['Image'] == source['image']
                 and before['RestartCount'] == after['RestartCount']
                 and before['State']['StartedAt'] == after['State']['StartedAt'])
         result = reader.classify(reader.BASE.decode(raw), expected_identity, source['database'])
-        self.check()
+        check()
         return result
 
     def close(self):

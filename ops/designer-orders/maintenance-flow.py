@@ -365,6 +365,34 @@ class MaintenanceFlow:
         readback = lambda: resources.readback(plan['databaseIdentity'])
         return worker.recover(evidence, readback) if recover else worker.run_once(evidence, readback, credentials)
 
+    def cleanup_worker(self, resources, source_directory, verify_sources):
+        """Original owned-worker cleanup, including expiry; never resume migration."""
+        require(resources.C is self.C and resources.lease.progress is self.progress)
+        record, frozen = self._boundary('cleanup'), self.read(self.frozen)
+        plan, journal = frozen['plan'], self.journal(frozen)
+        scope = {**copy.deepcopy(self.scope), 'stopIntentSha256': B.digest(record)}
+        require(resources.scope_sha == B.digest({'format': 'ido-designer-backup-scope-v1', **scope}))
+        def guard():
+            require(self._boundary('cleanup') == record and self.read(self.frozen) == frozen)
+            require(self.read(self.dispatch) == {'format': 'ido-designer-stop-dispatch-v1',
+                    'stopIntentSha256': scope['stopIntentSha256']})
+            require(self.context['binding'].verify_effective_units('after') is True)
+            require(self.stop_guard.admission() is False and self.stop_guard.verify() is True)
+            return True
+        guard()
+        resources.reopen()
+        for source in resources.sources.values():
+            source.verify()
+        bound = resources.sources['app-db'].binding
+        env = dict(item.split('=', 1) for item in bound['environment'])
+        source = dict(containerId=bound['containerId'], image=bound['image'],
+                      user=env['POSTGRES_USER'], database=env['POSTGRES_DB'])
+        worker = W.OwnedWorker(self.C, journal, plan, source, source_directory, verify_sources, guard)
+        before = copy.deepcopy(self.progress.value)
+        result = worker.stop_only(lambda: resources.readback_for_cleanup(plan['databaseIdentity'], guard))
+        require(self.progress.value == before and self.read(self.intent) == record and guard() is True)
+        return result
+
     def finish_candidate(self, observer, resources, handoff, binding, transition_worker, backup, host_key, *, recover=False):
         """One phase-aware entry: select -> transition -> retire -> ready/cleanup.
 

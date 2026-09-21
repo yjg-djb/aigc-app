@@ -175,6 +175,12 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         F.MaintenanceFlowTests.tearDown(self)
 
     def test_real_dual_backup_migration_lost_commit_and_resume(self):
+        self.exercise_composition(expire=False)
+
+    def test_expired_worker_cleanup_reads_database_without_completing_journal(self):
+        self.exercise_composition(expire=True)
+
+    def exercise_composition(self, *, expire):
         self.flow.prepare(1800)
         self.flow.stop()
         # Real old PostgreSQL owners release both persistent source volumes.
@@ -345,6 +351,33 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         with self.assertRaises(ValueError):
             migrate()
         self.assertEqual(worker_secret_opens, [True])
+        if expire:
+            original_intent = self.flow.intent.read_bytes()
+            original_progress = self.common.read(self.progress.path, mode=0o600)
+            # This independent disposable run advances only its injected clock;
+            # the saved intent and all production checks remain unchanged.
+            started = self.flow.read(self.flow.intent)['started']
+            expired = {**started, 'uptime': started['uptime'] + 1801, 'wall': started['wall'] + 1801}
+            self.flow.sample = lambda: dict(expired)
+            with self.assertRaises(ValueError):
+                migrate(recover=True)
+            with self.assertRaises(ValueError):
+                self.takeover.readback(plan['databaseIdentity'])
+            def cleanup():
+                return self.flow.cleanup_worker(self.takeover, self.host_root + '/ops/designer-orders', verify_sources)
+            result = cleanup()
+            self.assertEqual(result['outcome']['state'], 'target')
+            self.assertEqual(cleanup(), result)
+            self.assertEqual(journal.read()['stage'], 'migration-intent')
+            self.assertEqual(self.common.read(self.progress.path, mode=0o600), original_progress)
+            self.assertEqual(self.flow.intent.read_bytes(), original_intent)
+            self.assertEqual(worker_secret_opens, [True])
+            self.assertEqual(inspect('container', worker_name)['State']['StartedAt'], actual_worker['State']['StartedAt'])
+            self.allowed = False
+            with self.assertRaises(ValueError):
+                cleanup()
+            self.assertFalse((self.common.PRIVATE / 'designer-service-start-dispatch.json').exists())
+            return
         self.assertEqual(migrate(recover=True), dict(status='migration-complete', admissionOpened=False))
         self.assertTrue((self.common.PRIVATE / 'designer-worker-recovery.json').exists())
         outcomes.append(self.takeover.readback(plan['databaseIdentity'])['state'])

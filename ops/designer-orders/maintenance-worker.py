@@ -131,6 +131,24 @@ class OwnedWorker:
         finally:
             secret.close()
 
+    def stop_only(self, readback):
+        """Reopen existing claims, stop owned work and record outcome; no ensure/CAS."""
+        self.check()
+        require(self.C.read(self.path('create'), mode=0o400) == self.C.canonical(
+            dict(format='ido-designer-worker-create-v1', spec=self.spec)))
+        binding = json.loads(self.C.read(self.path('binding'), mode=0o400))
+        require(set(binding) == {*self.spec, 'containerId'}
+                and {key: binding[key] for key in self.spec} == self.spec)
+        require(self.C.read(self.path('dispatch'), mode=0o400) == self.C.canonical(
+            dict(format='ido-designer-worker-dispatch-v1', binding=binding)))
+        self.binding = binding
+        def save(value):
+            self.record('cleanup', value)
+            return True
+        return recover_verified_container(self.C, binding, self.journal, self.check_true,
+            expected_plan_sha256=self.journal.plan_sha, expected_database_identity=self.plan['databaseIdentity'],
+            readback=readback, record=save)
+
     def check_true(self):
         self.check()
         return True
