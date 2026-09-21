@@ -3,6 +3,7 @@
 Windows driver: adapts private receipt creation and snapshot query transport.
 Does not validate Linux MVCC transport, systemd-creds or live volumes.
 --full-app-schema seeds and verifies schema0123 using the actual candidate image.
+--full-identity-schema imports a complete Keycloak schema using its pinned image.
 """
 import importlib.util
 import json
@@ -16,12 +17,15 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 PG = 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94'
 API = 'sha256:7a8117250553f56a24ece39aa3cfb72f1303a72f2317392cffa7173681947e3e'
+KC = 'sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a'
 
 
 def main():
-    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic', '--full-app-schema']):
+    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic', '--full-app-schema'],
+                            ['--local-synthetic', '--full-identity-schema']):
         raise ValueError('LOCAL_SYNTHETIC_ONLY')
     full_schema = '--full-app-schema' in sys.argv
+    full_identity = '--full-identity-schema' in sys.argv
     spec = importlib.util.spec_from_file_location('backup', ROOT / 'ops/management/backup-rehearsal.py')
     b = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(b)
@@ -62,6 +66,42 @@ def main():
                              query.encode()).decode().strip()
 
     b.Snapshot = ImmutableFixtureSnapshot
+    def identity_schema(source):
+        result = json.loads(source.query("SELECT json_build_object('tables',"
+            "(SELECT count(*) FROM pg_tables WHERE schemaname='public'),'users',"
+            "(SELECT count(*) FROM user_entity WHERE username='expiry-fixture'),'credentials',"
+            "(SELECT count(*) FROM credential c JOIN user_entity u ON u.id=c.user_id "
+            "WHERE u.username='expiry-fixture' AND c.type='password'),'roles',"
+            "(SELECT count(*) FROM user_role_mapping m JOIN user_entity u ON u.id=m.user_id "
+            "JOIN keycloak_role r ON r.id=m.role_id WHERE u.username='expiry-fixture' AND r.name='fixture-reader'));"))
+        if result['tables'] < 80 or any(result[k] != 1 for k in ('users', 'credentials', 'roles')):
+            raise ValueError('FULL_IDENTITY_SCHEMA_MISSING')
+        return result
+
+    def seed_identity(container):
+        target = b.inspect_container(container)
+        b.verify_fixture(target, target['Name'].lstrip('/'), run, PG)
+        fixture = folder / 'identity-realm.json'
+        fixture.write_text(json.dumps({'realm': 'expiry-local-fixture', 'enabled': True,
+            'roles': {'realm': [{'name': 'fixture-reader'}]},
+            'users': [{'username': 'expiry-fixture', 'enabled': True, 'realmRoles': ['fixture-reader'],
+                       'credentials': [{'type': 'password', 'value': 'local-synthetic-only', 'temporary': False}]}]}), encoding='utf-8')
+        helper = b.command(['docker', 'create', '--pull=never', '--label', b.LABEL + '=' + run,
+            '--network', 'container:' + target['Id'], '--cap-drop=ALL', '--security-opt=no-new-privileges',
+            '--log-driver=none', '--memory=1g', '--pids-limit=256',
+            '-e', 'KC_DB=postgres', '-e', 'KC_DB_URL=jdbc:postgresql://127.0.0.1:5432/fixture',
+            '-e', 'KC_DB_USERNAME=postgres', KC, 'import', '--file=/tmp/fixture.json', '--override=false']).decode().strip()
+        try:
+            b.command(['docker', 'cp', str(fixture), helper + ':/tmp/fixture.json'])
+            b.command(['docker', 'start', '-a', helper], timeout=180)
+            info = b.inspect_container(helper)
+            if info['State']['Running'] or info['State']['ExitCode'] != 0:
+                raise ValueError('IDENTITY_IMPORT_FAILED')
+        finally:
+            info = b.inspect_container(helper)
+            if info['Id'] != helper or info['Image'] != KC or info['Config']['Labels'].get(b.LABEL) != run or info['Mounts']:
+                raise ValueError('IDENTITY_HELPER_CLEANUP_OWNER')
+            b.command(['docker', 'rm', '-f', helper])
     if full_schema:
         schema_spec = importlib.util.spec_from_file_location('expiry_schema', ROOT / 'ops/mobile-candidate/order-expiry-database.py')
         schema_probe = importlib.util.module_from_spec(schema_spec)
@@ -107,7 +147,7 @@ def main():
                 '--tmpfs', '/tmp:rw,nosuid,nodev,size=32m',
                 '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', '-e', 'POSTGRES_USER=postgres',
                 '-e', 'POSTGRES_DB=fixture', '-e', 'PGDATA=/var/lib/postgresql/data/pgdata',
-                PG, 'postgres', '-c', 'listen_addresses=' + ('127.0.0.1' if full_schema and role == 'app' else '')]).decode().strip()
+                PG, 'postgres', '-c', 'listen_addresses=' + ('127.0.0.1' if (full_schema and role == 'app') or (full_identity and role == 'identity') else '')]).decode().strip()
             owned.append((cid, name))
             b.verify_fixture(b.inspect_container(cid), name, run, PG)
             b.command(['docker', 'start', cid])
@@ -134,6 +174,9 @@ def main():
                 report['sourceBusinessChecks'] = candidate_probe(cid, True)
                 schema_probe.validate_schema(json.loads(source.query(schema_probe.SCHEMA_SQL)))
                 report['sourceFixedSchemaProbe'] = True
+            elif full_identity and role == 'identity':
+                seed_identity(cid)
+                report['sourceIdentitySchema'] = identity_schema(source)
             else:
                 source.query(sql + 'SELECT 1;')
             # No application, worker, network or further writes exist in this fixture.
@@ -158,8 +201,11 @@ def main():
                 schema_probe.validate_schema(json.loads(restored_source.query(schema_probe.SCHEMA_SQL)))
                 report['restoredFixedSchemaProbe'] = True
                 return fingerprint
+            verifier = None
+            if full_schema and role == 'app':
+                verifier = verify_schema
             restored = b.restore(sealed, key, aad, role, run, folder,
-                                 verify_upgrade=verify_schema if full_schema and role == 'app' else None)
+                                 verify_upgrade=verifier)
             if before != restored or before != b.fingerprint(source):
                 raise ValueError('RESTORED_DATA_MISMATCH')
             report['databases'][role] = {'fingerprint': before, 'encryptedBytes': len(sealed),
@@ -175,6 +221,8 @@ def main():
     report['ownedContainersRemoved'] = True
     report['schema0123Acceptance'] = full_schema
     report['identitySchemaSynthetic'] = True
+    report['fullKeycloakSchemaAcceptance'] = full_identity
+    report['identityImage'] = KC if full_identity else None
     report['status'] = 'synthetic-dual-database-backup-restored'
     (folder / 'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report))
