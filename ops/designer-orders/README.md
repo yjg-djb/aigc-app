@@ -14,6 +14,8 @@
 
 退场后的启动装配使用 `MaintenanceFlow.services_with_engine`，传入同一 Progress 的 observer/retirement、实际备份引擎、目标生效配置 selected 检查、应用 ready 检查及后继数据库 readback。启动前只复核绑定记录和密封备份；就绪后才查后继数据库。不要让 readback 仍指向已退场维护库，也不要把只读退场 receipt 验证当成卷释放证明。实际宿主加载/模块校验及完整入口验收仍待完成。
 
+已提供 `maintenance-runtime-binding.py` 的固定 RuntimeBinding：核对目标 84 文件、镜像与实际 systemctl 生效配置。`MaintenanceFlow.services_with_binding` 直接使用该 binding 的 selected/delivery 检查，仍需外层核验模块、ready 和后继库 readback。固定历史审核字段只是交付来源信息，不能作为新的启动或外部调用授权。
+
 `maintenance-state-transition.py` 与 `maintenance-transition-worker.py` 固定本次旧/新运行时模板及源码包；真实非 root 状态文件、锁和进程退出恢复共 6 项测试通过。宿主控制尚未统一装配，见 [状态转换](../../docs/optimizations/2026-09-21/designer-state-transition.md)。
 
 `maintenance-selection.py` 提供固定 0123→0138 的服务 drop-in 选择；同计划迁移完成、新鲜 target 回读及维护前提通过后才允许写入。6 项 Linux 文件/日志测试通过，生产宿主与运行时状态转换仍未装配，见 [服务配置选择](../../docs/optimizations/2026-09-21/designer-unit-selection.md)。

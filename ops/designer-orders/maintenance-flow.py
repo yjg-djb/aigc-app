@@ -290,3 +290,14 @@ class MaintenanceFlow:
     def services_with_engine(self, observer, retirement, backup, source, host_key, *, selected, ready, readback, delivery):
         return self.prepare_service_control(observer, retirement, self._engine_factory(backup, source, host_key),
             selected=selected, ready=ready, readback=readback, delivery=delivery)
+
+    def services_with_binding(self, observer, retirement, binding, backup, source, host_key, *, ready, readback):
+        """Use verified RuntimeBinding's real file/image/effective-unit checks.
+
+        Host still supplies actual runtime health and successor-DB readback.
+        This constructor does not dispatch or adopt live observations as pins.
+        """
+        require(binding.C is self.C)
+        return self.services_with_engine(observer, retirement, backup, source, host_key,
+            selected=lambda: binding.verify_effective_units('after'), ready=ready, readback=readback,
+            delivery=binding.verify_image_delivery)

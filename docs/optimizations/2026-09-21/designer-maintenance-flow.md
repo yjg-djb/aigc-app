@@ -77,3 +77,15 @@ DatabaseRetirement.verify_receipt 只验证原 target 预检记录与完成迁�
 统一 Linux runner 47 项通过，新增 7 项：正常启动/重放仅查询后继库、应用未就绪时不查库并停止、后继库身份错误时停止、启动中到期允许授权清理且拒绝重启、退场记录缺失拒绝所有服务命令、错误模板/配置/开放入口拒绝、退场范围必须匹配原停写备份边界。文件权限、Progress、日志/退场记录、窗口、BackupEvidence 与服务控制器真实参与；systemd、状态与健康观察、备份内容及 SQL 响应仍为测试夹具。
 
 此步骤解决控制流程接线，不代表已经连接线上 systemd。下一步是收敛经过验证的实际宿主模块、目标生效配置检查和后继数据库连接，运行同一入口的完整隔离 Linux 验收。仍在里程碑 1，未正式上线或构建手机安装包。
+
+## 固定交付与生效服务配置检查（2026-09-22）
+
+基线 `45564049b`，检查点 `checkpoint/designer-runtime-binding-before-20260922`。`maintenance-runtime-binding.py` 固定目标 manifest 摘要，校验执行编号、目标目录、0138 schema、源码提交和模板摘要，再逐一重读清单中 84 个文件的长度与摘要；模板内 API 镜像须匹配固定镜像。交付检查还读取实际 Docker image inspect，核对镜像 ID 和 1000:1000 用户。读取使用既有安全 common，不安装文件或加载镜像。
+
+生效配置检查复用摘要固定的原 RuntimeBinding 算法及原生产 unit/theme 摘要，只适配两份固定旧/新目录。除文件外，检查 systemctl show 返回的 FragmentPath、DropInPaths、NeedDaemonReload、ExecStart 与 ExecStopPost，拒绝旧命令、重载未完成、额外 drop-in 或基线变化。它不要求服务仍 inactive，可用于启动后的复核。
+
+MaintenanceFlow.services_with_binding 将上述实际 selected/delivery 检查接入备份引擎和服务控制器，不再要求调用者为这两个位置编写布尔替身。运行健康 ready、后继库 readback、root 加载器、授权和实际安装仍由验证过的宿主提供；本方法不获取默认许可，也不自动部署。
+
+统一 Linux runner 53 项通过，新增 6 项：真实固定 84 文件交付及目标命令通过；文件改动/符号链接拒绝；错误镜像 ID/root 镜像用户拒绝；旧命令/未重载/错误来源路径拒绝；额外 drop-in/基线变更拒绝。安全文件读取与原校验算法真实运行；systemctl/image inspect 输出、unit 基线字节为明确夹具（仅测试私有命名空间替换基线摘要，生产常量未改）。目标交付是已有只读本地副本，未上传或在服务器安装，未新建镜像。
+
+下一断点为真实宿主模块加载及后继数据库只读连接，并将这些现有组件放入同一完整 Linux 执行入口；单项校验通过不等于 systemd 实机验收。
