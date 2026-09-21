@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import queue
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -208,6 +209,41 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                                 leaseHeld=held, windowValid=True, admissionClosed=True, allWritersStopped=True, backupAfterStop=True, backupRestoreVerified=True)
         outcomes = []
 
+        def recover(binding, expected_state):
+            recovery_path = self.folder / 'recovery.json'
+
+            def readback():
+                self.assertFalse(inspect('container', binding['containerId'])['State']['Running'])
+                script = IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(self.plan['databaseIdentity']) + ")));}finally{await db.close();}"
+                return json.loads(self.node(script))
+
+            def record(value):
+                with recovery_path.open('w') as stream:
+                    json.dump(value, stream)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                return json.loads(recovery_path.read_text()) == value
+
+            args = dict(expected_plan_sha256=self.plan_sha, expected_database_identity=self.plan['databaseIdentity'],
+                        readback=readback, record=record)
+            # Neither stale plan nor missing stop evidence can trigger a kill/readback.
+            with self.assertRaises(ValueError):
+                W.recover_verified_container(common, binding, journal, lambda: True,
+                    **dict(args, expected_plan_sha256='0' * 64))
+            with self.assertRaises(ValueError):
+                W.recover_verified_container(common, binding, journal, lambda: False, **args)
+            recovered = W.recover_verified_container(common, binding, journal, lambda: True, **args)
+            self.assertEqual(recovered['outcome']['state'], expected_state)
+            self.assertEqual(json.loads(recovery_path.read_text()), recovered)
+            self.assertFalse(recovered['outcome']['admissionOpened'])
+            # Even after stopping the worker, failed durable recording cannot return success.
+            with self.assertRaises(ValueError):
+                W.recover_verified_container(common, binding, journal, lambda: True, **dict(args, record=lambda _: False))
+            with self.assertRaises(ValueError):
+                W.recover_verified_container(common, binding, journal, lambda: True,
+                    **dict(args, readback=lambda: dict(recovered['outcome'], databaseIdentity='0' * 64)))
+            return recovered
+
         def run(mode, success):
             binding = self.create_worker(mode)
             journal.plan_sha = binding['planSha256']
@@ -243,6 +279,26 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertIsNone(read())
         run('wrong-identity', False)
         self.assertIsNone(read())
+        abandoned = self.create_worker('timeout')
+        binding_path = self.folder / 'abandoned-binding.json'
+        with binding_path.open('w') as stream:
+            json.dump(abandoned, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        binding_sha = hashlib.sha256(binding_path.read_bytes()).hexdigest()
+        # A launcher actually exits without cleanup while Docker keeps its worker alive.
+        # This is a crash fixture, not yet the full Linux production parent/Progress composition.
+        launcher = subprocess.run([sys.executable, '-c',
+            'import os,subprocess,sys; subprocess.run(["docker","start",sys.argv[1]],check=True,stdout=subprocess.DEVNULL); os._exit(23)',
+            abandoned['containerId']], timeout=20, capture_output=True)
+        self.assertEqual(launcher.returncode, 23)
+        self.assertEqual(hashlib.sha256(binding_path.read_bytes()).hexdigest(), binding_sha)
+        abandoned = json.loads(binding_path.read_text())
+        self.assertTrue(inspect('container', abandoned['containerId'])['State']['Running'])
+        journal.plan_sha = self.plan_sha
+        recovered_source = recover(abandoned, 'source')
+        self.assertEqual(recovered_source['exitCode'], 137)
+        self.assertIsNone(read())
         timed = run('timeout', False)
         self.assertEqual(inspect('container', timed['containerId'])['State']['ExitCode'], 137)
         self.assertIsNone(read())
@@ -250,11 +306,13 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertTrue(self.attachment_lost_running)
         self.assertEqual(inspect('container', disconnected['containerId'])['State']['ExitCode'], 137)
         self.assertIsNone(read())
-        run('lost-commit', False)
+        committed_worker = run('lost-commit', False)
         self.diagnostic.flush()
         self.diagnostic.seek(0)
         self.assertIsNotNone(read(), (outcomes, self.diagnostic.read(8192).decode(errors='replace')))
         self.assertEqual(read()['stage'], 'migration-intent')
+        recover(committed_worker, 'target')
+        self.assertEqual(read()['stage'], 'migration-intent')  # Observation never fabricates completion.
         ledger = "SELECT json_agg(t ORDER BY id) FROM app_schema_migrations t;"
         def ledger_bytes():
             return docker(['exec', self.db, 'psql', '-X', '-qAt', '-U', 'synthetic', '-d', 'app_test', '-c', ledger])

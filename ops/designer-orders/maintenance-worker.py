@@ -144,6 +144,60 @@ def attach_container(identifier, config):
                             close_fds=True, cwd='/', env={'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'})
 
 
+def stop_verified_container(common, binding):
+    """Confirm daemon-side termination before any database classification."""
+    current = container_state(common, binding)
+    require(current['Status'] in ('created', 'running', 'exited')
+            and current['Paused'] is False and current['Restarting'] is False)
+    if current['Running'] is True:
+        common.docker(['container', 'kill', '--signal', 'KILL', binding['containerId']], timeout=15)
+        common.docker(['container', 'wait', binding['containerId']], timeout=15)
+    final = container_state(common, binding)
+    require(final['Running'] is False and final['Status'] in ('created', 'exited')
+            and final['Restarting'] is False and final['Paused'] is False)
+    return final
+
+
+def recover_verified_container(common, binding, lease, source_guard, *, expected_plan_sha256,
+                               expected_database_identity, readback, record):
+    """Recover a DURABLY PINNED binding after reacquiring the original maintenance lock.
+
+    The loader verifies the binding's provenance, mounted sources and fresh lease.
+    source_guard must prove admission/writers remain stopped and the database source
+    is still owned. It must not require an unexpired migration window: stopping an
+    abandoned worker is needed even after that window closes. This never starts a
+    worker, completes a migration journal, restores a database or opens admission.
+    record(outcome) must durably persist and read back that exact outcome before True.
+    """
+    import copy
+    import re
+    binding = copy.deepcopy(binding)
+    require(all(isinstance(v, str) and re.fullmatch('[a-f0-9]{64}', v) is not None
+                for v in (expected_plan_sha256, expected_database_identity, binding['containerId'],
+                          binding['databaseContainerId'])))
+    require(binding['planSha256'] == expected_plan_sha256
+            and binding['labels'].get('io.ido.designer-migration.plan') == expected_plan_sha256
+            and binding['labels'].get('io.ido.designer-migration.role') == 'schema-worker')
+    require(lease.assert_lease() is True and source_guard() is True)
+    final = stop_verified_container(common, binding)
+    require(lease.assert_lease() is True and source_guard() is True)
+    outcome = readback()
+    require(isinstance(outcome, dict) and set(outcome) == {'state', 'schema', 'databaseIdentity', 'admissionOpened'})
+    require(outcome['state'] in ('source', 'target', 'unknown')
+            and outcome['schema'] == {'source': '0123_management_account_domains',
+                                      'target': '0138_designer_order_intents', 'unknown': None}[outcome['state']]
+            and outcome['databaseIdentity'] == expected_database_identity and outcome['admissionOpened'] is False)
+    evidence = {'format': 'ido-designer-worker-recovery-v1', 'planSha256': expected_plan_sha256,
+                'containerId': binding['containerId'], 'exitCode': final['ExitCode'],
+                'outcome': copy.deepcopy(outcome)}
+    require(container_state(common, binding) == final)
+    require(lease.assert_lease() is True and source_guard() is True)
+    require(record(copy.deepcopy(evidence)) is True)
+    require(lease.assert_lease() is True and source_guard() is True)
+    require(container_state(common, binding) == final)
+    return evidence
+
+
 def run_verified_container(common, binding, journal, inspect, source_guard, reconcile, credentials, timeout=120):
     """Start a frozen, pre-created migration container; never confuse Docker CLI exit with worker exit.
 
@@ -196,19 +250,15 @@ def run_verified_container(common, binding, journal, inspect, source_guard, reco
             pass
         finally:
             # Kill the verified container, not just the Docker attachment client.
-            current = container_state(common, binding)
-            if current['Running'] is True:
-                common.docker(['container', 'kill', '--signal', 'KILL', binding['containerId']], timeout=15)
-                common.docker(['container', 'wait', binding['containerId']], timeout=15)
-            final = container_state(common, binding)
-            require(final['Running'] is False and final['Status'] in ('created', 'exited')
-                    and final['Restarting'] is False and final['Paused'] is False)
-            if process is not None:
-                if process.poll() is None:
-                    process.kill()
-                process.wait(timeout=3)
-                process.stdin.close()
-                process.stdout.close()
+            try:
+                final = stop_verified_container(common, binding)
+            finally:
+                if process is not None:
+                    if process.poll() is None:
+                        process.kill()
+                    process.wait(timeout=3)
+                    process.stdin.close()
+                    process.stdout.close()
     # On any unconfirmed stop, the block above raises before reconciliation.
     verified = reconcile(final['ExitCode'], ended)
     require(journal.assert_lease() is True)
