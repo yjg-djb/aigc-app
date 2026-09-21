@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-host-key.py` 已在目标服务器内存中使用固定 common 和真实 systemd-creds 完成随机数据加解密、篡改拒绝，未写测试文件或读取业务数据。备份执行器现要求显式注入该适配器，见 [主机密钥接入](../../docs/optimizations/2026-09-21/designer-maintenance-host-key.md)。单项宿主验证已完成，整套 Linux 备份与停写组合仍待验收。
+
 `maintenance-backup-engine.py` 已将真实 pg_dump、AES-GCM、隔离恢复和指纹校验接到 BackupEvidence，5 项 Docker 双库备份测试通过，见 [实际备份执行器](../../docs/optimizations/2026-09-21/designer-maintenance-backup-engine.md)。服务器 systemd-creds 主机密钥、Linux 执行环境及真实停写来源尚待组合验收，没有生成线上新备份。
 
 `maintenance-backup.py` 将备份尝试与本次停写边界、两个数据库身份、交付和镜像绑定，验证完成后才提供最终计划的 backupSha256。7 项受控备份结果、真实 Linux 文件持久化测试通过，见 [停写后备份证明](../../docs/optimizations/2026-09-21/designer-maintenance-backup.md)。实际加密备份/恢复执行器和真实停写回调仍待接入，未生成线上新备份。

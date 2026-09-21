@@ -137,7 +137,9 @@ class EngineTests(unittest.TestCase):
                 return dict(containerId=cls.container, image=IMAGE, user='synthetic_user',
                             database='app_test' if role == 'app-db' else 'identity_test')
 
-            cls.engine = E.BackupEngine(cls.common, B, cls.scope, scope_sha, lambda _: True, source)
+            key_adapter = types.SimpleNamespace(encrypt=lambda raw: host_key(['systemd-creds', 'encrypt'], raw),
+                                                decrypt=lambda raw: host_key(['systemd-creds', 'decrypt'], raw))
+            cls.engine = E.BackupEngine(cls.common, B, cls.scope, scope_sha, lambda _: True, source, key_adapter)
             # Windows does not expose POSIX directory mode. Only this assertion is adapted.
             cls.engine.location = lambda run: cls.engine.base / run
             cls.evidence = P.BackupEvidence(cls.common, cls.scope, lambda _: True, cls.engine.create_and_restore, cls.engine.verify_restore)

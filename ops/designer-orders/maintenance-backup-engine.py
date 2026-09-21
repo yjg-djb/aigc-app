@@ -25,11 +25,12 @@ def sha(raw):
 
 
 class BackupEngine:
-    def __init__(self, common, backup, scope, scope_sha, guard, source):
+    def __init__(self, common, backup, scope, scope_sha, guard, source, host_key):
         self.C, self.B = common, backup
         self.scope, self.scope_sha = copy.deepcopy(scope), scope_sha
         require(sha(canonical({'format': 'ido-designer-backup-scope-v1', **scope})) == scope_sha)
         self.guard, self.source = guard, source
+        self.host_key = host_key  # Verified maintenance-host-key.HostKey; no implicit key generation.
         self.base = common.PRIVATE / 'designer-backups'
 
     def check(self):
@@ -85,8 +86,7 @@ class BackupEngine:
         folder = self.location(run)
         self.C.write_new(folder / 'scope.json', canonical({'scope': self.scope, 'scopeSha256': scope_sha}), 0o400)
         key = os.urandom(32)
-        sealed_key = self.C.command(['/usr/bin/systemd-creds', 'encrypt', '--with-key=host',
-                                     '--name=designer-backup-key', '-', '-'], key, limit=16384)
+        sealed_key = self.host_key.encrypt(key)
         self.C.write_new(folder / 'key.credential', sealed_key, 0o400)
         recovered = self.key(folder)
         require(recovered == key)
@@ -133,8 +133,7 @@ class BackupEngine:
         return receipt
 
     def key(self, folder):
-        key = self.C.command(['/usr/bin/systemd-creds', 'decrypt', '--name=designer-backup-key', '-', '-'],
-                             self.C.read(folder / 'key.credential', 16384, mode=0o400), limit=64)
+        key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
         require(len(key) == 32)
         return key
 
