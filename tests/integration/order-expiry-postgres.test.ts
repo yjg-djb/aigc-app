@@ -7,6 +7,8 @@ import { postgresSchemaMigrations } from '../../server/storage/postgres/schema-m
 import { createPostgresCommerceRepository } from '../../server/storage/postgres/commerce-repository.ts';
 import { createAlipayServerRuntime } from '../../server/candidates/alipay-server-runtime.ts';
 import { createAlipayCandidateFixture } from '../fixtures/alipay-candidate.ts';
+import { createPostgresPaymentRepository } from '../../server/storage/postgres/payment-repository.ts';
+import type { VerifiedPaymentFact } from '../../server/context/payment.ts';
 
 const connection = process.env.MANAGEMENT_APP_TEST_DATABASE_URL;
 if (connection && connection !== 'postgres://postgres:management-local-test@127.0.0.1:56441/postgres') throw Error('ISOLATED_ORDER_EXPIRY_DATABASE_REQUIRED');
@@ -57,21 +59,22 @@ describe.skipIf(!connection).sequential('30-minute unpaid order expiry with real
     expect(await stock()).toBe(before + 1);
     expect((await db.query("select count(*)::int n from order_lifecycle_events where order_id=$1 and event_type='pending_payment_expired'", [id])).rows[0]).toEqual({ n:1 });
   });
-  it('keeps paid, unresolved and anomalous payments; cancels after confirmed channel failure', async () => {
+  it('expires unresolved orders while preserving payment evidence and protecting paid or anomalous orders', async () => {
     const paid = await order(-1,'paid','paid'), pending = await order(), anomalous = await order();
     const payment = await attempt(pending); await attempt(anomalous,'failed');
     await db.query("update orders set payment_anomaly='amount_mismatch' where id=$1", [anomalous]);
-    expect(await repository.expirePendingOrders(100)).toBe(0);
-    expect(await state(paid)).toEqual({ status:'paid', payment_status:'paid' });
-    expect(await state(pending)).toEqual({ status:'pending_payment', payment_status:'unpaid' });
-    // Synthetic representation of a verified TRADE_CLOSED fact, no provider call.
-    await db.query("update payments set status='failed' where id=$1", [payment]);
+    const before = await stock();
+    const evidence = (await db.query('select * from payments where id=$1', [payment])).rows;
     expect(await repository.expirePendingOrders(100)).toBe(1);
-    expect((await state(pending))!.status).toBe('cancelled');
+    expect(await state(paid)).toEqual({ status:'paid', payment_status:'paid' });
+    expect(await state(pending)).toEqual({ status:'cancelled', payment_status:'unpaid' });
+    expect((await db.query('select * from payments where id=$1', [payment])).rows).toEqual(evidence);
+    expect(await stock()).toBe(before + 1);
+    expect(await repository.expirePendingOrders(100)).toBe(0);
     expect((await state(anomalous))!.status).toBe('pending_payment');
   });
   it('skips an in-flight payment settlement without deadlocking or releasing inventory', async () => {
-    const id = await order(), payment = await attempt(id,'failed'), before = await stock();
+    const id = await order(), payment = await attempt(id), before = await stock();
     let ready!: () => void, release!: () => void;
     const locked = new Promise<void>(resolve => { ready = resolve; });
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -85,6 +88,7 @@ describe.skipIf(!connection).sequential('30-minute unpaid order expiry with real
   });
   it('the actual Alipay runtime expires idle unpaid orders without APP requests', async () => {
     const id = await order(), fixture = createAlipayCandidateFixture();
+    await attempt(id);
     const runtime = createAlipayServerRuntime({ database:db, merchant:fixture.options,
       workerId:'expiry-runtime', pollMs:100, maintenance:repository,
       alerts:{ deploymentScope:'synthetic-expiry',providerCode:'unconfigured' },
@@ -95,5 +99,34 @@ describe.skipIf(!connection).sequential('30-minute unpaid order expiry with real
       await expect.poll(async () => (await state(id))!.status, { timeout:5000 }).toBe('cancelled');
       expect(fixture.calls).toEqual([]);
     } finally { await runtime.stop(); }
+  });
+
+  it('expires a dead-letter payment order once without resetting its query history', async () => {
+    const id = await order(), payment = await attempt(id), before = await stock();
+    await db.query("insert into payment_query_jobs(payment_id,order_id,status,attempt_count,max_attempts,last_error_code) values($1,$2,'dead_letter',8,8,'ALIPAY_ORDER_QUERY_UNCONFIRMED')", [payment,id]);
+    const history = (await db.query('select * from payment_query_jobs where payment_id=$1', [payment])).rows;
+    expect((await Promise.all([repository.expirePendingOrders(100),repository.expirePendingOrders(100)])).sort()).toEqual([0,1]);
+    expect(await state(id)).toEqual({status:'cancelled',payment_status:'unpaid'});
+    expect(await stock()).toBe(before + 1);
+    expect((await db.query('select status from payments where id=$1', [payment])).rows[0]).toEqual({status:'pending'});
+    expect((await db.query('select * from payment_query_jobs where payment_id=$1', [payment])).rows).toEqual(history);
+  });
+
+  it.each([false,true])('quarantines success received after expiry without reopening or restoring stock again: paidBeforeDeadline=%s', async paidBeforeDeadline => {
+    const id = await order(), payment = await attempt(id), before = await stock();
+    expect(await repository.expirePendingOrders(100)).toBe(1);
+    const payments = createPostgresPaymentRepository(db);
+    // Synthetic verified fact at the repository boundary, not evidence of a real channel call.
+    const fact: VerifiedPaymentFact = { provider:'alipay',providerPaymentId:payment,providerEventId:randomUUID(),status:'succeeded',
+      amountMinor:1000,currency:'CNY',occurredAt:new Date(Date.now()-(paidBeforeDeadline?60000:0)).toISOString(),
+      payloadHash:'a'.repeat(64),verificationMethod:'provider_query',signatureVerified:true,failureCode:null,metadata:{synthetic:true} };
+    expect(await payments.applyProviderFact(fact)).toMatchObject({outcome:'late_succeeded',applied:false,replayed:false});
+    expect(await payments.applyProviderFact(fact)).toMatchObject({replayed:true});
+    expect(await repository.expirePendingOrders(100)).toBe(0);
+    expect((await db.query('select status,payment_status,payment_anomaly from orders where id=$1',[id])).rows[0]).toEqual({status:'cancelled',payment_status:'paid',payment_anomaly:'late_succeeded'});
+    expect((await db.query('select status from order_fulfillments where order_id=$1',[id])).rows[0]).toEqual({status:'cancelled'});
+    expect(await stock()).toBe(before + 1);
+    expect((await db.query("select count(*)::int n from order_lifecycle_events where order_id=$1 and event_type='pending_payment_expired'",[id])).rows[0]).toEqual({n:1});
+    expect((await db.query("select count(*)::int n from platform_operational_alert_events where order_id=$1 and outcome='late_succeeded'",[id])).rows[0]).toEqual({n:1});
   });
 });
