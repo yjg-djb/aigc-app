@@ -16,6 +16,14 @@ def module(name, raw, path):
     return value
 
 
+def admission_pair(raw, path, before, after):
+    # Private copy: retain the verified admission algorithm without changing
+    # the historical preflight module's directory binding.
+    value = module('expiry_admission', raw, path)
+    value.DIRECTORIES = {'before': before / 'admission', 'after': after / 'admission'}
+    return value
+
+
 def prepare(verifier, manifest_sha, preflight):
     sources = verifier.verify(manifest_sha)
     def load(name, group='mobile-candidate'):
@@ -26,11 +34,13 @@ def prepare(verifier, manifest_sha, preflight):
     modules = {key: load('order-expiry-' + suffix) for key, suffix in {
         'operator': 'switch-operator', 'host': 'host', 'database': 'database',
         'maintenance': 'maintenance', 'worker': 'transition-worker'}.items()}
-    modules.update({key: prior[key] for key in ('admission', 'health', 'renewal')})
+    modules.update({key: prior[key] for key in ('health', 'renewal')})
     modules['window'] = modules['operator'].W
     modules['evidence'] = module('verified_expiry_review_evidence',
         old_sources['session-review-evidence.py'], old_verifier.ROOT / 'session-review-evidence.py')
     binding_module = load('order-expiry-runtime-binding')
+    modules['admission'] = admission_pair(old_sources['session-review-admission.py'],
+        old_verifier.ROOT / 'session-review-admission.py', binding_module.BEFORE, binding_module.AFTER)
     binding = binding_module.RuntimeBinding(common)
     plan = modules['operator'].F.PLAN
     require(binding.verify_image_delivery(plan))

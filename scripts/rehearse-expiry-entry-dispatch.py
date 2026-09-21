@@ -14,6 +14,15 @@ spec.loader.exec_module(X)
 
 
 class Tests(unittest.TestCase):
+    def test_admission_pair_uses_current_roots_without_mutating_prior(self):
+        path = Path(__file__).resolve().parents[1] / 'ops/mobile-candidate/session-review-admission.py'
+        original = X.module('old', path.read_bytes(), path)
+        snapshot = dict(original.DIRECTORIES)
+        adapter = X.admission_pair(path.read_bytes(), path, Path('/current'), Path('/candidate'))
+        self.assertEqual(adapter.DIRECTORIES, {'before': Path('/current/admission'),
+                                              'after': Path('/candidate/admission')})
+        self.assertEqual(original.DIRECTORIES, snapshot)
+
     def setUp(self):
         self.actions = []
         self.raw = json.dumps({'revision': 225, 'phase': 'opened', 'manifestSha256': 'fixture',

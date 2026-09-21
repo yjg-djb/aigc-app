@@ -50,6 +50,7 @@ class Tests(unittest.TestCase):
                               ('renewal', 'renew-session-review')):
             prior[key] = load('prior_' + key, Path('/prior') / (filename + '.py'))
         self.old_sources = {'session-review-evidence.py': Path('/prior/session-review-evidence.py').read_bytes()}
+        self.old_sources['session-review-admission.py'] = Path('/prior/session-review-admission.py').read_bytes()
         self.reverified = 0
         def verify_old():
             self.reverified += 1
@@ -66,6 +67,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(context['runtimes']['after']['manifest']['schema'], '0123_management_account_domains')
         self.assertIs(context['modules']['window'], context['modules']['operator'].W)
         self.assertEqual(self.reverified, 1)
+        self.assertEqual(context['modules']['admission'].DIRECTORIES,
+                         {'before': BEFORE / 'admission', 'after': AFTER / 'admission'})
 
     def test_changed_candidate_runtime_refused(self):
         self.changed = AFTER / 'runtime/linux-runtime.py'
