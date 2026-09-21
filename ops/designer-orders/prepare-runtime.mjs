@@ -15,6 +15,15 @@ const require = value => { if (!value) fail(); };
 const sha = value => createHash('sha256').update(value).digest('hex');
 const spec = value => ({ bytes: Buffer.byteLength(value), sha256: sha(value) });
 const encode = value => Buffer.from(JSON.stringify(value));
+// linux-runtime.py hashes sorted, ASCII-escaped JSON, not insertion-order JSON.
+const canonical = value => {
+  const text = Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']'
+    : value !== null && typeof value === 'object'
+      ? '{' + Object.keys(value).sort().map(key => canonical(key) + ':' + canonical(value[key])).join(',') + '}'
+      : JSON.stringify(value);
+  require(typeof text === 'string');
+  return text.replace(/[\u007f-\uffff]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'));
+};
 const pin = '426b0e8e90f0421c72b4cdf6e3374133b62970816ced53728016c0b4bcf3f4e5';
 const before = '/srv/ido-mobile-candidate-v1/order-expiry-20260921-v1';
 const after = '/srv/ido-mobile-candidate-v1/designer-orders-0138-20260921-v1';
@@ -50,6 +59,13 @@ for (const [name, expected] of Object.entries(parent.files)) {
 require(Object.keys(original).length === 80 && sha(original[templateName]) === parent.newTemplateSha256);
 const files = Object.fromEntries(Object.entries(original).map(([name, bytes]) => [name,
   /\.(py|mjs|json)$/u.test(name) ? Buffer.from(bytes.toString().replaceAll(before, after)) : bytes]));
+// The release reader stores its root as path components, not an absolute path.
+// Rebinding only full path strings leaves it validating the old launchers.
+const oldReleaseRoot = 'ROOT_PARTS = ("srv", "ido-mobile-candidate-v1", "order-expiry-20260921-v1", "release")';
+const newReleaseRoot = 'ROOT_PARTS = ("srv", "ido-mobile-candidate-v1", "designer-orders-0138-20260921-v1", "release")';
+const releaseReader = files['runtime/linux-release.py'].toString();
+require(releaseReader.split(oldReleaseRoot).length === 2);
+files['runtime/linux-release.py'] = Buffer.from(releaseReader.replace(oldReleaseRoot, newReleaseRoot));
 const launchers = deriveLauncher(original['operations/api-start.mjs'], readFileSync(new URL('./bind-resources.mjs', import.meta.url)));
 for (const [name, content] of Object.entries(launchers)) {
   files['operations/' + name] = Buffer.from(content); files[`release/${id}/${name}`] = Buffer.from(content);
@@ -89,7 +105,7 @@ require(JSON.stringify(restored) === JSON.stringify(prior));
 for (const [key, value] of Object.entries(originalApi.environment)) {
   if (!(key in overlay.fixedEnvironment) && key !== 'APP_RELEASE_SHA') require(api.environment[key] === value);
 }
-files[templateName] = encode(template);
+files[templateName] = Buffer.from(canonical(template), 'ascii');
 const planner = files['runtime/linux-runtime.py'].toString();
 require(planner.split(parent.newTemplateSha256).length === 2);
 files['runtime/linux-runtime.py'] = Buffer.from(planner.replace(parent.newTemplateSha256, sha(files[templateName])));

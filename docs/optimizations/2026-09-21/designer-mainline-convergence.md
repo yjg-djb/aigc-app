@@ -76,3 +76,11 @@
 服务器只读实查确认旧 0123 六服务健康且入口开放。发现真实 Progress 为 `opened`、revision 235，精确 canonical 摘要 `171687e20a3b3eaeb525580ccf75b33db4f0772db09d03208b0fdf2942e63b2a`；原流程硬编码 `runtime-installed` 会拒绝实际主机。现改为加载者显式传入这两种已允许的历史阶段之一，仍必须通过完整基线摘要、同一锁、停写与关闭入口检查；迁移不篡改历史阶段或无关记录。新增真实 Progress 的 opened→迁移→重开验证通过，错误历史阶段拒绝。
 
 线上未写入、未升级；无安装包构建。完整宿主执行入口与恢复验收仍未完成，主线保持里程碑 1。
+
+### 2026-09-22：真实发布读取器发现并修复两项启动阻塞
+
+调用真实 `linux-release.verify_release_inputs` 后确认原 v3/v4 候选不可启动：第一，生成脚本只替换绝对路径，遗漏 `ROOT_PARTS` 中的旧目录分量；第二，运行时按排序且 ASCII 转义的规范 JSON 校验模板摘要，而生成脚本按插入顺序输出 JSON。已修复路径分量与规范化序列化，同步维护模块、状态转换工作进程的精确摘要，不修改校验算法。
+
+新公开运行时 `.tmp/business-release/designer-runtime-20260922-v5`：manifest `0a6df9ccbefab4484a625eec3f3aa4986cc5235e6a5fd73cb2352d4c47603ab4`，template `05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263`。复用原已验收服务端镜像 `sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55`（源码 `43664e10fa8759d9dc8fa114273475315a868858`），没有新镜像/安装包构建。64 项 Linux 组合检查通过，含实际模板加载、全部启动文件摘要验证及错误启动文件拒绝。
+
+服务器已上传原镜像归档和旧 v3 公开候选到独立用户暂存目录 `/home/ecs-user/designer-prestage-20260922-1e8f5f1fb`；旧 v3 不得安装或启用。此前上传不等于已安装、已切换；当前线上仍是健康的旧 0123，Progress revision 235。Git 回退基线 `1e8f5f1fb` 与标签 `checkpoint/designer-host-assembly-before-20260922` 只覆盖源码；服务器暂存文件须独立处理。

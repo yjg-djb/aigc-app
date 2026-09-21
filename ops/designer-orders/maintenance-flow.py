@@ -261,7 +261,7 @@ class MaintenanceFlow:
             require(retirement.verify_receipt() is True)
             require(observer.admission() is False and selected() is True)
             require(observer.state()['runtimeTemplateSha256'] ==
-                    '3a1420f599bb0e3e040852d16ed4374241a9d87c2ead4c7afb93106005893096')
+                    '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263')
             require(journal.assert_lease() is True)
             return True
 

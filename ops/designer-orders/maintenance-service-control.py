@@ -19,7 +19,7 @@ for old, new in ((b"'session-review-'", b"'designer-service-'"),
     raw = raw.replace(old, new)
 BASE = types.ModuleType('private_designer_service_control')
 exec(compile(raw, 'verified-designer-service-control', 'exec'), BASE.__dict__)
-MANIFEST = '65468ceadc63c9804df42b10634d42ceddd77e61fdffd9122d970efcff67f188'
+MANIFEST = '0a6df9ccbefab4484a625eec3f3aa4986cc5235e6a5fd73cb2352d4c47603ab4'
 IMAGE = 'sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55'
 
 

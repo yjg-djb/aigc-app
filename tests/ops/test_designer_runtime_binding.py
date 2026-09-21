@@ -68,6 +68,23 @@ class RuntimeBindingTests(unittest.TestCase):
         self.assertTrue(self.binding.verify_effective_units('after'))
         self.assertEqual(self.binding.baseline_units(), self.baseline_units)
 
+    def test_actual_release_reader_uses_candidate_root_and_checks_all_launchers(self):
+        release = F.load(B.AFTER / 'runtime/linux-release.py')
+        self.assertEqual(release.ROOT_PARTS, (*Path(F.U.AFTER).parts[1:], 'release'))
+        # Only the filesystem root is relocated to this protected test folder.
+        # The real reader, planner, hashes and every launcher byte are retained.
+        release.ROOT_PARTS = (*B.AFTER.parts[1:], 'release')
+        handle = release.verify_release_inputs(F.U.BASE.ID, F.U.BASE.AUTHORITY)
+        try:
+            self.assertEqual(len(handle.recheck()['files']), len(self.binding.candidate()['template']['launchers']) + 1)
+        finally:
+            handle.close()
+        path = B.AFTER / 'release' / F.U.BASE.ID / 'api-start.mjs'
+        path.chmod(0o644)
+        path.write_bytes(b'wrong-version')
+        with self.assertRaises(release.ReleaseError):
+            release.verify_release_inputs(F.U.BASE.ID, F.U.BASE.AUTHORITY)
+
     def test_delivery_byte_drift_is_refused_before_image_inspection(self):
         path = B.AFTER / 'runtime/linux-runner.py'
         path.chmod(0o644)

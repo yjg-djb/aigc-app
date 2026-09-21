@@ -23,7 +23,7 @@ class StartBoundaryTests(unittest.TestCase):
         self.db_identity = self.plan['databaseIdentity']
         self.db_outcome = 'target'
         self.commands, self.readbacks = [], 0
-        self.template = '3a1420f599bb0e3e040852d16ed4374241a9d87c2ead4c7afb93106005893096'
+        self.template = '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263'
         self.observer = types.SimpleNamespace(C=self.common, progress=self.progress,
             admission=lambda: not self.closed, state=lambda: dict(runtimeTemplateSha256=self.template),
             verify=lambda: not self.active and self.closed)
