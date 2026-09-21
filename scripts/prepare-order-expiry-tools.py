@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OLD = ['entry', 'switch-flow', 'switch-journal', 'service-control', 'unit-switch',
        'proof-window', 'switch-operator', 'runtime-binding', 'host', 'database',
        'transition-worker', 'transition-channel']
-NEW = ['entry', 'installation', 'context', 'switch', 'switch-journal', 'service-control', 'unit-switch',
+NEW = ['entry', 'installation', 'context', 'projection', 'switch', 'switch-journal', 'service-control', 'unit-switch',
        'switch-operator', 'runtime-binding', 'host', 'database', 'backup', 'maintenance',
        'state-transition', 'transition-worker']
 FILES = (['mobile-candidate/session-review-' + name + '.py' for name in OLD]

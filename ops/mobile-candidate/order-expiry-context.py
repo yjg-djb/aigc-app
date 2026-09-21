@@ -59,7 +59,7 @@ def prepare(verifier, manifest_sha, preflight):
                          'template': json.loads(read('runtime/linux-runtime-template.json'))}
         gates[key] = module(key + '_expiry_gate', read('runtime/linux-admission.py'), folder / 'runtime/linux-admission.py')
     backup = load('backup-rehearsal', 'management')
-    projection = load('rehearse-restored-upgrade', 'management')
+    projection = load('order-expiry-projection')
     require(verifier.verify(manifest_sha) == sources and old_verifier.verify_installation() == old_sources)
     return {'common': common, 'modules': modules, 'binding': binding, 'runtimes': runtimes,
             'gates': gates, 'backup': backup, 'projection': projection}

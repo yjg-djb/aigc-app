@@ -39,7 +39,7 @@ class Tests(unittest.TestCase):
 
     def test_all_modules_verified_before_loading_operator(self):
         sources = V.verify(PIN)
-        self.assertEqual(len(sources), 31)
+        self.assertEqual(len(sources), 32)
         op = load('operator', V.ROOT / 'mobile-candidate/order-expiry-switch-operator.py')
         self.assertEqual(op.F.PLAN['scope'], 'order-expiry-image-only-0123')
         context = load('context', V.ROOT / 'mobile-candidate/order-expiry-context.py')
