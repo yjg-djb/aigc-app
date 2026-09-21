@@ -65,6 +65,14 @@ class SwitchOperator(BASE.SwitchOperator):
         BASE.require(self.host.verify_schema_and_agent_storage(copy.deepcopy(plan)))
         return True
 
+    def verify_candidate_ready(self, opened):
+        # The pre-start schema evidence was captured before stopping. Once the
+        # candidate is running, re-query actual storage before opening admission.
+        super().verify_candidate_ready(opened)
+        self.verify_image_delivery(self.plan)
+        self.verify_schema_and_agent_storage(self.plan)
+        return True
+
     def backup_guard(self):
         self.assert_lease_and_plan(self.plan)
         self.verify_image_delivery(self.plan)

@@ -89,6 +89,37 @@ class Tests(T.OperatorTests):
         self.rejected('recover')
         self.assertEqual(self.backup.created, 1)
 
+    def test_schema_changed_after_start_keeps_admission_closed(self):
+        checks = []
+        def schema(plan):
+            checks.append((self.host.running, self.host.target))
+            return plan == O.F.PLAN and not (self.host.running and self.host.target == 'after')
+        self.host.verify_schema_and_agent_storage = schema
+        self.rejected()
+        self.assertIn((True, 'after'), checks)
+        self.assertTrue(self.host.running)
+        self.assertFalse(self.host.opened)
+        self.assertNotEqual(self.operator.read_entry()['stage'], 'complete')
+        self.assertEqual(sum(a == 'start' for a, _, _ in self.host.fake.calls), 1)
+
+    def test_image_delivery_changed_after_start_keeps_admission_closed(self):
+        self.host.verify_image_delivery = lambda plan: plan == O.F.PLAN and not (
+            self.host.running and self.host.target == 'after')
+        self.rejected()
+        self.assertTrue(self.host.running)
+        self.assertFalse(self.host.opened)
+        self.assertNotEqual(self.operator.read_entry()['stage'], 'complete')
+
+    def test_finish_rechecks_schema_without_second_start(self):
+        self.host.fake.after_start = True
+        self.rejected()
+        self.reopen()
+        self.operator = self.make()
+        self.host.verify_schema_and_agent_storage = lambda plan: False
+        self.rejected('finish')
+        self.assertFalse(self.host.opened)
+        self.assertEqual(sum(a == 'start' for a, _, _ in self.host.fake.calls), 1)
+
 
 if __name__ == '__main__':
     result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Tests))
