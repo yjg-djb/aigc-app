@@ -62,6 +62,10 @@ def main():
                              query.encode()).decode().strip()
 
     b.Snapshot = ImmutableFixtureSnapshot
+    if full_schema:
+        schema_spec = importlib.util.spec_from_file_location('expiry_schema', ROOT / 'ops/mobile-candidate/order-expiry-database.py')
+        schema_probe = importlib.util.module_from_spec(schema_spec)
+        schema_spec.loader.exec_module(schema_probe)
 
     def candidate_probe(container, seed):
         target = b.inspect_container(container)
@@ -128,6 +132,8 @@ def main():
             source = b.Snapshot(cid, 'postgres', 'fixture')
             if full_schema and role == 'app':
                 report['sourceBusinessChecks'] = candidate_probe(cid, True)
+                schema_probe.validate_schema(json.loads(source.query(schema_probe.SCHEMA_SQL)))
+                report['sourceFixedSchemaProbe'] = True
             else:
                 source.query(sql + 'SELECT 1;')
             # No application, worker, network or further writes exist in this fixture.
@@ -148,6 +154,9 @@ def main():
                     raise ValueError('BACKUP_AUTHENTICATION_NOT_ENFORCED')
             def verify_schema(container, user, database, fingerprint):
                 report['restoredBusinessChecks'] = candidate_probe(container, False)
+                restored_source = b.Snapshot(container, user, database)
+                schema_probe.validate_schema(json.loads(restored_source.query(schema_probe.SCHEMA_SQL)))
+                report['restoredFixedSchemaProbe'] = True
                 return fingerprint
             restored = b.restore(sealed, key, aad, role, run, folder,
                                  verify_upgrade=verify_schema if full_schema and role == 'app' else None)
