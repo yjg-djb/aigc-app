@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { open, readFile } from 'node:fs/promises';
 import { runConsumerSessionMaintenance } from '../ops/mobile-candidate/consumer-session-controller.mjs';
 import { createConsumerSessionTransport } from '../ops/mobile-candidate/consumer-session-transport.mjs';
+import { ConsumerSessionMaintenanceFailed } from '../ops/mobile-candidate/consumer-session-maintenance-flow.mjs';
 
 const lines = createInterface({ input: process.stdin });
 let sequence = 0, pending;
@@ -36,8 +37,17 @@ try {
   const binding = await rpc('binding');
   const secret = Buffer.from(process.env.IDO_FIXTURE_SECRET, 'hex'), key = randomBytes(32);
   delete process.env.IDO_FIXTURE_SECRET;
-  const transport = createConsumerSessionTransport((url, options) =>
-    fetch(url.replace('http://127.0.0.1:8080/', `http://ido-session-${runId}-kc:8080/`), options));
+  const loseResponse = process.env.IDO_FIXTURE_LOST_PUT_RESPONSE === 'yes';
+  const transport = createConsumerSessionTransport(async (url, options) => {
+    if (options.method === 'PUT') await rpc('recordPutAttempt');
+    const response = await fetch(url.replace('http://127.0.0.1:8080/', `http://ido-session-${runId}-kc:8080/`), options);
+    if (loseResponse && options.method === 'PUT' && response.status === 204) {
+      await response.body?.cancel();
+      await rpc('recordLostPutResponse');
+      throw Error('SYNTHETIC_RESPONSE_LOSS_AFTER_REAL_WRITE');
+    }
+    return response;
+  });
   try {
     const report = await runConsumerSessionMaintenance({ host, binding, runId, secret, key, transport,
       store: {
@@ -48,6 +58,9 @@ try {
         read: () => readFile('/tmp/session-baseline.enc'),
       } });
     await rpc('complete', [report]);
+  } catch (error) {
+    if (!loseResponse || !(error instanceof ConsumerSessionMaintenanceFailed)) throw error;
+    await rpc('expectedFailure', [error.report]);
   } finally { secret.fill(0); key.fill(0); }
 } catch {
   process.exitCode = 1;

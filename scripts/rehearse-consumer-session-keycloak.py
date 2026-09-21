@@ -15,7 +15,8 @@ LABEL = 'ido.session-keycloak-rehearsal'
 
 
 def main():
-    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic', '--controller']):
+    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic', '--controller'],
+                            ['--local-synthetic', '--controller', '--lost-put-response']):
         raise ValueError('LOCAL_SYNTHETIC_REQUIRED')
     run = secrets.token_hex(12)
     prefix = 'ido-session-' + run
@@ -180,6 +181,7 @@ def main():
             host_module = importlib.util.module_from_spec(host_spec)
             host_spec.loader.exec_module(host_module)
             kc_image, node_image = KC, NODE
+            lost_put_response = '--lost-put-response' in sys.argv
             host_module.run(locals())
             return
         docker(['stop', '--time=30', kc])

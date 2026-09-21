@@ -23,6 +23,8 @@ def run(context):
     state = {'open': True, 'current': kc, 'before': None, 'admin_owned': False, 'complete': False}
     journal = folder / 'controller-journal.jsonl'
     stages = []
+    lost_response = context.get('lost_put_response', False)
+    wire = {'puts': 0, 'lost': 0}
 
     def persist(value):
         with journal.open('a', encoding='utf-8') as stream:
@@ -45,6 +47,18 @@ def run(context):
             raise ValueError('HOST_DEADLINE')
         if method == 'binding':
             return binding
+        if method == 'recordPutAttempt':
+            wire['puts'] += 1
+            if wire['puts'] != 1:
+                raise ValueError('HOST_REPEATED_PUT')
+            return True
+        if method == 'recordLostPutResponse':
+            if not lost_response or wire['puts'] != 1 or wire['lost']:
+                raise ValueError('HOST_UNEXPECTED_RESPONSE_LOSS')
+            wire['lost'] = 1
+            persist({'fault': 'response-discarded-after-real-204'})
+            print(json.dumps({'stage': 'controller-real-put-response-discarded'}), flush=True)
+            return True
         if method == 'assertMaintenanceAuthorization':
             return args == [binding]  # Only authorization for this disposable fixture.
         if method == 'assertLeaseAndBinding':
@@ -114,18 +128,24 @@ def run(context):
             if login('controller-runtime-login', runtime) != context['original_login']:
                 raise ValueError('HOST_LOGIN_IDENTITY_CHANGED')
             return True
-        if method == 'complete':
+        if method in ('complete', 'expectedFailure'):
             report = args[0]
-            if report.get('status') != 'policy-applied-runtime-restored' or not all(report.get(k) is True for k in ('adminRevoked', 'runtimeRestored', 'admissionRestored')) or report.get('handoffRequired'):
+            expected_method = 'expectedFailure' if lost_response else 'complete'
+            expected_status = 'failed' if lost_response else 'policy-applied-runtime-restored'
+            if method != expected_method or report.get('status') != expected_status or report.get('policyState') != 'applied' or not all(report.get(k) is True for k in ('adminRevoked', 'runtimeRestored', 'admissionRestored')) or report.get('handoffRequired'):
                 raise ValueError('HOST_REPORT_FAILED')
+            if lost_response and (wire['lost'] != 1 or report.get('stage') != 'apply-policy'):
+                raise ValueError('HOST_FAILURE_NOT_PROVEN')
+            restart_stage = 'recover-current-runtime' if lost_response else 'restore-current-runtime'
             for first, second in [('backup-and-restore-rehearsal', 'start-admin'), ('seal-baseline', 'apply-policy'),
-                                  ('revoke-admin', 'remove-offline'), ('remove-offline', 'restore-current-runtime')]:
+                                  ('revoke-admin', 'remove-offline'), ('remove-offline', restart_stage)]:
                 if stages.index(first) >= stages.index(second):
                     raise ValueError('HOST_SEQUENCE')
-            if stages.count('apply-policy') != 1:
+            if stages.count('apply-policy') != 1 or wire['puts'] != 1:
                 raise ValueError('HOST_DUPLICATE_WRITE')
             state['complete'] = True
-            print(json.dumps({'status': 'real-controller-complete', **report}), flush=True)
+            print(json.dumps({**report, 'putAttempts': wire['puts'], 'lostResponses': wire['lost'],
+                              'expectedFailureVerified': lost_response}), flush=True)
             return True
         raise ValueError('HOST_UNKNOWN_METHOD')
 
@@ -137,7 +157,8 @@ def run(context):
         (public / 'ops/mobile-candidate' / name).write_bytes((root / 'ops/mobile-candidate' / name).read_bytes())
     (public / 'scripts/probe-consumer-session-controller.mjs').write_bytes((root / 'scripts/probe-consumer-session-controller.mjs').read_bytes())
     node = create('controller', context['node_image'], ['-i', '--network', context['prefix'],
-        '-e', 'IDO_LOCAL_SYNTHETIC=yes', '-e', 'IDO_FIXTURE_RUN=' + run_id, '-e', 'IDO_FIXTURE_SECRET=' + context['secret']],
+        '-e', 'IDO_LOCAL_SYNTHETIC=yes', '-e', 'IDO_FIXTURE_RUN=' + run_id, '-e', 'IDO_FIXTURE_SECRET=' + context['secret'],
+        '-e', 'IDO_FIXTURE_LOST_PUT_RESPONSE=' + ('yes' if lost_response else 'no')],
         ['node', '/work/scripts/probe-consumer-session-controller.mjs'])
     docker(['cp', str(public), node + ':/work'])
     process = subprocess.Popen(['docker', 'start', '-ai', node], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
