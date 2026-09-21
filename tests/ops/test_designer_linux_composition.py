@@ -104,12 +104,12 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
     def new_flow(self):
         return F.MaintenanceFlowTests.new_flow(self)
 
-    def node(self, script):
+    def node(self, script, image=M.NODE):
         return docker(['run', '--rm', '--network', 'container:' + self.db['app-db']['containerId'], '--read-only',
             '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--mount',
             'type=bind,source=' + self.host_root + '/ops/designer-orders,target=/app/ops/designer-orders,readonly',
             '--mount', 'type=bind,source=' + self.host_root + '/ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql,target=/fixture.sql,readonly',
-            '--entrypoint', 'node', M.NODE, '--input-type=module', '--eval', script])
+            '--entrypoint', 'node', image, '--input-type=module', '--eval', script])
 
     def database_source(self, role):
         value = self.db[role]
@@ -209,6 +209,33 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertEqual(self.stops, 1)
         self.assertFalse(self.flow.stop_guard.admission())
         self.assertEqual(outcomes, ['source', 'target', 'target', 'target'])
+        old_gate = self.node(M.IMPORTS + """
+import {readPostgresSchemaGate} from '/app/server/storage/postgres/runtime-schema-gate.ts';
+import {managementAppRuntimeMigrations} from '/app/server/candidates/agent-app-migrations.ts';
+try {console.log(JSON.stringify({compatible:(await readPostgresSchemaGate(db,managementAppRuntimeMigrations,'0123_management_account_domains')).compatible}));}
+finally {await db.close();}
+""", image='sha256:7a8117250553f56a24ece39aa3cfb72f1303a72f2317392cffa7173681947e3e')
+        self.assertEqual(json.loads(old_gate), {'compatible': False})
+        # Run the real combined App/Agent entry on this exact migrated database.
+        # Synthetic upstreams and signer are deliberate; no paid provider is reachable.
+        startup_id = docker(['create', '--name', 'ido-designer-linux-' + self.run_id + '-startup',
+            '--network', 'container:' + self.db['app-db']['containerId'], '--read-only',
+            '--user', '1000:1000', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+            '--tmpfs', '/run:rw,uid=1000,gid=1000,mode=700', '--tmpfs', '/tmp:rw,mode=1777',
+            '--mount', 'type=bind,source=' + self.host_root + '/scripts,target=/app/scripts,readonly',
+            '--mount', 'type=bind,source=' + self.host_root + '/tests/fixtures,target=/app/tests/fixtures,readonly',
+            '-e', 'DESIGNER_SIGNER_ISOLATED_PROBE=synthetic-network-none',
+            '-e', 'DESIGNER_EXISTING_SCHEMA_PROBE=post-maintenance-0138', '-e', 'DATABASE_URL=' + M.URL,
+            '--entrypoint', 'node', M.NODE, '/app/scripts/probe-designer-signer-linux.mjs']).decode().strip()
+        self.owned.append(startup_id)
+        startup = subprocess.run(B.DOCKER + ['start', '--attach', startup_id], capture_output=True, timeout=90)
+        self.assertEqual(startup.returncode, 0, startup.stderr.decode(errors='replace')[-6000:].replace(M.PASSWORD, '<synthetic>'))
+        report = json.loads(startup.stdout.decode().strip().splitlines()[-1])
+        self.assertEqual(report['status'], 'designer-signer-linux-passed')
+        self.assertTrue(report['postMaintenance'] and report['startupFailureCleaned'])
+        self.assertEqual(report['readySequence'], [200, 503, 200])
+        self.assertEqual(ledger(), committed)
+        self.assertFalse(self.flow.stop_guard.admission())
 
 
 if __name__ == '__main__':

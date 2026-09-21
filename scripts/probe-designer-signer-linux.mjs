@@ -30,7 +30,11 @@ if (process.argv[2] === 'signer') {
 }
 
 async function probe() {
-  assert.equal(process.env.DATABASE_URL, 'postgresql://agent_app_test:synthetic_only@127.0.0.1:5432/agent_app');
+  const postMaintenance = process.env.DESIGNER_EXISTING_SCHEMA_PROBE === 'post-maintenance-0138';
+  assert.ok(process.env.DESIGNER_EXISTING_SCHEMA_PROBE === undefined || postMaintenance);
+  assert.equal(process.env.DATABASE_URL, postMaintenance
+    ? `postgresql://synthetic:${'d'.repeat(64)}@127.0.0.1:5432/app_test`
+    : 'postgresql://agent_app_test:synthetic_only@127.0.0.1:5432/agent_app');
   const { createPostgresDatabase } = await import('../server/storage/postgres/database.ts');
   const { applyPostgresMigrations } = await import('../server/storage/postgres/migrations.ts');
   const { tryOnAppRuntimeMigrations } = await import('../server/candidates/agent-app-migrations.ts');
@@ -56,10 +60,15 @@ async function probe() {
   let experience, host, fixture;
   const nativeFetch = globalThis.fetch;
   try {
-    assert.equal((await db.query('select count(*)::int n from information_schema.tables where table_schema=\'public\'')).rows[0].n, 0);
-    await applyPostgresMigrations(db, tryOnAppRuntimeMigrations);
-    await db.query(await readFile('/app/ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql', 'utf8'));
-    await applyPostgresMigrations(db, designerOrderIntentsMigrations);
+    if (postMaintenance) {
+      const { readPostgresSchemaGate } = await import('../server/storage/postgres/runtime-schema-gate.ts');
+      assert.equal((await readPostgresSchemaGate(db, designerOrderIntentsMigrations, '0138_designer_order_intents')).compatible, true);
+    } else {
+      assert.equal((await db.query('select count(*)::int n from information_schema.tables where table_schema=\'public\'')).rows[0].n, 0);
+      await applyPostgresMigrations(db, tryOnAppRuntimeMigrations);
+      await db.query(await readFile('/app/ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql', 'utf8'));
+      await applyPostgresMigrations(db, designerOrderIntentsMigrations);
+    }
     const publicKey = await command('start');
     await writeFile('/tmp/app.pem', publicKey);
     await writeFile('/tmp/platform.pem', generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'pem' }));
@@ -101,12 +110,20 @@ async function probe() {
       tryOn: { sources: {}, media: {}, personal: createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(db), fixture.object.storage,
         { scopeHash: 'a'.repeat(64), policyVersion: 'synthetic-v1', reviewPersonal: unavailable },
         { retentionMs: 3600000, uploadTtlMs: 60000, consentVersion: 'synthetic-v1' }), sourceGrants: {} } };
-    experience = await startAgentAppExperience({ startHost: async ({ environment: captured }) => {
+    const start = failStartup => startAgentAppExperience({ startHost: async ({ environment: captured }) => {
       host = await startAgentAppHost({ environment: captured, openResources: async () => resources }); return host;
     }, loadRuntime: async () => {
+      if (failStartup) throw Error('SYNTHETIC_API_STARTUP_FAILURE');
       const runtime = await import('../server/bootstrap.mjs');
       return { startServer: options => runtime.startServer({ ...options, designerOrderTransports: { identity: fixture.transports.identity, storage: fixture.object.handler } }) };
     } });
+    if (postMaintenance) {
+      await assert.rejects(start(true), /SYNTHETIC_API_STARTUP_FAILURE/u);
+      assert.equal(host.snapshot().status, 'stopped');
+      await assert.rejects(nativeFetch(`http://127.0.0.1:${host.address.port}/health`, { signal: AbortSignal.timeout(2000) }),
+        error => error.cause?.code === 'ECONNREFUSED');
+    }
+    experience = await start(false);
     const base = `http://127.0.0.1:${experience.address.port}`;
     async function waitReady(status) {
       const until = Date.now() + 12000;
@@ -130,7 +147,8 @@ async function probe() {
     }
     await experience.shutdown(); assert.equal(host.snapshot().status, 'stopped');
     console.log(JSON.stringify({ status: 'designer-signer-linux-passed', readySequence: [200, 503, 200], rsa2Verified: true,
-      outagePaymentStatus: 503, signerSeparateProcess: true, syntheticKeys: true, channelRequests: 0, realPayment: false, releaseReady: false }));
+      outagePaymentStatus: 503, signerSeparateProcess: true, syntheticKeys: true, channelRequests: 0,
+      postMaintenance, startupFailureCleaned: postMaintenance, realPayment: false, releaseReady: false }));
   } finally {
     await experience?.shutdown(); await host?.shutdown(); fixture?.close(); globalThis.fetch = nativeFetch;
     if (child.connected) child.disconnect();
