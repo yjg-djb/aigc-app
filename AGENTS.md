@@ -2,6 +2,17 @@
 
 These rules apply to every AI agent and developer working in this repository.
 
+## Git checkpoints for major changes and builds
+
+User rule confirmed on 2026-09-21: use Git before every major optimization and authorized build so later changes remain traceable and recoverable.
+
+- Inspect the current branch, HEAD and working tree before major work. Preserve existing changes; never discard them to manufacture a clean baseline.
+- Record a committed baseline and a descriptive checkpoint tag or branch before major changes, deployment or an authorized installation-package build.
+- Commit changes in reviewable stages with validation results and remaining limitations. Record the exact source commit and artifact digest for each build or delivery.
+- Keep rollback instructions tied to the actual baseline. Prefer a reviewed revert over rewriting shared history; never use destructive reset/clean to remove unrelated work.
+- Git only restores tracked source. Database migrations, credentials, remote files and live service state require their own backup and recovery plan; do not claim a Git checkout reverses them.
+- A checkpoint or commit never substitutes for the separate installation-package build approval required below.
+
 ## User approval for installation-package builds
 
 User rule confirmed on 2026-09-11: “以后构建安装包必须经过我的允许，没有我的允许不要擅自构建。”
