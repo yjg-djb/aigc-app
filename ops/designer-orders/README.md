@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-migration.ts` 已将原子迁移接入维护证据与意图日志接口，覆盖提交前检查和提交状态不确定时的恢复；真实宿主锁/备份/落盘适配仍未提供，见 [维护门禁验收](../../docs/optimizations/2026-09-21/designer-maintenance-gates.md)。不得用测试适配器执行线上迁移。
+
 维护迁移核心：`atomic-migration.ts` 只接受调用方已验证的Database，四步迁移同一事务提交，提供rehearse与幂等apply；它没有CLI，也不证明写入者已停。宿主维护锁/停写/备份适配尚待接入，详见 [原子迁移与恢复顺序](../../docs/optimizations/2026-09-21/designer-atomic-maintenance.md)。禁止直接把它作为线上升级命令使用。
 
 独立 `staging-edge-0138` 服务端部署模式绑定root只读合同及源码/范围摘要，见 [部署模式验收](../../docs/optimizations/2026-09-21/designer-deployment-profile.md)。组装器现已接入新镜像收据与合同只读挂载，见 [新镜像与交付验收](../../docs/optimizations/2026-09-21/designer-image-delivery.md)。它只准备文件，不安装、不启用线上服务；仍须完成0138迁移维护流程。

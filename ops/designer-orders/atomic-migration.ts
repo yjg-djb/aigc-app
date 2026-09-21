@@ -7,7 +7,7 @@ import { installDesignerOrderDeliveriesCandidate } from '../../server/candidates
 import { installDesignerOrderIntentsCandidate, designerOrderIntentsMigrations } from '../../server/candidates/designer-order-intents-migrations.ts';
 
 /** Transactional core only. Caller owns writer exclusion, fresh backup, lease and commit-uncertainty recovery. */
-export async function migrateDesignerAtomically(database: Database, mode: 'rehearse' | 'apply') {
+export async function migrateDesignerAtomically(database: Database, mode: 'rehearse' | 'apply', beforeCommit?: () => Promise<void>) {
   if (mode !== 'rehearse' && mode !== 'apply') throw Error('DESIGNER_MIGRATION_MODE_REQUIRED');
   const source = '0123_management_account_domains', target = '0138_designer_order_intents';
   const expected = designerOrderIntentsMigrations.slice(managementAppRuntimeMigrations.length).map(step => step.id);
@@ -19,6 +19,7 @@ export async function migrateDesignerAtomically(database: Database, mode: 'rehea
       await tx.query('select pg_advisory_xact_lock($1)', [1_908_202_608]);
       if ((await readPostgresSchemaGate(tx, designerOrderIntentsMigrations, target)).compatible) {
         if (mode === 'rehearse') throw Error('DESIGNER_REHEARSAL_BASELINE_REQUIRED');
+        await beforeCommit?.();
         return { status: 'already_applied' as const, schema: target, applied: [] as string[] };
       }
       if (!(await readPostgresSchemaGate(tx, managementAppRuntimeMigrations, source)).compatible) throw Error('DESIGNER_EXACT_BASELINE_REQUIRED');
@@ -31,6 +32,7 @@ export async function migrateDesignerAtomically(database: Database, mode: 'rehea
       if (JSON.stringify(applied) !== JSON.stringify(expected)
         || !(await readPostgresSchemaGate(tx, designerOrderIntentsMigrations, target)).compatible) throw Error('DESIGNER_MIGRATION_FINAL_INVALID');
       if (mode === 'rehearse') throw rolledBack;
+      await beforeCommit?.();
       return { status: 'applied' as const, schema: target, applied };
     });
   } catch (error) {
