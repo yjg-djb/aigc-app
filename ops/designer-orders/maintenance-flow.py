@@ -31,15 +31,18 @@ def require(ok):
 
 
 class MaintenanceFlow:
-    def __init__(self, context, progress, scope, *, baseline_sha256, authorize, sample=None):
+    def __init__(self, context, progress, scope, *, baseline_sha256, authorize, sample=None,
+                 baseline_phase='runtime-installed'):
         require(isinstance(scope, dict) and set(scope) == {'executionId', 'databaseIdentity',
                 'identityDatabaseIdentity', 'deliverySha256', 'image'})
         require(scope['executionId'] == context['common'].ID)
         require(all(B.valid_hash(scope[key]) for key in ('databaseIdentity', 'identityDatabaseIdentity', 'deliverySha256')))
         require(isinstance(scope['image'], str) and re.fullmatch('sha256:[a-f0-9]{64}', scope['image']) is not None)
         require(B.valid_hash(baseline_sha256) and callable(authorize))
+        require(baseline_phase in ('runtime-installed', 'opened'))
         self.C, self.context, self.progress = context['common'], context, progress
         self.scope, self.baseline_sha, self.authorize = copy.deepcopy(scope), baseline_sha256, authorize
+        self.baseline_phase = baseline_phase
         self.stop_guard = S.RuntimeStopGuard(context, progress)
         self.clock = context['modules']['window']
         self.sample = self.clock.clock if sample is None else sample
@@ -62,12 +65,12 @@ class MaintenanceFlow:
             require(B.valid_hash(plan['backupSha256']) and frozen['planSha256'] == self.plan_sha(plan))
             self.journal(frozen).assert_lease()
         else:
-            require(B.digest(self.progress.value) == self.baseline_sha and self.progress.value['phase'] == 'runtime-installed')
+            require(B.digest(self.progress.value) == self.baseline_sha and self.progress.value['phase'] == self.baseline_phase)
         return True
 
     def journal(self, frozen):
         return J.MaintenanceJournal(self.C, self.progress, baseline_sha256=self.baseline_sha,
-            baseline_revision=frozen['baselineRevision'], baseline_phase='runtime-installed', plan_sha256=frozen['planSha256'])
+            baseline_revision=frozen['baselineRevision'], baseline_phase=self.baseline_phase, plan_sha256=frozen['planSha256'])
 
     @staticmethod
     def plan_sha(plan):
@@ -312,3 +315,8 @@ class MaintenanceFlow:
         database = binding.successor_database(observer, query_guard, self.scope['databaseIdentity'])
         return self.services_with_binding(observer, retirement, binding, backup, source, host_key,
                                           ready=ready, readback=database.readback)
+
+    def services_for_candidate(self, observer, retirement, binding, backup, source, host_key):
+        """Production wiring: neither readiness nor DB success is caller supplied."""
+        return self.services_with_successor(observer, retirement, binding, backup, source, host_key,
+                                            ready=binding.successor_health(observer))

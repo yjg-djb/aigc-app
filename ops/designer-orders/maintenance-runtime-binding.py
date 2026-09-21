@@ -73,3 +73,17 @@ class RuntimeBinding(BASE.RuntimeBinding):
         runtime = self.candidate()
         runtime['state'] = observer.reader.states['after']
         return module.SuccessorDatabase(self.C, runtime, observer.state, guard, expected_identity)
+
+    def successor_health(self, observer):
+        """Use the verified host's real loopback HTTPS and six-service checks."""
+        require(observer.C is self.C)
+        runtime = self.candidate()
+        runtime['state'] = observer.reader.states['after']
+        health = observer.context['modules']['health'].RuntimeHealth(
+            self.C, self, {'after': runtime}, observer.state, observer.admission)
+        def ready():
+            require(observer.assert_lease() is True)
+            require(health.verify_ready('after', False) is True)
+            require(observer.assert_lease() is True)
+            return True
+        return ready

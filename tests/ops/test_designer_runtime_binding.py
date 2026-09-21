@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import unittest
+import types
 import test_designer_unit_selection as F
 
 B = F.load(F.ROOT / 'ops/designer-orders/maintenance-runtime-binding.py')
@@ -107,6 +108,81 @@ class RuntimeBindingTests(unittest.TestCase):
         (B.BASE.ROOT / F.U.BASE.MAIN).write_bytes(b'changed-baseline')
         with self.assertRaises(ValueError):
             self.binding.verify_effective_units('after')
+
+    def health_fixture(self):
+        # Real RuntimeHealth algorithm and pinned delivery; transport, state
+        # validator and Docker observations are explicitly synthetic here.
+        H = F.load(F.ROOT / 'ops/mobile-candidate/session-review-health.py')
+        candidate = self.binding.candidate()
+        services = candidate['template']['compose']['services']
+        ids = {role: ('%064x' % (n + 1)) for n, role in enumerate(services)}
+        self.health_state = dict(runtimeTemplateSha256=B.TEMPLATE, status='ready', pending=None,
+                                 resources={'container': ids})
+        self.health_open, self.lease_held = False, True
+        self.http_overrides, self.http_calls = {}, []
+        def request(path):
+            self.http_calls.append(path)
+            if path in self.http_overrides:
+                return self.http_overrides[path]
+            if path == H.API:
+                value = dict(ok=True, schemaCompatible=True, databaseSchemaVersion=candidate['manifest']['schema'],
+                             releaseSha=candidate['manifest']['apiSourceCommit'])
+            elif path == H.AGENT:
+                value = {'status': 'ok', 'dependencies': [{'name': 'postgres', 'status': 'ok', 'detail': None}]}
+            elif path == H.ACCOUNT:
+                return 503, b''
+            elif path == '/manage/':
+                return 200, b'<html></html>'
+            else:
+                self.assertIn(path, H.PATHS)
+                value = {'issuer': 'https://' + H.HOST + path.removesuffix('/.well-known/openid-configuration')}
+            return 200, json.dumps(value).encode()
+        original_health = H.RuntimeHealth
+        class TransportFixture(original_health):
+            def __init__(instance, *args):
+                super().__init__(*args, request=request)
+        H.RuntimeHealth = TransportFixture
+        command = self.common.command
+        self.common.command = lambda args, **kw: (b'active' if args == ['/usr/bin/systemctl', 'is-active', H.MAIN]
+                                                   else command(args, **kw))
+        def inspect(kind, cid):
+            self.assertEqual(kind, 'container')
+            role = next(role for role, identifier in ids.items() if identifier == cid)
+            return dict(Id=cid, Image=services[role]['image'], State=dict(Running=True, OOMKilled=False),
+                        Config={'Labels': {'io.ido.mobile-candidate-deployment': H.ID, 'io.ido.mobile-candidate-role': role}})
+        self.common.inspect = inspect
+        observer = types.SimpleNamespace(C=self.common, context={'modules': {'health': H}},
+            reader=types.SimpleNamespace(states={'after': types.SimpleNamespace(validate=lambda *args: True)}),
+            state=lambda: self.health_state, admission=lambda: self.health_open,
+            assert_lease=lambda: self.lease_held)
+        return self.binding.successor_health(observer), H
+
+    def test_bound_successor_health_checks_all_six_services_and_http_contracts(self):
+        ready, H = self.health_fixture()
+        self.assertTrue(ready())
+        self.assertEqual(set(self.http_calls), H.PATHS)
+        self.http_overrides[H.API] = 200, b'{"ok":true,"schemaCompatible":true,"databaseSchemaVersion":"0123_management_account_domains"}'
+        with self.assertRaises(ValueError):
+            ready()
+
+    def test_bound_successor_health_rejects_dependency_identity_and_gate_drift(self):
+        ready, H = self.health_fixture()
+        for path, reply in [(H.AGENT, (503, b'')), (H.ACCOUNT, (401, b'')),
+                            ('/manage/', (200, b'not html')),
+                            ('/mobile-candidate/auth/realms/ido-store/.well-known/openid-configuration',
+                             (200, b'{"issuer":"https://wrong.example"}'))]:
+            self.http_overrides = {path: reply}
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                ready()
+        self.http_overrides = {}
+        self.health_open = True
+        with self.assertRaises(ValueError):
+            ready()
+        self.health_open, self.lease_held = False, False
+        before = len(self.http_calls)
+        with self.assertRaises(ValueError):
+            ready()
+        self.assertEqual(len(self.http_calls), before)
 
 
 if __name__ == '__main__':

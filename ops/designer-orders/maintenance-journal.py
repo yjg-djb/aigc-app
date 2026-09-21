@@ -23,7 +23,10 @@ class MaintenanceJournal:
         require(all(isinstance(v, str) and re.fullmatch('[a-f0-9]{64}', v) is not None
                     for v in (baseline_sha256, plan_sha256)))
         require(type(baseline_revision) is int and baseline_revision >= 0)
-        require(baseline_phase == 'runtime-installed')
+        # An installed service may already have completed its previous opening.
+        # This preserves that pinned historical phase; live gates/writers are
+        # independently verified by the maintenance boundary on every action.
+        require(baseline_phase in ('runtime-installed', 'opened'))
         # Baseline must be pinned by the verified maintenance loader AFTER stop/backup,
         # not synthesized here from whatever happens to be on disk.
         self.C, self.progress = common, progress

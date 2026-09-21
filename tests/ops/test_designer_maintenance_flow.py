@@ -107,6 +107,31 @@ class MaintenanceFlowTests(unittest.TestCase):
         self.assertEqual((self.stops, self.backups), (1, 1))
         self.assertEqual(self.progress.value['historical'], {'preserve': True})
 
+    def test_explicit_opened_baseline_preserves_history_and_requires_real_stop(self):
+        self.progress.set('opened')
+        self.baseline = FLOW.B.digest(self.progress.value)
+        def opened_flow():
+            return FLOW.MaintenanceFlow(self.context, self.progress, self.scope,
+                baseline_sha256=self.baseline, baseline_phase='opened',
+                authorize=lambda action, scope: self.allowed and scope == self.scope,
+                sample=lambda: copy.deepcopy(self.now))
+        self.flow = opened_flow()
+        self.flow.prepare(1800)
+        plan, journal, inspect = self.flow.prepare_migration(self.backup)
+        self.assertEqual(self.stops, 1)
+        self.assertFalse(self.flow.stop_guard.admission())
+        self.assertTrue(inspect()['allWritersStopped'])
+        entry = dict(planSha256=self.flow.plan_sha(plan), stage='migration-intent')
+        journal.compare_and_set(None, entry)
+        journal.compare_and_set(entry, {**entry, 'stage': 'migration-complete'})
+        resumed = opened_flow()
+        self.assertTrue(resumed.lease())
+        self.assertEqual(self.progress.value['phase'], 'opened')
+        self.assertEqual(self.progress.value['historical'], {'preserve': True})
+        self.assertEqual(self.progress.value['revision'], 11)
+        with self.assertRaises(ValueError):
+            self.new_flow().lease()  # Wrong historical phase cannot reinterpret the pin.
+
     def test_uncertain_stop_is_never_dispatched_again(self):
         self.flow.prepare(1800)
         self.fail_stop = True
