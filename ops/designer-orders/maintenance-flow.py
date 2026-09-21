@@ -393,7 +393,7 @@ class MaintenanceFlow:
         require(self.progress.value == before and self.read(self.intent) == record and guard() is True)
         return result
 
-    def finish_candidate(self, observer, resources, handoff, binding, transition_worker, backup, host_key, *, recover=False):
+    def finish_candidate(self, observer, resources, handoff, binding, transition_worker, backup, host_key, *, recover=False, cleanup_only=False):
         """One phase-aware entry: select -> transition -> retire -> ready/cleanup.
 
         The verified loader reopens durable resources WITHOUT starting them on
@@ -401,7 +401,8 @@ class MaintenanceFlow:
         SQL can be replayed: its database may already be gone. A service dispatch
         receipt similarly permits observation/owned cleanup, never a second start.
         """
-        require(type(recover) is bool and observer.C is self.C and observer.progress is self.progress
+        require(type(recover) is bool and type(cleanup_only) is bool and not (recover and cleanup_only)
+                and observer.C is self.C and observer.progress is self.progress
                 and resources.C is self.C and binding.C is self.C and handoff.C is self.C)
         self.lease()
         record, frozen = self.read(self.intent), self.read(self.frozen)
@@ -445,6 +446,13 @@ class MaintenanceFlow:
 
         retirement = D.DatabaseRetirement(handoff, journal, plan, guard=retire_guard,
                                           target=lambda: resources.readback(plan['databaseIdentity']))
+        if cleanup_only:
+            require(retirement.verify_receipt() is True and selected() is True)
+            control = self.services_for_candidate(observer, retirement, binding, backup, resources.source, host_key)
+            if control.receipt('start'):
+                return control.recover_candidate()
+            retirement.retire()
+            return dict(status='maintenance-databases-retired', admissionOpened=False, servicesStarted=False)
         if recover:
             require(retirement.verify_receipt() is True and selected() is True)
             control = self.services_for_candidate(observer, retirement, binding, backup, resources.source, host_key)

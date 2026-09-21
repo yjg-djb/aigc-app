@@ -59,6 +59,21 @@ class FinishBoundaryTests(unittest.TestCase):
         self.assertEqual(self.flow.intent.read_bytes(), self.window_bytes)
         self.assertEqual(self.backup_path.read_bytes(), self.backup_bytes)
 
+    def test_cleanup_only_never_starts_even_in_valid_window(self):
+        result = self.flow.finish_candidate(self.observer, self.resources, self.handoff,
+            self.binding, self.worker, None, None, cleanup_only=True)
+        self.assertEqual(result, dict(status='maintenance-databases-retired', admissionOpened=False, servicesStarted=False))
+        self.assertEqual(self.commands, [])
+        self.assertEqual(self.readbacks, 0)
+
+    def test_cleanup_only_recovers_an_existing_start_after_expiry(self):
+        self.finish()
+        self.now.update(uptime=1810, wall=2800)
+        result = self.flow.finish_candidate(self.observer, self.resources, self.handoff,
+            self.binding, self.worker, None, None, cleanup_only=True)
+        self.assertEqual(result['status'], 'candidate-stopped')
+        self.assertEqual(self.commands, ['start', 'stop'])
+
     def initial_owners(self):
         self.retirement.intent.unlink()
         self.template = F.FIX.G.TEMPLATE

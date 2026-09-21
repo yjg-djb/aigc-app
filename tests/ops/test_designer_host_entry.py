@@ -121,6 +121,56 @@ class HostEntryTests(unittest.TestCase):
         self.assertIsNone(self.progress.fd)
         self.assertEqual(self.stops, 0)
 
+    def execution_fixture(self):
+        self.loaded['flow'].J = F.FLOW.J
+        self.loaded['flow'].MaintenanceFlow = F.FLOW.MaintenanceFlow
+
+    def test_execute_requires_scoped_authority_before_mutation(self):
+        self.execution_fixture()
+        with self.assertRaises(ValueError):
+            self.E.execute(self.verifier, 'f' * 64, mode='apply', authorize=lambda *args: False)
+        self.assertIsNone(self.progress.fd)
+        self.assertEqual(self.stops, 0)
+        self.assertNotIn('proof', self.events)
+
+    def test_execute_expired_original_proof_never_stops_services(self):
+        self.execution_fixture()
+        self.expired = True
+        with self.assertRaises(ValueError):
+            self.E.execute(self.verifier, 'f' * 64, mode='apply', authorize=lambda *args: True)
+        self.assertIsNone(self.progress.fd)
+        self.assertEqual(self.stops, 0)
+        self.assertFalse((self.common.PRIVATE / 'designer-stop-intent.json').exists())
+        self.assertFalse((self.common.PRIVATE / 'designer-review-clock.json').exists())
+
+    def test_resume_before_stop_rechecks_current_idle_without_new_proof(self):
+        self.execution_fixture()
+        self.valid['idle'] = False
+        with self.assertRaises(ValueError):
+            self.E.execute(self.verifier, 'f' * 64, mode='resume', authorize=lambda *args: True)
+        self.assertIsNone(self.progress.fd)
+        self.assertEqual(self.stops, 0)
+        self.assertNotIn('proof', self.events)
+
+    def test_saved_proof_cannot_be_recaptured_and_expiry_is_not_refreshed(self):
+        self.progress = self.saved_progress(self.initial['manifestSha256'])
+        observer = F.FLOW.S.RuntimeStopGuard(self.context, self.progress)
+        proof = self.E.ProofWindow(self.common, self.window, self.context['modules']['operator'].F.PLAN,
+                                   observer.assert_lease)
+        query = self.context['modules']['database'].Database().database
+        proof.save(query)
+        before = proof.path.read_bytes()
+        with self.assertRaises(ValueError):
+            proof.save(query)
+        self.assertEqual(self.events.count('proof'), 1)
+        data = json.loads(before)
+        self.window.clock = lambda: {**data['after'], 'uptime': data['after']['uptime'] + 1801,
+                                    'wall': data['after']['wall'] + 1801}
+        with self.assertRaises(ValueError):
+            proof.verify('start')
+        self.assertEqual(proof.path.read_bytes(), before)
+        self.assertEqual(self.stops, 0)
+
 
 if __name__ == '__main__':
     unittest.main()
