@@ -57,6 +57,8 @@ import { readMerchantDesign } from "../../src/app/features/orders/merchantDesign
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
 import { createDesignerPurchaseClient } from "../../apps/mobile/src/shared/ai/designerPurchaseClient.ts";
 import { createDesignerOrderClient } from "../../apps/mobile/src/shared/commerce/designerOrderClient.ts";
+import { createAlipayServerRuntime } from "../../server/candidates/alipay-server-runtime.ts";
+import { createAlipayCandidateFixture } from "../fixtures/alipay-candidate.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -2044,6 +2046,33 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     expect(await t.create()).toMatchObject({orderId:created.orderId,status:"cancelled",replayed:true});
     expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:5});
     expect(await createPostgresCommerceRepository(database).expirePendingOrders(10,t.h.userId)).toBe(0);
+  });
+  it("automatically expires a 0138 design order with unresolved payment while preserving delivery snapshots", async () => {
+    const t=await assemblySetup(), created=await t.create(), future=await assemblySetup(), futureOrder=await future.create();
+    const payment=randomUUID(), fixture=createAlipayCandidateFixture();
+    const deadline=(await database.query<{seconds:number}>("select extract(epoch from payment_due_at-created_at)::int seconds from orders where id=$1",[created.orderId])).rows[0];
+    expect(deadline).toEqual({seconds:1800});
+    await database.query("insert into payments(id,order_id,provider,provider_payment_id,amount,amount_minor,status) select $1::uuid,id,'alipay',$1::text,total,round(total*100)::bigint,'pending' from orders where id=$2",[payment,created.orderId]);
+    await database.query("insert into payment_query_jobs(payment_id,order_id,status,attempt_count,max_attempts,last_error_code) values($1,$2,'dead_letter',8,8,'ALIPAY_ORDER_QUERY_UNCONFIRMED')",[payment,created.orderId]);
+    const history=(await database.query("select * from payment_query_jobs where payment_id=$1",[payment])).rows;
+    const snapshots=(await database.query("select * from designer_order_deliveries where order_id=$1 order by order_item_id",[created.orderId])).rows;
+    await database.query("update orders set payment_due_at=clock_timestamp()-interval '1 second' where id=$1",[created.orderId]);
+    const runtime=createAlipayServerRuntime({database,merchant:fixture.options,workerId:'designer-expiry-0138',pollMs:100,
+      maintenance:createPostgresCommerceRepository(database),alerts:{deploymentScope:'synthetic-designer-expiry',providerCode:'unconfigured'},
+      authenticate:async()=>{throw Error('No HTTP request expected');},readJsonBody:async()=>({}),send:()=>{}});
+    try {
+      runtime.startWorkers();
+      await expect.poll(async()=>(await database.query("select status from orders where id=$1",[created.orderId])).rows[0]?.status,{timeout:5000}).toBe('cancelled');
+      await expect.poll(()=>runtime.snapshot().workerReady,{timeout:5000}).toBe(true);
+    } finally {await runtime.stop();}
+    expect(await t.create()).toMatchObject({orderId:created.orderId,status:'cancelled',replayed:true});
+    expect((await t.state()).rows[0]).toEqual({orders:1,snapshots:2,movements:1,stock:5});
+    expect(await createPostgresCommerceRepository(database).expirePendingOrders(10,t.h.userId)).toBe(0);
+    expect((await database.query("select * from designer_order_deliveries where order_id=$1 order by order_item_id",[created.orderId])).rows).toEqual(snapshots);
+    expect((await database.query("select * from payment_query_jobs where payment_id=$1",[payment])).rows).toEqual(history);
+    expect((await database.query("select status from orders where id=$1",[futureOrder.orderId])).rows[0]).toEqual({status:'pending_payment'});
+    expect((await database.query("select count(*)::int n from order_lifecycle_events where order_id=$1 and event_type='pending_payment_expired'",[created.orderId])).rows[0]).toEqual({n:1});
+    expect(fixture.calls).toEqual([]);
   });
   it("assembles base-product designs from two stores with separate fulfillments and no fictitious SKU deduction", async () => {
     const first=await setup(), second=await setup(); await configureRules(first.product); await configureRules(second.product);
