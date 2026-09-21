@@ -231,8 +231,64 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                 frame=lambda role: bytearray((M.PASSWORD + '\n').encode()),
                 close=lambda: credential_closes.append(True))
         self.common.credentials = credentials
+        U = F.FLOW.U
+        prior_units = U.BASE.ROOT
+        self.addCleanup(setattr, U.BASE, 'ROOT', prior_units)
+        U.BASE.ROOT = self.root / 'units'
+        U.BASE.ROOT.mkdir(mode=0o755)
+        units = {unit: dict(unit=b'fixture-unit', theme=b'fixture-theme') for unit in U.BASE.UNITS}
+        for unit, data in units.items():
+            folder = U.BASE.ROOT / (unit + '.d')
+            folder.mkdir(mode=0o755)
+            self.common.write_new(U.BASE.ROOT / unit, data['unit'], 0o644)
+            self.common.write_new(folder / U.BASE.THEME, data['theme'], 0o644)
+            self.common.write_new(folder / U.BASE.DROPIN, U.BASE.dropins(U.BEFORE)[unit], 0o644)
+        active, forced_failure, service_commands = [False], [False], []
+        successor_ids = []
         command = self.common.command
         def stop(args, **kwargs):
+            if args == ['/usr/bin/systemctl', 'daemon-reload']:
+                return b''
+            if args[1] == 'show' and args[-1] == '--property=FragmentPath,DropInPaths,NeedDaemonReload':
+                unit = args[2]
+                folder = U.BASE.ROOT / (unit + '.d')
+                return (f'FragmentPath={U.BASE.ROOT / unit}\nDropInPaths={folder / U.BASE.THEME} {folder / U.BASE.DROPIN}\nNeedDaemonReload=no\n').encode()
+            if args[1] == 'show' and args[3:] == ['--property=LoadState,ActiveState,Result', '--all']:
+                running = active[0] and args[2] == F.FLOW.V.BASE.MAIN
+                return ('LoadState=loaded\nActiveState=' + ('active' if running else 'inactive') + '\nResult=success\n').encode()
+            if args[1] == 'show' and args[3:] == ['--property=ActiveState', '--value']:
+                return b'active' if active[0] and args[2] == F.FLOW.V.BASE.MAIN else b'inactive'
+            if args[:2] == ['/usr/bin/systemctl', 'start']:
+                service_commands.append('start')
+                self.assertEqual(successor_ids, [])
+                for index, (_, (role, user, database, image)) in enumerate(B.SOURCES.items()):
+                    cid = docker(['run', '-d', '--name', 'ido-host-finish-' + self.run_id + '-' + role,
+                        '--network', 'none', '--log-driver', 'none', '--mount',
+                        'type=volume,source=' + self.volumes[index] + ',target=/var/lib/postgresql/data',
+                        '-e', 'POSTGRES_USER=' + user, '-e', 'POSTGRES_DB=' + database, image]).decode().strip()
+                    self.owned.append(cid)
+                    successor_ids.append(cid)
+                    self.db[role] = dict(containerId=cid, image=image, user=user, database=database)
+                    for _ in range(60):
+                        if subprocess.run(B.DOCKER + ['exec', cid, 'pg_isready', '-h', '127.0.0.1', '-U', user], capture_output=True).returncode == 0:
+                            break
+                        time.sleep(.2)
+                    else:
+                        self.fail('HOST_SUCCESSOR_DATABASE_NOT_READY')
+                active[0] = True
+                self.state.update(status='ready', pending=None)
+                self.state['resources']['container'] = {role: row['containerId'] for role, row in self.db.items()}
+                return b''
+            if args[:2] == ['/usr/bin/systemctl', 'stop'] and successor_ids:
+                service_commands.append('stop')
+                for cid in successor_ids:
+                    docker(['stop', '--time', '30', cid])
+                    docker(['rm', cid])
+                    self.owned.remove(cid)
+                active[0] = False
+                self.state['status'] = 'stopped'
+                self.state['resources']['container'] = {}
+                return b''
             result = command(args, **kwargs)
             if args[:2] == ['/usr/bin/systemctl', 'stop']:
                 for value in self.db.values():
@@ -250,17 +306,14 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                 result = super().prepare_with_takeover(*args, **kwargs)
                 test.takeover = result[3]
                 return result
-            def finish_candidate(self, observer, resources, handoff, *args):
-                # Stop at a named test boundary, never synthesize service readiness.
-                self._window('selection')
-                frozen = self.read(self.frozen)
-                test.assertEqual(self.journal(frozen).read()['stage'], 'migration-complete')
-                test.assertEqual(resources.readback(frozen['plan']['databaseIdentity'])['state'], 'target')
-                test.assertEqual(set(handoff.sources), {'app-db', 'identity-db'})
-                return dict(status='test-host-migration-verified-finish-not-executed')
         def observer(ctx, current, *args):
             result = F.FLOW.S.RuntimeStopGuard(ctx, current)
             result.health.verify_ready = lambda *args: True
+            return result
+        def dual(ctx, current, *args):
+            result = observer(ctx, current)
+            result.state = lambda: json.loads(json.dumps(self.state))
+            result.health.runtimes = {'old': old, 'new': dict(manifest={'newTemplateSha256': SUCCESSOR.TEMPLATE}, state=old['state'])}
             return result
         def delivery(folder, manifest, image):
             self.assertEqual((folder, manifest, image), (F.FLOW.U.AFTER, F.FLOW.U.MANIFEST, M.NODE))
@@ -269,10 +322,37 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         def verify(_):
             self.assertEqual({p.name: p.read_bytes() for p in (ROOT / 'ops/designer-orders').glob('*') if p.is_file()}, sources)
             return sources
+        def selected(which):
+            return which == 'after' and all((U.BASE.ROOT / (unit + '.d') / U.BASE.DROPIN).read_bytes() == raw
+                for unit, raw in U.BASE.dropins(U.AFTER).items())
+        def transition(guard):
+            self.assertTrue(guard())
+            self.state['runtimeTemplateSha256'] = SUCCESSOR.TEMPLATE
+            self.units_valid = False
+            return True
+        def successor_database(obs, guard, identity):
+            def readback():
+                self.assertTrue(guard())
+                source = self.db['app-db']
+                before = inspect('container', source['containerId'])
+                self.assertTrue(before['State']['Running'])
+                raw = docker(['exec', '-i', '--user', 'postgres', source['containerId'], 'psql', '-X', '--no-password',
+                    '-h', '/var/run/postgresql', '-U', source['user'], '-d', source['database'], '-qAt', '-v', 'ON_ERROR_STOP=1'],
+                    (SUCCESSOR.BASE.PREFIX + SUCCESSOR.SQL + '\nROLLBACK;\n').encode())
+                self.assertEqual(inspect('container', source['containerId'])['State']['StartedAt'], before['State']['StartedAt'])
+                self.assertTrue(guard())
+                return SUCCESSOR.classify(SUCCESSOR.BASE.decode(raw), identity, source['database'])
+            return types.SimpleNamespace(readback=readback)
+        # Health/service transport are explicit fixtures; successor PGs, SQL,
+        # unit files, retirement and the entire production finish method are real.
+        candidate = types.SimpleNamespace(C=self.common, verify_image_delivery=delivery,
+            baseline_units=lambda: units, verify_effective_units=selected, successor_database=successor_database,
+            successor_health=lambda obs: lambda: active[0] and not forced_failure[0] and all(
+                inspect('container', cid)['State']['Running'] for cid in successor_ids))
         loaded = {'flow': types.SimpleNamespace(**{**vars(F.FLOW), 'MaintenanceFlow': Flow,
-            'S': types.SimpleNamespace(RuntimeStopGuard=observer, TransitionStopGuard=observer)}),
-            'runtime-binding': types.SimpleNamespace(RuntimeBinding=lambda C: types.SimpleNamespace(verify_image_delivery=delivery)),
-            'transition-worker': types.SimpleNamespace(PINS={}, StateTransitionWorker=lambda *args: object()),
+            'S': types.SimpleNamespace(RuntimeStopGuard=observer, TransitionStopGuard=dual)}),
+            'runtime-binding': types.SimpleNamespace(RuntimeBinding=lambda C: candidate),
+            'transition-worker': types.SimpleNamespace(PINS={}, StateTransitionWorker=lambda *args: types.SimpleNamespace(transition_candidate=transition)),
             'host-key': types.SimpleNamespace(HostKey=lambda C: self.host_key)}
         E.context = lambda *args: (self.context, loaded, sources)
         verifier = types.SimpleNamespace(ROOT=Path(self.host_root) / 'ops', decode=json.loads, verify=verify)
@@ -296,8 +376,8 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
             proof = (self.common.PRIVATE / 'designer-review-clock.json').read_bytes()
             intent = self.flow.intent.read_bytes()
             self.assertIsNone(self.progress.fd)
-            self.assertEqual(execute('resume')['status'], 'test-host-migration-verified-finish-not-executed')
-            self.assertEqual(execute('resume')['status'], 'test-host-migration-verified-finish-not-executed')
+            self.assertEqual(execute('resume')['status'], 'candidate-ready-closed')
+            self.assertEqual(execute('resume')['status'], 'candidate-ready-closed')
             self.assertEqual(inspect('container', worker['Id'])['State']['StartedAt'], worker['State']['StartedAt'])
             self.assertEqual(self.progress.value['revision'], 237)
             self.assertEqual(self.stops, 1)
@@ -306,6 +386,14 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
             self.assertEqual(proof_queries, [True])
             self.assertEqual((self.common.PRIVATE / 'designer-review-clock.json').read_bytes(), proof)
             self.assertEqual(self.flow.intent.read_bytes(), intent)
+            self.assertEqual(service_commands, ['start'])
+            self.assertTrue((self.common.PRIVATE / 'designer-database-retirement.json').exists())
+            forced_failure[0] = True
+            with self.assertRaises(ValueError):
+                execute('resume')
+            self.assertEqual(service_commands, ['start', 'stop'])
+            self.assertEqual(execute('cleanup')['status'], 'candidate-stopped')
+            self.assertEqual(service_commands, ['start', 'stop'])
         finally:
             rows = docker(['container', 'ls', '-aq', '--filter', 'name=^/ido-designer-migration-' + self.common.ID + '$']).decode().split()
             for cid in rows:
