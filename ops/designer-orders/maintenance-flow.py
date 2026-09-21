@@ -21,6 +21,7 @@ def load(name):
 
 S, B, J = load('maintenance-stop-guard'), load('maintenance-backup'), load('maintenance-journal')
 E = load('maintenance-backup-engine')
+U = load('maintenance-selection')
 
 
 def require(ok):
@@ -72,7 +73,8 @@ class MaintenanceFlow:
         return hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')],
                                         separators=(',', ':')).encode()).hexdigest()
 
-    def guard(self, action):
+    def _window(self, action):
+        # Shared immutable scope/window checks; service topology is phase-specific.
         self.lease()
         require(self.authorize(action, copy.deepcopy(self.scope)) is True)
         record = self.read(self.intent)
@@ -81,6 +83,11 @@ class MaintenanceFlow:
                 and record['baselineSha256'] == self.baseline_sha
                 and type(record['windowSeconds']) is int and 0 < record['windowSeconds'] <= 1800)
         require(self.clock.elapsed(record['started'], self.sample()) < record['windowSeconds'])
+        self.lease()
+        return record
+
+    def guard(self, action):
+        record = self._window(action)
         require(self.context['binding'].verify_effective_units('after') is True)
         self.lease()
         return record
@@ -163,14 +170,55 @@ class MaintenanceFlow:
         inspect()
         return copy.deepcopy(plan), journal, inspect
 
-    def prepare_with_engine(self, backup, source, host_key):
-        """Wire the verified dump/restore engine, not caller-authored success evidence.
-
-        Loader verifies backup module, source containment and host-key provider.
-        Sources are maintenance databases already bound to this stopped scope.
-        """
+    def _engine_factory(self, backup, source, host_key):
         def factory(scope, guard):
             scope_sha = B.digest({'format': 'ido-designer-backup-scope-v1', **scope})
             engine = E.BackupEngine(self.C, backup, scope, scope_sha, guard, source, host_key)
             return B.BackupEvidence(self.C, scope, guard, engine.create_and_restore, engine.verify_restore)
-        return self.prepare_migration(factory)
+        return factory
+
+    def prepare_with_engine(self, backup, source, host_key):
+        """Loader verifies backup module, stopped source containment and host key."""
+        return self.prepare_migration(self._engine_factory(backup, source, host_key))
+
+    def prepare_selection(self, stopped, backup_factory, baseline, *, readback, delivery):
+        """Reopen existing evidence under the original stop boundary; never ensure.
+
+        Caller supplies the verified dual-template stop guard. UnitSelection owns
+        strict old/new/mixed unit validation while this phase checks the same
+        lease, authorization, original deadline and completed migration journal.
+        """
+        require(stopped.C is self.C and stopped.progress is self.progress)
+        record = self._window('selection')
+        frozen = self.read(self.frozen)
+        journal = self.journal(frozen)
+        scope = {**copy.deepcopy(self.scope), 'stopIntentSha256': B.digest(record)}
+
+        def window():
+            current = self._window('selection')
+            require(current == record and self.read(self.frozen) == frozen)
+            require(self.read(self.dispatch) == {'format': 'ido-designer-stop-dispatch-v1',
+                                               'stopIntentSha256': scope['stopIntentSha256']})
+            require(journal.read() == {'planSha256': frozen['planSha256'], 'stage': 'migration-complete'})
+            require(stopped.verify() is True)
+            return True
+
+        def backup_guard(value):
+            require(value == scope and window() is True)
+            return True
+
+        window()
+        backup = backup_factory(copy.deepcopy(scope), backup_guard)
+        require(isinstance(backup, B.BackupEvidence) and backup.scope == scope)
+        selection = U.UnitSelection(self.C, journal, frozen['plan'], baseline,
+            window=window, stopped=stopped.verify, backup=backup.verify_plan,
+            readback=readback, delivery=delivery)
+        # verify_plan refuses absent/incomplete receipts; no new backup, stop,
+        # migration, clock reset or journal write can be dispatched from here.
+        selection.prerequisites()
+        return selection
+
+    def select_with_engine(self, stopped, backup, source, host_key, baseline, *, readback, delivery):
+        """Prepare a selector using actual sealed-archive/key/restore-proof checks."""
+        return self.prepare_selection(stopped, self._engine_factory(backup, source, host_key), baseline,
+                                      readback=readback, delivery=delivery)

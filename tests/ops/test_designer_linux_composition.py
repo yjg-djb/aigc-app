@@ -81,7 +81,8 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
             identity = self.db['identity-db']
             docker(['exec', identity['containerId'], 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', identity['user'],
                     '-d', identity['database'], '-c', "CREATE TABLE fixture(id integer primary key, value text); INSERT INTO fixture VALUES(1,'synthetic');"])
-            self.scope.update(databaseIdentity=identities['app-db'], identityDatabaseIdentity=identities['identity-db'], image=M.NODE)
+            self.scope.update(databaseIdentity=identities['app-db'], identityDatabaseIdentity=identities['identity-db'],
+                              image=M.NODE, deliverySha256=F.FLOW.U.MANIFEST)
             # Actual Linux clock, not the controlled clock from the smaller fixture.
             self.flow = F.FLOW.MaintenanceFlow(self.context, self.progress, self.scope, baseline_sha256=self.baseline,
                                             authorize=lambda action, scope: self.allowed and scope == self.scope)
@@ -209,6 +210,26 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
         self.assertEqual(self.stops, 1)
         self.assertFalse(self.flow.stop_guard.admission())
         self.assertEqual(outcomes, ['source', 'target', 'target', 'target'])
+        # Reopen real encrypted archives through the new selection boundary.
+        # Only effective-unit/delivery observations remain controlled here; this
+        # check does not execute unit replacement or pretend to start systemd.
+        self.units_valid = False
+        baseline = {unit: dict(unit=b'fixture-unit', theme=b'fixture-theme') for unit in F.FLOW.U.BASE.UNITS}
+        def selected_readback():
+            raw = self.node(M.IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(plan['databaseIdentity']) + ")));}finally{await db.close();}")
+            return json.loads(raw)
+        frozen_raw, window_raw = self.flow.frozen.read_bytes(), self.flow.intent.read_bytes()
+        revision = self.progress.value['revision']
+        for _ in range(2):
+            selection = self.flow.select_with_engine(self.flow.stop_guard, B, self.database_source, self.host_key,
+                baseline, readback=selected_readback,
+                delivery=lambda *args: args == (F.FLOW.U.AFTER, F.FLOW.U.MANIFEST, F.FLOW.U.IMAGE))
+            self.assertEqual(selection.plan, plan)
+        self.assertEqual(self.flow.frozen.read_bytes(), frozen_raw)
+        self.assertEqual(self.flow.intent.read_bytes(), window_raw)
+        self.assertEqual(self.progress.value['revision'], revision)
+        self.assertEqual(self.common.read(self.common.PRIVATE / 'designer-backup-complete.json', mode=0o400), receipt_raw)
+        self.assertEqual(self.stops, 1)
         old_gate = self.node(M.IMPORTS + """
 import {readPostgresSchemaGate} from '/app/server/storage/postgres/runtime-schema-gate.ts';
 import {managementAppRuntimeMigrations} from '/app/server/candidates/agent-app-migrations.ts';

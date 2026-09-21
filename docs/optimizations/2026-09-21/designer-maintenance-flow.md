@@ -19,3 +19,15 @@
 验证使用真实 root 文件权限、fsync、固定 deployment-common.Progress 的 flock/原子日志更新、入口文件删除算法、窗口计算、BackupEvidence 和 MaintenanceJournal。systemd/Docker 状态与备份生成/恢复证明是明确的受控夹具，未启动真实服务或调用生产备份引擎。因此尚未证明同一 Linux 入口完成真实停写、加密双库备份、容器迁移及配套服务启动恢复。这里返回的迁移接口还需由经过验证的宿主装配容器创建/绑定/凭据提供者；不能直接对线上调用测试工厂。
 
 无服务器写入、无数据库升级、无手机安装包构建。源码回退使用审查后的 revert；Git 不能撤销数据库或线上服务状态。下一验收点是用实际宿主适配器替换受控输入，将现有备份引擎和容器监督器放进同一次 Linux 演练，并接上升级后的服务选择、启动和失败恢复。
+
+## 切换期间复核原窗口和已有备份
+
+基线 `4afb0e457`，检查点 `checkpoint/designer-selection-evidence-before-20260921`。公共的授权、范围、时钟和租约检查提取为内部 `_window`；原 `guard` 仍严格要求旧版生效配置，迁移前规则不放宽。
+
+`prepare_selection` 只从现有固定计划重建选择器，要求同一个 Progress 和停写检查器，复核原停止派发摘要、原期限、相同计划及 migration-complete 日志。切换阶段的 old/new/部分切换配置由已有 UnitSelection 严格核验，避免旧版生效配置检查阻断合法的向前恢复。调用者提供已验证的双模板 TransitionStopGuard、数据库权威回读及交付校验；没有默认授权。
+
+重新建立 BackupEvidence 时绑定原 stopIntentSha256 和两个数据库身份，只调用 verify_plan，不调用 ensure、导出或恢复生成。`select_with_engine` 使用实际 BackupEngine 重读密封文件、解密认证及恢复证明；源库提供者只为复用引擎接口保留，不因复核重新导出数据库。该方法返回已核验前置条件的选择器，调用 select/select_and_transition 才会替换文件。
+
+`tests/ops/run_designer_selection_composition.ps1` 共 26 项通过：原 14 项切换组合加 12 项窗口/备份流程测试（含 7 项原流程回归）。覆盖部分切换后继续、期限边界和撤权拒绝、缺失/改动备份拒绝且不重建、迁移未完成及停止派发绑定漂移拒绝。窗口、备份、计划原始字节保持不变，Progress 不额外增加。
+
+实际双库 Linux 演练也通过：在真实 0138 事务迁移后，通过此新入口两次重读实际 AES-GCM 备份及恢复证明，并执行真实数据库回读，未重新停止、备份或修改账本。宿主生效配置/交付、密钥封装仍是受控输入；该演练没有执行真实 systemd 文件选择。生产完整入口及启动失败恢复仍待装配。

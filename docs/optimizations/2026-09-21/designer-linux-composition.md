@@ -37,6 +37,8 @@ systemd 服务动作、运行时状态、业务授权和源库绑定来自受控
 
 ## 复现
 
+后续扩展（基线 `4afb0e457`）：同一双库迁移演练在 migration-complete 后，将旧生效配置观察设为失效，使用 MaintenanceFlow.select_with_engine 两次重建选择前置检查。实际原加密备份/密钥认证/恢复证明、原不可变范围窗口、迁移日志及真实数据库回读全部参与；期限、计划、备份收据、Progress 版本及停止次数不变。最终整套演练通过（约 34 秒）。此步骤仅检查选择前置条件，未在此测试中替换 systemd 文件；部分文件替换恢复由独立选择器组合验证覆盖。
+
 本地执行 `tests/ops/run_designer_linux_composition.ps1`。它校验准备好的 Linux Docker CLI 和三个 wheel 的摘要，再在一次性测试容器的临时目录离线加载依赖；不下载、不构建镜像、不修改业务依赖。需要已有 API/PG/Python 镜像及前次固定 deployment-common 夹具。
 
 Linux CLI 来自本机 Docker Desktop 的 `resources/wsl/docker-wsl-cli.iso` 中 `usr/bin/docker`，提取至 `.tmp/designer-linux-tools`。测试依赖为 cryptography 50.0.1、cffi 2.1.1、pycparser 3.0 的指定 Linux wheel，保存在同目录 wheels 下，精确摘要见 runner。临时目录允许共享库执行，仅用于测试；业务迁移容器保持原只读/降权/无 capabilities 配置。Docker socket 仅供本机演练调用已有 Docker 引擎。
