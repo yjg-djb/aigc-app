@@ -27,15 +27,24 @@ class Tests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         V.ROOT = Path(self.tmp.name) / 'tools'
         shutil.copytree('/bundle', V.ROOT)
+        # Windows bind mounts may report writable directory modes. Model the
+        # actual install's root-owned 0755 directories inside Linux tmpfs.
+        V.ROOT.chmod(0o755)
+        for path in V.ROOT.rglob('*'):
+            if path.is_dir():
+                path.chmod(0o755)
         for path in V.ROOT.rglob('*.py'):
             path.chmod(0o444)
         (V.ROOT / V.MANIFEST).chmod(0o444)
 
     def test_all_modules_verified_before_loading_operator(self):
         sources = V.verify(PIN)
-        self.assertEqual(len(sources), 30)
+        self.assertEqual(len(sources), 31)
         op = load('operator', V.ROOT / 'mobile-candidate/order-expiry-switch-operator.py')
         self.assertEqual(op.F.PLAN['scope'], 'order-expiry-image-only-0123')
+        context = load('context', V.ROOT / 'mobile-candidate/order-expiry-context.py')
+        with self.assertRaises(ValueError):
+            context.build({}, None, None)
         self.assertEqual(V.verify(PIN), sources)
 
     def test_each_changed_file_rejected(self):
