@@ -12,7 +12,10 @@ import { createAlipayCandidateFixture } from '../tests/fixtures/alipay-candidate
 
 assert.equal(process.env.IDO_LOCAL_SYNTHETIC, 'yes');
 assert.equal(process.env.APP_SCHEMA_VERSION, '0123_management_account_domains');
-const db = createPostgresDatabase({ connectionString: 'postgres://postgres:synthetic-only@postgres:5432/postgres', maxConnections: 6 });
+const connectionString = process.env.IDO_LOCAL_BACKUP_FIXTURE === 'yes'
+  ? 'postgres://postgres:synthetic-only@127.0.0.1:5432/fixture'
+  : 'postgres://postgres:synthetic-only@postgres:5432/postgres';
+const db = createPostgresDatabase({ connectionString, maxConnections: 6 });
 let runtime;
 try {
   // Separate agent-owned schema required by 0120+, as on the existing host.
