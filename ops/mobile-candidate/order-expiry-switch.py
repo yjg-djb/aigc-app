@@ -60,8 +60,9 @@ class BoundHost:
     def verify_all_stopped(self):
         require(self.host.verify_all_stopped())
         self.assert_lease_and_plan(PLAN)
-        # Host must already have a verified final backup tied to this stopped
-        # write boundary. No cached backup from an unrelated run is sufficient.
+        # Create once at the durable stop intent, or verify the existing bound
+        # receipt on recovery. Partial/unknown backup attempts require handoff.
+        require(self.host.ensure_final_backup(copy.deepcopy(PLAN)))
         require(self.host.verify_final_backup(copy.deepcopy(PLAN)))
         require(self.host.verify_all_stopped())
         return True

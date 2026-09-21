@@ -36,6 +36,9 @@ class Adapter(OLD.Adapter):
     def verify_final_backup(self, plan):
         return self.event('backup') and not self.original and not self.candidate and plan == NEW.PLAN
 
+    def ensure_final_backup(self, plan):
+        return self.event('ensure-backup') and not self.original and not self.candidate and plan == NEW.PLAN
+
 
 class Tests(unittest.TestCase):
     def failure(self, host, mode='apply'):
@@ -61,6 +64,13 @@ class Tests(unittest.TestCase):
 
     def test_backup_failure_blocks_selection_and_start(self):
         host = Adapter(); host.fail['backup'] = 1
+        self.assertTrue(self.failure(host)['handoffRequired'])
+        self.assertNotIn('select', host.calls)
+        self.assertNotIn('start', host.calls)
+        self.assertFalse(host.admission)
+
+    def test_backup_preparation_failure_blocks_selection_and_start(self):
+        host = Adapter(); host.fail['ensure-backup'] = 1
         self.assertTrue(self.failure(host)['handoffRequired'])
         self.assertNotIn('select', host.calls)
         self.assertNotIn('start', host.calls)
