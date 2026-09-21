@@ -14,12 +14,16 @@ def require(ok):
 
 
 class DatabaseContainment:
-    def __init__(self, common, journal, stopped, binding):
-        require(set(binding) == {'executionId', 'planSha256', 'containerId', 'image', 'name', 'volume',
+    def __init__(self, common, lease, stopped, binding, *, scope_sha256):
+        # BackupEvidence.scope_sha exists BEFORE backup creation. The final migration
+        # plan includes backupSha256 and must not be required to start these databases.
+        require(set(binding) == {'executionId', 'scopeSha256', 'role', 'containerId', 'image', 'name', 'volume',
                                  'volumeLabels', 'containerLabels', 'launcher', 'launcherSha256', 'environment'})
         require(re.fullmatch('[a-f0-9]{32}', binding['executionId']) is not None)
         require(all(re.fullmatch('[a-f0-9]{64}', binding[key]) is not None
-                    for key in ('planSha256', 'containerId', 'launcherSha256')))
+                    for key in ('scopeSha256', 'containerId', 'launcherSha256')))
+        require(isinstance(scope_sha256, str) and scope_sha256 == binding['scopeSha256'])
+        require(binding['role'] in ('app-db', 'identity-db'))
         require(re.fullmatch('sha256:[a-f0-9]{64}', binding['image']) is not None)
         require(all(re.fullmatch('[a-z0-9][a-z0-9_.-]{0,127}', binding[key]) is not None for key in ('name', 'volume')))
         require(isinstance(binding['launcher'], str) and binding['launcher'].startswith('/')
@@ -29,14 +33,13 @@ class DatabaseContainment:
                 and len({v.split('=', 1)[0] for v in binding['environment']}) == len(binding['environment']))
         labels = binding['containerLabels']
         require(labels.get('io.ido.designer-maintenance') == binding['executionId']
-                and labels.get('io.ido.designer-maintenance.plan') == binding['planSha256']
-                and labels.get('io.ido.designer-maintenance.role') == 'app-db')
-        require(journal.plan_sha == binding['planSha256'])
-        self.C, self.journal, self.stopped = common, journal, stopped
+                and labels.get('io.ido.designer-maintenance.scope') == binding['scopeSha256']
+                and labels.get('io.ido.designer-maintenance.role') == binding['role'])
+        self.C, self.lease, self.stopped = common, lease, stopped
         self.binding = copy.deepcopy(binding)
 
     def guard(self):
-        require(self.journal.assert_lease() is True)
+        require(self.lease.assert_lease() is True)
         # Existing verified stopped-runtime check includes admission, units,
         # runtime state and absence of original runtime containers/networks.
         require(self.stopped() is True)
@@ -53,7 +56,7 @@ class DatabaseContainment:
         host, config, state = value['HostConfig'], value['Config'], value['State']
         require(value['Id'] == b['containerId'] and value['Name'] == '/' + b['name'] and value['Image'] == b['image'])
         require(config['Labels'] == b['containerLabels'] and config['Entrypoint'] == ['/bin/bash']
-                and config['Cmd'] == ['/candidate-start.sh', 'app-db'] and config['Env'] == b['environment']
+                and config['Cmd'] == ['/candidate-start.sh', b['role']] and config['Env'] == b['environment']
                 and config['User'] == '' and config['WorkingDir'] == '')
         require(state['Status'] == 'running' and state['Running'] is True
                 and all(state[key] is False for key in ('Paused', 'Restarting', 'Dead', 'OOMKilled'))
@@ -80,4 +83,5 @@ class DatabaseContainment:
         # Docker may enumerate its mount map in a different order on the second inspect.
         require(len(final['Mounts']) == 2 and {m['Destination']: m for m in final['Mounts']} == mounts)
         require(self.binding == b)
-        return {'containerId': b['containerId'], 'image': b['image'], 'volume': b['volume'], 'planSha256': b['planSha256']}
+        return {'containerId': b['containerId'], 'image': b['image'], 'volume': b['volume'],
+                'scopeSha256': b['scopeSha256'], 'role': b['role']}

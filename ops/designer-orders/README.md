@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+**当前推进以 [主线收敛审查](../../docs/optimizations/2026-09-21/designer-mainline-convergence.md) 为准。** 以下分项记录是历史证据，不等于整链或上线完成。本轮修正维护数据库只支持业务库、且备份前依赖最终计划摘要的衔接问题；两库共 16 项隔离 Docker 测试通过。下一验收目标是完整升级与失败恢复演练，不继续以增加单独工具作为主线完成标准。
+
 `maintenance-stop-guard.py` 已接入固定 0123 安装上下文的真实状态读取、入口检查和 RuntimeHealth.verify_all_stopped。服务器只读验证确认运行中的业务会被拒绝，6 项隔离状态测试通过，见 [真实停写检查接入](../../docs/optimizations/2026-09-21/designer-maintenance-stop-guard.md)。本模块不关闭入口或停止服务，仍须编排持久化停写意图、期限、新备份和后续迁移。
 
 `maintenance-host-key.py` 已在目标服务器内存中使用固定 common 和真实 systemd-creds 完成随机数据加解密、篡改拒绝，未写测试文件或读取业务数据。备份执行器现要求显式注入该适配器，见 [主机密钥接入](../../docs/optimizations/2026-09-21/designer-maintenance-host-key.md)。单项宿主验证已完成，整套 Linux 备份与停写组合仍待验收。

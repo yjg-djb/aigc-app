@@ -27,6 +27,7 @@ def inspect(kind, name):
 
 
 class ContainmentTests(unittest.TestCase):
+    role = 'app-db'
     @classmethod
     def setUpClass(cls):
         cls.name = 'ido-designer-containment-' + uuid.uuid4().hex[:12]
@@ -37,11 +38,14 @@ class ContainmentTests(unittest.TestCase):
         cls.launcher = Path(cls.temp.name) / 'start.sh'
         cls.launcher.write_bytes(b'#!/bin/bash\nset -e\nexec docker-entrypoint.sh postgres\n')
         cls.execution = 'a' * 32
-        cls.plan = 'b' * 64
+        scope = dict(executionId=cls.execution, databaseIdentity='b' * 64, identityDatabaseIdentity='c' * 64,
+                     deliverySha256='d' * 64, image='sha256:' + 'e' * 64, stopIntentSha256='f' * 64)
+        cls.scope_sha = hashlib.sha256(json.dumps({'format': 'ido-designer-backup-scope-v1', **scope},
+                                                sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         cls.labels = dict(inspect('image', IMAGE)['Config'].get('Labels') or {})
         cls.labels.update({'io.ido.designer-maintenance': cls.execution,
-                           'io.ido.designer-maintenance.plan': cls.plan,
-                           'io.ido.designer-maintenance.role': 'app-db'})
+                           'io.ido.designer-maintenance.scope': cls.scope_sha,
+                           'io.ido.designer-maintenance.role': cls.role})
         try:
             docker(['volume', 'create', '--label', 'io.ido.designer-test=' + cls.name, cls.volume])
             args = ['run', '-d', '--name', cls.name, '--network', 'none', '--restart', 'no', '--log-driver', 'none',
@@ -51,7 +55,7 @@ class ContainmentTests(unittest.TestCase):
                     '--mount', f'type=bind,source={cls.launcher.as_posix()},target=/candidate-start.sh,readonly']
             for key, value in cls.labels.items():
                 args += ['--label', key + '=' + value]
-            cls.container = docker([*args, '--entrypoint', '/bin/bash', IMAGE, '/candidate-start.sh', 'app-db']).decode().strip()
+            cls.container = docker([*args, '--entrypoint', '/bin/bash', IMAGE, '/candidate-start.sh', cls.role]).decode().strip()
             for attempt in range(30):
                 ready = subprocess.run(['docker', 'exec', cls.container, 'pg_isready', '-U', 'synthetic_test'], capture_output=True, timeout=5)
                 if ready.returncode == 0:
@@ -62,7 +66,7 @@ class ContainmentTests(unittest.TestCase):
             # Test-only Docker Desktop bind-path mapping, never a production pin-adoption API.
             value = inspect('container', cls.container)
             cls.mapped = next(m['Source'] for m in value['Mounts'] if m['Destination'] == '/candidate-start.sh')
-            cls.binding = dict(executionId=cls.execution, planSha256=cls.plan, containerId=cls.container,
+            cls.binding = dict(executionId=cls.execution, scopeSha256=cls.scope_sha, role=cls.role, containerId=cls.container,
                                image=inspect('image', IMAGE)['Id'], name=cls.name, volume=cls.volume,
                                volumeLabels={'io.ido.designer-test': cls.name}, containerLabels=cls.labels,
                                launcher=cls.mapped, launcherSha256=hashlib.sha256(cls.launcher.read_bytes()).hexdigest(),
@@ -80,7 +84,7 @@ class ContainmentTests(unittest.TestCase):
         docker(['volume', 'rm', cls.volume])
         cls.temp.cleanup()
 
-    def checker(self, altered=None, stopped=lambda: True):
+    def checker(self, altered=None, stopped=lambda: True, scope_sha=None, binding=None):
         def observed(kind, name):
             value = inspect(kind, name)
             if kind == 'container' and altered:
@@ -92,11 +96,24 @@ class ContainmentTests(unittest.TestCase):
             return self.launcher.read_bytes()
 
         common = types.SimpleNamespace(read=read, inspect=observed, docker=docker)
-        journal = types.SimpleNamespace(plan_sha=self.plan, assert_lease=lambda: True)
-        return M.DatabaseContainment(common, journal, stopped, self.binding)
+        lease = types.SimpleNamespace(assert_lease=lambda: True)
+        return M.DatabaseContainment(common, lease, stopped, self.binding if binding is None else binding,
+                                     scope_sha256=self.scope_sha if scope_sha is None else scope_sha)
 
     def test_exact_real_container_is_accepted(self):
         self.assertEqual(self.checker().verify()['containerId'], self.container)
+
+    def test_prebackup_scope_works_without_final_plan_or_migration_journal(self):
+        result = self.checker().verify()
+        self.assertEqual(result['scopeSha256'], self.scope_sha)
+        self.assertEqual(result['role'], self.role)
+        self.assertNotIn('planSha256', self.binding)
+        with self.assertRaises(ValueError):
+            self.checker(scope_sha='0' * 64)
+
+    def test_opposite_database_role_cannot_be_reused(self):
+        with self.assertRaises(ValueError):
+            self.checker(binding={**self.binding, 'role': 'identity-db' if self.role == 'app-db' else 'app-db'})
 
     def test_mount_enumeration_order_does_not_change_identity(self):
         calls = 0
@@ -125,7 +142,7 @@ class ContainmentTests(unittest.TestCase):
                       lambda v: v['HostConfig'].update(NetworkMode='host'),
                       lambda v: v['State'].update(Paused=True),
                       lambda v: v['Config']['Env'].append('BASH_ENV=/unexpected.sh'),
-                      lambda v: v['Config']['Labels'].update({'io.ido.designer-maintenance.plan': 'f' * 64}),
+                      lambda v: v['Config']['Labels'].update({'io.ido.designer-maintenance.scope': 'f' * 64}),
                       lambda v: v['Mounts'].append(copy.deepcopy(v['Mounts'][0]))]:
             with self.subTest(alter=alter), self.assertRaises(ValueError):
                 self.checker(altered=alter).verify()
@@ -150,6 +167,10 @@ class ContainmentTests(unittest.TestCase):
                 self.checker().verify()
         finally:
             self.launcher.write_bytes(original)
+
+
+class IdentityContainmentTests(ContainmentTests):
+    role = 'identity-db'
 
 
 if __name__ == '__main__':
