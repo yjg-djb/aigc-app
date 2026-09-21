@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-state-transition.py` 与 `maintenance-transition-worker.py` 固定本次旧/新运行时模板及源码包；真实非 root 状态文件、锁和进程退出恢复共 6 项测试通过。宿主控制尚未统一装配，见 [状态转换](../../docs/optimizations/2026-09-21/designer-state-transition.md)。
+
 `maintenance-selection.py` 提供固定 0123→0138 的服务 drop-in 选择；同计划迁移完成、新鲜 target 回读及维护前提通过后才允许写入。6 项 Linux 文件/日志测试通过，生产宿主与运行时状态转换仍未装配，见 [服务配置选择](../../docs/optimizations/2026-09-21/designer-unit-selection.md)。
 
 最新验收：[真实 Linux 备份与迁移组合](../../docs/optimizations/2026-09-21/designer-linux-composition.md) 已跑通同一 Progress 下的双库导出/加密/隔离恢复、实际容器迁移、提交前回滚、提交回复丢失恢复和重放。生产服务/主机凭据及升级后启动恢复仍待接入，线上尚未升级。
