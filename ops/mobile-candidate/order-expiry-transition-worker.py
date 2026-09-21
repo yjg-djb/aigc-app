@@ -15,7 +15,7 @@ BASE = types.ModuleType('private_expiry_transition_worker')
 exec(compile(raw, 'verified-expiry-transition-worker', 'exec'), BASE.__dict__)
 BEFORE = Path('/srv/ido-mobile-candidate-v1/management-session-review-20260920-v1/runtime')
 AFTER = Path('/srv/ido-mobile-candidate-v1/order-expiry-20260921-v1/runtime')
-TOOLS = Path('/srv/ido-mobile-candidate-v1/order-expiry-tools-20260921-v1')
+TOOLS = Path('/srv/ido-mobile-candidate-v1/order-expiry-tools-20260921-v1/mobile-candidate')
 BASE.PINS = {
     'old-runtime': (BEFORE / 'linux-runtime.py', '6adddfefe58d0fd75fe58533abaac837cbdab3bc16777e72df8210c3a6edb6e6'),
     'new-runtime': (AFTER / 'linux-runtime.py', '05cf9804e5521ed755b63a772ce15e8b43cc04f51d032dd625e57dda9c16fa67'),
