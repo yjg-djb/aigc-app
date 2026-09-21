@@ -1,0 +1,98 @@
+"""Combined real Linux files/locks; synthetic host, DB, systemctl and authority."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+T = load('original_operator_tests', '/work/src/rehearse-session-switch-operator.py')
+O = load('expiry_operator', '/work/ops/mobile-candidate/order-expiry-switch-operator.py')
+T.H.J, T.H.F = O.J, O.F.FLOW
+T.H.BASE.update(revision=225, sessionReviewSwitch={'syntheticHistory': True})
+O.J.BASE.BASELINE_SHA = hashlib.sha256(O.J.canonical(T.H.BASE)).hexdigest()
+T.U, T.W = O.U.BASE, O.W
+T.SC.Systemctl.dispatch_prefix = 'order-expiry-'
+
+
+class Backup:
+    def __init__(self):
+        self.created = 0
+        self.fail = False
+        self.running = set()
+
+    def start(self, role):
+        self.running.add(role)
+
+    def backup(self):
+        self.created += 1
+        if self.fail:
+            raise ValueError('synthetic backup failure')
+        return {'synthetic': True, 'planSha256': O.B.BASE.PLAN}
+
+    def verify_backup(self, receipt):
+        assert receipt == {'synthetic': True, 'planSha256': O.B.BASE.PLAN}
+
+    def close(self):
+        self.running.clear()
+
+
+class Tests(T.OperatorTests):
+    def make(self):
+        if not hasattr(self, 'backup'):
+            self.backup = Backup()
+        self.host.verify_image_delivery = lambda plan: plan == O.F.PLAN and self.host.files
+        self.host.verify_schema_and_agent_storage = lambda plan: plan == O.F.PLAN
+        O.U.BASE.ROOT = T.U.ROOT
+        return O.SwitchOperator(T.H.C, self.progress, self.host, T.BASELINE, lambda: self.backup,
+                                sample=lambda: dict(self.host.now))
+
+    def test_backup_once_and_old_history_preserved(self):
+        old_clock = T.H.C.PRIVATE / 'session-review-clock.json'
+        old_clock.write_bytes(b'historical evidence unchanged')
+        old_clock.chmod(0o400)
+        self.operator.execute('apply')
+        self.assertEqual(self.backup.created, 1)
+        self.assertFalse(self.backup.running)
+        self.assertEqual(self.progress.value['sessionReviewSwitch'], {'syntheticHistory': True})
+        self.assertTrue((T.H.C.PRIVATE / 'order-expiry-clock.json').exists())
+        self.assertEqual(old_clock.read_bytes(), b'historical evidence unchanged')
+
+    def test_expired_provider_proof_never_stops_service(self):
+        original = self.host.database
+        def expired(sql):
+            proof = original(sql)
+            proof['completedAt'] = proof['databaseNow'] - O.W.DAY
+            return proof
+        self.host.database = expired
+        self.rejected()
+        self.assertTrue(self.host.opened and self.host.running)
+        self.assertEqual(self.backup.created, 0)
+        self.assertFalse(any(a == 'stop' for a, _, _ in self.host.fake.calls))
+
+    def test_failed_backup_prevents_selection_and_start(self):
+        self.backup.fail = True
+        self.rejected()
+        self.assertEqual(self.host.transitions, 0)
+        self.assertFalse(self.host.opened or self.host.running or self.backup.running)
+        self.assertFalse(any(a == 'start' for a, _, _ in self.host.fake.calls))
+        self.backup.fail = False
+        self.reopen()
+        self.operator = self.make()
+        self.rejected('recover')
+        self.assertEqual(self.backup.created, 1)
+
+
+if __name__ == '__main__':
+    result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Tests))
+    print(json.dumps({'tests': result.testsRun, 'passed': result.wasSuccessful(),
+                      'realLocksJournalsReceiptsUnits': True, 'hostDatabaseSystemctlSynthetic': True,
+                      'deployed': False}))
+    raise SystemExit(0 if result.wasSuccessful() else 1)

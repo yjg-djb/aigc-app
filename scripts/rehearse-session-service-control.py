@@ -23,6 +23,7 @@ S = load('service_control', 'session-review-service-control.py')
 
 
 class Systemctl:
+    dispatch_prefix = 'session-review-'
     def __init__(self):
         self.state = {u: {'LoadState': 'loaded', 'ActiveState': 'inactive', 'Result': 'success'} for u in S.UNITS}
         self.calls = []
@@ -39,7 +40,7 @@ class Systemctl:
             return ''.join(f'{k}={v}\n' for k, v in self.state[rest[0]].items()).encode()
         assert action in ('start', 'stop', 'reset-failed')
         dispatch = 'stop' if action == 'stop' else 'start'
-        assert (H.C.PRIVATE / ('session-review-' + dispatch + '-dispatch.json')).is_file()
+        assert (H.C.PRIVATE / (self.dispatch_prefix + dispatch + '-dispatch.json')).is_file()
         if self.fail == action:
             raise TimeoutError('synthetic command outcome unknown')
         if action == 'start':
