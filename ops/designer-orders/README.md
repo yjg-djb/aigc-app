@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-channel.ts` 实现迁移协调器的 MigrationHost 管道客户端；`maintenance-channel.py` 将同一通道连接到已持锁的日志对象与显式证据检查函数。真实 Python/Node 管道、真实 Progress 和异常回复测试通过，见 [跨进程维护通道](../../docs/optimizations/2026-09-21/designer-maintenance-channel.md)。尚未提供线上进程监督入口或真实停写/备份证据检查函数，不能据此启动线上迁移。
+
 `maintenance-common.py` 按固定摘要加载现有 deployment-common，拒绝被改动或权限不安全的文件。已用该真实 Progress 在隔离 Linux 中验证正常持久化及替换日志前后 SIGKILL 恢复，见 [真实 Progress 验收](../../docs/optimizations/2026-09-21/designer-real-progress.md)。加载器不授权宿主、不创建 Progress、不读取凭据；线上入口及跨语言桥接仍待完成。
 
 `maintenance-migration.ts` 已将原子迁移接入维护证据与意图日志接口，覆盖提交前检查和提交状态不确定时的恢复，见 [维护门禁验收](../../docs/optimizations/2026-09-21/designer-maintenance-gates.md)。`maintenance-journal.py` 新增复用现有 Progress 锁与文件的落盘适配，已完成隔离 Linux 文件系统验证，见 [日志与维护锁验收](../../docs/optimizations/2026-09-21/designer-maintenance-journal.md)。真实宿主停写/备份证据、已核验 Progress 加载及 Python 与 TypeScript 桥接仍待完成；不得用测试适配器执行线上迁移。
