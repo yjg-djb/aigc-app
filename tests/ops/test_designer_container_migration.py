@@ -1,0 +1,243 @@
+"""Real Docker/Node coordinator/PostgreSQL; Windows pipe and host journal fixtures explicit."""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import queue
+import subprocess
+import tempfile
+import threading
+import time
+import types
+import unittest
+import uuid
+
+ROOT = Path(__file__).parents[2]
+spec = importlib.util.spec_from_file_location('worker', ROOT / 'ops/designer-orders/maintenance-worker.py')
+W = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(W)
+NODE = 'sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55'
+PG = 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94'
+URL = 'postgresql://synthetic:synthetic@127.0.0.1:5432/app_test'
+IMPORTS = "import {createPostgresDatabase} from '/app/server/storage/postgres/database.ts'; const db=createPostgresDatabase({connectionString:" + json.dumps(URL) + '});'
+WORKER = IMPORTS + """
+import {runDesignerMaintenanceMigration,designerMigrationPlanSha} from '/app/ops/designer-orders/maintenance-migration.ts';
+import {createMaintenanceChannel} from '/app/ops/designer-orders/maintenance-channel.ts';
+const plan=JSON.parse(process.argv[1]),mode=process.argv[2];
+if(mode==='timeout'||mode==='lost-attachment'){setInterval(()=>{},1000);} else {
+ const host=createMaintenanceChannel(process.stdin,process.stdout,designerMigrationPlanSha(plan));
+ const database=mode==='lost-commit'?{query:(...args)=>db.query(...args),health:()=>db.health(),close:()=>db.close(),
+   run:async work=>{await db.run(work);throw Error('SYNTHETIC_COMMIT_REPLY_LOST');}}:db;
+ try {await runDesignerMaintenanceMigration(database,plan,host);} catch(error) {console.error(error.message);process.exitCode=1;}
+ finally {await db.close();}
+}
+"""
+
+
+def docker(args, raw=None):
+    return subprocess.run(['docker', *args], input=raw, check=True, capture_output=True, timeout=60).stdout
+
+
+def inspect(kind, name):
+    return json.loads(docker([kind, 'inspect', name]))[0]
+
+
+class PortablePipe(W.Pipe):
+    def __init__(self, reader, writer, deadline):
+        super().__init__(reader, writer, deadline)
+        self.chunks = queue.Queue()
+
+        def read():
+            try:
+                while True:
+                    data = os.read(reader, 4096)
+                    self.chunks.put(data)
+                    if not data:
+                        break
+            except OSError:
+                self.chunks.put(b'')
+
+        threading.Thread(target=read, daemon=True).start()
+
+    def readline(self, limit):
+        while b'\n' not in self.pending:
+            block = self.chunks.get(timeout=max(0.001, self.deadline - time.monotonic()))
+            if not block:
+                if self.pending:
+                    raise ValueError('TEST_PARTIAL_FRAME')
+                return ''
+            self.pending += block
+            if len(self.pending) >= limit:
+                raise ValueError('TEST_FRAME_LIMIT')
+        line, self.pending = self.pending.split(b'\n', 1)
+        return (line + b'\n').decode()
+
+    def write(self, text):
+        raw = text.encode()
+        while raw:
+            raw = raw[os.write(self.writer, raw[:4096]):]
+
+
+class ContainerMigrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.db = None
+        cls.workers = []
+        cls.temp = tempfile.TemporaryDirectory(dir=ROOT / '.tmp')
+        cls.folder = Path(cls.temp.name)
+        cls.diagnostic = (cls.folder / 'synthetic-worker-stderr.txt').open('w+b')
+        cls.original_pipe, cls.original_attach = W.Pipe, W.attach_container
+        cls.original_temp = W.tempfile.TemporaryDirectory
+        W.Pipe = PortablePipe  # Windows does not support select on anonymous pipes.
+        cls.attachment_lost_running = False
+
+        def attach(identifier, config):
+            process = subprocess.Popen(['docker', 'start', '-a', '-i', identifier],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=cls.diagnostic)
+            if inspect('container', identifier)['Config']['Cmd'][-1] == 'lost-attachment':
+                def disconnect():
+                    for _ in range(20):
+                        if inspect('container', identifier)['State']['Running']:
+                            cls.attachment_lost_running = True
+                            process.kill()  # Docker daemon and worker are still running.
+                            return
+                        time.sleep(0.1)
+                threading.Thread(target=disconnect, daemon=True).start()
+            return process
+
+        W.attach_container = attach
+        W.tempfile.TemporaryDirectory = lambda **_: cls.original_temp(dir=cls.folder)
+        try:
+            cls.db = docker(['run', '-d', '--name', 'ido-designer-migration-db-' + uuid.uuid4().hex[:12], '--network', 'none',
+                             '--tmpfs', '/var/lib/postgresql/data:rw', '-e', 'POSTGRES_USER=synthetic',
+                             '-e', 'POSTGRES_DB=app_test', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', PG]).decode().strip()
+            for _ in range(40):
+                ready = subprocess.run(['docker', 'exec', cls.db, 'pg_isready', '-U', 'synthetic'], capture_output=True)
+                settled = subprocess.run(['docker', 'exec', cls.db, 'sh', '-c', 'test "$(cat /proc/1/comm)" = postgres'], capture_output=True)
+                if ready.returncode == settled.returncode == 0:
+                    break
+                time.sleep(0.2)
+            else:
+                raise ValueError('TEST_DB_NOT_READY')
+            seed = IMPORTS + """
+import {readFile} from 'node:fs/promises';
+import {applyPostgresMigrations} from '/app/server/storage/postgres/migrations.ts';
+import {managementAppRuntimeMigrations} from '/app/server/candidates/agent-app-migrations.ts';
+try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMigrations(db,managementAppRuntimeMigrations);}finally{await db.close();}
+"""
+            cls.node(seed)
+            raw = cls.node(IMPORTS + "import {readDesignerMaintenanceDatabaseIdentity as identity} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(await identity(db));}finally{await db.close();}")
+            cls.plan = dict(executionId='a' * 32, databaseIdentity=raw.decode().strip(), deliverySha256='b' * 64,
+                            image=NODE, backupSha256='c' * 64)
+            cls.plan_sha = hashlib.sha256(json.dumps([cls.plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')], separators=(',', ':')).encode()).hexdigest()
+        except BaseException:
+            cls.tearDownClass()
+            raise
+
+    @classmethod
+    def node(cls, script):
+        return docker(['run', '--rm', '--network', 'container:' + cls.db, '--read-only', '--cap-drop', 'ALL',
+                       '--security-opt', 'no-new-privileges', '--mount',
+                       f'type=bind,source={(ROOT / "ops/designer-orders").as_posix()},target=/app/ops/designer-orders,readonly',
+                       '--mount', f'type=bind,source={(ROOT / "ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql").as_posix()},target=/fixture.sql,readonly',
+                       '--entrypoint', 'node', NODE, '--input-type=module', '--eval', script])
+
+    @classmethod
+    def tearDownClass(cls):
+        for identifier in cls.workers:
+            docker(['rm', '-f', identifier])
+        if cls.db:
+            docker(['rm', '-f', cls.db])
+        W.Pipe, W.attach_container = cls.original_pipe, cls.original_attach
+        W.tempfile.TemporaryDirectory = cls.original_temp
+        cls.diagnostic.close()
+        cls.temp.cleanup()
+
+    def create_worker(self, mode):
+        name = 'ido-designer-migration-worker-' + uuid.uuid4().hex[:12]
+        labels = dict(inspect('image', NODE)['Config'].get('Labels') or {})
+        labels.update({'io.ido.designer-migration.plan': self.plan_sha, 'io.ido.designer-migration.role': 'schema-worker'})
+        command = ['--input-type=module', '--eval', WORKER, json.dumps(self.plan), mode]
+        args = ['create', '-i', '--name', name, '--network', 'container:' + self.db, '--user', '1000:1000',
+                '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--restart', 'no',
+                '--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount',
+                f'type=bind,source={(ROOT / "ops/designer-orders").as_posix()},target=/app/ops/designer-orders,readonly']
+        for key, value in labels.items():
+            args += ['--label', key + '=' + value]
+        identifier = docker([*args, '--entrypoint', 'node', NODE, *command]).decode().strip()
+        self.workers.append(identifier)
+        value = inspect('container', identifier)
+        return dict(containerId=identifier, databaseContainerId=self.db, planSha256=self.plan_sha,
+                    image=value['Image'], name=name, labels=labels, command=command, environment=value['Config']['Env'],
+                    mounts={m['Destination']: dict(source=m['Source'], type=m['Type'], rw=m['RW']) for m in value['Mounts']})
+
+    def test_timeout_commit_loss_recovery_and_replay_with_real_coordinator(self):
+        path = self.folder / 'journal.json'
+        path.write_text('null')
+        held = True
+
+        def read():
+            return json.loads(path.read_text())
+
+        def cas(before, after):
+            self.assertTrue(held)
+            self.assertEqual(read(), before)
+            with path.open('w') as stream:
+                json.dump(after, stream)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        journal = types.SimpleNamespace(plan_sha=self.plan_sha, assert_lease=lambda: held, read=read, compare_and_set=cas)
+        common = types.SimpleNamespace(inspect=inspect, docker=lambda args, **_: docker(args))
+        evidence = lambda: dict(planSha256=self.plan_sha, databaseIdentity=self.plan['databaseIdentity'], backupSha256=self.plan['backupSha256'],
+                                leaseHeld=held, windowValid=True, admissionClosed=True, allWritersStopped=True, backupAfterStop=True, backupRestoreVerified=True)
+        outcomes = []
+
+        def run(mode, success):
+            binding = self.create_worker(mode)
+
+            def reconcile(code, ended):
+                self.assertTrue(held)
+                self.assertFalse(inspect('container', binding['containerId'])['State']['Running'])
+                script = IMPORTS + "import {readDesignerMaintenanceOutcome as readback} from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(self.plan['databaseIdentity']) + ")));}finally{await db.close();}"
+                outcome = json.loads(self.node(script))
+                outcomes.append((mode, code, ended, outcome['state']))
+                return outcome['state'] == 'target'
+
+            if success:
+                self.assertEqual(W.run_verified_container(common, binding, journal, evidence, lambda: True, reconcile),
+                                 {'status': 'migration-complete', 'admissionOpened': False})
+            else:
+                with self.assertRaises(ValueError):
+                    W.run_verified_container(common, binding, journal, evidence, lambda: True, reconcile,
+                                             timeout=2 if mode == 'timeout' else 120)
+            return binding
+
+        timed = run('timeout', False)
+        self.assertEqual(inspect('container', timed['containerId'])['State']['ExitCode'], 137)
+        self.assertIsNone(read())
+        disconnected = run('lost-attachment', False)
+        self.assertTrue(self.attachment_lost_running)
+        self.assertEqual(inspect('container', disconnected['containerId'])['State']['ExitCode'], 137)
+        self.assertIsNone(read())
+        run('lost-commit', False)
+        self.diagnostic.flush()
+        self.diagnostic.seek(0)
+        self.assertIsNotNone(read(), (outcomes, self.diagnostic.read(8192).decode(errors='replace')))
+        self.assertEqual(read()['stage'], 'migration-intent')
+        ledger = "SELECT json_agg(t ORDER BY id) FROM app_schema_migrations t;"
+        def ledger_bytes():
+            return docker(['exec', self.db, 'psql', '-X', '-qAt', '-U', 'synthetic', '-d', 'app_test', '-c', ledger])
+        committed = ledger_bytes()
+        self.assertEqual(len(json.loads(committed)), 127)
+        run('normal', True)
+        self.assertEqual(read()['stage'], 'migration-complete')
+        run('normal', True)
+        self.assertEqual(ledger_bytes(), committed)
+        self.assertEqual([row[3] for row in outcomes], ['source', 'source', 'target', 'target', 'target'])
+        held = False
+
+
+if __name__ == '__main__':
+    unittest.main()

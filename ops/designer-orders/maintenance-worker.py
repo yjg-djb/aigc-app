@@ -10,6 +10,7 @@ import select
 import signal
 import subprocess
 import time
+import tempfile
 
 spec = importlib.util.spec_from_file_location('designer_worker_channel', Path(__file__).with_name('maintenance-channel.py'))
 CHANNEL = importlib.util.module_from_spec(spec)
@@ -105,6 +106,93 @@ def run_verified_worker(command, uid, gid, journal, inspect, reconcile, timeout=
     # Never release the lock here. Even a failed write may have committed in the DB.
     # Reconciliation owns fresh-read recovery when the journal object is poisoned.
     verified = reconcile(process.returncode, ended)
+    require(journal.assert_lease() is True)
+    require(clean_exit and verified is True)
+    require(journal.read() == {'planSha256': journal.plan_sha, 'stage': 'migration-complete'})
+    return {'status': 'migration-complete', 'admissionOpened': False}
+
+
+def container_state(common, binding):
+    """Exact, pre-created owned worker. Binding and mounted files are verified by the loader."""
+    value = common.inspect('container', binding['containerId'])
+    host, config = value['HostConfig'], value['Config']
+    require(value['Id'] == binding['containerId'] and value['Image'] == binding['image']
+            and value['Name'] == '/' + binding['name'])
+    require(config['Labels'] == binding['labels'] and config['Entrypoint'] == ['node']
+            and config['Cmd'] == binding['command'] and config['Env'] == binding['environment']
+            and config['User'] == '1000:1000' and config['OpenStdin'] is True and config['Tty'] is False)
+    require(host['NetworkMode'] == 'container:' + binding['databaseContainerId']
+            and not host['PortBindings'] and host['PublishAllPorts'] is False
+            and host['ReadonlyRootfs'] is True and host['Privileged'] is False
+            and host['CapDrop'] == ['ALL'] and not host.get('CapAdd') and not host.get('Devices')
+            and not host.get('DeviceRequests') and host.get('PidMode', '') == ''
+            and host['SecurityOpt'] in (['no-new-privileges'], ['no-new-privileges=true'])
+            and host['RestartPolicy']['Name'] == 'no' and host['LogConfig']['Type'] == 'none'
+            and host['Memory'] == 384 * 1024 * 1024 and host['PidsLimit'] == 64 and host['AutoRemove'] is False)
+    require(len(value['Mounts']) == len(binding['mounts']))
+    actual = {m['Destination']: {'source': m['Source'], 'type': m['Type'], 'rw': m['RW']} for m in value['Mounts']}
+    require(actual == binding['mounts'] and all(m['type'] == 'bind' and m['rw'] is False for m in actual.values()))
+    return value['State']
+
+
+def attach_container(identifier, config):
+    return subprocess.Popen(['/usr/bin/docker', '--config', config, '--host', 'unix:///var/run/docker.sock',
+                             'start', '--attach', '--interactive', identifier],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            close_fds=True, cwd='/', env={'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'})
+
+
+def run_verified_container(common, binding, journal, inspect, source_guard, reconcile, timeout=120):
+    """Start a frozen, pre-created migration container; never confuse Docker CLI exit with worker exit.
+
+    Caller persists the exact container binding before calling, holds Progress, and
+    handles parent-crash recovery. Keep the stopped container until readback is recorded.
+    """
+    import copy
+    import re
+    binding = copy.deepcopy(binding)
+    require(type(timeout) in (int, float) and 0 < timeout <= 120)
+    require(all(isinstance(binding[key], str) and re.fullmatch('[a-f0-9]{64}', binding[key]) is not None
+                for key in ('containerId', 'databaseContainerId', 'planSha256')))
+    require(binding['planSha256'] == journal.plan_sha)
+    require(binding['labels'].get('io.ido.designer-migration.plan') == binding['planSha256']
+            and binding['labels'].get('io.ido.designer-migration.role') == 'schema-worker')
+    require(journal.assert_lease() is True and source_guard() is True)
+    initial = container_state(common, binding)
+    require(initial['Status'] == 'created' and initial['Running'] is False)
+    deadline = time.monotonic() + timeout
+    ended, clean_exit, process = False, False, None
+    with tempfile.TemporaryDirectory(prefix='designer-docker-', dir='/run') as config:
+        try:
+            process = attach_container(binding['containerId'], config)
+            pipe = Pipe(process.stdout.fileno(), process.stdin.fileno(), deadline)
+            ended = CHANNEL.serve(pipe, pipe, journal, inspect) is True
+            require(ended)
+            require(process.wait(timeout=max(0.01, deadline - time.monotonic())) == 0)
+            require(not pipe.pending and pipe.readline(CHANNEL.LIMIT + 1) == '')
+            final = container_state(common, binding)
+            require(final['Status'] == 'exited' and final['Running'] is False and final['ExitCode'] == 0
+                    and final['OOMKilled'] is False and final['Error'] == '')
+            clean_exit = True
+        except Exception:
+            pass
+        finally:
+            # Kill the verified container, not just the Docker attachment client.
+            current = container_state(common, binding)
+            if current['Running'] is True:
+                common.docker(['container', 'kill', '--signal', 'KILL', binding['containerId']], timeout=15)
+                common.docker(['container', 'wait', binding['containerId']], timeout=15)
+            final = container_state(common, binding)
+            require(final['Running'] is False and final['Status'] in ('created', 'exited')
+                    and final['Restarting'] is False and final['Paused'] is False)
+            if process is not None:
+                if process.poll() is None:
+                    process.kill()
+                process.wait(timeout=3)
+                process.stdin.close()
+                process.stdout.close()
+    # On any unconfirmed stop, the block above raises before reconciliation.
+    verified = reconcile(final['ExitCode'], ended)
     require(journal.assert_lease() is True)
     require(clean_exit and verified is True)
     require(journal.read() == {'planSha256': journal.plan_sha, 'stage': 'migration-complete'})
