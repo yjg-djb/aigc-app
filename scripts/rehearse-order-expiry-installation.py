@@ -96,6 +96,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(json.loads(result.stdout)['status'], 'refused')
 
+    def test_execute_cli_rejects_missing_scope_and_oversized_request(self):
+        for request in (b'{}', b'{"mode":"apply","authorization":null}', b'x' * 2049):
+            result = subprocess.run([sys.executable, '-I', '-B',
+                str(V.ROOT / 'mobile-candidate/order-expiry-entry.py'), '--execute', PIN],
+                input=request, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(json.loads(result.stdout)['status'], 'refused')
+
 
 if __name__ == '__main__':
     result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Tests))

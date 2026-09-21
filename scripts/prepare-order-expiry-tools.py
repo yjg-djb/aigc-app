@@ -39,7 +39,7 @@ def main():
     print(json.dumps({'directory': str(folder), 'manifestSha256': pin, 'files': len(files),
                       'entrySha256': manifest['files']['mobile-candidate/order-expiry-entry.py']['sha256'],
                       'verifierSha256': manifest['files']['mobile-candidate/order-expiry-installation.py']['sha256'],
-                      'uploaded': False, 'switchEnabled': False}))
+                      'uploaded': False, 'explicitMaintenanceEntry': True, 'maintenanceExecuted': False}))
 
 
 if __name__ == '__main__':
