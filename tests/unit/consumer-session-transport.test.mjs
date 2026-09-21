@@ -3,10 +3,9 @@ import test from "node:test";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { createConsumerSessionTransport } from "../../ops/mobile-candidate/consumer-session-transport.mjs";
-import { createConsumerSessionAdmin } from "../../ops/mobile-candidate/consumer-session-admin.mjs";
-import { createConsumerSessionPolicyClient } from "../../ops/mobile-candidate/consumer-session-policy-client.mjs";
-import { prepareConsumerSessionPolicy, verifyConsumerSessionPolicyChange } from "../../ops/mobile-candidate/consumer-session-policy-guard.mjs";
-import { sealAndVerifySessionBaseline } from "../../ops/mobile-candidate/consumer-session-baseline.mjs";
+import { runConsumerSessionMaintenance } from "../../ops/mobile-candidate/consumer-session-controller.mjs";
+import { ConsumerSessionMaintenanceFailed } from "../../ops/mobile-candidate/consumer-session-maintenance-flow.mjs";
+import { decryptSessionBaseline } from "../../ops/mobile-candidate/consumer-session-baseline.mjs";
 
 const target = "ido-candidate-34bcd68236c945dcaa6c181b1d505867", root = `/admin/realms/${target}`;
 const tokenPath = "/realms/master/protocol/openid-connect/token";
@@ -44,7 +43,7 @@ test("network failures expose a fixed error and never retry", async () => {
   const request = createConsumerSessionTransport(async () => { calls++; throw Error("secret-request-body"); });
   await assert.rejects(request(root, "GET", undefined, "token"), { message: "SESSION_TRANSPORT_REFUSED" }); assert.equal(calls, 1);
 });
-test("real loopback HTTP composes authentication, snapshots, encryption, two-field update and revocation", async () => {
+for (const fault of ["none", "lost-put-response", "backup", "corrupt-baseline"]) test(`controller with real loopback HTTP: ${fault}`, async () => {
   const rows = [target, "master", "ido-store", "ido-platform"].map((realm, i) => ({
     realm: { id: `realm-${i}`, realm, enabled: true, ssoSessionIdleTimeout: 300, ssoSessionMaxLifespan: 600,
       accessTokenLifespan: 60, revokeRefreshToken: true, refreshTokenMaxReuse: 0 },
@@ -52,7 +51,8 @@ test("real loopback HTTP composes authentication, snapshots, encryption, two-fie
   }));
   const adminId = "00000000-0000-4000-8000-000000000001";
   rows[1].clients.push({ id: adminId, clientId: form.client_id, enabled: true });
-  let deleted = false, writes = 0, deletes = 0, encrypted;
+  let deleted = false, writes = 0, deletes = 0, encrypted, created = false, open = true;
+  const events = [];
   const server = createServer(async (req, res) => {
     const chunks = []; for await (const chunk of req) chunks.push(chunk);
     const raw = Buffer.concat(chunks).toString();
@@ -75,20 +75,57 @@ test("real loopback HTTP composes authentication, snapshots, encryption, two-fie
   server.listen(0, "127.0.0.1"); await once(server, "listening");
   try {
     // Only the test maps the fixed endpoint to its ephemeral loopback fixture.
-    const transport = createConsumerSessionTransport((url, options) => {
+    const transport = createConsumerSessionTransport(async (url, options) => {
       assert.ok(url.startsWith("http://127.0.0.1:8080/"));
-      return fetch(url.replace(":8080/", `:${server.address().port}/`), options);
+      const response = await fetch(url.replace(":8080/", `:${server.address().port}/`), options);
+      if (options.method === "PUT" && fault === "lost-put-response") {
+        await response.body?.cancel(); throw Error("synthetic-lost-response");
+      }
+      return response;
     });
-    const admin = createConsumerSessionAdmin({ runId: "a".repeat(24), secret: Buffer.alloc(32, 1), transport,
-      assertMaintenance: async () => true, assertOwnedAdministrator: async () => true, verifyAdministratorAbsent: async () => deleted });
-    await admin.authenticate();
-    const client = createConsumerSessionPolicyClient({ request: admin.request, assertMaintenance: async () => true });
-    const before = await client.readPolicySnapshot(), plan = prepareConsumerSessionPolicy(before);
-    assert.equal(await sealAndVerifySessionBaseline({ snapshot: before, expectedSha256: plan.snapshotSha256,
-      key: Buffer.alloc(32, 2), context: { runId: "a".repeat(24), runtimeSha256: "b".repeat(64), manifestSha256: "c".repeat(64), identityVolume: "fixture" },
-      store: { assertLease: async () => true, writeNew: async bytes => { assert.equal(encrypted, undefined); encrypted = Buffer.from(bytes); }, read: async () => Buffer.from(encrypted) } }), true);
-    await client.applyPolicy(plan.request);
-    assert.equal(verifyConsumerSessionPolicyChange(before, await client.readPolicySnapshot()).status, "supplied_readback_matches");
-    assert.equal((await admin.revoke()).adminRevoked, true); assert.equal(writes, 1); assert.equal(deletes, 1);
+    const binding = { runtimeSha256: "b".repeat(64), manifestSha256: "c".repeat(64), identityVolume: "fixture" };
+    const runId = "a".repeat(24), key = Buffer.alloc(32, 2), secret = Buffer.alloc(32, 1);
+    const host = {
+      assertMaintenanceAuthorization: async () => true,
+      assertLeaseAndBinding: async actual => { assert.deepEqual(actual, binding); return true; },
+      inspectEntry: async () => ({ admissionOpen: open }),
+      verifyReady: async expected => open === expected, verifyIdle: async () => true,
+      verifyRestartPrerequisites: async () => true, journalIntent: async stage => { events.push(stage); },
+      closeAdmission: async () => { open = false; }, openAdmission: async () => { open = true; },
+      stopCurrentRuntime: async () => {}, verifyAllStopped: async () => true,
+      startIdentityDatabase: async () => {}, backupAndVerifyRestore: async () => fault !== "backup",
+      startTemporaryAdmin: async (name, supplied) => {
+        assert.equal(name, form.client_id); assert.equal(supplied.toString("hex"), form.client_secret); created = true;
+      },
+      assertOwnedAdministrator: async name => created && name === form.client_id,
+      verifyAdministratorAbsent: async () => deleted,
+      verifyOriginalIdentityPreserved: async () => true,
+      stopOfflineResources: async () => {}, verifyNoOfflineWriters: async () => true,
+      restoreCurrentRuntimeClosed: async () => { open = false; },
+      closeOwnedAdmissionOnFailure: async () => { open = false; },
+    };
+    let report;
+    try {
+      report = await runConsumerSessionMaintenance({ host, binding, runId, secret, key, transport,
+        store: { writeNew: async bytes => { assert.equal(encrypted, undefined); encrypted = Buffer.from(bytes); },
+          read: async () => { const bytes = Buffer.from(encrypted); if (fault === "corrupt-baseline") bytes[bytes.length - 1] ^= 1; return bytes; } } });
+      assert.equal(fault, "none");
+    } catch (error) {
+      assert.ok(error instanceof ConsumerSessionMaintenanceFailed); assert.notEqual(fault, "none"); report = error.report;
+    }
+    const applied = ["none", "lost-put-response"].includes(fault);
+    assert.equal(report.status, fault === "none" ? "policy-applied-runtime-restored" : "failed");
+    assert.equal(report.policyState, applied ? "applied" : "not_attempted");
+    assert.equal(writes, applied ? 1 : 0); assert.equal(deletes, fault === "backup" ? 0 : 1);
+    assert.equal(created, fault !== "backup"); assert.equal(open, true);
+    assert.equal(report.runtimeRestored, true); assert.equal(report.handoffRequired, false);
+    if (applied) {
+      const baseline = decryptSessionBaseline(encrypted, key, { ...binding, runId });
+      assert.equal(baseline.snapshot.find(v => v.realm.realm === target).realm.ssoSessionIdleTimeout, 300);
+      assert.ok(events.indexOf("backup-and-restore-rehearsal") < events.indexOf("start-admin"));
+      assert.ok(events.indexOf("seal-baseline") < events.indexOf("apply-policy"));
+      assert.ok(events.indexOf("revoke-admin") < events.indexOf("remove-offline"));
+    }
+    assert.deepEqual(secret, Buffer.alloc(32, 1)); assert.deepEqual(key, Buffer.alloc(32, 2));
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 });
