@@ -21,3 +21,5 @@ fixedEnvironment 为可审的非秘密值。requiredPrivateEnvironment 只列变
 `startup-0123.mjs` 是与当前线上清单摘要一致的公开启动器快照，保留原样。`prepare-launcher.mjs` 只接受该精确摘要，生成0138启动器和同目录资源绑定模块；原帧格式、角色/执行编号校验、审核范围和启动入口不变。新启动器先在副本中完成全部资源校验，再注入环境，拒绝时不留下部分修改。Git固定这些mjs使用LF，避免Windows换行改变固定摘要。
 
 本地准备命令：`node ops/designer-orders/prepare-launcher.mjs .tmp/business-release/<新目录名>`。只允许仓库忽略输出目录下的新子目录，不覆盖已有交付。生成清单明确deploymentReady=false；两个脚本需作为独立只读文件挂载到同一启动目录，配套镜像必须包含 `/app/server/candidates/designer-order-offline-check.ts` 及依赖。当前已安装运行时清单和挂载均未改变，禁止只替换单个启动文件。
+
+完整公开运行时准备：`node ops/designer-orders/prepare-runtime.mjs <固定0123运行时目录> .tmp/business-release/<新目录名>`。先验证父清单及全部80个原文件，再派生配置、两个启动文件、同目录只读挂载及模板摘要，输出82个清单内文件和清单/拒绝部署入口，共84个文件。OSS超时明确继承已验证的AGENT_APP值，不能用不同默认值造成启动绑定冲突。API镜像和源码引用保持固定；其他服务、审核字段和原支付配置保持不变。输出中的deploy.py仅拒绝执行，实际0138升级需要专用迁移维护流程，不能调用原image-only部署流程。
