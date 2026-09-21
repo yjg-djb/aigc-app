@@ -22,4 +22,8 @@ metadata 的 `user_test_void_20260921_v1` 保存全部被修改字段的 before 
 
 ## 线上结果
 
-待执行与验证。未构建安装包，未变更移动 SDK，未重启服务。
+已通过验真的原预检定位运行中数据库，执行已提交的精确事务，返回 `user-confirmed-test-cleanup-committed`：本地状态 failed，原因 USER_CONFIRMED_TEST_VOID，auditSaved=true，pendingPayments=0，订单仍 cancelled / unpaid；providerCalls=0。
+
+随后独立重新运行原固定只读预检成功：`read-only-inspection-complete`，businessIdle=true，admissionOpen=true，selected=before，newReviewPresent=false，maintenanceAuthorized=false，leaseAcquired=false，serviceSwitches=0，moderationPosts=0。原历史支付阻塞已消除，但这不代表新 review 已生成或服务已经切换。runtimeRevision=1805，progressRevision=214。
+
+未构建安装包，未变更移动 SDK，未重启服务。后续主线仍需按既定维护流程生成新 review 并完成迁移/会话策略切换；当前提交只记录这次测试数据处理和只读预检结果。
