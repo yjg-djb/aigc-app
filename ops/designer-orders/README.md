@@ -1,5 +1,7 @@
 # 0138配套配置准备
 
+`maintenance-flow.py` 已将本次停写意图和不可刷新期限、一次停止派发、双库备份凭证、固定迁移计划与同一 Progress 日志组合成准备流程。7 项 Linux 组合测试通过；真实宿主备份/容器执行/启动恢复仍待统一装配，见 [维护准备流程](../../docs/optimizations/2026-09-21/designer-maintenance-flow.md)。
+
 **当前推进以 [主线收敛审查](../../docs/optimizations/2026-09-21/designer-mainline-convergence.md) 为准。** 以下分项记录是历史证据，不等于整链或上线完成。本轮修正维护数据库只支持业务库、且备份前依赖最终计划摘要的衔接问题；两库共 16 项隔离 Docker 测试通过。下一验收目标是完整升级与失败恢复演练，不继续以增加单独工具作为主线完成标准。
 
 `maintenance-worker.py` 新增容器级执行管理，已跑通真实 Node 协调器、PostgreSQL 迁移、提交回复丢失恢复和重放；超时或 Docker 连接退出均确认容器停止后再回读。现已接入 `maintenance-entry.ts` 与私有 stdin 凭据输入，错误密码及错误数据库身份均在迁移前拒绝，真实组合共 7 个场景通过，见 [容器迁移组合验证](../../docs/optimizations/2026-09-21/designer-container-migration.md)。这仍是合成数据库与受控宿主证据的组合，完整 Linux 停写/备份/持久日志/启动恢复入口尚未验收。
