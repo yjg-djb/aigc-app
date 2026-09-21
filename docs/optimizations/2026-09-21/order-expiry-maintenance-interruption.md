@@ -1,5 +1,7 @@
 # 订单取消维护中断：备份已恢复核验，投影版本不符
 
+> 最新状态：本次中断已恢复，revision235、入口开放、新版本 ready，订单到期主线上线验收完成。见[实际恢复与上线证据](./order-expiry-live-acceptance.md)。以下保留中断时的历史事实，不代表当前停服。
+
 服务器已安装 0fd4950e 修正版，旧 f6aca495 工具保留在 order-expiry-tools-previous-f6aca495。候选 admission 目录已建立且为空。修正版只读 check 和真实 Host 工厂/原服务 readiness 均通过，随后按用户明确维护授权执行 apply。
 
 进度进入 229、orderExpirySwitch=stop-intent。旧运行时已停止，pending=null，容器/网络均为 0，两个原数据卷保留，入口关闭。新版本未启动。最终备份意图已存在，不可删除或重置以再次 apply。
