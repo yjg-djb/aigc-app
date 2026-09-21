@@ -54,9 +54,12 @@ function baseline(snapshot) {
   const captured = capture(snapshot), consumer = captured.find(entry => entry.realm.realm === target);
   if (!consumer || consumer.realm.enabled !== true || Object.entries(beforeFields).some(([key, value]) => consumer.realm[key] !== value)) deny("SESSION_POLICY_BASELINE_CHANGED");
   if (!consumer.clients.some(client => client.clientId === "ido-mobile" && client.enabled === true)) deny("SESSION_POLICY_MOBILE_CLIENT_MISSING");
-  // Any explicit override needs separate review, including a zero/inherit value.
+  // Real Keycloak returns numeric zero for these realm defaults: inherit SSO.
+  // Reviewed via real pinned-image rehearsal and the official Sessions guide.
+  // Preserve them verbatim; attributes and per-client overrides remain denied.
   for (const key of ["clientSessionIdleTimeout", "clientSessionMaxLifespan"]) {
-    if (Object.hasOwn(consumer.realm, key) || Object.hasOwn(consumer.realm.attributes ?? {}, key)) deny("SESSION_POLICY_OVERRIDE_REQUIRES_REVIEW");
+    if (Object.hasOwn(consumer.realm, key) && consumer.realm[key] !== 0
+      || Object.hasOwn(consumer.realm.attributes ?? {}, key)) deny("SESSION_POLICY_OVERRIDE_REQUIRES_REVIEW");
   }
   for (const client of consumer.clients) for (const key of ["client.session.idle.timeout", "client.session.max.lifespan", "access.token.lifespan"]) {
     if (Object.hasOwn(client.attributes ?? {}, key)) deny("SESSION_POLICY_OVERRIDE_REQUIRES_REVIEW");

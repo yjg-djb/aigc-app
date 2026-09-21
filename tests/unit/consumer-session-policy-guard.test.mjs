@@ -29,10 +29,23 @@ for (const key of ["client.session.idle.timeout", "client.session.max.lifespan",
   test(`rejects client override ${key}, even zero`, () => { const before = snapshot(); before[0].clients[0].attributes[key] = "0"; assert.throws(() => prepareConsumerSessionPolicy(before), { code: "SESSION_POLICY_OVERRIDE_REQUIRES_REVIEW" }); });
 }
 test("rejects realm-level client session override", () => {
-  for (const key of ["clientSessionIdleTimeout", "clientSessionMaxLifespan"]) for (const attributes of [false, true]) {
-    const before = snapshot(); (attributes ? before[0].realm.attributes : before[0].realm)[key] = 0;
+  for (const key of ["clientSessionIdleTimeout", "clientSessionMaxLifespan"]) for (const value of [1, -1, "0", null, false]) {
+    const before = snapshot(); before[0].realm[key] = value;
     assert.throws(() => prepareConsumerSessionPolicy(before), { code: "SESSION_POLICY_OVERRIDE_REQUIRES_REVIEW" });
   }
+  for (const key of ["clientSessionIdleTimeout", "clientSessionMaxLifespan"]) {
+    const before = snapshot(); before[0].realm.attributes[key] = 0;
+    assert.throws(() => prepareConsumerSessionPolicy(before), { code: "SESSION_POLICY_OVERRIDE_REQUIRES_REVIEW" });
+  }
+});
+test("preserves real Keycloak numeric-zero inherited realm defaults", () => {
+  const before = snapshot();
+  Object.assign(before[0].realm, { clientSessionIdleTimeout: 0, clientSessionMaxLifespan: 0 });
+  assert.equal(prepareConsumerSessionPolicy(before).status, "offline_review_ready");
+  const after = changed(before);
+  assert.equal(verifyConsumerSessionPolicyChange(before, after).status, "supplied_readback_matches");
+  delete after[0].realm.clientSessionIdleTimeout;
+  assert.throws(() => verifyConsumerSessionPolicyChange(before, after));
 });
 test("requires all protected realms, unique client IDs and an enabled mobile client", () => {
   const bad = [snapshot().slice(0, 3), [snapshot()[0], snapshot()[0], ...snapshot().slice(2)]];
