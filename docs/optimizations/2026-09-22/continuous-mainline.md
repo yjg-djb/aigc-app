@@ -224,3 +224,5 @@ v6 manifest SHA256=44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa7
 新stage-reviewed-delivery.py保留原原子安装算法，独立固定v6归档，不更改历史v5安装器。新归档85项、3,402,861字节，SHA256=8c80f9cc4be9956bcc6a20cb08532df6826518b1bdc2807cee0f1a2be8db20d6。候选目录/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1。新版工具安装目录/srv/ido-mobile-candidate-v1/designer-maintenance-tools-review-20260922-v1，37份源码加清单；新版暂存4项与安装验真7项针对性检查通过（0.994秒），旧v5测试继续保留。
 
 当前仍在里程碑1部署前：新版源码/候选只在本地，未上传、未付费审核、未停服迁移，未构建手机安装包。下一步提交源码并生成精确工具归档，再请求这两个新归档的上传、独立安装及只读renew_review(check)授权；完整maintenance check须取得新有效回执后才可能通过。旧v2精确归档授权不扩展到新载荷。回退源码使用审阅revert；独立服务器文件、数据库和服务状态必须各自恢复，Git不替代它们。
+
+交付已固定于fb0e2ef4e：工具v3为68,440字节，候选v6为3,402,861字节；38/85项归档均已逐项验真。精确SHA、安装路径、只读检查范围及恢复边界见[新版交付审阅单](reviewed-delivery-v3.md)。等待该新载荷上传/独立安装授权；不沿用旧v2许可，自动化此等待点暂停。
