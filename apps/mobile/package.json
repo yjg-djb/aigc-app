@@ -5,7 +5,12 @@
   "type": "module",
   "packageManager": "pnpm@11.9.0",
   "main": "expo/AppEntry",
-  "expo": { "autolinking": { "nativeModulesDir": "./modules" } },
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "./modules",
+      "exclude": ["@fcztcx/alipay-internal-candidate"]
+    }
+  },
   "scripts": {
     "start": "expo start --dev-client",
     "check:config": "node scripts/check-config.mjs",

@@ -1,0 +1,17 @@
+# 2026-09-22 iOS and Android device-experience builds
+
+User explicitly requested an Apple and Android installation package. Scope: one new internal iOS AD_HOC build with the existing registered device/profile, one Android APK build with the existing keystore; no store submission, new signing credentials or automatic retry. Baseline `f255b9986d0ec18aff163bbba94c8338eceb0014`, tag `checkpoint/dual-device-build-before-20260922`.
+
+## Source corrections before packaging
+
+- The old internal-release profile still enabled the expired iOS-only Alipay exception. Remove its three enabling environment keys. Preserve the unchanged eight native source files and historical tests under `apps/mobile/spikes/alipay-main-expired-20260919/`, excluded from source packaging and EAS upload. Also explicitly exclude its module name from autolinking. No exception dates or admission checks changed; Alipay remains unapproved and disabled in this ordinary dual-platform build.
+- Actual public readiness exposed a client integration gap: the online API declares `0138_designer_order_intents`, while the mobile allowlist ended at 0123. Review only the exact 0138 head against the unified HTTP/PostgreSQL suite and actual mobile purchase clients; retain refusal of intermediate/unknown heads, mismatched releases, contracts and probes. No database upgrade is performed by this change.
+- Extend the existing persistent single-build guard with an explicit Android branch, preserving iOS default behavior. A written attempt prevents a second job even if the remote response is uncertain. Both platforms retain signing/source upload guards.
+
+## Verification and delivery status
+
+Local mobile architecture/config/binding checks, mobile TypeScript, 946 mobile contract/candidate adapter tests and 62 build/guardrail tests passed. Actual Expo introspection plus Apple/Android autolinking searches passed with no Alipay native module. Read-only online API/catalog/search/feed/product detail checks passed, with 45 public assets verified and anonymous account access correctly 401. OIDC discovery/JWKS and PKCE callback binding passed.
+
+Full isolated 0138 purchase regression passed: 187 tests, zero failures or skips, 177.91 seconds. It includes actual mobile readiness and purchase clients, receipt-loss recovery, inventory and expiry behavior. Cloud jobs have not yet been dispatched. Source/artifact identities and final regression outcome will be recorded before execution. Toolchain stays Node 24.19.0 / EAS CLI 21.5.0 / locked Expo57 and React Native0.86.2; no dependency upgrades.
+
+Git restores tracked source only. These changes do not alter online services/databases/accounts. Revert the build preparation commit for source rollback; that does not reauthorize the expired Alipay candidate or an additional build. Actual installation, navigation, login return and real business/payment/expiry/fulfillment acceptance remain pending the user's devices. SMS and email services remain deferred in their existing plan.

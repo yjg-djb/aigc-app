@@ -23,4 +23,7 @@ export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   // Actual mobile transport + current App host + independent management HTTP contract.
   // See management-app-joint-postgres.test.ts; no automatic schema migration or deployment.
   "0123_management_account_domains",
+  // Unified host + actual mobile purchase/readiness clients over isolated PostgreSQL:
+  // designer-purchase-source-postgres.test.ts (0138 exact ledger, no intermediate heads).
+  "0138_designer_order_intents",
 ] as const);

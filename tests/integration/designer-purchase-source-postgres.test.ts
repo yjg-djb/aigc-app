@@ -58,6 +58,7 @@ import { managementAccountId } from "../../server/context/management-account.ts"
 import { createDesignerMerchantDeliveryService } from "../../server/candidates/designer-merchant-delivery-service.ts";
 import { readMerchantDesign } from "../../src/app/features/orders/merchantDesignDownloadApi.ts";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createRuntimeReadinessRepository, assessRuntimeReadiness } from "../../apps/mobile/src/shared/api/runtimeReadinessRepository.ts";
 import { createDesignerPurchaseClient } from "../../apps/mobile/src/shared/ai/designerPurchaseClient.ts";
 import { createDesignerOrderClient } from "../../apps/mobile/src/shared/commerce/designerOrderClient.ts";
 import { createAlipayServerRuntime } from "../../server/candidates/alipay-server-runtime.ts";
@@ -1365,6 +1366,13 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
         metadata: { platform: "unknown", version: "synthetic" }, fetchImplementation: transport,
         sessionProvider: { readAccessSession: async () => session, recoverAccessSession: recovery } });
       const purchases = createDesignerPurchaseClient(makeTransport(), () => {});
+      const snapshots = await createRuntimeReadinessRepository(makeTransport()).getSnapshots();
+      expect(snapshots.readiness.databaseSchemaVersion).toBe("0138_designer_order_intents");
+      expect(assessRuntimeReadiness(snapshots, "protected-core").status).toBe("ready");
+      for (const unexpected of ["0137_designer_order_deliveries", "0139_unreviewed"]) {
+        expect(assessRuntimeReadiness({ health: { ...snapshots.health, expectedSchemaVersion: unexpected },
+          readiness: { ...snapshots.readiness, expectedSchemaVersion: unexpected, databaseSchemaVersion: unexpected } }, "protected-core").status).toBe("blocked");
+      }
       const context = await purchases.context({ source: { version: 1, accountId: t.h.userId, projectId: task.projectId, agent: "creative", id: task.id },
         design: { taskId: selection.taskId, taskVersion: selection.taskVersion, identitySha256: selection.identitySha256 }, confirmationId: selection.confirmationId, replayed: false });
       expect(context).toMatchObject({ productId: t.product, storeId: t.store, variantRequired: true });

@@ -27,9 +27,6 @@
         "buildType": "apk"
       },
       "env": {
-        "IDO_ALIPAY_MAIN_CANDIDATE": "alipay-ios-internal-20260912-v1",
-        "EAS_BUILD_PROFILE": "internal-release",
-        "EAS_BUILD_PLATFORM": "ios",
         "MOBILE_ENV": "staging",
         "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
         "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",

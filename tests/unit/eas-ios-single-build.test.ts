@@ -32,6 +32,20 @@ it("an uncertain remote failure remains consumed across a fresh guard", async ()
   await expect(next.createIosBuildAsync({}, { appId: options.projectId })).rejects.toThrow("ALREADY_ATTEMPTED");
   expect(calls).toBe(1);
 });
+it("Android authorization permits one Android job and rejects iOS and retries", async () => {
+  const options = { ...fixture(), platform: "android" }; let calls = 0;
+  const mutation = {
+    async createAndroidBuildAsync(_client: unknown, _input: unknown) { calls++; return { build: { id: "android-only", status: "NEW" } }; },
+    createIosBuildAsync() { calls++; }, retryAndroidBuildAsync() { calls++; },
+  };
+  guardMutation(mutation, options);
+  expect(() => mutation.createIosBuildAsync()).toThrow("OTHER_JOB_DENIED");
+  expect(() => mutation.retryAndroidBuildAsync()).toThrow("OTHER_JOB_DENIED");
+  await mutation.createAndroidBuildAsync({}, { appId: options.projectId });
+  await expect(mutation.createAndroidBuildAsync({}, { appId: options.projectId })).rejects.toThrow("ALREADY_ATTEMPTED");
+  expect(calls).toBe(1);
+  expect(JSON.parse(readFileSync(options.attemptFile, "utf8")).platform).toBe("android");
+});
 it("rejects another project, retry, Android and changed source before dispatch", async () => {
   const options = fixture(); let calls = 0;
   const mutation = { async createIosBuildAsync(_client: unknown, _input: unknown) { calls++; }, retryIosBuildAsync() { calls++; }, createAndroidBuildAsync() { calls++; } };
