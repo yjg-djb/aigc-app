@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const boundary = vi.hoisted(() => {
   vi.stubGlobal("require", () => 1);
-  return { product: {} as Record<string, unknown>, add: vi.fn(), select: vi.fn(), binding: "account-A", existing: false, ready: false, retry: false, auth: false };
+  return { product: {} as Record<string, unknown>, add: vi.fn(), select: vi.fn(), favorite: vi.fn(), saved: false, favoriteBusy: false, binding: "account-A", existing: false, ready: false, retry: false, auth: false };
 });
 vi.mock("react-native", async () => {
   const original = await vi.importActual<object>("react-native");
@@ -15,6 +15,7 @@ vi.mock("react-native", async () => {
   };
 });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({useReducedMotion: () => true}));
+vi.mock("../src/features/market/useProductFavorite", () => ({ useProductFavorite: (_id: string, onOpenAccount: () => void) => ({ saved: boundary.saved, busy: boundary.favoriteBusy, error: null, toggle: boundary.auth ? onOpenAccount : boundary.favorite }) }));
 vi.mock("../src/features/content/PublicEntityDetailScreen", () => ({PublicEntityDetailScreen: () => null}));
 vi.mock("../src/features/commerce/CartMutationFeedback", () => ({CartMutationFeedbackView: () => null}));
 vi.mock("../src/features/market/usePublicProductDetail", () => ({usePublicProductDetail: () => ({
@@ -34,6 +35,14 @@ const variant={id:"variant-A",productId:"product-A",name:"M",attributes:{color:"
 const callbacks = () => ({onBack:vi.fn(),onOpenAccount:vi.fn(),onOpenCart:vi.fn(),onCustomize:vi.fn()});
 beforeEach(()=>{boundary.product={id:"product-A",storeId:null,store:null,name:"雾灰机能长裤",category:"长裤",coverUrl:null,basePrice:680,currency:"CNY",customizable:true};boundary.ready=false;boundary.auth=false;boundary.existing=false;boundary.retry=false;boundary.binding="account-A";boundary.add.mockReset().mockResolvedValue("success");boundary.select.mockReset();});
 afterEach(cleanup);
+it("routes favorite taps to the server-backed controller and renders its authoritative saved state", () => {
+  const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  fireEvent.click(view.getByRole("button", { name: "收藏", exact: true })); expect(boundary.favorite).toHaveBeenCalledOnce();
+  expect(view.queryByText("商品收藏暂未开放。")).toBeNull();
+  boundary.saved = true; view.rerender(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  expect(view.getByRole("button", { name: "已收藏", exact: true })).toBeDefined();
+  boundary.saved = false; boundary.favorite.mockReset();
+});
 
 it("shows the six Figma footer actions and routes the shared share sheet/back",()=>{
   const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);

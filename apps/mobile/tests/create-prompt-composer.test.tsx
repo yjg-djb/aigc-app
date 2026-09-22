@@ -4,17 +4,22 @@ import { afterEach, expect, it, vi } from "vitest";
 import { nativeEvents } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
 
-const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn() }; });
+const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
-  return { ...boundary, Keyboard: { ...boundary.Keyboard, dismiss: native.dismiss },
+  return { ...boundary,
+    useWindowDimensions: () => ({ width: 375, height: 812, fontScale: native.fontScale }),
+    Text: ({ children, onTextLayout, accessible }: ComponentProps<typeof import("react-native").Text>) => {
+      if (onTextLayout) native.measure = onTextLayout as typeof native.measure;
+      return <span aria-hidden={accessible === false}>{children}</span>;
+    }, Keyboard: { ...boundary.Keyboard, dismiss: native.dismiss },
     Pressable: ({ accessibilityLabel, accessibilityState, onPress, children, disabled }: ComponentProps<typeof import("react-native").Pressable>) =>
       <button aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded} disabled={disabled} onClick={() => onPress?.({} as never)}>{typeof children === "function" ? children({ pressed: false }) : children}</button>,
-    TextInput: ({ accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onSubmitEditing, maxLength, returnKeyType, submitBehavior }: ComponentProps<typeof import("react-native").TextInput>) =>
-      <textarea aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
+    TextInput: ({ accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled }: ComponentProps<typeof import("react-native").TextInput>) =>
+      (native.inputStyle = Object.assign({}, ...[style].flat(Infinity)), native.scrollEnabled = scrollEnabled === true, <textarea aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
         data-return-key={returnKeyType} data-submit-behavior={submitBehavior} onChange={event => onChangeText?.(event.target.value)}
-        onFocus={() => onFocus?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />,
+        onFocus={() => onFocus?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />),
   };
 });
 import { CreatePromptComposer } from "../src/features/create/CreatePromptComposer";
@@ -28,7 +33,7 @@ function setup(overrides: Partial<ComponentProps<typeof CreatePromptComposer>> =
   }
   return { ...render(<Harness />), callbacks, Harness };
 }
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); native.fontScale = 1; });
 
 it("keeps only voice/input/plus in the row and opens only image and IP tools without a keyboard or generation", () => {
   const view = setup({ prompt: "保留我的描述" });
@@ -91,5 +96,23 @@ it("hardware back closes only the expanded panel and retains text and attachment
   fireEvent.click(view.getByRole("button", { name: copy.clearQuote }));
   fireEvent.click(view.getByRole("button", { name: copy.clearReference }));
   expect(view.callbacks.onClearQuote).toHaveBeenCalledOnce(); expect(view.callbacks.onClearReference).toHaveBeenCalledOnce();
+  expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
+});
+
+
+it.each([1, 2])("wrapped native text grows through four lines, scrolls beyond the cap and shrinks after deletion at fontScale=%s", fontScale => {
+  native.fontScale = fontScale;
+  const view = setup(), input = view.getByRole("textbox");
+  expect(native.inputStyle.fontSize).toBe(17);
+  const firstHeight = Number(native.inputStyle.height);
+  fireEvent.change(input, { target: { value: "在戒指上刻下纪念日期，再加上喜欢的特殊符号" } });
+  act(() => native.measure?.({ nativeEvent: { lines: [{ y: 0, height: 24 * fontScale }, { y: 24 * fontScale, height: 24 * fontScale }] } }));
+  expect(Number(native.inputStyle.height)).toBeGreaterThan(firstHeight);
+  expect(native.scrollEnabled).toBe(false);
+  act(() => native.measure?.({ nativeEvent: { lines: Array.from({ length: 8 }, (_, i) => ({ y: i * 24 * fontScale, height: 24 * fontScale })) } }));
+  expect(native.inputStyle.height).toBe(4 * 24 * fontScale + 16); expect(native.scrollEnabled).toBe(true);
+  fireEvent.change(input, { target: { value: "短句" } });
+  act(() => native.measure?.({ nativeEvent: { lines: [{ y: 0, height: 24 * fontScale }] } }));
+  expect(native.inputStyle.height).toBe(firstHeight); expect(native.scrollEnabled).toBe(false);
   expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
 });

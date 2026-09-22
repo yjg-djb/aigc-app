@@ -1,0 +1,22 @@
+import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
+import { createProductFavorites } from "../../shared/commerce/productFavorites.ts";
+import { createProductFavoriteController } from "./productFavoriteController.ts";
+
+export function useProductFavorite(productId: string, onOpenAccount: () => void) {
+  const session = useMobileSession(), binding = resolveCommerceReadSession(session).binding;
+  const { active, revision, client, isActive } = useScreenRequestGate(!!binding);
+  const controller = useMemo(() => createProductFavoriteController(binding ?? "", productId), [binding, productId]);
+  const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
+  useLayoutEffect(() => {
+    if (!binding || !active) return;
+    let live = true;
+    const fence = () => { if (!live || !isActive()) throw Error("FAVORITE_SCREEN_INACTIVE"); };
+    controller.activate(createProductFavorites(client, binding, fence));
+    return () => { live = false; controller.suspend(); };
+  }, [binding, active, revision, client, isActive, controller]);
+  return { ...state, saved: binding ? state.saved === true : false,
+    toggle: () => { if (!binding) { onOpenAccount(); return; } if (active) void controller.toggle(); } };
+}

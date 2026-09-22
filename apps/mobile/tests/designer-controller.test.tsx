@@ -28,6 +28,15 @@ function setup(existing: DesignerSession | null = null) {
 }
 
 function send(h: ReturnType<typeof setup>, text = "设计灰色夹克") { h.controller.setDraft(text); return h.controller.submit("creative-v1"); }
+it("keeps input and stops paid continuation when the server rejects expired or exhausted allowance", async () => {
+  const h = setup(); await flush();
+  h.client.turn.mockRejectedValue(Object.assign(Error("expired allowance"), { code: "AI_DESIGNER_ALLOWANCE_EXHAUSTED" }));
+  await send(h, "保留这段刻字设计");
+  expect(h.controller.snapshot()).toMatchObject({ draft: "保留这段刻字设计", uncertain: false, busy: false });
+  expect(h.controller.snapshot().error).toContain("额度已到期或用完");
+  await vi.advanceTimersByTimeAsync(120000); await h.controller.refresh();
+  expect(h.client.turn).toHaveBeenCalledOnce(); expect(h.client.generate).not.toHaveBeenCalled();
+});
 it.each([false, true])("one submitted turn follows the AI decision, clarification=%s", async clarify => {
   const h = setup(); await flush(); const run = send(h); void h.controller.submit("creative-v1"); await flush();
   expect(h.client.turn).toHaveBeenCalledTimes(1); expect(h.client.generate).not.toHaveBeenCalled(); expect(h.controller.snapshot().draft).toBe("");

@@ -23,7 +23,10 @@ const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_
   "AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_DESIGN_NOT_READY", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_PRODUCT_CHANGED", "AI_DESIGNER_REVISION_TOO_LARGE",
   "AI_AGENT_APP_PRICE_CHANGED", "AI_CREDITS_INSUFFICIENT", "AI_REAL_USER_TRAFFIC_DISABLED"].includes(codeOf(error));
 const errorMessage = (error: unknown, operation: "read" | "write" = "write") => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
-  : ["AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_ALLOWANCE_EXHAUSTED", "AI_DESIGNER_SESSION_LIMIT"].includes(codeOf(error)) ? copy.unavailable : agentWorkspaceError(error, operation);
+  : codeOf(error) === "AI_DESIGNER_ALLOWANCE_EXHAUSTED" ? copy.allowanceUnavailable
+  : codeOf(error) === "AI_DESIGNER_SESSION_LIMIT" ? copy.sessionLimit
+  : codeOf(error) === "AI_DESIGNER_GENERATION_DISABLED" ? copy.generationDisabled
+  : codeOf(error) === "AI_DESIGNER_NOT_CONFIGURED" ? copy.unavailable : agentWorkspaceError(error, operation);
 
 /** One account/template owns this in-memory view; persisted server sessions remain authoritative. */
 export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes) {

@@ -18,6 +18,7 @@ import { PublicProductCartPanel, PublicProductVariantChoice } from "./PublicProd
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
 import { usePublicProductCart } from "./usePublicProductCart.ts";
+import { useProductFavorite } from "./useProductFavorite.ts";
 
 type Props = {
   readonly productId: string;
@@ -118,6 +119,7 @@ function ProductDetailContent({
   const [notice, setNotice] = useState("");
   const product: PublicProduct = { ...detail.product,variants:detail.variants.items };
   const productCart = usePublicProductCart(product);
+  const favorite = useProductFavorite(product.id, onOpenAccount);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
   const selected = product.variants.find(item => item.id === productCart.selectedVariantId);
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
@@ -139,8 +141,9 @@ function ProductDetailContent({
       ListFooterComponent={<ReviewPagination capped={detail.reviews.capped} count={detail.reviews.items.length} failure={reviewPageFailure} loading={loadingMoreReviews} maxLoaded={maxLoadedReviews} nextCursor={detail.reviews.nextCursor} onLoadMore={onLoadMoreReviews} onRestart={onRefresh} />}
     />
     <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} />
-    <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
-      onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={() => setNotice(copy.favoriteUnavailable)} onCart={onOpenCart}
+    {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
+    <ProductDetailActions saved={favorite.saved} favoriteBusy={favorite.busy} onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
+      onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={favorite.toggle} onCart={onOpenCart}
       onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
     <ConsumerSheet title="选择规格" visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <FlatList<PublicProductVariant> data={detail.variants.items} keyExtractor={item => item.id} contentContainerStyle={styles.specifications}
@@ -307,6 +310,7 @@ function Meta({ label, value }: { readonly label: string; readonly value: string
 }
 
 const styles = StyleSheet.create({
+  favoriteFeedback: { minHeight: touchTargets.minimum, backgroundColor: colors.roseSoft },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   noticeBody: { ...typography.body, color: colors.muted, padding: spacing.lg },

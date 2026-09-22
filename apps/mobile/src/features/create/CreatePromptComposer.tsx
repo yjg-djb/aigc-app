@@ -22,10 +22,10 @@ export function CreatePromptComposer({ prompt, quotedText, referenceName, genera
   const [reveal] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
   const { fontScale } = useWindowDimensions();
-  const lineHeight = typography.small.lineHeight * fontScale;
+  const lineHeight = typography.input.lineHeight * fontScale;
   const minimumHeight = Math.max(touchTargets.minimum, lineHeight + spacing.md);
   const maximumHeight = lineHeight * 4 + spacing.md;
-  const inputHeight = Math.min(maximumHeight, Math.max(minimumHeight, prompt ? contentHeight : 0));
+  const inputHeight = Math.min(maximumHeight, Math.max(minimumHeight, prompt ? contentHeight + spacing.md : 0));
   const disabled = generating || !prompt.trim();
 
   useEffect(() => {
@@ -53,12 +53,15 @@ export function CreatePromptComposer({ prompt, quotedText, referenceName, genera
       <View style={styles.field}>
         {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
           style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
-          : <TextInput accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
+          : <View style={styles.inputContainer}>
+            <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
+              onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
+              style={styles.measure}>{prompt + "\u200b"}</Text>
+            <TextInput accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
             returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) onSubmit(); }}
             onFocus={() => { setExpanded(false); onFocus?.(); }} onChangeText={onChange}
-            onContentSizeChange={event => setContentHeight(event.nativeEvent.contentSize.height)}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
-            scrollEnabled={contentHeight > maximumHeight} style={[styles.input, { height: inputHeight, paddingVertical: (minimumHeight - lineHeight) / 2 }]} />}
+            scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
         {generating ? <ActivityIndicator testID="composer-generation-spinner" color={colors.ink} size="small" />
           : <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>}
       </View>
@@ -83,9 +86,13 @@ const styles = StyleSheet.create({
   area: { flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingVertical: spacing.xs },
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xxs * 2 },
   field: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", borderRadius: radii.sm, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm },
-  input: { flex: 1, minWidth: 0, ...typography.small, color: colors.ink, paddingHorizontal: 0, textAlignVertical: "top" },
+  inputContainer: { flex: 1, minWidth: 0 },
+  // Independent native text measurement avoids the fixed-height iOS TextInput
+  // reporting its old viewport instead of the wrapped text's natural height.
+  measure: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0, ...typography.input },
+  input: { minWidth: 0, ...typography.input, color: colors.ink, paddingHorizontal: 0, paddingVertical: spacing.md / 2, textAlignVertical: "top" },
   lockedInput: { flex: 1, minWidth: 0, justifyContent: "center" },
-  placeholder: { ...typography.small, color: colors.quiet },
+  placeholder: { ...typography.input, color: colors.quiet },
   counter: { ...typography.caption, color: colors.muted, marginLeft: spacing.xs },
   iconButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   tools: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs },

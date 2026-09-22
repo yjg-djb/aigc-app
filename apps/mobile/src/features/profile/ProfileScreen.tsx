@@ -1,3 +1,4 @@
+import { productFavoritesCopy as favoritesCopy } from "../../shared/messages/productFavorites.zh-CN.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -17,6 +18,7 @@ import { useOwnedContentPublications } from "../publication/useOwnedContentPubli
 import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitches.tsx";
 import type { ProfileDestination } from "./ProfileDestinations";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
+import { ProfileProductFavorites } from "./ProfileProductFavorites.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
 import { profileUnreadCount, resolveProfileIdentity } from "./profilePresentation.ts";
 
@@ -44,9 +46,10 @@ type ProfileScreenProps = {
   onOpenOrders: () => void;
   onOpenPublishing: () => void;
   onToggleSave: (id: string) => void;
+  onOpenProduct: (id: string) => void;
 };
 
-export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
+export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave, onOpenProduct }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
   const ownedWorks = useOwnedContentPublications();
   const notificationCenter = useNotificationCenter();
@@ -109,7 +112,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
         ) : null}
 
         {activeTab === 2 ? <View accessibilityRole="tablist" style={styles.workFilters}>
-          {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: savedFilter === value }} onPress={() => setSavedFilter(value)} style={[styles.workFilter, savedFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
+          {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: savedFilter === value }} onPress={() => setSavedFilter(value)} style={[styles.workFilter, savedFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{!allowLocalPreview && value === "creation" ? favoritesCopy.products : zhCN.profileHome[value]}</Text></Pressable>)}
         </View> : null}
         {activeTab === 2 && allowLocalPreview && savedFilter === "creation" ? (
           <>
@@ -118,7 +121,8 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
             {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><AppIcon color={colors.muted} name="favorite" size={25} /></View><Text style={styles.emptyTitle}>还没有收藏</Text><Text style={styles.emptyBody}>在首页或市场收藏喜欢的产品，{`\n`}它们就会出现在这里。</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={({ pressed }) => [styles.emptyAction, pressed && styles.pressed]}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
           </>
         ) : null}
-        {activeTab === 2 && (!allowLocalPreview || savedFilter === "sharing") ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
+        {activeTab === 2 && !allowLocalPreview && savedFilter === "creation" ? <ProfileProductFavorites onOpenProduct={onOpenProduct} onOpenAccount={onOpenAccount} /> : null}
+        {activeTab === 2 && savedFilter === "sharing" ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
 
       </ScrollView>
 

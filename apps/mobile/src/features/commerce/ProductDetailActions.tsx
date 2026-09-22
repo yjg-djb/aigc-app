@@ -17,9 +17,9 @@ export function ProductDetailHeaderActions({ onBack, onShare }: { onBack: () => 
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, onCustomize, onBuy, saved = false }: {
+export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, onCustomize, onBuy, saved = false, favoriteBusy = false }: {
   onStore: () => void; onSupport: () => void; onFavorite: () => void; onCart: () => void;
-  onCustomize: () => void; onBuy: () => void; saved?: boolean;
+  onCustomize: () => void; onBuy: () => void; saved?: boolean; favoriteBusy?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width < 375 || fontScale >= 1.5;
@@ -29,7 +29,8 @@ export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, o
         ["store", copy.store, onStore], ["support", copy.support, onSupport],
         ["favorite", saved ? copy.saved : copy.favorite, onFavorite], ["cart", copy.cart, onCart],
       ] as const).map(([icon, label, action]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label}
-        accessibilityState={icon === "favorite" ? { selected: saved } : undefined} onPress={action}
+        disabled={icon === "favorite" && favoriteBusy}
+        accessibilityState={icon === "favorite" ? { selected: saved, busy: favoriteBusy, disabled: favoriteBusy } : undefined} onPress={action}
         style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, pressed && styles.pressed]}>
         <Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={[styles.utilityIcon, saved && icon === "favorite" && styles.savedIcon]} />
         <Text style={styles.utilityLabel}>{label}</Text>

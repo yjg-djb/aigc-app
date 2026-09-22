@@ -1,4 +1,11 @@
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { createContentCommunityRoutes } from "../../server/api/routes/content-community-routes.ts";
+import { readJsonBody, send, sendError } from "../../server/api/http.mjs";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createProductFavorites } from "../../apps/mobile/src/shared/commerce/productFavorites.ts";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { contentFingerprint,decodeContentCaseCursor,decodeContentEventCursor,decodeOwnedCollectionCursor,normalizeContentCaseListQuery,normalizeContentEventListQuery,normalizePublicContentCommentQuery,normalizePublicContentFeedQuery,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
@@ -23,6 +30,29 @@ let database:Database;let repository:ReturnType<typeof createPostgresContentRepo
 function measuredDatabase(target:Database,statements:string[]):Database{return{query<Row extends object=Record<string,unknown>>(statement:string,parameters?:readonly unknown[]):Promise<DatabaseQueryResult<Row>>{statements.push(statement);return target.query<Row>(statement,parameters);},run<Result>(operation:(transaction:QueryExecutor)=>Promise<Result>):Promise<Result>{return target.run(tx=>operation({query<Row extends object=Record<string,unknown>>(statement:string,parameters?:readonly unknown[]):Promise<DatabaseQueryResult<Row>>{statements.push(statement);return tx.query<Row>(statement,parameters);}}));},health(){return target.health();},async close(){}};}
 
 suite.sequential("content community PostgreSQL contract",()=>{
+  it("mobile favorites traverse the real HTTP routes, receipts and PostgreSQL with account isolation", async () => {
+    const principal = { ...viewer, accountId: randomUUID(), subject: `favorite-${randomUUID()}` };
+    const route = createContentCommunityRoutes({ service, authenticate: async () => principal, optionalAuthenticate: async () => principal, readJsonBody, send });
+    const server = createServer(async (req, res) => {
+      res.setHeader("X-Request-Id", randomUUID());
+      try { if (!await route({ req, res, url: new URL(req.url!, "http://localhost") })) send(res, 404, {}); }
+      catch (error) { sendError(res, error); }
+    });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const binding = "synthetic-favorite-http-session", session = { accessToken: "synthetic-fixture-only", sessionBinding: binding };
+      const client = createProductFavorites(createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, timeoutMs: 5000 },
+        metadata: { platform: "ios", version: "test" }, sessionProvider: { readAccessSession: async () => session, recoverAccessSession: async () => session } }), binding, () => {});
+      expect((await client.get(productId)).active).toBe(false);
+      const key = randomUUID(); await client.set(productId, true, key); await client.set(productId, true, key);
+      expect((await client.get(productId)).active).toBe(true);
+      expect((await client.list()).items.map(item => item.productId)).toEqual([productId]);
+      expect((await database.query<{ n: string }>("select count(*) n from content_favorite_mutation_receipts where user_id=$1::uuid and idempotency_key=$2::uuid", [principal.accountId, key])).rows[0].n).toBe("1");
+      expect((await repository.getProductFavorite(randomUUID(), productId)).active).toBe(false);
+      await client.set(productId, false, randomUUID());
+      expect((await client.get(productId)).active).toBe(false); expect((await client.list()).items).toEqual([]);
+    } finally { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
+  });
   beforeAll(async()=>{database=createPostgresDatabase({connectionString:databaseUrl||"",applicationName:"content-contract",maxConnections:6});await applyPostgresMigrations(database,postgresSchemaMigrations);repository=createPostgresContentRepository(database);platform=createPostgresPlatformGovernanceRepository(database);await Promise.all([author,viewer,admin,auditReader,moderator,unassignedAdmin].map(item=>repository.ensurePrincipal(item)));await database.query(`insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1::uuid,'super_admin','active',$1::uuid,'Content contract bootstrap'),($2::uuid,'auditor','active',$1::uuid,'Read-only content evidence'),($3::uuid,'content_moderator','active',$1::uuid,'Moderate content evidence') on conflict(user_id,role) do update set status='active',expires_at=null,revoked_at=null`,[admin.accountId,auditReader.accountId,moderator.accountId]);service=createContentCommunityService(repository,platform);await database.query(`insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values('41000000-0000-4000-8000-000000000001',$1::uuid,'Content Store','content-store','creator','active','2099-01-01') on conflict(id) do update set status='active'`,[author.accountId]);await database.query(`insert into product_categories(id,name,slug,allows_products,status) values('42000000-0000-4000-8000-000000000001','Content','content',true,'active') on conflict(id) do update set status='active'`);await database.query(`insert into products(id,store_id,category_id,sku,name,category,description,base_price,status) values($1::uuid,'41000000-0000-4000-8000-000000000001','42000000-0000-4000-8000-000000000001','CONTENT-001','Content product','Content','Content publication fixture',100,'active') on conflict(id) do update set status='active'`,[productId]);});
   afterAll(async()=>{await database?.close();});
 

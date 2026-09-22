@@ -22,6 +22,7 @@ export type MobileMutationOperation =
   | "content-follow"
   | "content-like"
   | "content-save"
+  | "product-favorite"
   | "content-comment-create"
   | "content-comment-delete"
   | "content-draft-create"
