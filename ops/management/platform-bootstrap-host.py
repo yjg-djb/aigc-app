@@ -28,7 +28,11 @@ def account_id(issuer, subject):
 
 
 def sqls(host):
-    literal = host.account_audit.literal
+    # E-string literals remain unknown SQL type until their target column is
+    # resolved (uuid or text); the audit helper instead returns typed text.
+    def literal(value):
+        require(isinstance(value,str) and len(value)<=8192 and '\0' not in value)
+        return "E'"+value.replace('\\','\\\\').replace("'","''")+"'"
     ident = account_id(ISSUER,SUBJECT)
     a,i,s,n = map(literal,(ident,ISSUER,SUBJECT,host.input['platformDisplayName']))
     event = 'management-bootstrap:platform-20260922:'+ident
@@ -45,6 +49,7 @@ PERFORM pg_advisory_xact_lock(hashtextextended('management-platform-bootstrap',0
 IF EXISTS(SELECT 1 FROM management_accounts a JOIN platform_admin_role_assignments r ON r.user_id=a.id
  WHERE a.account_domain='platform' AND r.role='super_admin' AND r.status='active')
  THEN RAISE EXCEPTION 'PLATFORM_ALREADY_BOOTSTRAPPED'; END IF;
+END $bootstrap$;
 INSERT INTO profiles(id,account_domain,identity_issuer,identity_subject,display_name)
  VALUES("""+a+",'platform',"+i+","+s+","+n+");\n"+"""
 INSERT INTO management_accounts(id,account_domain,identity_issuer,identity_subject,display_name)
@@ -52,7 +57,7 @@ INSERT INTO management_accounts(id,account_domain,identity_issuer,identity_subje
 INSERT INTO platform_admin_role_assignments(user_id,role,status,assigned_by,reason)
  VALUES("""+a+",'super_admin','active',"+a+",'Explicit operator bootstrap of separate platform directory');\n"+"""
 INSERT INTO platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,after_state)
- VALUES("""+a+",'platform.roles.manage','management_account.bootstrap','management_account',"+a+","+e+",'Explicit operator bootstrap',"+state+"::jsonb);\nEND $bootstrap$; COMMIT;"
+ VALUES("""+a+",'platform.roles.manage','management_account.bootstrap','management_account',"+a+","+e+",'Explicit operator bootstrap',"+state+"::jsonb);\nCOMMIT;"
     verify = """SELECT json_build_object('profiles',(SELECT count(*) FROM profiles WHERE id="""+a+" AND account_domain='platform' AND account_status='active' AND identity_issuer="+i+" AND identity_subject="+s+"),'accounts',(SELECT count(*) FROM management_accounts WHERE id="+a+" AND account_domain='platform' AND status='active' AND identity_issuer="+i+" AND identity_subject="+s+" AND store_id IS NULL),'roles',(SELECT count(*) FROM platform_admin_role_assignments WHERE user_id="+a+" AND role='super_admin' AND status='active'),'audit',(SELECT count(*) FROM platform_admin_audit_events WHERE source_event_key="+e+" AND actor_id="+a+" AND action='management_account.bootstrap' AND after_state="+state+"::jsonb));"
     return ident, apply, verify
 
