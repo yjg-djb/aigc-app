@@ -47,7 +47,11 @@ def unpack(raw):
     return files
 
 
-def verify(common, files, folder=DEST):
+def verify(common, files, folder=None):
+    # Resolve the fixed delivery binding at call time, including reuse by the
+    # phone-theme successor. A captured default would recheck the old runtime.
+    if folder is None:
+        folder = DEST
     common.directory(folder)
     actual = set()
     for parent, dirs, names in os.walk(folder, followlinks=False):

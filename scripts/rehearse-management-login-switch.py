@@ -44,6 +44,22 @@ if '--phone-delivery' in sys.argv:
         lambda n:package['release/34bcd68236c945dcaa6c181b1d505867/'+stage.THEME[n]])
     assert package==expected
 
+    class ArtifactInstallation(unittest.TestCase):
+        def test_installs_then_rechecks_exact_successor_directory(self):
+            source=ROOT/BEFORE_SOURCE
+            for file in source.rglob('*'):
+                if file.is_file():
+                    target=Path(S.BEFORE)/file.relative_to(source)
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    target.write_bytes(file.read_bytes());target.chmod(0o444)
+            common=types.SimpleNamespace(**{name:getattr(C,name) for name in ('directory','read','write_new','fsync_directory')},
+                target=lambda:None) # Only hostname fixture; real root file operations below.
+            raw=(ROOT/'.tmp/phone-login-runtime-20260922-v1.tar.gz').read_bytes()
+            result=stage.stage(common,raw,derive)
+            self.assertEqual(result['manifestSha256'],S.NEW_MANIFEST)
+            self.assertEqual(stage.stage(common,raw,derive),result)
+            self.assertEqual(common.read(Path(S.BEFORE)/'ai-deployment-manifest.json'),(source/'ai-deployment-manifest.json').read_bytes())
+
 
 class RoundTrip(unittest.TestCase):
     def test_actual_public_release_reader_detects_stale_segmented_root(self):
