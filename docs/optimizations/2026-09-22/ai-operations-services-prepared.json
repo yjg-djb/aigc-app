@@ -1,0 +1,35 @@
+{
+  "format": "ido-ai-operations-local-services-v1",
+  "sourceCommit": "1add9f39623040ee584253603476624e3a4c8769",
+  "preparationCommit": "c7544f3ff28d602a32b2d8b4c34c8db7855ad5a8",
+  "api": {
+    "image": "sha256:8191bb8a487a04271878e3fe59b374c2c5c3b206f9e5a4a013f269e619d27976",
+    "baseImage": "sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55",
+    "sourceManifestSha256": "75f56a13861ea73c34860746c6b779da3756a72dd7aafc0dfeab71cee26e3034",
+    "verifiedFiles": 496
+  },
+  "agent": {
+    "image": "sha256:ff8ace176239eb0c57c2631f8fedc9085afc692dffbe1e9ab69cdcd1c2d11d7d",
+    "baseImage": "sha256:738cd158bb519eaca684daf6745db44d7165995f579d38df403e36ef8f44fc84",
+    "sourceManifestSha256": "4568e619106a31e294030b0a0fdfee48f938e9975b5e4090a255f18163669ce7",
+    "verifiedFiles": 137,
+    "builtImagePostgresTestsPassed": 4,
+    "vendorTransport": "explicit-synthetic-fixture"
+  },
+  "operationsSchemaSha256": "b1eb145cdd63498011037939e4575bd53883d24496e5f11b1dc64b858e0d4f9e",
+  "web": {
+    "sourceCommit": "c7544f3ff28d602a32b2d8b4c34c8db7855ad5a8",
+    "manifestSha256": "debb1b4e747c81bd40ef6318322a7c23fd4b91b6d140b0990a8eb89c57ef6c5e",
+    "files": 40,
+    "runtimeMode": "staging",
+    "basePath": "/manage/",
+    "origin": "https://staging.fcztcx.com",
+    "bundleBudgetPassed": true
+  },
+  "uploaded": false,
+  "deployed": false,
+  "activationProbePerformed": false,
+  "systemModelsRestored": false,
+  "installationPackagesBuilt": 0,
+  "vendorPaidCalls": 0
+}
