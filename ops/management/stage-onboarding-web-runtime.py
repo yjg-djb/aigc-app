@@ -10,10 +10,10 @@ import os
 from pathlib import Path, PurePosixPath
 import tarfile
 
-DEST = Path('/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v1')
-MANIFEST = '5b83466b69f8d7d6fe5f5c06ccdac63536a5cc1b19f57a4c1c40832c2230eaed'
-ARCHIVE = 'a3f2d2c80864f0361fc58563a7df685edf131010d71542bb9c42531d4a9406ca'
-SIZE = 3414038
+DEST = Path('/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v2')
+MANIFEST = '5c6aace29a40afda101391a11c5a4e8cd35876a68efab7c283e8b84ad21eff6e'
+ARCHIVE = 'c7ce2f434e9ef5fc3a0b4a54ce64e13e722b6f4389bf95c8e9717c6e6a865fa7'
+SIZE = 3414027
 STAGING = DEST.with_name('.onboarding-web-' + MANIFEST[:16] + '.staging')
 
 

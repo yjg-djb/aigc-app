@@ -14,11 +14,11 @@ import ssl
 import types
 
 BEFORE = '/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1'
-AFTER = '/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v1'
+AFTER = '/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v2'
 OLD_MANIFEST = '44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa71bd'
-NEW_MANIFEST = '5b83466b69f8d7d6fe5f5c06ccdac63536a5cc1b19f57a4c1c40832c2230eaed'
+NEW_MANIFEST = '5c6aace29a40afda101391a11c5a4e8cd35876a68efab7c283e8b84ad21eff6e'
 OLD_TEMPLATE = '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886'
-NEW_TEMPLATE = '44f6d2f4979cc57543bdc04c8635aa05a90e735ec1d91ba961cdef3039d65ab7'
+NEW_TEMPLATE = '0819a0890232220095554ca7aed5367516d8f914cd407affe67d391a9b30bbc9'
 PLAN = dict(format='ido-onboarding-web-switch-v1', beforeManifest=OLD_MANIFEST,
             afterManifest=NEW_MANIFEST, beforeTemplate=OLD_TEMPLATE, afterTemplate=NEW_TEMPLATE,
             acceptanceId='1cb20060dda1439d3da31f4f45bf3e55fd2f334d287dfc2538f55262e5e947a8',
@@ -48,7 +48,7 @@ class Switch:
         try:
             require(self.progress.value == self.initial)
             self.lease_base = self.loaded['flow'].S.RuntimeStopGuard(self.ctx, self.progress).assert_lease
-            self.folder = self.C.PRIVATE / 'onboarding-web-switch-20260922-v1'
+            self.folder = self.C.PRIVATE / 'onboarding-web-switch-20260922-v2'
             self.intent = None
             self.authorize = None
             self.verify_delivery()
@@ -107,6 +107,22 @@ class Switch:
         require(all(self.C.read(Path(AFTER) / name, mode=0o444) == raw for name, raw in expected.items()))
         return True
 
+    def verify_release_inputs(self):
+        # Execute the real no-credential public-release reader as the service
+        # user before downtime; digest-only artifact comparison missed a stale
+        # segmented ROOT_PARTS path in v1.
+        program = ('import importlib.util,json;from pathlib import Path;'
+            'p=Path('+repr(AFTER)+')/"runtime/linux-release.py";'
+            's=importlib.util.spec_from_file_location("web_preflight_release",p);'
+            'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+            'r=m.verify_release_inputs('+repr(self.C.ID)+','+repr(self.units.AUTHORITY)+');'
+            'print(json.dumps(r.recheck()));r.close()')
+        raw = self.C.command(['/usr/sbin/runuser','-u','ecs-user','--','/usr/bin/python3','-I','-B','-c',program],timeout=20)
+        result = json.loads(raw)
+        require(result['status'] == 'public-release-inputs-verified' and result['credentialsRead'] is False
+                and result['dockerActionsExecuted'] is False)
+        return True
+
     def worker_sources(self, reverse):
         a, b = (AFTER, BEFORE) if reverse else (BEFORE, AFTER)
         x, y = (NEW_TEMPLATE, OLD_TEMPLATE) if reverse else (OLD_TEMPLATE, NEW_TEMPLATE)
@@ -156,6 +172,7 @@ class Switch:
     def check(self):
         self.lease()
         self.verify_delivery()
+        self.verify_release_inputs()
         require(self.selected() == 'before' and self.health.verify_ready('before', True) is True)
         require(self.gates['after'].verify() is False)
         self.live_database()

@@ -41,3 +41,15 @@
 隔离、无网络/无Docker socket的Linux容器完成实际root文件替换、服务用户状态写入与owner.lock、独立回读、新版到旧版往返和幂等核对；源码篡改拒绝。五项检查同时覆盖未授权无操作、新服务失败回旧版、恢复失败保持关闭。systemd、外部服务健康及调度检查使用明确夹具；真实服务器切换结果必须另记，不能拿这些测试充当线上验收。
 
 切换成功也只解决入驻页面交付；真实店铺申请、平台审核及下单/库存/支付或30分钟取消/生产发货/售后仍需实际操作。普通11位手机号自动补+86兼容仍待修复。
+
+## v1实际失败、旧版已恢复；v2替代执行范围
+
+ae78ab31b的实际切换获自动审批接受。新选择/服务用户状态转换成功，但新服务在public-release检查阶段失败；旧版恢复启动后的健康、账本及审核回读实际通过，随后因为核验器错误要求内部.vite/manifest.json返回200而再次关闭停服。该文件按既有网页服务设计必须返回404，不能公开。
+
+e2d4cba1d修正HTTP检查，并在v1原意图、原deadlineUptime=3101227.687973164内执行单独一次web-check-correction-recovery-claim，不抹除前次启动或失败回执、不续时、不再派发v1新版。真实结果original-web-restored，旧六服务健康/公开网页资源一致/内部清单404，业务入口恢复开放。原Progress287和业务库均未改。
+
+新服务失败根因：纯派生只替换完整绝对路径，漏掉linux-release.py的ROOT_PARTS分段路径，实际启动读取了旧release文件。已按AST精确替换该元组并拒绝任何残留旧目录名称；加入真实release读取器的Linux验证和服务用户只读预检。不能覆盖已失败v1文件或重放其启动声明。
+
+替代归档store-onboarding-runtime-20260922-v2.tar.gz，3,414,027字节，SHA256 c7ce2f434e9ef5fc3a0b4a54ce64e13e722b6f4389bf95c8e9717c6e6a865fa7；目标/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v2。manifest=5c6aace29a40afda101391a11c5a4e8cd35876a68efab7c283e8b84ad21eff6e，template=0819a0890232220095554ca7aed5367516d8f914cd407affe67d391a9b30bbc9。网页仍是2cbb6abaf源码，API镜像/schema/身份/卷不变。
+
+v2若执行，必须作为这一固定替代交付的独立受审范围，在onboarding-web-switch-20260922-v2创建新一次1800秒意图；绝不修改、续期或沿用v1已消费的许可声明。此前v1失败完整保留。v2先独立安装和只读预检（含实际ecs-user release-reader），再按前述同镜像切换与失败恢复范围执行；不构建安装包或新增付费审核。是否上线仍以v2实际完成回执为准。

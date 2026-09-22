@@ -31,6 +31,24 @@ C = load(ROOT/'.tmp/business-release/designer-runtime-20260922-v6/operations/dep
 
 
 class RoundTrip(unittest.TestCase):
+    def test_actual_public_release_reader_detects_stale_segmented_root(self):
+        for destination,source in [(S.BEFORE,'.tmp/business-release/designer-runtime-20260922-v6'),
+                                   (S.AFTER,'.tmp/store-onboarding-runtime-20260922-v2')]:
+            tree=ROOT/source
+            for parent in ('runtime','release'):
+                for file in (tree/parent).rglob('*'):
+                    if file.is_file():
+                        target=Path(destination)/file.relative_to(tree)
+                        target.parent.mkdir(parents=True,exist_ok=True)
+                        target.write_bytes(file.read_bytes());target.chmod(0o444)
+        release=load(Path(S.AFTER)/'runtime/linux-release.py')
+        verified=release.verify_release_inputs('34bcd68236c945dcaa6c181b1d505867',
+            '9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6')
+        self.assertEqual(verified.recheck()['status'],'public-release-inputs-verified');verified.close()
+        release.ROOT_PARTS=('srv','ido-mobile-candidate-v1',Path(S.BEFORE).name,'release')
+        with self.assertRaises(release.ReleaseError):release.verify_release_inputs('34bcd68236c945dcaa6c181b1d505867',
+            '9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6')
+
     def test_actual_owner_state_and_atomic_units_round_trip(self):
         op = S.Switch.__new__(S.Switch)
         names = ['mobile-candidate/session-review-transition-worker.py','mobile-candidate/session-review-transition-channel.py',
@@ -41,7 +59,7 @@ class RoundTrip(unittest.TestCase):
         original_read = C.read
         def read(path, *args, **kwargs):
             for before, source in [(S.BEFORE,'.tmp/business-release/designer-runtime-20260922-v6'),
-                                   (S.AFTER,'.tmp/store-onboarding-runtime-20260922-v1')]:
+                                   (S.AFTER,'.tmp/store-onboarding-runtime-20260922-v2')]:
                 if str(path).startswith(before+'/'):
                     return (ROOT/source/str(path).removeprefix(before+'/')).read_bytes()
             return original_read(path,*args,**kwargs)

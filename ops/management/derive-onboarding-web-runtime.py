@@ -7,7 +7,7 @@ import json
 from pathlib import Path, PurePosixPath
 
 BEFORE='/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1'
-AFTER='/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v1'
+AFTER='/srv/ido-mobile-candidate-v1/store-onboarding-web-20260922-v2'
 PARENT='44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa71bd'
 OLD_WEB='96f021fe4ffdc0a4343dfd06aa51e47b968c42a84fdc391999121ef8c085c1c8'
 NEW_WEB='9b274251a8db54c1300fd5c83033370efb8c4a5b165eff093c29b2ff5115eb96'
@@ -45,6 +45,18 @@ def derive(read,web_read):
         raw=web_read(name); require(spec(raw)=={'bytes':f['bytes'],'sha256':f['sha256']}); new_web[name]=raw
     def relocate(raw): return raw.replace(BEFORE.encode(),AFTER.encode())
     files={n:relocate(raw) if n.endswith(('.py','.mjs','.json')) else raw for n,raw in old.items() if not n.startswith('management-web/')}
+    # linux-release stores the release root as path components, so replacing
+    # the full absolute path alone does not relocate its openat traversal.
+    old_parts=repr(('srv','ido-mobile-candidate-v1',PurePosixPath(BEFORE).name,'release'))
+    release=files['runtime/linux-release.py'].decode()
+    targets=[node for node in ast.walk(ast.parse(release)) if isinstance(node,ast.Assign)
+             and any(isinstance(t,ast.Name) and t.id=='ROOT_PARTS' for t in node.targets)]
+    require(len(targets)==1 and ast.literal_eval(targets[0].value)==ast.literal_eval(old_parts))
+    literal=ast.get_source_segment(release,targets[0].value)
+    require(release.count(literal)==1)
+    release=release.replace(literal,repr(('srv','ido-mobile-candidate-v1',PurePosixPath(AFTER).name,'release')))
+    files['runtime/linux-release.py']=release.encode()
+    require(all(PurePosixPath(BEFORE).name.encode() not in raw for raw in files.values()))
     require(files[EDGE].count(OLD_WEB.encode())==1)
     files[EDGE]=files[EDGE].replace(OLD_WEB.encode(),NEW_WEB.encode())
     source=files['runtime/linux-start.py'].decode()
