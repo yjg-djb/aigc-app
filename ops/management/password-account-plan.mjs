@@ -3,23 +3,39 @@
  * identity. The host owns admin credentials, durable intent and role binding.
  */
 export const consumerRealm = 'ido-candidate-34bcd68236c945dcaa6c181b1d505867';
-export const accountTargets = Object.freeze([
-  Object.freeze({ domain: 'consumer', realm: consumerRealm, username: 'ido-acceptance-buyer-20260922' }),
-  Object.freeze({ domain: 'store', realm: 'ido-store', username: 'ido-acceptance-store-20260922' }),
-  Object.freeze({ domain: 'platform', realm: 'ido-platform', username: 'IDO_pengpeng' }),
-]);
+const approvedTargets = new WeakSet();
 
 function requireValue(value) {
   if (!value) throw Error('PASSWORD_ACCOUNT_PROVISION_REFUSED');
 }
 
+export function normalizeLoginAccount(value) {
+  requireValue(typeof value === 'string' && value === value.trim() && value.length <= 128);
+  if (/^(?:\+86)?1[3-9]\d{9}$/u.test(value)) return value.startsWith('+86') ? value : `+86${value}`;
+  requireValue(/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}$/u.test(value));
+  return value.toLowerCase();
+}
+
+/** Operator input is private and separately approved; no personal identifiers in source. */
+export function createAccountTargets({ consumer, store, platform, platformDisplayName }) {
+  requireValue(typeof platformDisplayName === 'string' && platformDisplayName.trim() === platformDisplayName
+    && platformDisplayName.length > 0 && platformDisplayName.length <= 40 && !/[\r\n\t]/u.test(platformDisplayName));
+  return Object.freeze(['consumer', 'store', 'platform'].map(domain => {
+    const target = Object.freeze({ domain, realm: domain === 'consumer' ? consumerRealm : `ido-${domain}`,
+      username: normalizeLoginAccount({ consumer, store, platform }[domain]),
+      displayName: domain === 'platform' ? platformDisplayName : `Acceptance ${domain}` });
+    approvedTargets.add(target);
+    return target;
+  }));
+}
+
 export function passwordAccount(target, password) {
-  requireValue(accountTargets.includes(target));
+  requireValue(approvedTargets.has(target));
   requireValue(typeof password === 'string' && password.length >= 32 && password.length <= 128
     && /[a-z]/u.test(password) && /[A-Z]/u.test(password) && /[0-9]/u.test(password)
     && /[^A-Za-z0-9]/u.test(password));
   return { username: target.username, enabled: true, emailVerified: false,
-    firstName: target.domain === 'platform' ? 'IDO' : 'Acceptance', lastName: target.domain,
+    firstName: target.displayName, lastName: target.domain,
     requiredActions: target.domain === 'consumer' ? ['UPDATE_PASSWORD'] : ['CONFIGURE_TOTP', 'UPDATE_PASSWORD'],
     credentials: [{ type: 'password', temporary: true, value: password }] };
 }

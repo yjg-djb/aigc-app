@@ -44,7 +44,7 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
       realm.sslRequired='none'; realm.users=[user()]; delete realm.smtpServer;
       {
         const first = user();
-        realm.users.push({ ...first, id: randomUUID(), username: `ido-${domain}-admin`, email: undefined, emailVerified: false, requiredActions: ['UPDATE_PASSWORD'] });
+        realm.users.push({ ...first, id: randomUUID(), username: domain === 'platform' ? 'owner@example.test' : '+8613800000002', email: undefined, emailVerified: false, requiredActions: ['UPDATE_PASSWORD'] });
       }
       await writeFile(join(directory,`${realm.realm}-realm.json`),JSON.stringify(realm),{flag:'wx'});
     }
@@ -103,7 +103,8 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
     },90000);
   }
   for (const domain of ['store', 'platform'] as const) it(`${domain}: username/password login and mandatory first password change without email service`, async () => {
-    const login = managementKeycloakLogin(`${origin}/realms/ido-${domain}`, domain, password, `ido-${domain}-admin`, `Bb2!${randomBytes(28).toString('hex')}`);
+    const login = managementKeycloakLogin(`${origin}/realms/ido-${domain}`, domain, password,
+      domain === 'platform' ? 'owner@example.test' : '+8613800000002', `Bb2!${randomBytes(28).toString('hex')}`);
     const result = await login();
     expect(result.authorized).toBe(true);
     const principal = await providers()[domain].authenticate(`Bearer ${result.tokens!.access_token}`);

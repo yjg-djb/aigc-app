@@ -1,7 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { accountTargets, passwordAccount, createPasswordAccount } from '../../ops/management/password-account-plan.mjs';
+import { createAccountTargets, normalizeLoginAccount, passwordAccount, createPasswordAccount } from '../../ops/management/password-account-plan.mjs';
+
+const accountTargets = createAccountTargets({ consumer: '13800000001', store: '13800000002',
+  platform: 'owner@example.test', platformDisplayName: 'Owner' });
+
+test('login identifiers are phone or email, separate from display name', () => {
+  assert.equal(normalizeLoginAccount('13800000001'), '+8613800000001');
+  assert.equal(normalizeLoginAccount('+8613800000001'), '+8613800000001');
+  assert.equal(normalizeLoginAccount('Owner@Example.test'), 'owner@example.test');
+  for (const invalid of ['IDO_pengpeng', 'test-user', '1380000000', ' owner@example.test', 'a@b', 'x\n@example.test']) {
+    assert.throws(() => normalizeLoginAccount(invalid));
+  }
+  assert.equal(accountTargets[2].username, 'owner@example.test');
+  assert.equal(passwordAccount(accountTargets[2], password()).firstName, 'Owner');
+});
 
 const password = () => `Aa1!${randomBytes(24).toString('hex')}`;
 test('all domains support temporary password without email or SMS; management retains MFA', () => {
@@ -43,7 +57,7 @@ test('normalizes Keycloak username case and reports no business role or credenti
   const result = await createPasswordAccount({ target, password: secret, claim: async () => true,
     request: async (_, method, payload) => {
       if (method === 'POST') { created = true; assert.equal(payload.credentials[0].value, secret); return { status: 201 }; }
-      return { status: 200, value: created ? [{ id: '12345678-1234-1234-1234-123456789abc', username: 'ido_pengpeng',
+      return { status: 200, value: created ? [{ id: '12345678-1234-1234-1234-123456789abc', username: 'OWNER@example.test',
         enabled: true, emailVerified: false, requiredActions: ['CONFIGURE_TOTP', 'UPDATE_PASSWORD'] }] : [] };
     } });
   assert.equal(result.businessRolesGranted, false);
