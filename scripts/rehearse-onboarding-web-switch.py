@@ -101,6 +101,28 @@ class RoundTrip(unittest.TestCase):
 
 
 class Lifecycle(unittest.TestCase):
+    def test_internal_manifest_stays_private_but_public_assets_must_match(self):
+        op=S.Switch.__new__(S.Switch)
+        manifest={'basePath':'/manage/','files':[{'path':'.vite/manifest.json'},{'path':'index.html'},{'path':'assets/page.js'}]}
+        files={'management-web-manifest.json':json.dumps(manifest).encode(),'index.html':b'<html>fixed</html>','assets/page.js':b'fixed js'}
+        op.C=types.SimpleNamespace(read=lambda path:files[str(path).split('/management-web/',1)[1]])
+        responses={'/manage/store':(200,files['index.html']),'/manage/platform':(200,files['index.html']),
+                   '/manage/index.html':(200,files['index.html']),'/manage/assets/page.js':(200,files['assets/page.js']),
+                   '/manage/.vite/manifest.json':(404,b'')}
+        class Connection:
+            def __init__(self,*args,**kwargs):pass
+            def request(self,method,path,**kwargs):self.path=path
+            def getresponse(self):
+                status,raw=responses[self.path];return types.SimpleNamespace(status=status,read=lambda limit:raw)
+            def close(self):pass
+        op.health_module=types.SimpleNamespace(LocalHTTPS=Connection)
+        self.assertTrue(op.web_health('before'))
+        responses['/manage/assets/page.js']=(200,b'wrong')
+        with self.assertRaises(ValueError):op.web_health('before')
+        responses['/manage/assets/page.js']=(200,files['assets/page.js'])
+        responses['/manage/.vite/manifest.json']=(200,b'internal metadata')
+        with self.assertRaises(ValueError):op.web_health('before')
+
     def fixture(self):
         op=S.Switch.__new__(S.Switch);events=[];folder=Path(tempfile.mkdtemp(prefix='web-flow-'))
         op.folder=folder/'operation';op.initial_raw=b'original-progress';op.lease=lambda:True

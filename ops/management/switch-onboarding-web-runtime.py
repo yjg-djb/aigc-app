@@ -244,6 +244,11 @@ class Switch:
                 response = connection.getresponse()
                 raw = response.read(4*1024*1024+1)
                 name = 'index.html' if path in ('/manage/store','/manage/platform') else path.removeprefix(manifest['basePath'].rstrip('/')+'/')
+                if name == '.vite/manifest.json':
+                    # loadManagementWeb verifies this internal build inventory
+                    # on disk but intentionally never serves it over HTTP.
+                    require(response.status == 404 and raw == b'', 'WEB_INTERNAL_MANIFEST_EXPOSED')
+                    continue
                 require(response.status == 200 and raw == self.C.read(root/name), 'WEB_HTTPS_RESOURCE_MISMATCH')
             finally: connection.close()
         return True
@@ -298,6 +303,44 @@ class Switch:
                 self.systemctl('stop',*self.units.UNITS,timeout=630)
                 self.record('recovery-required', {'admissionOpen':False,'automaticRetry':False})
                 raise
+            raise
+
+    def recover_old_after_web_check_fix(self, authorize):
+        """One explicit correction of the .vite/manifest.json HTTP expectation.
+
+        Preserve all original failed claims and the original deadline. Never
+        retry the new release or change either deployment's bytes. Caller must
+        explicitly select this correction, after inspecting the actual failure.
+        """
+        require(callable(authorize) and authorize(copy.deepcopy(PLAN)) is True)
+        self.authorize = authorize
+        self.intent = json.loads(self.C.read(self.folder/'intent.json', mode=0o400))
+        require(self.intent['plan'] == PLAN and self.intent['progressSha256'] == sha(self.initial_raw))
+        require(json.loads(self.C.read(self.folder/'recovery-required.json',mode=0o400)) ==
+                {'admissionOpen':False,'automaticRetry':False})
+        require(json.loads(self.C.read(self.folder/'before-start-claim.json',mode=0o400)) ==
+                {'runtime':'before','unit':self.units.MAIN})
+        self.guard('start')
+        self.stopped()
+        require(self.selected() == 'before' and self.binding.verify_effective_units('before') is True)
+        self.verify_delivery()
+        claim = self.folder/'web-check-correction-recovery-claim.json'
+        require(not claim.exists() and not claim.is_symlink(), 'WEB_CORRECTION_ALREADY_CLAIMED')
+        self.record('web-check-correction-recovery-claim', {'runtime':'before','unit':self.units.MAIN,
+            'originalClaimsPreserved':True,'originalDeadlinePreserved':True,'reason':'internal-vite-manifest-must-remain-404'})
+        try:
+            self.systemctl('start',self.units.MAIN,timeout=630)
+            self.guard('finish')
+            require(self.health.verify_ready('before',False) is True)
+            require(self.live_review() == self.intent['review'])
+            self.live_database()
+            self.reopen('before')
+            return {'status':'original-web-restored','admissionOpen':True,'newWebActivated':False,
+                    'originalDeadlinePreserved':True}
+        except BaseException:
+            self.close_gates()
+            self.systemctl('stop',*self.units.UNITS,timeout=630)
+            self.record('web-check-correction-failed', {'admissionOpen':False})
             raise
 
     def close(self): self.progress.close()
