@@ -94,3 +94,14 @@
 三个初始密码通过固定SSH安全保存到用户本机C:/Users/pp/AppData/Local/IDO/account-handoff-20260922/first-login.json，目录ACL只授予当前Windows用户，未输出聊天/日志/Git。首次改密保留；店铺和平台CONFIGURE_TOTP保留。平台长期密码和动态码必须由用户本人设置。账号已创建和初始密码已交付，不等于首次登录已验收。
 
 正式业务权限只读核查：platformAccounts=0，storeAccounts=0，activeSuperAdmins=0，既有stores=5；未修改或接管任何既有店铺。下一步先完成用户持有的平台首次改密/MFA，再按provision-platform-bootstrap.ts正式开通首位平台管理员；店铺通过现有入驻申请与平台审核形成独立账号绑定，不直接给现有店铺改owner。当前安装目录未包含平台bootstrap脚本，仍需准备受审执行和业务库备份/恢复核验，不能宣称后台权限已通。真实下单、库存、支付/30分钟取消、生产发货、平台售后仍待实际验收。短信/邮件继续列入deferred-identity-services.md；本次未修改UI、付费调用或构建安装包。
+### 2026-09-22 首位平台管理员已实际开通，用户确认管理菜单可见
+
+用户完成平台首次登录后，线上身份只读核验：指定subject启用、pending actions=0、OTP凭据=1；没有读取密码或动态码种子。用户截图显示管理账号未登记，随后明确要求继续。已按platform-bootstrap-execution.md执行，同一固定0138 Host校验与锁下新增正式平台登记，无停服、身份库写入或UI修改。
+
+源码c1dc6c7af经b9794eedc修正SQL编码；实际执行helper SHA256 eb8bb8e31249d6f9de14c3e79dcd00f4be9f8a843305e47eed98fd3197a35d5d，复用备份helper SHA256 d86b79f3891a8b979aaf84d5d51ec14b65e18ceceafac2f88e0e9e2e0e24e5fa，正式事务SHA256 4153806021712dbf6245a51e2a171898315bc6de76195b192d62a6769affdd4c。受控SSH内存执行，未持久替换当前已安装运行态源码。初次摘要校验拒绝发生在任何备份目录/数据库变更前，修正后正常执行。
+
+实际业务库182表在线一致性快照已加密备份，独立tmpfs PostgreSQL恢复逐表指纹一致；恢复库执行四项正式登记、权威回读及重复执行拒绝均通过，临时容器已退场。随后一次事务写入指定profiles/management_accounts/super_admin角色/不可变审计；每项回读数量1。备份和完整回执在原部署私有目录platform-bootstrap-20260922-v1。未覆盖恢复在线库，未接管既有店铺。独立后检确认platformAccounts=1、activeSuperAdmins=1、storeAccounts=0、stores=5，原Progress仍287，服务健康、入口开放。
+
+浏览器连接器本轮无法连接，未读取用户登录令牌，也未伪造浏览器验收。用户点击“重新验证权限”后明确回复“已出现管理菜单”，作为用户实际界面确认记录；服务器初始完成回执的authenticatedBrowserAcceptance=false保留其写入当时的事实，不改不可变回执。
+
+主线位置：买家/店铺/平台身份账号已创建；平台首次改密、MFA、正式超级管理员登记和菜单访问已完成。下一段为店铺账号本人首次改密/MFA→入驻申请→平台审核开通→真实下单/库存/付款或30分钟未支付取消→生产发货/售后。已提示用户进入店铺后台完成首次登录，禁止代填新密码/动态码或假设其已完成。店铺申请需要用户确认真实申请信息及协议，不拿既有5家店铺改owner。初始密码仅在之前交付的受保护本机文件中，平台临时密码在改密后不能再用于登录。当前不是整体业务闭环已验收，不构建安装包。
