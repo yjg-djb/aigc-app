@@ -4,7 +4,7 @@
 
 ## 当前真实位置
 
-截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；v3/v6现已真实上传、独立安装且只读预检通过，新单次审核和完整维护check现已通过，下一项为受控维护具体授权，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
+截至本轮最新维护结束，**0138迁移和新版服务启动已完成，业务入口仍关闭，主线业务闭环未完成**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；v3/v6现已真实上传、独立安装且只读预检通过，新单次审核、完整预检与受控维护现已真实完成（revision237 / 0138 / candidate-ready-closed），下一项为受控开放及真实业务验收，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
 
 - 工作树：`C:/Users/pp/.codex/worktrees/ce29/app-ui-opt`；分支 `codex/mobile-ux-3-20260919`。
 - 回退基线 `1e8f5f1fb`，标签 `checkpoint/designer-host-assembly-before-20260922`。
@@ -244,3 +244,13 @@ v6 manifest SHA256=44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa7
 随后真实entry.check通过：sourceSchema=0123_management_account_domains，targetSchema=0138_designer_order_intents，progressRevision=235，maintenanceAuthorized=false，servicesStopped=0，containersCreated=0，moderationPosts=0，candidateAdmissionOpened=false。这证明完整维护预检当次通过，不是0138已迁移，也不是证明永不过期。
 
 当前下一项为具体受控维护授权，见maintenance-v3-execution-scope.md。没有执行execute、停服或迁移，未构建安装包。自动化继续保持暂停，等待这个外部执行范围的确认。
+
+### 受控维护已真实完成：0138新版就绪，入口关闭
+
+用户明确授权maintenance-v3-execution-scope.md中的本次受控维护与失败清理。重新调用完整check通过后，同一验真v3入口execute(apply)成功返回candidate-ready-closed、admissionOpened=false、oldRuntimeRestarted=false。固定systemd服务为active/running、Result=success。没有重试审核、重派迁移或另起维护计时，没有开放业务入口或构建安装包。
+
+生产入口已实际贯通双库加密备份及隔离恢复核验、0138原子迁移、权威回读、固定unit选择、维护数据库退场、原卷后继服务启动及健康检查。这是本次真实宿主结果，不再只是本地夹具。Progress为revision237，designerMigration明确migration-complete；其历史phase字段仍为opened，不能将该历史字段解读为新版入口开放。
+
+真实备份摘要29f1d9e12c41099839b7322e8d4a432c65ddfc4a61d2bb17dc62961a7b7c2466；迁移planSha256=11e761a4a9e6bf158e9ed3c34fe9ab8dcb091808089e51cec7a4ee5a7745d7cb；计划回执文件SHA256=7dd3dd7748fb4d9cdcbe67c2230ed082ed05277ff7d534f844e0c53b5ddb632b；服务start回执SHA256=233ba5b10270487e9bcbc537d040aed26f7354c916ddeb2cc1c9cf34351eb652；原停写意图SHA256=5922927ff88572b3fdba7f878543059b857cccda19a4800e48eb512db2737e60；维护库退场回执SHA256=c660ab2d71f59167ba1d65a0501637aefb23b8fd24cb20a31455e3b966b213fa。原windowSeconds=1800，没有重置或延长。
+
+当前主线位置：部署迁移这一段已完成，下一段为新版受控开放及真实业务闭环。入口按授权保持关闭，所以对外业务尚未恢复开放；不得称App已全部跑通。现有designer维护入口明确不负责开门；下一项先准备基于revision237、固定新运行态、迁移完成/备份/服务回执以及健康回读的开放检查与操作，再申请开放业务入口范围。本次许可不包含开放，不能直接手写open.json跳过实际验证。店铺真实登录/已付款定制订单、支付、生产发货、平台售后及真机仍未验收。自动化保持暂停；真实成功维护没有需要执行的失败清理。
