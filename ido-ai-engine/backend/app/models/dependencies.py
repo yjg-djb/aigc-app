@@ -45,7 +45,14 @@ def build_model_gateway(
         if model_journal is None:
             from app.database.session import SessionFactory
 
-            model_journal = PostgresModelJournal(SessionFactory, settings.direct_ark_allowance_id)
+            model_journal = PostgresModelJournal(
+                SessionFactory, settings.direct_ark_allowance_id,
+                operations_checksum=settings.ai_operations_schema_sha256 if settings.ai_operations_enabled else None,
+            )
+        if settings.ai_operations_enabled and not settings.ai_operations_schema_sha256:
+            raise ValueError("continuous AI operations requires an explicit schema checksum")
+        if model_journal.operations_checksum != (settings.ai_operations_schema_sha256 if settings.ai_operations_enabled else None):
+            raise ValueError("direct Ark journal accounting mode differs from configuration")
         if model_journal.allowance_id != settings.direct_ark_allowance_id:
             raise ValueError("direct Ark journal scope differs from configuration")
         provider = ArkModelProvider(

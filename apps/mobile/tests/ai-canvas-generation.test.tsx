@@ -191,13 +191,15 @@ it("cancels queued scene from the canvas and only shows the server cancellation 
 });
 
 it.each([
-  ["AI_CREDITS_EXPIRED", copy.error.creditsExpired],
-  ["AI_DAILY_QUOTA_EXCEEDED", copy.error.dailyLimit],
-  ["AI_ACTIVE_LIMIT_EXCEEDED", copy.error.activeLimit],
-])("explains %s and permits a new selection only after definite admission refusal", async (code, message) => {
+  ["AI_CREDITS_EXPIRED", copy.error.creditsExpired, 429],
+  ["AI_DAILY_QUOTA_EXCEEDED", copy.error.dailyLimit, 429],
+  ["AI_ACTIVE_LIMIT_EXCEEDED", copy.error.activeLimit, 429],
+  ["AI_OPERATIONS_MONTHLY_LIMIT", copy.error.platformBudget, 429],
+  ["AI_OPERATIONS_PAUSED", copy.error.operationsPaused, 503],
+] as const)("explains %s and permits a new selection only after definite admission refusal", async (code, message, status) => {
   const h = setup(), id = uuid(931); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(932))); h.complete(id);
-  h.controls.rejectSubmit = code; h.controls.rejectStatus = 429;
+  h.controls.rejectSubmit = code; h.controls.rejectStatus = status;
   const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
   expect(view.getByText(message)).toBeDefined();
   expect(view.queryByRole("button", { name: canvasCopy.resume })).toBeNull();

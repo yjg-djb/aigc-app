@@ -38,6 +38,7 @@ export const agentWorkspaceCopy = {
     dailyLimit: "今日生成次数已达账号上限，请稍后再试或联系平台调整。",
     activeLimit: "正在进行的生成任务较多，请等待已有任务完成。",
     platformBudget: "平台生成或审核服务的调用预算暂不可用，请联系平台处理。不会通过重复提交恢复。",
+    operationsPaused: "平台暂时暂停了 AI 服务。你的输入已保留，请稍后再试。",
     limit: "待处理请求较多，请稍后再保存。",
     generic: "本次操作未确认。请刷新任务与草稿核对结果；需要再次提交时，请使用原来的待生成请求。",
   },

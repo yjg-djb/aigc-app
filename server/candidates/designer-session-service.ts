@@ -11,9 +11,10 @@ export interface DesignerRuntimeOptions {
   readonly engine: Pick<AiProviderEngine,"guide"|"guideConfigured"|"guideProvider"|"guideModel">;
   readonly allowance: DesignerAllowance;
   readonly generationEnabled: boolean;
+  readonly operationsEnabled?: boolean;
 }
 export function createDesignerSessionService(database:Database,creativePolicy:AgentAppPolicy,options:DesignerRuntimeOptions) {
-  const repository=createPostgresDesignerRepository(database),allowance=captureDesignerAllowance(options.allowance),engine=options.engine;
+  const repository=createPostgresDesignerRepository(database,options.operationsEnabled===true),allowance=captureDesignerAllowance(options.allowance),engine=options.engine;
   const provider=designerText(engine.guideProvider,100),model=designerText(engine.guideModel,200);
   function configured(){if(engine.guideConfigured!==true)throw designerError("NOT_CONFIGURED",503);}
   return {
@@ -27,7 +28,7 @@ export function createDesignerSessionService(database:Database,creativePolicy:Ag
         if(options.generationEnabled!==true)throw designerError("GENERATION_DISABLED",503);
         // Admission, credit reservation and designer snapshot commit or roll back together.
         const scoped:Database={query:(sql,p)=>tx.query(sql,p),run:work=>work(tx),health:()=>database.health(),close:async()=>{}};
-        return createPostgresAgentAppTaskRepository(scoped).admit(owner,command,creativePolicy);
+        return createPostgresAgentAppTaskRepository(scoped,options.operationsEnabled===true).admit(owner,command,creativePolicy);
       });
       const task=await createPostgresAgentAppTaskRepository(database).find(owner,receipt.id);
       if(!task)throw designerError("GENERATION_RECEIPT_UNKNOWN",503);

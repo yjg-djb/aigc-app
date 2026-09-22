@@ -29,6 +29,7 @@ const ContentSafety = lazy(() => import("../content/ContentSafetyPanel").then(m 
 const StoreProfile = lazy(() => import("./StoreProfile").then(m => ({ default: m.StoreProfile })));
 const Finance = lazy(() => import("./PlatformFinance").then(m => ({ default: m.PlatformFinance })));
 const ManualTasks = lazy(() => import("./AiManualTasks").then(m => ({ default: m.AiManualTasks })));
+const AiOperations = lazy(() => import("./AiOperationsSettings").then(m => ({ default: m.AiOperationsSettings })));
 const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
 
 export function ManagementEntry() {
@@ -76,7 +77,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.catalog.read") ? [["products", "商品审核"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
     ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
-    ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-tasks", "AI 人工处理"]] : []),
+    ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-tasks", "AI 人工处理"]] : []),
     ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
     ["governance", "规则 · 任务 · 审计"],
   ];
@@ -102,6 +103,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "rights" && <PolicyEditor />}
           {section === "ai" && <AiTasks />}
           {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
+          {section === "ai-operations" && <AiOperations canManage={permitted("platform.ai.manage")} />}
           {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} />}
           {section === "users" && <Users canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
           {section === "store-accounts" && <Accounts key="store" domain="store" canManage={permitted("platform.roles.manage")} />}

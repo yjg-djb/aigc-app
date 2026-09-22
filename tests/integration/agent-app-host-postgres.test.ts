@@ -8,6 +8,7 @@ import { startAgentAppHost, type AgentAppHostResources } from "../../server/cand
 import { AGENT_APP_SCHEMA, agentAppRuntimeMigrations, verifyAgentAppSchema } from "../../server/candidates/agent-app-migrations.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
+import { installAiOperationsSchema } from "../../server/storage/postgres/ai-operations-schema.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -41,6 +42,15 @@ describe.skipIf(!url).sequential("Agent App managed candidate host over real Pos
     return { h, logs, closed, environment, boot };
   }
   async function ready(host: Host) { await expect.poll(() => host.snapshot().status, { timeout: 8000 }).toBe("ready"); }
+  it("returns the explicit operational pause through actual HTTP without reserving credits", async()=>{
+    await installAiOperationsSchema(database);
+    const { h,boot }=await setup(), before=await h.credit();
+    await expect(boot({operationsEnabled:true})).rejects.toMatchObject({code:"AI_AGENT_APP_HOST_START_FAILED"});
+    const host=await boot({operationsEnabled:true},{AI_OPERATIONS_ENABLED:"true"});await ready(host);
+    const result=await request(host,h.userId)("/api/ai/agent-tasks/creative",h.createInput());
+    expect(result.status).toBe(503);expect(await result.json()).toMatchObject({code:"AI_OPERATIONS_PAUSED"});
+    expect(await h.credit()).toEqual(before);
+  });
   function request(host: Host, actor?: string) {
     return (path: string, body?: unknown, headers: Record<string, string> = {}) => fetch(`http://127.0.0.1:${host.address.port}${path}`, {
       method: body === undefined ? "GET" : "POST", headers: { ...(actor ? { Authorization: `Bearer ${actor}` } : {}), ...headers, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },

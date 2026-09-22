@@ -1,6 +1,7 @@
 """Durable call-count allowances. A missing receipt never authorizes another POST."""
 
 import json
+import re
 from dataclasses import dataclass
 from hashlib import sha256
 from typing import Literal
@@ -8,6 +9,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.gateway import ModelGatewayError
@@ -61,11 +63,14 @@ class ModelClaim:
 
 
 class PostgresModelJournal:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], allowance_id: str) -> None:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], allowance_id: str, *, operations_checksum: str | None = None) -> None:
         if not 1 <= len(allowance_id) <= 100:
             raise ValueError("explicit model allowance id required")
         self._sessions = sessions
         self.allowance_id = allowance_id
+        if operations_checksum is not None and not re.fullmatch(r"[0-9a-f]{64}", operations_checksum):
+            raise ValueError("AI operations schema checksum is invalid")
+        self.operations_checksum = operations_checksum
 
     async def claim(
         self, identity: InvocationIdentity, request_sha256: str, policy_sha256: str
@@ -109,7 +114,7 @@ class PostgresModelJournal:
                 if digest(existing["receipt"]) != existing["receipt_sha256"]:
                     raise ModelAllowanceError("model receipt integrity check failed")
                 return ModelResponse.model_validate(existing["receipt"])
-            if allowance["revoked"] or not allowance["active"]:
+            if allowance["revoked"] or (self.operations_checksum is None and not allowance["active"]):
                 raise ModelAllowanceError("model allowance is inactive")
             unresolved = (
                 await session.execute(
@@ -123,15 +128,29 @@ class PostgresModelJournal:
             if unresolved:
                 raise ModelAllowanceError("task has an unresolved model call; no refinement")
             capability = identity.capability  # Validated Literal; never SQL from user input.
-            if allowance[f"{capability}_used"] >= allowance[f"{capability}_limit"]:
-                raise ModelAllowanceError("model call allowance exhausted")
-            await session.execute(
-                text(f"""
+            if self.operations_checksum is not None:
+                schema = (await session.execute(text("SELECT version,checksum FROM ai_operations.schema_version"))).all()
+                if len(schema) != 1 or schema[0].version != 1 or schema[0].checksum != self.operations_checksum:
+                    raise ModelAllowanceError("AI operations schema differs from configuration")
+                try:
+                    acquired = (await session.execute(
+                        text("SELECT ai_operations.reserve(:capability,:scope,:policy,:key,:request)"),
+                        {**params, "capability": capability, "policy": policy_sha256, "request": request_sha256},
+                    )).scalar_one()
+                except SQLAlchemyError:
+                    raise ModelAllowanceError("AI operations budget unavailable; no provider call") from None
+                if acquired is not True:
+                    raise ModelAllowanceError("model operations reservation has no domain receipt; no retry")
+            else:
+                if allowance[f"{capability}_used"] >= allowance[f"{capability}_limit"]:
+                    raise ModelAllowanceError("model call allowance exhausted")
+                await session.execute(
+                    text(f"""
                 UPDATE agent_model_allowances SET {capability}_used={capability}_used+1
                 WHERE id=:scope
             """),
-                params,
-            )
+                    params,
+                )
             claim = ModelClaim(key, request_sha256, uuid4())
             await session.execute(
                 text("""

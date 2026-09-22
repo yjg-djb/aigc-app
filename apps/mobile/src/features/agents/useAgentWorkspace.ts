@@ -21,6 +21,9 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
   const code = typeof raw.code === "string" ? raw.code : "";
   if (code === "AI_REAL_USER_TRAFFIC_DISABLED") return copy.error.serviceDisabled;
+  if (code === "AI_OPERATIONS_PAUSED") return copy.error.operationsPaused;
+  if (code === "AI_OPERATIONS_MONTHLY_LIMIT") return copy.error.platformBudget;
+  if (code === "AI_OPERATIONS_UNAVAILABLE" || code === "AI_OPERATIONS_RECEIPT_REQUIRED") return copy.error.serviceNotReady;
   if (code === "AI_SAFETY_ACCEPTANCE_REQUIRED" || code === "AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED") return copy.error.serviceNotReady;
   if (raw.kind === "authentication" || /UNAUTHORIZED|AUTHENTICATION|SESSION/u.test(code)) return copy.error.authentication;
   if (raw.kind === "network" || raw.kind === "timeout" || raw.kind === "offline") return copy.error.offline;
@@ -192,9 +195,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           && command.body.input.mode === "try_on" && failure.kind === "server"
           && Object.hasOwn(tryOnAdmissionRejections, code) && failure.status === tryOnAdmissionRejections[code];
         const rejectedQuota = stage === "submit" && failure.kind === "server" && failure.status === 429
-          && ["AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(code);
+          && ["AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
+        const rejectedPause = stage === "submit" && failure.kind === "server" && failure.status === 503 && code === "AI_OPERATIONS_PAUSED";
         // Lost receipts and errors from later reads never authorize a new command/key.
-        if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection || rejectedQuota)) {
+        if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection || rejectedQuota || rejectedPause)) {
           rejectedCanvasDrafts.current.add(command.body.idempotencyKey);
           uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
           canvasCommand.current = null; selected.current = null;

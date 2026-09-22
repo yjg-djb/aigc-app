@@ -11,9 +11,18 @@ import { loadAgentAppHostConfiguration, type AgentAppHostConfiguration } from ".
 import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_V2_APP_SCHEMA, verifyAgentAppPrices, verifyAgentAppSchema } from "./agent-app-migrations.ts";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { designerDeploymentEnabled } from "./designer-deployment-profile.mjs";
+import { aiOperationsEnabled } from "./ai-operations-configuration.ts";
 import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
 
 type Runtime = ReturnType<typeof createAgentAppRuntime>;
+// Preserve only the explicit, non-sensitive pre-admission pause result. Never relay
+// arbitrary provider/database 5xx messages through either host entry point.
+function publicHostFailure(error: unknown) {
+  const value = error && typeof error === "object" ? error as { statusCode?: unknown; code?: unknown } : {};
+  const status = Number(value.statusCode ?? 500);
+  if (status === 503 && value.code === "AI_OPERATIONS_PAUSED") return agentAppError("AI_OPERATIONS_PAUSED", 503);
+  return status >= 500 || !Number.isInteger(status) ? agentAppError("AI_AGENT_APP_HOST_REQUEST_UNAVAILABLE", 503) : error;
+}
 export interface AgentAppHostResources extends Omit<AgentAppRuntimeOptions, "workerId" | "policies"> {
   /** Read-only identity, review and storage checks owned by the deployment adapters. */
   preflight(signal: AbortSignal): Promise<void>;
@@ -79,6 +88,8 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     if (profile && resources.createGenericWorker) throw agentAppError("AI_AGENT_APP_HOST_GENERIC_WORKER_FORBIDDEN", 500);
     if(Boolean(resources.designer)!==configuration.designerEnabled)throw agentAppError("AI_DESIGNER_CONFIGURATION_INVALID",500);
     if(Boolean(resources.tryOn)!==configuration.tryOnEnabled)throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID",500);
+    if((resources.operationsEnabled===true)!==aiOperationsEnabled(environment)
+      || (resources.designer && (resources.designer.operationsEnabled===true)!==aiOperationsEnabled(environment)))throw agentAppError("AI_OPERATIONS_CONFIGURATION_INVALID",500);
     assertPrivateStorageIdentity(configuration.storageIdentity, resources.storage.storageIdentity);
     const candidateSchema = createDesignerOrderHostSchemaVerifier({ environment, database });
     const verifySchema = () => candidateSchema ? candidateSchema.verify()
@@ -136,9 +147,9 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         for (const route of runtime.routes) if (await route({ req, res, url })) return;
         send(res, 404, { error: "接口不存在", code: "NOT_FOUND" });
       } catch (error) {
-        const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 500;
-        if (status >= 500 || !Number.isInteger(status)) throw Object.assign(agentAppError("AI_AGENT_APP_HOST_REQUEST_UNAVAILABLE", 503), { cause: error });
-        throw error;
+        const exposed = publicHostFailure(error);
+        if (exposed !== error) throw Object.assign(exposed as Error, { cause: error });
+        throw exposed;
       }
     });
     const readiness = () => track(async () => {
@@ -164,6 +175,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
           ? { ...companion, API_HOST: "127.0.0.1", API_PORT: "0" } : companion);
         const targets = ["DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
         if (targets.some(key => !environment[key] || environment[key] !== companion[key])) throw Error();
+        if(aiOperationsEnabled(environment)!==aiOperationsEnabled(companion))throw Error();
         if ([...new Set([...Object.keys(environment), ...Object.keys(companion)])]
           .some(key => key.startsWith("AGENT_APP_") && environment[key] !== companion[key])) throw Error();
       } catch { throw agentAppError("AI_AGENT_APP_COMPANION_TARGET_MISMATCH", 503); }
@@ -171,8 +183,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     api = createApiServer({ host: configuration.host, port: configuration.port, appOrigin: configuration.appOrigin,
       appEnv: "staging", nodeEnv: "development", trustedProxyHops: 0, shutdownTimeoutMs: configuration.shutdownTimeoutMs, logger,
       hooks: { initializeRequestContext, send, sendError(response, error) {
-        const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 500;
-        sendError(response, status >= 500 || !Number.isInteger(status) ? agentAppError("AI_AGENT_APP_HOST_REQUEST_UNAVAILABLE", 503) : error);
+        sendError(response, publicHostFailure(error));
       } },
       readiness,
       // This same tracked/sanitized handler can be mounted by the ordinary App API.

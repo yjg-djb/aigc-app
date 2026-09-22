@@ -56,6 +56,7 @@ import type { createTryOnSourceGrantService } from "../orchestration/try-on-sour
 import { createTryOnPreparationService } from "../orchestration/display-try-on-preparation-service.ts";
 
 export interface AgentAppRuntimeOptions {
+  readonly operationsEnabled?: boolean;
   readonly tryOnV2Enabled?: boolean;
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
   readonly creative: AgentSubmissionPort & AgentSubmissionLookupPort; readonly creativeArtifacts: AgentPrivateArtifactPort;
@@ -88,7 +89,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   if (requireAgentScope(options.creative.submissionScope) !== options.policies.creative.scopeHash
     || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
     || requireAgentScope(options.display.submissionScope) !== options.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
-  const repository = createPostgresAgentAppTaskRepository(database), termination = createPostgresAgentAppTerminationRepository(database);
+  const repository = createPostgresAgentAppTaskRepository(database,options.operationsEnabled===true), termination = createPostgresAgentAppTerminationRepository(database);
   const failures = createPostgresAgentAppFailureRepository(database);
   const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
   const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);

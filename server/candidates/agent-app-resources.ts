@@ -1,4 +1,5 @@
 import { createPostgresPlatformSupervisionRepository } from "../storage/postgres/platform-supervision-repository.ts";
+import { aiOperationsEnabled } from "./ai-operations-configuration.ts";
 import { randomUUID } from "node:crypto";
 import { agentAppError } from "../context/agent-app-task.ts";
 import { assertPrivateStorageIdentity, ossPrivateStorageIdentity, privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
@@ -79,6 +80,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
   const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);
   const transports = Object.freeze({ ...options.transports });
   const designer = loadDesignerRuntimeOptions(options.environment, transports.designer);
+  const operationsEnabled = aiOperationsEnabled(options.environment);
   const tryOnConfiguration = loadTryOnConfiguration(options.environment);
   return async (configuration: AgentAppHostConfiguration): Promise<AgentAppHostResources> => {
     if (input.creative.scopeHash !== configuration.policies.creative.scopeHash || input.display.scopeHash !== configuration.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
@@ -111,7 +113,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const accounts = createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true });
     const mediaRepository = mediaConfiguration ? createPostgresAgentMediaRepository(database) : undefined;
     const media = mediaRepository && mediaConfiguration ? createAgentMediaService(mediaRepository, storage, { ...mediaConfiguration, timeoutMs: input.storage.timeoutMs! }) : undefined;
-    const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createAgentSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
+    const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database,operationsEnabled), createAgentSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
     let tryOn: AgentAppHostResources["tryOn"];
@@ -133,7 +135,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       }
     } catch (error) { try { await database.close(); } finally { storage.close(); } throw error; }
     let closePromise: Promise<void> | undefined;
-    return { database, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
+    return { database, operationsEnabled, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),

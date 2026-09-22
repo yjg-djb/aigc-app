@@ -7,13 +7,15 @@ import type { AgentAppCommand } from "../../context/agent-app-task.ts";
 import { compileDesignerGeneration } from "../../context/designer-generation.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { captureCreativeAgentCommand } from "../../context/creative-agent-task.ts";
+import { reserveAiOperation } from "./ai-operations-repository.ts";
+import { verifyAiOperationsSchema } from "./ai-operations-schema.ts";
 
 type SessionRow = { id: string; user_id: string; create_fingerprint: string; template: DesignerTemplate; attributes: Record<string,string>;
   version: number; design: AiGuideResult | null; updated_at: Date };
 type TurnRow = { id: string; user_id: string; session_id: string; expected_version: number; fingerprint: string; message: string;
   attributes: Record<string,string>; input: AiGuideInput; state: DesignerSession["status"] | "completed"; result: AiGuideResult | null;
   failure_code: string | null; claim_token: string; created_at: Date; finished_at: Date | null };
-export function createPostgresDesignerRepository(database: Database) {
+export function createPostgresDesignerRepository(database: Database, operationsEnabled = false) {
   async function actor(tx: QueryExecutor, user: string) {
     // Match quota/suspension and image admission: credit row before profile row.
     await tx.query("select user_id from ai_credit_accounts where user_id=$1::uuid for update", [user]);
@@ -25,7 +27,9 @@ export function createPostgresDesignerRepository(database: Database) {
     if (!row) throw designerError("NOT_FOUND",404); return row;
   }
   async function view(tx: QueryExecutor, row: SessionRow): Promise<DesignerSession> {
-    const turns=(await tx.query<TurnRow>("select * from ai_designer_turns where session_id=$1::uuid and user_id=$2::uuid order by created_at,id",[row.id,row.user_id])).rows;
+    // A turn can emit two messages. Keep the existing mobile contract's 200-message bound;
+    // older turns stay in the database and do not impose an admission quota.
+    const turns=(await tx.query<TurnRow>("select * from (select * from ai_designer_turns where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 100) recent order by created_at,id",[row.id,row.user_id])).rows;
     const latest=turns.at(-1), generation=(await tx.query<{id:string;session_version:number}>("select id,session_version from ai_designer_generations where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 1",[row.id,row.user_id])).rows[0];
     return { id:row.id,projectId:row.id,template:row.template,attributes:row.attributes,version:row.version,
       status:!latest || latest.state==="completed" ? "idle" : latest.state as DesignerSession["status"],
@@ -71,17 +75,24 @@ export function createPostgresDesignerRepository(database: Database) {
         const prior=(await tx.query<TurnRow>("select * from ai_designer_turns where id=$1::uuid",[input.idempotencyKey])).rows[0];
         if(prior) {if(prior.user_id!==user||prior.session_id!==id||prior.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{item:await view(tx,row),replayed:true};}
         if(row.version!==input.expectedVersion)throw designerError("VERSION_CONFLICT");
-        const history=(await tx.query<TurnRow>("select * from ai_designer_turns where session_id=$1::uuid order by created_at,id",[id])).rows;
+        const history=(await tx.query<TurnRow>("select * from (select * from ai_designer_turns where session_id=$1::uuid order by created_at desc,id desc limit 200) recent order by created_at,id",[id])).rows;
         if(history.some(turn=>["queued","running","outcome_unknown"].includes(turn.state)))throw designerError("TURN_PENDING");
-        if(history.length>=40)throw designerError("SESSION_LIMIT",429);
+        if(!operationsEnabled&&history.length>=40)throw designerError("SESSION_LIMIT",429);
         // Serialize both global and per-user reservations. A queued/unknown call still consumes its cap.
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-user:${user}`]);
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-allowance:${policy.id}`]);
+        if (operationsEnabled) {
+          await verifyAiOperationsSchema(tx);
+          // Keep the old row as the journal's immutable scope identity; never renew it or reset counters.
+          if (!(await tx.query("select id from ai_designer_allowances where id=$1",[policy.id])).rows.length) throw designerError("ALLOWANCE_INVALID",503);
+          await reserveAiOperation(tx,"dialogue",policy.id,designerFingerprint({provider,model}),input.idempotencyKey,fingerprint);
+        } else {
         await tx.query(`insert into ai_designer_allowances(id,maximum_calls,expires_at,daily_user_limit) values($1,$2,$3::timestamptz,$4) on conflict do nothing`,[policy.id,policy.maximumCalls,policy.expiresAt,policy.dailyUserLimit]);
         const allowed=(await tx.query(`update ai_designer_allowances set used_calls=used_calls+1 where id=$1 and maximum_calls=$2 and expires_at=$3::timestamptz
           and daily_user_limit=$4 and expires_at>clock_timestamp() and used_calls<maximum_calls
           and (select count(*) from ai_designer_turns where user_id=$5::uuid and created_at>=date_trunc('day',clock_timestamp()))<$4 returning id`,[policy.id,policy.maximumCalls,policy.expiresAt,policy.dailyUserLimit,user])).rows.length;
         if(!allowed)throw designerError("ALLOWANCE_EXHAUSTED",429);
+        }
         const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
           source:row.template.productId?"verified_product":"local_template",prompt:input.message,attributes:input.attributes,previousAttributes:row.attributes,
           history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
@@ -95,9 +106,19 @@ export function createPostgresDesignerRepository(database: Database) {
     },
     async claim(policy:DesignerAllowance,provider:string,model:string):Promise<DesignerClaim|null> {
       return database.run(async tx=>{
+        if (operationsEnabled) {
+          await verifyAiOperationsSchema(tx);
+          // Same lock order as budget admission/settings. Pausing prevents new provider dispatches,
+          // including previously queued reservations; in-flight calls retain their receipt authority.
+          const settings=(await tx.query("select enabled from ai_operations.settings where singleton=true for share")).rows[0];
+          if(settings?.enabled!==true)return null;
+        }
+        const admission = operationsEnabled
+          ? "join ai_operations.calls c on c.capability='dialogue' and c.intent=t.id::text and c.scope=t.allowance_id and c.fingerprint=t.fingerprint join ai_operations.bindings b on b.capability=c.capability and b.scope=c.scope and b.policy_sha256=c.policy_sha256 and b.policy_sha256=$4"
+          : "join ai_designer_allowances a on a.id=t.allowance_id and a.expires_at>clock_timestamp()";
         const row=(await tx.query<TurnRow>(`select t.* from ai_designer_turns t join profiles p on p.id=t.user_id and p.account_status='active'
-          join ai_designer_allowances a on a.id=t.allowance_id and a.expires_at>clock_timestamp()
-          where t.state='queued' and t.allowance_id=$1 and t.provider=$2 and t.model=$3 order by t.created_at,t.id for update of t skip locked limit 1`,[policy.id,provider,model])).rows[0];
+          ${admission}
+          where t.state='queued' and t.allowance_id=$1 and t.provider=$2 and t.model=$3 order by t.created_at,t.id for update of t skip locked limit 1`,[policy.id,provider,model,...(operationsEnabled?[designerFingerprint({provider,model})]:[])])).rows[0];
         if(!row)return null;
         const token=randomUUID();
         await tx.query("update ai_designer_turns set state='running',claim_token=$2::uuid,started_at=clock_timestamp() where id=$1::uuid",[row.id,token]);
@@ -123,7 +144,8 @@ export function createPostgresDesignerRepository(database: Database) {
       await database.query(`update ai_designer_turns set state='outcome_unknown',failure_code='AI_DESIGNER_OUTCOME_UNKNOWN',finished_at=clock_timestamp()
         where state='running' and started_at<clock_timestamp()-interval '2 minutes'`);
       await database.query(`update ai_designer_turns t set state='failed',failure_code='AI_DESIGNER_ALLOWANCE_EXPIRED',finished_at=clock_timestamp()
-        from ai_designer_allowances a where t.allowance_id=a.id and t.state='queued' and a.expires_at<=clock_timestamp()`);
+        from ai_designer_allowances a where t.allowance_id=a.id and t.state='queued' and a.expires_at<=clock_timestamp()
+        ${operationsEnabled?"and not exists(select 1 from ai_operations.calls c where c.capability='dialogue' and c.intent=t.id::text and c.scope=t.allowance_id and c.fingerprint=t.fingerprint)":""}`);
     },
     async generate(user:string,id:string,input:ReturnType<typeof captureDesignerGenerate>,admit:(tx:QueryExecutor,command:AgentAppCommand)=>Promise<{id:string;replayed:boolean}>) {
       const fingerprint=designerFingerprint({sessionId:id,...input});
