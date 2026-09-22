@@ -1,0 +1,15 @@
+{
+  "id": "9e454e90-662f-47cd-bf25-35efcf9cacf7",
+  "platform": "ANDROID",
+  "status": "FINISHED",
+  "createdAt": "2026-09-22T11:21:11.284Z",
+  "completedAt": "2026-09-22T11:27:26.737Z",
+  "appVersion": "0.1.0",
+  "appBuildVersion": "10",
+  "distribution": "INTERNAL",
+  "buildProfile": "internal-release",
+  "artifacts": {
+    "buildUrl": "https://expo.dev/artifacts/eas/4MMbz-x-W8Bx373vTvg5Eukxsk2jWkBnp3IRPIJz-9I.apk",
+    "applicationArchiveUrl": "https://expo.dev/artifacts/eas/4MMbz-x-W8Bx373vTvg5Eukxsk2jWkBnp3IRPIJz-9I.apk"
+  }
+}

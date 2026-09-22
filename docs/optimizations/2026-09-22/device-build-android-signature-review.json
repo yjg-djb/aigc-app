@@ -1,0 +1,222 @@
+{
+  "format": "ido-apk-artifact-verification-v1",
+  "runId": "e3195518848f4d709843ba5f114727aa",
+  "startedAt": "2026-09-22T11:29:36.047075+00:00",
+  "status": "verified",
+  "scope": "apk-bytes-manifest-and-signatures",
+  "toolPins": {
+    "aapt2.exe": "babf3122e515ddb954c5ac4669e085ce990536c035e3072de30127bddd6e3608",
+    "lib/apksigner.jar": "3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec"
+  },
+  "javaImage": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+  "commands": [
+    {
+      "label": "java-image",
+      "arguments": [
+        "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "image",
+        "inspect",
+        "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\java-image.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\java-image.stderr.log",
+      "stdoutSha256": "69f7b27e9457f07933e221952b2fd216f063f2b9584dbb6d11dfb7d2ea4a1ae6",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "aapt-version",
+      "arguments": [
+        "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\android-artifact-tools\\36.0.0\\extracted\\android-16\\aapt2.exe",
+        "version"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\aapt-version.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\aapt-version.stderr.log",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "faddea5c079b4d28d4c1d25473d6f7d0ceb98e889f3788a79e20cc513b930107"
+    },
+    {
+      "label": "signer-version",
+      "arguments": [
+        "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "run",
+        "--rm",
+        "--pull",
+        "never",
+        "--name",
+        "ido-apk-check-e3195518848f4d709843ba5f114727aa-signer-version",
+        "--label",
+        "com.ido.apk-verification.run=e3195518848f4d709843ba5f114727aa",
+        "--network",
+        "none",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--pids-limit",
+        "128",
+        "--memory",
+        "512m",
+        "--cpus",
+        "1",
+        "--user",
+        "1000:1000",
+        "--tmpfs",
+        "/tmp:rw,noexec,nosuid,size=32m",
+        "--mount",
+        "type=bind,source=C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\android-artifact-tools\\36.0.0\\extracted\\android-16,target=/tools,readonly",
+        "--entrypoint",
+        "java",
+        "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+        "-Xmx384m",
+        "-jar",
+        "/tools/lib/apksigner.jar",
+        "version"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\signer-version.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\signer-version.stderr.log",
+      "stdoutSha256": "a839ab0447b2d415fe1732387938b5e06aa9d5aba7ed0f0c927837f0e77027f2",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "signer-version-cleanup-query",
+      "arguments": [
+        "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "ps",
+        "-aq",
+        "--filter",
+        "name=^/ido-apk-check-e3195518848f4d709843ba5f114727aa-signer-version$",
+        "--filter",
+        "label=com.ido.apk-verification.run=e3195518848f4d709843ba5f114727aa"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\signer-version-cleanup-query.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\signer-version-cleanup-query.stderr.log",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "apk-manifest",
+      "arguments": [
+        "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\android-artifact-tools\\36.0.0\\extracted\\android-16\\aapt2.exe",
+        "dump",
+        "badging",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\input.apk"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\apk-manifest.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\apk-manifest.stderr.log",
+      "stdoutSha256": "bca2733b448b96bc10c2a7f898d68fc41251cbed8e33345bdc8488d5641e703e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "apk-signature",
+      "arguments": [
+        "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "run",
+        "--rm",
+        "--pull",
+        "never",
+        "--name",
+        "ido-apk-check-e3195518848f4d709843ba5f114727aa-apk-signature",
+        "--label",
+        "com.ido.apk-verification.run=e3195518848f4d709843ba5f114727aa",
+        "--network",
+        "none",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--pids-limit",
+        "128",
+        "--memory",
+        "512m",
+        "--cpus",
+        "1",
+        "--user",
+        "1000:1000",
+        "--tmpfs",
+        "/tmp:rw,noexec,nosuid,size=32m",
+        "--mount",
+        "type=bind,source=C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\android-artifact-tools\\36.0.0\\extracted\\android-16,target=/tools,readonly",
+        "--mount",
+        "type=bind,source=C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\input.apk,target=/input/app.apk,readonly",
+        "--entrypoint",
+        "java",
+        "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+        "-Xmx384m",
+        "-jar",
+        "/tools/lib/apksigner.jar",
+        "verify",
+        "--verbose",
+        "--print-certs",
+        "/input/app.apk"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\apk-signature.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\apk-signature.stderr.log",
+      "stdoutSha256": "5504a20ba0f3766a92e7d145f72673bbd75c4c468723b4f4a8b1bef8d9fdae46",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "apk-signature-cleanup-query",
+      "arguments": [
+        "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "ps",
+        "-aq",
+        "--filter",
+        "name=^/ido-apk-check-e3195518848f4d709843ba5f114727aa-apk-signature$",
+        "--filter",
+        "label=com.ido.apk-verification.run=e3195518848f4d709843ba5f114727aa"
+      ],
+      "exitCode": 0,
+      "stdout": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\apk-signature-cleanup-query.stdout.log",
+      "stderr": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\apk-signature-cleanup-query.stderr.log",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "containers": [
+    {
+      "name": "ido-apk-check-e3195518848f4d709843ba5f114727aa-signer-version",
+      "cleanupVerified": true
+    },
+    {
+      "name": "ido-apk-check-e3195518848f4d709843ba5f114727aa-apk-signature",
+      "cleanupVerified": true
+    }
+  ],
+  "artifactVerified": true,
+  "privateSigningMaterialRead": false,
+  "signingExecuted": false,
+  "apkExecuted": false,
+  "networkEnabled": false,
+  "globalInstallPerformed": false,
+  "aaptVersion": "Android Asset Packaging Tool (aapt) 2.20-13193326",
+  "apksignerVersion": "0.9",
+  "buildId": "9e454e90-662f-47cd-bf25-35efcf9cacf7",
+  "profile": "internal-release",
+  "input": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\ido-0.1.0-10.apk",
+  "snapshot": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\device-build-20260922\\runs\\e3195518848f4d709843ba5f114727aa\\input.apk",
+  "apkBytes": 76756983,
+  "apkSha256": "a4e2728e11782618018d22bab5c872082c62287f8c289e205f54e890bd72fd0a",
+  "expectedPackage": "com.fcztcx.mobile",
+  "expectedVersionCode": 10,
+  "expectedCertificateSha256": "53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba",
+  "manifest": {
+    "package": "com.fcztcx.mobile",
+    "versionCode": "10",
+    "versionName": "0.1.0"
+  },
+  "officialSignatureVerifierPassed": true,
+  "signerCertificateSha256": "53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba",
+  "finishedAt": "2026-09-22T11:29:48.062308+00:00",
+  "helperSha256": "b7116b25a909c096af3cebcf20bd8573c4cc7a9ff36d3d2f685fca62a9e780a2",
+  "cleanupVerified": true
+}

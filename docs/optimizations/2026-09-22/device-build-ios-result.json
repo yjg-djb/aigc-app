@@ -1,0 +1,15 @@
+{
+  "id": "60dab694-7eb0-474d-9667-498d055d60d8",
+  "platform": "IOS",
+  "status": "FINISHED",
+  "createdAt": "2026-09-22T11:20:19.884Z",
+  "completedAt": "2026-09-22T11:24:14.208Z",
+  "appVersion": "0.1.0",
+  "appBuildVersion": "11",
+  "distribution": "INTERNAL",
+  "buildProfile": "internal-release",
+  "artifacts": {
+    "buildUrl": "https://expo.dev/artifacts/eas/RTF6XH3lFZutPcy7LAd0U-YGNfaOWmMa7_m3VUA8LNY.ipa",
+    "applicationArchiveUrl": "https://expo.dev/artifacts/eas/RTF6XH3lFZutPcy7LAd0U-YGNfaOWmMa7_m3VUA8LNY.ipa"
+  }
+}
