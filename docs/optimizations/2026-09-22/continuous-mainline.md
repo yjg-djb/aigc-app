@@ -4,7 +4,7 @@
 
 ## 当前真实位置
 
-截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；v3/v6现已真实上传、独立安装且只读预检通过，下一项为新单次审核授权，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
+截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；v3/v6现已真实上传、独立安装且只读预检通过，新单次审核和完整维护check现已通过，下一项为受控维护具体授权，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
 
 - 工作树：`C:/Users/pp/.codex/worktrees/ce29/app-ui-opt`；分支 `codex/mobile-ux-3-20260919`。
 - 回退基线 `1e8f5f1fb`，标签 `checkpoint/designer-host-assembly-before-20260922`。
@@ -236,3 +236,11 @@ v6 manifest SHA256=44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa7
 候选84份清单文件、既有镜像及实际linux-release的16项启动/realm材料通过；admission仍关闭，旧服务选择未改，deploymentReady=false。首次只读调用错误地将VerifiedRelease当作context manager，报TypeError；按已有close接口修正检查脚本后通过，未改服务器源码或放宽检查。服务器固定测试图片再次核验1,839,859字节、SHA256=079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847，未发送给供应商。
 
 主线位置：里程碑1的新版真实交付与只读预检完成，下一项为取得新有效审核证据；0138尚未激活或迁移，业务闭环未验收。下一次审核需新增明确许可（旧一次许可已消耗）：同一图片发送阿里云cn-shenzhen ImageModeration/baselineCheck，固定probeId=69717a06-9661-4654-84f0-3d023aa994cd，至多一次POST，可能产生一次费用；预期占用13至14，不删历史/未决，不重试未知结果。成功后仅执行完整只读maintenance check；不包含停服、迁移或手机构建。自动化维持PAUSED等待该外部动作授权。
+
+### 单次新审核及完整维护预检通过
+
+用户在单次审核具体范围后明确“继续”。验真已安装v3后只执行一次renew，返回accepted；moderationPostsTotal=1，modelCalls=0，serviceSwitches=0。固定新记录completed/allow且fresh，额度13→14，上限18、原13条历史及2条未决保持；历史和预算摘要与审核前相同。不可变意图/回执保存在/var/lib/ido-designer-review-20260922-v1。该次付费许可已经使用，后续不能重复renew或换编号重试。
+
+随后真实entry.check通过：sourceSchema=0123_management_account_domains，targetSchema=0138_designer_order_intents，progressRevision=235，maintenanceAuthorized=false，servicesStopped=0，containersCreated=0，moderationPosts=0，candidateAdmissionOpened=false。这证明完整维护预检当次通过，不是0138已迁移，也不是证明永不过期。
+
+当前下一项为具体受控维护授权，见maintenance-v3-execution-scope.md。没有执行execute、停服或迁移，未构建安装包。自动化继续保持暂停，等待这个外部执行范围的确认。
