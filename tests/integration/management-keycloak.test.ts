@@ -10,12 +10,16 @@ import { candidateOidcClient } from '../../scripts/mobile-candidate-oidc.ts';
 import { createManagementIdentityProvider } from '../../server/engines/management-identity.ts';
 import { createJwtIdentityProvider } from '../../server/engines/identity-provider.ts';
 import { managementKeycloakLogin } from '../fixtures/management-keycloak-login.ts';
+import { provisionPrivateAccounts } from '../../ops/management/private-password-accounts.mjs';
 
 const enabled = process.env.MANAGEMENT_KEYCLOAK_TEST === 'local-disposable-only';
 const execute = promisify(execFile);
 describe.skipIf(!enabled).sequential('independent management realms with real Keycloak', () => {
   const owner = randomUUID(), name = `ido-management-identity-${owner}`;
-  const consumerRealm = `ido-candidate-${owner.replaceAll('-','')}`;
+  // Fixed realm name matches the account plan; container/data remain disposable and uniquely owned.
+  const executionId = '34bcd68236c945dcaa6c181b1d505867';
+  const consumerRealm = `ido-candidate-${executionId}`;
+  const adminName = `alipay-recovery-${randomBytes(12).toString('hex')}`, adminSecret = randomBytes(32).toString('hex');
   const password = `Aa1!${randomBytes(28).toString('hex')}`;
   let directory: string, container: string|undefined, origin: string;
   const sessions: Record<string, { secret:string; token:string; refresh:string }> = {};
@@ -42,17 +46,14 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
       const realm=JSON.parse(await readFile(new URL(`../../ops/local/keycloak/ido-${domain}-realm.json`,import.meta.url),'utf8'));
       // Test-only transport override; original production/local policy and all login flows remain intact.
       realm.sslRequired='none'; realm.users=[user()]; delete realm.smtpServer;
-      {
-        const first = user();
-        realm.users.push({ ...first, id: randomUUID(), username: domain === 'platform' ? 'owner@example.test' : '+8613800000002', email: undefined, emailVerified: false, requiredActions: ['UPDATE_PASSWORD'] });
-      }
       await writeFile(join(directory,`${realm.realm}-realm.json`),JSON.stringify(realm),{flag:'wx'});
     }
-    const consumer={...createMobileCandidatePackage(owner.replaceAll('-','')).realm,users:[{...user(),requiredActions:[]}]};
+    const consumer={...createMobileCandidatePackage(executionId).realm,users:[{...user(),requiredActions:[]}]};
     await writeFile(join(directory,`${consumer.realm}-realm.json`),JSON.stringify(consumer),{flag:'wx'});
     container=await docker(['run','--detach','--pull=never','--name',name,'--label',`io.ido.management-identity-test=${owner}`,
       '--memory','1g','--publish','127.0.0.1::8080','--mount',`type=bind,source=${directory},target=/opt/keycloak/data/import,readonly`,
-      CANDIDATE_IMAGES.keycloak,'start-dev','--import-realm','--hostname-strict=false']);
+      '--env',`IDO_FIXTURE_ADMIN=${adminName}`,'--env',`IDO_FIXTURE_SECRET=${adminSecret}`,'--entrypoint','/bin/bash',
+      CANDIDATE_IMAGES.keycloak,'-c', 'export IDO_TEMP_ADMIN_SECRET="$IDO_FIXTURE_SECRET"; /opt/keycloak/bin/kc.sh bootstrap-admin service --client-id "$IDO_FIXTURE_ADMIN" --client-secret:env=IDO_TEMP_ADMIN_SECRET --no-prompt && exec /opt/keycloak/bin/kc.sh start-dev --import-realm --hostname-strict=false']);
     const port=await docker(['port',container,'8080/tcp']);
     if(!/^127\.0\.0\.1:[0-9]+$/u.test(port))throw Error('LOOPBACK_REQUIRED');
     origin=`http://${port}`;
@@ -70,11 +71,29 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
       }
       await new Promise(resolve=>setTimeout(resolve,500));
     }
+    const claimPath = join(directory, 'claims.jsonl');
+    // Exercise the actual production helper with Admin REST, rather than importing the test users.
+    const report = await provisionPrivateAccounts({ input: { consumer:'13800000001', store:'13800000002',
+      platform:'owner@example.test', platformDisplayName:'Owner' },
+      passwords: { consumer:password, store:password, platform:password }, adminName, secret:adminSecret,
+      claim: async (intent: unknown) => { const { appendFile } = await import('node:fs/promises'); await appendFile(claimPath, JSON.stringify(intent)+'\n'); return true; },
+      request: async (path: string, method='GET', data?: unknown, token?: string, form=false) => {
+        if (!/^\/(admin|realms)\//u.test(path) || path.includes('..')) throw Error('PRIVATE_PATH_REQUIRED');
+        const response = await fetch(origin+path, { method, redirect:'error', signal:AbortSignal.timeout(8000),
+          headers:{ ...(token ? { Authorization:`Bearer ${token}` } : {}), ...(data === undefined ? {} : { 'Content-Type':form?'application/x-www-form-urlencoded':'application/json' }) },
+          ...(data === undefined ? {} : { body:form ? new URLSearchParams(data as Record<string,string>).toString() : JSON.stringify(data) }) });
+        if (!response.ok) { await response.body?.cancel(); return {status:response.status}; }
+        const raw=await response.text(); return { status:response.status, value:raw ? JSON.parse(raw) : undefined };
+      } });
+    expect(report.status).toBe('private-accounts-created-admin-revoked');
+    expect(report.accounts).toHaveLength(3);
+    expect(report.adminRevoked).toBe(true);
+    expect(report.businessRolesGranted).toBe(false);
     Object.assign(environment,{OIDC_ISSUER_URL:`${origin}/realms/${consumer.realm}`,OIDC_AUDIENCE:'ido-app-api',OIDC_CLIENT_ID:'ido-mobile'});
     for(const domain of ['store','platform']) Object.assign(environment,{[`${domain.toUpperCase()}_OIDC_ISSUER_URL`]:`${origin}/realms/ido-${domain}`,
       [`${domain.toUpperCase()}_OIDC_AUDIENCE`]:`ido-${domain}-api`,[`${domain.toUpperCase()}_OIDC_CLIENT_ID`]:`ido-${domain}`,
       [`${domain.toUpperCase()}_OIDC_JWKS_URL`]:`${origin}/realms/ido-${domain}/protocol/openid-connect/certs`});
-  },120000);
+  },240000);
   afterAll(async()=>{
     if(container){
       const [item]=JSON.parse(await docker(['inspect',container]));
@@ -110,6 +129,14 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
     const principal = await providers()[domain].authenticate(`Bearer ${result.tokens!.access_token}`);
     expect(principal.assuranceLevel).toBe('aal2');
     expect(principal.email).toBeNull();
+  },30000);
+  it('new consumer phone account changes temporary password before signed login', async()=>{
+    const client=candidateOidcClient(`${origin}/realms/${consumerRealm}`);
+    const changed=`Cc3!${randomBytes(28).toString('hex')}`;
+    const result=await client.login('+8613800000001',password,changed);
+    expect((await providers().consumer.authenticate(`Bearer ${result.access_token}`)).accountId).toBeTruthy();
+    await expect(client.login('+8613800000001',password)).rejects.toThrow('CANDIDATE_LOGIN_NOT_COMPLETED');
+    expect((await client.login('+8613800000001',changed)).access_token).toBeTruthy();
   },30000);
   it('rejects real tokens in every other verifier and cross-client refresh',async()=>{
     const all=providers();
