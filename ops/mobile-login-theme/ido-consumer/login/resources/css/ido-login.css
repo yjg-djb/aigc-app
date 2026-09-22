@@ -81,6 +81,7 @@ body#keycloak-bg {
 .pf-v5-c-button:disabled { opacity: .6; }
 .pf-v5-c-button:focus-visible, a:focus-visible { outline: 2px solid #326dff; outline-offset: 3px; }
 .ido-return-hint { margin: 0; color: var(--ido-muted); text-align: center; font-size: 12px; line-height: 1.6; }
+.ido-account-help { margin: -12px 0 0; color: var(--ido-muted); font-size: 13px; line-height: 1.6; }
 .ido-register-link { margin: 12px 0 0; text-align: center; font-size: 13px; }
 .ido-register-link a { display: inline-flex; min-height: 44px; align-items: center; color: var(--ido-accent); }
 .pf-v5-c-login__main-footer { padding: 0; }

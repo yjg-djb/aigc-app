@@ -102,7 +102,8 @@ try {
     assert.equal(page.status, 200);
     assert(body.includes(domain === 'store' ? '登录商家中心' : '登录平台管理'));
     assert(body.includes('手机号或邮箱'));
-    assert(body.includes(`data-ido-phone-login="${domain === 'store'}"`));
+    assert(body.includes('data-ido-phone-login="true"'));
+    assert(body.includes('国内手机号直接填11位，无需填写区号'));
     assert.equal(body.includes('href="/manage/store/register"'), domain === 'store');
     assert(!body.includes('ido-unavailable-method'));
     managementUrls[domain] = managementUrl;
