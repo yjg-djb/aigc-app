@@ -226,6 +226,11 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     const confirmed = await client.confirm(prepareConfirmation(client.accountId, task.id, task)); owner.fence(); update({ confirmed });
     onConfirmed?.(confirmed);
   });
+  const confirmWork = (id: string, onConfirmed: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
+    const task = await client.getOwnedTask(id); owner.fence();
+    const confirmed = await client.confirm(prepareConfirmation(client.accountId, task.id, task)); owner.fence();
+    onConfirmed(confirmed);
+  });
   const saveDisplay = (modelId: string | null, scene: string) => run(async (client, owner) => {
     if (!state.terms || !state.confirmed) return;
     const command = prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms.display, state.confirmed,
@@ -262,7 +267,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });
   return { ...state, active, client: active ? state.client : null,
-    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn, resumeGeneration,
+    saveCreative, saveDisplay, confirm, confirmWork, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn, resumeGeneration,
     refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },
     openDraft(draft: AgentDraft) { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft, task: null, confirmed: null }); },
     newRequest() { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft: null, task: null, confirmed: null, error: null }); },

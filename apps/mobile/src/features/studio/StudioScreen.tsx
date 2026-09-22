@@ -65,7 +65,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
-  const [purchaseOpen, setPurchaseOpen] = useState(false);
+  const [purchaseDesign, setPurchaseDesign] = useState<ConfirmedDesign | null>(null);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
   const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
   const [outputId, setOutputId] = useState<string | null>(null);
@@ -203,13 +203,14 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
 
-  if (purchaseOpen && confirmedDesign && !localPreview && boundary.status === "ready" && session.sessionBinding) {
-    return <DesignerPurchaseScreen binding={session.sessionBinding} confirmed={confirmedDesign} onBack={() => setPurchaseOpen(false)} />;
+  if (purchaseDesign && !localPreview && boundary.status === "ready" && session.sessionBinding) {
+    return <DesignerPurchaseScreen binding={session.sessionBinding} confirmed={purchaseDesign} onBack={() => setPurchaseDesign(null)} />;
   }
 
   return (
     <View style={styles.screen}>
-      {!localPreview && confirmedDesign && boundary.status === "ready" ? <Pressable accessibilityRole="button" onPress={() => setPurchaseOpen(true)}
+      {!localPreview && confirmedDesign && boundary.status === "ready" && (sceneOnly ? sceneState.selected?.id === confirmedDesign.source.id
+        : selectedItems.length === 1 && selectedItems[0]?.source === "work" && selectedItems[0].id === confirmedDesign.source.id) ? <Pressable accessibilityRole="button" disabled={live.busy} onPress={() => { void live.confirmWork(confirmedDesign.source.id, setPurchaseDesign); }}
         style={({ pressed }) => ({ minHeight: touchTargets.minimum, padding: spacing.md, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
         <Text style={{ ...typography.body, color: colors.ink }}>{designerPurchaseCopy.open}</Text>
       </Pressable> : null}
@@ -255,10 +256,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
           else {
             clearNoticeTimer();
-            if (id.startsWith("scene:")) { setNotice(aiCopy.customPurchaseUnavailable); return; }
+            if (sceneOnly && sceneState.selected && id === `scene:${sceneState.selected.id}`) { void live.confirmWork(sceneState.selected.id, setPurchaseDesign); return; }
             const item = selectedItems.find(item => `${item.source}:${item.id}` === id);
             // A work must enter a design-aware purchase flow, never the original product checkout.
-            if (item?.source === "work") { setNotice(aiCopy.customPurchaseUnavailable); return; }
+            if (item?.source === "work") { void live.confirmWork(item.id, setPurchaseDesign); return; }
             // Cart IDs identify the saved choice, including its design; reopening the product loses it.
             if (item?.source === "cart") {
               if (onOpenCart) onOpenCart(); else setNotice(aiCopy.productEntryUnavailable);

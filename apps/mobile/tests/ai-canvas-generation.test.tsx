@@ -489,26 +489,42 @@ it("returns a cart garment to its saved cart instead of losing its selection in 
   expect(onOpenCart).toHaveBeenCalledOnce(); expect(onOpenProduct).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
 });
 
-it.each([null, uuid(2201)])("explains work purchase unavailability without falling back to an original product (%s)", async productId => {
+it.each([null, uuid(2201)])("refuses a vanished work without falling back to an original product (%s)", async productId => {
   const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
   h.sources.work.push({ ...garment("work", 201, "已确认作品"), productId });
   const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   fireEvent.click(view.getByRole("button", { name: "查看已确认作品的商品操作" }));
-  expect(view.getByText(canvasCopy.customPurchaseUnavailable)).toBeDefined();
+  await flush(); expect(view.getByText(copy.error.unavailable)).toBeDefined();
   expect(onOpenProduct).not.toHaveBeenCalled(); expect(onOpenCart).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
 });
 
 it("opens quotation only for the explicitly confirmed design and returns without ordinary checkout", async () => {
-  setup(); const onCheckout = vi.fn(), onOpenProduct = vi.fn();
+  const h = setup(); const onCheckout = vi.fn(), onOpenProduct = vi.fn();
+  h.tasks.set(uuid(3), designerTask(uuid(3), uuid(2))); h.complete(uuid(3));
   const confirmedDesign = { source: { version: 1 as const, accountId: harness.accountId, projectId: uuid(2), agent: "creative" as const, id: uuid(3) },
     design: { taskId: uuid(4), taskVersion: 1, identitySha256: "a".repeat(64) }, confirmationId: uuid(5), replayed: false };
   const view = render(<StudioScreen {...studioProps} confirmedDesign={confirmedDesign} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
-  fireEvent.click(view.getByText("查看这件作品的定制报价"));
+  fireEvent.click(view.getByText("查看这件作品的定制报价")); await flush();
   expect(view.getByText("定制作品报价")).toBeDefined();
   expect(view.getByText("收货与下单")).toBeDefined();
   expect(onCheckout).not.toHaveBeenCalled(); expect(onOpenProduct).not.toHaveBeenCalled();
   fireEvent.click(view.getByText("返回试穿")); expect(view.getByText("查看这件作品的定制报价")).toBeDefined();
+});
+
+it.each([false, true])("confirms the selected historical work before quotation (scene=%s)", async sceneOnly => {
+  const h = setup(), id = uuid(951), onCheckout = vi.fn(), onOpenProduct = vi.fn();
+  if (sceneOnly) h.models.splice(0);
+  h.tasks.set(id, designerTask(id, uuid(952))); h.complete(id);
+  const view = render(<StudioScreen {...studioProps} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  fireEvent.click(view.getByRole("button", { name: `查看${canvasCopy.design}的商品操作` })); await flush();
+  expect(view.getByText("定制作品报价")).toBeDefined();
+  const confirm = writes().find(call => call[0].endsWith("/confirm"))!;
+  expect(confirm[0]).toBe(`/api/ai/agent-tasks/${id}/confirm`);
+  expect(confirm[1].body).toMatchObject(h.tasks.get(id)!.design!);
+  expect(onCheckout).not.toHaveBeenCalled(); expect(onOpenProduct).not.toHaveBeenCalled();
+  expect(writes().filter(call => call[0].endsWith("/submit"))).toHaveLength(0);
 });
 
 it("still opens an available favorite product", async () => {

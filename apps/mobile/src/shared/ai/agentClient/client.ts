@@ -91,6 +91,15 @@ export function createAgentAppClient(options: {
       return request(`${root}/${command.agent}`, data => receipt(data, command), signal, { body: command.body, key: command.body.idempotencyKey, status: 202 });
     },
     get,
+    /** Catalog work IDs come from the server; read their owned task before confirming a design. */
+    getOwnedTask(id: string, signal?: AbortSignal) {
+      const identifier = uuid(id);
+      return request(`${root}/${identifier}`, data => {
+        const task = decodeTask(data);
+        if (task.id !== identifier) return invalid("AI_AGENT_APP_TASK_MISMATCH");
+        return task;
+      }, signal);
+    },
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     tryOnSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
