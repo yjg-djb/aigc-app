@@ -95,9 +95,51 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
     expect(report.accountsCreated).toBe(3); expect(report.adminRevoked).toBe(true);
     expect(report.businessRolesGranted).toBe(false);
     for (const sensitive of [password,adminSecret,'owner@example.test']) expect(raw).not.toContain(sensitive);
-    await docker(['cp',`${manager}:/account-maintenance/receipt.json`,join(directory,'receipt.json')]);
-    const receipt=JSON.parse(await readFile(join(directory,'receipt.json'),'utf8'));
+    const evidence=join(directory,'account-evidence');
+    await mkdir(evidence);
+    await docker(['cp',`${manager}:/account-maintenance/receipt.json`,join(evidence,'receipt.json')]);
+    const receipt=JSON.parse(await readFile(join(evidence,'receipt.json'),'utf8'));
     expect(receipt.accounts).toHaveLength(3); expect(receipt.consumerEmailOptional).toBe(true);
+    // Exercise the actual recovery CLI after a fresh temporary-admin bootstrap.
+    // The owned Keycloak process is stopped before its offline bootstrap command.
+    const [finishedManager]=JSON.parse(await docker(['inspect',manager]));
+    if(finishedManager.Id!==manager || finishedManager.Config.Labels['io.ido.management-identity-test']!==owner
+      || finishedManager.State.Running)throw Error('MANAGER_NOT_OWNED_AND_STOPPED');
+    await docker(['rm',manager]);manager=undefined;
+    await docker(['stop','--time=20',container]);
+    await docker(['start',container]);
+    // Docker can allocate a different host port when a :0 binding restarts.
+    const restartedPort=await docker(['port',container,'8080/tcp']);
+    if(!/^127\.0\.0\.1:[0-9]+$/u.test(restartedPort))throw Error('RECOVERY_LOOPBACK_REQUIRED');
+    origin=`http://${restartedPort}`;
+    const restartEnd=Date.now()+90000;
+    while(true){
+      const [state]=JSON.parse(await docker(['inspect','--format','{{json .State}}',container]).then(value=>`[${value}]`));
+      if(!state.Running){
+        await writeFile(resolve('.tmp/management-check/recovery-bootstrap.log'),await docker(['logs','--tail','60',container]));
+        throw Error('LOCAL_RECOVERY_BOOTSTRAP_FAILED');
+      }
+      try{const r=await fetch(`${origin}/realms/master/.well-known/openid-configuration`,{signal:AbortSignal.timeout(2000)});
+        await r.body?.cancel();if(r.status===200)break;}catch{/* owned local restart */}
+      if(Date.now()>restartEnd)throw Error('LOCAL_RECOVERY_BOOTSTRAP_TIMEOUT');
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    manager=await docker(['create','--pull=never','--name',`${name}-recovery`,'--label',`io.ido.management-identity-test=${owner}`,
+      '--network',`container:${container}`,'--user','0:0','--cap-drop=ALL','--security-opt=no-new-privileges','--read-only','--log-driver=none',
+      '--memory=256m','--pids-limit=128','-i','--mount',`type=bind,source=${publicCode},target=/candidate,readonly`,
+      '--mount',`type=volume,source=${volume},target=/account-maintenance`,
+      'sha256:ff75f81e9eef0002bbe3f50580e47e1d37a2d11f7ef044f0909afeef23bfdc97',
+      'node','/candidate/password-account-command.mjs','--private-account-reconcile']);
+    const recoveryRaw=await new Promise<string>((done,failed)=>{
+      const child=execFile('docker',['start','-a','-i',manager!],{timeout:180000,maxBuffer:16384},(error,stdout)=>{
+        if(error)failed(Error('LOCAL_ACCOUNT_RECONCILIATION_FAILED'));else done(stdout);
+      });
+      child.stdin!.end(JSON.stringify({input:{consumer:'13800000001',store:'13800000002',platform:'owner@example.test',platformDisplayName:'Owner'},adminName,secret:adminSecret}));
+    });
+    const recovered=JSON.parse(recoveryRaw);
+    expect(recovered.status).toBe('private-accounts-observed-admin-revoked');
+    expect(recovered.accountsCreated).toBe(0);expect(recovered.adminRevoked).toBe(true);
+    expect(recovered.reconciliationComplete).toBe(true);expect(recovered.hostAuditRequired).toBe(true);
     Object.assign(environment,{OIDC_ISSUER_URL:`${origin}/realms/${consumer.realm}`,OIDC_AUDIENCE:'ido-app-api',OIDC_CLIENT_ID:'ido-mobile'});
     for(const domain of ['store','platform']) Object.assign(environment,{[`${domain.toUpperCase()}_OIDC_ISSUER_URL`]:`${origin}/realms/ido-${domain}`,
       [`${domain.toUpperCase()}_OIDC_AUDIENCE`]:`ido-${domain}-api`,[`${domain.toUpperCase()}_OIDC_CLIENT_ID`]:`ido-${domain}`,

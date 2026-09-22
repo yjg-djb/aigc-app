@@ -14,8 +14,13 @@ test('bounded stdin accepts approved shape; input bytes are wiped',async()=>{
   const bytes=Buffer.from(JSON.stringify(frame));
   const result=await readAccountFrame(Readable.from([bytes]));
   assert.deepEqual(result,frame); assert.ok(bytes.every(byte=>byte===0));
-  await assert.rejects(readAccountFrame(Readable.from([Buffer.alloc(8193)])));
+  const oversized=Buffer.alloc(8193,77);
+  await assert.rejects(readAccountFrame(Readable.from([oversized])));
+  assert.ok(oversized.every(byte=>byte===0));
   await assert.rejects(readAccountFrame(Readable.from([Buffer.from(JSON.stringify({...frame,unexpected:secret}))])));
+  const recovery={input,adminName,secret};
+  assert.deepEqual(await readAccountFrame(Readable.from([Buffer.from(JSON.stringify(recovery))]),true),recovery);
+  await assert.rejects(readAccountFrame(Readable.from([Buffer.from(JSON.stringify(frame))]),true));
 });
 test('transport pins loopback and rejects redirects instead of forwarding tokens',async()=>{
   let called=false;
@@ -46,6 +51,13 @@ test('Linux journal persists each claim once and refuses rerun, symlinks and uns
     const saved=await readFile(join(folder,'store-create-intent.json'),'utf8');
     assert.deepEqual(JSON.parse(saved),claim);assert.ok(!saved.includes(password));
     await assert.rejects(privateAccountJournal(folder,input,adminName));
+    journal=await privateAccountJournal(folder,input,adminName,true);
+    assert.deepEqual(await journal.readClaim('store-create-intent.json'),claim);
+    assert.equal(await journal.readClaim('platform-create-intent.json'),null);
+    await assert.rejects(journal.claim(claim));await assert.rejects(journal.readClaim('../run.json'));
+    await journal.receipt({status:'observed'});await journal.close();journal=undefined;
+    assert.deepEqual(JSON.parse(await readFile(join(folder,'receipt.json'),'utf8')),{status:'synthetic',adminRevoked:true});
+    await assert.rejects(privateAccountJournal(folder,{...input,platform:'different@example.test'},adminName,true));
     await symlink(folder,link); await assert.rejects(privateAccountJournal(link,input,adminName));
     await chmod(folder,0o777); await assert.rejects(privateAccountJournal(folder,input,adminName));
   } finally {await journal?.close();await rm(link,{force:true});await rm(folder,{recursive:true,force:true});}
