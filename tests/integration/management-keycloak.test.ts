@@ -10,7 +10,7 @@ import { candidateOidcClient } from '../../scripts/mobile-candidate-oidc.ts';
 import { createManagementIdentityProvider } from '../../server/engines/management-identity.ts';
 import { createJwtIdentityProvider } from '../../server/engines/identity-provider.ts';
 import { managementKeycloakLogin } from '../fixtures/management-keycloak-login.ts';
-import { provisionPrivateAccounts } from '../../ops/management/private-password-accounts.mjs';
+
 
 const enabled = process.env.MANAGEMENT_KEYCLOAK_TEST === 'local-disposable-only';
 const execute = promisify(execFile);
@@ -21,7 +21,7 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
   const consumerRealm = `ido-candidate-${executionId}`;
   const adminName = `alipay-recovery-${randomBytes(12).toString('hex')}`, adminSecret = randomBytes(32).toString('hex');
   const password = `Aa1!${randomBytes(28).toString('hex')}`;
-  let directory: string, container: string|undefined, origin: string;
+  let directory: string, container: string|undefined, manager: string|undefined, volume: string|undefined, origin: string;
   const sessions: Record<string, { secret:string; token:string; refresh:string }> = {};
   const environment: NodeJS.ProcessEnv = {};
   const docker = async (args:string[]) => (await execute('docker',args,{timeout:30000,maxBuffer:1048576})).stdout.trim();
@@ -71,30 +71,49 @@ describe.skipIf(!enabled).sequential('independent management realms with real Ke
       }
       await new Promise(resolve=>setTimeout(resolve,500));
     }
-    const claimPath = join(directory, 'claims.jsonl');
-    // Exercise the actual production helper with Admin REST, rather than importing the test users.
-    const report = await provisionPrivateAccounts({ input: { consumer:'13800000001', store:'13800000002',
-      platform:'owner@example.test', platformDisplayName:'Owner' },
-      passwords: { consumer:password, store:password, platform:password }, adminName, secret:adminSecret,
-      claim: async (intent: unknown) => { const { appendFile } = await import('node:fs/promises'); await appendFile(claimPath, JSON.stringify(intent)+'\n'); return true; },
-      request: async (path: string, method='GET', data?: unknown, token?: string, form=false) => {
-        if (!/^\/(admin|realms)\//u.test(path) || path.includes('..')) throw Error('PRIVATE_PATH_REQUIRED');
-        const response = await fetch(origin+path, { method, redirect:'error', signal:AbortSignal.timeout(8000),
-          headers:{ ...(token ? { Authorization:`Bearer ${token}` } : {}), ...(data === undefined ? {} : { 'Content-Type':form?'application/x-www-form-urlencoded':'application/json' }) },
-          ...(data === undefined ? {} : { body:form ? new URLSearchParams(data as Record<string,string>).toString() : JSON.stringify(data) }) });
-        if (!response.ok) { await response.body?.cancel(); return {status:response.status}; }
-        const raw=await response.text(); return { status:response.status, value:raw ? JSON.parse(raw) : undefined };
-      } });
+    const publicCode = join(directory, 'account-code');
+    await mkdir(publicCode);
+    for (const file of ['password-account-plan.mjs','private-password-accounts.mjs','password-account-io.mjs','password-account-command.mjs']) {
+      await writeFile(join(publicCode,file),await readFile(new URL(`../../ops/management/${file}`,import.meta.url)),{flag:'wx'});
+    }
+    volume=await docker(['volume','create','--label',`io.ido.management-identity-test=${owner}`,`${name}-journal`]);
+    manager=await docker(['create','--pull=never','--name',`${name}-manager`,'--label',`io.ido.management-identity-test=${owner}`,
+      '--network',`container:${container}`,'--user','0:0','--cap-drop=ALL','--security-opt=no-new-privileges','--read-only','--log-driver=none',
+      '--memory=256m','--pids-limit=128','-i','--mount',`type=bind,source=${publicCode},target=/candidate,readonly`,
+      '--mount',`type=volume,source=${volume},target=/account-maintenance`,
+      'sha256:ff75f81e9eef0002bbe3f50580e47e1d37a2d11f7ef044f0909afeef23bfdc97',
+      'sh','-c','chmod 700 /account-maintenance && exec node /candidate/password-account-command.mjs --private-account-provision']);
+    const raw = await new Promise<string>((done,failed)=>{
+      const child=execFile('docker',['start','-a','-i',manager!],{timeout:180000,maxBuffer:16384},(error,stdout)=>{
+        if(error)failed(Error('LOCAL_PRIVATE_ACCOUNT_COMMAND_FAILED')); else done(stdout);
+      });
+      child.stdin!.end(JSON.stringify({ input:{consumer:'13800000001',store:'13800000002',platform:'owner@example.test',platformDisplayName:'Owner'},
+        passwords:{consumer:password,store:password,platform:password},adminName,secret:adminSecret}));
+    });
+    const report=JSON.parse(raw);
     expect(report.status).toBe('private-accounts-created-admin-revoked');
-    expect(report.accounts).toHaveLength(3);
-    expect(report.adminRevoked).toBe(true);
+    expect(report.accountsCreated).toBe(3); expect(report.adminRevoked).toBe(true);
     expect(report.businessRolesGranted).toBe(false);
+    for (const sensitive of [password,adminSecret,'owner@example.test']) expect(raw).not.toContain(sensitive);
+    await docker(['cp',`${manager}:/account-maintenance/receipt.json`,join(directory,'receipt.json')]);
+    const receipt=JSON.parse(await readFile(join(directory,'receipt.json'),'utf8'));
+    expect(receipt.accounts).toHaveLength(3); expect(receipt.consumerEmailOptional).toBe(true);
     Object.assign(environment,{OIDC_ISSUER_URL:`${origin}/realms/${consumer.realm}`,OIDC_AUDIENCE:'ido-app-api',OIDC_CLIENT_ID:'ido-mobile'});
     for(const domain of ['store','platform']) Object.assign(environment,{[`${domain.toUpperCase()}_OIDC_ISSUER_URL`]:`${origin}/realms/ido-${domain}`,
       [`${domain.toUpperCase()}_OIDC_AUDIENCE`]:`ido-${domain}-api`,[`${domain.toUpperCase()}_OIDC_CLIENT_ID`]:`ido-${domain}`,
       [`${domain.toUpperCase()}_OIDC_JWKS_URL`]:`${origin}/realms/ido-${domain}/protocol/openid-connect/certs`});
   },240000);
   afterAll(async()=>{
+    if(manager){
+      const [item]=JSON.parse(await docker(['inspect',manager]));
+      if(item.Id!==manager || item.Config.Labels['io.ido.management-identity-test']!==owner)throw Error('MANAGER_OWNERSHIP_UNVERIFIED');
+      await docker(['rm','--force',manager]);
+    }
+    if(volume){
+      const [item]=JSON.parse(await docker(['volume','inspect',volume]));
+      if(item.Name!==volume || item.Labels['io.ido.management-identity-test']!==owner)throw Error('VOLUME_OWNERSHIP_UNVERIFIED');
+      await docker(['volume','rm',volume]);
+    }
     if(container){
       const [item]=JSON.parse(await docker(['inspect',container]));
       if(item.Id!==container || item.Config.Labels['io.ido.management-identity-test']!==owner)throw Error('CONTAINER_OWNERSHIP_UNVERIFIED');
