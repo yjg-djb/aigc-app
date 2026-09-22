@@ -1,0 +1,36 @@
+{
+  "format": "ido-ai-operations-user-terminal-observation-v1",
+  "recordedLocalDate": "2026-09-23",
+  "observationTimestampAvailable": false,
+  "source": "user screenshots of systemctl show and sha256sum; not a live execution lease",
+  "host": "ido-staging-app-01",
+  "runtime": "/srv/ido-mobile-candidate-v1/phone-login-20260922-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "authoritySha256": "9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6",
+  "main": {
+    "unit": "ido-mobile-candidate-v1.service",
+    "activeState": "active",
+    "fragmentPath": "/etc/systemd/system/ido-mobile-candidate-v1.service",
+    "dropIns": ["80-ido-login-theme.conf", "90-ido-ai-experience.conf"],
+    "runnerMode": "--run",
+    "needDaemonReload": false
+  },
+  "recovery": {
+    "unit": "ido-mobile-candidate-v1-recovery.service",
+    "activeState": "inactive",
+    "fragmentPath": "/etc/systemd/system/ido-mobile-candidate-v1-recovery.service",
+    "dropIns": ["80-ido-login-theme.conf", "90-ido-ai-experience.conf"],
+    "runnerMode": "--recover",
+    "lastExitCode": 0,
+    "needDaemonReload": false
+  },
+  "files": {
+    "ai-deployment-manifest.json": "e343cba73dfcd7a2772dcb1bec4be0140a4bb8e0fe0f89a86fb54fd7cb5afeaa",
+    "runtime/linux-runtime-template.json": "b7aed05aa7389b523e8d98203756e164b359986016747ba4915e7a596bb6c5fa",
+    "operations/ai-digital-model-v1.png": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+  },
+  "matchesPreparedParent": true,
+  "activationPerformed": false,
+  "assetRegistrationRestored": false,
+  "requiresFreshChecksBeforeMutation": true
+}
