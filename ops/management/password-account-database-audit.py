@@ -35,11 +35,32 @@ def exact_additions(before, after, allowed, volatile):
     return True
 
 
-def verify(query, before, after, targets, receipt, profile_intent, volatile):
-    require(receipt['status'] == 'private-accounts-created-admin-revoked' and receipt['adminRevoked'] is True)
+def verify(query, before, after, targets, receipt, profile_intent, volatile, *, claims=None):
+    recovery = receipt['status'] == 'private-accounts-observed-admin-revoked'
+    require((recovery or receipt['status'] == 'private-accounts-created-admin-revoked') and receipt['adminRevoked'] is True)
     require(len(targets) == 3 and {t['domain'] for t in targets} == {'consumer', 'store', 'platform'})
-    require(len(receipt['accounts']) == 3)
-    require(len({a['subject'] for a in receipt['accounts']}) == 3)
+    accounts = receipt['accounts']
+    if recovery:
+        require(receipt['reconciliationComplete'] is True and accounts == [] and isinstance(claims, dict))
+        require(set(claims) == {t['domain'] for t in targets})
+        require(len(receipt['observations']) == 3)
+        accounts = []
+        for target in targets:
+            observations = [v for v in receipt['observations'] if v['domain'] == target['domain']]
+            require(len(observations) == 1)
+            observed, claim = observations[0], claims[target['domain']]
+            require(claim is None or claim == {'realm':target['realm'], 'username':target['username'], 'maximumCreates':1})
+            require(observed['claimed'] is (claim is not None) and observed['outcome'] in ('present', 'absent'))
+            if observed['outcome'] == 'present':
+                require(claim is not None)
+                accounts.append({**target, 'subject':observed['subject']})
+            else:
+                require('subject' not in observed)
+                count = query('SELECT count(*) FROM user_entity WHERE realm_id=(SELECT id FROM realm WHERE name=' + literal(target['realm']) + ') AND username=' + literal(target['username']) + ';')
+                require(count.strip() == '0')
+    else:
+        require(len(accounts) == 3)
+    require(len({a['subject'] for a in accounts}) == len(accounts))
     allowed = {}
 
     def rows(table, predicate, fields):
@@ -50,7 +71,9 @@ def verify(query, before, after, targets, receipt, profile_intent, volatile):
 
     for target in targets:
         require(target['realm'] == ('ido-candidate-34bcd68236c945dcaa6c181b1d505867' if target['domain'] == 'consumer' else 'ido-' + target['domain']))
-        account = [a for a in receipt['accounts'] if a['domain'] == target['domain']]
+        account = [a for a in accounts if a['domain'] == target['domain']]
+        if recovery and not account:
+            continue
         require(len(account) == 1)
         account = account[0]
         require(account['realm'] == target['realm'] and account['username'] == target['username'])
@@ -72,15 +95,16 @@ def verify(query, before, after, targets, receipt, profile_intent, volatile):
         require(len(roles) == 1 and roles[0]['valid'] is True)
 
     consumer = next(t for t in targets if t['domain'] == 'consumer')
-    require(profile_intent['realm'] == consumer['realm'] and profile_intent['operation'] == 'make-email-optional' and profile_intent['maximumUpdates'] == 1)
-    digest = lambda value: hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
-    require(digest(profile_intent['before']) == profile_intent['beforeSha256'])
-    expected_profile = json.loads(json.dumps(profile_intent['before']))
-    emails = [a for a in expected_profile['attributes'] if a['name'] == 'email']
-    require(len(emails) == 1 and set(emails[0]['required']) == {'roles'})
-    require(bool(emails[0]['required']['roles']) and set(emails[0]['required']['roles']) <= {'user', 'admin'})
-    del emails[0]['required']
-    require(digest(expected_profile) == profile_intent['afterSha256'])
+    if recovery and receipt['profileOutcome'] in ('no-intent', 'not-applied'):
+        require(not accounts)
+        require((profile_intent is None) is (receipt['profileOutcome'] == 'no-intent'))
+        if profile_intent is not None:
+            validate_profile_intent(profile_intent, consumer)
+        exact_additions(before, after, allowed, volatile)
+        return report(len(accounts), recovery)
+    if recovery:
+        require(receipt['profileOutcome'] == 'applied')
+    expected_profile = validate_profile_intent(profile_intent, consumer)
     components = rows('component', "t.realm_id=(SELECT id FROM realm WHERE name=" + literal(consumer['realm']) + ") AND t.provider_type='org.keycloak.userprofile.UserProfileProvider'",
         "'id',t.id,'name',t.name,'provider',t.provider_id,'parent',t.parent_id,'realm',t.realm_id,'subType',t.sub_type")
     require(len(components) == 1)
@@ -91,6 +115,24 @@ def verify(query, before, after, targets, receipt, profile_intent, volatile):
     # Exact reconciliation also rejects retained bootstrap-admin rows, unrelated
     # accounts, roles, profile settings and any modification to old credentials.
     exact_additions(before, after, allowed, volatile)
-    return {'status': 'password-account-database-audit-passed', 'accounts': 3,
+    return report(len(accounts), recovery)
+
+
+def report(count, recovery):
+    return {'status': 'password-account-database-audit-passed', 'accounts': count,
+            'reconciliationOnly': recovery, 'accountSetupComplete': count == 3,
             'existingDurableRowsUnchanged': True, 'onlyDeclaredAdditions': True,
-            'hostLifecycleAcceptance': False}
+            'hostLifecycleAcceptance': False, 'admissionMayOpen': False}
+
+
+def validate_profile_intent(profile_intent, consumer):
+    require(profile_intent['realm'] == consumer['realm'] and profile_intent['operation'] == 'make-email-optional' and profile_intent['maximumUpdates'] == 1)
+    digest = lambda value: hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+    require(digest(profile_intent['before']) == profile_intent['beforeSha256'])
+    expected_profile = json.loads(json.dumps(profile_intent['before']))
+    emails = [a for a in expected_profile['attributes'] if a['name'] == 'email']
+    require(len(emails) == 1 and set(emails[0]['required']) == {'roles'})
+    require(bool(emails[0]['required']['roles']) and set(emails[0]['required']['roles']) <= {'user', 'admin'})
+    del emails[0]['required']
+    require(digest(expected_profile) == profile_intent['afterSha256'])
+    return expected_profile

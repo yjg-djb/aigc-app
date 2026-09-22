@@ -25,8 +25,9 @@ REALM = 'ido-candidate-34bcd68236c945dcaa6c181b1d505867'
 
 
 def main():
-    if sys.argv[1:] != ['--local-synthetic'] or os.environ.get('DOCKER_HOST') or os.environ.get('DOCKER_CONTEXT'):
+    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic','--interrupt-consumer-reply']) or os.environ.get('DOCKER_HOST') or os.environ.get('DOCKER_CONTEXT'):
         raise ValueError('LOCAL_SYNTHETIC_REQUIRED')
+    interrupted = '--interrupt-consumer-reply' in sys.argv[1:]
     def docker(args, raw=None, timeout=90, check=True):
         result = subprocess.run(['docker', *args], input=raw, capture_output=True, timeout=timeout)
         if check and result.returncode:
@@ -47,7 +48,7 @@ def main():
             'registrationAllowed':False,'accessTokenLifespan':60,'users':[old_user]}))
     spec=importlib.util.spec_from_file_location('identity_audit',ROOT/'ops/mobile-candidate/identity-database-audit.py')
     audit=importlib.util.module_from_spec(spec);spec.loader.exec_module(audit)
-    owned=[]; network=None
+    owned=[]; network=None; journal=None
     def create(role,image,args,command):
         cid=docker(['create','--pull=never','--name','ido-password-'+run+'-'+role,'--label',LABEL+'='+run,
             '--log-driver=none','--memory=1g','--pids-limit=256',*args,image,*command]).stdout.decode().strip()
@@ -98,12 +99,35 @@ def main():
         probe=create('probe',NODE,['--network','container:'+pg],['node','--input-type=module','-e',
             "const end=Date.now()+120000;while(true){try{if((await fetch('http://127.0.0.1:8080/realms/master/.well-known/openid-configuration')).status===200)break}catch{}if(Date.now()>end)process.exit(1);await new Promise(r=>setTimeout(r,500))}"])
         docker(['start','-a',probe],timeout=135)
-        manager=create('manager',NODE,['--network','container:'+pg,'--user','0:0','--cap-drop=ALL',
-            '--security-opt=no-new-privileges','-i'],
-            ['sh','-c','mkdir -m700 /account-maintenance && exec node /candidate/password-account-command.mjs --private-account-provision'])
+        journal=docker(['volume','create','--label',LABEL+'='+run,'ido-password-'+run+'-journal']).stdout.decode().strip()
+        manager_args=['--network','container:'+pg,'--user','0:0','--cap-drop=ALL',
+            '--security-opt=no-new-privileges','-i','--mount','type=volume,source='+journal+',target=/account-maintenance']
+        command='interrupt-fixture.mjs' if interrupted else 'password-account-command.mjs --private-account-provision'
+        manager=create('manager',NODE,manager_args,
+            ['sh','-c','chmod 700 /account-maintenance && exec node /candidate/'+command])
         public=folder/'public';public.mkdir()
         for name in ('password-account-plan.mjs','private-password-accounts.mjs','password-account-io.mjs','password-account-command.mjs'):
             (public/name).write_bytes((ROOT/'ops/management'/name).read_bytes())
+        if interrupted:
+            # Real POST is committed; only its response is lost at the caller.
+            # The production command contains no fault-injection switch.
+            (public/'interrupt-fixture.mjs').write_text("""
+import {readAccountFrame,privateAccountJournal,accountTransport} from './password-account-io.mjs';
+import {provisionPrivateAccounts} from './private-password-accounts.mjs';
+const frame=await readAccountFrame(process.stdin);
+const journal=await privateAccountJournal('/account-maintenance',frame.input,frame.adminName);
+const transport=accountTransport();let lost=false;
+try {
+ const result=await provisionPrivateAccounts({...frame,claim:journal.claim,request:async(...args)=>{
+  const response=await transport(...args);
+  if(args[1]==='POST' && args[0].endsWith('/users') && response.status===201 && !lost){lost=true;throw Error('SYNTHETIC_LOST_REPLY');}
+  return response;
+ }});
+ await journal.receipt(result);
+ if(!lost || result.failedStage!=='create-consumer' || !result.adminRevoked || result.accounts.length!==0)throw Error('FAULT_NOT_REACHED');
+ process.stdout.write(JSON.stringify({status:'synthetic-consumer-reply-lost',adminRevoked:true})+'\\n');
+}finally{await journal.close();}
+""")
         docker(['cp',str(public),manager+':/candidate'])
         password='Aa1!'+secrets.token_hex(28)
         frame={'input':{'consumer':'13800000001','store':'13800000002','platform':'owner@example.test','platformDisplayName':'Owner'},
@@ -116,13 +140,26 @@ def main():
             raise ValueError('PRIVATE_COMMAND_NO_REPORT')
         report=json.loads(outcome.stdout)
         docker(['cp',manager+':/account-maintenance',str(folder/'evidence')])
-        if outcome.returncode or report['status']!='private-accounts-created-admin-revoked':
+        expected_status='synthetic-consumer-reply-lost' if interrupted else 'private-accounts-created-admin-revoked'
+        if outcome.returncode or report['status']!=expected_status:
             receipt=folder/'evidence'/'receipt.json'
             detail=json.loads(receipt.read_text()) if receipt.exists() else {}
             print(json.dumps({'stage':'private-command-failed','status':report.get('status'),
                 'failedStage':detail.get('failedStage'),'adminRevoked':detail.get('adminRevoked')}),flush=True)
             raise ValueError('PRIVATE_COMMAND_FAILED')
-        docker(['stop','--time=30',current]);after=snapshot(pg)
+        docker(['stop','--time=30',current])
+        if interrupted:
+            docker(['start',current])  # Same offline admin bootstrap, no user writes.
+            docker(['start','-a',probe],timeout=135)
+            recovery=create('recovery',NODE,manager_args,['node','/candidate/password-account-command.mjs','--private-account-reconcile'])
+            docker(['cp',str(public),recovery+':/candidate'])
+            recover_frame={k:v for k,v in frame.items() if k!='passwords'}
+            reconciled=json.loads(docker(['start','-a','-i',recovery],raw=json.dumps(recover_frame).encode(),timeout=180).stdout)
+            if reconciled['status']!='private-accounts-observed-admin-revoked' or reconciled['accountsCreated']!=0:
+                raise ValueError('RECONCILIATION_FAILED')
+            docker(['cp',recovery+':/account-maintenance',str(folder/'recovery-evidence')])
+            docker(['stop','--time=30',current])
+        after=snapshot(pg)
         profile=json.loads(query(pg,"SELECT coalesce(json_agg(json_build_object('name',c.name,'provider',c.provider_id,'type',c.provider_type,'parent',c.parent_id,'realm',c.realm_id,'key',v.name,'value',v.value)),'[]') FROM component c JOIN component_config v ON v.component_id=c.id WHERE c.provider_type LIKE '%UserProfile%';"))
         (folder/'profile-storage.json').write_text(json.dumps(profile))
         import collections
@@ -138,8 +175,17 @@ def main():
         evidence=folder/'evidence'
         targets=json.loads((evidence/'run.json').read_text())['targets']
         receipt=json.loads((evidence/'receipt.json').read_text())
+        claims=None
+        if interrupted:
+            evidence=folder/'recovery-evidence'
+            receipts=list(evidence.glob('recovery-*-receipt.json'))
+            if len(receipts)!=1:raise ValueError('RECOVERY_RECEIPT_AMBIGUOUS')
+            receipt=json.loads(receipts[0].read_text())
+            claims={t['domain']:json.loads((evidence/(t['domain']+'-create-intent.json')).read_text())
+                if (evidence/(t['domain']+'-create-intent.json')).exists() else None for t in targets}
         intent=json.loads((evidence/'consumer-profile-intent.json').read_text())
-        result=account_audit.verify(lambda sql:query(pg,sql),before,after,targets,receipt,intent,audit.VOLATILE)
+        result=account_audit.verify(lambda sql:query(pg,sql),before,after,targets,receipt,intent,audit.VOLATILE,claims=claims)
+        if result['accounts']!=(1 if interrupted else 3):raise ValueError('WRONG_ACCOUNT_COUNT')
         print(json.dumps(result),flush=True)
         def mutate(sql):
             docker(['exec','-i',pg,'psql','-XAtq','-U','keycloak','-d','keycloak','-v','ON_ERROR_STOP=1'],raw=sql.encode())
@@ -156,7 +202,7 @@ def main():
         for label,change,undo in faults:
             mutate(change)
             try:
-                account_audit.verify(lambda sql:query(pg,sql),before,snapshot(pg),targets,receipt,intent,audit.VOLATILE)
+                account_audit.verify(lambda sql:query(pg,sql),before,snapshot(pg),targets,receipt,intent,audit.VOLATILE,claims=claims)
             except ValueError as error:
                 if str(error)!='ACCOUNT_DATABASE_AUDIT_REFUSED':raise
             else:raise ValueError('UNAPPROVED_DATABASE_CHANGE_ACCEPTED')
@@ -172,6 +218,10 @@ def main():
             item=json.loads(docker(['network','inspect',network]).stdout)[0]
             if item['Id']!=network or item['Labels'].get(LABEL)!=run:raise ValueError('NETWORK_OWNERSHIP_CHANGED')
             docker(['network','rm',network])
+        if journal:
+            item=json.loads(docker(['volume','inspect',journal]).stdout)[0]
+            if item['Name']!=journal or item['Labels'].get(LABEL)!=run:raise ValueError('JOURNAL_OWNERSHIP_CHANGED')
+            docker(['volume','rm',journal])
 
 
 if __name__=='__main__':
