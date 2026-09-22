@@ -204,3 +204,13 @@ Git只能回退源码。已安装的非激活目录/镜像是独立服务器状�
 本轮18项Python故障场景和12项Node绑定/启动器/配置测试通过；实际执行新启动器绑定函数验证probe变化，旧派生结果保持一致，所保存的请求源码逐字等于生成结果且通过语法检查。故障场景的宿主、数据库和供应商为明确测试替身，没有真实审核调用。尚未完成新宿主工厂/固定查询装配、维护窗口与候选新manifest共同绑定、独立交付生成及完整Linux链；不能把这30项检查当作上线就绪。下一项直接接这些实际衔接，不再重做已完成的编号与请求派生。未改UI、线上文件或数据库，未构建安装包。
 
 同轮接续新增renew-review-host.py：复用验真旧上下文、同一Progress锁、实际RuntimeStopGuard及固定数据库适配器，在读取新审核预算前核对opened235完整基线、旧服务健康、开放入口、schema和空闲。只将验真renewal.snapshot生成的两条固定SQL及固定账本包装查询加入本实例白名单，不接受任意SQL；不关闭入口或操作服务。3项装配边界检查通过（外部观察/数据库为替身），最初测试Mock未声明assert_lease导致失败，修正测试声明后通过，生产约束未放宽。此源码尚未加入独立验真安装清单、未做真实宿主check，也未完成候选新manifest/维护窗口的共同绑定；继续这些实质工作，无需用户逐步确认。此前33项结果不能称整链升级验收完成。
+
+### 新证明候选v6已通过实际Linux发布材料校验
+
+新增prepare-reviewed-runtime.mjs，从精确v5清单逐文件校验派生独立候选目录/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1，只迁移目录引用和API审核编号，重算启动器、模板及清单。原服务镜像、schema、环境配置、其他服务和UI材料保持；确定性比较及篡改拒绝两项通过。新候选本地.tmp/business-release/designer-runtime-20260922-v6为85文件，未打归档、未上传或安装。
+
+v6 manifest SHA256=44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa71bd；template=2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886；runtime=964a0b4ae6b5a621f39549998d2c0c5148f45c60525fd2e58bbe5d3dfc966ca0；acceptanceId=1cb20060dda1439d3da31f4f45bf3e55fd2f334d287dfc2538f55262e5e947a8。manifest明确proofObtained=false，不伪造证明存在。
+
+已有固定Python镜像、无网络、只读容器根及/srv临时内存目录中，实际v6 linux-release.verify_release_inputs验证16项启动/realm材料通过，deploymentReady=false。首次容器继承非root用户不能写入临时/srv，改为本隔离演练root后通过；未放宽发布文件权限或源码摘要规则。Node测试首次错误地在operations查找只存在release的启动材料，修正为真实release目录后通过。没有执行审核请求或启动业务服务。
+
+剩余关键步骤：将维护源码固定目录/manifest/template/runtime与新审核窗口一起绑定v6，加入新执行器的独立验真交付，跑同一Linux维护链及新审核故障路径。现有maintenance-host-entry仍读取旧证明，旧维护模块仍绑定v5；不得用其启动v6，也不能把本次公开材料通过当作完成升级。后继继续此处，不重做v6生成或重复付费申请；UI未改、线上保持原状。
