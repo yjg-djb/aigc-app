@@ -9,6 +9,7 @@ import { designerOrderIntentsMigrations } from "../../server/candidates/designer
 import { tryOnAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { activateAiOperationsCandidate, pauseAiOperationsActivation, type AiActivationPlan } from "../../server/candidates/ai-operations-activation.ts";
 import { safetyHash, type SafetyReviewProvider } from "../../server/context/agent-safety-review.ts";
+import { createActivationReviewBridge, readActivationReviewReservation } from '../../server/candidates/ai-operations-review-bridge.ts';
 
 const url=process.env.AI_OPERATIONS_TEST_DATABASE_URL;
 if(url!==undefined && url!=="postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app")throw Error("ISOLATED_AI_OPERATIONS_DATABASE_REQUIRED");
@@ -83,5 +84,29 @@ describe.skipIf(!url).sequential("host-only activation with real PostgreSQL and 
     expect((await state())?.enabled).toBe(false);
     await expect(activateAiOperationsCandidate(db,plan,provider(),bytes,closedHost,signal())).rejects.toThrow("AI_ACTIVATION_ALREADY_PAUSED");
     expect(posts).toBe(1);
+  });
+  it('crosses the review bridge only after a committed matching reservation, then records the actual reply',async()=>{
+    const bridge=createActivationReviewBridge(db,plan,'synthetic-policy',async request=>{
+      // Independent supervisor readback sees committed rows, not a client claim.
+      expect(await readActivationReviewReservation(db,plan,'synthetic-policy')).toEqual(request);
+      expect(request.sha256).toBe(safetyHash(bytes));
+      expect(request.activationFingerprint).toMatch(/^[a-f0-9]{64}$/u);
+      return {...await provider().review(request.dataId,bytes,signal()),dataId:request.dataId,scopeHash:scope,moderationPosts:1};
+    });
+    await activateAiOperationsCandidate(db,plan,bridge,bytes,closedHost,signal());
+    expect(posts).toBe(1);
+    expect((await state())?.enabled).toBe(true);
+    expect((await db.query("select state,decision,review_id from ai_agent_safety_reviews")).rows)
+      .toEqual([{state:'completed',decision:'allow',review_id:'synthetic-review'}]);
+    await expect(readActivationReviewReservation(db,plan,'synthetic-policy')).rejects.toThrow('AI_ACTIVATION_REVIEW_BRIDGE_REFUSED');
+  });
+  it('rejects a mismatched pipe reply and pauses without fabricating acceptance',async()=>{
+    const bridge=createActivationReviewBridge(db,plan,'synthetic-policy',async request=>{
+      posts++;return {dataId:request.dataId,scopeHash:scope,moderationPosts:1,decision:'allow',sha256:'f'.repeat(64),
+        policyVersion:'synthetic-policy',reviewId:'synthetic-review'};
+    });
+    await expect(activateAiOperationsCandidate(db,plan,bridge,bytes,closedHost,signal())).rejects.toMatchObject({code:'AI_SAFETY_RESPONSE_UNKNOWN'});
+    expect((await state())?.enabled).toBe(false);expect(posts).toBe(1);
+    expect((await db.query('select state,review_id from ai_agent_safety_reviews')).rows).toEqual([{state:'uncertain',review_id:null}]);
   });
 });
