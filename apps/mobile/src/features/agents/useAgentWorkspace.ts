@@ -25,6 +25,10 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   if (raw.kind === "authentication" || /UNAUTHORIZED|AUTHENTICATION|SESSION/u.test(code)) return copy.error.authentication;
   if (raw.kind === "network" || raw.kind === "timeout" || raw.kind === "offline") return copy.error.offline;
   if (/PRICE|TERMS/u.test(code)) return copy.error.price;
+  if (code === "AI_CREDITS_EXPIRED") return copy.error.creditsExpired;
+  if (code === "AI_DAILY_QUOTA_EXCEEDED") return copy.error.dailyLimit;
+  if (code === "AI_ACTIVE_LIMIT_EXCEEDED") return copy.error.activeLimit;
+  if (/AI_SAFETY_BUDGET|MODEL_ALLOWANCE/u.test(code)) return copy.error.platformBudget;
   if (/CREDIT|BALANCE/u.test(code)) return copy.error.credits;
   if (code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
   if (code === "AI_AGENT_DRAFT_LIMIT") return copy.error.limit;
@@ -155,7 +159,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     update({ draft, task: null, confirmed: null }); await reloadLists(client, owner);
   });
   // A canvas Generate click owns the whole transaction. Observation never submits work.
-  async function generateCanvas(prepare: (client: AgentWorkspaceClient, owner: Lease) => Promise<CreateCommand> | CreateCommand) {
+  async function generateCanvas(prepare: (client: AgentWorkspaceClient, owner: Lease) => Promise<CreateCommand> | CreateCommand,
+    onAccepted?: (task: AgentTask) => void) {
     return run(async (client, owner) => {
       if (!state.terms || pending(state.task) || state.task?.state === "needs_review" || state.loading) return;
       const command = canvasCommand.current ?? await prepare(client, owner);
@@ -176,6 +181,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
         canvasCommand.current = null; readAttempt.current = 0;
         update({ task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false });
+        onAccepted?.(receipt.item);
         await reloadLists(client, owner);
       } catch (error) {
         owner.fence();
@@ -185,8 +191,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         const rejectedSelection = stage === "submit" && command.agent === "display" && "mode" in command.body.input
           && command.body.input.mode === "try_on" && failure.kind === "server"
           && Object.hasOwn(tryOnAdmissionRejections, code) && failure.status === tryOnAdmissionRejections[code];
+        const rejectedQuota = stage === "submit" && failure.kind === "server" && failure.status === 429
+          && ["AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(code);
         // Lost receipts and errors from later reads never authorize a new command/key.
-        if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection)) {
+        if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection || rejectedQuota)) {
           rejectedCanvasDrafts.current.add(command.body.idempotencyKey);
           uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
           canvasCommand.current = null; selected.current = null;
@@ -200,16 +208,17 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const generateTryOn = (items: readonly TryOnItem[], modelId: string, scene: string) => generateCanvas(client =>
     prepareTryOn(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display,
       { mode: "try_on", projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), modelId, items, scene: scene.trim() }));
+  const resumeGeneration = (onAccepted?: (task: AgentTask) => void) => generateCanvas(() => { throw Error("AI_AGENT_DRAFT_UNAVAILABLE"); }, onAccepted);
   const generateCreative = (prompt: string, productType: string, constraints?: readonly string[]) => generateCanvas(client =>
     prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.creative,
       { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(),
         ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) }));
-  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string) => generateCanvas(async (client, owner) => {
+  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string, onAccepted?: (task: AgentTask) => void) => generateCanvas(async (client, owner) => {
     const current = await client.get(taskReference(client.accountId, sourceTask)); owner.fence();
     const confirmed = await client.confirm(prepareConfirmation(client.accountId, current.id, current)); owner.fence();
     return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
       { modelId, scene: scene.trim(), outputs: modelId ? ["model_display", "scene"] : ["scene"] });
-  });
+  }, onAccepted);
   const confirm = (onConfirmed?: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
     if (!selected.current) return;
     const task = await client.get(selected.current); owner.fence(); update({ task });
@@ -253,7 +262,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });
   return { ...state, active, client: active ? state.client : null,
-    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn,
+    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn, resumeGeneration,
     refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },
     openDraft(draft: AgentDraft) { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft, task: null, confirmed: null }); },
     newRequest() { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft: null, task: null, confirmed: null, error: null }); },

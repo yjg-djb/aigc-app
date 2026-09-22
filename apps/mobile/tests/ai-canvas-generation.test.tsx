@@ -130,14 +130,96 @@ function setup() {
   });
   function complete(id: string) {
     const task = tasks.get(id)!;
+    const command = drafts.get(id)?.command;
+    const outputs = command?.agent === "display" && !("mode" in command.body.input) ? command.body.input.selection.outputs : ["model_display"];
     const assets: AgentTask["assets"] = task.agent === "creative" ? [{ id, kind: "design", expiresAt: new Date(Date.now() + 300000).toISOString(), contentPath: `/api/ai/private-results/${id}/content` }]
-      : (task.tryOn ? ["model_display"] : ["model_display", "scene"]).map((kind, index) => ({ id: uuid(70 + index), kind: kind as "model_display" | "scene", expiresAt: new Date(Date.now() + 300000).toISOString(), contentPath: `/api/ai/display-results/${id}/assets/${uuid(70 + index)}/content` }));
+      : outputs.map((kind, index) => ({ id: uuid(70 + index), kind: kind as "model_display" | "scene", expiresAt: new Date(Date.now() + 300000).toISOString(), contentPath: `/api/ai/display-results/${id}/assets/${uuid(70 + index)}/content` }));
     tasks.set(id, { ...task, state: "completed", canCancel: false, taskVersion: 3, billing: { ...task.billing, state: "charged" }, assets,
       design: task.agent === "creative" ? { taskId: uuid(80), taskVersion: 3, identitySha256: "a".repeat(64) } : null });
   }
   return { tasks, drafts, sessions, controls, complete, image, models, sources };
 }
 const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST");
+
+it("generates a scene from a completed non-garment work, shows authoritative output and hides it after editing", async () => {
+  const h = setup(), id = uuid(901); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, uuid(902))); h.complete(id);
+  // There is deliberately no usable garment slot: scene generation uses the actual design task.
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+  expect(view.getByText(canvasCopy.price(2))).toBeDefined(); expect(writes()).toHaveLength(0);
+  requestImage(view); requestImage(view); await flush();
+  const draft = [...h.drafts.values()][0]!;
+  expect(draft.command.body.input).toMatchObject({ projectId: uuid(902), modelId: null,
+    selection: { sourceTaskId: h.tasks.get(id)!.design!.taskId, outputs: ["scene"], scene: canvasCopy.defaultScene } });
+  expect("mode" in draft.command.body.input).toBe(false);
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(1);
+  expect(writes().filter(call => call[0].endsWith("/submit"))).toHaveLength(1);
+  h.complete(draft.command.body.idempotencyKey); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
+  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "新的雪山场景" } }); await flush();
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull();
+});
+
+it("keeps the scene result visible after an edited scene resumes its lost save receipt in place", async () => {
+  const h = setup(), id = uuid(941); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, uuid(942))); h.complete(id);
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
+  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "自然光窗边" } });
+  fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
+  h.controls.loseSave = true; requestImage(view); await flush();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush();
+  const draft = [...h.drafts.values()][0]!; h.complete(draft.command.body.idempotencyKey);
+  h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(writes().filter(call => call[0].endsWith("/submit"))).toHaveLength(1);
+});
+
+it("cancels queued scene from the canvas and only shows the server cancellation receipt", async () => {
+  const h = setup(), id = uuid(921); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, uuid(922))); h.complete(id);
+  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  expect(view.getByText(canvasCopy.queued)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.cancelWaiting })); await flush();
+  expect(view.getByText(canvasCopy.cancelled)).toBeDefined();
+  expect(writes().filter(call => call[0].endsWith("/cancel"))).toHaveLength(1);
+  expect(view.queryByRole("button", { name: canvasCopy.cancelWaiting })).toBeNull();
+});
+
+it.each([
+  ["AI_CREDITS_EXPIRED", copy.error.creditsExpired],
+  ["AI_DAILY_QUOTA_EXCEEDED", copy.error.dailyLimit],
+  ["AI_ACTIVE_LIMIT_EXCEEDED", copy.error.activeLimit],
+])("explains %s and permits a new selection only after definite admission refusal", async (code, message) => {
+  const h = setup(), id = uuid(931); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, uuid(932))); h.complete(id);
+  h.controls.rejectSubmit = code; h.controls.rejectStatus = 429;
+  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  expect(view.getByText(message)).toBeDefined();
+  expect(view.queryByRole("button", { name: canvasCopy.resume })).toBeNull();
+  expect([...h.tasks.values()].filter(task => task.agent === "display")).toHaveLength(0);
+  const first = [...h.drafts.keys()][0];
+  h.controls.rejectSubmit = ""; requestImage(view); await flush();
+  expect([...h.tasks.values()].find(task => task.agent === "display")!.id).not.toBe(first);
+});
+
+it.each(["save", "submit"])("recovers a scene after lost %s receipt without confirming or charging a second request", async lost => {
+  const h = setup(), id = uuid(911); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, uuid(912))); h.complete(id);
+  let view = render(<StudioScreen {...studioProps} />); await flush();
+  h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
+  requestImage(view); await flush(); const draft = [...h.drafts.values()][0]!, count = writes().length;
+  view.unmount(); view = render(<StudioScreen {...studioProps} />); await flush();
+  expect(writes()).toHaveLength(count);
+  if (lost === "save") { fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush(); }
+  expect([...h.tasks.values()].filter(task => task.agent === "display")).toHaveLength(1);
+  expect([...h.tasks.values()].find(task => task.agent === "display")!.id).toBe(draft.command.body.idempotencyKey);
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(1);
+});
 beforeEach(() => { vi.useFakeTimers(); AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); harness.commerceRequest.mockReset(); });
 afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 
@@ -295,8 +377,8 @@ it("restores a design in studio and one Generate click saves and queues try-on, 
   expect(hero.getByTestId("canvas-generation-spinner")).toBeDefined();
   for (const name of [canvasCopy.source, canvasCopy.favorites, canvasCopy.cart]) expect(view.getByRole("tab", { name })).toBeDefined();
   expect(view.container.querySelector('[data-columns="2"]')).not.toBeNull();
-  expect(view.queryByText(canvasCopy.price(2))).toBeNull();
-  expect(view.queryByText(canvasCopy.queued)).toBeNull();
+  expect(view.getByText(canvasCopy.price(2))).toBeDefined();
+  expect(view.getByText(canvasCopy.queued)).toBeDefined();
   h.complete(display.command.body.idempotencyKey);
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
@@ -487,7 +569,7 @@ it("keeps one outfit across all existing tabs, replaces matching slots, and gene
   expect(writes()).toHaveLength(count);
 });
 
-it("keeps an explicit no-model choice and never falls back to legacy single-garment generation", async () => {
+it("keeps a no-model choice and requires a real completed scene source rather than a garment placeholder", async () => {
   const h = setup(); h.sources.work.push(garment("work", 111, "上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
@@ -495,7 +577,7 @@ it("keeps an explicit no-model choice and never falls back to legacy single-garm
   expect(view.getByRole("button", { name: canvasCopy.noModel }).getAttribute("aria-selected")).toBe("true");
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
   requestImage(view); await flush();
-  expect(writes()).toHaveLength(0); expect(view.getByText(canvasCopy.unavailable)).toBeDefined();
+  expect(writes()).toHaveLength(0); expect(view.getByText(canvasCopy.noSceneWork)).toBeDefined();
 });
 
 it("clears studio result/source pixels on background and discards another account's late reads", async () => {

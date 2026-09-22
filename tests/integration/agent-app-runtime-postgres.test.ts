@@ -8,6 +8,7 @@ import { createPostgresAiGenerationRepository } from "../../server/storage/postg
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { connectAgentAppClient, prepareConfirmation, prepareDisplay } from "../../apps/mobile/src/shared/ai/agentClient/index.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -36,6 +37,49 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
       confirmationId: confirmation.confirmationId, sourceTaskId: task.design!.taskId, sourceTaskVersion: task.design!.taskVersion, identityFingerprintSha256: task.design!.identitySha256,
       outputs: ["model_display", "scene"], scene: "雪地" } } };
   }
+  async function scene(h: Awaited<ReturnType<typeof setup>>) {
+    const task = await creative(h);
+    const client = await connectAgentAppClient({ assertSessionBinding() {}, transport: {
+      async requestWithMetadata<T>(path, options) {
+        const response = await h.request(path, options.body, h.userId, options.method);
+        expect(response.ok, await response.clone().text()).toBe(true);
+        return { status: response.status, data: await response.json() as T };
+      },
+    } });
+    const confirmed = await client.confirm(prepareConfirmation(h.userId, task.id, task));
+    const command = prepareDisplay(randomUUID(), (await client.policies()).display, confirmed,
+      { modelId: null, outputs: ["scene"], scene: "自然光摄影棚" });
+    const draft = await client.saveDraft(command);
+    return { client, draft, command };
+  }
+  it("runs mobile scene command through HTTP, worker, private result and exact-once settlement", async () => {
+    const h = await setup(), x = await scene(h), before = await h.credit();
+    const first = await x.client.submitDraft(x.draft);
+    expect(first.item).toMatchObject({ state: "queued", billing: { state: "reserved", credits: 2 } });
+    expect(await h.credit()).toMatchObject({ available_credits: Number(before!.available_credits) - 2, reserved_credits: 2 });
+    expect((await x.client.submitDraft(x.draft)).replayed).toBe(true);
+    await h.runtime().scheduler.runOnce();
+    const task = await x.client.get(first.reference);
+    expect(task).toMatchObject({ state: "completed", billing: { state: "charged", credits: 2 } });
+    expect(task.assets.map(asset => asset.kind)).toEqual(["scene"]);
+    const image = await h.request(task.assets[0]!.contentPath);
+    expect(image.status).toBe(200); expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(8);
+    expect((await h.request(task.assets[0]!.contentPath, undefined, h.foreign)).status).toBe(404);
+    const paid = await h.credit(); h.restart();
+    expect((await x.client.get(first.reference)).state).toBe("completed");
+    await h.runtime().scheduler.runOnce(); expect(await h.credit()).toEqual(paid);
+    expect(paid).toMatchObject({ reserved_credits: 0, lifetime_charged_credits: 3 });
+    expect(h.display.createTask).toHaveBeenCalledOnce();
+  });
+  it("cancels the queued mobile scene and releases its reservation without invoking a model", async () => {
+    const h = await setup(), x = await scene(h), before = await h.credit();
+    const accepted = await x.client.submitDraft(x.draft);
+    const cancelled = await x.client.cancel(accepted.reference, accepted.item.id);
+    expect(cancelled.item).toMatchObject({ state: "cancelled", billing: { state: "released" } });
+    expect((await x.client.cancel(accepted.reference, accepted.item.id)).replayed).toBe(true);
+    await h.runtime().scheduler.runOnce(); expect(h.display.createTask).not.toHaveBeenCalled();
+    expect(await h.credit()).toEqual(before);
+  });
   it("runs create → confirm → display → private per-image HTTP and reload, charging each original reservation once", async () => {
     const h = await setup(), input = await displayInput(h);
     const accepted = await h.request("/api/ai/agent-tasks/display", input); expect(accepted.status, await accepted.clone().text()).toBe(202);
@@ -151,7 +195,9 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
     expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: randomUUID() })).status).toBe(409);
     await database.query("update profiles set account_status='deleted' where id=$1::uuid", [h.userId]);
     await h.runtime().scheduler.runOnce(); expect(h.creative.createTask).toHaveBeenCalledOnce();
-    expect((await h.request(`/api/ai/agent-tasks/${input.idempotencyKey}`)).status).toBe(404);
+    const disabled = await h.request(`/api/ai/agent-tasks/${input.idempotencyKey}`);
+    expect(disabled.status).toBe(403);
+    expect(await disabled.json()).toMatchObject({ code: "ACCOUNT_ACCESS_DISABLED", retryable: false });
   });
   it.each(["partial", "block"] as const)("exposes persisted display %s review without delivering or charging", async failure => {
     const h = await setup(), input = await displayInput(h); h.controls[failure] = true;

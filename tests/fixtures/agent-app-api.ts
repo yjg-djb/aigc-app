@@ -28,7 +28,8 @@ try {
   if (!address || typeof address === 'string' || address.address !== '127.0.0.1') throw Error('FIXTURE_LISTENER_INVALID');
   process.send({ ready: address.port });
 } catch (error) {
-  process.send({ failed: error.message === 'AGENT_APP_API_MIGRATION_REQUIRED' ? error.message : 'FIXTURE_START_FAILED' });
+  process.send({ failed: error.message === 'AGENT_APP_API_MIGRATION_REQUIRED' ? error.message : 'FIXTURE_START_FAILED',
+    diagnostic: /^[A-Z][A-Z0-9_]{1,100}$/.test(error.message) ? error.message : error.code });
   process.disconnect(); process.exitCode = 1;
 }`;
   const child = spawn(process.execPath, ["--input-type=module", "--eval", program], {
@@ -59,7 +60,7 @@ try {
         clearTimeout(timer);
         if (message && typeof message === "object" && "ready" in message && typeof message.ready === "number"
           && Number.isInteger(message.ready) && message.ready > 0 && message.ready <= 65535) resolve(message.ready);
-        else reject(Error(message && typeof message === "object" && "failed" in message
+        else reject(Error(message && typeof message === "object" && "diagnostic" in message && typeof message.diagnostic === "string" && /^[A-Z][A-Z0-9_]{1,100}$/.test(message.diagnostic) ? message.diagnostic : message && typeof message === "object" && "failed" in message
           && message.failed === "AGENT_APP_API_MIGRATION_REQUIRED" ? message.failed : "FIXTURE_START_FAILED"));
       });
     });

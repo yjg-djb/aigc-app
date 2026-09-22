@@ -7,17 +7,21 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { canvasFailureHeld } from "./useAgentWorkspace";
 
 /** Only actionable failures use the existing canvas overlay. Progress never adds a layout row. */
-export function CanvasGenerationStatus({ busy, error, task, uncertain, onReload }: {
+export function CanvasGenerationStatus({ busy, error, task, uncertain, onReload, showProgress = false, onCancel }: {
   loading: boolean; busy: boolean; error: string | null; task: AgentTask | null; uncertain: boolean; onReload: () => void;
+  showProgress?: boolean; onCancel?: () => void;
 }) {
   const [dismissed, setDismissed] = useState("");
   const heldFailure = canvasFailureHeld(task);
-  const message = heldFailure ? copy.failureHeld : error ?? (uncertain && !busy ? copy.receiptUnknown : task && ["failed", "unavailable", "cancelled"].includes(task.state) ? copy[task.state] : "");
+  const progress = showProgress && task && ["queued", "processing", "delivering", "needs_review"].includes(task.state)
+    ? copy[task.state] : "";
+  const message = heldFailure ? copy.failureHeld : error ?? (uncertain && !busy ? copy.receiptUnknown : task && ["failed", "unavailable", "cancelled"].includes(task.state) ? copy[task.state] : progress);
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;
   return <View accessibilityLiveRegion="polite" style={styles.status}>
     <Text style={styles.text}>{message}</Text>
     {heldFailure || error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
+    {onCancel && task?.canCancel ? <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={styles.retry}><Text style={styles.text}>{copy.cancelWaiting}</Text></Pressable> : null}
     <Pressable accessibilityRole="button" accessibilityLabel={copy.dismissError} onPress={() => setDismissed(key)} style={styles.retry}><OutlineIcon name="close" size={20} /></Pressable>
   </View>;
 }
