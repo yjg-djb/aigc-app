@@ -14,7 +14,7 @@ if hashlib.sha256(raw).hexdigest() != '96d59151cb7cb253f1c4d500dee44878ea3f3db7a
     raise ValueError('DESIGNER_SUCCESSOR_DATABASE_CHANGED')
 BASE = types.ModuleType('private_designer_successor_database')
 exec(compile(raw, 'verified-designer-successor-database', 'exec'), BASE.__dict__)
-TEMPLATE = '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263'
+TEMPLATE = '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886'
 SCHEMA = '0138_designer_order_intents'
 # Extracted from fixed image 9c96fb8fcf49...; 127 exact id:checksum rows.
 LEDGER = {'count': 127, 'head': SCHEMA, 'sha256': 'ed4de846f83f986f75656c3c0fb029bc61a39048b9a468b5bc8e33f1f3d67b63'}

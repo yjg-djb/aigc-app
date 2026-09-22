@@ -40,7 +40,7 @@ class StageDeliveryTests(unittest.TestCase):
     def test_interrupted_staging_resumes_but_never_overwrites_a_changed_file(self):
         S.STAGING.mkdir()
         self.common.write_new(S.STAGING / 'ai-deployment-manifest.json',
-                              Path('/fixture/candidate/ai-deployment-manifest.json').read_bytes(), 0o444)
+                              Path('/fixture/stage-candidate/ai-deployment-manifest.json').read_bytes(), 0o444)
         self.assertEqual(S.stage(self.common, self.raw)['status'], 'candidate-staged')
         path = S.DEST / 'runtime/linux-release.py'
         path.chmod(0o644)

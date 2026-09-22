@@ -11,8 +11,8 @@ from pathlib import Path
 import types
 
 BEFORE = '/srv/ido-mobile-candidate-v1/order-expiry-20260921-v1'
-AFTER = '/srv/ido-mobile-candidate-v1/designer-orders-0138-20260921-v1'
-MANIFEST = '0a6df9ccbefab4484a625eec3f3aa4986cc5235e6a5fd73cb2352d4c47603ab4'
+AFTER = '/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1'
+MANIFEST = '44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa71bd'
 IMAGE = 'sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55'
 raw = (Path(__file__).parents[1] / 'mobile-candidate/session-review-unit-switch.py').read_bytes().replace(b'\r\n', b'\n')
 if hashlib.sha256(raw).hexdigest() != '8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea':

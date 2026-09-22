@@ -85,7 +85,7 @@ class TransitionStopGuard(RuntimeStopGuard):
     def __init__(self, context, progress, transition, sources, candidate_gate):
         from pathlib import Path
         self.candidate_gate = candidate_gate
-        self.candidate_directory = Path('/srv/ido-mobile-candidate-v1/designer-orders-0138-20260921-v1/admission')
+        self.candidate_directory = Path('/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1/admission')
         super().__init__(context, progress)
         self.reader = transition.state_reader(sources)
         self.runtimes = {key: {'manifest': {'newTemplateSha256': module.RUNTIME.TEMPLATE_SHA256}, 'state': module}

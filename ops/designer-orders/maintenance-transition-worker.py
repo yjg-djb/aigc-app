@@ -12,14 +12,14 @@ if hashlib.sha256(raw).hexdigest() != '98bd2e74323a900c05c453813476a59cf3a5aea1e
 BASE = types.ModuleType('private_designer_transition_worker')
 exec(compile(raw, 'verified-designer-transition-worker', 'exec'), BASE.__dict__)
 BEFORE = Path('/srv/ido-mobile-candidate-v1/order-expiry-20260921-v1/runtime')
-AFTER = Path('/srv/ido-mobile-candidate-v1/designer-orders-0138-20260921-v1/runtime')
-TOOLS = Path('/srv/ido-mobile-candidate-v1/designer-maintenance-tools-20260921-v1')
+AFTER = Path('/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1/runtime')
+TOOLS = Path('/srv/ido-mobile-candidate-v1/designer-maintenance-tools-review-20260922-v1')
 BASE.PINS = {
     'old-runtime': (BEFORE / 'linux-runtime.py', '05cf9804e5521ed755b63a772ce15e8b43cc04f51d032dd625e57dda9c16fa67'),
-    'new-runtime': (AFTER / 'linux-runtime.py', '30ebd7ea4598b3918ce50a80880250182a2535086b21165acd3e0b618d17e86a'),
+    'new-runtime': (AFTER / 'linux-runtime.py', '964a0b4ae6b5a621f39549998d2c0c5148f45c60525fd2e58bbe5d3dfc966ca0'),
     'old-state': (BEFORE / 'linux-state.py', 'bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04'),
     'new-state': (AFTER / 'linux-state.py', 'bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04'),
-    'transition': (TOOLS / 'designer-orders/maintenance-state-transition.py', '34b273e4384bccf5d8af9b2d6df3cb7eb09c4ca9ee6c73b54444098ffc07ec48'),
+    'transition': (TOOLS / 'designer-orders/maintenance-state-transition.py', '0a54775b981cfafb76b72058c66a56df2a83ef2ea3f1acaae2d5fbc1fd0b2dde'),
     'channel': (TOOLS / 'mobile-candidate/session-review-transition-channel.py', 'e3fab7441fdf408965024d097bd74f052ed1df84e2a7b1b8b4c69adb365a2f67'),
 }
 PINS = BASE.PINS
@@ -35,7 +35,7 @@ HOST = types.ModuleType('private_designer_state_reader')
 exec(compile(raw, 'verified-designer-state-reader', 'exec'), HOST.__dict__)
 HOST.TEMPLATES = {
     'before': '41484d9577a4d5bb8c71235a73f5c1bcf62f73de7f6854bb85f708310cd8a8a0',
-    'after': '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263',
+    'after': '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886',
 }
 
 

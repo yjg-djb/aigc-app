@@ -46,7 +46,7 @@ class HostEntryTests(unittest.TestCase):
             result = F.FLOW.S.RuntimeStopGuard(ctx, current)
             result.health.verify_ready = lambda *args: self.valid['health']
             return result
-        self.window = load(ROOT / 'ops/mobile-candidate/session-review-proof-window.py')
+        self.window = load(ROOT / 'ops/designer-orders/maintenance-review.py').W
         self.context['modules']['window'] = self.window
         self.context['modules']['renewal'] = object()
         self.context['modules']['operator'].F.PLAN.update(acceptanceId=self.window.ACCEPTANCE, afterTemplate=self.window.TEMPLATE)
@@ -71,6 +71,9 @@ class HostEntryTests(unittest.TestCase):
             return read(path, *args, **kwargs)
         self.common.read = read_gate
         self.loaded = {'flow': flow, 'runtime-binding': binding, 'transition-worker': types.SimpleNamespace(PINS={})}
+        self.loaded['review'] = types.SimpleNamespace(W=self.window, PLAN=dict(acceptanceId=self.window.ACCEPTANCE, afterTemplate=self.window.TEMPLATE),
+            database=lambda ctx, C, state, guard: ctx['modules']['database'].Database(),
+            verify_receipt=lambda *args: True)  # Explicit provider receipt boundary.
         self.sources = {'explicit-fixture': b'fixture'}
         self.E.context = lambda *args: (self.context, self.loaded, self.sources)
         def verify(_):

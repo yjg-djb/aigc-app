@@ -102,7 +102,7 @@ class FinishBoundaryTests(unittest.TestCase):
         def transition(guard):
             self.assertTrue(guard())
             phases.append('transition')
-            self.template = '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263'
+            self.template = '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886'
             return True
         self.worker.transition_candidate = transition
         owners = {source.binding['containerId']: dict(present=True, running=True)

@@ -44,7 +44,7 @@ def context(verifier, expected_sha):
     def current(name):
         relative = 'designer-orders/maintenance-' + name + '.py'
         return module('verified_designer_' + name, sources[relative], verifier.ROOT / relative)
-    loaded = {name: current(name) for name in ('flow', 'runtime-binding', 'transition-worker', 'worker', 'host-key')}
+    loaded = {name: current(name) for name in ('flow', 'runtime-binding', 'transition-worker', 'worker', 'host-key', 'review')}
     require(verifier.verify(expected_sha) == sources and old_verifier.verify(OLD_MANIFEST) == old_sources)
     return ctx, loaded, sources
 
@@ -70,13 +70,14 @@ def check(verifier, expected_sha):
         guard()
         require(ctx['binding'].verify_effective_units('after') is True)
         require(observer.health.verify_ready('after', True) is True)
-        database = ctx['modules']['database'].Database(C, ctx['runtimes'], observer.state, guard,
-            ctx['modules']['renewal'], ctx['modules']['window'])
+        review = loaded['review']
+        database = review.database(ctx, C, observer.state, guard)
         require(database.verify_schema() is True and database.verify_idle(observed) is True)
-        plan = ctx['modules']['operator'].F.PLAN
+        plan = review.PLAN
         # Fresh actual DB proof and the unchanged 24-hour/maintenance reserve policy.
         # Never writes a renewal, changes a date, or calls the moderation provider.
-        proof = ctx['modules']['window'].capture(database.database, plan)
+        require(review.verify_receipt(C, database, guard) is True)
+        proof = review.W.capture(database.database, plan)
         candidate = loaded['runtime-binding'].RuntimeBinding(C)
         require(candidate.verify_image_delivery(flow_module.U.AFTER, flow_module.U.MANIFEST, flow_module.U.IMAGE) is True)
         gate_path = Path(flow_module.U.AFTER) / 'runtime/linux-admission.py'
@@ -86,7 +87,7 @@ def check(verifier, expected_sha):
         transition_sources = {name: C.read(file) for name, (file, _) in transition.PINS.items()}
         dual = flow_module.S.TransitionStopGuard(ctx, progress, transition, transition_sources, gate)
         require(dual.state() == observed)
-        ctx['modules']['window'].check(proof, plan, 'stop')
+        review.W.check(proof, plan, 'stop')
         guard()
         require(verifier.verify(expected_sha) == sources)
         return dict(status='designer-maintenance-host-check-passed', sourceSchema='0123_management_account_domains',
@@ -94,6 +95,23 @@ def check(verifier, expected_sha):
             servicesStopped=0, containersCreated=0, moderationPosts=0, candidateAdmissionOpened=False)
     finally:
         progress.close()
+
+
+def renew_review(verifier, expected_sha, *, mode, authorize=None):
+    """Separate explicit one-call consent; never stop services or run migration."""
+    require(mode in ('check', 'renew', 'reconcile'))
+    ctx, loaded, sources = context(verifier, expected_sha)
+    relative = 'designer-orders/renew-review-host.py'
+    host = module('verified_designer_renewal_host', sources[relative], verifier.ROOT / relative)
+    review = loaded['review']
+    node_source = sources['designer-orders/renew-review.mjs'].decode('utf-8')
+    def factory():
+        require(verifier.verify(expected_sha) == sources)
+        return host.Host(ctx, loaded['flow'].S, review.R)
+    def consent(scope):
+        require(verifier.verify(expected_sha) == sources)
+        return callable(authorize) and authorize(copy.deepcopy(scope)) is True
+    return review.R.run(mode, node_source, operator_factory=factory, authorize=consent)
 
 
 class ProofWindow:
@@ -144,7 +162,8 @@ def execute(verifier, expected_sha, *, mode, authorize):
         require(C.read(path, mode=0o600) == raw and progress.value == value)
         scope = dict(executionId=C.ID, **IDENTITIES, deliverySha256=F.U.MANIFEST, image=F.U.IMAGE)
         original = F.S.RuntimeStopGuard(ctx, progress)
-        proof = ProofWindow(C, ctx['modules']['window'], ctx['modules']['operator'].F.PLAN, original.assert_lease)
+        review = loaded['review']
+        proof = ProofWindow(C, review.W, review.PLAN, original.assert_lease)
         def verify_sources():
             require(verifier.verify(expected_sha) == sources)
             return True
@@ -178,9 +197,9 @@ def execute(verifier, expected_sha, *, mode, authorize):
                 return True
             ready()
             require(original.health.verify_ready('after', True) is True)
-            database = ctx['modules']['database'].Database(C, ctx['runtimes'], original.state, ready,
-                ctx['modules']['renewal'], ctx['modules']['window'])
+            database = review.database(ctx, C, original.state, ready)
             require(database.verify_schema() is True and database.verify_idle(observed) is True)
+            require(review.verify_receipt(C, database, ready) is True)
             if mode == 'apply':
                 proof.save(database.database)
             else:

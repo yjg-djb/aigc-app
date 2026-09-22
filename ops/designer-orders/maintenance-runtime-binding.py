@@ -18,7 +18,7 @@ if hashlib.sha256(raw).hexdigest() != '44edb95333fa7525dc9aa3b7bc1922a3c88ac1169
 BASE = types.ModuleType('private_designer_runtime_binding')
 exec(compile(raw, 'verified-designer-runtime-binding', 'exec'), BASE.__dict__)
 AFTER = Path(U.AFTER)
-TEMPLATE = '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263'
+TEMPLATE = '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886'
 SOURCE = '43664e10fa8759d9dc8fa114273475315a868858'
 
 

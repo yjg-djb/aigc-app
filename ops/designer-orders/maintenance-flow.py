@@ -292,7 +292,7 @@ class MaintenanceFlow:
             require(retirement.verify_receipt() is True)
             require(observer.admission() is False and selected() is True)
             require(observer.state()['runtimeTemplateSha256'] ==
-                    '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263')
+                    '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886')
             require(journal.assert_lease() is True)
             return True
 
@@ -422,7 +422,7 @@ class MaintenanceFlow:
                                                 'stopIntentSha256': scope['stopIntentSha256']})
             require(binding.verify_effective_units('after') is True and observer.admission() is False)
             require(observer.state()['runtimeTemplateSha256'] ==
-                    '05be9a3f7aee42183a4a681edbff2c349f0592cad97e5682f9126ee01eaad263')
+                    '2f10cc8d26e25def6d89d9a39abdb1460e82e64f8c260e54a400a0571ec38886')
             return True
 
         def retirement_boundary(value):

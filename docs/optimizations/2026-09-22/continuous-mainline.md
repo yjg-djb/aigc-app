@@ -4,7 +4,7 @@
 
 ## 当前真实位置
 
-截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。下一项为新审核执行器及候选/宿主共同证明绑定，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
+截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；下一项为固定新版交付及具体上传授权，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
 
 - 工作树：`C:/Users/pp/.codex/worktrees/ce29/app-ui-opt`；分支 `codex/mobile-ux-3-20260919`。
 - 回退基线 `1e8f5f1fb`，标签 `checkpoint/designer-host-assembly-before-20260922`。
@@ -214,3 +214,13 @@ v6 manifest SHA256=44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa7
 已有固定Python镜像、无网络、只读容器根及/srv临时内存目录中，实际v6 linux-release.verify_release_inputs验证16项启动/realm材料通过，deploymentReady=false。首次容器继承非root用户不能写入临时/srv，改为本隔离演练root后通过；未放宽发布文件权限或源码摘要规则。Node测试首次错误地在operations查找只存在release的启动材料，修正为真实release目录后通过。没有执行审核请求或启动业务服务。
 
 剩余关键步骤：将维护源码固定目录/manifest/template/runtime与新审核窗口一起绑定v6，加入新执行器的独立验真交付，跑同一Linux维护链及新审核故障路径。现有maintenance-host-entry仍读取旧证明，旧维护模块仍绑定v5；不得用其启动v6，也不能把本次公开材料通过当作完成升级。后继继续此处，不重做v6生成或重复付费申请；UI未改、线上保持原状。
+
+### 新审核绑定已贯通维护入口，准备独立交付
+
+源码基线6dbdfa9ed，保留checkpoint/designer-review-binding-before-20260922。维护模块统一绑定v6目录、manifest、模板、runtime和新的acceptanceId；maintenance-review验证固定新意图/回执及数据库历史摘要，复用原24小时有效期、30分钟窗口和安全预留。原证明算法源码先按SHA校验，只有接受编号和模板派生为新值，旧已安装模块不改。check/apply读取新回执，resume复用保存证明；新增独立renew_review(check/renew/reconcile)入口，付费调用仍需明确单次授权。
+
+121项Linux边界检查通过（8.110秒）。同一真实Linux双库execute整链169.017秒通过，覆盖备份隔离恢复、实际Node迁移、提交后中断接续、实际unit文件选择、维护库退场、后继PG原卷回读和失败清理。systemd通信、状态转换、完整服务健康、审核查询和HostKey仍是明确夹具；新回执在整链中为夹具，其真实文件读取/拒绝与查询快照另有4项测试。不能把这些结果称为真实支付或线上升级。首次整链因运行期间编辑源码被源码守卫正确拒绝；停止编辑后重跑通过，没有削弱检查。
+
+新stage-reviewed-delivery.py保留原原子安装算法，独立固定v6归档，不更改历史v5安装器。新归档85项、3,402,861字节，SHA256=8c80f9cc4be9956bcc6a20cb08532df6826518b1bdc2807cee0f1a2be8db20d6。候选目录/srv/ido-mobile-candidate-v1/designer-orders-0138-review-20260922-v1。新版工具安装目录/srv/ido-mobile-candidate-v1/designer-maintenance-tools-review-20260922-v1，37份源码加清单；新版暂存4项与安装验真7项针对性检查通过（0.994秒），旧v5测试继续保留。
+
+当前仍在里程碑1部署前：新版源码/候选只在本地，未上传、未付费审核、未停服迁移，未构建手机安装包。下一步提交源码并生成精确工具归档，再请求这两个新归档的上传、独立安装及只读renew_review(check)授权；完整maintenance check须取得新有效回执后才可能通过。旧v2精确归档授权不扩展到新载荷。回退源码使用审阅revert；独立服务器文件、数据库和服务状态必须各自恢复，Git不替代它们。

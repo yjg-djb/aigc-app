@@ -212,7 +212,7 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
             return self.progress
         self.common.Progress = progress
         self.common.target = lambda: None  # Explicit disposable-host identity fixture.
-        window = self.context['modules']['window']
+        window = load(ROOT / 'ops/designer-orders/maintenance-review.py').W
         self.context['modules']['operator'].F.PLAN.update(acceptanceId=window.ACCEPTANCE, afterTemplate=window.TEMPLATE)
         proof_queries, credential_opens, credential_closes = [], [], []
         def query(sql):
@@ -354,6 +354,9 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
             'runtime-binding': types.SimpleNamespace(RuntimeBinding=lambda C: candidate),
             'transition-worker': types.SimpleNamespace(PINS={}, StateTransitionWorker=lambda *args: types.SimpleNamespace(transition_candidate=transition)),
             'host-key': types.SimpleNamespace(HostKey=lambda C: self.host_key)}
+        loaded['review'] = types.SimpleNamespace(W=window, PLAN=self.context['modules']['operator'].F.PLAN,
+            database=lambda ctx, C, state, guard: ctx['modules']['database'].Database(),
+            verify_receipt=lambda *args: True)  # Provider receipt remains a fixture.
         E.context = lambda *args: (self.context, loaded, sources)
         verifier = types.SimpleNamespace(ROOT=Path(self.host_root) / 'ops', decode=json.loads, verify=verify)
         def execute(mode):

@@ -50,7 +50,7 @@ class HostInstallationTests(unittest.TestCase):
     def test_complete_bundle_loads_real_algorithms_without_dispatch(self):
         sources = self.V.verify(self.sha)
         self.assertEqual(set(sources), self.V.FILES)
-        for name in ('flow', 'runtime-binding', 'transition-worker', 'worker', 'host-key', 'host-entry'):
+        for name in ('flow', 'runtime-binding', 'transition-worker', 'worker', 'host-key', 'host-entry', 'review'):
             load(self.root / ('designer-orders/maintenance-' + name + '.py'))
         self.assertEqual(self.V.verify(self.sha), sources)
 

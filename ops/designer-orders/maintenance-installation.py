@@ -14,16 +14,18 @@ import stat
 import sys
 import tarfile
 
-ROOT = Path('/srv/ido-mobile-candidate-v1/designer-maintenance-tools-20260921-v1')
+ROOT = Path('/srv/ido-mobile-candidate-v1/designer-maintenance-tools-review-20260922-v1')
 MANIFEST = 'designer-maintenance-tools-manifest.json'
 DESIGNER = ('installation', 'host-entry', 'common', 'flow', 'stop-guard', 'backup', 'backup-engine',
             'host-key', 'journal', 'database', 'worker', 'channel', 'selection', 'service-control',
-            'runtime-binding', 'successor-database', 'transition-worker', 'state-transition')
-MOBILE = ('transition-worker', 'transition-channel', 'host', 'database', 'service-control', 'unit-switch', 'runtime-binding')
+            'runtime-binding', 'successor-database', 'transition-worker', 'state-transition', 'review')
+MOBILE = ('transition-worker', 'transition-channel', 'host', 'database', 'service-control', 'unit-switch', 'runtime-binding', 'proof-window')
 FILES = frozenset(['designer-orders/maintenance-' + name + '.py' for name in DESIGNER] +
     ['designer-orders/' + name + '.ts' for name in ('maintenance-entry', 'maintenance-input',
         'maintenance-channel', 'maintenance-migration', 'maintenance-readback', 'atomic-migration')] +
-    ['mobile-candidate/session-review-' + name + '.py' for name in MOBILE])
+    ['mobile-candidate/session-review-' + name + '.py' for name in MOBILE] +
+    ['designer-orders/' + name for name in ('renew-review.py', 'renew-review.mjs', 'renew-review-host.py',
+                                         'stage-reviewed-delivery.py')])
 
 
 def require(ok):
