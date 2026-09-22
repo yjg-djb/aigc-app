@@ -31,7 +31,7 @@
           <p class="ido-return-hint"><#if storeLogin>${msg("idoStoreReturnHint")}<#elseif platformLogin>${msg("idoPlatformReturnHint")}<#else>${msg("idoReturnHint")}</#if></p>
         </form>
         <#if storeLogin><p class="ido-register-link"><a href="/manage/store/register">${msg("idoStoreRegister")}</a></p></#if>
-        <script src="${url.resourcesPath}/js/ido-login.js" defer></script>
+        <script src="${url.resourcesPath}/js/ido-login.js?v=20260922" defer></script>
       </#if>
     </div></div>
     <@passkeys.conditionalUIData />

@@ -88,7 +88,7 @@ try {
   for (const text of ['ido-login-heading', 'ido-logo', '享你所想', '密码登录', 'name="username"', 'name="password"', 'method="post"', 'current-password', 'data-password-toggle', 'ido-login.css', 'ido-login.js']) assert(html.includes(text), `Missing rendered login element: ${text}`);
   assert(!html.includes('ido-unavailable-method'));
   assert(!html.includes('手机号'), 'Internal username accounts must not masquerade as phone accounts');
-  const cssPath = html.match(/href="([^"]*\/css\/ido-login\.css)"/)[1];
+  const cssPath = html.match(/href="([^"]*\/css\/ido-login\.css(?:\?[^"]*)?)"/)[1];
   const css = await fetch(new URL(cssPath, origin));
   assert.equal(css.status, 200);
   const imagePath = new URL('../img/login-reference.png', new URL(cssPath, origin));
