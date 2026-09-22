@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { rebindDesignerLauncher } from './review-binding.mjs';
 
 export const parentSha256 = '7e2405d4ee65fdb45e607d344100dd9c9f0672c8fe4c62354746d2c42dea35ba';
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -22,6 +23,12 @@ export function deriveLauncher(parent, binding) {
   const companion = replaceOnce(binding.toString('utf8'),
     "'../../server/candidates/designer-order-offline-check.ts'", "'/app/server/candidates/designer-order-offline-check.ts'");
   return Object.freeze({ 'api-start.mjs': launcher, 'designer-bind-resources.mjs': companion });
+}
+
+// Explicit separate derivation: never change an already approved v5 payload.
+export function deriveReviewedLauncher(parent, binding) {
+  const files = deriveLauncher(parent, binding);
+  return Object.freeze({ ...files, 'api-start.mjs': rebindDesignerLauncher(files['api-start.mjs']) });
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
