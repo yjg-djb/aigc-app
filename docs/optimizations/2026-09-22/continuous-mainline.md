@@ -4,7 +4,7 @@
 
 ## 当前真实位置
 
-截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；下一项为固定新版交付及具体上传授权，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
+截至9月22日约10:15，仍在里程碑1，**不是主线已完成，也不是0138已上线**。同一宿主算法本地链已连接；用户授权的v2已实际上传并独立安装，真实预检通过旧服务健康/空闲后因审核剩余时间不足拒绝。新审核执行器、候选v6与宿主共同证明绑定现已完成本地整链验证；v3/v6现已真实上传、独立安装且只读预检通过，下一项为新单次审核授权，见[新审核方案](designer-review-renewal-plan.md)。下文早期组件状态和授权等待记录保留为历史，以文末及[三端整体审查](app-store-platform-audit.md)为准。普通订单30分钟取消已上线，0138定制订单及真实三端用户闭环未完成。
 
 - 工作树：`C:/Users/pp/.codex/worktrees/ce29/app-ui-opt`；分支 `codex/mobile-ux-3-20260919`。
 - 回退基线 `1e8f5f1fb`，标签 `checkpoint/designer-host-assembly-before-20260922`。
@@ -226,3 +226,13 @@ v6 manifest SHA256=44364a0d941142a455d5ad9170d1a88b6d976d11365e667fea5f58b411fa7
 当前仍在里程碑1部署前：新版源码/候选只在本地，未上传、未付费审核、未停服迁移，未构建手机安装包。下一步提交源码并生成精确工具归档，再请求这两个新归档的上传、独立安装及只读renew_review(check)授权；完整maintenance check须取得新有效回执后才可能通过。旧v2精确归档授权不扩展到新载荷。回退源码使用审阅revert；独立服务器文件、数据库和服务状态必须各自恢复，Git不替代它们。
 
 交付已固定于fb0e2ef4e：工具v3为68,440字节，候选v6为3,402,861字节；38/85项归档均已逐项验真。精确SHA、安装路径、只读检查范围及恢复边界见[新版交付审阅单](reviewed-delivery-v3.md)。等待该新载荷上传/独立安装授权；不沿用旧v2许可，自动化此等待点暂停。
+
+### v3/v6真实交付及只读预检已通过
+
+用户在精确交付授权问题后明确“继续下一步”，按已列明上传/独立安装/只读范围执行。两份原摘要归档SCP成功；服务器验证工具归档及安装器后原子安装37份源码。通过完整源码验真上下文执行固定stage-reviewed-delivery，v6返回candidate-staged、serviceSelected=false。原旧目录保留。
+
+真实renew_review(check)返回review-renewal-preflight-passed：Progress235基线、旧服务健康、schema/空闲通过；maxCalls=18、used=13、otherCount=13、unresolved=2，新记录不存在，newFresh=false。完整历史SHA256=aaf0511a53279367f94fc7169340dbc135a9e19ae8708754ddf56a032c203f1b；预算SHA256=8a8f66e130f038c686b52f832d8e98a3121fd7bc96cd4ce45ae24b79e318e171。moderationPosts=0，serviceSwitches=0。
+
+候选84份清单文件、既有镜像及实际linux-release的16项启动/realm材料通过；admission仍关闭，旧服务选择未改，deploymentReady=false。首次只读调用错误地将VerifiedRelease当作context manager，报TypeError；按已有close接口修正检查脚本后通过，未改服务器源码或放宽检查。服务器固定测试图片再次核验1,839,859字节、SHA256=079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847，未发送给供应商。
+
+主线位置：里程碑1的新版真实交付与只读预检完成，下一项为取得新有效审核证据；0138尚未激活或迁移，业务闭环未验收。下一次审核需新增明确许可（旧一次许可已消耗）：同一图片发送阿里云cn-shenzhen ImageModeration/baselineCheck，固定probeId=69717a06-9661-4654-84f0-3d023aa994cd，至多一次POST，可能产生一次费用；预期占用13至14，不删历史/未决，不重试未知结果。成功后仅执行完整只读maintenance check；不包含停服、迁移或手机构建。自动化维持PAUSED等待该外部动作授权。

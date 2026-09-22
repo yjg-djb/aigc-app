@@ -24,3 +24,13 @@
 两个新目录独立于旧运行目录，安装/预检不切换服务，失败保留原现场以便核对。不要用Git回退声称恢复远端文件或数据库。源码阶段恢复优先审阅revert，原基线6dbdfa9ed及checkpoint/designer-review-binding-before-20260922保留。
 
 只读预检通过后，依据当时真实结果再审阅至多一次固定图片审核和有界维护窗口；当前没有这些新增外部动作的授权。真实定制下单、库存、超时取消、店铺生产发货及平台售后仍待线上验收。
+
+### v3/v6真实交付及只读预检已通过
+
+用户在精确交付授权问题后明确“继续下一步”，按已列明上传/独立安装/只读范围执行。两份原摘要归档SCP成功；服务器验证工具归档及安装器后原子安装37份源码。通过完整源码验真上下文执行固定stage-reviewed-delivery，v6返回candidate-staged、serviceSelected=false。原旧目录保留。
+
+真实renew_review(check)返回review-renewal-preflight-passed：Progress235基线、旧服务健康、schema/空闲通过；maxCalls=18、used=13、otherCount=13、unresolved=2，新记录不存在，newFresh=false。完整历史SHA256=aaf0511a53279367f94fc7169340dbc135a9e19ae8708754ddf56a032c203f1b；预算SHA256=8a8f66e130f038c686b52f832d8e98a3121fd7bc96cd4ce45ae24b79e318e171。moderationPosts=0，serviceSwitches=0。
+
+候选84份清单文件、既有镜像及实际linux-release的16项启动/realm材料通过；admission仍关闭，旧服务选择未改，deploymentReady=false。首次只读调用错误地将VerifiedRelease当作context manager，报TypeError；按已有close接口修正检查脚本后通过，未改服务器源码或放宽检查。服务器固定测试图片再次核验1,839,859字节、SHA256=079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847，未发送给供应商。
+
+主线位置：里程碑1的新版真实交付与只读预检完成，下一项为取得新有效审核证据；0138尚未激活或迁移，业务闭环未验收。下一次审核需新增明确许可（旧一次许可已消耗）：同一图片发送阿里云cn-shenzhen ImageModeration/baselineCheck，固定probeId=69717a06-9661-4654-84f0-3d023aa994cd，至多一次POST，可能产生一次费用；预期占用13至14，不删历史/未决，不重试未知结果。成功后仅执行完整只读maintenance check；不包含停服、迁移或手机构建。自动化维持PAUSED等待该外部动作授权。
