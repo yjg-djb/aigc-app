@@ -28,12 +28,26 @@ def load(path):
 
 S = load(ROOT/'ops/management/switch-management-login-runtime.py')
 C = load(ROOT/'.tmp/business-release/designer-runtime-20260922-v6/operations/deployment-common.py')
+BEFORE_SOURCE='.tmp/store-onboarding-runtime-20260922-v2'
+AFTER_SOURCE='.tmp/management-login-runtime-20260922-v2'
+if '--phone-delivery' in sys.argv:
+    sys.argv.remove('--phone-delivery')
+    delivery=load(ROOT/'ops/management/phone-login-delivery.py')
+    stage=load(ROOT/'ops/management/stage-management-login-runtime.py')
+    derive=load(ROOT/'ops/management/derive-phone-login-runtime.py')
+    delivery.configure(stage,S,derive)
+    BEFORE_SOURCE,AFTER_SOURCE=AFTER_SOURCE,'.tmp/phone-login-runtime-20260922-v1'
+    # Same fixed archive and pure derivation that the real host installer uses.
+    package=stage.unpack((ROOT/'.tmp/phone-login-runtime-20260922-v1.tar.gz').read_bytes())
+    expected=derive.derive(lambda n:(ROOT/BEFORE_SOURCE/n).read_bytes(),
+        lambda n:package['management-web/'+n],
+        lambda n:package['release/34bcd68236c945dcaa6c181b1d505867/'+stage.THEME[n]])
+    assert package==expected
 
 
 class RoundTrip(unittest.TestCase):
     def test_actual_public_release_reader_detects_stale_segmented_root(self):
-        for destination,source in [(S.BEFORE,'.tmp/store-onboarding-runtime-20260922-v2'),
-                                   (S.AFTER,'.tmp/management-login-runtime-20260922-v2')]:
+        for destination,source in [(S.BEFORE,BEFORE_SOURCE), (S.AFTER,AFTER_SOURCE)]:
             tree=ROOT/source
             for parent in ('runtime','release'):
                 for file in (tree/parent).rglob('*'):
@@ -58,8 +72,7 @@ class RoundTrip(unittest.TestCase):
         op.worker = op.module(names[0])
         original_read = C.read
         def read(path, *args, **kwargs):
-            for before, source in [(S.BEFORE,'.tmp/store-onboarding-runtime-20260922-v2'),
-                                   (S.AFTER,'.tmp/management-login-runtime-20260922-v2')]:
+            for before, source in [(S.BEFORE,BEFORE_SOURCE), (S.AFTER,AFTER_SOURCE)]:
                 if str(path).startswith(before+'/'):
                     return (ROOT/source/str(path).removeprefix(before+'/')).read_bytes()
             return original_read(path,*args,**kwargs)
@@ -148,8 +161,8 @@ class Lifecycle(unittest.TestCase):
                 if '/protocol/openid-connect/auth?' in self.path:
                     title='登录商家中心' if '/ido-store/' in self.path else '登录平台管理'
                     host=override.get('host','')
-                    raw=(title+f'<link href="{host}/mobile-candidate/auth/resources/test/login/ido-consumer/css/ido-login.css?v=20260922">'
-                         +f'<script src="{host}/mobile-candidate/auth/resources/test/login/ido-consumer/js/ido-login.js?v=20260922"></script>').encode()
+                    raw=(title+f'<link href="{host}/mobile-candidate/auth/resources/test/login/ido-consumer/css/ido-login.css?v={S.THEME_VERSION}">'
+                         +f'<script src="{host}/mobile-candidate/auth/resources/test/login/ido-consumer/js/ido-login.js?v={S.THEME_VERSION}"></script>').encode()
                 else:raw=override.get('bytes',files[self.path.rsplit('/',1)[1].split('?')[0]])
                 return types.SimpleNamespace(status=200,read=lambda limit:raw)
             def close(self):pass

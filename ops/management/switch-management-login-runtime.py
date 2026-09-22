@@ -23,6 +23,8 @@ NEW_MANIFEST = 'b2921a1a9c9834f1fd28ede3ce7058bce770fbdc2628d57dc6a8fbc976163e91
 OLD_TEMPLATE = '0819a0890232220095554ca7aed5367516d8f914cd407affe67d391a9b30bbc9'
 NEW_TEMPLATE = '8203bdf897826f69de5b8851674f9b4687e174cbb55f656b8d2eb890e387d9c7'
 THEME = {'theme.properties': 'ido-theme.properties', 'login.ftl': 'ido-login.ftl', 'resources/css/ido-login.css': 'ido-login.css', 'messages/messages_zh_CN.properties': 'ido-messages-zh-CN.properties', 'messages/messages_en.properties': 'ido-messages-en.properties', 'resources/js/ido-login.js': 'ido-login.js'}
+OPERATION_FOLDER = 'management-login-switch-20260922-v1'
+THEME_VERSION = '20260922'
 PLAN = dict(format='ido-management-login-switch-v1', beforeManifest=OLD_MANIFEST,
             afterManifest=NEW_MANIFEST, beforeTemplate=OLD_TEMPLATE, afterTemplate=NEW_TEMPLATE,
             operationId='a0bed8e3958dbc12f01a6ea1481e1962a7210859cc1fdb91c326562166fd2f44',
@@ -53,7 +55,7 @@ class Switch:
         try:
             require(self.progress.value == self.initial)
             self.lease_base = self.loaded['flow'].S.RuntimeStopGuard(self.ctx, self.progress).assert_lease
-            self.folder = self.C.PRIVATE / 'management-login-switch-20260922-v1'
+            self.folder = self.C.PRIVATE / OPERATION_FOLDER
             self.intent = None
             self.authorize = None
             self.verify_delivery()
@@ -309,7 +311,7 @@ class Switch:
             html = get('/mobile-candidate/auth/realms/ido-'+domain+'/protocol/openid-connect/auth?'+query).decode()
             require(title in html and 'ido-unavailable-method' not in html, 'LOGIN_THEME_OLD_FORM')
             for resource,name in [('css','ido-login.css'),('js','ido-login.js')]:
-                matches = re.findall(r'(?:href|src)="([^"<>]+/'+resource+'/'+re.escape(name)+r'\?v=20260922)"',html)
+                matches = re.findall(r'(?:href|src)="([^"<>]+/'+resource+'/'+re.escape(name)+r'\?v='+re.escape(THEME_VERSION)+r')"',html)
                 require(len(matches)==1,'LOGIN_THEME_RESOURCE_MISSING')
                 url = urlsplit(matches[0].replace('&amp;','&'))
                 require((not url.netloc or url.netloc=='staging.fcztcx.com') and url.path.startswith('/mobile-candidate/auth/resources/') and not url.fragment,'LOGIN_THEME_ORIGIN_INVALID')
