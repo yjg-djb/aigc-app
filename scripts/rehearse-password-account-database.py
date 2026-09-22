@@ -25,9 +25,10 @@ REALM = 'ido-candidate-34bcd68236c945dcaa6c181b1d505867'
 
 
 def main():
-    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic','--interrupt-consumer-reply']) or os.environ.get('DOCKER_HOST') or os.environ.get('DOCKER_CONTEXT'):
+    if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic','--interrupt-consumer-reply'], ['--local-synthetic','--abort-before-create']) or os.environ.get('DOCKER_HOST') or os.environ.get('DOCKER_CONTEXT'):
         raise ValueError('LOCAL_SYNTHETIC_REQUIRED')
     interrupted = '--interrupt-consumer-reply' in sys.argv[1:]
+    aborted = '--abort-before-create' in sys.argv[1:]
     def docker(args, raw=None, timeout=90, check=True):
         result = subprocess.run(['docker', *args], input=raw, capture_output=True, timeout=timeout)
         if check and result.returncode:
@@ -102,7 +103,7 @@ def main():
         journal=docker(['volume','create','--label',LABEL+'='+run,'ido-password-'+run+'-journal']).stdout.decode().strip()
         manager_args=['--network','container:'+pg,'--user','0:0','--cap-drop=ALL',
             '--security-opt=no-new-privileges','-i','--mount','type=volume,source='+journal+',target=/account-maintenance']
-        command='interrupt-fixture.mjs' if interrupted else 'password-account-command.mjs --private-account-provision'
+        command='interrupt-fixture.mjs' if interrupted else 'password-account-command.mjs '+('--private-account-abort-before-create' if aborted else '--private-account-provision')
         manager=create('manager',NODE,manager_args,
             ['sh','-c','chmod 700 /account-maintenance && exec node /candidate/'+command])
         public=folder/'public';public.mkdir()
@@ -132,6 +133,7 @@ try {
         password='Aa1!'+secrets.token_hex(28)
         frame={'input':{'consumer':'13800000001','store':'13800000002','platform':'owner@example.test','platformDisplayName':'Owner'},
             'passwords':dict.fromkeys(('consumer','store','platform'),password),'adminName':admin,'secret':secret}
+        if aborted: del frame['passwords']
         outcome=docker(['start','-a','-i',manager],raw=json.dumps(frame).encode(),timeout=180,check=False)
         if not outcome.stdout.strip():
             diagnostic=outcome.stderr.decode(errors='replace')
@@ -140,7 +142,7 @@ try {
             raise ValueError('PRIVATE_COMMAND_NO_REPORT')
         report=json.loads(outcome.stdout)
         docker(['cp',manager+':/account-maintenance',str(folder/'evidence')])
-        expected_status='synthetic-consumer-reply-lost' if interrupted else 'private-accounts-created-admin-revoked'
+        expected_status='synthetic-consumer-reply-lost' if interrupted else 'private-accounts-observed-admin-revoked' if aborted else 'private-accounts-created-admin-revoked'
         if outcome.returncode or report['status']!=expected_status:
             receipt=folder/'evidence'/'receipt.json'
             detail=json.loads(receipt.read_text()) if receipt.exists() else {}
@@ -183,9 +185,10 @@ try {
             receipt=json.loads(receipts[0].read_text())
             claims={t['domain']:json.loads((evidence/(t['domain']+'-create-intent.json')).read_text())
                 if (evidence/(t['domain']+'-create-intent.json')).exists() else None for t in targets}
-        intent=json.loads((evidence/'consumer-profile-intent.json').read_text())
+        if aborted: claims=dict.fromkeys(('consumer','store','platform'))
+        intent=json.loads((evidence/'consumer-profile-intent.json').read_text()) if (evidence/'consumer-profile-intent.json').exists() else None
         result=account_audit.verify(lambda sql:query(pg,sql),before,after,targets,receipt,intent,audit.VOLATILE,claims=claims)
-        if result['accounts']!=(1 if interrupted else 3):raise ValueError('WRONG_ACCOUNT_COUNT')
+        if result['accounts']!=(1 if interrupted else 0 if aborted else 3):raise ValueError('WRONG_ACCOUNT_COUNT')
         print(json.dumps(result),flush=True)
         def mutate(sql):
             docker(['exec','-i',pg,'psql','-XAtq','-U','keycloak','-d','keycloak','-v','ON_ERROR_STOP=1'],raw=sql.encode())
@@ -199,7 +202,7 @@ try {
             ('unapproved-profile-setting',
              "UPDATE component_config SET name='unexpected-profile-setting' WHERE component_id IN (SELECT c.id FROM component c JOIN realm r ON c.realm_id=r.id WHERE r.name='"+REALM+"' AND c.provider_type='org.keycloak.userprofile.UserProfileProvider');",
              "UPDATE component_config SET name='kc.user.profile.config' WHERE component_id IN (SELECT c.id FROM component c JOIN realm r ON c.realm_id=r.id WHERE r.name='"+REALM+"' AND c.provider_type='org.keycloak.userprofile.UserProfileProvider');")]
-        for label,change,undo in faults:
+        for label,change,undo in (faults[:2] if aborted else faults):
             mutate(change)
             try:
                 account_audit.verify(lambda sql:query(pg,sql),before,snapshot(pg),targets,receipt,intent,audit.VOLATILE,claims=claims)
