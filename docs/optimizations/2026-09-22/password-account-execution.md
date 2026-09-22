@@ -88,3 +88,13 @@
 执行入口顺序、未知创建回复转核对、审计不完整禁止启动、启动回复丢失后关闭停机、无授权不改变入口，以及原期限/固定服务/重复派发等边界检查通过。这些调度检查使用明确替身；私网账号和数据库步骤有真实本地证据，但完整服务器systemd维护尚未执行，不能据此宣称线上账号可登录。
 
 本阶段基线db9cb8290，回退标签checkpoint/password-account-executor-before-20260922。当前主线从“缺少执行入口”推进到“入口已装配，待固定源码交付、真实只读预检与受控执行”。暂未线上创建账号、设置岗位、交付密码或验收订单；未构建安装包、修改UI或新增付费调用。
+
+### 固定源码已实际交付，服务器只读预检通过
+
+源码提交e2d694d83465149c189d29682fc5f628b722a6d2。公开运维归档password-account-maintenance-20260922-v1.tar.gz为27,302字节，SHA256 9c6c43bdfacbcea50e2af93f6b0897933416bdf7717e62e02455e725d26ca2fc；delivery.json摘要644277d0c119f5d213e99247e72f12609cac1eb29861d5ab8115f9b85b3bd7dd，共14文件。执行入口文件摘要44638a45dde248c164bb40386cf69bd46ea3402cb64bed4b503ebe0302302454。
+
+自动审批最初拒绝新源码外发，认为旧v2授权不覆盖本载荷；用户随后明确允许该原字节归档上传、独立安装和只读预检。已上传指定/home/ecs-user/designer-prestage-20260922-1e8f5f1fb/password-account-maintenance-20260922-v1-9c6c43bd.tar.gz并独立安装至/srv/ido-mobile-candidate-v1/password-account-maintenance-20260922-v1。安装先验摘要/成员，再root专有暂存、fsync和原子改名；同包重入与逐文件校验在本地Linux真实验证通过。最初只读引导误用了旧包专用0444读取器，已改用已验证common读取器严格要求本次约定0644及同一入口SHA，未放宽旧验证器。
+
+真实新Host构造与只读检查返回installed-account-executor-readonly-preflight-passed：Progress237保持，schema0138，服务健康/任务空闲，入口开放，三个用户指定账号在各自身份域均无冲突；master仍需临时管理权限。数据库身份和PostgreSQL版本一致。servicesStopped=0、accountsCreated=0、databaseWrites=0、passwordsDecrypted=0。补充只读检查确认3个固定镜像已在本机、systemd-creds可用、备份可用空间至少1GiB。
+
+下一步是本份已安装源码的具体受控维护执行：单一30分钟窗口，关闭入口并暂停同一固定运行态，身份库加密备份及隔离恢复校验，创建三个指定身份账号并封存临时密码，撤销临时管理员，核对持久数据、清理私网写入者并恢复同版本服务。失败保持入口关闭，必要安全清理可超出窗口；不自动覆盖恢复数据库、不变更业务数据库岗位、不增加付费审核、不构建安装包。之前许可明确不含这次停服和账号写入，实际执行等待该具体范围授权。平台/店铺岗位绑定与密码安全交付仍是后续必做项，当前还不能登录。
