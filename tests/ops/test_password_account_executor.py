@@ -73,6 +73,7 @@ class Host:
     def mutate(self, stage, **values): self.flow.mark(stage,**values)
     def verify_accounts_and_retirement(self): return self.safe and self.resources.retired
     def command(self, args, **options):
+        if args[1]=='show': return b'LoadState=loaded\nActiveState=inactive\nResult=success\n'
         self.events.append(args[1])
         if args[1]=='stop': self.running=False
         if args[1]=='start':
@@ -107,7 +108,7 @@ class ExecutorTests(unittest.TestCase):
     def test_complete_order_and_private_retirement_before_start(self):
         host=Host(); result=self.execute(host)
         self.assertEqual(result['status'],'accounts-created-runtime-restored')
-        self.assertEqual(host.events,['stop','private-directory','private-db','backup-restored','create','audit','private-retired','reset-failed','start','open'])
+        self.assertEqual(host.events,['stop','private-directory','private-db','backup-restored','create','audit','private-retired','start','open'])
         self.assertTrue(host.closed)
         self.assertFalse(result['passwordsDelivered']); self.assertFalse(result['businessRolesGranted'])
 

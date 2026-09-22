@@ -32,6 +32,8 @@ class Host:
     def verify_accounts_and_retirement(self): return self.safe
 
     def command(self, args, **options):
+        if args[1] == 'show':
+            return b'LoadState=loaded\nActiveState=inactive\nResult=success\n'
         self.events.append(args[1:])
         record = self.value[module.FIELD]
         if args[1] == 'stop':
@@ -60,7 +62,7 @@ class LifecycleTests(unittest.TestCase):
         host = Host(); flow = self.make(host)
         flow.stop(); flow.stop(); flow.start(); flow.start(); flow.finish(); flow.finish()
         self.assertEqual(host.events, [['stop',module.MAIN,module.RECOVERY],
-            ['reset-failed',module.MAIN,module.RECOVERY], ['start',module.MAIN]])
+            ['start',module.MAIN]])
         self.assertTrue(host.opened)
 
     def test_lost_start_response_reentry_observes_then_closes_on_cleanup(self):
@@ -86,6 +88,29 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaises(ValueError): recovered.start()
         recovered.cleanup()
         self.assertFalse(host.opened)
+
+    def test_failed_unit_reset_is_specific_and_must_be_verified(self):
+        host=Host(); flow=self.make(host); flow.stop()
+        original=host.command
+        failed=[True]
+        def command(args, **options):
+            if args[1]=='show' and args[2]==module.MAIN and failed[0]:
+                return b'LoadState=loaded\nActiveState=failed\nResult=start-limit-hit\n'
+            if args[1]=='reset-failed': failed[0]=False
+            return original(args,**options)
+        host.command=command
+        flow.start()
+        self.assertEqual([e for e in host.events if e[0]=='reset-failed'],[['reset-failed',module.MAIN]])
+
+    def test_unloaded_unit_cannot_start(self):
+        host=Host(); flow=self.make(host); flow.stop()
+        original=host.command
+        def command(args, **options):
+            if args[1]=='show': return b'LoadState=not-found\nActiveState=inactive\nResult=success\n'
+            return original(args,**options)
+        host.command=command
+        with self.assertRaises(ValueError): flow.start()
+        self.assertFalse(any(e[0]=='start' for e in host.events))
 
 
 if __name__ == '__main__': unittest.main()

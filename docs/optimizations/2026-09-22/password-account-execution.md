@@ -98,3 +98,17 @@
 真实新Host构造与只读检查返回installed-account-executor-readonly-preflight-passed：Progress237保持，schema0138，服务健康/任务空闲，入口开放，三个用户指定账号在各自身份域均无冲突；master仍需临时管理权限。数据库身份和PostgreSQL版本一致。servicesStopped=0、accountsCreated=0、databaseWrites=0、passwordsDecrypted=0。补充只读检查确认3个固定镜像已在本机、systemd-creds可用、备份可用空间至少1GiB。
 
 下一步是本份已安装源码的具体受控维护执行：单一30分钟窗口，关闭入口并暂停同一固定运行态，身份库加密备份及隔离恢复校验，创建三个指定身份账号并封存临时密码，撤销临时管理员，核对持久数据、清理私网写入者并恢复同版本服务。失败保持入口关闭，必要安全清理可超出窗口；不自动覆盖恢复数据库、不变更业务数据库岗位、不增加付费审核、不构建安装包。之前许可明确不含这次停服和账号写入，实际执行等待该具体范围授权。平台/店铺岗位绑定与密码安全交付仍是后续必做项，当前还不能登录。
+
+### 2026-09-22 实际账号维护完成，服务恢复故障已收口
+
+在用户明确继续本次具体维护范围、自动审批接受后，使用已固定e2d694d83/v1归档执行。实际身份库加密备份及隔离恢复通过；三个指定独立身份账号创建成功；临时管理员撤销；持久表精确核验通过。密码仅服务器host-key封存。审计文件audit-ba3ee57d7904d80e00094bdf.json，SHA256 90f9829076c9f6ff6c09c9ebd3d453098e909d44a657022589afd9b0551f57a4。
+
+首次恢复服务在无条件systemctl reset-failed MAIN RECOVERY处返回非零，尚未派发后续start即进入失败清理；Progress284，两个固定服务均inactive/success，业务入口关闭。原command丢弃stderr，无法仅凭堆栈断言该命令的更深层原因。先前替身测试未覆盖真实systemd差异，不能用本地通过掩盖线上失败。
+
+阶段回退点checkpoint/password-account-recovery-before-20260922=ca63aa0a3。补充3968ab69e中的单次服务恢复入口，源码SHA256 ec3bf05c218ed445827c947c583ddacf52b69baa1df95fb4b570fcd5dfbfbcf4；经自动审批在SSH受控解释器内执行，没有替换已安装归档。限定原run 7b5d292f1a22887c3b2ad4f2、原deadline 1790060179.586516、原锁、固定审计及Progress284；旧start/cleanup声明保留，新增独立一次恢复声明。重新检查备份、完整审计、私网退场、固定服务inactive/success后启动同版本MAIN，健康及数据库空闲通过再恢复原业务入口；没有续时、重建账号、数据库覆盖恢复或重放旧启动声明。调用器第一次摘要抄写多一个字符，在校验阶段拒绝且无状态变化，修正为实际文件摘要后执行。
+
+实际结果Progress287，stage=service-recovery-complete，六服务健康且入口开放；店铺及平台/manage入口HTTPS均200。源码常规生命周期也改为仅对failed/start-limit-hit的固定单元执行reset-failed并回读，未再次上传替换线上固定v1。相关21项本地边界检查通过（包含重复导入的生命周期用例，不是21个独立业务验收场景）。线上成功依据实际宿主恢复与回读，不是这些替身检查。
+
+三个初始密码通过固定SSH安全保存到用户本机C:/Users/pp/AppData/Local/IDO/account-handoff-20260922/first-login.json，目录ACL只授予当前Windows用户，未输出聊天/日志/Git。首次改密保留；店铺和平台CONFIGURE_TOTP保留。平台长期密码和动态码必须由用户本人设置。账号已创建和初始密码已交付，不等于首次登录已验收。
+
+正式业务权限只读核查：platformAccounts=0，storeAccounts=0，activeSuperAdmins=0，既有stores=5；未修改或接管任何既有店铺。下一步先完成用户持有的平台首次改密/MFA，再按provision-platform-bootstrap.ts正式开通首位平台管理员；店铺通过现有入驻申请与平台审核形成独立账号绑定，不直接给现有店铺改owner。当前安装目录未包含平台bootstrap脚本，仍需准备受审执行和业务库备份/恢复核验，不能宣称后台权限已通。真实下单、库存、支付/30分钟取消、生产发货、平台售后仍待实际验收。短信/邮件继续列入deferred-identity-services.md；本次未修改UI、付费调用或构建安装包。

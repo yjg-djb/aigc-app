@@ -68,6 +68,14 @@ class Lifecycle:
     def command(self, arguments, timeout):
         return self.C.command(['/usr/bin/systemctl', *arguments], timeout=timeout, limit=16384)
 
+    def inspect(self, unit):
+        require(unit in (MAIN, RECOVERY))
+        rows = self.command(['show',unit,'--property=LoadState,ActiveState,Result','--all'],30).decode('ascii').splitlines()
+        require(len(rows) == 3)
+        fields = dict(row.split('=',1) for row in rows)
+        require(set(fields) == {'LoadState','ActiveState','Result'} and fields['LoadState'] == 'loaded')
+        return fields
+
     def stop(self):
         self.guard(reserve=520)
         if self.record['stopClaimed']:
@@ -96,7 +104,14 @@ class Lifecycle:
             return  # Lost successful response is observed, not started again.
         require(self.h.verify_stopped() is True)
         self.mark('start-intent', startClaimed=True)
-        self.command(['reset-failed', MAIN, RECOVERY], 30)
+        for unit in (MAIN, RECOVERY):
+            current = self.inspect(unit)
+            require(current['ActiveState'] in ('inactive','failed'))
+            if current['ActiveState'] == 'failed' or current['Result'] == 'start-limit-hit':
+                self.guard(reserve=630)
+                self.command(['reset-failed',unit],30)
+                current = self.inspect(unit)
+            require(current['ActiveState'] == 'inactive' and current['Result'] == 'success')
         self.guard(reserve=630)
         self.command(['start', MAIN], 630)
         require(self.h.verify_ready(False) is True)
