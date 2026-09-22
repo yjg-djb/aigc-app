@@ -119,6 +119,48 @@ class RoundTrip(unittest.TestCase):
 
 
 class Lifecycle(unittest.TestCase):
+    def test_review_binding_keeps_actual_proof_and_rejects_expiry(self):
+        window=load(ROOT/'ops/mobile-candidate/session-review-proof-window.py')
+        review_source=(ROOT/'ops/designer-orders/maintenance-review.py').read_text()
+        self.assertIn("ACCEPTANCE = "+repr(S.PLAN['acceptanceId']),review_source)
+        self.assertNotEqual(S.PLAN['operationId'],S.PLAN['acceptanceId'])
+        window.ACCEPTANCE=S.PLAN['acceptanceId'];window.TEMPLATE=S.NEW_TEMPLATE
+        before={'bootId':'11111111-1111-1111-1111-111111111111','uptime':100,'wall':200000}
+        after={**before,'uptime':100.01,'wall':200000.01}
+        proof={'databaseNow':200000.005,'acceptanceId':S.PLAN['acceptanceId'],'scopeHash':window.SCOPE,
+               'state':'completed','purpose':'probe','decision':'allow','completedAt':199000}
+        evidence=window.build(proof,before,after,S.PLAN)
+        self.assertTrue(window.check(evidence,S.PLAN,'prepare',after))
+        for invalid in [{**proof,'acceptanceId':S.PLAN['operationId']},
+                        {**proof,'completedAt':200000-window.DAY-1}]:
+            with self.assertRaises(ValueError):window.build(invalid,before,after,S.PLAN)
+
+    def test_theme_checks_both_realms_and_exact_versioned_resources(self):
+        op=S.Switch.__new__(S.Switch);requests=[]
+        files={'ido-login.css':b'fixed css','ido-login.js':b'fixed js'}
+        op.C=types.SimpleNamespace(read=lambda path:files[path.name])
+        override={}
+        class Connection:
+            def __init__(self,*args,**kwargs):pass
+            def request(self,method,path,**kwargs):
+                self.path=path;requests.append(path)
+            def getresponse(self):
+                if '/protocol/openid-connect/auth?' in self.path:
+                    title='登录商家中心' if '/ido-store/' in self.path else '登录平台管理'
+                    host=override.get('host','')
+                    raw=(title+f'<link href="{host}/mobile-candidate/auth/resources/test/login/ido-consumer/css/ido-login.css?v=20260922">'
+                         +f'<script src="{host}/mobile-candidate/auth/resources/test/login/ido-consumer/js/ido-login.js?v=20260922"></script>').encode()
+                else:raw=override.get('bytes',files[self.path.rsplit('/',1)[1].split('?')[0]])
+                return types.SimpleNamespace(status=200,read=lambda limit:raw)
+            def close(self):pass
+        op.health_module=types.SimpleNamespace(LocalHTTPS=Connection)
+        self.assertTrue(op.theme_health())
+        self.assertEqual(sum('/protocol/openid-connect/auth?' in p for p in requests),2)
+        override['host']='https://untrusted.example'
+        with self.assertRaisesRegex(ValueError,'LOGIN_THEME_ORIGIN_INVALID'):op.theme_health()
+        override.clear();override['bytes']=b'old cached resource'
+        with self.assertRaisesRegex(ValueError,'LOGIN_THEME_RESOURCE_MISMATCH'):op.theme_health()
+
     def test_internal_manifest_stays_private_but_public_assets_must_match(self):
         op=S.Switch.__new__(S.Switch)
         manifest={'basePath':'/manage/','files':[{'path':'.vite/manifest.json'},{'path':'index.html'},{'path':'assets/page.js'}]}

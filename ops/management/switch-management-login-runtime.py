@@ -25,7 +25,8 @@ NEW_TEMPLATE = '8203bdf897826f69de5b8851674f9b4687e174cbb55f656b8d2eb890e387d9c7
 THEME = {'theme.properties': 'ido-theme.properties', 'login.ftl': 'ido-login.ftl', 'resources/css/ido-login.css': 'ido-login.css', 'messages/messages_zh_CN.properties': 'ido-messages-zh-CN.properties', 'messages/messages_en.properties': 'ido-messages-en.properties', 'resources/js/ido-login.js': 'ido-login.js'}
 PLAN = dict(format='ido-management-login-switch-v1', beforeManifest=OLD_MANIFEST,
             afterManifest=NEW_MANIFEST, beforeTemplate=OLD_TEMPLATE, afterTemplate=NEW_TEMPLATE,
-            acceptanceId='a0bed8e3958dbc12f01a6ea1481e1962a7210859cc1fdb91c326562166fd2f44',
+            operationId='a0bed8e3958dbc12f01a6ea1481e1962a7210859cc1fdb91c326562166fd2f44',
+            acceptanceId='1cb20060dda1439d3da31f4f45bf3e55fd2f334d287dfc2538f55262e5e947a8',
             windowSeconds=1800, schemaChanges=0, accountChanges=0, paidCalls=0,
             restoreDatabases=False, recoverSameImages=True, reopenAfterHealth=True)
 
@@ -76,6 +77,9 @@ class Switch:
             self.health_module = self.ctx['modules']['health']
             self.health = self.health_module.RuntimeHealth(self.C, self.binding, self.runtimes, self.reader.read, self.admission)
             self.review = self.loaded['review']
+            # The operation has its own identity; acceptanceId still identifies
+            # the actual unchanged provider proof queried by the review module.
+            require(self.review.ACCEPTANCE == PLAN['acceptanceId'])
             self.window = self.module('mobile-candidate/session-review-proof-window.py')
             self.window.ACCEPTANCE = PLAN['acceptanceId']
             self.window.TEMPLATE = NEW_TEMPLATE
