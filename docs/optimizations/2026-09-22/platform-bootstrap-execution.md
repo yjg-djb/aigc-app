@@ -1,0 +1,13 @@
+# 首位平台管理员登记
+
+用户已完成指定邮箱账号首次改密/MFA，并要求继续完成登记。只读核验确认指定ido-platform subject启用、required actions为0、OTP凭据1条；未读取密码、密钥或令牌。业务库现无独立平台账号和有效超级管理员。浏览器连接器不可达，截图仅证明已到权限拒绝页面，不能算授权后验收。
+
+Git基线f2f3c1788，回退标签checkpoint/platform-bootstrap-before-20260922。入口ops/management/platform-bootstrap-host.py复用已固定0138 Host的来源核验和原Progress锁，独立操作不续期旧账号维护窗口、不修改原声明。平台issuer固定当前API配置，subject为94670385-56ca-4dc5-bc53-879cb9130320，对应业务ID 05b0e247-e7ea-506c-8367-eefe111a0bbd；Python推导与正式TypeScript managementAccountId实际输出一致。
+
+操作只为用户持有的平台账号登记super_admin。先对当前业务库导出一致性在线快照，备份AES-GCM加密、密钥systemd-creds host封存，原盘回读后恢复到无网络/无宿主绑定/无公开端口的tmpfs PostgreSQL；逐表指纹完全一致才继续。在恢复库运行与正式脚本相同的四项插入事务（profiles、management_accounts、platform_admin_role_assignments、platform_admin_audit_events），核对授权和审计，再确认重复执行被拒绝。恢复容器退场后重新核对身份/MFA和服务健康，再向线上派发一次事务并权威回读。没有停服、迁移、身份凭据修改、店铺接管、供应商付费或安装包构建。
+
+四项插入来自scripts/provision-platform-bootstrap.ts，补上现有身份键锁与固定审计事件键；不使用ON CONFLICT掩盖已有身份，不允许已有有效超级管理员时继续。事务SHA256为348ccac18bdc67171cbbf1dba23029258cbd775f5dafa0e2021020a04d32f9a5。账号首次操作目录和apply-intent均不可覆盖，已存在目录不重新派发写入；回复丢失先核对固定身份/角色/审计事件，不重试事务。
+
+回退：Git仅恢复源码。业务事务失败会回滚；若提交后发现问题，应另行审阅撤销此角色/暂停此管理账号并追加审计的方案，保留身份和不可变审计记录，不删除原记录或覆盖恢复整个在线数据库。加密备份是核验过的恢复材料，不授权覆盖在线数据。不同库在线快照不是跨库原子备份；本操作只写业务库。
+
+执行完成后仍需用户已登录浏览器点击重新验证权限，确认实际后台出现；数据库登记成功与浏览器验收分开记录。店铺入驻、实际订单/库存/支付或超时取消/生产发货/售后继续作为后续主线，不把本步骤称为整体App已跑通。
