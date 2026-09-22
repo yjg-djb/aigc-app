@@ -26,3 +26,9 @@ Git restores tracked source only. These changes do not alter online services/dat
 - Destination: user's existing Expo/EAS project `ido_pp/ai-personalization-mobile`, ID `e7b675bc-a14b-4ff1-9f91-4cfaf08562d3`; one internal-release cloud job per platform, no submissions or automatic retry.
 
 Both sealed-source Metro/Hermes exports succeeded (iOS and Android, 3.1MB each). Final offline launcher checks passed on both platforms after removing only the generated `.expo` cache; all 708 upload files still match. Temporary PostgreSQL test databases were cleaned by the suite and the uniquely identified task container was removed. No live database writes occurred.
+
+## Upload approval boundary
+
+The first iOS execution was rejected by automatic approval before process creation. Stated reason: building the requested packages does not explicitly authorize sending this concrete internal-source payload to the external EAS project. No alternate upload path or Android execution was attempted. All four platform attempt/receipt files were checked absent; this does not claim a remote account-wide build inventory. Neither of the newly authorized cloud jobs has been dispatched by this task.
+
+An exact payload/destination question is pending: the source ZIP and manifest above to the user's existing `ido_pp/ai-personalization-mobile` EAS project, solely for one iOS and one Android internal build. Build preparation is complete; there is no new installation artifact yet. Continue the original sealed launchers after the specific upload reply, without repeating unchanged tests or creating extra jobs.
