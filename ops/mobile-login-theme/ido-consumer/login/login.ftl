@@ -5,18 +5,18 @@
 <#import "buttons.ftl" as buttons>
 <#import "social-providers.ftl" as identityProviders>
 <#import "passkeys.ftl" as passkeys>
+<#assign storeLogin = realm.name == "ido-store">
+<#assign platformLogin = realm.name == "ido-platform">
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=realm.password && realm.registrationAllowed && !registrationDisabled??; section>
   <#if section = "header">
-    <span class="ido-login-tabs">
-      <span class="ido-unavailable-method" aria-disabled="true">${msg("idoCodeLogin")}<small>${msg("idoUnavailable")}</small></span>
-      <span class="ido-password-method">${msg("loginAccountTitle")}</span>
-    </span>
+    <span class="ido-login-heading"><#if storeLogin>${msg("idoStoreTitle")}<#elseif platformLogin>${msg("idoPlatformTitle")}<#else>${msg("loginAccountTitle")}</#if></span>
+    <span class="ido-login-description"><#if storeLogin>${msg("idoStoreDescription")}<#elseif platformLogin>${msg("idoPlatformDescription")}<#else>${msg("idoAccountDescription")}</#if></span>
   <#elseif section = "form">
     <div id="kc-form"><div id="kc-form-wrapper">
       <#if realm.password>
-        <form id="kc-form-login" class="${properties.kcFormClass!}" onsubmit="login.disabled = true; return true;" action="${url.loginAction}" method="post" novalidate="novalidate">
+        <form id="kc-form-login" class="${properties.kcFormClass!}" data-ido-phone-login="${storeLogin?c}" onsubmit="login.disabled = true; return true;" action="${url.loginAction}" method="post" novalidate="novalidate">
           <#if !usernameHidden??>
-            <#assign label><#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if></#assign>
+            <#assign label><#if storeLogin || platformLogin>${msg("idoAccountLabel")}<#elseif !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if></#assign>
             <@field.input name="username" label=label error=messagesPerField.getFirstError('username','password') autofocus=false autocomplete="${(enableWebAuthnConditionalUI?has_content)?then('username webauthn', 'username')}" value=login.username!'' />
             <@field.password name="password" label=msg("password") error="" forgotPassword=realm.resetPasswordAllowed autofocus=false autocomplete="current-password">
               <#if realm.rememberMe && !usernameHidden??><@field.checkbox name="rememberMe" label=msg("rememberMe") value=login.rememberMe?? /></#if>
@@ -28,8 +28,10 @@
           </#if>
           <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>/>
           <@buttons.loginButton />
-          <p class="ido-return-hint">${msg("idoReturnHint")}</p>
+          <p class="ido-return-hint"><#if storeLogin>${msg("idoStoreReturnHint")}<#elseif platformLogin>${msg("idoPlatformReturnHint")}<#else>${msg("idoReturnHint")}</#if></p>
         </form>
+        <#if storeLogin><p class="ido-register-link"><a href="/manage/store/register">${msg("idoStoreRegister")}</a></p></#if>
+        <script src="${url.resourcesPath}/js/ido-login.js" defer></script>
       </#if>
     </div></div>
     <@passkeys.conditionalUIData />

@@ -10,7 +10,7 @@ const run = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const theme = resolve(root, 'ops/mobile-login-theme/ido-consumer');
 const themePaths = ['theme.properties', 'login.ftl', 'messages/messages_zh_CN.properties',
-  'messages/messages_en.properties', 'resources/css/ido-login.css', 'resources/img/login-reference.png'];
+  'messages/messages_en.properties', 'resources/css/ido-login.css', 'resources/js/ido-login.js', 'resources/img/login-reference.png'];
 const work = resolve(root, '.tmp/login-theme-20260909');
 const image = 'quay.io/keycloak/keycloak@sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a';
 const label = 'io.ido.login-theme-verification';
@@ -49,6 +49,7 @@ const realm = {
   users: [],
 };
 await writeFile(resolve(work, 'realm.json'), JSON.stringify(realm));
+for (const domain of ['store', 'platform']) await writeFile(resolve(work, `${domain}.json`), JSON.stringify({ ...realm, realm: `ido-${domain}` }));
 let container;
 let retain = false;
 try {
@@ -56,6 +57,7 @@ try {
     '--publish', '127.0.0.1::8080', '--memory', '768m', '--pids-limit', '256',
     ...themePaths.flatMap(path => ['--mount', `type=bind,src=${resolve(theme, 'login', path)},dst=/opt/keycloak/themes/ido-consumer/login/${path},readonly`]),
     '--mount', `type=bind,src=${resolve(work, 'realm.json')},dst=/opt/keycloak/data/import/ido-theme-preview.json,readonly`,
+    ...['store', 'platform'].flatMap(domain => ['--mount', `type=bind,src=${resolve(work, `${domain}.json`)},dst=/opt/keycloak/data/import/${domain}.json,readonly`]),
     '--env', 'KC_SPI_THEME__DEFAULT=ido-consumer',
     image, 'start-dev', '--import-realm', '--spi-theme--cache-themes=false', '--spi-theme--cache-templates=false', '--spi-theme--static-max-age=-1']);
   const item = await owned(container, runId);
@@ -83,13 +85,28 @@ try {
   const response = await fetch(url);
   const html = await response.text();
   assert.equal(response.status, 200, 'Real Keycloak template must render');
-  for (const text of ['ido-login-tabs', 'ido-logo', '享你所想', '密码登录', '验证码登录', '暂未开放', 'name="username"', 'name="password"', 'method="post"', 'current-password', 'data-password-toggle', 'ido-login.css']) assert(html.includes(text), `Missing rendered login element: ${text}`);
+  for (const text of ['ido-login-heading', 'ido-logo', '享你所想', '密码登录', 'name="username"', 'name="password"', 'method="post"', 'current-password', 'data-password-toggle', 'ido-login.css', 'ido-login.js']) assert(html.includes(text), `Missing rendered login element: ${text}`);
+  assert(!html.includes('ido-unavailable-method'));
   assert(!html.includes('手机号'), 'Internal username accounts must not masquerade as phone accounts');
   const cssPath = html.match(/href="([^"]*\/css\/ido-login\.css)"/)[1];
   const css = await fetch(new URL(cssPath, origin));
   assert.equal(css.status, 200);
   const imagePath = new URL('../img/login-reference.png', new URL(cssPath, origin));
   assert.equal((await fetch(imagePath)).status, 200);
+  assert.equal((await fetch(new URL('../js/ido-login.js', new URL(cssPath, origin)))).status, 200);
+  const managementUrls = {};
+  for (const domain of ['store', 'platform']) {
+    const managementUrl = `${origin}/realms/ido-${domain}/protocol/openid-connect/auth?${params}`;
+    const page = await fetch(managementUrl);
+    const body = await page.text();
+    assert.equal(page.status, 200);
+    assert(body.includes(domain === 'store' ? '登录商家中心' : '登录平台管理'));
+    assert(body.includes('手机号或邮箱'));
+    assert(body.includes(`data-ido-phone-login="${domain === 'store'}"`));
+    assert.equal(body.includes('href="/manage/store/register"'), domain === 'store');
+    assert(!body.includes('ido-unavailable-method'));
+    managementUrls[domain] = managementUrl;
+  }
   const action = html.match(/<form id="kc-form-login"[^>]*action="([^"]+)"/)[1].replaceAll('&amp;', '&');
   assert.equal(new URL(action).origin, origin);
   const cookie = response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
@@ -100,11 +117,11 @@ try {
   assert(invalidHtml.includes('账号或密码不正确'), 'Server-authored invalid-credential message must remain visible');
   assert(!invalidHtml.includes('invalid-theme-check-only'), 'Password must not be echoed into HTML');
   const report = { status: 'real-keycloak-login-theme-verified', imageVersion: '26.7.0', accountsCreated: 0,
-    renderedByKeycloak: true, invalidCredentialsRejected: true, themeAssetsVerified: true, readOnlySingleFileMounts: 6,
+    renderedByKeycloak: true, managementDomainsRendered: ['store', 'platform'], invalidCredentialsRejected: true, themeAssetsVerified: true, readOnlySingleFileMounts: 7,
     defaultThemeEnvironmentVerified: true, realmThemeMutationRequired: false, publicServerChanged: false };
   await writeFile(resolve(work, 'verification.json'), JSON.stringify(report, null, 2));
   if (mode === '--preview') {
-    await writeFile(resolve(work, 'preview.json'), JSON.stringify({ runId, container, url, origin }, null, 2));
+    await writeFile(resolve(work, 'preview.json'), JSON.stringify({ runId, container, url, origin, managementUrls }, null, 2));
     retain = true;
     console.log(JSON.stringify({ ...report, previewUrl: url }));
   } else console.log(JSON.stringify(report));

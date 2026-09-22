@@ -14,6 +14,7 @@ FILES = [
     "ido-consumer/login/messages/messages_en.properties",
     "ido-consumer/login/messages/messages_zh_CN.properties",
     "ido-consumer/login/resources/css/ido-login.css",
+    "ido-consumer/login/resources/js/ido-login.js",
     "ido-consumer/login/resources/img/login-reference.png",
     "README.md",
     "LICENSE-Keycloak.txt",

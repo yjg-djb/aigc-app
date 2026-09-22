@@ -17,7 +17,8 @@ it("keeps logout in management and prevents self registration", async () => {
   await expect(identity.signUp()).rejects.toThrow("不开放自助注册");
   expect(oidc.register).not.toHaveBeenCalled();
   await identity.signOut();
-  expect(oidc.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/manage/platform` });
+  expect(oidc.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/manage/platform?signed-out=1` });
+  expect(oidc.init).toHaveBeenCalledWith(expect.not.objectContaining({ onLoad: "check-sso" }));
 });
 
 it("marks authenticated management requests for the dedicated verifier", async () => {

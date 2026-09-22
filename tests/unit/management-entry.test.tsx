@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -5,62 +6,42 @@ const identity = vi.hoisted(() => ({ configured: true, signIn: vi.fn(), ready: t
 vi.mock("../../src/app/services/identity", () => ({ get isIdentityConfigured() { return identity.configured; }, signIn: identity.signIn, signOut: vi.fn(), requestMfa: vi.fn() }));
 vi.mock("../../src/app/features/auth/useAuthSession", () => ({ useAuthSession: () => ({ session: null, ready: identity.ready }) }));
 vi.mock("../../src/app/features/management/ManagementOverview", () => ({ ManagementOverview: () => null }));
-vi.mock("../../src/app/features/auth/PhoneRegistrationForm", () => ({ PhoneRegistrationForm: ({ domain, initialPhone, onBack }: { domain: string; initialPhone: string; onBack: (phone: string) => void }) => <><p>registration:{domain}</p><p>{initialPhone}</p><button onClick={() => onBack(initialPhone)}>返回登录</button></> }));
+vi.mock("../../src/app/features/auth/PhoneRegistrationForm", () => ({ PhoneRegistrationForm: ({ domain }: { domain: string }) => <p>registration:{domain}</p> }));
 import { ManagementEntry } from "../../src/app/features/management/ManagementEntry";
-afterEach(() => { cleanup(); identity.signIn.mockReset(); identity.configured = true; identity.ready = true; });
-const open = async (path: string) => { render(<MemoryRouter initialEntries={[path]}><ManagementEntry /></MemoryRouter>); await screen.findByRole("heading", { level: 1 }); };
-it.each(["/manage", "/manage/", "/manage/store"])("keeps public entry %s exclusively for stores", async path => {
+afterEach(() => { cleanup(); sessionStorage.clear(); identity.signIn.mockReset(); identity.configured = true; identity.ready = true; });
+const open = async (path: string) => { render(<StrictMode><MemoryRouter initialEntries={[path]}><ManagementEntry /></MemoryRouter></StrictMode>); await screen.findByRole("heading", { level: 1 }); };
+it.each(["/manage", "/manage/store", "/manage/platform", "/manage/store/orders"])("goes directly to authentication once from %s without collecting credentials twice", async path => {
   await open(path);
-  expect(screen.getByRole("heading", { name: "登录店铺账号" })).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "平台管理登录" })).not.toBeInTheDocument();
-  expect(screen.getByLabelText("手机号或已有账号")).toBeInTheDocument();
-  expect(screen.queryAllByRole("link").every(link => link.getAttribute("href")?.startsWith("/manage/store"))).toBe(true);
+  await waitFor(() => expect(identity.signIn).toHaveBeenCalledOnce());
+  expect(identity.signIn).toHaveBeenCalledWith();
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
-it("keeps the internal direct link functional with no registration or store switch", async () => {
-  await open("/manage/platform");
-  expect(screen.getByRole("heading", { name: "平台管理登录" })).toBeInTheDocument();
-  expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("内部管理账号"), { target: { value: "ido-platform-admin" } });
+it("does not automatically log back in after an explicit logout", async () => {
+  await open("/manage/platform?signed-out=1");
+  expect(identity.signIn).not.toHaveBeenCalled();
+  expect(screen.getByRole("status")).toHaveTextContent("你已退出登录");
   fireEvent.click(screen.getByRole("button", { name: "继续登录" }));
-  expect(identity.signIn).toHaveBeenCalledWith("ido-platform-admin");
+  expect(identity.signIn).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "立即注册" })).not.toBeInTheDocument();
 });
-it("never renders a platform registration form", async () => {
-  await open("/manage/platform/register");
-  expect(screen.getByRole("heading", { name: "平台账号仅限内部授权" })).toBeInTheDocument();
-  expect(screen.queryByText(/registration:/u)).not.toBeInTheDocument();
+it("does not redirect again after browser Back or cancellation", async () => {
+  await open("/manage/store"); await waitFor(() => expect(identity.signIn).toHaveBeenCalledOnce());
+  cleanup(); await open("/manage/store"); expect(identity.signIn).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "继续登录" })); expect(identity.signIn).toHaveBeenCalledTimes(2);
 });
-it("switches the form in place, preserves the phone, and does not authenticate when switching", async () => {
-  await open("/manage");
-  fireEvent.change(screen.getByLabelText("手机号或已有账号"), { target: { value: "13800138000" } });
-  fireEvent.click(screen.getByRole("button", { name: "立即注册" }));
-  expect(screen.getByRole("heading", { name: "注册店铺账号" })).toHaveFocus();
-  expect(screen.getByText("13800138000")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "返回登录" }));
-  expect(screen.getByLabelText("手机号或已有账号")).toHaveValue("13800138000");
+it("leaves failed authentication visible for an explicit retry", async () => {
+  identity.signIn.mockRejectedValueOnce(new Error("登录连接失败，请重试。"));
+  await open("/manage/platform"); expect(await screen.findByRole("alert")).toHaveTextContent("登录连接失败");
+  expect(identity.signIn).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "继续登录" })); expect(identity.signIn).toHaveBeenCalledTimes(2);
+});
+it("never redirects or renders public registration for platform registration", async () => {
+  await open("/manage/platform/register"); expect(screen.getByRole("heading", { name: "平台账号仅限内部授权" })).toBeInTheDocument();
   expect(identity.signIn).not.toHaveBeenCalled();
 });
-it("shows an inline error for empty accounts without starting authentication", async () => {
-  await open("/manage"); fireEvent.click(screen.getByRole("button", { name: "继续登录" }));
-  expect(screen.getByRole("alert")).toHaveTextContent("请输入手机号或已有账号。");
-  expect(screen.getByLabelText("手机号或已有账号")).toHaveAttribute("aria-invalid", "true");
-  expect(identity.signIn).not.toHaveBeenCalled();
+it("keeps store registration reachable without automatic login", async () => {
+  await open("/manage/store/register"); expect(screen.getByText("registration:store")).toBeInTheDocument(); expect(identity.signIn).not.toHaveBeenCalled();
 });
-it("keeps unavailable login in the same form with a usable registration switch", async () => {
-  identity.configured = false; await open("/manage");
-  expect(screen.getByRole("button", { name: "继续登录" })).toBeDisabled();
-  expect(screen.getByRole("status")).toHaveTextContent("登录服务暂未开放");
-  fireEvent.click(screen.getByRole("button", { name: "立即注册" }));
-  expect(screen.getByText("registration:store")).toBeInTheDocument();
-});
-it("prevents repeated login taps and lets users retry an actual failure", async () => {
-  let fail!: (reason: Error) => void;
-  identity.signIn.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
-  await open("/manage/store");
-  fireEvent.change(screen.getByLabelText("手机号或已有账号"), { target: { value: "13800138000" } });
-  fireEvent.click(screen.getByRole("button", { name: "继续登录" }));
-  const busy = screen.getByRole("button", { name: "正在前往登录…" });
-  expect(busy).toBeDisabled(); fireEvent.click(busy); expect(identity.signIn).toHaveBeenCalledOnce();
-  fail(new Error("登录未完成，请重试。"));
-  await screen.findByRole("alert");
-  await waitFor(() => expect(screen.getByRole("button", { name: "继续登录" })).toBeEnabled());
+it("keeps configuration failures visible without starting authentication", async () => {
+  identity.configured = false; await open("/manage/store"); expect(screen.getByRole("button", { name: "继续登录" })).toBeDisabled(); expect(identity.signIn).not.toHaveBeenCalled();
 });

@@ -3,6 +3,7 @@ import Keycloak, { type KeycloakTokenParsed } from "keycloak-js";
 import { setApiAccessTokenProvider, setApiSessionRecoveryProvider } from "./httpClient";
 import { identityConfiguration } from "./identityConfiguration";
 import { phoneLoginHint } from "../../../clients/phone-registration/login-hint.ts";
+import { completeManagementLogin, managementReturnUrl } from "./managementLoginTransition";
 
 export type AuthRole = "consumer" | "merchant" | "admin";
 
@@ -99,11 +100,14 @@ function emitSession() {
 async function ensureInitialized(): Promise<boolean> {
   const identity = requireIdentity();
   initialization ??= identity.init({
-    onLoad: "check-sso",
+    // Management enters one normal authorization request, which also resumes
+    // existing SSO. Avoid a preceding top-level prompt=none round trip.
+    ...(!selectedIdentity.management ? { onLoad: "check-sso" as const } : {}),
     checkLoginIframe: false,
     pkceMethod: "S256",
     silentCheckSsoFallback: false,
   }).then(authenticated => {
+    if (authenticated && selectedIdentity.domain) completeManagementLogin(selectedIdentity.domain);
     identity.onAuthSuccess = emitSession;
     identity.onAuthRefreshSuccess = emitSession;
     identity.onAuthLogout = () => emitSession();
@@ -146,7 +150,7 @@ export async function signIn(loginHint?: string) {
   const identity = requireIdentity();
   await ensureInitialized();
   return identity.login({
-    redirectUri: window.location.href,
+    redirectUri: selectedIdentity.management ? managementReturnUrl(window.location.href) : window.location.href,
     ...(selectedIdentity.management ? { acr: { essential: true, values: ["2"] } } : {}),
     ...(hint ? { loginHint:hint } : {}),
   });
@@ -180,7 +184,7 @@ export async function manageIdentity() {
 export async function signOut() {
   const identity = requireIdentity();
   await ensureInitialized();
-  return identity.logout({ redirectUri:window.location.origin + (selectedIdentity.domain ? `/manage/${selectedIdentity.domain}` : "") });
+  return identity.logout({ redirectUri:window.location.origin + (selectedIdentity.domain ? `/manage/${selectedIdentity.domain}?signed-out=1` : "") });
 }
 
 export function onAuthStateChange(callback: (session: AuthSession | null) => void) {
