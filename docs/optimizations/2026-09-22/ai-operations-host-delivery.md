@@ -38,3 +38,23 @@
 控制脚本 stage 操作只安装独立工具/配置和加载两份已固定服务镜像，然后进行只读预检。apply/resume/cleanup 必须匹配具体维护范围摘要；check 不需要写操作许可。上传、安装和受控维护授权应覆盖本次实际载荷及上述作用范围，不能套用此前另一个归档的许可或已消耗的审核许可。
 
 SSH 和浏览器此前失败，未重复无变化的连接尝试。用户已经提供两段 systemd/哈希只读结果，本阶段不再索要同样信息。没有直接通道时，可将固定交付发送到指定 prestage 目录后由用户在服务器终端执行经过摘要校验的控制脚本；这不是要求用户自行编写部署命令。
+
+## 已封存的具体载荷（等待本次外部操作许可）
+
+源码 `7bcaca8e62f7a8b84f8ab125aadaf88cfd83d645`。具体机器可读清单 `ai-operations-host-delivery.json`。目标服务器 `ecs-user@47.115.73.81`，上传目录 `/home/ecs-user/designer-prestage-20260922-1e8f5f1fb/ai-operations-20260923-v1/`。这些都是内部服务源码/配置/镜像，不含新增凭据，不是 APK/IPA 或 EAS 源码上传。
+
+| 文件 | 字节 | SHA256 |
+| --- | ---: | --- |
+| ai-operations-maintenance-20260923-v1.tar.gz | 102752 | 448c38f8365c1e994186fb7fb9bf4edce2cb57407c2049d52398f813279ee32f |
+| api-image.tar | 85742592 | 5bf94d003ea46e4adf66cfb35d71656d0c6bfea533d7bfd5689f5cc14ee8e547 |
+| agent-image.tar | 90470400 | 6f08f8843b31e2aaa5916360484e984ac93b01779fe69b49e473649a1c539c13 |
+| ai-operations-runtime-20260923-v1.tar.gz | 3420395 | 39d85d90bf5225d5b64fbc7665189a0f2e5313582f7c19a3b6b81e9b56cd3bbf |
+| ai-operations-control.py | 7084 | a6f41287d8d43ec4bf67f73536258f5a359526fe1cd5cfcc3b35cb98d7fb4fc4 |
+
+安装目录为 `/srv/ido-mobile-candidate-v1/ai-operations-maintenance-20260923-v1`（55 文件含清单）及 `/srv/ido-mobile-candidate-v1/ai-operations-20260923-v1`（90 文件配置）。生成清单中的 tools.destination 由 Windows Path 显示为反斜杠，执行时的固定 Linux Path 是上述路径；它不是命令参数。
+
+stage 同意摘要 `2803ec62cb78948d5aef000cf2aa3d4632bca53f3d7d3863eb2880ae8c7ba516`，maintenance 同意摘要 `c71ae461c6991a477c23870b9a21d69c463430616bc4ff40757c4e026e273287`。这些摘要仅用于匹配用户审阅的操作范围，不构成授权。实际维护 ID eff2b722-7d90-4e09-a78b-8907dfb41d89，新审核 dataId 201cd4a072739528953e02fdb8f06a20650dc28aff6f0918bc5eb1e81f2672de；当前仍没有对应真实供应商结果。
+
+新真实审核会发送固定的 1839859 字节原 PNG 至阿里云 Green（SHA256 079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847），至多一次 ImageModeration，可能计费。只读预检成功后才允许进入受控维护；旧许可不能代替此次新付费调用。
+
+最终补充演练 57.466 秒通过，包含名称/绑定 ID 一致检查、提交后接续，以及超过原窗口后的只停机清理。没有重跑不变的全部业务测试。
