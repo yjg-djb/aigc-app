@@ -34,6 +34,16 @@
 - 可选 fingerprint 附件被原上传范围守卫拒绝；源码上传和云建单均成功，未放宽守卫或另起构建。
 - [EAS 构建页](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/d6133884-c96c-4e24-a53e-3160d9505183)。完成及产物验证结果待补。
 
+## 完成及实际产物
+
+- EAS 权威状态 `FINISHED`，完成时间 `2026-09-23T07:19:05.589Z`；本次只有上述一份 iOS 构建。
+- [iPhone 安装页](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/d6133884-c96c-4e24-a53e-3160d9505183)，[IPA](https://expo.dev/artifacts/eas/gm-cAfQiEj7fJf4wp1Hytd7jLlAvXP1sKsWIubuUMj8.ipa)。建议原已登记 iPhone 使用 Safari 打开安装页。
+- 已实际下载 `.tmp/ios-device-build-20260923/ido-0.1.0-12.ipa`，16,755,229 字节；SHA256 `6875baef8beef7d780bd55d1f61dd71ca4577ff3ad474b3fd78a0fed2cf91d74`。
+- 实际 IPA 的包名 `com.fcztcx.mobile`、版本 `0.1.0 (12)`、最低 iOS 16.4、图标、回调 scheme、Hermes 字节码和固定 staging API/OIDC 地址检查通过；未包含过期 Alipay 原生模块。
+- 内嵌 provisioning profile 与原已验证的一台设备配置逐字节一致，未过期；开发证书绑定及有效期通过，profile CMS 数学签名通过。未读取签名私钥或输出设备 UDID。
+- Windows 静态检查不代替 macOS 完整代码签名/Apple 信任链检查或实际安装运行。手机安装、视觉及登录回跳待用户体验；完整业务主线仍未验收完成。
+- 本目录保留 `ios-device-build-result.json`、`ios-device-build-download.json`、`ios-device-build-static-review.json`、attempt/receipt 和上传清单。
+
 ## 体验内容和边界
 
 包含已提交的适度字体调整、多行输入、首页发布入口/店铺标识、右侧操作栏下移、半透明关联商品栏原位上滑、弹层遮罩动画调整，以及删除重复账号输入、登录取消中性提示。
