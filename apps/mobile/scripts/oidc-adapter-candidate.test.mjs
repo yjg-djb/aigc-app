@@ -48,6 +48,47 @@ for (const [name, patch] of [
 });
 
 function api() { return createMobileApiClient({ configuration: { status: "configured", baseUrl: candidateIssuer, timeoutMs: 5000 }, metadata: { platform: "ios", version: "oidc-contract" }, sessionProvider: adapter }); }
+function ageStoredAccess(seconds) {
+  const key = "ido.session.metadata.v1", metadata = JSON.parse(boundary.values.get(key));
+  boundary.values.set(key, JSON.stringify({ ...metadata, issuedAt: metadata.issuedAt - seconds }));
+}
+test("idle resume renews before a non-replayable write and submits the command only once", async () => {
+  const summary = await adapter.signIn(), before = provider.state.refreshes;
+  ageStoredAccess(90); provider.expireAccess();
+  const offset = provider.state.requests.length;
+  assert.deepEqual(await api().request("/command", { method: "POST", body: { value: "synthetic" } }), { subject: "buyer-a" });
+  assert.equal(provider.state.refreshes, before + 1);
+  assert.equal(provider.state.requests.slice(offset).filter(r => r.path.endsWith("/command")).length, 1);
+  assert.equal((await adapter.readSummary()).sessionBinding, summary.sessionBinding);
+});
+test("concurrent near-expiry reads share one renewal and expose only the access snapshot", async () => {
+  const summary = await adapter.signIn(), before = provider.state.refreshes;
+  ageStoredAccess(50);
+  const sessions = await Promise.all(Array.from({ length: 5 }, () => adapter.readAccessSession()));
+  assert.equal(provider.state.refreshes, before + 1);
+  for (const session of sessions) {
+    assert.deepEqual(session, sessions[0]);
+    assert.deepEqual(Object.keys(session).sort(), ["accessToken", "sessionBinding"]);
+    assert.equal(session.sessionBinding, summary.sessionBinding);
+  }
+});
+test("proactive renewal retains credentials on temporary failure and recovers without another sign-in", async () => {
+  await adapter.signIn(); ageStoredAccess(90);
+  const saved = new Map(boundary.values), exchanges = provider.state.exchanges;
+  provider.state.tokenFailure = "temporarily_unavailable";
+  await assert.rejects(adapter.readAccessSession(), { code: "REFRESH_FAILED" });
+  assert.deepEqual(boundary.values, saved);
+  provider.state.tokenFailure = null;
+  assert.deepEqual(await api().request("/account"), { subject: "buyer-a" });
+  assert.equal(provider.state.exchanges, exchanges);
+});
+test("revoked idle session refuses the first write and clears the rejected credentials", async () => {
+  await adapter.signIn(); ageStoredAccess(90); provider.state.tokenFailure = "invalid_grant";
+  const offset = provider.state.requests.length;
+  await assert.rejects(api().request("/command", { method: "POST", body: {} }));
+  assert.equal(boundary.values.size, 0);
+  assert.equal(provider.state.requests.slice(offset).filter(r => r.path.endsWith("/command")).length, 0);
+});
 test("concurrent real HTTP 401s refresh once and replay reads with the same session generation", async () => {
   const summary = await adapter.signIn(), old = await adapter.readAccessSession(), before = provider.state.refreshes;
   provider.expireAccess(); const results = await Promise.all([api().request("/account"), api().request("/account"), api().request("/account")]);

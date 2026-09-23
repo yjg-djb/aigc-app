@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { isolatedProcessEnvironment } from "../../../scripts/postgres-verification-policy.ts";
 
-test("approved Expo SDK passes all 25 isolated OIDC candidate lifecycle cases", { timeout: 30000 }, async () => {
+test("approved Expo SDK passes all 29 isolated OIDC candidate lifecycle cases", { timeout: 30000 }, async () => {
   const installed = JSON.parse(await readFile(new URL("../node_modules/expo-auth-session/package.json", import.meta.url), "utf8"));
   assert.equal(installed.version, "57.0.6", "Candidate evidence must use the approved installed SDK version");
   const run = promisify(execFile);
@@ -14,6 +14,6 @@ test("approved Expo SDK passes all 25 isolated OIDC candidate lifecycle cases", 
   const result = await run(process.execPath, ["--test", "--test-reporter=tap", fileURLToPath(new URL("./oidc-adapter-candidate.test.mjs", import.meta.url))], {
     env: { ...isolatedProcessEnvironment(process.env), NODE_ENV: "test" }, timeout: 25000, maxBuffer: 2 * 1024 * 1024, windowsHide: true,
   });
-  assert.match(result.stdout, /# tests 25\b/u); assert.match(result.stdout, /# pass 25\b/u);
+  assert.match(result.stdout, /# tests 29\b/u); assert.match(result.stdout, /# pass 29\b/u);
   assert.match(result.stdout, /# fail 0\b/u); assert.match(result.stdout, /# skipped 0\b/u);
 });

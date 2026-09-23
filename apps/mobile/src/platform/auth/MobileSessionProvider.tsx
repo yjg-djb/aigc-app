@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 
 import {
   type MobileAccountCenter,
@@ -226,6 +227,18 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const verify = useCallback(async () => {
     await runVerifiedOperation("verify", () => mobileOidcAdapter.readSummary());
   }, [runVerifiedOperation]);
+
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const listener = AppState.addEventListener("change", next => {
+      const resumed = previous !== "active" && next === "active";
+      previous = next;
+      // A transient network/locked-Keychain read is not a reason to start login.
+      // Retry the existing account session after unlock/foreground, never the browser.
+      if (resumed && state.operation === null && (state.status === "unverified" || state.status === "error")) void verify();
+    });
+    return () => listener.remove();
+  }, [state.status, state.operation, verify]);
 
   const refresh = useCallback(async () => {
     await runVerifiedOperation("refresh", () => mobileOidcAdapter.refresh());

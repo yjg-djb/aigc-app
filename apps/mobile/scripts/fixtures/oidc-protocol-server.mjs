@@ -35,7 +35,7 @@ export async function startOidcProtocolServer({ clientId = "ido-mobile", redirec
       if (url.searchParams.get("client_id") !== clientId || url.searchParams.get("post_logout_redirect_uri") !== redirectUri) return json(res, 400, { error: "invalid_request" });
       state.logouts += 1; res.writeHead(302, { Location: redirectUri }); res.end(); return;
     }
-    if (req.method === "GET" && path.endsWith("/account")) {
+    if ((req.method === "GET" && path.endsWith("/account")) || (req.method === "POST" && path.endsWith("/command"))) {
       const token = String(req.headers.authorization ?? "").replace(/^Bearer /u, "");
       const subject = accessTokens.get(token); res.setHeader("X-Request-Id", `candidate-${randomUUID()}`);
       return json(res, subject ? 200 : 401, subject ? { subject } : { code: "AUTHENTICATION_REQUIRED" });

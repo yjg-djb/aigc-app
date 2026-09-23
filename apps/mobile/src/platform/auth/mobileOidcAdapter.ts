@@ -303,14 +303,22 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
 
   async readAccessSession(): Promise<MobileApiAccessSession | null> {
     const session = await this.operations.observe(() => readSession(this.credentials));
-    return session ? Object.freeze({ accessToken: session.accessToken, sessionBinding: session.sessionBinding }) : null;
+    if (!session) return null;
+    const captured = Object.freeze({ accessToken: session.accessToken, sessionBinding: session.sessionBinding });
+    // Renew before the first request after idle/cold start, including writes which
+    // must never be replayed automatically after a 401. Keep the same account binding.
+    if (session.expiresIn !== null && (session.issuedAt + session.expiresIn) * 1_000 <= Date.now() + 15_000) {
+      return this.recoverAccessSession(captured);
+    }
+    return captured;
   }
 
   async recoverAccessSession(expected: MobileApiAccessSession): Promise<MobileApiAccessSession | null> {
     const captured = { accessToken: expected.accessToken, sessionBinding: expected.sessionBinding };
-    const current = await this.readAccessSession();
+    // Read without proactive renewal here: recovery itself owns the single flight.
+    const current = await this.operations.observe(() => readSession(this.credentials));
     if (!current || current.sessionBinding !== captured.sessionBinding) throw supersededSession();
-    if (current.accessToken !== captured.accessToken) return current;
+    if (current.accessToken !== captured.accessToken) return Object.freeze({ accessToken: current.accessToken, sessionBinding: current.sessionBinding });
     const recovered = await this.operations.recover(() => this.performRecovery(captured));
     if (!recovered || recovered.summary.sessionBinding !== captured.sessionBinding) throw supersededSession();
     return Object.freeze({ accessToken: recovered.accessToken, sessionBinding: captured.sessionBinding });
