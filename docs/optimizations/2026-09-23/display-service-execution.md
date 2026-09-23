@@ -56,3 +56,11 @@ v2 使用独立操作目录 `display-stability-switch-20260924-v2`，保留 v1 �
 - v2 操作范围 SHA256 `eeabd2ac4fb8cddca95d5b07d356976ddd4267da14bb4777845259958bee2820`。
 - AI 镜像和候选运行清单保持前述已暂存值，不需重建镜像或重复 stage。商品事务代码未变，沿用已通过的 PostgreSQL 演练。
 - 当前线上仍为旧版，v2 尚待用户终端执行；没有新手机包或付费生成验收。
+
+## v2 上线结果（用户终端回执，2026-09-24）
+
+用户随后回传完整成功结果：`status=display-repair-live`、`admissionOpen=true`、`catalog.updated=5`、`catalog.verified=5`、`paidCalls=0`、`deviceAccepted=false`。新 Agent 镜像为前述固定 `sha256:d2f60407a1b786122a247ca1a86f9ec1d9c72812de7c11bb584aa48a1c4e2c0c`，控制文件摘要及操作范围均匹配 v2。终端已回到命令提示符。
+
+据此记录服务切换、健康核验、重新开放以及五件测试商品字段更新/回读已完成。控制源码提交 `663fb2d3d1d2565f0a669a97396a156b46297e8e`，AI 修复源码仍为 `a8f69175c4cf6e0ba924d707dc06e1325a9a33dd`。这是用户运行既定脚本返回的线上证据，并非本地测试推断。
+
+人物保持补丁已部署，但真实生成的人物一致性和耗时仍未验收；客户端收藏卡片、预览闪烁、轮询及创作交互修复尚需匹配新包真机验证。本次没有付费生成、安装包构建或 OTA；不能将 deviceAccepted=false 记录成整条展示链路已验收。v2 不再重复执行。
