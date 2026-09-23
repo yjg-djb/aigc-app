@@ -1,5 +1,7 @@
 # 两处交互修复后的 iPhone 体验包
 
+当前交付状态：**0.1.0 (13) 已构建完成、下载及静态核验通过，等待原登记 iPhone 实测**。下方准备与审批记录按发生顺序保留。
+
 用户在两处修复完成后明确要求“现在重新构建个苹果安装包给我”。本次授权一份新的 iOS internal/ad-hoc 真机包；不含 Android、自动重试或商店提交。保留此前 0.1.0(12) 的所有产物和回执。
 
 ## 固定输入
@@ -31,3 +33,13 @@
 - 原 AD_HOC 签名元数据匹配，登记设备数 1；未登录 Apple 门户、注册新设备或替换签名。
 - 可选 fingerprint 附件被现有上传范围守卫拒绝；源码上传和建单已成功，没有放宽守卫或重试建单。
 - attempt/receipt 持久化并复制至本目录；[构建页](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/3f22bab6-28b9-436d-ad60-a46526e278c3)。产物完成与核验结果待补。
+
+## 完成交付
+
+- 同一任务最终 `FINISHED`，完成时间 `2026-09-23T08:12:48.061Z`；没有重试或创建第二个任务。
+- [安装页](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/3f22bab6-28b9-436d-ad60-a46526e278c3)；[IPA](https://expo.dev/artifacts/eas/NZ0SZ5E9PWwMWITHDvYXcYhLkWcq8tFprserP41NoRs.ipa)。原登记 iPhone 使用 Safari 打开安装页。
+- IPA 16,756,089 字节，SHA256 `b401e3cc245d5c2e2f1384320c9f76679928a4f131ecfe035c2b796f20ab5ae1`。本地保留于 `.tmp/ios-device-build-20260923-v2/ido-0.1.0-13.ipa`。
+- 精确构建源码仍为 `c74834ce23f16979ac1628f09bb794bf55018a5d`；后续提交仅包含准备和交付记录。旧 build 12 产物保留，源码回退使用修复提交的 reviewed revert；重新打回退包须另获该次构建许可。
+- `ios-device-build-v2-result.json`、`ios-device-build-v2-download.json`、`ios-device-build-v2-static-review.json` 保存任务、下载和核验依据。
+- 静态检查确认版本、包标识、Hermes、候选 API/OIDC 地址、回调 scheme、图标及与前包完全一致的单设备 AD_HOC 描述文件；最低 iOS 16.4。描述文件 CMS 数学签名通过。
+- Windows 检查不等同 macOS 完整代码签名、Apple 信任链/吊销验证或真机安装运行。实际轻点输入弹键盘、多行增高、键盘收起及关联商品栏收起末段流畅度仍须用户在 build 13 复验。未声称支付、AI 或整体业务闭环通过。
