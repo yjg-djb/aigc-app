@@ -469,6 +469,7 @@ class CreativeAgentInput(BaseModel):
     source_task_id: UUID | None = None
     base_brief: DesignBrief | None = None
     revision_instruction: str | None = Field(default=None, min_length=1, max_length=2_000)
+    revision_mode: Literal["lightweight", "cumulative"] = "lightweight"
 
 
 class IntentAnalysis(BaseModel):

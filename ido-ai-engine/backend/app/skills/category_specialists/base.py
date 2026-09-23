@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.schemas.creative import CategoryCapability
+from app.skills.apparel_composition import SKI_TWO_PIECE_FORM
 from app.skills.base import BaseSkill, SkillContext
 from app.skills.category_specialists.contracts import build_professional_contract
 
@@ -93,7 +94,13 @@ class DeclarativeCategorySpecialistSkill(CategorySpecialistSkill):
         self._updates = updates
 
     def capability_updates(self, skill_input: CategorySpecialistInput) -> dict[str, object]:
-        updates: dict[str, object] = {"product_form": self._product_form}
+        # A specialist may add ski construction rules, but cannot collapse an explicit pair.
+        product_form = skill_input.capability.product_form
+        updates: dict[str, object] = {
+            "product_form": product_form
+            if product_form == SKI_TWO_PIECE_FORM
+            else self._product_form
+        }
         for field_name, value in self._updates.items():
             current = getattr(skill_input.capability, field_name, None)
             if isinstance(current, list) and isinstance(value, list):
@@ -119,8 +126,11 @@ class CategorySpecialistRegistry:
         return self._skills
 
     def resolve(self, skill_input: CategorySpecialistInput) -> CategorySpecialistSkill | None:
+        eligible = self._skills
+        if skill_input.capability.product_form == SKI_TWO_PIECE_FORM:
+            eligible = tuple(skill for skill in eligible if skill.subcategory == "ski_apparel")
         ranked = sorted(
-            ((skill.match_score(skill_input), skill.name, skill) for skill in self._skills),
+            ((skill.match_score(skill_input), skill.name, skill) for skill in eligible),
             key=lambda item: (item[0], item[1]),
             reverse=True,
         )

@@ -64,6 +64,7 @@ def build_model_gateway(
             image_origins=settings.image_capture_allowed_origins,
             vision_max_output_tokens=settings.direct_ark_vision_max_output_tokens,
             timeout_seconds=settings.model_request_timeout_seconds,
+            image_timeout_seconds=settings.model_image_request_timeout_seconds,
             transport=model_transport,
         )
         gateway.register(provider)

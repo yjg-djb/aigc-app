@@ -260,6 +260,35 @@ class ImageAgent(BaseAgent):
                 [*must_not_lose, *creative_plan.design_operations]
             )
         requirements: dict[str, Any] = {
+            "output_stage": "creative_design_source",
+            "stage_policy": (
+                "Review this design source image. Category presentation_preferences and "
+                "professional_contract.presentation describe later presentation outputs, not "
+                "mandatory scenes, posters or worn poses in this source image. Check the "
+                "user's explicitly requested composition and visible product design; do not "
+                "invent an extra output requirement from a later stage. Preserve every hard "
+                "user requirement, product identity, construction and abstraction constraint. "
+                "For an explicit jacket-and-trousers set, both separate pieces must be present."
+            ),
+            "evidence_policy": (
+                "This is a design appearance approval, not a manufacturing inspection. "
+                "Missing garments, wrong colors, visibly broken construction and missing "
+                "explicitly requested evidence views are blocking missing_requirements or "
+                "violations. A hidden lining, inner snow skirt, concealed vent or material "
+                "performance that cannot be established from this view belongs in "
+                "unverified_details, not missing_requirements, unless the user explicitly "
+                "asked to SHOW that detail, an inside/open view or a technical proof panel. "
+                "Keep that requirement in the design brief; do not claim it is verified. "
+                "Do not demand additional views merely to prove every category suggestion. "
+                "Optional polish belongs in recommendations and does not fail an otherwise "
+                "faithful appearance approval. Apply scores and passed to this output stage."
+            ),
+            "provenance_policy": (
+                "A provider-required AI provenance label at the image boundary is not a "
+                "requested garment logo, print or product decoration. It is a violation if "
+                "it obscures required product detail. Product graphics and unrequested text "
+                "printed on the product remain subject to every user exclusion."
+            ),
             "original_request": spec.original_request if spec else brief.user_request,
             "product_type": spec.product_type if spec else brief.product_type or "product",
             "must_have": must_have,
@@ -416,6 +445,7 @@ class ImageAgent(BaseAgent):
                 user_intent_score=intent_score,
                 category_fit_score=category_fit,
                 missing_requirements=missing,
+                unverified_details=[str(value) for value in raw.get("unverified_details", [])],
                 violations=violations,
                 strengths=[str(value) for value in raw.get("strengths", [])],
                 recommendations=[str(value) for value in raw.get("recommendations", [])],
@@ -446,38 +476,52 @@ class ImageAgent(BaseAgent):
         corrections = [
             *[f"restore visibly: {item}" for item in review.missing_requirements],
             *[f"remove or fix: {item}" for item in review.violations],
-            *review.recommendations,
         ]
+        brief = agent_input.design_brief
+        translation = brief.concept_translation
+        abstract_required = bool(translation and translation.strategy == "abstract_required")
+        high_concept = bool(
+            brief.interpretation_policy
+            and brief.interpretation_policy.mode == "high_concept"
+            and brief.semantic_mapping
+            and brief.semantic_mapping.enabled
+        )
+        inventive = bool(
+            brief.creative_expression_policy
+            and brief.creative_expression_policy.mode.value == "inventive"
+            and brief.creative_mechanism_plan
+            and brief.creative_mechanism_plan.enabled
+        )
         if not review.hard_constraints_satisfied:
             corrections.append("satisfy every hard user constraint visibly")
-        if not review.concept_translation_valid:
+        if abstract_required and not review.concept_translation_valid:
             corrections.append(
                 "apply the required semantic distance; remove literal object silhouettes"
             )
-        if review.literal_resemblance_score > 0.35:
+        if abstract_required and review.literal_resemblance_score > 0.35:
             corrections.append(
                 "the blind silhouette is still recognizable as the source object; replace "
                 "its outline and countable parts with non-object structural relationships"
             )
-        if not review.semantic_evidence_visible:
+        if high_concept and not review.semantic_evidence_visible:
             corrections.append(
                 "rebuild the product structure so every required semantic relationship has "
                 "visible distance, density, continuity or material evidence"
             )
-        if not review.creative_mechanism_visible:
+        if inventive and not review.creative_mechanism_visible:
             corrections.append(
                 "make every approved creative mechanism clearly visible on the product itself"
             )
-        if review.product_native_integration_score < 0.80:
+        if inventive and review.product_native_integration_score < 0.80:
             corrections.append(
                 "rebuild novelty through the product's own form, material, opening or use path; "
                 "remove pasted props and disconnected decoration"
             )
-        if review.novelty_coherence_score < 0.80:
+        if inventive and review.novelty_coherence_score < 0.80:
             corrections.append(
                 "reduce competing ideas and make one coherent creative mechanism dominate"
             )
-        if not review.interaction_states_valid:
+        if inventive and not review.interaction_states_valid:
             corrections.append(
                 "show the required before, after, open, closed or operating states as one exact "
                 "consistent product"
@@ -512,6 +556,8 @@ class ImageAgent(BaseAgent):
                 "prompt": (
                     f"{prompt.prompt}\nVISUAL REVIEW CORRECTION (mandatory): {correction_text}. "
                     "Preserve every locked aspect and all correctly rendered design details. "
+                    "Do not turn unverified hidden details or optional recommendations into "
+                    "new mandatory views, components, abstractions or decorations. "
                     f"{case_rebuild}"
                 )
             }

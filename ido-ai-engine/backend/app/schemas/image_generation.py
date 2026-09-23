@@ -77,6 +77,7 @@ class VisualDesignReview(BaseModel):
     user_intent_score: float = Field(default=0, ge=0, le=1)
     category_fit_score: float = Field(default=0, ge=0, le=1)
     missing_requirements: list[str] = Field(default_factory=list, max_length=30)
+    unverified_details: list[str] = Field(default_factory=list, max_length=30)
     violations: list[str] = Field(default_factory=list, max_length=30)
     strengths: list[str] = Field(default_factory=list, max_length=20)
     recommendations: list[str] = Field(default_factory=list, max_length=20)

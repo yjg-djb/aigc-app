@@ -25,6 +25,7 @@ from app.schemas.creative import (
     SemanticProductMapping,
     StyleAnalysis,
 )
+from app.skills.apparel_composition import SKI_TWO_PIECE_FORM, explicit_ski_two_piece
 from app.skills.base import BaseSkill, SkillContext
 from app.skills.category_specialists import (
     CategorySpecialistInput,
@@ -1210,6 +1211,8 @@ def _category_family(spec: DesignSpec) -> str:
 
 def _product_form(spec: DesignSpec, family: str) -> str:
     source = f"{spec.product_type} {spec.original_request}".casefold()
+    if family == "apparel" and explicit_ski_two_piece(source):
+        return SKI_TWO_PIECE_FORM
     for label, terms in PRODUCT_FORM_VOCABULARY.items():
         if any(term.casefold() in source for term in terms):
             return label
@@ -1580,7 +1583,11 @@ class AdaptiveInterpretationSkill(
         del context
         source = skill_input.creative_input
         base_policy = source.base_brief.interpretation_policy if source.base_brief else None
-        if source.revision_instruction and base_policy is not None:
+        if (
+            source.revision_instruction
+            and source.revision_mode == "lightweight"
+            and base_policy is not None
+        ):
             return base_policy.model_copy(
                 update={
                     "signals": [*base_policy.signals, "preserved from accepted base design"],
@@ -3047,6 +3054,23 @@ class DesignRevisionSkill(
 
         normalized = instruction.casefold()
         base_spec = base.design_spec
+        if source.revision_mode == "cumulative":
+            # The designer has already reconciled the entire current intent.
+            # Reapplying the old keyword patch would revive deleted lettering,
+            # colors or details over the newly computed design.
+            revised = skill_input.design_spec.model_copy(
+                update={
+                    "revision_history": [*base_spec.revision_history, instruction][-30:],
+                    "current_revision": instruction,
+                },
+                deep=True,
+            )
+            return revised, skill_input.style, skill_input.directions, DesignRevisionPatch(
+                instruction=instruction,
+                changed_aspects=["累计设计要求"],
+                preserved_aspects=["前序设计修订记录"],
+                palette=skill_input.style.color_palette,
+            )
         base_direction = base.selected_direction or skill_input.directions[0]
         placement = self._placement(normalized)
         palette = self._palette(normalized)

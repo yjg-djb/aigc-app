@@ -7,8 +7,16 @@ from pydantic import JsonValue
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
 from app.agents.image import normalize_image_assets
-from app.image_generation.capture import ImageAssetCapture
+from app.agents.try_on import (
+    capture_try_on,
+    try_on_plan,
+    try_on_prompt,
+    try_on_quality,
+    try_on_violations,
+)
+from app.image_generation.capture import ImageAssetCapture, ImageCaptureError
 from app.models.gateway import ModelGateway, ModelGatewayError
+from app.models.invocations import ModelAllowanceError
 from app.models.types import ModelCapability, ModelRequest
 from app.schemas.creative import ProductRiskTier
 from app.schemas.image_generation import ImageAsset
@@ -23,6 +31,7 @@ from app.schemas.presentation import (
     PresentationDecisionSummary,
     PresentationPrompt,
 )
+from app.schemas.try_on_review import TryOnVisualReview
 from app.skills.base import SkillContext
 from app.skills.presentation import (
     LayoutSkill,
@@ -46,10 +55,24 @@ def _normalize_visual_mark_terms(value: str) -> str:
 
 
 def _generation_failure_reason(exc: Exception) -> str:
-    """Keep actionable provider detail without leaking a traceback or request payload."""
+    """Persist only fixed codes; upstream messages may contain private image URLs."""
 
-    message = " ".join(str(exc).split())
-    return f"{type(exc).__name__}: {message}"[:500] if message else type(exc).__name__
+    if isinstance(exc, ModelAllowanceError):
+        if str(exc) == "model call allowance exhausted":
+            return "MODEL_ALLOWANCE_EXHAUSTED"
+        if str(exc) in {
+            "model invocation outcome is unresolved; no retry",
+            "task has an unresolved model call; no refinement",
+        }:
+            return "MODEL_CALL_UNRESOLVED"
+        return "MODEL_ALLOWANCE_UNAVAILABLE"
+    if isinstance(exc, ImageCaptureError):
+        return "IMAGE_CAPTURE_FAILED"
+    if isinstance(exc, ModelGatewayError):
+        return "MODEL_PROVIDER_FAILED"
+    if isinstance(exc, (ValueError, TypeError)):
+        return "PRESENTATION_OUTPUT_INVALID"
+    return "PRESENTATION_GENERATION_FAILED"
 
 
 class PresentationGenerationError(RuntimeError):
@@ -81,6 +104,7 @@ class PresentationAgent(BaseAgent):
         min_aesthetic_score: float = 0.80,
         min_presentation_intent_score: float = 0.80,
         asset_capture: ImageAssetCapture | None = None,
+        reference_capture: ImageAssetCapture | None = None,
     ) -> None:
         super().__init__(gateway)
         if not 0 <= min_fidelity_score <= 1:
@@ -91,6 +115,7 @@ class PresentationAgent(BaseAgent):
             raise ValueError("min_presentation_intent_score must be between 0 and 1")
         self._require_visual_review = require_visual_review
         self._asset_capture = asset_capture
+        self._reference_capture = reference_capture or ImageAssetCapture([])
         self._min_fidelity_score = min_fidelity_score
         self._min_aesthetic_score = min_aesthetic_score
         self._min_presentation_intent_score = min_presentation_intent_score
@@ -133,13 +158,13 @@ class PresentationAgent(BaseAgent):
                     "asset_kind": prompt.kind.value,
                     "generation_variant": generation_variant,
                     "title": (
-                        agent_input.design_brief.title
-                        if agent_input.design_brief
+                        agent_input.source_brief.title
+                        if agent_input.source_brief
                         else "IDO Presentation Asset"
                     ),
                     "product_type": (
-                        agent_input.design_brief.product_type
-                        if agent_input.design_brief and agent_input.design_brief.product_type
+                        agent_input.source_brief.product_type
+                        if agent_input.source_brief and agent_input.source_brief.product_type
                         else "creative product"
                     ),
                 },
@@ -168,7 +193,53 @@ class PresentationAgent(BaseAgent):
         agent_input: PresentationAgentInput,
         kind: PresentationAssetKind,
     ) -> dict[str, Any]:
-        brief = agent_input.design_brief
+        if agent_input.try_on is not None:
+            outfit = agent_input.try_on
+            return {
+                "review_mode": "try_on_fidelity",
+                "contract_version": outfit.contract_version,
+                "framing_policy": (
+                    "The complete head and both feet must be inside the image. Report "
+                    "head_fully_visible and feet_fully_visible from actual pixels."
+                    if outfit.contract_version == "try_on_v2" else "Selected garment visibility."
+                ),
+                "component_policy": (
+                    "For each outerwear_bottom item, report exactly two components: outerwear "
+                    "and bottom. They are separate matching jacket and trousers in one source "
+                    "image. Independently verify presence, slot, visibility and exact design "
+                    "fidelity against that reference. Missing either component must fail."
+                ),
+                "scene_description": agent_input.options.scene_description,
+                "try_on_references": {
+                    "person": outfit.person.model_dump(mode="json"),
+                    "garments": [
+                        {
+                            **item.model_dump(mode="json", exclude={"design_brief"}),
+                            "requirements": {
+                                key: value
+                                for key, value in self._review_requirements(
+                                    PresentationAgentInput(
+                                        design_asset=item.asset,
+                                        design_brief=item.design_brief,
+                                        options=agent_input.options,
+                                    ),
+                                    kind,
+                                ).items()
+                                if key != "reference_image_url"
+                            },
+                        }
+                        for item in outfit.garments
+                    ],
+                },
+                "visibility_policy": "Every selected garment must be present and sufficiently "
+                "visible to judge its identity. Minor natural occlusion is acceptable; an "
+                "entire garment hidden by a crop or another garment must fail.",
+                "person_policy": "Exactly one person; compare the supplied person's visible "
+                "appearance and proportions. Insufficient person evidence must fail.",
+                "outfit_policy": "Check each item ID exactly once; preserve its slot, color, "
+                "silhouette, material, construction and graphics. No substitutions.",
+            }
+        brief = agent_input.source_brief
         spec = brief.design_spec if brief else None
         capability = brief.category_capability if brief else None
         fingerprint = brief.identity_fingerprint if brief else None
@@ -227,7 +298,7 @@ class PresentationAgent(BaseAgent):
                 if spec
                 else brief.user_request
                 if brief
-                else agent_input.design_asset.description or "preserve the supplied product"
+                else agent_input.source_asset.description or "preserve the supplied product"
             ),
             "product_type": (
                 spec.product_type
@@ -269,7 +340,7 @@ class PresentationAgent(BaseAgent):
                 "lighting or perspective differences that preserve visible color and "
                 "material identity",
             ],
-            "reference_image_url": agent_input.design_asset.url,
+            "reference_image_url": agent_input.source_asset.url,
             "selected_direction": (
                 brief.selected_direction.model_dump(mode="json")
                 if brief and brief.selected_direction
@@ -329,8 +400,13 @@ class PresentationAgent(BaseAgent):
                 ModelRequest(
                     capability=ModelCapability.VISION,
                     prompt=(
-                        "Compare the presentation candidate with the source product image. "
-                        "Pass only if the candidate is clearly the same product: category, "
+                        (
+                            "Compare the presentation candidate with every supplied reference. "
+                            if agent_input.try_on is not None
+                            else "Compare the presentation candidate with the source "
+                            "product image. "
+                        )
+                        + "Pass only if the candidate is clearly the same product: category, "
                         "silhouette, proportions, colors, materials, construction, motifs, "
                         "placements and orientation must remain unchanged. Judge only visible "
                         "pixels; attractiveness cannot compensate for product drift. Apply the "
@@ -359,7 +435,7 @@ class PresentationAgent(BaseAgent):
                 raise ValueError("vision provider returned a non-object response")
             raw = response.output
             capability = (
-                agent_input.design_brief.category_capability if agent_input.design_brief else None
+                agent_input.source_brief.category_capability if agent_input.source_brief else None
             )
             category_review = (
                 capability.professional_contract.review
@@ -376,6 +452,12 @@ class PresentationAgent(BaseAgent):
                 category_review.min_aesthetic_score if category_review else 0,
             )
             reviewed = bool(raw.get("reviewed", True))
+            if agent_input.try_on is not None:
+                min_product_fidelity, min_aesthetic, _ = try_on_quality(
+                    agent_input.try_on,
+                    min_product_fidelity,
+                    min_aesthetic,
+                )
             score = float(raw.get("score", 0))
             aesthetic = float(raw.get("aesthetic_coherence", 0))
             core = raw.get("core_intent_preserved") is True
@@ -386,6 +468,16 @@ class PresentationAgent(BaseAgent):
             missing = [str(value) for value in raw.get("missing_requirements", [])]
             violations = [str(value) for value in raw.get("violations", [])]
             recommendations = [str(value) for value in raw.get("recommendations", [])]
+            outfit_review = None
+            if agent_input.try_on is not None:
+                outfit_review = TryOnVisualReview.model_validate(raw.get("try_on"))
+                violations.extend(
+                    try_on_violations(
+                        outfit_review,
+                        agent_input.try_on,
+                        min_product_fidelity,
+                    )
+                )
             if score < min_overall_score:
                 recommendations.append(
                     "raise the overall presentation review score from "
@@ -441,6 +533,7 @@ class PresentationAgent(BaseAgent):
                     str(raw["unavailable_reason"]) if raw.get("unavailable_reason") else None
                 ),
                 auto_refine_count=auto_refine_count,
+                try_on=outfit_review,
             )
         except (ModelGatewayError, RuntimeError, TypeError, ValueError) as exc:
             return PresentationAssetReview(
@@ -463,8 +556,8 @@ class PresentationAgent(BaseAgent):
         agent_input: PresentationAgentInput | None = None,
     ) -> PresentationPrompt:
         capability = (
-            agent_input.design_brief.category_capability
-            if agent_input and agent_input.design_brief
+            agent_input.source_brief.category_capability
+            if agent_input and agent_input.source_brief
             else None
         )
         category_review = (
@@ -481,6 +574,12 @@ class PresentationAgent(BaseAgent):
             self._min_aesthetic_score,
             category_review.min_aesthetic_score if category_review else 0,
         )
+        if agent_input is not None and agent_input.try_on is not None:
+            min_product_fidelity, min_aesthetic, _ = try_on_quality(
+                agent_input.try_on,
+                min_product_fidelity,
+                min_aesthetic,
+            )
         corrections = [
             *[f"restore from source: {item}" for item in review.missing_requirements],
             *[f"remove or correct: {item}" for item in review.violations],
@@ -571,41 +670,71 @@ class PresentationAgent(BaseAgent):
 
     async def execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
         agent_input = PresentationAgentInput.model_validate(context.input)
+        original_try_on = agent_input.try_on
+        original_source = agent_input.source_asset
+        if original_try_on is not None:
+            frozen = await capture_try_on(original_try_on, self._reference_capture)
+            agent_input = agent_input.model_copy(
+                update={
+                    "try_on": frozen,
+                    "options": agent_input.options.model_copy(
+                        update={
+                            "auto_select_outputs": False,
+                            "generate_model_display": True,
+                            "generate_scene": False,
+                            "generate_poster": False,
+                        }
+                    ),
+                }
+            )
         skill_context = SkillContext(
             request_id=str(context.task_id), metadata={"project_id": str(context.project_id)}
         )
         plan = await self._planning.execute(
             PresentationPlanningInput(
-                design_asset=agent_input.design_asset,
-                design_brief=agent_input.design_brief,
+                design_asset=agent_input.source_asset,
+                design_brief=agent_input.source_brief,
                 options=agent_input.options,
             ),
             skill_context,
         )
         capability = (
-            agent_input.design_brief.category_capability if agent_input.design_brief else None
+            agent_input.source_brief.category_capability if agent_input.source_brief else None
         )
         contract = capability.professional_contract if capability else None
+        if agent_input.try_on is not None:
+            fidelity, _, _ = try_on_quality(
+                agent_input.try_on,
+                self._min_fidelity_score,
+                self._min_aesthetic_score,
+            )
+            plan = try_on_plan(agent_input, fidelity)
         needs_high_fidelity_refine = bool(
             contract and contract.review.min_presentation_fidelity >= 0.95
         )
+        if agent_input.try_on is not None:
+            _, _, additional_refine = try_on_quality(
+                agent_input.try_on,
+                self._min_fidelity_score,
+                self._min_aesthetic_score,
+            )
+            needs_high_fidelity_refine = needs_high_fidelity_refine or additional_refine
         if (
-            contract
-            and (contract.risk_tier is ProductRiskTier.HIGH_SAFETY or needs_high_fidelity_refine)
-            and agent_input.options.max_auto_refine < 2
-        ):
+            needs_high_fidelity_refine
+            or (contract and contract.risk_tier is ProductRiskTier.HIGH_SAFETY)
+        ) and agent_input.options.max_auto_refine < 2:
             agent_input = agent_input.model_copy(
                 update={"options": agent_input.options.model_copy(update={"max_auto_refine": 2})},
                 deep=True,
             )
         design_summary = (
-            agent_input.design_brief.creative_direction
-            if agent_input.design_brief and agent_input.design_brief.creative_direction
-            else agent_input.design_asset.description or "preserve the supplied design"
+            agent_input.source_brief.creative_direction
+            if agent_input.source_brief and agent_input.source_brief.creative_direction
+            else agent_input.source_asset.description or "preserve the supplied design"
         )
         skill_input = PresentationSkillInput(
-            design_asset=agent_input.design_asset,
-            design_brief=agent_input.design_brief,
+            design_asset=agent_input.source_asset,
+            design_brief=agent_input.source_brief,
             options=agent_input.options,
             design_summary=design_summary,
             plan=plan,
@@ -615,10 +744,14 @@ class PresentationAgent(BaseAgent):
             PresentationAssetKind.SCENE: self._scene,
             PresentationAssetKind.POSTER: self._poster,
         }
-        prompts = [
-            await prompt_builders[kind].execute(skill_input, skill_context)
-            for kind in plan.output_kinds
-        ]
+        prompts = (
+            [try_on_prompt(agent_input, plan)]
+            if agent_input.try_on is not None
+            else [
+                await prompt_builders[kind].execute(skill_input, skill_context)
+                for kind in plan.output_kinds
+            ]
+        )
         assets: list[PresentationAsset] = []
         reviews: list[PresentationAssetReview] = []
         failed_assets: list[PresentationAssetFailure] = []
@@ -643,7 +776,7 @@ class PresentationAgent(BaseAgent):
                     )
                 )
                 continue
-            if review.passed or not self._require_visual_review:
+            if review.passed or (not self._require_visual_review and agent_input.try_on is None):
                 assets.append(asset)
                 reviews.append(review)
             else:
@@ -673,6 +806,7 @@ class PresentationAgent(BaseAgent):
         if (
             PresentationAssetKind.MODEL_DISPLAY in plan.output_kinds
             and not agent_input.options.model_reference_url
+            and agent_input.try_on is None
         ):
             warnings.append("未提供人物参考，系统已自动选择适合产品的展示人物。")
         if any(not review.passed for review in reviews):
@@ -682,7 +816,8 @@ class PresentationAgent(BaseAgent):
             warnings.append(f"{missing} 未达到交付标准，已隐藏；系统已保留其他合格展示图。")
         primary_changed = primary.kind != plan.primary_kind
         output = PresentationAgentOutput(
-            source=agent_input.design_asset,
+            source=original_source,
+            try_on=original_try_on,
             plan=plan,
             completion_state=(
                 PresentationCompletionState.PARTIAL
@@ -709,4 +844,10 @@ class PresentationAgent(BaseAgent):
             ),
             warnings=warnings,
         )
-        return cast(dict[str, JsonValue], output.model_dump(mode="json"))
+        return cast(
+            dict[str, JsonValue],
+            output.model_dump(
+                mode="json",
+                exclude={"try_on"} if original_try_on is None else set(),
+            ),
+        )

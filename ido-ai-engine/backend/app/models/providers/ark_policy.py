@@ -12,6 +12,14 @@ MAX_WIRE_BYTES = 11_900_000
 MAX_REQUEST_BYTES = 48_000_000
 
 
+def image_sequence_options(model: str) -> dict[str, str]:
+    # This exact deployed model rejected the sequence field in a real HTTP 400 receipt.
+    # Keep the compatibility choice explicit; never retry a paid request with changed fields.
+    if model == "doubao-seedream-5-0-pro-260628":
+        return {}
+    return {"sequential_image_generation": "disabled"}
+
+
 def ark_policy(
     *,
     image_model: str,
@@ -19,9 +27,9 @@ def ark_policy(
     reference_origins: list[str],
     image_origins: list[str],
     vision_max_output_tokens: int = 4000,
-    version: Literal[1, 2] = 2,
+    version: Literal[1, 2, 3] = 3,
 ) -> dict[str, object]:
-    if type(version) is not int or version not in (1, 2):
+    if type(version) is not int or version not in (1, 2, 3):
         raise ValueError("unsupported Ark policy version")
     for model in (image_model, vision_model):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}", model):
@@ -30,7 +38,7 @@ def ark_policy(
         raise ValueError("invalid Ark call bounds")
     ImageAssetCapture(reference_origins)
     ImageAssetCapture(image_origins)
-    # Retain v1 for inspecting/revoking historical plans; the runtime always uses v2.
+    # Retain earlier hashes for inspecting/revoking plans; new calls use v3.
     policy: dict[str, object] = {
         "adapter": "ark-direct-v1",
         "origin": ARK_ORIGIN,
@@ -46,11 +54,15 @@ def ark_policy(
         "watermark": True,
         "thinking": "disabled",
     }
-    if version == 2:
+    if version >= 2:
         policy.update(
             adapter="ark-direct-v2",
             image_validation=IMAGE_VALIDATION_POLICY,
             max_image_pixels=MAX_IMAGE_PIXELS,
             image_output_size="exact_request",
+        )
+    if version == 3:
+        policy.update(
+            adapter="ark-direct-v3", image_sequence_options=image_sequence_options(image_model)
         )
     return policy

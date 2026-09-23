@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from uuid import UUID
 
 from app.agents.context import AgentContext
+from app.presentation.diagnostics import PresentationFailureDiagnostic
 from app.schemas.presentation import (
     CreatePresentationRequest,
     PresentationAgentOutput,
@@ -81,7 +82,9 @@ class PresentationTaskStore(ABC):
     async def get(self, task_id: UUID) -> PresentationTask: ...
 
     @abstractmethod
-    async def save(self, task: PresentationTask) -> PresentationTask: ...
+    async def save(
+        self, task: PresentationTask, *, failure: PresentationFailureDiagnostic | None = None
+    ) -> PresentationTask: ...
 
     @abstractmethod
     async def queued_ids(self, limit: int) -> list[UUID]: ...
@@ -109,14 +112,19 @@ class RuntimePresentationTaskStore(PresentationTaskStore):
         except TaskNotFoundError as exc:
             raise PresentationTaskNotFoundError("Presentation task not found") from exc
 
-    async def save(self, task: PresentationTask) -> PresentationTask:
+    async def save(
+        self, task: PresentationTask, *, failure: PresentationFailureDiagnostic | None = None
+    ) -> PresentationTask:
+        if failure is not None and task.status is not PresentationStatus.FAILED:
+            raise ValueError("failure evidence requires a failed task")
         previous = await self.get(task.task_id)
         if previous.request != task.request:
             raise TaskVersionConflictError("presentation input is immutable")
         saved = await self._runtime.save(
             runtime_task(task),
             TaskTraceEvent(
-                event_type=f"presentation_{task.status.value}", status=task.status.value
+                event_type=f"presentation_{task.status.value}", status=task.status.value,
+                data={"diagnostic": failure.model_dump(mode="json")} if failure else {},
             ),
         )
         return presentation_task(saved)

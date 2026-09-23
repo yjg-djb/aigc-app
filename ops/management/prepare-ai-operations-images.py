@@ -4,6 +4,7 @@ No Docker build, network, upload, DB writes or installation-package build. The
 caller must inspect the contexts and run the service builds explicitly.
 """
 import hashlib
+import argparse
 import io
 import json
 from pathlib import Path
@@ -32,7 +33,16 @@ def run(args):
 
 
 def main():
-    for image, expected in BASES.values():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--source', default='HEAD')
+    parser.add_argument('--service', choices=('api', 'agent', 'both'), default='both')
+    args = parser.parse_args()
+    global SOURCE, OUTPUT
+    SOURCE = run(['git', 'rev-parse', '--verify', args.source + '^{commit}']).decode().strip()
+    OUTPUT = ROOT / '.tmp' / ('ai-operations-services-' + SOURCE[:9])
+    selected = tuple(BASES) if args.service == 'both' else (args.service,)
+    for service in selected:
+        image, expected = BASES[service]
         if run(['docker', 'image', 'inspect', image, '--format', '{{.Id}}']).decode().strip() != expected:
             raise ValueError('BASE_IMAGE_CHANGED')
     raw = run(['git', 'archive', '--format=tar', SOURCE, 'server', 'ido-ai-engine/backend/app'])
@@ -50,7 +60,12 @@ def main():
             sources[service][name] = archive.extractfile(member).read()
     OUTPUT.mkdir(parents=True, exist_ok=False)
     contexts = {}
-    for service, files in sources.items():
+    for service in selected:
+        files = sources[service]
+        if service == 'agent' and not {'app/runtime.py', 'app/agents/try_on.py',
+            'app/schemas/try_on_review.py', 'app/presentation/diagnostics.py',
+            'app/skills/apparel_composition.py'}.issubset(files):
+            raise ValueError('DEPLOYED_AGENT_RUNTIME_SOURCE_REQUIRED')
         context = OUTPUT / service
         manifest = {'sourceCommit': SOURCE, 'baseImage': BASES[service][1], 'files': [
             {'path': name, 'bytes': len(data), 'sha256': sha(data)} for name, data in sorted(files.items())]}
@@ -96,7 +111,7 @@ await import('./server/candidates/agent-app-experience-entry.mjs');
 console.log(JSON.stringify({sourceCommit:m.sourceCommit,verified:m.files.length,operationsSchemaSha256:aiOperationsChecksum,online:false}));
 '''
 
-AGENT_VERIFY = r'''import ast,hashlib,json
+AGENT_VERIFY = r'''import ast,hashlib,json,sys
 from pathlib import Path
 root=Path('/app');m=json.loads((root/'ai-operations-source.json').read_bytes())
 found=set()
@@ -108,6 +123,15 @@ for f in m['files']:
     raw=(root/f['path']).read_bytes()
     if len(raw)!=f['bytes'] or hashlib.sha256(raw).hexdigest()!=f['sha256']:raise ValueError('SOURCE_MISMATCH')
     if f['path'].endswith('.py'):ast.parse(raw,filename=f['path'])
+# The image's launcher imports app.runtime; AST/file-count checks alone missed
+# deletion of the deployed runtime and try-on dependencies in the first delivery.
+sys.path.insert(0,str(root))
+from app.runtime import create_runtime_app
+from app.agents import try_on
+from app.presentation import diagnostics
+from app.schemas import try_on_review
+from app.skills import apparel_composition
+if not callable(create_runtime_app):raise ValueError('RUNTIME_FACTORY_REQUIRED')
 print(json.dumps({'sourceCommit':m['sourceCommit'],'verified':len(found),'online':False}))
 '''
 

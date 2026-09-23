@@ -55,7 +55,9 @@ def evaluate_presentation_case(
     vision_requests: list[ModelRequest],
 ) -> PresentationAcceptanceResult:
     kinds = [asset.kind for asset in output.generated_assets]
-    source_url = case.input.design_asset.url
+    if case.input.try_on is not None:
+        raise ValueError("try_on requires outfit-aware acceptance, not single-product checks")
+    source_url = case.input.source_asset.url
     checks = [
         PresentationAcceptanceCheck(
             key="product_family",

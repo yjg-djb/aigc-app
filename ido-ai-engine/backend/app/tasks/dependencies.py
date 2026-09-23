@@ -8,7 +8,7 @@ from app.agents.presentation import PresentationAgent
 from app.agents.validation import DesignValidationAgent
 from app.config.settings import get_settings
 from app.database.session import SessionFactory
-from app.image_generation.capture import configured_image_capture
+from app.image_generation.capture import ImageAssetCapture, configured_image_capture
 from app.memory.dependencies import get_creative_profile_service
 from app.models.dependencies import get_model_gateway
 from app.prompts.dependencies import get_prompt_manager
@@ -45,6 +45,7 @@ def get_task_orchestrator() -> TaskOrchestrator:
             min_fidelity_score=settings.presentation_min_fidelity_score,
             min_aesthetic_score=settings.presentation_min_aesthetic_score,
             asset_capture=configured_image_capture(),
+            reference_capture=ImageAssetCapture(settings.direct_ark_reference_origins),
         )
     )
     manager.register(

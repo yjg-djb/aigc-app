@@ -5,6 +5,7 @@ from app.agents.base import AgentExecutionError
 from app.agents.context import AgentContext
 from app.agents.manager import AgentManager
 from app.agents.presentation import PRESENTATION_AGENT_NAME
+from app.presentation.diagnostics import failure_diagnostic
 from app.presentation.store import (
     PRESENTATION_WORKFLOW,
     PresentationSubmissionLookup,
@@ -82,6 +83,7 @@ class PresentationService:
             ),
             metadata={"phase": 4},
         )
+        failure = None
         try:
             execution = await self._agent_manager.execute(PRESENTATION_AGENT_NAME, context)
             result = PresentationAgentOutput.model_validate(execution.output)
@@ -95,6 +97,7 @@ class PresentationService:
             )
         except (AgentExecutionError, ValueError) as exc:
             cause = exc.__cause__
+            failure = failure_diagnostic(cause if isinstance(cause, Exception) else exc)
             task = task.model_copy(
                 update={
                     "status": PresentationStatus.FAILED,
@@ -102,7 +105,7 @@ class PresentationService:
                     "updated_at": datetime.now(UTC),
                 }
             )
-        return await self._store.save(task)
+        return await self._store.save(task, failure=failure)
 
     async def get(self, task_id: UUID) -> PresentationTask:
         return await self._store.get(task_id)

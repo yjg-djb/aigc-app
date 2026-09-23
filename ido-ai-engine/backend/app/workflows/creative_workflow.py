@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from operator import add
-from typing import Annotated, NotRequired, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import JsonValue
@@ -12,6 +12,7 @@ from app.agents.intent import INTENT_AGENT_NAME
 from app.agents.manager import AgentManager
 from app.agents.presentation import PRESENTATION_AGENT_NAME
 from app.agents.validation import VALIDATION_AGENT_NAME
+from app.models.gateway import model_failure_details
 from app.schemas.creative import CreativeAgentOutput
 from app.schemas.image_generation import ImageAgentInput, ImageAgentOutput
 from app.schemas.presentation import DesignAssetInput, PresentationAgentInput
@@ -28,29 +29,54 @@ CREATIVE_PRODUCTION_CATEGORY = "creative_production"
 
 
 class ProductionWorkflowError(RuntimeError):
-    pass
+    def __init__(
+        self,
+        message: str,
+        code: Literal[
+            "production_blocked",
+            "image_missing",
+            "image_quality_failed",
+            "image_reviews_missing",
+            "image_asset_review_failed",
+            "image_visual_review_missing",
+            "image_visual_review_failed",
+        ] = "production_blocked",
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.diagnostics: dict[str, JsonValue] = {}
 
 
 def ensure_image_output_deliverable(result: ImageAgentOutput) -> None:
     """Block presentation and delivery when the creative image did not pass its own gate."""
 
     if not result.images:
-        raise ProductionWorkflowError("Image Agent produced no assets")
+        raise ProductionWorkflowError("Image Agent produced no assets", "image_missing")
     if not result.quality.passed:
-        raise ProductionWorkflowError("Image Agent output failed the quality gate")
+        raise ProductionWorkflowError(
+            "Image Agent output failed the quality gate", "image_quality_failed"
+        )
     if len(result.images) > 1 and not result.asset_reviews:
-        raise ProductionWorkflowError("Multiple image assets require individual reviews")
+        raise ProductionWorkflowError(
+            "Multiple image assets require individual reviews", "image_reviews_missing"
+        )
     for item in result.asset_reviews:
         if (
             not item.quality.passed
             or not item.visual_review.reviewed
             or not item.visual_review.passed
         ):
-            raise ProductionWorkflowError("Image asset failed its individual review gate")
+            raise ProductionWorkflowError(
+                "Image asset failed its individual review gate", "image_asset_review_failed"
+            )
     if not result.visual_review.reviewed:
-        raise ProductionWorkflowError("Image Agent output was not visually reviewed")
+        raise ProductionWorkflowError(
+            "Image Agent output was not visually reviewed", "image_visual_review_missing"
+        )
     if not result.visual_review.passed:
-        raise ProductionWorkflowError("Image Agent output failed the visual review gate")
+        raise ProductionWorkflowError(
+            "Image Agent output failed the visual review gate", "image_visual_review_failed"
+        )
 
 
 class CreativeWorkflowState(TypedDict):
@@ -174,16 +200,21 @@ class CreativeRuntimeWorkflow(BaseWorkflow[CreativeWorkflowState]):
             execution: AgentExecutionResult = await self._agent_manager.execute(
                 agent_name, agent_context or original_context
             )
-        except Exception:
+            if validate_output is not None:
+                validate_output(execution.output)
+        except Exception as error:
+            # Validation is part of this node. Its failure must be durably observable,
+            # while rejected image bytes/URLs and provider prose stay out of traces.
+            details: dict[str, JsonValue] = model_failure_details(error)
+            if isinstance(error, ProductionWorkflowError):
+                details = {"failure_code": error.code, **error.diagnostics}
             await emit_progress(
                 "node_failed",
                 node,
                 agent_name,
-                {"message": f"{self._progress_message(node, completed=False)}失败"},
+                {"message": f"{self._progress_message(node, completed=False)}失败", **details},
             )
             raise
-        if validate_output is not None:
-            validate_output(execution.output)
         next_context = execution.context
         if agent_context is not None:
             next_context = execution.context.model_copy(
@@ -216,7 +247,24 @@ class CreativeRuntimeWorkflow(BaseWorkflow[CreativeWorkflowState]):
 
     def _validate_image_output(self, output: dict[str, JsonValue]) -> None:
         result = ImageAgentOutput.model_validate(output)
-        ensure_image_output_deliverable(result)
+        try:
+            ensure_image_output_deliverable(result)
+        except ProductionWorkflowError as error:
+            error.diagnostics = {
+                "image_count": len(result.images),
+                "quality_passed": result.quality.passed,
+                "visual_reviewed": result.visual_review.reviewed,
+                "visual_passed": result.visual_review.passed,
+                "failed_asset_reviews": sum(
+                    not item.quality.passed
+                    or not item.visual_review.reviewed
+                    or not item.visual_review.passed
+                    for item in result.asset_reviews
+                ),
+                "missing_requirement_count": len(result.visual_review.missing_requirements),
+                "violation_count": len(result.visual_review.violations),
+            }
+            raise
 
     def route_after_creative(self, state: CreativeWorkflowState) -> str:
         if state["context"].category == CREATIVE_PRODUCTION_CATEGORY:

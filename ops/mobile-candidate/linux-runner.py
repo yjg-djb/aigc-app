@@ -28,6 +28,25 @@ def require(value, code):
     if not value: raise RunnerError(code)
 
 
+def failure_detail(session):
+    """Only closed-enum diagnostics survive cleanup; no child logs or frames."""
+    codes = frozenset(('SUPERVISOR_START_FAILED', 'SUPERVISOR_HEALTH_TIMEOUT',
+        'SUPERVISOR_START_TIMEOUT', 'SUPERVISOR_OPERATION_TIMEOUT', 'SUPERVISOR_CANCELLED',
+        'SUPERVISOR_UNEXPECTED_FAILURE', 'DOCKER_RESOURCE_MISMATCH', 'START_FRAME_INVALID',
+        'HEALTH_AGENT_NOT_READY', 'HEALTH_RELEASE_SCHEMA_MISMATCH', 'HEALTH_STATUS_INVALID',
+        'HEALTH_API_CONTRACT_MISMATCH', 'HEALTH_API_NOT_READY'))
+    detail = {'lastStartedRole': None, 'failureCode': None}
+    if session is None:
+        return detail
+    for event in session.report.get('events', []):
+        if event.get('event') == 'startup-input-sent' and event.get('role') in (
+                'edge', 'app-db', 'identity-db', 'identity', 'agent', 'api'):
+            detail['lastStartedRole'] = event['role']
+        elif event.get('event') == 'failure':
+            detail['failureCode'] = event.get('code') if event.get('code') in codes else 'UNCLASSIFIED_FAILURE'
+    return detail
+
+
 class Notifier:
     def __init__(self):
         target = os.environ.get("NOTIFY_SOCKET", "")
@@ -63,6 +82,7 @@ def run_owned(identifier, pin, stop, *, journal_factory=STATE.Journal, recovery_
     STATE.RUNTIME.identifier(identifier); STATE.RUNTIME.digest(pin)
     journal, session, notifier = None, None, None
     materials, errors, ready = [], [], False
+    diagnostic = failure_detail(None)
     cleanup, cancelled_operation = False, False
     phase = "lock"
     try:
@@ -95,6 +115,7 @@ def run_owned(identifier, pin, stop, *, journal_factory=STATE.Journal, recovery_
     except Exception:
         # Child errors and private input are never included in logs or error strings.
         errors.append(phase)
+        diagnostic = failure_detail(session)
         if session is not None and stop.is_set() and phase in ("startup", "health"):
             failures = [event.get("code") for event in session.report.get("events", []) if event.get("event") == "failure"]
             cancelled_operation = bool(failures) and failures[-1] == "SUPERVISOR_CANCELLED"
@@ -116,7 +137,8 @@ def run_owned(identifier, pin, stop, *, journal_factory=STATE.Journal, recovery_
     success = cleanup and (not errors or cancelled_cleanly)
     return {"status": "stopped" if success else "runner-failed", "executionId": identifier,
             "readyWasAnnounced": ready, "stopRequested": stop.is_set(), "stopConfirmed": cleanup,
-            "errors": list(errors), "automaticInProcessRetry": False, "deploymentReady": False}
+            "errors": list(errors), "diagnostic": diagnostic,
+            "automaticInProcessRetry": False, "deploymentReady": False}
 
 
 def main(args=None):

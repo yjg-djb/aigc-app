@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     database_url: str = "postgresql+asyncpg://ido:ido_dev_password@localhost:5432/ido_ai"
-    redis_url: str = "redis://localhost:6379/0"
+    # Agent queues and state are PostgreSQL-backed; Redis is only an explicitly configured cache.
+    redis_url: str | None = None
     dependency_connect_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
     task_store_backend: Literal["memory", "postgres"] = "memory"
     task_service_token: SecretStr | None = None
@@ -47,6 +48,7 @@ class Settings(BaseSettings):
     direct_ark_reference_origins: list[str] = Field(default_factory=list)
     direct_ark_vision_max_output_tokens: int = Field(default=4000, ge=1, le=4000)
     model_request_timeout_seconds: float = Field(default=120, gt=0, le=600)
+    model_image_request_timeout_seconds: float = Field(default=300, gt=0, le=600)
     app_image_api_url: str | None = None
     app_image_api_token: SecretStr | None = None
     app_image_provider_id: str = "ido-app-image"

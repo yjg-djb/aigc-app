@@ -9,6 +9,8 @@ def get_redis() -> Redis:
     global _redis
     if _redis is None:
         settings = get_settings()
+        if settings.redis_url is None:
+            raise RuntimeError("Redis cache is not configured")
         _redis = Redis.from_url(
             settings.redis_url,
             decode_responses=True,

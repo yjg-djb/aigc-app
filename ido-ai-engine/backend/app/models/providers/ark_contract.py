@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from app.schemas.try_on_review import TryOnVisualReview
+
 Score = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 ReviewText = Annotated[str, Field(max_length=2000)]
 ReviewList = Annotated[list[ReviewText], Field(max_length=30)]
@@ -55,6 +57,16 @@ class ArkReview(BaseModel):
     strengths: ReviewList
     recommendations: ReviewList
     rationale: ReviewText
+
+
+class ArkTryOnReview(ArkReview):
+    try_on: TryOnVisualReview
+
+
+class ArkDesignReview(ArkReview):
+    """Record unobservable construction separately from a failed visible requirement."""
+
+    unverified_details: ReviewList
 
 
 class ImageWireItem(BaseModel):

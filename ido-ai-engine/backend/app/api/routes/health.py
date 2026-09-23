@@ -19,7 +19,8 @@ async def liveness() -> HealthReport:
 @router.get("/ready", response_model=HealthReport)
 async def readiness(response: Response) -> HealthReport:
     dependencies: list[DependencyHealth] = []
-    timeout_seconds = get_settings().healthcheck_timeout_seconds
+    settings = get_settings()
+    timeout_seconds = settings.healthcheck_timeout_seconds
 
     try:
         async with asyncio.timeout(timeout_seconds):
@@ -31,14 +32,15 @@ async def readiness(response: Response) -> HealthReport:
             DependencyHealth(name="postgres", status="error", detail=type(exc).__name__)
         )
 
-    try:
-        async with asyncio.timeout(timeout_seconds):
-            await get_redis().ping()
-        dependencies.append(DependencyHealth(name="redis", status="ok"))
-    except Exception as exc:  # readiness must report dependency failures without crashing
-        dependencies.append(
-            DependencyHealth(name="redis", status="error", detail=type(exc).__name__)
-        )
+    if settings.redis_url is not None:
+        try:
+            async with asyncio.timeout(timeout_seconds):
+                await get_redis().ping()
+            dependencies.append(DependencyHealth(name="redis", status="ok"))
+        except Exception as exc:  # configured cache failures must still fail readiness
+            dependencies.append(
+                DependencyHealth(name="redis", status="error", detail=type(exc).__name__)
+            )
 
     is_ready = all(item.status == "ok" for item in dependencies)
     if not is_ready:

@@ -98,6 +98,23 @@ class RunnerContracts(unittest.TestCase):
         result = self.run_case(); self.assertEqual(result["errors"], ["health"])
         self.session.start.assert_called_once(); self.session.close.assert_called_once(); self.assertNotIn("WATCHDOG=1", self.events)
 
+    def test_failure_preserves_bounded_stage_before_cleanup_without_private_output(self):
+        self.session.report = {'events': [
+            {'event': 'startup-input-sent', 'role': 'agent', 'private': 'private-child-output'},
+            {'event': 'failure', 'code': 'HEALTH_AGENT_NOT_READY'}]}
+        self.session.start.side_effect = RuntimeError('private-child-output')
+        self.session.close.side_effect = lambda: setattr(self.session, 'report', {'events': []}) or {'stopConfirmed': True}
+        result = self.run_case()
+        self.assertEqual(result['diagnostic'], {'lastStartedRole': 'agent', 'failureCode': 'HEALTH_AGENT_NOT_READY'})
+        self.assertNotIn('private-child-output', json.dumps(result))
+        self.session.start.assert_called_once()
+
+    def test_unknown_diagnostic_strings_are_never_emitted(self):
+        self.session.report = {'events': [{'event': 'startup-input-sent', 'role': 'PRIVATE_ROLE'},
+            {'event': 'failure', 'code': 'SUPERVISOR_PRIVATE_MATERIAL'}]}
+        self.session.start.side_effect = RuntimeError('private')
+        self.assertEqual(self.run_case()['diagnostic'], {'lastStartedRole': None, 'failureCode': 'UNCLASSIFIED_FAILURE'})
+
     def test_signal_does_not_mask_unrelated_start_failure(self):
         def start():
             self.stop.is_set.return_value = True

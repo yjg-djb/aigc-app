@@ -9,10 +9,11 @@ import re
 from urllib.parse import urlsplit
 
 import httpx
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from app.image_generation.capture import ImageAssetCapture, origin
 from app.image_generation.validation import MAX_IMAGE_PIXELS
+from app.models.gateway import ModelInvocationError
 from app.models.invocations import (
     InvocationIdentity,
     PostgresModelJournal,
@@ -20,7 +21,9 @@ from app.models.invocations import (
     digest,
 )
 from app.models.providers.ark_contract import (
+    ArkDesignReview,
     ArkReview,
+    ArkTryOnReview,
     ChatWireResponse,
     ImageParameters,
     ImageWireResponse,
@@ -31,13 +34,15 @@ from app.models.providers.ark_policy import (
     MAX_REQUEST_BYTES,
     MAX_WIRE_BYTES,
     ark_policy,
+    image_sequence_options,
 )
 from app.models.providers.base import ModelProvider
 from app.models.types import ModelCapability, ModelRequest, ModelResponse, ModelUsage
 from app.schemas.image_generation import ImageAsset
+from app.schemas.presentation import TryOnInput
 
 
-class ArkProviderError(RuntimeError):
+class ArkProviderError(ModelInvocationError):
     pass
 
 
@@ -63,12 +68,15 @@ class ArkModelProvider(ModelProvider):
         image_origins: list[str],
         vision_max_output_tokens: int = 4000,
         timeout_seconds: float = 120,
+        image_timeout_seconds: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key.strip() or any(char in api_key for char in "\r\n"):
             raise ValueError("explicit Ark API key required")
         if not 1 <= vision_max_output_tokens <= 4000 or not 0 < timeout_seconds <= 600:
             raise ValueError("invalid Ark call bounds")
+        if image_timeout_seconds is not None and not 0 < image_timeout_seconds <= 600:
+            raise ValueError("invalid Ark image call bound")
         ImageAssetCapture(reference_origins)  # Validate origins, including path/query rejection.
         self._origins = frozenset(origin(value) for value in reference_origins)
         self._capture = ImageAssetCapture(image_origins, transport=transport)
@@ -77,6 +85,7 @@ class ArkModelProvider(ModelProvider):
         self._journal = journal
         self._tokens = vision_max_output_tokens
         self._timeout = timeout_seconds
+        self._image_timeout = image_timeout_seconds or timeout_seconds
         self._transport = transport
         self.policy_sha256 = digest(
             ark_policy(
@@ -131,7 +140,7 @@ class ArkModelProvider(ModelProvider):
                 "model": model,
                 "prompt": prompt,
                 "size": f"{params.width}x{params.height}",
-                "sequential_image_generation": "disabled",
+                **image_sequence_options(model),
                 "stream": False,
                 "response_format": "url",
                 "watermark": True,
@@ -143,6 +152,11 @@ class ArkModelProvider(ModelProvider):
             params_v = VisionParameters.model_validate(request.parameters)
             requirements = dict(params_v.requirements)
             reference = requirements.pop("reference_image_url", None)
+            try_on = requirements.pop("try_on_references", None)
+            review_schema: type[ArkReview] = ArkReview
+            design_source = requirements.get("output_stage") == "creative_design_source"
+            if design_source:
+                review_schema = ArkDesignReview
             content: list[dict[str, object]] = [
                 {"type": "text", "text": "Candidate image to review:"},
                 {
@@ -152,6 +166,63 @@ class ArkModelProvider(ModelProvider):
             ]
             if requirements.get("review_mode") == "presentation_fidelity" and not reference:
                 raise ArkProviderError("presentation review requires the source image")
+            if requirements.get("review_mode") == "try_on_fidelity":
+                if requirements.get("contract_version") not in ("try_on_v1", "try_on_v2"):
+                    raise ArkProviderError("unsupported try-on review contract")
+                if not isinstance(try_on, dict) or reference is not None:
+                    raise ArkProviderError("try-on review requires its complete reference set")
+                garments = try_on.get("garments")
+                if not isinstance(garments, list):
+                    raise ArkProviderError("invalid try-on garments")
+                garment_values: list[dict[str, JsonValue]] = []
+                for entry in garments:
+                    if not isinstance(entry, dict):
+                        raise ArkProviderError("invalid try-on garment")
+                    garment_values.append(entry)
+                outfit = TryOnInput.model_validate(
+                    {
+                        "contract_version": requirements["contract_version"],
+                        "person": try_on.get("person"),
+                        "garments": [
+                            {k: v for k, v in x.items() if k != "requirements"}
+                            for x in garment_values
+                        ],
+                    }
+                )
+                source_metadata: list[JsonValue] = []
+                for index, item in enumerate([outfit.person, *outfit.garments]):
+                    captured = await ImageAssetCapture([]).capture(
+                        ImageAsset(
+                            url=item.asset.url,
+                            mime_type=item.asset.mime_type,
+                            content_sha256=item.content_sha256,
+                            provider=self.provider_id,
+                            model="input",
+                        )
+                    )
+                    if index == 0:
+                        label = "Person reference: retain this same single person's appearance."
+                    else:
+                        garment = outfit.garments[index - 1]
+                        label = f"Selected garment item_id={garment.item_id}, slot={garment.slot}:"
+                        source_metadata.append(
+                            {
+                                "item_id": str(garment.item_id),
+                                "slot": garment.slot,
+                                "content_sha256": garment.content_sha256,
+                                "requirements": garment_values[index - 1].get("requirements", {}),
+                            }
+                        )
+                    content.extend(
+                        [
+                            {"type": "text", "text": label},
+                            {"type": "image_url", "image_url": {"url": captured.review_image.url}},
+                        ]
+                    )
+                requirements["selected_garments"] = source_metadata
+                review_schema = ArkTryOnReview
+            elif try_on is not None:
+                raise ArkProviderError("try-on references require try-on review mode")
             if reference is not None:
                 if not isinstance(reference, str):
                     raise ArkProviderError("invalid source image reference")
@@ -188,7 +259,20 @@ class ArkModelProvider(ModelProvider):
                             "fields. Use false or a low score when evidence is insufficient; "
                             "never invent visible details. "
                             "For dimensions that do not apply, explain that in rationale. "
-                            + canonical(ArkReview.model_json_schema())
+                            + (
+                                "For creative_design_source, judge appearance approval. "
+                                "Hidden construction or functional performance not verifiable "
+                                "from the supplied views must be recorded in unverified_details, "
+                                "not as a visible defect or a missing requirement. Never claim "
+                                "these details are verified. If the original user explicitly "
+                                "requested an inside/open view or visible proof of that detail, "
+                                "its absence is blocking. Missing pieces, wrong visible design, "
+                                "identity drift and violated user exclusions remain blocking. "
+                                "Optional polish is a recommendation, not a failed gate. "
+                                if design_source
+                                else ""
+                            )
+                            + canonical(review_schema.model_json_schema())
                         ),
                     },
                     {"role": "user", "content": content},
@@ -219,12 +303,15 @@ class ArkModelProvider(ModelProvider):
             return claim
         # No retries, redirects, proxy env, caller endpoint, or raw provider error propagation.
         # Cancellation/HTTP/parse/commit failure leaves the durable claim unresolved and spent.
+        timeout = (
+            self._image_timeout if request.capability == ModelCapability.IMAGE else self._timeout
+        )
         try:
             async with (
-                asyncio.timeout(self._timeout),
+                asyncio.timeout(timeout),
                 httpx.AsyncClient(
                     transport=self._transport,
-                    timeout=self._timeout,
+                    timeout=httpx.Timeout(timeout, connect=min(10.0, timeout)),
                     follow_redirects=False,
                     trust_env=False,
                 ) as client,
@@ -240,7 +327,11 @@ class ArkModelProvider(ModelProvider):
                 ) as response,
             ):
                 if response.status_code != 200:
-                    raise ArkProviderError(f"Ark request failed (HTTP {response.status_code})")
+                    raise ArkProviderError(
+                        "Ark request failed",
+                        code="MODEL_HTTP_FAILED",
+                        http_status=response.status_code,
+                    )
                 if response.headers.get("content-type", "").split(";")[0] != "application/json":
                     raise ArkProviderError("Ark response is not JSON")
                 length = response.headers.get("content-length")
@@ -254,9 +345,20 @@ class ArkModelProvider(ModelProvider):
                 result = await self._parse(
                     request, bytes(buffer), response.headers.get("x-request-id")
                 )
-        except (httpx.HTTPError, TimeoutError, ValueError):
+        except (httpx.TimeoutException, TimeoutError):
             raise ArkProviderError(
-                "Ark call outcome unresolved; automatic retry prohibited"
+                "Ark call timed out; outcome unresolved; automatic retry prohibited",
+                code="MODEL_TIMEOUT",
+            ) from None
+        except httpx.HTTPError:
+            raise ArkProviderError(
+                "Ark transport failed; outcome unresolved; automatic retry prohibited",
+                code="MODEL_TRANSPORT_FAILED",
+            ) from None
+        except ValueError:
+            raise ArkProviderError(
+                "Ark response invalid; outcome unresolved; automatic retry prohibited",
+                code="MODEL_RESPONSE_INVALID",
             ) from None
         await self._journal.complete(claim, result)
         return result
@@ -311,7 +413,15 @@ class ArkModelProvider(ModelProvider):
             raise ArkProviderError("Ark did not return a complete visual review")
         if chat.usage.completion_tokens > self._tokens:
             raise ArkProviderError("Ark output usage exceeds configured bound")
-        review = ArkReview.model_validate_json(message.content)
+        review_type = (
+            ArkTryOnReview
+            if request.parameters.get("requirements", {}).get("review_mode") == "try_on_fidelity"
+            else ArkDesignReview
+            if request.parameters.get("requirements", {}).get("output_stage")
+            == "creative_design_source"
+            else ArkReview
+        )
+        review = review_type.model_validate_json(message.content)
         return ModelResponse(
             provider=self.provider_id,
             model=chat.model,

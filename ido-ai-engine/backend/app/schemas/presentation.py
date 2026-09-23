@@ -1,12 +1,20 @@
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Self
+from typing import Any, Literal, Self
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from app.schemas.creative import DesignBrief
 from app.schemas.image_generation import MAX_INLINE_IMAGE_REFERENCE_LENGTH
+from app.schemas.try_on_review import TryOnVisualReview
 
 
 class PresentationStatus(StrEnum):
@@ -34,6 +42,43 @@ class DesignAssetInput(BaseModel):
     url: str = Field(min_length=1, max_length=MAX_INLINE_IMAGE_REFERENCE_LENGTH)
     mime_type: str = "image/png"
     description: str | None = Field(default=None, max_length=1_000)
+
+
+class TryOnPersonInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset: DesignAssetInput
+    content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class TryOnGarmentInput(TryOnPersonInput):
+    item_id: UUID
+    slot: Literal["top", "bottom", "outerwear", "one_piece", "outerwear_bottom"]
+    design_brief: DesignBrief | None = None
+
+
+class TryOnInput(BaseModel):
+    """Only server-resolved references enter this contract; provenance is not authorization."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    contract_version: Literal["try_on_v1", "try_on_v2"] = "try_on_v1"
+    person: TryOnPersonInput
+    garments: list[TryOnGarmentInput] = Field(min_length=1, max_length=3)
+
+    @model_validator(mode="after")
+    def unique_items_and_compatible_slots(self) -> Self:
+        slots = [item.slot for item in self.garments]
+        if len(set(slots)) != len(slots) or len({x.item_id for x in self.garments}) != len(slots):
+            raise ValueError("try_on requires unique item IDs and garment slots")
+        if "one_piece" in slots and {"top", "bottom"}.intersection(slots):
+            raise ValueError("one_piece cannot be combined with top or bottom")
+        if "outerwear_bottom" in slots:
+            if self.contract_version != "try_on_v2":
+                raise ValueError("two-piece references require try_on_v2")
+            if {"outerwear", "bottom", "one_piece"}.intersection(slots):
+                raise ValueError("two-piece outerwear and bottom cannot overlap another item")
+        return self
 
 
 class PresentationOptions(BaseModel):
@@ -138,6 +183,14 @@ class PresentationAssetReview(BaseModel):
     model: str | None = None
     unavailable_reason: str | None = Field(default=None, max_length=500)
     auto_refine_count: int = Field(default=0, ge=0, le=2)
+    try_on: TryOnVisualReview | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_legacy_try_on(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        value: dict[str, Any] = handler(self)
+        if self.try_on is None:
+            value.pop("try_on", None)
+        return value
 
 
 class PresentationAssetFailure(BaseModel):
@@ -180,17 +233,48 @@ class PresentationDecisionSummary(BaseModel):
 class PresentationAgentInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    design_asset: DesignAssetInput
+    design_asset: DesignAssetInput | None = None
     design_brief: DesignBrief | None = None
+    try_on: TryOnInput | None = None
     options: PresentationOptions = Field(default_factory=PresentationOptions)
     provider: str | None = None
     model: str | None = None
+
+    @model_validator(mode="after")
+    def require_one_source(self) -> Self:
+        if self.try_on is None:
+            if self.design_asset is None:
+                raise ValueError("presentation requires a design_asset or try_on")
+        elif self.design_asset is not None or self.design_brief is not None:
+            raise ValueError("try_on and legacy design source are mutually exclusive")
+        elif self.options.model_reference_url is not None:
+            raise ValueError("try_on person is the only person reference")
+        return self
+
+    @property
+    def source_asset(self) -> DesignAssetInput:
+        if self.try_on is not None:
+            return self.try_on.garments[0].asset
+        assert self.design_asset is not None
+        return self.design_asset
+
+    @property
+    def source_brief(self) -> DesignBrief | None:
+        return self.try_on.garments[0].design_brief if self.try_on else self.design_brief
+
+    @model_serializer(mode="wrap")
+    def omit_legacy_try_on(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        value: dict[str, Any] = handler(self)
+        if self.try_on is None:
+            value.pop("try_on", None)
+        return value
 
 
 class PresentationAgentOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source: DesignAssetInput
+    try_on: TryOnInput | None = None
     plan: PresentationPlan
     completion_state: PresentationCompletionState
     generated_assets: list[PresentationAsset]
@@ -199,6 +283,58 @@ class PresentationAgentOutput(BaseModel):
     layout: CommercialLayout
     decision: PresentationDecisionSummary
     warnings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_complete_try_on(self) -> Self:
+        if self.try_on is None:
+            return self
+        if (
+            self.source != self.try_on.garments[0].asset
+            or self.plan.output_kinds != [PresentationAssetKind.MODEL_DISPLAY]
+            or self.plan.primary_kind != PresentationAssetKind.MODEL_DISPLAY
+            or self.completion_state != PresentationCompletionState.COMPLETE
+            or self.failed_assets
+            or len(self.generated_assets) != 1
+            or len(self.reviews) != 1
+        ):
+            raise ValueError("try_on requires one complete model display, never a substitute")
+        asset, review = self.generated_assets[0], self.reviews[0]
+        if (
+            asset.kind != PresentationAssetKind.MODEL_DISPLAY
+            or review.kind != asset.kind
+            or review.asset_id != asset.asset_id
+            or not review.reviewed
+            or not review.passed
+            or review.try_on is None
+        ):
+            raise ValueError("try_on requires its matching passed outfit review")
+        observed = review.try_on
+        expected = {(str(x.item_id), x.slot) for x in self.try_on.garments}
+        if (
+            observed.person_count != 1
+            or not observed.same_person
+            or not observed.person_reference_sufficient
+            or observed.person_consistency_score < self.plan.min_product_fidelity
+            or len(observed.garments) != len(expected)
+            or {(x.item_id, x.slot) for x in observed.garments} != expected
+            or any(
+                not x.present
+                or not x.correct_slot
+                or not x.sufficiently_visible
+                or not x.design_preserved
+                or x.fidelity_score < self.plan.min_product_fidelity
+                for x in observed.garments
+            )
+        ):
+            raise ValueError("try_on review must preserve the person and every selected garment")
+        return self
+
+    @model_serializer(mode="wrap")
+    def omit_legacy_try_on(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        value: dict[str, Any] = handler(self)
+        if self.try_on is None:
+            value.pop("try_on", None)
+        return value
 
 
 class CreatePresentationRequest(PresentationAgentInput):

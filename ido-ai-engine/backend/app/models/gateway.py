@@ -1,4 +1,7 @@
 from collections.abc import Mapping
+from typing import Literal
+
+from pydantic import JsonValue
 
 from app.models.providers.base import ModelProvider
 from app.models.types import ModelCapability, ModelRequest, ModelResponse, ProviderHealth
@@ -6,6 +9,42 @@ from app.models.types import ModelCapability, ModelRequest, ModelResponse, Provi
 
 class ModelGatewayError(RuntimeError):
     """Base error for gateway routing and provider failures."""
+
+
+class ModelInvocationError(ModelGatewayError):
+    """Safe diagnostics: never persist vendor prose, credentials or request bodies."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: Literal[
+            "MODEL_PROVIDER_FAILED",
+            "MODEL_TIMEOUT",
+            "MODEL_TRANSPORT_FAILED",
+            "MODEL_HTTP_FAILED",
+            "MODEL_RESPONSE_INVALID",
+        ] = "MODEL_PROVIDER_FAILED",
+        http_status: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.http_status = http_status if http_status and 100 <= http_status <= 599 else None
+
+
+def model_failure_details(error: BaseException) -> dict[str, JsonValue]:
+    """Unwrap the Agent lifecycle error, without serializing the exception itself."""
+    current: BaseException | None = error
+    for _ in range(4):
+        if isinstance(current, ModelInvocationError):
+            result: dict[str, JsonValue] = {"failure_code": current.code}
+            if current.http_status is not None:
+                result["http_status"] = current.http_status
+            return result
+        if current is None:
+            break
+        current = current.__cause__
+    return {}
 
 
 class ProviderNotFoundError(ModelGatewayError):
