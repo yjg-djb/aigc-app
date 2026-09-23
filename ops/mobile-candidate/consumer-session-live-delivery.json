@@ -1,0 +1,18 @@
+{
+  "status": "prepared-upload-requires-explicit-approval",
+  "sourceCommit": "553297b961c6d29d77c7c52db803ededa3af49da",
+  "archive": "consumer-session-policy-20260923-v1.tar.gz",
+  "bytes": 27665,
+  "sha256": "a41a6798a6e36ae1d053e9dd8928fcaa0841f32812d59e1c2b0b59e84a78a52b",
+  "deliverySha256": "7f5deff22b6b0c38673ae591128e9d7871cbbcee790f742e2f4db84e816708d3",
+  "entrySha256": "09e0bb0b64e3cbe34401715f78f92dd31b3a13bad1baa231e241d3ab84e525b1",
+  "host": "47.115.73.81",
+  "remoteArchive": "/home/ecs-user/designer-prestage-20260922-1e8f5f1fb/consumer-session-policy-20260923-v1-a41a6798.tar.gz",
+  "remoteDirectory": "/srv/ido-mobile-candidate-v1/consumer-session-policy-20260923-v1",
+  "uploaded": false,
+  "installed": false,
+  "policyApplied": false,
+  "servicesStopped": 0,
+  "mobileBuilds": 0,
+  "blockedReason": "Automatic approval review rejected upload because the specific internal source archive and destination require explicit user authorization. No alternative upload was attempted."
+}
