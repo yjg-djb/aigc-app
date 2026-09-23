@@ -1,6 +1,6 @@
 # 登录保持与创作展示修复 iPhone 体验包
 
-用户明确要求“现在构建一次苹果安装包给我”，授权本次一份 iOS internal/ad-hoc 包及必要源码上传；不含 Android、额外重试任务或商店提交。当前状态：已创建唯一云任务，0.1.0 (14) 构建中，产物完成后补记。
+用户明确要求“现在构建一次苹果安装包给我”，授权本次一份 iOS internal/ad-hoc 包及必要源码上传；不含 Android、额外重试任务或商店提交。当前状态：**0.1.0 (14) 已完成构建、下载及静态核验，等待原登记 iPhone 真机验收。**
 
 ## 固定来源
 
@@ -29,3 +29,13 @@
 - 原 AD_HOC 签名元数据核验匹配，仍只覆盖此前登记的 1 台 iPhone；未登录 Apple 门户或替换签名。
 - 源码上传及建单成功。可选 fingerprint 附件被现有类型守卫拒绝，未放宽守卫、未重试建单；不等同编译失败。
 - attempt/receipt 已保存至本目录。[构建与安装页](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/d7d98312-7e19-4391-b901-5873b571e0f0)。
+
+## 完成交付
+
+- 同一任务最终 `FINISHED`，完成时间 `2026-09-23T12:34:13.746Z`，没有创建第二个任务或重试。
+- [安装页](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/d7d98312-7e19-4391-b901-5873b571e0f0)，原登记 iPhone 用 Safari 打开；[IPA 文件](https://expo.dev/artifacts/eas/HDfuZzuk5FKujfDZ09X23x8iJJ0E2izVq_G-dfBkc_E.ipa)。
+- IPA 16,759,224 字节，SHA256 `adea63ea73d58dec976ceea241bc31f3825d9797c6732ee37e199d99e98f7fc2`；本地 `.tmp/ios-device-build-20260923-v3/ido-0.1.0-14.ipa`。
+- 源码仍固定为 `12c8bb59b0058a1bb9e0b5821c86dcaefadbcaea`，后续构建准备及记录提交未混入上传源码。
+- 静态核验通过版本、包标识、单设备 AD_HOC 描述文件、Hermes、API/OIDC 地址、回调 scheme 和图标；描述文件与上一包字节一致，CMS 数学签名通过。
+- 本目录 `ios-device-build-v3-result.json`、`ios-device-build-v3-download.json`、`ios-device-build-v3-static-review.json` 留存依据。静态核验回执 SHA256 `5d64cb591cec9dbf706b9d4d3f525e24d55eb67d3d2b4cdba9d3bb1185ad5fd5`。
+- Windows 检查不等于完整 macOS 代码签名/Apple 信任链验证或真实设备安装运行；用户手机上的长时间会话保持、键盘行为及真实展示仍待体验反馈。旧服务端会话若已过期需登录一次，不代表新 30/90 天策略失效。

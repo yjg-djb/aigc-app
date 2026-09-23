@@ -1,0 +1,125 @@
+{
+  "format": "ido-ipa-windows-static-review-v1",
+  "buildId": "d7d98312-7e19-4391-b901-5873b571e0f0",
+  "sourceCommit": "12c8bb59b0058a1bb9e0b5821c86dcaefadbcaea",
+  "observedAt": "2026-09-23T12:35:28.886084+00:00",
+  "ipa": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\ios-device-build-20260923-v3\\ido-0.1.0-14.ipa",
+  "bytes": 16759224,
+  "sha256": "adea63ea73d58dec976ceea241bc31f3825d9797c6732ee37e199d99e98f7fc2",
+  "openssl": "C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe",
+  "opensslSha256": "822034da8a01558c17cbe53f42f33985a6eaf7c89e21273779f9c6560d8c4d78",
+  "macosCodeSigningVerified": false,
+  "appInstalled": false,
+  "appExecuted": false,
+  "networkUsed": false,
+  "privateSigningMaterialRead": false,
+  "deviceUdidsIncluded": false,
+  "profileContentsWritten": false,
+  "alipayNativeSymbolsPresent": false,
+  "bundle": {
+    "CFBundleIdentifier": "com.fcztcx.mobile",
+    "CFBundleVersion": "14",
+    "CFBundleShortVersionString": "0.1.0",
+    "MinimumOSVersion": "16.4"
+  },
+  "urlSchemes": [
+    "fcztcx",
+    "com.fcztcx.mobile",
+    "exp+ai-personalization-mobile"
+  ],
+  "iconMetadata": {
+    "CFBundlePrimaryIcon": {
+      "CFBundleIconFiles": [
+        "AppIcon60x60"
+      ],
+      "CFBundleIconName": "AppIcon"
+    }
+  },
+  "iconFiles": [
+    {
+      "path": "Payload/AI.app/AppIcon60x60@2x.png",
+      "bytes": 14763
+    },
+    {
+      "path": "Payload/AI.app/AppIcon76x76@2x~ipad.png",
+      "bytes": 22798
+    }
+  ],
+  "profileMatchesPreviousVerifiedProfile": true,
+  "embeddedProfile": {
+    "sha256": "053664b957eb46ac189ef5c4af07da44ff7e1405d824233444bb9dc5414ea1d8",
+    "uuid": "a7e3ea10-e31b-4f73-bcc9-b2894d2a3c91",
+    "teamIdentifiers": [
+      "MGYGWUY59K"
+    ],
+    "applicationIdentifier": "MGYGWUY59K.com.fcztcx.mobile",
+    "getTaskAllow": false,
+    "provisionsAllDevices": false,
+    "registeredDeviceCount": 1,
+    "expiration": "2027-08-18T03:18:10+00:00",
+    "cmsSignatureVerifiedWithEmbeddedSigner": true,
+    "signerTrustChainVerified": false,
+    "expectedEasProfileRecordId": "12c29aee-e79e-457c-b25b-bfed3cf83bb6",
+    "expectedEasPortalIdentifier": "BU82Y82DD6",
+    "easProfileIdEqualsEmbeddedUuidClaimed": false,
+    "developerCertificate": {
+      "serialNumber": "5124298A73CDDE2819C98B3490FCE67",
+      "sha256": "d80d8eb4c715c65475e5f00863d103a087d8f34fb89e55afa732730985d3e2df",
+      "notBefore": "2026-08-18T03:18:11+00:00",
+      "notAfter": "2027-08-18T03:18:10+00:00"
+    }
+  },
+  "twoPieceBindingStringPresent": true,
+  "management0123AndPhoneRegistrationStringsPresent": true,
+  "mediaRepairBindingStringsPresent": true,
+  "hermes": {
+    "path": "Payload/AI.app/main.jsbundle",
+    "bytes": 3124251,
+    "sha256": "6c6fe7bdd64a57da9d52dc539bccec8e8946b1efbe43df391b7c60dc29292123",
+    "version": 98,
+    "matches": {
+      "apiBaseUrl": {
+        "value": "https://staging.fcztcx.com/mobile-candidate/app-api",
+        "count": 1,
+        "firstByteOffset": 262906
+      },
+      "oidcIssuer": {
+        "value": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+        "count": 1,
+        "firstByteOffset": 349281
+      },
+      "oidcClientId": {
+        "value": "ido-mobile",
+        "count": 1,
+        "firstByteOffset": 236856
+      },
+      "callback": {
+        "value": "fcztcx://oauth/callback",
+        "count": 1,
+        "firstByteOffset": 263366
+      },
+      "oldApi": {
+        "value": "https://staging.fcztcx.com/app-api",
+        "count": 0,
+        "firstByteOffset": -1
+      },
+      "oldIssuer": {
+        "value": "https://staging.fcztcx.com/auth/realms/ido-staging",
+        "count": 0,
+        "firstByteOffset": -1
+      }
+    },
+    "designerBindingStringsPresent": true,
+    "instructionsExecuted": false,
+    "controlFlowVerified": false
+  },
+  "status": "static-checks-passed-with-macos-and-runtime-limitations",
+  "limitations": [
+    "Windows static inspection does not verify the complete Apple Mach-O code signature, app entitlements signature, or install eligibility.",
+    "CMS mathematical signature is verified with its embedded signer; Apple trust chain and revocation are not validated.",
+    "Embedded profile UUID and EAS record/portal IDs are different identifier kinds; equality is not asserted.",
+    "Provision bytes match the prior verified profile; one registered device is covered, without a current physical-device inspection.",
+    "Exact Hermes byte strings do not prove runtime service routing, server deployment or successful login."
+  ],
+  "helperSha256": "d85d2cfc880e46883ae1d2ec75c8c357055984f3adf0cb93c7cb267a1fa50f4a"
+}
