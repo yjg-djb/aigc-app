@@ -54,3 +54,11 @@ API旧镜像487文件均存在于新镜像；9个差异文件属于本次持续�
 28项Linux检查通过，包括原证据重复读取/防篡改、到期不能启动但可清理、失败后不能再次启动、固定运行配置仅变更Agent镜像和运行目录，以及监督错误信息保护。新单次恢复的systemd/HTTP动作仍为测试替身；真实线上结果待具体许可后执行。
 
 补查原线上监督日志：edge、双库、identity已送入启动信息，随后agent出现 `DOCKER_INSPECT_INVALID` 并清理，API未启动。原已部署runner实际含supervisorPublicReport，首轮脱敏诊断漏读该字段；并非服务器完全没有详细报告。本轮通用runner的简短枚举诊断已提交，固定修复运行目录保留原有报告，不随这次恢复额外更改监督器。
+
+## 单次恢复已实际成功
+
+用户在上述具体恢复确认后要求“你给我优化好，跑通”，沿用此次具体恢复范围执行，没有再次询问。执行前标签 `checkpoint/ai-agent-recovery-before-20260923` 指向40653715c。四文件上传、摘要核验、独立安装与实际只读预检通过；recover仅执行一次，返回 `agent-recovered`、paidCalls=0、displayAccepted=false。
+
+独立线上回读：state为ready，revision2270，六角色api/agent/edge/app-db/identity-db/identity均运行；Agent为d52d25e1…，API为8191bb8a…。完整健康、0138、原激活/审核账本、后台资源检查由固定恢复器实际执行后才开放入口。两个公开manage页面另行读取均HTTP200。原备份及数据库未覆盖，未付费、未构建手机包。
+
+展示仍不能标记通过：原两个系统模特的目录为approved，但关联素材均revoked，可解析数0。已核查原灰衣PNG摘要、1839859字节、既有用户用途记录和active归属账号；应新登记有效素材，不修改旧撤销记录。浏览器连接本次失败，未获得用户登录会话，不重复尝试或伪造用户登录。
