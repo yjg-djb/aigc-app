@@ -201,7 +201,8 @@ class PresentationAgent(BaseAgent):
                 "framing_policy": (
                     "The complete head and both feet must be inside the image. Report "
                     "head_fully_visible and feet_fully_visible from actual pixels."
-                    if outfit.contract_version == "try_on_v2" else "Selected garment visibility."
+                    if outfit.contract_version == "try_on_v2"
+                    else "Selected garment visibility."
                 ),
                 "component_policy": (
                     "For each outerwear_bottom item, report exactly two components: outerwear "
@@ -288,7 +289,13 @@ class PresentationAgent(BaseAgent):
                 "clean negative space while keeping the product dominant."
             ),
         }[kind]
+        person_reference = (
+            agent_input.options.model_reference_url
+            if kind == PresentationAssetKind.MODEL_DISPLAY
+            else None
+        )
         return {
+            **({"person_reference_url": person_reference} if person_reference else {}),
             "review_mode": "presentation_fidelity",
             "presentation_kind": kind.value,
             "presentation_intent": output_intent,
@@ -330,8 +337,14 @@ class PresentationAgent(BaseAgent):
                 *vehicle_wrap_locks,
             ],
             "current_revision": (
-                f"Presentation transformation only ({kind.value}): change the scene, model, "
-                "camera and lighting; do not change the product."
+                f"Presentation transformation only ({kind.value}): change the scene, "
+                "camera and lighting; do not change the product. "
+                + (
+                    "Preserve exactly the selected person; never substitute the person shown "
+                    "in the product source. Insufficient identity evidence must fail."
+                    if person_reference
+                    else "A model may be selected for the scene."
+                )
             ),
             "visibility_policy": visibility_policy,
             "do_not_fail_for": [
@@ -468,6 +481,25 @@ class PresentationAgent(BaseAgent):
             missing = [str(value) for value in raw.get("missing_requirements", [])]
             violations = [str(value) for value in raw.get("violations", [])]
             recommendations = [str(value) for value in raw.get("recommendations", [])]
+            if (
+                asset.kind == PresentationAssetKind.MODEL_DISPLAY
+                and agent_input.options.model_reference_url
+                and agent_input.try_on is None
+            ):
+                person_score = float(raw.get("person_consistency_score", 0))
+                if (
+                    raw.get("same_person") is not True
+                    or raw.get("person_reference_sufficient") is not True
+                    or type(raw.get("person_count")) is not int
+                    or raw.get("person_count") != 1
+                    or not min_product_fidelity <= person_score <= 1
+                ):
+                    violations.append("selected person identity was not preserved or verifiable")
+                    recommendations.append(
+                        "Use the selected person reference, preserve their face, "
+                        "hair and proportions, and keep their face visible; "
+                        "do not copy a person from the product source."
+                    )
             outfit_review = None
             if agent_input.try_on is not None:
                 outfit_review = TryOnVisualReview.model_validate(raw.get("try_on"))
@@ -672,6 +704,38 @@ class PresentationAgent(BaseAgent):
         agent_input = PresentationAgentInput.model_validate(context.input)
         original_try_on = agent_input.try_on
         original_source = agent_input.source_asset
+        if (
+            original_try_on is None
+            and agent_input.options.generate_model_display
+            and agent_input.options.model_reference_url
+        ):
+            # Generation, refinement and review must see the same selected person's bytes.
+            # Capture once before any paid call; a short-lived delivery URL may expire later.
+            person_url = agent_input.options.model_reference_url
+            if person_url.startswith("data:image/"):
+                captured_person = await self._reference_capture.capture(
+                    ImageAsset(
+                        url=person_url,
+                        mime_type=person_url.split(";", 1)[0][5:],
+                        provider="presentation-reference",
+                        model="selected-person",
+                    )
+                )
+            else:
+                captured_person = await self._reference_capture.capture_remote(
+                    person_url,
+                    provider="presentation-reference",
+                    model="selected-person",
+                )
+            agent_input = agent_input.model_copy(
+                update={
+                    "options": agent_input.options.model_copy(
+                        update={
+                            "model_reference_url": captured_person.review_image.url,
+                        }
+                    ),
+                }
+            )
         if original_try_on is not None:
             frozen = await capture_try_on(original_try_on, self._reference_capture)
             agent_input = agent_input.model_copy(
@@ -776,7 +840,14 @@ class PresentationAgent(BaseAgent):
                     )
                 )
                 continue
-            if review.passed or (not self._require_visual_review and agent_input.try_on is None):
+            if review.passed or (
+                not self._require_visual_review
+                and agent_input.try_on is None
+                and not (
+                    asset.kind == PresentationAssetKind.MODEL_DISPLAY
+                    and agent_input.options.model_reference_url
+                )
+            ):
                 assets.append(asset)
                 reviews.append(review)
             else:

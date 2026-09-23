@@ -37,6 +37,10 @@ for p in source['products']:
     shop=next(s for s in shops if s['key']==p['shop']); cat=next(c for c in categories if c['key']==p['group'])
     sizes=['S','M','L','XL'] if p['group'] in ('tshirt','pants','ski') else (['可调开口'] if key=='ring-05' else ['12号','14号','16号']) if p['group']=='ring' else ['40cm','45cm'] if p['group']=='necklace' else ['S','M']
     row=dict(id=uid('product:'+key),store_id=shop['id'],category_id=cat['id'],sku='IDO-EXP-'+key.upper(),name=p['name'],category=cat['name'],description=description[p['group']]+'【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。',cover_url=BASE+image.name,gallery=[BASE+image.name],base_price=p['price'],currency='CNY',price_version=uid('price:'+key),status='active',shipping_fee=0,customizable=True,catalog_attributes={'color':p['color']},metadata={'source':VERSION,'testOnly':True,'imageOrigin':'built-in-image-gen','physicalFulfillment':False},delivery_min_days=0,delivery_max_days=0,shipping_method='体验商品，不实际配送',after_sales_summary='仅用于测试流程，无真实商品或发货。')
+    # These five source prompts explicitly describe a single ski jacket, not a suit/set.
+    if p['group'] == 'ski':
+        assert 'ski jacket' in p['subject']
+        row['catalog_attributes']['try_on_slot'] = 'outerwear'
     products.append(row)
     for index,size in enumerate(sizes):
         variants.append(dict(id=uid('variant:'+key+':'+size),product_id=row['id'],name=p['color']+' · '+size,sku=row['sku']+'-'+str(index+1),image_url=row['cover_url'],attributes={'color':p['color'],'size':size},price=p['price'],price_version=row['price_version'],stock=50,low_stock_threshold=5))

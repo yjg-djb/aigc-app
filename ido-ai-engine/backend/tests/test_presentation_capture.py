@@ -33,6 +33,19 @@ def context(*, scene_only: bool = False) -> AgentContext:
     )
 
 
+def reference_capture() -> ImageAssetCapture:
+    return ImageAssetCapture(
+        ["https://assets.example"],
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
+                200,
+                content=generated_png_bytes(str(request.url)),
+                headers={"content-type": "image/png"},
+            )
+        ),
+    )
+
+
 async def test_every_display_review_uses_exact_captured_pixels() -> None:
     gateway, images, vision = build_review_sequence_gateway([])
     capture = ImageAssetCapture(
@@ -45,7 +58,9 @@ async def test_every_display_review_uses_exact_captured_pixels() -> None:
             )
         ),
     )
-    execution = await PresentationAgent(gateway, asset_capture=capture).execute(context())
+    execution = await PresentationAgent(
+        gateway, asset_capture=capture, reference_capture=reference_capture()
+    ).execute(context())
     output = PresentationAgentOutput.model_validate(execution.output)
     assert len(images.calls) == len(output.generated_assets) == len(vision.calls) == 2
     assert len({review.review_id for review in output.reviews}) == 2
@@ -98,7 +113,11 @@ async def test_unavailable_pixels_never_become_successful_display_output() -> No
 async def test_legacy_uncaptured_output_does_not_claim_content_evidence() -> None:
     gateway, _, _ = build_review_sequence_gateway([])
     output = PresentationAgentOutput.model_validate(
-        (await PresentationAgent(gateway).execute(context())).output
+        (
+            await PresentationAgent(gateway, reference_capture=reference_capture()).execute(
+                context()
+            )
+        ).output
     )
     assert all(asset.content_sha256 is None for asset in output.generated_assets)
     assert all(review.content_sha256 is None for review in output.reviews)

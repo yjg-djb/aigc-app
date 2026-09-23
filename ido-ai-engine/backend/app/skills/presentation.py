@@ -313,9 +313,7 @@ class PresentationPlanningSkill(BaseSkill[PresentationPlanningInput, Presentatio
             skill_input.design_brief.category_capability if skill_input.design_brief else None
         )
         mechanism_plan = (
-            skill_input.design_brief.creative_mechanism_plan
-            if skill_input.design_brief
-            else None
+            skill_input.design_brief.creative_mechanism_plan if skill_input.design_brief else None
         )
         inventive = bool(mechanism_plan and mechanism_plan.enabled)
         specialist_profile = (
@@ -563,10 +561,8 @@ def _fidelity_context(skill_input: PresentationSkillInput) -> str:
             [
                 "APPROVED CREATIVE MECHANISMS: "
                 + "; ".join(item.value for item in mechanism_plan.mechanisms),
-                "IMMUTABLE CREATIVE OPERATIONS: "
-                + "; ".join(mechanism_plan.design_operations),
-                "REQUIRED CREATIVE STATES: "
-                + "; ".join(mechanism_plan.interaction_states),
+                "IMMUTABLE CREATIVE OPERATIONS: " + "; ".join(mechanism_plan.design_operations),
+                "REQUIRED CREATIVE STATES: " + "; ".join(mechanism_plan.interaction_states),
             ]
         )
     return "\n".join(sections)
@@ -614,7 +610,16 @@ class VirtualTryOnSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
                 "Create a photorealistic wearing or human-scale presentation of the exact "
                 "supplied product. The first reference is the immutable product source; any "
                 "second reference controls only the person. "
-                f"{source_handling} "
+                + (
+                    "Use EXACTLY the person in the second reference: preserve their face, hair, "
+                    "apparent age and body proportions. Ignore all people in the product source, "
+                    "including collage panels. Do not create a new fashion model. Keep the "
+                    "selected person's face visible and recognizable. These identity locks "
+                    "override any conflicting model direction below. "
+                    if skill_input.options.model_reference_url
+                    else ""
+                )
+                + f"{source_handling} "
                 f"{skill_input.plan.model_display_direction} "
                 f"Display instruction: {skill_input.options.scene_description}.\n"
                 f"{_fidelity_context(skill_input)}"

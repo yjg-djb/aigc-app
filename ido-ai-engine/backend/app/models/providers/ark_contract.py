@@ -63,6 +63,15 @@ class ArkTryOnReview(ArkReview):
     try_on: TryOnVisualReview
 
 
+class ArkModelDisplayReview(ArkReview):
+    """A selected person is an independent invariant from product fidelity."""
+
+    same_person: bool
+    person_reference_sufficient: bool
+    person_count: int = Field(ge=0, le=100)
+    person_consistency_score: Score
+
+
 class ArkDesignReview(ArkReview):
     """Record unobservable construction separately from a failed visible requirement."""
 

@@ -22,6 +22,7 @@ from app.models.invocations import (
 )
 from app.models.providers.ark_contract import (
     ArkDesignReview,
+    ArkModelDisplayReview,
     ArkReview,
     ArkTryOnReview,
     ChatWireResponse,
@@ -152,6 +153,7 @@ class ArkModelProvider(ModelProvider):
             params_v = VisionParameters.model_validate(request.parameters)
             requirements = dict(params_v.requirements)
             reference = requirements.pop("reference_image_url", None)
+            person_reference = requirements.pop("person_reference_url", None)
             try_on = requirements.pop("try_on_references", None)
             review_schema: type[ArkReview] = ArkReview
             design_source = requirements.get("output_stage") == "creative_design_source"
@@ -235,6 +237,33 @@ class ArkModelProvider(ModelProvider):
                         {
                             "type": "image_url",
                             "image_url": {"url": await self._reference(reference)},
+                        },
+                    ]
+                )
+            if person_reference is not None:
+                if (
+                    not isinstance(person_reference, str)
+                    or requirements.get("review_mode") != "presentation_fidelity"
+                    or requirements.get("presentation_kind") != "model_display"
+                    or not reference
+                ):
+                    raise ArkProviderError("invalid selected person review reference")
+                review_schema = ArkModelDisplayReview
+                content.extend(
+                    [
+                        {
+                            "type": "text",
+                            "text": (
+                                "Selected person reference: show exactly this same person, "
+                                "matching face, hair, apparent age and body proportions. "
+                                "Ignore people depicted in the product source. If the face "
+                                "is hidden or identity cannot be compared, "
+                                "person_reference_sufficient is false."
+                            ),
+                        },
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": await self._reference(person_reference)},
                         },
                     ]
                 )
@@ -416,6 +445,8 @@ class ArkModelProvider(ModelProvider):
         review_type = (
             ArkTryOnReview
             if request.parameters.get("requirements", {}).get("review_mode") == "try_on_fidelity"
+            else ArkModelDisplayReview
+            if request.parameters.get("requirements", {}).get("person_reference_url")
             else ArkDesignReview
             if request.parameters.get("requirements", {}).get("output_stage")
             == "creative_design_source"

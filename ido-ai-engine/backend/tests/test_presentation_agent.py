@@ -94,6 +94,16 @@ class TrackingPresentationVisionProvider(ModelProvider):
                 "violations": [],
                 "recommendations": [] if passed else ["restore the source motif"],
                 "rationale": "source and presentation candidate were compared",
+                **(
+                    {
+                        "same_person": True,
+                        "person_reference_sufficient": True,
+                        "person_count": 1,
+                        "person_consistency_score": 0.96,
+                    }
+                    if request.parameters.get("requirements", {}).get("person_reference_url")
+                    else {}
+                ),
             },
         )
 
@@ -509,7 +519,7 @@ async def test_controlled_categories_keep_fit_structure_and_safety_in_display(
 
 
 @pytest.mark.asyncio
-async def test_presentation_generation_failure_keeps_actionable_provider_detail() -> None:
+async def test_presentation_generation_failure_keeps_fixed_code_not_raw_provider_detail() -> None:
     image = OneSceneFailureProvider()
     vision = TrackingPresentationVisionProvider()
     gateway = ModelGateway()
@@ -536,7 +546,7 @@ async def test_presentation_generation_failure_keeps_actionable_provider_detail(
     output = PresentationAgentOutput.model_validate(execution.output)
     assert output.completion_state.value == "partial"
     assert output.failed_assets[0].kind.value == "scene"
-    assert output.failed_assets[0].reason == "RuntimeError: upstream rate limit"
+    assert output.failed_assets[0].reason == "PRESENTATION_GENERATION_FAILED"
 
 
 @pytest.mark.asyncio
