@@ -1,4 +1,5 @@
 export const marketMessages = {
+  storeUnavailable: "店铺信息暂缺",
   sections: { recommended: "推荐", following: "关注", crowdfunding: "众筹" },
   followingUnavailable: "店铺关注暂未开放", crowdfundingUnavailable: "众筹暂未开放", backToRecommended: "浏览推荐商品",
   templates: "精选创作模板", brands: "品牌与店铺", categories: "产品分类", products: "热门产品", topics: "灵感专题",

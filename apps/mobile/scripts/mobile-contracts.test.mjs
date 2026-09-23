@@ -3644,12 +3644,12 @@ test("blocks real Agent tasks until runtime, contract, billing, controls, and ca
   assert.ok(runtimeBlocked.blockers.includes("CATEGORY_NOT_REGISTERED"));
 });
 
-test("keeps the approved Figma typography and shared touch-target contracts", async () => {
+test("keeps the modest typography refinement and shared touch-target contracts", async () => {
   const tokens = await readFile(new URL("../src/shared/theme/tokens.ts", import.meta.url), "utf8");
   const bottomEntryBar = await readFile(new URL("../src/shared/ui/BottomEntryBar.tsx", import.meta.url), "utf8");
   const primitives = await readFile(new URL("../src/shared/ui/Primitives.tsx", import.meta.url), "utf8");
 
-  assert.match(tokens, /label:\s*\{[^}]*fontSize:\s*12[^}]*lineHeight:\s*18/s);
+  assert.match(tokens, /label:\s*\{[^}]*fontSize:\s*13[^}]*lineHeight:\s*20/s);
   assert.match(tokens, /minimum:\s*Platform\.OS === "android" \? 48 : 44/);
   assert.match(tokens, /standardNavigation:\s*250/);
   assert.match(tokens, /shareSheet:\s*280/);
@@ -3666,7 +3666,7 @@ test("keeps auxiliary copy readable and structural icons platform-neutral", asyn
   const source = (await Promise.all(sourceFiles.map((entry) => readFile(new URL(`../src/${entry.replaceAll("\\", "/")}`, import.meta.url), "utf8")))).join("\n");
 
   assert.match(tokens, /muted: "#666666"/);
-  assert.match(tokens, /utility:\s*\{[^}]*fontFamily: bodyFont[^}]*fontSize: 12[^}]*lineHeight: 18/s);
+  assert.match(tokens, /utility:\s*\{[^}]*fontFamily: bodyFont[^}]*fontSize: 13[^}]*lineHeight: 20/s);
   assert.doesNotMatch(source, /\.\.\.typography\.utility, color: colors\.quiet/);
   assert.doesNotMatch(profile, /[\u{1F300}-\u{1FAFF}]/u);
   assert.match(profile, /function SettingsGlyph\(\)/);

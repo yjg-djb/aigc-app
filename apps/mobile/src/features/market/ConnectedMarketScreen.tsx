@@ -8,6 +8,7 @@ import type { MobileApiError } from "../../platform/network/apiError";
 import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
@@ -259,7 +260,7 @@ function ProductCard({ product,singleColumn,onOpen }: { readonly product: Public
     </View>
     <View style={styles.productFooter}>
       <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
-      <Text numberOfLines={1} style={styles.productMeta}>{product.description || product.category}</Text>
+      <View style={styles.productStore}><FigmaIcon name="store-glyph" size={16} color={colors.muted} /><Text numberOfLines={1} style={styles.productStoreName}>{product.store?.name || messages.storeUnavailable}</Text></View>
       <View style={styles.productTitleRow}><Text style={styles.productPrice}>{formatProductPrice(product)}</Text><AppIcon name={product.customizable ? "plus" : "cart"} color={colors.muted} size={14} /></View>
     </View>
   </Pressable>;
@@ -327,9 +328,10 @@ const styles = StyleSheet.create({
   customBadge: { ...typography.utility,color:colors.info,fontWeight:"900",borderRadius:radii.pill,backgroundColor:colors.infoSoft,paddingHorizontal:7,paddingVertical:4 },
   productFooter: { padding:10 },
   productTitleRow: { flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:5,marginTop:4 },
-  productName: { ...typography.small,color:colors.ink,fontWeight:"900",flex:1,minWidth:88 },
+  productName: { ...typography.body,color:colors.ink,fontWeight:"700",flex:1,minWidth:88 },
   productPrice: { ...typography.heading,color:colors.ink,fontWeight:"700" },
-  productMeta: { ...typography.utility,color:colors.muted,marginTop:3 },
+  productStore: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, marginTop: spacing.xxs },
+  productStoreName: { ...typography.small, color: colors.muted, flex: 1, minWidth: 0 },
   readOnlyAction: { minHeight:touchTargets.minimum,borderRadius:11,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center",paddingHorizontal:8,marginTop:10 },
   readOnlyActionText: { ...typography.utility,color:colors.secondaryInk,textAlign:"center",fontWeight:"800" },
   loadedScope: { ...typography.small,color:colors.muted,marginTop:spacing.xs },

@@ -135,7 +135,7 @@ it("ignores a related-product read that completes after the content changes", as
 it("shows actual linked products in both feed sheet sizes without repeating reads when resizing", async () => {
   boundary.recommendations = [content];
   const navigate = vi.fn();
-  const view = render(<><PublicDiscoverScreen contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} /><button onClick={navigate}>主导航：创作</button></>);
+  const view = render(<><PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} /><button onClick={navigate}>主导航：创作</button></>);
   expect(boundary.catalog).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
   expect(view.queryByRole("dialog")).toBeNull();
@@ -262,7 +262,7 @@ it("shows the actual static cover above comments without claiming video playback
 
 it("closes the home related-products sheet when its source work disappears",async()=>{
   boundary.recommendations=[content];
-  const page=()=> <PublicDiscoverScreen contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate}/>;
+  const page=()=> <PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate}/>;
   const view=render(page());fireEvent.click(view.getByRole("button",{name:"查看关联商品"}));await view.findByRole("button",{name:`查看商品${product.name}`});
   boundary.recommendations=[];view.rerender(page());
   await waitFor(()=>expect(view.queryByTestId("related-products-bounds")).toBeNull());expect(openProduct).not.toHaveBeenCalled();

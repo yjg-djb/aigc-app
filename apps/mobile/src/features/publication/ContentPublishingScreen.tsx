@@ -26,7 +26,7 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title="内容发布"  onBack={onBack} />
+      <DetailHeader backLabel="返回" title="发布作品" onBack={onBack} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}

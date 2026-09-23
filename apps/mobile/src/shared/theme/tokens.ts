@@ -64,18 +64,18 @@ export const motion = {
 const bodyFont = Platform.select({ ios: "PingFang SC", android: "sans-serif", default: "sans-serif" });
 
 export const typography = {
-  input: { fontFamily: bodyFont, fontSize: 17, lineHeight: 24, fontWeight: "400" as const },
-  caption: { fontFamily: bodyFont, fontSize: 11, lineHeight: 16, fontWeight: "400" as const },
+  input: { fontFamily: bodyFont, fontSize: 16, lineHeight: 24, fontWeight: "400" as const },
+  caption: { fontFamily: bodyFont, fontSize: 12, lineHeight: 18, fontWeight: "400" as const },
   display: { fontFamily: bodyFont, fontSize: 30, lineHeight: 36, fontWeight: "800" as const, letterSpacing: -0.7 },
   title: { fontFamily: bodyFont, fontSize: 22, lineHeight: 28, fontWeight: "800" as const, letterSpacing: -0.35 },
-  heading: { fontFamily: bodyFont, fontSize: 16, lineHeight: 22, fontWeight: "700" as const },
-  body: { fontFamily: bodyFont, fontSize: 14, lineHeight: 21, fontWeight: "400" as const },
-  small: { fontFamily: bodyFont, fontSize: 12, lineHeight: 18, fontWeight: "400" as const },
-  label: { fontFamily: bodyFont, fontSize: 12, lineHeight: 18, fontWeight: "700" as const, letterSpacing: 0 },
+  heading: { fontFamily: bodyFont, fontSize: 17, lineHeight: 24, fontWeight: "700" as const },
+  body: { fontFamily: bodyFont, fontSize: 15, lineHeight: 22, fontWeight: "400" as const },
+  small: { fontFamily: bodyFont, fontSize: 13, lineHeight: 20, fontWeight: "400" as const },
+  label: { fontFamily: bodyFont, fontSize: 13, lineHeight: 20, fontWeight: "700" as const, letterSpacing: 0 },
   utility: {
     fontFamily: bodyFont,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 20,
     letterSpacing: 0,
   },
 } as const;

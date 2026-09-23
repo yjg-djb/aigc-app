@@ -61,7 +61,7 @@ const openProduct = vi.fn();
 const openAccount = vi.fn();
 const openSearch = vi.fn();
 function market(state: Parameters<typeof ConnectedMarketScreen>[0]["state"]) { return <ConnectedMarketScreen state={state} loadingMoreProducts={false} productPageFailure={null} loadingMoreExperience={false} experiencePageFailure={null} maxLoaded={100} onLoadMoreProducts={boundary.loadMore} onLoadMoreExperience={vi.fn()} onOpenProduct={openProduct} onRetry={boundary.retry} onOpenCart={boundary.signIn} onOpenSearch={openSearch} />; }
-function discover() { return <PublicDiscoverScreen contentFeedRevision={0} onOpenContent={vi.fn()} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={vi.fn()} />; }
+function discover() { return <PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onOpenContent={vi.fn()} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={vi.fn()} />; }
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; boundary.pageError=null; boundary.endReached=null; });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -156,7 +156,30 @@ it("stops automatic pagination after failure and lets the reader explicitly retr
 
 it("anchors an opened home work and resets to the latest list on explicit refresh",()=>{
   boundary.feed={status:"content",data:{items:[content,{...content,id:"content-B",title:"第二条作品"}],nextCursor:null,capped:false,presentationEvidence:{...evidence,auth:"optional",scope:"public-content-feed-recommend"}}};
-  const open=vi.fn();const view=render(<PublicDiscoverScreen contentFeedRevision={0} onOpenContent={open} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={openSearch}/>);
+  const open=vi.fn();const view=render(<PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onOpenContent={open} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={openSearch}/>);
   fireEvent.click(view.getByText("第二条作品"));expect(open).toHaveBeenCalledWith("content-B");expect(view.getByTestId("paged-feed").getAttribute("data-initial-index")).toBe("1");
   fireEvent.click(view.getByRole("button",{name:"刷新看看新作品"}));expect(view.getByTestId("paged-feed").getAttribute("data-initial-index")).toBe("0");
+});
+
+
+it("opens publishing from the actual home entry without submitting or starting login itself", async () => {
+  const { DiscoverScreen } = await import("../src/features/discover/DiscoverScreen.tsx");
+  const navigate = vi.fn();
+  const view = render(<DiscoverScreen contentFeedRevision={0} onCheckout={vi.fn()} onCustomize={vi.fn()} onOpen={navigate} onOpenContent={vi.fn()} onOpenProduct={openProduct} />);
+  fireEvent.click(view.getByRole("button", { name: "发布作品" }));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith("content-publishing");
+  expect(boundary.signIn).not.toHaveBeenCalled();
+  expect(boundary.like).not.toHaveBeenCalled();
+});
+
+it("uses authoritative store names instead of product descriptions without changing product navigation", () => {
+  const item = { ...product, store: { id: "store-A", name: "日常衣橱 · 体验店", type: "merchant" as const, status: "active" } };
+  const view = render(market({ status: "content", data: { ...data, products: [item] } }));
+  expect(view.getByText(item.store.name)).toBeDefined();
+  expect(view.queryByText(item.description!)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: `查看${item.name}商品详情` }));
+  expect(openProduct).toHaveBeenCalledExactlyOnceWith(item.id);
+  view.rerender(market({ status: "content", data: { ...data, products: [{ ...item, store: null }] } }));
+  expect(view.queryByText(item.store.name)).toBeNull();
+  expect(view.getByText("店铺信息暂缺")).toBeDefined();
 });

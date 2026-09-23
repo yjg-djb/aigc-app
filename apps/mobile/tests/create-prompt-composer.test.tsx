@@ -103,7 +103,7 @@ it("hardware back closes only the expanded panel and retains text and attachment
 it.each([1, 2])("wrapped native text grows through four lines, scrolls beyond the cap and shrinks after deletion at fontScale=%s", fontScale => {
   native.fontScale = fontScale;
   const view = setup(), input = view.getByRole("textbox");
-  expect(native.inputStyle.fontSize).toBe(17);
+  expect(native.inputStyle.fontSize).toBe(16);
   const firstHeight = Number(native.inputStyle.height);
   fireEvent.change(input, { target: { value: "在戒指上刻下纪念日期，再加上喜欢的特殊符号" } });
   act(() => native.measure?.({ nativeEvent: { lines: [{ y: 0, height: 24 * fontScale }, { y: 24 * fontScale, height: 24 * fontScale }] } }));

@@ -86,7 +86,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
 function RailAction({ name, label, value, selected = false, disabled = false, onPress }: {
   readonly name: AppIconName; readonly label: string; readonly value: string; readonly selected?: boolean; readonly disabled?: boolean; readonly onPress: () => void;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${label}，${value}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}><AppIcon name={name} color={selected ? colors.rose : colors.inverse} filled={selected} size={26} /><Text style={styles.railText}>{value}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${label}，${value}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}><AppIcon name={name} color={selected ? colors.rose : colors.inverse} filled={selected} size={30} /><Text style={styles.railText}>{value}</Text></Pressable>;
 }
 function formatCount(value: number): string { return value >= 10000 ? `${(value / 10000).toFixed(1)}万` : String(value); }
 const styles = StyleSheet.create({
@@ -94,10 +94,10 @@ const styles = StyleSheet.create({
   shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
   videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: 48 },
   railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "34%", bottom: 58, width: 58 },
-  rail: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
-  railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: spacing.xxs, paddingVertical: spacing.xxs },
+  rail: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
+  railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: spacing.xxs, paddingVertical: 0 },
   railText: { ...typography.label, color: colors.inverse, textAlign: "center" },
-  avatarAction: { width: 52, height: touchTargets.minimum + 36, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
+  avatarAction: { width: 52, height: touchTargets.minimum + 24, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
   avatarPlaceholder: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
   followAction: { position: "absolute", top: touchTargets.minimum - 12, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
   followBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.rose, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },

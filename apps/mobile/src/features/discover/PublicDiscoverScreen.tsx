@@ -4,6 +4,7 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
 import { RelatedProductsSheet } from "./RelatedProductsSheet";
@@ -15,9 +16,10 @@ type Props = {
   readonly onOpenProduct: (productId: string) => void;
   readonly onOpenAccount: () => void;
   readonly onSearch: () => void;
+  readonly onOpenPublishing: () => void;
 };
 
-export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpenProduct, onOpenAccount, onSearch }: Props) {
+export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpenProduct, onOpenAccount, onSearch, onOpenPublishing }: Props) {
   const session = useMobileSession();
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
@@ -36,12 +38,15 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const authenticationRequired = feed.state.status === "error" && (feed.state.error.kind === "authentication" || feed.state.error.status === 401);
   return <View style={styles.screen} testID="public-discover-immersive">
     <View style={styles.header} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"}>
-      <View accessibilityRole="tablist" style={styles.tabs}>
+      <Pressable accessibilityLabel={copy.publish} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.publish, pressed && styles.pressed]}>
+        <View style={styles.publishFrame}><AppIcon name="plus" size={24} color={colors.inverse} /></View>
+      </Pressable>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
         {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } setMode(value); setShowDetails(false); }} style={styles.tab}>
           <Text style={[styles.tabText, mode === value && styles.tabTextActive]}>{copy[value]}</Text>
           {mode === value ? <View style={styles.underline} /> : null}
         </Pressable>)}
-      </View>
+      </ScrollView>
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
     <View style={styles.feed} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
@@ -99,12 +104,15 @@ function errorMeta(error: unknown): string | null {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, position: "relative", overflow: "hidden", backgroundColor: colors.ink },
-  header: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 2, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  header: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 2, paddingHorizontal: spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  publish: { width: 58, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  publishFrame: { width: 36, height: 28, borderRadius: radii.xs, borderWidth: 2, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
+  tabScroll: { flex: 1 },
   tabs: { flexDirection: "row", gap: spacing.sm },
   tab: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
-  tabText: { ...typography.body, fontWeight: "700", color: colors.inverseMuted }, tabTextActive: { color: colors.inverse },
+  tabText: { ...typography.heading, color: colors.inverseMuted }, tabTextActive: { color: colors.inverse },
   underline: { position: "absolute", bottom: spacing.xxs, alignSelf: "center", width: 20, height: 2, backgroundColor: colors.inverse },
-  search: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  search: { width: 58, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   feed: { flex: 1 }, state: { flexGrow: 1, padding: spacing.xl, alignItems: "center", justifyContent: "center" },
   stateTitle: { ...typography.heading, color: colors.inverse, textAlign: "center", marginTop: spacing.sm },
   stateBody: { ...typography.body, color: colors.inverseMuted, textAlign: "center", marginTop: spacing.sm },
