@@ -16,7 +16,7 @@ LABEL = 'ido.session-keycloak-rehearsal'
 
 def main():
     if sys.argv[1:] not in (['--local-synthetic'], ['--local-synthetic', '--controller'],
-                            ['--local-synthetic', '--controller', '--lost-put-response']):
+                            ['--local-synthetic', '--controller', '--lost-put-response'], ['--local-synthetic', '--live-command']):
         raise ValueError('LOCAL_SYNTHETIC_REQUIRED')
     run = secrets.token_hex(12)
     prefix = 'ido-session-' + run
@@ -176,6 +176,11 @@ def main():
                 'sourceUnchanged': True}), flush=True)
             return before, restore
 
+        if '--live-command' in sys.argv:
+            kc_image, node_image = KC, NODE
+            host_spec = importlib.util.spec_from_file_location('live_command_fixture', ROOT / 'scripts/rehearse-consumer-session-live-command.py')
+            host_module = importlib.util.module_from_spec(host_spec); host_spec.loader.exec_module(host_module)
+            host_module.run(locals()); return
         if '--controller' in sys.argv:
             host_spec = importlib.util.spec_from_file_location('controller_host', ROOT / 'scripts/rehearse-consumer-session-host.py')
             host_module = importlib.util.module_from_spec(host_spec)
@@ -236,5 +241,7 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as error:
-        print(json.dumps({'status': 'local-rehearsal-failed', 'type': type(error).__name__}), flush=True)
+        import traceback
+        print(json.dumps({'status': 'local-rehearsal-failed', 'type': type(error).__name__,
+            'frames':[dict(file=Path(f.filename).name,line=f.lineno,function=f.name) for f in traceback.extract_tb(error.__traceback__)]}), flush=True)
         raise SystemExit(1)
