@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -18,6 +18,8 @@ const copy = zhCN.createComposer;
 export function CreatePromptComposer({ prompt, quotedText, referenceName, generating, onLayout, onFocus,
   onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onVoice, onIP }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+  const fieldTouch = useRef<{ x: number; y: number } | null>(null);
   const [contentHeight, setContentHeight] = useState(0);
   const [reveal] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
@@ -50,14 +52,20 @@ export function CreatePromptComposer({ prompt, quotedText, referenceName, genera
     <View style={styles.row}>
       <Pressable accessibilityLabel={copy.voiceInput} accessibilityRole="button" onPress={() => openTool(onVoice)}
         style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><OutlineIcon name="mic" size={24} /></Pressable>
-      <View style={styles.field}>
+      <View style={styles.field}
+        onTouchStart={event => { fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }}
+        onTouchMove={event => { const start = fieldTouch.current; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
+        onTouchCancel={() => { fieldTouch.current = null; }}
+        onTouchEnd={() => { const tap = fieldTouch.current; fieldTouch.current = null; if (tap && !onRequestLogin && !inputRef.current?.isFocused()) inputRef.current?.focus(); }}>
         {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
           style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
           : <View style={styles.inputContainer}>
-            <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
-              onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
-              style={styles.measure}>{prompt + "\u200b"}</Text>
-            <TextInput accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
+            <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measureLayer}>
+              <Text accessible={false}
+                onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
+                style={styles.measure}>{prompt + "\u200b"}</Text>
+            </View>
+            <TextInput ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
             returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) onSubmit(); }}
             onFocus={() => { setExpanded(false); onFocus?.(); }} onChangeText={onChange}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
@@ -89,7 +97,8 @@ const styles = StyleSheet.create({
   inputContainer: { flex: 1, minWidth: 0 },
   // Independent native text measurement avoids the fixed-height iOS TextInput
   // reporting its old viewport instead of the wrapped text's natural height.
-  measure: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0, ...typography.input },
+  measureLayer: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0 },
+  measure: { ...typography.input },
   input: { minWidth: 0, ...typography.input, color: colors.ink, paddingHorizontal: 0, paddingVertical: spacing.md / 2, textAlignVertical: "top" },
   lockedInput: { flex: 1, minWidth: 0, justifyContent: "center" },
   placeholder: { ...typography.input, color: colors.quiet },

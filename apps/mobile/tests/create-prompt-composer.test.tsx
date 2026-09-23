@@ -1,14 +1,23 @@
-import { useState, type ComponentProps } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState, type ComponentProps } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { nativeEvents } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
 
-const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false }; });
+const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), softKeyboard: false, measurementIgnoresTouches: false }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return { ...boundary,
+    View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, accessibilityElementsHidden }: ComponentProps<typeof import("react-native").View>) => {
+      if (onTouchEnd) native.touchField = (drag = false) => {
+        onTouchStart?.({ nativeEvent: { pageX: 50, pageY: 50 } } as never);
+        if (drag) onTouchMove?.({ nativeEvent: { pageX: 50, pageY: 92 } } as never);
+        onTouchEnd({} as never);
+      };
+      if (pointerEvents === "none" && accessibilityElementsHidden) native.measurementIgnoresTouches = true;
+      return <div>{children}</div>;
+    },
     useWindowDimensions: () => ({ width: 375, height: 812, fontScale: native.fontScale }),
     Text: ({ children, onTextLayout, accessible }: ComponentProps<typeof import("react-native").Text>) => {
       if (onTextLayout) native.measure = onTextLayout as typeof native.measure;
@@ -16,10 +25,14 @@ vi.mock("react-native", async original => {
     }, Keyboard: { ...boundary.Keyboard, dismiss: native.dismiss },
     Pressable: ({ accessibilityLabel, accessibilityState, onPress, children, disabled }: ComponentProps<typeof import("react-native").Pressable>) =>
       <button aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded} disabled={disabled} onClick={() => onPress?.({} as never)}>{typeof children === "function" ? children({ pressed: false }) : children}</button>,
-    TextInput: ({ accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled }: ComponentProps<typeof import("react-native").TextInput>) =>
-      (native.inputStyle = Object.assign({}, ...[style].flat(Infinity)), native.scrollEnabled = scrollEnabled === true, <textarea aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
+    TextInput: forwardRef<import("react-native").TextInput, ComponentProps<typeof import("react-native").TextInput>>(({ showSoftInputOnFocus, accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled }, ref) => {
+      const element = useRef<HTMLTextAreaElement>(null);
+      useImperativeHandle(ref, () => ({ focus: () => element.current?.focus(), isFocused: () => document.activeElement === element.current }) as import("react-native").TextInput);
+      native.softKeyboard = showSoftInputOnFocus === true;
+      return (native.inputStyle = Object.assign({}, ...[style].flat(Infinity)), native.scrollEnabled = scrollEnabled === true, <textarea ref={element} aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
         data-return-key={returnKeyType} data-submit-behavior={submitBehavior} onChange={event => onChangeText?.(event.target.value)}
-        onFocus={() => onFocus?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />),
+        onFocus={() => onFocus?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />);
+    }),
   };
 });
 import { CreatePromptComposer } from "../src/features/create/CreatePromptComposer";
@@ -115,4 +128,38 @@ it.each([1, 2])("wrapped native text grows through four lines, scrolls beyond th
   act(() => native.measure?.({ nativeEvent: { lines: [{ y: 0, height: 24 * fontScale }] } }));
   expect(native.inputStyle.height).toBe(firstHeight); expect(native.scrollEnabled).toBe(false);
   expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
+});
+
+
+it("a tap anywhere in the input field focuses the native input without dismissing its keyboard or remounting the draft", () => {
+  const view = setup({ prompt: "保留多行草稿" }), input = view.getByRole("textbox");
+  expect(native.softKeyboard).toBe(true);
+  expect(native.measurementIgnoresTouches).toBe(true);
+  act(() => native.touchField?.());
+  expect(document.activeElement).toBe(input);
+  expect(view.callbacks.onFocus).toHaveBeenCalledOnce();
+  act(() => native.touchField?.());
+  expect(view.callbacks.onFocus).toHaveBeenCalledOnce();
+  view.rerender(<view.Harness generating />);
+  expect(view.getByRole("textbox")).toBe(input);
+  expect(document.activeElement).toBe(input);
+  expect((input as HTMLTextAreaElement).value).toBe("保留多行草稿");
+  expect(native.dismiss).not.toHaveBeenCalled();
+});
+
+it("the signed-out field still opens login without creating or focusing a text input", () => {
+  const login = vi.fn(), view = setup({ onRequestLogin: login });
+  act(() => native.touchField?.());
+  expect(view.queryByRole("textbox")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.signInToDescribe }));
+  expect(login).toHaveBeenCalledOnce();
+  expect(view.callbacks.onFocus).not.toHaveBeenCalled();
+});
+
+
+it("does not reopen the keyboard after a drag across the field", () => {
+  const view = setup();
+  act(() => native.touchField?.(true));
+  expect(document.activeElement).not.toBe(view.getByRole("textbox"));
+  expect(view.callbacks.onFocus).not.toHaveBeenCalled();
 });

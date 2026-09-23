@@ -7,7 +7,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { ContentRelatedProducts } from "../content/ContentRelatedProducts";
 import { discoverMessages as copy } from "./discoverMessages";
 
-/** One persistent bar: increasing its height lifts the same header above its product rows. */
+/** One persistent bar and list move together; native translation avoids per-frame layout. */
 export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, onOpenProduct, onBarHeight }: {
   mode: "half" | "full" | null; productIds: readonly string[];
   onChangeMode: (mode: "half" | "full") => void; onClose: () => void; onOpenProduct: (id: string) => void;
@@ -16,25 +16,28 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const reduced = useReducedMotion();
   const open = mode !== null;
+  // Load lazily once, then retain the measured list until this story unmounts.
+  // Closing must not shrink the ScrollView or tear down images on its final frame.
   const [rowsMounted, setRowsMounted] = useState(open);
   if (open && !rowsMounted) setRowsMounted(true);
+  const [lastMode, setLastMode] = useState(mode ?? "half");
+  if (mode && mode !== lastMode) setLastMode(mode);
   const [availableHeight, setAvailableHeight] = useState(0);
   const [headerHeight, setHeaderHeight] = useState<number>(touchTargets.minimum);
   const [contentHeight, setContentHeight] = useState(0);
-  const [height] = useState(() => new Animated.Value(touchTargets.minimum));
+  const [progress] = useState(() => new Animated.Value(0));
   const full = mode === "full";
-  const ratio = full ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%";
+  const ratio = lastMode === "full" ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%";
   const maxHeight = Math.max(headerHeight, Math.round(availableHeight * parseFloat(ratio) / 100));
-  const targetHeight = open ? contentHeight > 0 ? Math.min(maxHeight, headerHeight + contentHeight) : maxHeight : headerHeight;
+  const expandedHeight = contentHeight > 0 ? Math.min(maxHeight, headerHeight + contentHeight) : maxHeight;
+  const travel = Math.max(0, availableHeight - headerHeight);
+  const targetProgress = open && travel > 0 ? (expandedHeight - headerHeight) / travel : 0;
   useEffect(() => {
-    let current = true;
-    const animation = Animated.timing(height, { toValue: targetHeight,
-      duration: reduced ? 0 : open ? motion.standardNavigation : motion.quickFeedback, useNativeDriver: false });
-    animation.start(({ finished }) => {
-      if (current && finished && !open) { setRowsMounted(false); setContentHeight(0); }
-    });
-    return () => { current = false; animation.stop(); };
-  }, [open, targetHeight, height, reduced]);
+    const animation = Animated.timing(progress, { toValue: targetProgress,
+      duration: reduced ? 0 : open ? motion.standardNavigation : motion.quickFeedback, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [open, targetProgress, progress, reduced]);
   useEffect(() => {
     if (!open) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -56,7 +59,8 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
     {open ? <Pressable testID="related-products-dismiss" accessibilityRole="button" accessibilityLabel="关闭关联商品"
       style={StyleSheet.absoluteFill} onPress={onClose} /> : null}
     <Animated.View testID={`related-products-${mode ?? "collapsed"}`} accessibilityViewIsModal={open}
-      style={[styles.sheet, { height }]}>
+      style={[styles.sheet, { height: Math.max(headerHeight, availableHeight),
+        transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }]}>
       <View testID="related-products-header" {...gesture.panHandlers} style={styles.header}
         onLayout={event => { const measured = event.nativeEvent.layout.height; setHeaderHeight(measured); onBarHeight?.(measured); }}>
         <Pressable accessibilityRole="button" accessibilityLabel={!open ? "查看关联商品" : full ? "收起关联商品为半屏" : "展开关联商品为全屏"}
@@ -71,7 +75,7 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
       </View>
       {rowsMounted ? <ScrollView pointerEvents={open ? "auto" : "none"} accessibilityElementsHidden={!open}
         importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-        style={styles.scroll} contentContainerStyle={styles.content} onContentSizeChange={(_, measured) => setContentHeight(measured)}>
+        style={[styles.scroll, { height: expandedHeight - headerHeight }]} contentContainerStyle={styles.content} onContentSizeChange={(_, measured) => setContentHeight(measured)}>
         <ContentRelatedProducts showHeading={false} productIds={productIds} onOpenProduct={id => { onClose(); onOpenProduct(id); }} />
       </ScrollView> : null}
     </Animated.View>
@@ -86,5 +90,5 @@ const styles = StyleSheet.create({
   productMark: { padding: spacing.xs },
   title: { ...typography.label, color: colors.inverse, flex: 1 },
   close: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  scroll: { flex: 1, minHeight: 0, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
+  scroll: { flexGrow: 0, flexShrink: 0, minHeight: 0, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
 });
