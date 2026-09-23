@@ -16,6 +16,7 @@ import tarfile
 
 ROOT = Path('/srv/ido-mobile-candidate-v1/designer-maintenance-tools-review-20260922-v1')
 MANIFEST = 'designer-maintenance-tools-manifest.json'
+FORMAT = 'ido-designer-maintenance-tools-v1'
 DESIGNER = ('installation', 'host-entry', 'common', 'flow', 'stop-guard', 'backup', 'backup-engine',
             'host-key', 'journal', 'database', 'worker', 'channel', 'selection', 'service-control',
             'runtime-binding', 'successor-database', 'transition-worker', 'state-transition', 'review')
@@ -85,16 +86,17 @@ def verify_at(root, expected_sha):
     require(hashlib.sha256(raw).hexdigest() == expected_sha)
     manifest = decode(raw)
     require(set(manifest) == {'format', 'sourceCommit', 'files'}
-            and manifest['format'] == 'ido-designer-maintenance-tools-v1'
+            and manifest['format'] == FORMAT
             and re.fullmatch('[a-f0-9]{40}', manifest['sourceCommit']) is not None
             and type(manifest['files']) is dict and set(manifest['files']) == FILES)
+    directories={str(parent) for name in FILES for parent in Path(name).parents if str(parent)!='.'}
     def inventory():
         found = set()
         for parent, folders, names in os.walk(root, followlinks=False):
             for folder in folders:
                 path = Path(parent) / folder
                 meta = path.lstat()
-                require(path.relative_to(root).as_posix() in ('designer-orders', 'mobile-candidate')
+                require(path.relative_to(root).as_posix() in directories
                         and stat.S_ISDIR(meta.st_mode) and meta.st_uid == 0 and not meta.st_mode & 0o022)
             found.update((Path(parent) / name).relative_to(root).as_posix() for name in names)
         return found
@@ -154,7 +156,8 @@ def install(raw, archive_sha, manifest_sha):
         stage.mkdir(mode=0o755)
         sync(stage.parent)
     directory(stage)
-    for folder in ('designer-orders', 'mobile-candidate'):
+    directories={parent.as_posix() for name in FILES for parent in Path(name).parents if str(parent)!='.'}
+    for folder in sorted(directories,key=lambda name:(name.count('/'),name)):
         path = stage / folder
         if not path.exists() and not path.is_symlink():
             path.mkdir(mode=0o755)

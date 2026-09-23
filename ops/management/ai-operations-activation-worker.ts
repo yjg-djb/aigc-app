@@ -8,9 +8,11 @@ import { activateAiOperationsCandidate, type AiActivationPlan } from '../../serv
 import { createActivationReviewBridge } from '../../server/candidates/ai-operations-review-bridge.ts';
 import { createActivationChannel } from './ai-operations-activation-channel.ts';
 
-export interface ActivationWorkerPlan { database:MigrationPlan; activation:AiActivationPlan; policyVersion:string }
+export interface ActivationWorkerPlan { database:MigrationPlan; activation:AiActivationPlan; policyVersion:string; databaseTarget:{user:string;database:string} }
 export function activationWorkerPlanSha(plan:ActivationWorkerPlan){
-  return designerFingerprint([designerMigrationPlanSha(plan.database),plan.activation,plan.policyVersion]);
+  if(!plan.databaseTarget || Object.keys(plan.databaseTarget).sort().join(',')!=='database,user'
+    || ![plan.databaseTarget.user,plan.databaseTarget.database].every(value=>typeof value==='string' && /^[a-z][a-z0-9_]{0,62}$/u.test(value)))throw Error('AI_ACTIVATION_TARGET_INVALID');
+  return designerFingerprint([designerMigrationPlanSha(plan.database),plan.activation,plan.policyVersion,plan.databaseTarget]);
 }
 
 /** Invoke inside the owned network=container:<isolated-maintenance-db> worker.
@@ -20,7 +22,7 @@ export async function runActivationWorker(input:Readable,output:Writable,receive
   const plan:ActivationWorkerPlan=JSON.parse(JSON.stringify(received)),sha=activationWorkerPlanSha(plan);
   const password=await readMaintenancePassword(input,sha);
   let database;
-  try{database=createPostgresDatabase({connectionString:`postgresql://postgres:${password.toString('ascii')}@127.0.0.1:5432/ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867`,
+  try{database=createPostgresDatabase({connectionString:`postgresql://${plan.databaseTarget.user}:${password.toString('ascii')}@127.0.0.1:5432/${plan.databaseTarget.database}`,
     maxConnections:1,connectionTimeoutMs:5000,applicationName:'ido-ai-activation-maintenance'});}
   finally{password.fill(0);}
   try{
