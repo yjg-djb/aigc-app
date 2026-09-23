@@ -77,7 +77,7 @@ export async function run(input) {
     });
     const review=createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database,true),provider,reviewConfig);
     const result=await importManagedModel({database,storage,review,createOperations:createAgentCompanyAssetOperations,
-      createMedia:(db,s)=>createAgentMediaService(createPostgresAgentMediaRepository(db),s,loadAgentAppMediaConfiguration(env)),
+      createMedia:(db,s)=>createAgentMediaService(createPostgresAgentMediaRepository(db),s,{...loadAgentAppMediaConfiguration(env),timeoutMs:config.timeoutMs}),
       image:Buffer.from(received.image,'base64'),signal});
     return {...result,moderationPosts:posts};
   } finally {for(const b of chunks)b.fill(0);await database?.close();storage?.close();}
