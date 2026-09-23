@@ -6,7 +6,7 @@ from pathlib import Path
 import hashlib
 
 ORIGINAL='managed-system-models-20260923-v1'
-FOLDER='managed-model-contract-recovery-20260923-v1'
+FOLDER='managed-model-contract-recovery-20260923-v2'
 def require(ok):
     if ok is not True:raise ValueError('MANAGED_CONTRACT_RECOVERY_REFUSED')
 
@@ -28,7 +28,7 @@ def host_class(base,operations,managed,derive,delivery):
             self.lease();self.verify_delivery();self.verify_release_inputs();self.original()
             require(all(g.verify() is False for g in self.gates.values()))
             require(self.health.verify_all_stopped() is True and self.selected()=='before')
-            s=self.reader.read();require(s['status']=='stopped' and s['revision']==2322 and s['pending'] is None)
+            s=self.reader.read();require(s['status']=='stopped' and s['revision']==2361 and s['pending'] is None)
             require(not s['resources']['container'] and not s['resources']['network'])
             for volume in s['resources']['volume'].values():
                 require(self.C.docker(['container','ls','-aq','--filter','volume='+volume]).strip()==b'')
