@@ -14,7 +14,7 @@ export function createAgentMediaService(repository: AgentMediaRepository, reader
     const current = modelId ? (await repository.model(viewerId, modelId))?.source : "generationId" in source ? await repository.source(source.userId, source.generationId) : undefined;
     if (!current || agentMediaSnapshot(source) !== agentMediaSnapshot(current) || (!modelId && viewerId !== source.userId)) throw privateResultError();
     assertPrivateStorageIdentity(source.storageIdentity, reader.storageIdentity);
-    const token = randomBytes(32).toString("base64url"), expiresAt = new Date(Math.min(Date.now() + ttlMs, Date.parse(source.expiresAt))).toISOString();
+    const token = randomBytes(32).toString("base64url"), expiresAt = new Date(Math.min(Date.now() + ttlMs, source.expiresAt === null ? Infinity : Date.parse(source.expiresAt))).toISOString();
     const grant: AgentMediaGrant = { viewerId, source, modelId, expiresAt };
     await repository.saveGrant(agentMediaTokenHash(token), grant);
     await repository.authorizeGrant(agentMediaTokenHash(token));

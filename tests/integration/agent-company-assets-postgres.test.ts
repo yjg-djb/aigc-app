@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { designerOrderIntentsMigrations } from "../../server/candidates/designer-order-intents-migrations.ts";
+import { installManagedCompanyAssets, verifyManagedCompanyAssets } from "../../server/storage/postgres/managed-company-assets-candidate.ts";
 import { createAgentCompanyAssetOperations, captureCompanyModelImport } from "../../server/candidates/agent-company-model-import.ts";
 import { createPostgresCompanyAssetRepository } from "../../server/storage/postgres/agent-company-asset-repository.ts";
 import { createPostgresAgentMediaRepository } from "../../server/storage/postgres/agent-app-media-repository.ts";
@@ -29,13 +31,15 @@ describe.skipIf(!url).sequential("Independent company photos, atomic catalog imp
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
     const parsed = new URL(url!); parsed.pathname = `/${dbName}`; database = createPostgresDatabase({ connectionString: parsed.toString() });
-    await applyPostgresMigrations(database, agentAppRuntimeMigrations);
+    await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
+    await applyPostgresMigrations(database, designerOrderIntentsMigrations);
+    await installManagedCompanyAssets(database);
   }, 30000);
   afterEach(async () => { for (const h of fixtures.splice(0)) {
     await database.query("update ai_agent_company_assets set cleanup_after=clock_timestamp()+interval '1 day' where user_id=$1", [h.userId]); await h.close();
   } });
   afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
-  async function setup(maxCalls = 10) {
+  async function setup(maxCalls = 10, managed = false) {
     const h = await agentAppFixture(database); fixtures.push(h);
     const transport = safetyTransport(), config = loadAgentSafetyConfiguration({ ...safetyEnvironment(), AGENT_APP_REVIEW_APPROVAL_REF: randomUUID(), AGENT_APP_REVIEW_MAX_CALLS: String(maxCalls) });
     const journal = createPostgresSafetyReviewJournal(database), provider = createTencentImageSafetyProvider(config, transport.fetcher);
@@ -43,7 +47,8 @@ describe.skipIf(!url).sequential("Independent company photos, atomic catalog imp
     const review = createAgentSafetyReviewService(journal, provider, { ...config, acceptanceId: probe.dataId });
     const ops = createAgentCompanyAssetOperations(database, h.object.storage, review), assets = createPostgresCompanyAssetRepository(database);
     const source = captureCompanyAsset({ assetId: randomUUID(), userId: h.userId, rightsRef: "synthetic-company-reuse", sha256: safetyHash(safetyPng),
-      byteLength: safetyPng.length, contentType: "image/png", storageIdentity: h.object.storage.storageIdentity!, expiresAt: new Date(Date.now() + 3600000).toISOString() });
+      byteLength: safetyPng.length, contentType: "image/png", storageIdentity: h.object.storage.storageIdentity!,
+      expiresAt: managed ? null : new Date(Date.now() + 3600000).toISOString(), ...(managed ? { retention: "until_revoked" as const } : {}) });
     const manifest = { version: 1, batchId: randomUUID(), ownerId: h.userId, models: [{ id: randomUUID(), title: "Company model fixture", approvalRef: source.rightsRef, assetId: source.assetId, sha256: source.sha256 }] };
     const repository = createPostgresAgentMediaRepository(database), media = createAgentMediaService(repository, h.object.storage, mediaConfig);
     async function imported() {
@@ -72,6 +77,41 @@ describe.skipIf(!url).sequential("Independent company photos, atomic catalog imp
     expect(row).toEqual({ generation_id: null, company_asset_id: source.assetId });
     for (const table of ["ai_generation_jobs", "ai_private_results"]) expect((await database.query(`select 1 from ${table} where user_id=$1`, [h.userId])).rows).toHaveLength(0);
     expect((await database.query("select * from ai_credit_accounts where user_id=$1", [h.userId])).rows).toEqual(creditBefore);
+  });
+  it("keeps managed company models until explicit revocation while access links still expire", async () => {
+    const f = await setup(10, true); await f.imported();
+    const modelId = f.manifest.models[0]!.id;
+    expect((await database.query("select expires_at,source_json from ai_agent_company_assets where id=$1", [f.source.assetId])).rows[0]?.expires_at).toBeNull();
+    expect(await f.ops.cleanupNext(signal())).toBe(false);
+    const link = await f.media.models.resolve(f.h.foreign, modelId);
+    expect(Date.parse(link!.expiresAt) - Date.now()).toBeGreaterThan(0);
+    expect(Date.parse(link!.expiresAt) - Date.now()).toBeLessThanOrEqual(60000);
+    expect(safetyHash((await f.media.read(tokenOf(link!), signal())).bytes)).toBe(f.source.sha256);
+    expect(safetyHash((await f.media.readModel(f.h.foreign, modelId, signal())).bytes)).toBe(f.source.sha256);
+    await f.ops.revoke(f.h.userId, f.source.assetId);
+    expect(await f.media.models.resolve(f.h.foreign, modelId)).toBeNull();
+    await expect(f.media.read(tokenOf(link!), signal())).rejects.toThrow();
+    expect(await f.ops.cleanupNext(signal())).toBe(true);
+  });
+  it("keeps the full 0138 business ledger and verifies the separately versioned media extension", async () => {
+    const before = (await database.query("select id,checksum from app_schema_migrations order by id")).rows;
+    await installManagedCompanyAssets(database); await verifyManagedCompanyAssets(database);
+    expect((await database.query("select id,checksum from app_schema_migrations order by id")).rows).toEqual(before);
+    expect(before.at(-1)?.id).toBe("0138_designer_order_intents");
+    await database.run(async tx => {
+      await tx.query("update company_asset_lifecycle.schema_version set checksum=$1", ["0".repeat(64)]);
+      await expect(verifyManagedCompanyAssets(tx)).rejects.toThrow("COMPANY_ASSET_SCHEMA_REQUIRED");
+      throw Error("ROLLBACK_FIXTURE_ONLY");
+    }).catch(error => { expect(error.message).toBe("ROLLBACK_FIXTURE_ONLY"); });
+    await verifyManagedCompanyAssets(database);
+  });
+  it("rejects unintentional null dates and never changes an old asset into a managed asset", async () => {
+    const f = await setup(); await f.imported();
+    expect(() => captureCompanyAsset({ ...f.source, expiresAt: null })).toThrow();
+    expect(() => captureCompanyAsset({ ...f.source, retention: "until_revoked" })).toThrow();
+    await expect(f.ops.ingest({ ...f.source, expiresAt: null, retention: "until_revoked" }, safetyPng, signal())).rejects.toThrow();
+    await expect(database.query("update ai_agent_company_assets set expires_at=null where id=$1", [f.source.assetId])).rejects.toThrow();
+    expect((await f.assets.authorize(f.h.userId, f.source.assetId)).expiresAt).toBe(f.source.expiresAt);
   });
   it.each(["Review", "Block"])("keeps a %s safety result private and never uploads or repeats its paid review", async suggestion => {
     const { ops, source, transport, h } = await setup(); transport.controls.suggestion = suggestion;

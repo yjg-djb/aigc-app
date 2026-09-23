@@ -21,7 +21,10 @@ export async function readAuthorizedAgentMedia(authorize: () => Promise<AgentMed
       const bytes = Buffer.from(received);
       if (safetyHash(bytes) !== source.sha256) throw privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 502);
       if (snapshot !== agentMediaSnapshot(await authorize())) throw privateResultError();
-      controller.signal.throwIfAborted(); return { bytes, contentType: source.contentType, expiresAt: source.expiresAt };
+      // A managed catalog asset has no automatic deletion date. Its HTTP/cache
+      // response still has a short lifetime and every subsequent read reauthorizes.
+      controller.signal.throwIfAborted(); return { bytes, contentType: source.contentType,
+        expiresAt: source.expiresAt ?? new Date(Date.now() + 60000).toISOString() };
     })()]);
   } finally { clearTimeout(timer); external.removeEventListener("abort", stop); }
 }

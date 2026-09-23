@@ -27,6 +27,7 @@ import { createAgentSafetyProvider } from "./agent-safety-provider.ts";
 import { createPostgresSafetyReviewJournal } from "../storage/postgres/agent-safety-review-repository.ts";
 import { createAgentSafetyReviewService } from "../orchestration/agent-safety-review-service.ts";
 import { createAgentCompanyAssetOperations } from "./agent-company-model-import.ts";
+import { verifyManagedCompanyAssets } from "../storage/postgres/managed-company-assets-candidate.ts";
 import { loadDesignerRuntimeOptions } from "./designer-configuration.ts";
 import { loadTryOnConfiguration } from "./try-on-configuration.ts";
 import { createPostgresTryOnSourceRepository } from "../storage/postgres/display-try-on-repository.ts";
@@ -144,6 +145,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       async preflight(signal) {
         signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
+          verifyManagedCompanyAssets(database, true),
           Promise.resolve().then(async () => {
             const { snapshot } = await keys.read();
             const usable = snapshot.keys.some(key => typeof key.kid === "string" && ["RS256", "ES256", "EdDSA"].some(algorithm => {

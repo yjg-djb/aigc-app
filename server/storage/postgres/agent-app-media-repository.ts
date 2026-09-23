@@ -6,15 +6,17 @@ import { createPostgresPrivateResultRepository } from "./ai-private-result-repos
 
 interface SourceRow {
   source_user_id: string; generation_id: string; object_key: string; sha256: string; byte_length: number;
-  content_type: PrivateResultRecord["contentType"]; storage_identity: string; source_expires_at: Date;
+  content_type: PrivateResultRecord["contentType"]; storage_identity: string; source_expires_at: Date | null;
   company_asset_id: string | null; rights_ref: string;
 }
 function sourceFromRow(row: SourceRow): AgentMediaSource {
   if (row.company_asset_id) {
     const source = captureCompanyAsset({ assetId: row.company_asset_id, userId: row.source_user_id, rightsRef: row.rights_ref,
-      sha256: row.sha256, byteLength: Number(row.byte_length), contentType: row.content_type, storageIdentity: row.storage_identity, expiresAt: row.source_expires_at.toISOString() });
+      sha256: row.sha256, byteLength: Number(row.byte_length), contentType: row.content_type, storageIdentity: row.storage_identity,
+      expiresAt: row.source_expires_at?.toISOString() ?? null, ...(row.source_expires_at === null ? { retention: "until_revoked" as const } : {}) });
     if (source.objectKey !== row.object_key) throw privateResultError(); return source;
   }
+  if (!row.source_expires_at) throw privateResultError();
   return { ...validatePrivateResult({ userId: row.source_user_id, generationId: row.generation_id, sha256: row.sha256,
     byteLength: Number(row.byte_length), contentType: row.content_type, storageIdentity: row.storage_identity, expiresAt: row.source_expires_at.toISOString() }), objectKey: row.object_key };
 }
@@ -68,7 +70,7 @@ export function createPostgresAgentMediaRepository(database: Database): AgentMed
       if (!row) throw privateResultError();
       // One SQL statement is the authorization point for viewer, catalog, source and job together.
       const source = sourceFromRow(row);
-      if (agentMediaSnapshot(source) !== row.source_json || row.expires_at.getTime() > Date.parse(source.expiresAt)) throw privateResultError();
+      if (agentMediaSnapshot(source) !== row.source_json || (source.expiresAt !== null && row.expires_at.getTime() > Date.parse(source.expiresAt))) throw privateResultError();
       return { viewerId: row.viewer_id, source, modelId: row.model_id, expiresAt: row.expires_at.toISOString() };
     },
     async approveModel(input) {
