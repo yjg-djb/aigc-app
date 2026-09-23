@@ -7,7 +7,7 @@ import stat
 import sys
 import types
 
-ROOT=Path('/srv/ido-mobile-candidate-v1/consumer-session-policy-20260923-v1')
+ROOT=Path('/srv/ido-mobile-candidate-v1/consumer-session-policy-20260923-v2')
 
 
 def run(mode, digest):

@@ -25,7 +25,7 @@ def main():
         files={k:dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for k,v in files.items()})
     raw=json.dumps(descriptor,sort_keys=True,separators=(',',':')).encode()+b'\n'
     files['delivery.json']=raw
-    output=ROOT/'.tmp/consumer-session-policy-20260923-v1.tar.gz'
+    output=ROOT/'.tmp/consumer-session-policy-20260923-v2.tar.gz'
     with tarfile.open(output,'w:gz') as archive:
         for name,data in sorted(files.items()):
             entry=tarfile.TarInfo(name);entry.size=len(data);entry.mode=0o444

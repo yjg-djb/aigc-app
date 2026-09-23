@@ -15,6 +15,7 @@ ROLE = 'io.ido.identity-maintenance-role'
 NODE = 'sha256:ff75f81e9eef0002bbe3f50580e47e1d37a2d11f7ef044f0909afeef23bfdc97'
 LIMIT = 128 * 1024 * 1024
 REALM = 'ido-candidate-34bcd68236c945dcaa6c181b1d505867'
+SEALED_NAMES = frozenset(('backup', 'administrator', 'policy-baseline'))
 
 
 class PrivateResources:
@@ -168,7 +169,7 @@ class PrivateResources:
             '-qAt', '-v', 'ON_ERROR_STOP=1'], raw, timeout=15, limit=4 * 1024 * 1024).decode()
 
     def sealed(self, name):
-        self.C.require(name in ('backup', 'administrator'), 'IDENTITY_SECRET_NAME')
+        self.C.require(name in SEALED_NAMES, 'IDENTITY_SECRET_NAME')
         path = self.private / (name + '.cred')
         credential = 'ido-identity-' + name
         if not path.exists():

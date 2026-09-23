@@ -13,8 +13,54 @@ def load(name):
     spec=importlib.util.spec_from_file_location(name,ROOT/'ops/mobile-candidate'/name)
     result=importlib.util.module_from_spec(spec);spec.loader.exec_module(result);return result
 H=load('consumer-session-live-host.py');A=load('consumer-session-live-audit.py')
+P=load('identity-private-resources.py')
 
 class Tests(unittest.TestCase):
+    def test_missing_sealed_key_contract_fails_before_live_preflight(self):
+        with tempfile.TemporaryDirectory() as folder:
+            h=self.host(folder);h.record=None;h.folder=Path(folder)/'not-created'
+            h.resource_module=SimpleNamespace(SEALED_NAMES={'backup','administrator'})
+            h.binding_module=SimpleNamespace(preflight=lambda _:self.fail('must reject before touching live service'))
+            with self.assertRaises(ValueError):h.check()
+
+    def test_host_management_uses_separate_recoverable_sealed_keys(self):
+        # Exercise the real host -> PrivateResources.sealed contract. The real
+        # Keycloak rehearsal previously supplied keys directly, missing this seam.
+        with tempfile.TemporaryDirectory() as folder:
+            h=self.host(folder);h.record.update(run='a'*24,backupVerified=True)
+            h.C.PRIVATE=Path(folder)
+            def require(value,code):
+                if not value:raise ValueError(code)
+            commands=[]
+            def command(args,raw):
+                commands.append(args)
+                name=next(x for x in args if x.startswith('--name=')).encode()
+                if args[1]=='encrypt':return name+b'\n'+raw
+                require(raw.startswith(name+b'\n'),'WRONG_SEAL_CONTEXT')
+                return raw[len(name)+1:]
+            h.C.require=require;h.C.command=command
+            h.C.read=lambda path,*args,**kwargs:path.read_bytes()
+            h.verify_all_stopped=lambda:True
+            h.admin_count=lambda:'0'
+            h.resource_module=P;h.inspector=SimpleNamespace(KEYCLOAK='fixture')
+            h.resources=P.PrivateResources(h,None);p=h.resources;p.private.mkdir()
+            p.verify=lambda role:{'Id':'fixture'}
+            p.public_mount=lambda *_:{}
+            class ReachedBootstrap(Exception):pass
+            def create(*args,**kwargs):raise ReachedBootstrap()
+            p.create=create
+            with self.assertRaises(ReachedBootstrap):h.manage()
+            self.assertEqual(set(x.name for x in p.private.iterdir()),{'administrator.cred','policy-baseline.cred'})
+            admin=p.sealed('administrator');key=p.sealed('policy-baseline')
+            self.assertNotEqual(admin,key)
+            self.assertEqual(key,p.sealed('policy-baseline'))
+            count=len(commands)
+            for name in ('unapproved','../administrator','policy-baseline/other'):
+                with self.assertRaises(ValueError):p.sealed(name)
+            self.assertEqual(len(commands),count)
+            self.assertEqual(len([args for args in commands if args[1]=='encrypt']),2)
+            admin[:]=b'\0'*len(admin);key[:]=b'\0'*len(key)
+
     def host(self,folder):
         h=H.SessionHost.__new__(H.SessionHost);h.folder=Path(folder);h.cleanup_mode=False;h.revision=0
         h.record=dict(startedAt=time.time()-1,startClock='fixture')

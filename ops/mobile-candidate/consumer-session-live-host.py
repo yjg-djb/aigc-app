@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 TEMPLATE = '3be4417fb01440a5ff120688b22369f10055dba5a1a3c1525259b7027f8074d8'
 MANIFEST = '632db549147ffbe0842cde43bc1cf243c89d05d33051749e92feaca1b3ac1a44'
-SCOPE = dict(operation='consumer-session-policy-20260923-v1', windowSeconds=1800,
+SCOPE = dict(operation='consumer-session-policy-20260923-v2', windowSeconds=1800,
     realm='ido-candidate-34bcd68236c945dcaa6c181b1d505867', before=[300,600], after=[2592000,7776000],
     runtimeTemplateSha256=TEMPLATE, runtimeManifestSha256=MANIFEST,
     reopenAfterHealth=True, restoreDatabases=False, mobileBuilds=0, paidCalls=0)
@@ -25,7 +25,7 @@ class SessionHost:
     def __init__(self, bound, delivery, load, binding_module, delivery_sha):
         self.bound, self.delivery, self.load = bound, Path(delivery), load
         self.binding_module, self.delivery_sha = binding_module, delivery_sha
-        self.folder = bound.C.PRIVATE/'consumer-session-policy-20260923-v1'
+        self.folder = bound.C.PRIVATE/'consumer-session-policy-20260923-v2'
         self.C = SimpleNamespace(**{**vars(bound.C), 'PRIVATE':self.folder})
         template = bound.runtimes['after']['template']
         self.inspector = SimpleNamespace(ID=self.C.ID,
@@ -71,6 +71,7 @@ class SessionHost:
 
     def check(self):
         require(self.record is None and not self.folder.exists())
+        require({'backup','administrator','policy-baseline'} <= self.resource_module.SEALED_NAMES)
         result = self.binding_module.preflight(self.bound)
         require(result['runtimeSha256'] == TEMPLATE and result['manifestSha256'] == MANIFEST)
         return {**result, 'scope':SCOPE, 'deliverySha256':self.delivery_sha}
@@ -155,10 +156,11 @@ class SessionHost:
         count=self.admin_count(); require(count in ('0','1'))
         if cleanup and count=='0': return
         require(cleanup or count=='0')
-        secret=p.sealed('administrator'); key=p.sealed('policy-baseline')
+        secret=p.sealed('administrator'); key=bytearray()
         namespace='container:'+p.verify('primary')['Id']
         env=dict(KC_DB='postgres',KC_DB_URL='jdbc:postgresql://127.0.0.1:5432/keycloak',KC_DB_USERNAME='keycloak')
         try:
+            key=p.sealed('policy-baseline')
             if count=='0':
                 p.create('bootstrap',self.inspector.KEYCLOAK,namespace,'/bin/bash',['/bootstrap.sh','session-maintenance-'+self.record['run']],
                     env=env,mounts=p.public_mount('ops/mobile-candidate/consumer-session-bootstrap.sh','/bootstrap.sh'),readonly=False)
@@ -230,11 +232,12 @@ class SessionHost:
             self.mutate('private-directory');p.private.mkdir(mode=0o700);self.C.fsync_directory(self.folder)
             p.start_database();p.backup();self.manage();self.audit_and_retire()
             return self.restore()
-        except BaseException:
+        except BaseException as error:
             # Keep the gate closed; automatic recovery may only reconcile the
             # owned administrator and prove exact durable preservation.
             self.cleanup_mode=True
-            try: return self.cleanup(consent)
+            failure=dict(stage=self.record['stage'],type=type(error).__name__)
+            try: return {**self.cleanup(consent),'interruption':failure}
             except BaseException:
                 self.bound.close_gates();self.mutate('handoff-required',handoffRequired=True)
                 raise
