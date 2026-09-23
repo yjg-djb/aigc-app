@@ -11,6 +11,8 @@ import type { useTryOnCatalog } from "./useTryOnCatalog.ts";
 import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { useFavoriteProductPreview } from "./useFavoriteProductPreview.ts";
 
 function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, disabled, onSelect }: {
   client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
@@ -19,22 +21,25 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, d
   const singleWork = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
   const work = singleWork ? detail.task : undefined;
-  const garmentImage = useTryOnSourceImage(work ? null : client, item);
+  const favorite = item.source === "favorite";
+  const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : undefined);
+  const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
   const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
-  const title = work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title;
+  const title = product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
-  const blocked = disabled || detail.loading || unavailable && !selected && !detail.error;
+  const blocked = disabled || detail.loading || unavailable && !selected && !detail.error && !product.error;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
-    onPress={() => { if (detail.error) detail.retry(); else if (image.error) image.retry(); else if (work) onSelectWork?.(work); else onSelect(); }} style={[styles.work, selected && styles.selected]}>
+    onPress={() => { if (product.error) product.retry(); else if (detail.error) detail.retry(); else if (image.error) image.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); }} style={[styles.work, selected && styles.selected]}>
     <View style={styles.workImageWrap}>
-      {image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.body}>{detail.error ? copy.retryRead : unavailable ? copy.sourceRemoved : image.error ? copy.retryImage : copy.imageLoading}</Text>}</View>}
+      {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" style={styles.workImage} />
+        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.body}>{detail.error || product.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : image.error ? copy.retryImage : copy.imageLoading}</Text>}</View>}
       {!unavailable || selected ? <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View> : null}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text><Text style={styles.workAction}>{detail.error ?? (unavailable ? unavailableLabel : image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign)}</Text></View>
+    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text><Text style={styles.workAction}>{product.error ? copy.retryRead : detail.error ?? (unavailable ? unavailableLabel : image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign)}</Text></View>
   </Pressable>;
 }
 

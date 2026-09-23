@@ -159,7 +159,7 @@ it.each(["catalog", "direct", "outside-history"])("displays a non-garment work f
   requestImage(view); requestImage(view); await flush();
   const draft = [...h.drafts.values()][0]!;
   expect(draft.command.body.input).toMatchObject({ projectId, modelId: uuid(50),
-    selection: { sourceTaskId: uuid(80), outputs: ["model_display", "scene"] } });
+    selection: { sourceTaskId: uuid(80), outputs: ["model_display"] } });
   expect("mode" in draft.command.body.input).toBe(false);
   expect(writes().filter(call => call[0].endsWith("/submit"))).toHaveLength(1);
   h.complete(draft.command.body.idempotencyKey); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -432,6 +432,20 @@ it("keeps observing a work awaiting review and displays its approved result with
   const before = writes().length;
   h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(4000); }); await flush();
+  expect(view.getByAltText(canvasCopy.design)).toBeDefined();
+  expect(writes()).toHaveLength(before);
+});
+
+it("does not postpone task observation when the canvas repeatedly re-renders", async () => {
+  const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
+  requestImage(view); await flush();
+  const id = [...h.tasks.keys()][0]!;
+  h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
+  const before = writes().length;
+  for (let frame = 0; frame < 5; frame++) {
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    view.rerender(creation()); await flush();
+  }
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   expect(writes()).toHaveLength(before);
 });

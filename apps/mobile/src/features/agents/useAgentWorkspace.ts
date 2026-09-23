@@ -148,11 +148,15 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     if (canvas) { canvasCommand.current = null; uncertainCanvasSubmissions.current.delete(task.id); }
     update({ task, submissionUnconfirmed: false });
   });
+  const readLatest = useRef(readTask);
+  readLatest.current = readTask;
+  const [pollTick, setPollTick] = useState(0);
+  const shouldPoll = !!(canvas ? canvasPending(state.task) : pending(state.task));
   useEffect(() => {
-    if (!active || state.loading || state.busy || state.error || !(canvas ? canvasPending(state.task) : pending(state.task))) return;
-    const timer = setTimeout(() => { readAttempt.current++; void readTask(); }, Math.min(30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
+    if (!active || state.loading || state.busy || state.error || !shouldPoll) return;
+    const timer = setTimeout(() => { readAttempt.current++; void readLatest.current().finally(() => setPollTick(value => value + 1)); }, Math.min(canvas ? 5_000 : 30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
     return () => clearTimeout(timer);
-  });
+  }, [active, state.loading, state.busy, state.error, state.task?.id, state.task?.taskVersion, shouldPoll, canvas, pollTick]);
 
   const saveCreative = (prompt: string, productType: string, constraints?: readonly string[]) => run(async (client, owner) => {
     if (!state.terms) return;
@@ -221,7 +225,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     const current = await client.get(taskReference(client.accountId, sourceTask)); owner.fence();
     const confirmed = await client.confirm(prepareConfirmation(client.accountId, current.id, current)); owner.fence();
     return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
-      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display", "scene"] : ["scene"] });
+      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display"] : ["scene"] });
   }, onAccepted);
   const confirm = (onConfirmed?: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
     if (!selected.current) return;
