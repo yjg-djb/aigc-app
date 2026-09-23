@@ -31,3 +31,26 @@ API旧镜像487文件均存在于新镜像；9个差异文件属于本次持续�
 准备修复镜像和绑定当前已提交激活结果的恢复交付。不得直接重跑原 apply 或删除 failure/claim 文件以伪装首次执行。恢复须检查当前关闭/停机状态、已提交审核与账本、持久卷、原备份、固定新旧配置，再执行明确的一次服务恢复；不重新审核、不迁移、不覆盖还原数据库。原窗口届满不得修改原截止。新操作与新载荷需具体可审范围，不沿用已消耗的一次付费审核许可。
 
 恢复健康后还需要新模特素材登记与实际展示验收，不能把本地工厂通过当成线上恢复。
+
+## 已封存的恢复交付（尚未上传或执行）
+
+修复源码 `9ef5d6a258c1018b966aee5257bca8695a6bfb9d`；恢复控制源码 `52b26ac32ab36ba62e47dd3ed5443445e7904494`。完整固定清单见 `ai-agent-recovery-delivery.json`。
+
+新 Agent 镜像 `sha256:d52d25e1d01b3d77027ab9bc75f0042eca043e7eabcbff2f2142aa16f2869211` 已本地构建并检查142个来源文件；直接用最终镜像（不替换源码挂载）创建应用和13条路由、模型策略一致核验通过。API镜像保持本次固定版本。
+
+| 上传文件 | 字节 | SHA256 |
+| --- | ---: | --- |
+| agent-repair-image.tar | 90482688 | 5a88ab2c43184661c3f3aca22320c465c4ff58bf237662b48411aaea9ed70d1c |
+| runtime.tar.gz | 3418725 | 1b1ab7c5db8816c46b23ebc2aa223490419d58adb63d92ea8161b08f4f7e85bc |
+| recovery-sources.tar.gz | 4444 | ac36047de14d2d5def8b1bb9abd2ac75a8674b74e3f2ef62949e519979554dd9 |
+| recovery-control.py | 12175 | 1c2f8c05c0be87433f80e3d744dd1131b9acf0f6314e01178c3f20c5b754f05f |
+
+目标仍为 `ecs-user@47.115.73.81`。四文件上传目录 `/home/ecs-user/designer-prestage-20260922-1e8f5f1fb/ai-agent-repair-20260923-v1/`；运行目录独立安装至 `/srv/ido-mobile-candidate-v1/ai-operations-repair-20260923-v1`。归档为内部服务源码/配置/镜像，无凭据或新增用户素材。
+
+新运行manifest `b3526999351a5f4e9e0efa0ee66c69166c39e0a8204fa10e8d446e65b87d18bf`，template `be0c80a6affdd4678bfac3cc03e3b1b7d6e091b413312dc220a14ceed08ba973`。原36个维护文件（含双库加密备份）的摘要固定，恢复前和关键操作前复核原文件不变；不解密展示备份或凭据。支持stage/check/recover/cleanup，scope摘要 `6c2d018b95fb45cd68e12bf8c8c4a3e961634d9fbc612d14fc793ebd5809cb84`。
+
+拟执行：四文件校验及独立安装→实际只读预检→**新的一次30分钟服务恢复窗口**→只启动一次修复后固定服务→真实健康、0138、原激活/审核/账本权威回读、管理网页资源检查→成功开放入口。失败关闭并清理，可超时完成停机；不得重复启动、付费、迁移、覆盖恢复数据库或修改原维护截止。失去执行回复也不得直接重跑recover，需先读新意图和回执。
+
+28项Linux检查通过，包括原证据重复读取/防篡改、到期不能启动但可清理、失败后不能再次启动、固定运行配置仅变更Agent镜像和运行目录，以及监督错误信息保护。新单次恢复的systemd/HTTP动作仍为测试替身；真实线上结果待具体许可后执行。
+
+补查原线上监督日志：edge、双库、identity已送入启动信息，随后agent出现 `DOCKER_INSPECT_INVALID` 并清理，API未启动。原已部署runner实际含supervisorPublicReport，首轮脱敏诊断漏读该字段；并非服务器完全没有详细报告。本轮通用runner的简短枚举诊断已提交，固定修复运行目录保留原有报告，不随这次恢复额外更改监督器。
