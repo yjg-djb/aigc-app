@@ -13,15 +13,22 @@ import { usePublicContentActions } from "../content/usePublicContentActions.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
+import { RelatedProductsSheet } from "./RelatedProductsSheet";
+
 type Props = {
   readonly content: PublicContent; readonly height: number;
   readonly onContentChange: (content: PublicContent) => void;
   readonly onOpenContent: (id: string) => void;
-  readonly onOpenRelatedProducts: () => void; readonly relatedProductsOpen: boolean;
   readonly onOpenAccount: () => void;
+  readonly relatedProductsMode: "half" | "full" | null;
+  readonly onChangeRelatedMode: (mode: "half" | "full") => void;
+  readonly onCloseRelatedProducts: () => void;
+  readonly onOpenProduct: (id: string) => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ content, height, onContentChange, onOpenContent, onOpenRelatedProducts, relatedProductsOpen, onOpenAccount }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ content, height, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+  const relatedProductsOpen = relatedProductsMode !== null;
+  const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
   const [authorVisible, setAuthorVisible] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
@@ -45,7 +52,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={content.title} resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={StyleSheet.absoluteFill} /> : <View style={styles.coverMissing}><Text style={styles.muted}>{copy.coverMissing}</Text></View>}
     <View pointerEvents="none" style={styles.shade} />
     {content.kind === "video" ? <Text style={styles.videoNotice}>{copy.videoCover}</Text> : null}
-    <ScrollView contentContainerStyle={styles.rail} style={styles.railScroll} showsVerticalScrollIndicator={false}>
+    <ScrollView testID="story-action-rail" accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"} contentContainerStyle={styles.rail} style={[styles.railScroll, { bottom: content.relatedProductIds.length ? barHeight + spacing.xs : spacing.xs }]} showsVerticalScrollIndicator={false}>
       <View style={styles.avatarAction}>
       <Pressable accessibilityRole="button" accessibilityLabel={`查看创作者${content.author.name}`} onPress={() => setAuthorVisible(true)} style={styles.avatarLink}>
         {content.author.avatarUrl ? <Image source={{ uri: content.author.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.inverse}>{content.author.name.slice(0, 1)}</Text></View>}
@@ -58,7 +65,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value="—" selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
       <RailAction name="share" label={copy.share} value={formatCount(content.metrics.shares)} onPress={() => setShareVisible(true)} />
     </ScrollView>
-    <View style={styles.bottom}>
+    <View style={styles.bottom} accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"}>
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
         <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
@@ -68,10 +75,12 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       </ScrollView>
       {actions.mutation.busy ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{copy.submitting}</Text> : null}
       {actions.mutation.feedback.status !== "idle" && actions.mutation.feedback.status !== "submitting" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{actions.mutation.feedback.status === "success" ? actions.mutation.feedback.message : pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
-      {content.relatedProductIds.length ? <Pressable accessibilityRole="button" accessibilityLabel="查看关联商品" accessibilityState={{ expanded: relatedProductsOpen }} onPress={onOpenRelatedProducts} style={styles.related}>
-        <View style={styles.productMark}><AppIcon name="cart" color={colors.inverse} size={20} /></View><Text style={styles.relatedText}>{copy.related} · {content.relatedProductIds.length}</Text><AppIcon name="chevron-up" color={colors.inverse} size={18} />
-      </Pressable> : null}
+      {content.relatedProductIds.length ? <View style={{ height: barHeight }} /> : null}
     </View>
+    {content.relatedProductIds.length ? <RelatedProductsSheet mode={relatedProductsMode}
+      productIds={content.relatedProductIds} onBarHeight={setBarHeight}
+      onChangeMode={onChangeRelatedMode} onClose={onCloseRelatedProducts}
+      onOpenProduct={onOpenProduct} /> : null}
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
       {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></View> : null}
     </Modal>
@@ -93,8 +102,8 @@ const styles = StyleSheet.create({
   page: { width: "100%", backgroundColor: colors.ink, overflow: "hidden" }, coverMissing: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
   videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: 48 },
-  railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "34%", bottom: 58, width: 58 },
-  rail: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
+  railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "34%", width: 58 },
+  rail: { flexGrow: 1, justifyContent: "flex-end", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
   railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: spacing.xxs, paddingVertical: 0 },
   railText: { ...typography.label, color: colors.inverse, textAlign: "center" },
   avatarAction: { width: 52, height: touchTargets.minimum + 24, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
@@ -107,8 +116,6 @@ const styles = StyleSheet.create({
   captionScroll: { flexShrink: 1, marginRight: 72 }, caption: { padding: spacing.md }, author: { ...typography.body, fontWeight: "700", color: colors.inverse },
   captionAction: { minHeight: touchTargets.minimum }, title: { ...typography.heading, color: colors.inverse, marginTop: spacing.xs }, body: { ...typography.small, color: colors.inverse, marginTop: spacing.xs },
   feedbackButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
-  related: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.relatedProductGlass },
-  productMark: { padding: spacing.xs }, relatedText: { ...typography.label, color: colors.inverse, flex: 1 },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { maxHeight: "80%", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: spacing.lg, paddingBottom: spacing.xl },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, sheetTitle: { ...typography.heading, color: colors.ink, flex: 1 },

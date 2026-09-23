@@ -6,10 +6,11 @@ import type { CommerceAddress } from "../src/shared/commerce/commerceTypes.ts";
 vi.hoisted(() => { vi.stubGlobal("require", () => 1); });
 
 // The native boundary maps real component events to DOM events. It does not emulate server responses.
-vi.mock("react-native", () => {
+vi.mock("react-native", async original => {
+  const { Animated } = await original<typeof import("react-native")>();
   const View = ({ children, accessibilityRole }: { children?: ReactNode; accessibilityRole?: string }) => createElement("div", { role: accessibilityRole }, children);
   return {
-    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View,
+    Animated, View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
     Pressable: ({ children, onPress, disabled, accessibilityLabel, accessibilityRole, accessibilityState }: {
       children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityRole?: string;

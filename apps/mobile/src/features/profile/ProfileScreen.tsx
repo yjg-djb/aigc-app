@@ -1,5 +1,6 @@
 import { productFavoritesCopy as favoritesCopy } from "../../shared/messages/productFavorites.zh-CN.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { SheetSurface } from "../../shared/ui/AppModal";
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -129,7 +130,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSettingsVisible(false)} transparent visible={settingsVisible}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭设置" accessibilityRole="button" onPress={() => setSettingsVisible(false)} style={styles.scrim} />
-          <View accessibilityViewIsModal style={[styles.settingsSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+          <SheetSurface accessibilityViewIsModal style={[styles.settingsSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
             <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
               <View style={styles.settingsHeader}>
@@ -143,7 +144,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
               {identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null}
               <Pressable accessibilityRole="button" accessibilityHint={accountCopy.profileHint} onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{accountCopy.preferencesTitle}</Text><Text style={styles.accountCenterBody}>{accountCopy.preferencesBody}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
             </ScrollView>
-          </View>
+          </SheetSurface>
         </View>
       </Modal>
     </>

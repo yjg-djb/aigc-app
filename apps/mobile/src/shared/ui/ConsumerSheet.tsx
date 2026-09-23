@@ -1,4 +1,5 @@
 import { AppModal as Modal } from "./AppModal";
+import { SheetSurface } from "./AppModal";
 import type { PropsWithChildren } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
@@ -14,14 +15,14 @@ export function ConsumerSheet({ visible, onClose, title, children }: PropsWithCh
   return <Modal transparent visible={visible} animationType={reduced ? "none" : "slide"} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} style={styles.scrim} onPress={onClose} />
-      <View accessibilityViewIsModal style={[styles.sheet, { height: layout.compactSheetMaxHeight }]}>
+      <SheetSurface accessibilityViewIsModal style={[styles.sheet, { height: layout.compactSheetMaxHeight }]}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
         </View>
         <View style={styles.body}>{children}</View>
-      </View>
+      </SheetSurface>
     </View>
   </Modal>;
 }

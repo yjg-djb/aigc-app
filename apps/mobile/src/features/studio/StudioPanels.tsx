@@ -1,4 +1,5 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { SheetSurface } from "../../shared/ui/AppModal";
 import type { ReactNode } from "react";
 import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -44,7 +45,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.modalRoot}>
         <Pressable accessibilityLabel="关闭人物选择" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+        <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View style={styles.headingCopy}>
@@ -85,7 +86,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
           </ScrollView>
 
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.applyButton}><Text style={styles.applyText}>应用并返回预览</Text></Pressable>
-        </View>
+        </SheetSurface>
       </View>
     </Modal>
   );
@@ -116,7 +117,7 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.modalRoot}>
         <Pressable accessibilityLabel="关闭当前展示商品" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <View accessibilityViewIsModal style={[styles.productSheet, { maxHeight: layoutPolicy.compactSheetMaxHeight }]}>
+        <SheetSurface accessibilityViewIsModal style={[styles.productSheet, { maxHeight: layoutPolicy.compactSheetMaxHeight }]}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View style={styles.headingCopy}>
@@ -145,7 +146,7 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
               );
             })}
           </ScrollView>
-        </View>
+        </SheetSurface>
       </View>
     </Modal>
   );

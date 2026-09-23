@@ -40,7 +40,7 @@ const offline = () => new MobileApiError({ kind: "network", code: "OFFLINE", mes
 function HomeWork() {
   const [current, setCurrent] = useState(content);
   return <PublicStoryPage content={current} height={700} onContentChange={setCurrent} onOpenContent={vi.fn()}
-    onOpenRelatedProducts={vi.fn()} relatedProductsOpen={false} onOpenAccount={vi.fn()} />;
+    relatedProductsMode={null} onChangeRelatedMode={vi.fn()} onCloseRelatedProducts={vi.fn()} onOpenProduct={vi.fn()} onOpenAccount={vi.fn()} />;
 }
 beforeEach(() => {
   for (const mock of [boundary.reaction, boundary.follow, boundary.detail]) mock.mockReset();

@@ -1,7 +1,8 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { SheetKeyboardSurface } from "../../shared/ui/AppModal";
 import { useLayoutEffect, useRef, useState } from "react";
 import { searchPages } from "../../shared/messages/searchPages.ts";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
@@ -62,7 +63,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
         {!(layout.isLargeText || layout.isShortScreen) ? <View pointerEvents="none" style={styles.coverArea}>
           {content.coverUrl ? <Image accessibilityLabel={`${content.title} · ${searchPages.staticCover}`} source={{ uri: content.coverUrl }} resizeMode="contain" style={styles.compactCover} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
         </View> : null}
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.sheet, { height: layout.isLargeText || layout.isShortScreen ? "90%" : "62%", maxHeight: layout.sheetMaxHeight }]}>
+        <SheetKeyboardSurface behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.sheet, { height: layout.isLargeText || layout.isShortScreen ? "90%" : "62%", maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.safeContent}>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -100,7 +101,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
               : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
           </View>
         </View>
-        </KeyboardAvoidingView>
+        </SheetKeyboardSurface>
       </View>
     </Modal>
   );

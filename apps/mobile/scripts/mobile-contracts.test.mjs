@@ -4497,9 +4497,12 @@ test("keeps page and bottom-sheet inputs visible when the software keyboard open
   const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
 
   for (const source of [app, create, discover]) {
-    assert.match(source, /KeyboardAvoidingView/);
+    assert.match(source, /(?:KeyboardAvoidingView|SheetKeyboardSurface)/);
     assert.match(source, /behavior=\{Platform\.OS === "ios" \? "padding" : "height"\}/);
   }
+  const modal = await readFile(new URL("../src/shared/ui/AppModal.tsx", import.meta.url), "utf8");
+  assert.match(modal, /Animated\.createAnimatedComponent\(KeyboardAvoidingView\)/);
+  assert.match(discover, /<SheetKeyboardSurface behavior=/);
   assert.match(discover, /accessibilityLabel="评论内容"/);
   assert.match(addressCenter, /contentContainerStyle=\{styles\.content\} keyboardShouldPersistTaps="handled"/);
   assert.match(addressCenter, /label="收货人（必填）"/);

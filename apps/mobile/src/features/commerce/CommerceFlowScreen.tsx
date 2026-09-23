@@ -1,4 +1,5 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { SheetSurface } from "../../shared/ui/AppModal";
 import { useMemo, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -173,12 +174,12 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭规格" accessibilityRole="button" onPress={() => setSpecVisible(false)} style={styles.scrim} />
-          <View accessibilityViewIsModal style={[styles.specSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+          <SheetSurface accessibilityViewIsModal style={[styles.specSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
             <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}><AppIcon color={colors.ink} name="close" /></CircleButton></View>
             <View style={styles.costCard}>{([["商品金额", `¥${selectedVariant.price.toLocaleString("zh-CN")}`], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
             <Pressable accessibilityHint="当前商品属于本地设计预览，将前往真实市场选择可加入服务端购物车的商品" accessibilityRole="button" onPress={onCheckout} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>前往真实市场</Text></Pressable>
-          </View>
+          </SheetSurface>
         </View>
       </Modal>
       <ShareSheet onClose={() => setShareVisible(false)} title={product.title} visible={shareVisible} />

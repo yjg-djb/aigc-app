@@ -20,7 +20,7 @@ vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: {
 vi.mock("../src/features/create/ConnectedCreateScreen", () => ({ ConnectedCreateScreen: () => null }));
 vi.mock("../src/features/create/useShopTemplates", async () => { const { testShopCatalog } = await import("./shop-template-fixtures"); return { useShopTemplates: () => testShopCatalog }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
-vi.mock("../src/shared/ui/AppModal", () => ({ AppModal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <section role="dialog">{children}</section> : null }));
+vi.mock("../src/shared/ui/AppModal", async original => ({ ...await original<object>(), AppModal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <section role="dialog">{children}</section> : null }));
 vi.mock("../src/features/create/CreateCanvasPreview", () => ({ CreateCanvasPreview: ({ editing, children }: { editing: boolean; children?: ReactNode }) => <div data-testid="preview" data-editing={editing}>{children}</div> }));
 vi.mock("../src/features/create/CreateConversation", () => ({ createConcepts: [],
   CreateConversation: ({ prompt, onPromptChange, composing, onReference, onVoice }: ComponentProps<typeof import("../src/features/create/CreateConversation").CreateConversation>) => <>

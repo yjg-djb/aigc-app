@@ -1,4 +1,5 @@
 import { AppModal as Modal } from "./AppModal";
+import { SheetSurface } from "./AppModal";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -33,7 +34,7 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.root}>
         <Pressable accessibilityLabel={copy.close} accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: layout.sheetMaxHeight }]}>
+        <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.content}>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -54,7 +55,7 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
           {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}><Text style={styles.optionText}>{copy.cancel}</Text></Pressable>
           </View>
-        </View>
+        </SheetSurface>
       </View>
     </Modal>
   );

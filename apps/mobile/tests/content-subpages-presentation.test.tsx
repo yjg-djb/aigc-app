@@ -16,14 +16,14 @@ const boundary = vi.hoisted(() => {
 
 // Render actual TSX and controllers with only the native surface and service boundaries replaced.
 vi.mock("react-native", async importOriginal => {
-  const { Animated, PixelRatio } = await importOriginal<typeof import("react-native")>();
+  const { PanResponder, Animated, PixelRatio } = await importOriginal<typeof import("react-native")>();
   const View = ({ children, onLayout, testID }: { children?: ReactNode; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void; testID?: string }) => {
     useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 390, height: 760 } } }); }, []);
     return createElement("div", { "data-testid": testID }, children);
   };
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   return {
-    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, Animated, PixelRatio,
+    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, PixelRatio,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
     Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
     ActivityIndicator: () => createElement("span", null, "loading"),
@@ -138,14 +138,14 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   const view = render(<><PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} /><button onClick={navigate}>主导航：创作</button></>);
   expect(boundary.catalog).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
-  expect(view.queryByRole("dialog")).toBeNull();
+  expect(view.getByTestId("related-products-half")).toBeDefined();
   expect(view.getByTestId("public-discover-immersive").contains(view.getByTestId("related-products-bounds"))).toBe(true);
-  expect(view.getByTestId("public-story-page").contains(view.getByTestId("related-products-bounds"))).toBe(false);
+  expect(view.getByTestId("public-story-page").contains(view.getByTestId("related-products-bounds"))).toBe(true);
   fireEvent.click(view.getByRole("button", { name: "主导航：创作" })); expect(navigate).toHaveBeenCalledOnce();
   await view.findByRole("button", { name: `查看商品${product.name}` });
   expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
   expect(view.getByText("¥1,280")).toBeDefined(); expect(view.queryByText("商品 1")).toBeNull();
-  expect(view.getAllByText("关联商品")).toHaveLength(1);
+  expect(view.getAllByText("关联商品 · 1")).toHaveLength(1);
   expect(boundary.catalog).toHaveBeenCalledExactlyOnceWith("product-A", { variantLimit: 1, reviewLimit: 1 });
   fireEvent.click(view.getByRole("button", { name: "展开关联商品为全屏" }));
   expect(view.getByRole("button", { name: "收起关联商品为半屏" })).toBeDefined();
@@ -153,11 +153,12 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   expect(view.getByRole("button", { name: "展开关联商品为全屏" })).toBeDefined(); expect(boundary.catalog).toHaveBeenCalledTimes(1);
   fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` }));
   expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A"); expect(view.queryByRole("dialog")).toBeNull();
-  expect(view.queryByTestId("related-products-bounds")).toBeNull();
+  expect(view.queryByTestId("related-products-half")).toBeNull();
+  expect(view.getByTestId("related-products-collapsed")).toBeDefined();
 });
 
 it("opens author summaries from feed and content without claiming search results belong to that author", async () => {
-  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenRelatedProducts={vi.fn()} relatedProductsOpen={false} onOpenAccount={boundary.authenticate} />);
+  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} relatedProductsMode={null} onChangeRelatedMode={vi.fn()} onCloseRelatedProducts={vi.fn()} onOpenProduct={vi.fn()} onOpenAccount={boundary.authenticate} />);
   fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
   expect(view.getByText(content.author.name)).toBeDefined(); expect(within(view.getByRole("dialog")).getAllByText("—")).toHaveLength(3);
   expect(view.queryByText("相关作品搜索")).toBeNull(); expect(view.getByText("作品信息暂不可用")).toBeDefined();

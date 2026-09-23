@@ -14,7 +14,7 @@ vi.mock("../src/shared/ui/ShareSheet", () => ({ ShareSheet: () => null }));
 vi.mock("react-native", async importOriginal => {
   const native = await importOriginal<Record<string, unknown>>();
   return { ...native,
-    Modal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <div role="dialog">{children}</div> : null,
+    Modal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <section>{children}</section> : null,
     FlatList: ({ data, renderItem, ListEmptyComponent }: { data: readonly { id: string }[]; renderItem: (item: { item: { id: string } }) => ReactNode; ListEmptyComponent: ReactNode }) => <div>{data.length ? data.map(item => <div key={item.id}>{renderItem({ item })}</div>) : ListEmptyComponent}</div>,
     Pressable: ({ accessibilityRole, accessibilityState, accessibilityLabel, children, disabled, onPress }: { accessibilityRole?: "button" | "tab" | "checkbox"; accessibilityState?: { selected?: boolean; checked?: boolean }; accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; onPress?: () => void }) => <button role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-checked={accessibilityState?.checked} aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button>,
   };
@@ -51,7 +51,7 @@ it("opens a separate photo consent sheet, refuses acquisition until consent, and
   fireEvent.click(privacy.getByRole("button", { name: copy.privacy.choose }));
   expect(privacy.getByText(copy.privacy.unavailable)).toBeDefined();
   expect((privacy.getByRole("button", { name: copy.privacy.remove }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(privacy.getAllByRole("button", { name: copy.privacy.close })[1]!);
+  fireEvent.click(privacy.getByRole("button", { name: copy.privacy.close }));
   expect(view.getByText("选择数字人")).toBeDefined();
   expect(view.getByRole("tab", { name: "系统模特" }).getAttribute("aria-selected")).toBe("true");
   fireEvent.click(view.getByRole("tab", { name: "本人照片" }));

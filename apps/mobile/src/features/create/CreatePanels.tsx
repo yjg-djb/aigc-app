@@ -1,3 +1,4 @@
+import { SheetSurface } from "../../shared/ui/AppModal";
 import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ImageSourcePropType } from "react-native";
 
@@ -74,7 +75,7 @@ export function AttributePanel({ value, title, onChange, onClose }: { value: Att
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const set = <K extends keyof AttributeState>(key: K, next: AttributeState[K]) => onChange({ ...value, [key]: next });
   return (
-    <View style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+    <SheetSurface style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
       <View style={styles.handle} />
       <View style={styles.sheetHeader}>
         <View style={styles.sheetTitleRow}><Text accessibilityRole="header" style={[styles.sheetTitle, styles.headerCopy]}>属性设置</Text><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={24} /></Pressable></View>
@@ -91,7 +92,7 @@ export function AttributePanel({ value, title, onChange, onClose }: { value: Att
         <ChoiceSection label="图案位置" options={["胸前", "袖口", "后背", "侧缝"]} selected={value.position} onSelect={(next) => set("position", next)} />
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>应用属性</Text></Pressable>
       </ScrollView>
-    </View>
+    </SheetSurface>
   );
 }
 
@@ -106,12 +107,12 @@ function ColorSection({ label, options, selected, onSelect }: { label: string; o
 
 export function ReferencePanel({ error, onError, onRetry, onUse }: { error: boolean; onError: () => void; onRetry: () => void; onUse: (name: string) => void }) {
   if (error) return <StatePanel icon="!" title="无法读取相册" body="请检查照片权限后重试。当前不会使用占位图冒充已选择素材。" action="重试" onPress={onRetry} />;
-  return <View style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图会参与生成；在自动读图能力完成验收前，请用文字补充希望保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>真实相册与相机将在批准的平台适配器接入后启用。</Text></View>;
+  return <SheetSurface style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图会参与生成；在自动读图能力完成验收前，请用文字补充希望保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>真实相册与相机将在批准的平台适配器接入后启用。</Text></SheetSurface>;
 }
 
 export function VoicePanel({ state, onAllow, onStop, onRetry }: { state: "permission" | "listening" | "error"; onAllow: () => void; onStop: () => void; onRetry: () => void }) {
   if (state === "error") return <StatePanel icon="!" title="没有识别到语音" body="请检查麦克风权限，或改用文字继续描述。" action="重新开始" onPress={onRetry} />;
-  if (state === "listening") return <View style={styles.statePanel}><View style={styles.voicePulse}><Text style={styles.voicePulseText}>♩</Text></View><Text style={styles.stateTitle}>正在聆听…</Text><Text style={styles.stateBody}>说出这件作品背后的故事，以及希望它给人的感觉。</Text><Pressable accessibilityRole="button" onPress={onStop} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>结束并识别</Text></Pressable></View>;
+  if (state === "listening") return <SheetSurface style={styles.statePanel}><View style={styles.voicePulse}><Text style={styles.voicePulseText}>♩</Text></View><Text style={styles.stateTitle}>正在聆听…</Text><Text style={styles.stateBody}>说出这件作品背后的故事，以及希望它给人的感觉。</Text><Pressable accessibilityRole="button" onPress={onStop} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>结束并识别</Text></Pressable></SheetSurface>;
   return <StatePanel icon="♩" title="允许使用麦克风" body="语音输入会在你主动使用时请求麦克风权限。" action="继续" onPress={onAllow} />;
 }
 
@@ -139,7 +140,7 @@ export function DesignerPanel({ name, onSave, onClose }: { name: string; onSave:
 }
 
 function StatePanel({ icon, title, body, action, onPress }: { icon: string; title: string; body: string; action: string; onPress: () => void }) {
-  return <View style={styles.statePanel}><Text style={styles.stateIcon}>{icon}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.primaryCompact}><Text style={styles.primaryCompactText}>{action}</Text></Pressable></View>;
+  return <SheetSurface style={styles.statePanel}><Text style={styles.stateIcon}>{icon}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.primaryCompact}><Text style={styles.primaryCompactText}>{action}</Text></Pressable></SheetSurface>;
 }
 
 const styles = StyleSheet.create({

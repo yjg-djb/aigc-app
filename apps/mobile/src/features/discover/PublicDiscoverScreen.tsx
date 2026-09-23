@@ -7,7 +7,6 @@ import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
-import { RelatedProductsSheet } from "./RelatedProductsSheet";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
 type Props = {
@@ -49,7 +48,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       </ScrollView>
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
-    <View style={styles.feed} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
+    <View style={styles.feed} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
       {feed.state.status === "loading" ? <FeedState busy title={copy.loading} /> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
@@ -69,8 +68,10 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onRefresh={refresh}
         refreshing={false}
         renderItem={({ item }) => <PublicStoryPage content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
-          relatedProductsOpen={relatedContentId === item.id && productMode !== null}
-          onOpenRelatedProducts={() => { setRelatedContentId(item.id); setProductMode("half"); }} />}
+          relatedProductsMode={relatedContentId === item.id ? productMode : null}
+          onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
+          onCloseRelatedProducts={() => setProductMode(null)}
+          onOpenProduct={id => { setResume({scope:resumeScope,id:item.id}); onOpenProduct(id); }} /> }
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
           {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
@@ -79,8 +80,6 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         </View>}
       /> : null}
     </View>
-    <RelatedProductsSheet mode={productMode} productIds={relatedContent?.relatedProductIds??[]} onChangeMode={setProductMode}
-      onClose={() => setProductMode(null)} onOpenProduct={id=>{setResume({scope:resumeScope,id:relatedContentId});onOpenProduct(id);}} />
   </View>;
 }
 

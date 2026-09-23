@@ -15,7 +15,7 @@ const boundary = vi.hoisted(() => ({
 }));
 // DOM rendering checks real page composition and event wiring, not native pixels or API acceptance.
 vi.mock("react-native", async importOriginal => {
-  const { Animated, BackHandler, PixelRatio } = await importOriginal<typeof import("react-native")>();
+  const { PanResponder, Animated, BackHandler, PixelRatio } = await importOriginal<typeof import("react-native")>();
   function View({ children, testID, onLayout }: { children?: ReactNode; testID?: string; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void }) {
     useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 390, height: 640 } } }); }, [onLayout]);
     return createElement("div", { "data-testid": testID }, children);
@@ -27,7 +27,7 @@ vi.mock("react-native", async importOriginal => {
     if(pagingEnabled)boundary.endReached=onEndReached??null;
     return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list", "data-initial-index":initialScrollIndex }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
   }
-  return { View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList, Animated, BackHandler, PixelRatio,
+  return { View, KeyboardAvoidingView: View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList, PanResponder, Animated, BackHandler, PixelRatio,
     Modal: ({ visible, children, onShow }: { visible?: boolean; children?: ReactNode; onShow?: () => void }) => {
       useEffect(() => { if (visible) onShow?.(); }, [visible]);
       return visible ? createElement("section", null, children) : null;

@@ -1,10 +1,10 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { SheetSurface, SheetKeyboardSurface } from "../../shared/ui/AppModal";
 import { useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Image,
   ImageBackground,
-  KeyboardAvoidingView,
   type LayoutChangeEvent,
   PanResponder,
   Platform,
@@ -136,7 +136,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setQuickBuy(undefined)} transparent visible={Boolean(quickBuy)}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭购买面板" accessibilityRole="button" onPress={() => setQuickBuy(undefined)} style={styles.scrim} />
-          <View accessibilityViewIsModal style={[styles.quickBuySheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+          <SheetSurface accessibilityViewIsModal style={[styles.quickBuySheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <ScrollView contentContainerStyle={styles.quickBuyContent} showsVerticalScrollIndicator={false}>
               <View style={styles.actionHandle} />
               <View style={styles.quickBuyHeader}>
@@ -148,7 +148,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
               <View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>¥0</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View>
               <View style={styles.quickBuyActions}><Pressable accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onOpenProduct(id); }} style={styles.quickBuySecondary}><Text style={styles.quickBuySecondaryText}>查看详情</Text></Pressable><Pressable accessibilityHint="打开本地结算演示，不会创建真实订单" accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onCheckout(id); }} style={styles.quickBuyPrimary}><Text style={styles.quickBuyPrimaryText}>进入结算预览</Text></Pressable></View>
             </ScrollView>
-          </View>
+          </SheetSurface>
         </View>
       </Modal>
     </View>
@@ -236,7 +236,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.actionSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+          <SheetKeyboardSurface behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.actionSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.actionHandle} />
             <View style={styles.actionHeader}>
               <Text style={styles.actionTitle}>评论 {copy.stats.comments}</Text>
@@ -249,7 +249,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
               {submittedComments.map((text, index) => <View key={`${text}-${index}`} style={styles.commentRow}><Image source={avatar} style={styles.commentAvatar} /><View style={styles.commentCopy}><Text style={styles.commentName}>本地预览</Text><Text style={styles.commentText}>{text}</Text><Text style={styles.commentMeta}>仅当前预览可见</Text></View></View>)}
             </ScrollView>
             <View style={styles.commentComposer}><TextInput accessibilityHint={zhCN.boundaries.localComments} accessibilityLabel="评论内容" value={comment} onChangeText={setComment} placeholder="添加到本地评论预览……" placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityHint={zhCN.boundaries.localComments} accessibilityLabel="添加到本地评论预览" accessibilityRole="button" accessibilityState={{ disabled: !comment.trim() }} disabled={!comment.trim()} onPress={() => { const text = comment.trim(); if (!text) return; setSubmittedComments((current) => [...current, text]); setComment(""); }} style={[styles.commentSend, !comment.trim() && styles.commentSendDisabled]}><Text style={styles.commentSendText}>添加</Text></Pressable></View>
-          </KeyboardAvoidingView>
+          </SheetKeyboardSurface>
         </View>
       </Modal>
       <ShareSheet onClose={() => setShareVisible(false)} title={item.title} visible={shareVisible} />

@@ -77,6 +77,7 @@ class TestAnimatedValue {
 }
 export const Animated = {
   Value: TestAnimatedValue,
+  createAnimatedComponent: <T,>(component: T): T => component,
   View: ({ children, testID, accessibilityViewIsModal, accessibilityElementsHidden }: { children?: ReactNode; testID?: string; accessibilityViewIsModal?: boolean; accessibilityElementsHidden?: boolean }) => createElement("div", { "data-testid": testID, role: accessibilityViewIsModal ? "dialog" : undefined, hidden: accessibilityElementsHidden }, children),
   timing: (value: TestAnimatedValue, options: { toValue: number }) => ({
     start(callback?: (result: { finished: boolean }) => void) { value.current = options.toValue; callback?.({ finished: true }); },
