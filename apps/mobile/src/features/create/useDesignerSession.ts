@@ -3,7 +3,7 @@ import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx"
 import { createDesignerClient, type DesignerTemplate } from "../../shared/ai/designerClient/index.ts";
 import { createDesignerSessionController, type DesignerSnapshot } from "./designerSessionController.ts";
 
-const hidden: DesignerSnapshot = { session: null, loading: false, busy: false, error: null, uncertain: false, draft: "", attributes: {}, generationTaskId: null };
+const hidden: DesignerSnapshot = { session: null, loading: false, busy: false, error: null, uncertain: false, draft: "", attributes: {}, generationTaskId: null, outgoingMessage: null };
 
 /** Per-mount account namespace. Leaving a template stops its observation, never submits work. */
 export function useDesignerSession(binding: string, template: DesignerTemplate, enabled: boolean) {

@@ -1,4 +1,6 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { DesignerLogoLoading } from "./DesignerLogoLoading";
+import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN";
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
@@ -17,7 +19,7 @@ export type CreateConcept = {
 };
 
 export type CreateConversationItem =
-  | { id: string; role: "user"; content: string; quote?: string }
+  | { id: string; role: "user"; content: string; quote?: string; delivery?: "sending" | "unknown" | "failed" }
   | { id: string; role: "assistant"; content: string; kind: "text" }
   | { id: string; role: "assistant"; content: string; kind: "understanding" }
   | { id: string; role: "assistant"; content: string; kind: "concepts"; concepts: readonly CreateConcept[] }
@@ -119,11 +121,14 @@ export function CreateConversation({
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
       <View style={[styles.header, composing && styles.conversationHidden]}>
+        <View style={styles.identityGroup}>
         <Pressable accessibilityRole="button" accessibilityLabel="自定义 AI 设计师" onPress={onEditDesigner} style={styles.identityButton}>
           <Image source={designerAvatar} style={styles.headerAvatar} />
           <Text numberOfLines={1} style={styles.identityName}>{designerName}</Text>
           <FigmaIcon name="pen" size={14} />
         </Pressable>
+        {generating && items.length > 0 ? <DesignerLogoLoading label={stageLabel} /> : null}
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel={generationCredits === undefined ? "AI 额度尚未接入账号服务" : aiCanvasCopy.price(generationCredits)} onPress={onBudgetRefresh} style={styles.budgetPill}>
           <View style={styles.budgetBadge}><Text style={styles.budgetText}>{generationCredits === undefined ? "AI 额度 —" : aiCanvasCopy.price(generationCredits)}</Text></View>
         </Pressable>
@@ -162,6 +167,7 @@ export function CreateConversation({
               <View key={item.id} style={styles.userBubble}>
                 {item.quote ? <Text style={styles.quoteText}>引用：{item.quote}</Text> : null}
                 <Text style={styles.userText}>{item.content}</Text>
+                {item.delivery ? <Text accessibilityLiveRegion="polite" style={styles.deliveryText}>{item.delivery === "sending" ? designerSessionCopy.sending : item.delivery === "unknown" ? designerSessionCopy.sendUnknown : designerSessionCopy.sendFailed}</Text> : null}
               </View>
             ) : (
               <View key={item.id} style={styles.assistantRow}>
@@ -210,10 +216,6 @@ export function CreateConversation({
             ))}
           </View>
         )}
-        {generating ? <View testID="designer-thinking" accessibilityRole="progressbar" accessibilityLabel={stageLabel} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={styles.generatingRow}>
-          <Image source={designerAvatar} style={styles.messageAvatar} />
-          <ActivityIndicator color={colors.muted} size="small" /><Text style={styles.generatingText}>{stageLabel}</Text>
-        </View> : null}
       </ScrollView>
 
       <CreatePromptComposer prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
@@ -229,7 +231,8 @@ const styles = StyleSheet.create({
   composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
   conversationHidden: { display: "none" },
   header: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingHorizontal: 12 },
-  identityButton: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
+  identityGroup: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
+  identityButton: { flexShrink: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },
   identityName: { ...typography.small, color: colors.ink, fontWeight: "900", maxWidth: 130, flexShrink: 1 },
   budgetPill: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
@@ -255,6 +258,7 @@ const styles = StyleSheet.create({
   userBubble: { maxWidth: "84%", alignSelf: "flex-end", borderRadius: 16, borderBottomRightRadius: 5, backgroundColor: colors.ink, paddingHorizontal: 12, paddingVertical: 9 },
   quoteText: { ...typography.utility, color: colors.inverseQuiet, borderLeftWidth: 2, borderLeftColor: colors.inverseQuiet, paddingLeft: 7, marginBottom: 4 },
   userText: { ...typography.small, color: colors.inverse },
+  deliveryText: { ...typography.caption, color: colors.inverseMuted, marginTop: 4 },
   assistantMessage: { flex: 1, minWidth: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingBottom: 10 },
   messageLabel: { ...typography.utility, color: colors.ink, fontWeight: "900" },
   assistantText: { ...typography.small, color: colors.muted, marginTop: 5 },
@@ -303,7 +307,5 @@ const styles = StyleSheet.create({
   applyButtonDone: { backgroundColor: "#ECFDF5" },
   applyButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
   applyButtonTextDone: { color: colors.success },
-  generatingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  generatingText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   pressed: { opacity: 0.68 },
 });

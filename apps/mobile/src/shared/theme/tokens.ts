@@ -59,6 +59,7 @@ export const motion = {
   quickFeedback: 150,
   standardNavigation: 250,
   shareSheet: 280,
+  designerLogoDraw: 2400,
 } as const;
 
 const bodyFont = Platform.select({ ios: "PingFang SC", android: "sans-serif", default: "sans-serif" });

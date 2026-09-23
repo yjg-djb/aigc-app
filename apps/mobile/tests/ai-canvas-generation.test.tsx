@@ -301,6 +301,28 @@ async function finishCreative(h: ReturnType<typeof setup>) {
   return id;
 }
 
+it.each(["/sessions", "/turns"])("shows submitted text and hides guidance before the %s receipt arrives", async heldPath => {
+  setup(); const handler = harness.request.getMockImplementation()!;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (options.method === "POST" && path.endsWith(heldPath)) await held;
+    return handler(path, options);
+  });
+  const view = render(creation()); await flush();
+  expect(view.getByText("试着这样说")).toBeDefined();
+  enterPrompt(view, "一条龙刺绣"); sendPrompt(view); await flush();
+  expect(view.getAllByText("一条龙刺绣")).toHaveLength(1);
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
+  expect(view.queryByText("试着这样说")).toBeNull(); expect(view.queryByText("更多灵感")).toBeNull();
+  expect(view.queryByText(canvasCopy.processing)).toBeNull();
+  const loading = view.getByTestId("designer-thinking");
+  expect(loading.parentElement?.textContent).toContain("AI 设计师");
+  release(); await flush();
+  expect(view.getAllByText("一条龙刺绣")).toHaveLength(1);
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
+});
+
 it("a submitted description lets the ready AI response start one image; the corner button only confirms it", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view); sendPrompt(view); await flush();
   expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1); expect(h.tasks.size).toBe(1);

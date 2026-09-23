@@ -251,7 +251,10 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           designerAvatar={designerAvatar}
           designerRole={selectedTemplate.productType.includes("服装") || selectedTemplate.productType.includes("滑雪") ? "服装设计师" : "产品设计师"}
           prompt={prompt}
-          items={localPreview ? items : (designer.session?.messages ?? []).map(item => item.role === "user" ? { id: item.id, role: "user", content: item.content } : { id: item.id, role: "assistant", kind: "text", content: item.content })}
+          items={localPreview ? items : [
+            ...(designer.session?.messages ?? []).map((item): CreateConversationItem => item.role === "user" ? { id: item.id, role: "user", content: item.content } : { id: item.id, role: "assistant", kind: "text", content: item.content }),
+            ...(designer.outgoingMessage ? [{ ...designer.outgoingMessage, role: "user" as const }] : []),
+          ]}
           quickStarts={quickStarts}
           selectedConceptId={selectedConceptId}
           appliedItemId={appliedItemId}

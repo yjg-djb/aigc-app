@@ -5,6 +5,7 @@ import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
 
 type Pending = { kind: "create"; key: string } | { kind: "turn" | "generate"; key: string; version: number };
 export interface DesignerSnapshot {
+  readonly outgoingMessage: { id: string; content: string; delivery: "sending" | "unknown" | "failed" } | null;
   readonly session: DesignerSession | null;
   readonly loading: boolean;
   readonly busy: boolean;
@@ -32,7 +33,7 @@ const errorMessage = (error: unknown, operation: "read" | "write" = "write") => 
 /** One account/template owns this in-memory view; persisted server sessions remain authoritative. */
 export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes) {
   let state: DesignerSnapshot = { session: null, loading: true, busy: false, error: null, uncertain: false,
-    draft: "", attributes: defaults, generationTaskId: null };
+    draft: "", attributes: defaults, generationTaskId: null, outgoingMessage: null };
   let lease: { client: DesignerClient; active: boolean } | null = null;
   let pending: Pending | null = null;
   let imageIntent: { turnId: string; priceVersion: string; attributes: DesignerAttributes } | null = null;
@@ -46,7 +47,8 @@ export function createDesignerSessionController(binding: string, template: Desig
   const assertOwner = (owner: NonNullable<typeof lease>) => { if (!owner.active || lease !== owner) throw Error("DESIGNER_SCREEN_INACTIVE"); };
   function receive(session: DesignerSession) {
     const admittedTurn = pending?.kind === "turn" ? session.messages.find(message => message.id === pending?.key && message.role === "user") : undefined;
-    if (admittedTurn && state.draft.trim() === admittedTurn.content.trim()) update({ draft: "" });
+    if (admittedTurn && state.outgoingMessage?.delivery === "unknown" && state.draft.trim() === admittedTurn.content.trim()) update({ draft: "" });
+    if (state.outgoingMessage && session.messages.some(message => message.role === "user" && message.id === state.outgoingMessage?.id)) update({ outgoingMessage: null });
     if (pending?.kind === "create" || admittedTurn
       || pending?.kind === "generate" && session.latestGeneration?.id === pending.key) pending = null;
     const failure = session.status === "failed" ? copy.failed : session.status === "outcome_unknown" || pending ? copy.unknown : null;
@@ -92,14 +94,15 @@ export function createDesignerSessionController(binding: string, template: Desig
     receive(session); return session;
   }
   async function sendTurn(owner: NonNullable<typeof lease>, message: string, attributes: DesignerAttributes, priceVersion: string) {
+    const turnKey = key();
+    update({ outgoingMessage: { id: turnKey, content: message, delivery: "sending" }, draft: "" });
     const session = await readySession(owner); assertOwner(owner);
-    const command: Pending = { kind: "turn", key: key(), version: session.version }; pending = command;
+    const command: Pending = { kind: "turn", key: turnKey, version: session.version }; pending = command;
     imageIntent = { turnId: command.key, priceVersion, attributes };
     update({ uncertain: true });
     const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes }); assertOwner(owner);
     // A validated 202 proves admission even before the worker advances the version.
     pending = null; if (sameAttributes(state.attributes, attributes)) dirtyAttributes = false; receive(updated);
-    if (state.draft.trim() === message.trim()) update({ draft: "" });
     return updated;
   }
   async function generateReadyTurn(owner: NonNullable<typeof lease>) {
@@ -144,6 +147,8 @@ export function createDesignerSessionController(binding: string, template: Desig
         if (rejected(error)) { pending = null; imageIntent = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
         const command = currentCommand();
         update({ uncertain: !!command, error: command ? copy.unknown : errorMessage(error),
+          ...(state.outgoingMessage ? { outgoingMessage: { ...state.outgoingMessage, delivery: command ? "unknown" : "failed" },
+            draft: state.draft || state.outgoingMessage.content } : {}),
           ...(command?.kind === "generate" ? { generationTaskId: command.key } : {}) });
       }
     } finally { if (owner.active && lease === owner) { update({ busy: false }); schedule(owner); } }

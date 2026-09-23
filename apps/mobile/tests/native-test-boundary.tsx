@@ -73,9 +73,11 @@ export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {},
 // Synchronous animation boundary: assertions cover events and final layout, not native frame timing.
 class TestAnimatedValue {
   constructor(public current: number) {}
+  setValue(value: number) { this.current = value; }
   interpolate({ outputRange }: { outputRange: number[] }) { return this.current ? outputRange[1] : outputRange[0]; }
 }
 export const Animated = {
+  loop: (animation: { start: () => void; stop: () => void }) => ({ start: () => animation.start(), stop: () => animation.stop() }),
   Value: TestAnimatedValue,
   createAnimatedComponent: <T,>(component: T): T => component,
   View: ({ children, testID, accessibilityViewIsModal, accessibilityElementsHidden }: { children?: ReactNode; testID?: string; accessibilityViewIsModal?: boolean; accessibilityElementsHidden?: boolean }) => createElement("div", { "data-testid": testID, role: accessibilityViewIsModal ? "dialog" : undefined, hidden: accessibilityElementsHidden }, children),
@@ -84,3 +86,4 @@ export const Animated = {
     stop() {},
   }),
 };
+export const Easing = { linear: (value: number) => value };

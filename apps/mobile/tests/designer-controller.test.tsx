@@ -33,6 +33,7 @@ it("keeps input and stops paid continuation when the server rejects expired or e
   h.client.turn.mockRejectedValue(Object.assign(Error("expired allowance"), { code: "AI_DESIGNER_ALLOWANCE_EXHAUSTED" }));
   await send(h, "保留这段刻字设计");
   expect(h.controller.snapshot()).toMatchObject({ draft: "保留这段刻字设计", uncertain: false, busy: false });
+  expect(h.controller.snapshot().outgoingMessage).toMatchObject({ content: "保留这段刻字设计", delivery: "failed" });
   expect(h.controller.snapshot().error).toContain("额度已到期或用完");
   await vi.advanceTimersByTimeAsync(120000); await h.controller.refresh();
   expect(h.client.turn).toHaveBeenCalledOnce(); expect(h.client.generate).not.toHaveBeenCalled();
@@ -48,7 +49,9 @@ it("reconciles a lost turn receipt before continuing its one image intent", asyn
   const h = setup(); await flush(); const turn = h.client.turn.getMockImplementation()!;
   h.client.turn.mockImplementation(async (...args) => { await turn(...args); throw Error("receipt lost"); });
   await send(h); expect(h.controller.snapshot().uncertain).toBe(true);
+  expect(h.controller.snapshot().outgoingMessage).toMatchObject({ delivery: "unknown" });
   await h.controller.refresh(); expect(h.client.generate).not.toHaveBeenCalled(); h.complete(); await vi.advanceTimersByTimeAsync(2000);
+  expect(h.controller.snapshot().outgoingMessage).toBeNull();
   expect(h.client.turn).toHaveBeenCalledTimes(1); expect(h.client.generate).toHaveBeenCalledTimes(1); expect(h.controller.snapshot().uncertain).toBe(false);
 });
 it("recovers uncertain image admission using its persisted turn key without another POST", async () => {
@@ -101,4 +104,18 @@ it("does not spend when restore fails or the price is missing", async () => {
   expect(h.client.turn).not.toHaveBeenCalled(); h.controller.suspend(); h.client.latest.mockRejectedValue(Error("restore failed"));
   h.controller.activate(h.client); await flush(); await h.controller.submit("creative-v1");
   expect(h.client.create).not.toHaveBeenCalled(); expect(h.controller.snapshot().draft).toBe("保留我的输入");
+});
+it("preserves new typing while a submitted turn is awaiting admission", async () => {
+  const h = setup(); await flush();
+  const turn = h.client.turn.getMockImplementation()!;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  h.client.turn.mockImplementation(async (...args) => { await held; return turn(...args); });
+  const run = send(h, "一条龙刺绣"); await flush();
+  expect(h.controller.snapshot()).toMatchObject({ draft: "", outgoingMessage: { content: "一条龙刺绣", delivery: "sending" } });
+  h.controller.setDraft("再加金色"); release(); await flush();
+  expect(h.controller.snapshot().outgoingMessage).toBeNull();
+  expect(h.controller.snapshot().draft).toBe("再加金色");
+  h.complete(); await vi.advanceTimersByTimeAsync(2000); await run;
+  expect(h.client.generate).not.toHaveBeenCalled();
 });

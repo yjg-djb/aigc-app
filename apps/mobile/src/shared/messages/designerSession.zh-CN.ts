@@ -1,4 +1,7 @@
 export const designerSessionCopy = {
+  sending: "正在发送",
+  sendUnknown: "发送结果待确认",
+  sendFailed: "未发送，请重试",
   unavailable: "设计师服务暂时不可用，请重新加载后再试。",
   allowanceUnavailable: "当前创作体验额度已到期或用完，需重新开通后继续。你的输入已保留。",
   sessionLimit: "这段设计对话已达到轮数上限，请切换产品后开始新的设计。",
