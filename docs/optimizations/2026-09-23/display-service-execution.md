@@ -39,3 +39,20 @@
 - 没有发起付费模型调用，没有执行新手机安装包构建。本轮客户端预览、收藏、轮询修复仍需匹配新包验收，服务健康不能替代人物一致性、生成耗时和真机闪烁验收。
 
 成功应得到 `display-repair-live`、`admissionOpen=true`、`catalog.verified=5`。`display-repair-restored-old` 表示已回原版，补丁未生效；`display-service-live-catalog-unconfirmed` 表示服务已切换但商品修复结果待核查。其他失败码需结合私有阶段记录诊断，不输出环境变量、凭据或用户素材。
+
+## v1 实际执行与 v2 修正（2026-09-24）
+
+用户回传 v1 结果：`display-repair-restored-old`、`admissionOpen=true`、`catalogApplied=false`。服务器记录 UTC 2026-09-23 16:15:52 创建 intent，16:16:02 已发起新版启动，16:16:53 进入失败恢复，16:17:54 完成恢复旧版。runner 记录 readyWasAnnounced=true、stopRequested=true、stopConfirmed=true、errors=[]，没有 supervisor 故障码。这支持“服务曾启动就绪，随后被控制器停止”的判断，不能当作新版发布成功。
+
+源码排查发现确定的检查缺陷：复用的基础切换器默认 `THEME_VERSION=20260922`，没有像已有 phone-login 交付那样绑定 `20260922-phone-v2`。当前与候选目录的 theme.properties/login.ftl 均使用后者；使用这些实际文件构造的回归场景稳定复现旧检查 `LOGIN_THEME_RESOURCE_MISSING`，修正版本后通过，内容被篡改仍拒绝。v1 未保存捕获的具体异常，因此不宣称历史失败只有这一个原因。
+
+同时经外部 HTTPS 只读检查，当前 store/platform 两个公开登录表单标题正确，CSS 与 JS 版本均为 `20260922-phone-v2`，四个资源的 SHA256 与已固定候选文件完全相同；没有提交账号或密码。
+
+v2 使用独立操作目录 `display-stability-switch-20260924-v2`，保留 v1 记录。先验证 v1 已恢复旧版且未开始商品写入，再做原有全部预检及新增的停服前主题检查。启动次数和恢复次数限制不变，新窗口只绑定 v2 操作；没有删除 v1 intent 或延长旧窗口。失败记录新增阶段和经过过滤的错误码。
+
+- 基线提交 `86857f2a8c7e6f8709a8c6bb9797e0bd34e56119`；检查点 `checkpoint/display-switch-v2-before-20260924`。
+- 13 项 Linux 隔离测试通过，新增旧版本误判复现/修复及字节篡改拒绝、主题检查失败不触发停服、上一轮未恢复或已开始商品写入时拒绝新预检。
+- 新交付 `display-repair-control-v2.py`，12,542 字节；SHA256 `4c8317c3ce8bbf51e8b206845f453b537a1684313085258d2f3e198a0d57bf24`。
+- v2 操作范围 SHA256 `eeabd2ac4fb8cddca95d5b07d356976ddd4267da14bb4777845259958bee2820`。
+- AI 镜像和候选运行清单保持前述已暂存值，不需重建镜像或重复 stage。商品事务代码未变，沿用已通过的 PostgreSQL 演练。
+- 当前线上仍为旧版，v2 尚待用户终端执行；没有新手机包或付费生成验收。

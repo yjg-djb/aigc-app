@@ -12,11 +12,14 @@ IMAGE = 'sha256:d2f60407a1b786122a247ca1a86f9ec1d9c72812de7c11bb584aa48a1c4e2c0c
 MANIFEST = '073911a4499a1eff7c58d39978cbad90ffabc119f2bcf1dd6cae8900fdc29ce6'
 TEMPLATE = 'afcfeabc8468c48de0519e0555f6a3cc6f2b29f8dc6a56facec8261be6408b12'
 OLD_TEMPLATE = '3be4417fb01440a5ff120688b22369f10055dba5a1a3c1525259b7027f8074d8'
-FOLDER = 'display-stability-switch-20260923-v1'
+PREVIOUS = 'display-stability-switch-20260923-v1'
+FOLDER = 'display-stability-switch-20260924-v2'
+THEME_VERSION = '20260922-phone-v2'
 SCOPE = dict(operation=FOLDER, afterManifest=MANIFEST, agentImage=IMAGE, windowSeconds=1800,
     newStarts=1, recoveryStarts=1, paidCalls=0, mobileBuilds=0, migrations=0,
     catalogProducts=5, conditionalCatalogRollback=True, databaseRestore=False,
-    reopenAfterHealth=True, failureCleanup=True)
+    reopenAfterHealth=True, failureCleanup=True, themeVersion=THEME_VERSION,
+    recoveredOperation=PREVIOUS)
 OPERATIONS_SQL = """SELECT json_build_object(
  'schema',(SELECT json_agg(v ORDER BY version) FROM ai_operations.schema_version v),
  'mediaSchema',(SELECT json_agg(v ORDER BY version) FROM company_asset_lifecycle.schema_version v),
@@ -37,6 +40,13 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def error_code(error):
+    value = str(error)
+    if not value or len(value) > 100 or any(c not in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in value):
+        return type(error).__name__
+    return value
+
+
 def operations_fingerprint(value):
     require(value['schema'] == [dict(version=1, checksum='b1eb145cdd63498011037939e4575bd53883d24496e5f11b1dc64b858e0d4f9e')])
     require(value['mediaSchema'] == [dict(version=1, checksum='6da571d76e2b9d5153e5bab011c5006c48519614a3cede626c289fd91f152725')])
@@ -49,7 +59,7 @@ def operations_fingerprint(value):
 def host_class(base, derive, stage_files, catalog, repair):
     for key, value in dict(BEFORE=derive.BEFORE, AFTER=derive.AFTER, OLD_MANIFEST=derive.PARENT,
             NEW_MANIFEST=MANIFEST, OLD_TEMPLATE=OLD_TEMPLATE, NEW_TEMPLATE=TEMPLATE,
-            OPERATION_FOLDER=FOLDER).items():
+            OPERATION_FOLDER=FOLDER, THEME_VERSION=THEME_VERSION).items():
         setattr(base, key, value)
 
     class Host(base.Switch):
@@ -72,8 +82,28 @@ def host_class(base, derive, stage_files, catalog, repair):
             self.lease(); self.verify_delivery(); self.verify_release_inputs()
             require(self.selected() == 'before' and self.health.verify_ready('before', True) is True)
             self.live_database(); self.live_review(); self.binding.baseline_units()
+            # The old/new themes are byte-identical and already hash-verified.
+            # Check the actual login page BEFORE closing admission or stopping.
+            require(self.theme_health() is True)
+            previous = self.folder.parent / PREVIOUS
+            old_intent = json.loads(self.C.read(previous / 'intent.json', mode=0o400))
+            recovered = json.loads(self.C.read(previous / 'recovered-old.json', mode=0o400))
+            require(old_intent['scope']['operation'] == PREVIOUS
+                    and old_intent['scope']['afterManifest'] == MANIFEST
+                    and recovered['runtime'] == 'before'
+                    and recovered['manifestSha256'] == derive.PARENT
+                    and recovered['servicesHealthy'] is True and recovered['admissionOpen'] is True)
+            require(not (previous / 'catalog-before.json').exists())
             require(not self.folder.exists() and not self.folder.is_symlink())
             return dict(status='display-switch-preflight-passed', scope=SCOPE)
+
+        def start(self, key):
+            self.phase = 'start-' + key
+            return super().start(key)
+
+        def reopen(self, key):
+            self.phase = 'reopen-' + key
+            return super().reopen(key)
 
         def boundary(self):
             self.lease()
@@ -117,22 +147,26 @@ def host_class(base, derive, stage_files, catalog, repair):
             self.folder.mkdir(mode=0o700); self.C.fsync_directory(self.folder.parent)
             self.record('intent', self.intent)
             try:
+                self.phase = 'close-and-check-idle'
                 self.guard(); self.close_gates()
                 require(self.health.verify_ready('before', False) is True)
                 self.live_database()
                 require(self.live_review() == review)
                 self.record('stop-claim', dict(units=list(self.units.UNITS)))
+                self.phase = 'stop-and-select'
                 self.systemctl('stop', *self.units.UNITS, timeout=630)
                 self.stopped(); self.select(); self.start('after'); self.reopen('after')
-            except BaseException:
+            except BaseException as error:
+                failure = dict(phase=self.phase, code=error_code(error), automaticRetry=False, databaseWrites=0)
                 self.close_gates()
-                self.record('failure', dict(automaticRetry=False, databaseWrites=0))
+                self.record('failure', failure)
                 try:
                     self.restore_old()
                 except BaseException:
                     self.safe_stop()
                     raise
-                return dict(status='display-repair-restored-old', admissionOpen=True, catalogApplied=False)
+                return dict(status='display-repair-restored-old', admissionOpen=True, catalogApplied=False,
+                            failure=failure)
             # Catalog repair is independent of image/runtime rollback and only starts
             # after all service checks pass. Ambiguous SQL results are never retried.
             try:

@@ -25,7 +25,7 @@ def main():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     scope = hashlib.sha256(json.dumps(module.SCOPE, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    path = ROOT / '.tmp/display-repair-20260923-v1/display-repair-control.py'
+    path = ROOT / '.tmp/display-repair-20260923-v1/display-repair-control-v2.py'
     path.write_bytes(output)
     print(json.dumps(dict(path=str(path), bytes=len(output), sha256=hashlib.sha256(output).hexdigest(), scopeSha256=scope)))
 
