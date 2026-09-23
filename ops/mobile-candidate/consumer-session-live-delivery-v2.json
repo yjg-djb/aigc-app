@@ -1,0 +1,22 @@
+{
+  "status": "prepared-specific-upload-and-new-maintenance-approval-required",
+  "sourceCommit": "557cb2d72db324dd7b4df73c8e3052dcbc26375d",
+  "checkpoint": "checkpoint/session-policy-v2-ready-20260923",
+  "archive": "consumer-session-policy-20260923-v2.tar.gz",
+  "bytes": 27750,
+  "sha256": "9fce7fbf67a03d9715d6abec3b61a4278e6bd924311bda7c30934c39bf0b8049",
+  "deliverySha256": "b9612e2a56f3d89583face89ff68af7b8d959fda9f6cf5feaa3162aa9e84026e",
+  "entrySha256": "610ca5a84ffe8ec7fffcaf04c5a7ee9a75e6a879f35a46c5e9c2417af3b88376",
+  "host": "47.115.73.81",
+  "remoteArchive": "/home/ecs-user/designer-prestage-20260922-1e8f5f1fb/consumer-session-policy-20260923-v2-9fce7fbf.tar.gz",
+  "remoteDirectory": "/srv/ido-mobile-candidate-v1/consumer-session-policy-20260923-v2",
+  "uploaded": false,
+  "installed": false,
+  "policyApplied": false,
+  "servicesStopped": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "checks": { "pythonHostTests": 7, "nodeMaintenanceTests": 63, "passed": true },
+  "priorAttempt": "consumer-session-live-delivery.json",
+  "reason": "v1 one-time approved maintenance completed with original service safely restored and policy unchanged. v2 fixes the reproduced policy-baseline key-name contract failure, checks the contract before stopping, and uses independent immutable delivery and journal paths. No v2 upload or service stop has been executed."
+}
