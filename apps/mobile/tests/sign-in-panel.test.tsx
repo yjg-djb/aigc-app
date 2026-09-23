@@ -111,12 +111,37 @@ it("does not launch a browser when boot or an outstanding operation completes", 
   view.rerender(<SignInPanel onBack={() => undefined} />);
   expect(state.signIn).not.toHaveBeenCalled();
 });
-it("passes the entered phone to the approved login adapter only after a tap", () => {
+it("asks for credentials only in the hosted login form instead of collecting the identifier twice", () => {
   const view = render(<SignInPanel onBack={() => undefined} />);
-  fireEvent.change(view.getByLabelText(phoneSignInCopy.identifier), { target: { value: "13800138000" } });
+  expect(view.queryByLabelText(phoneSignInCopy.identifier)).toBeNull();
+  expect(view.queryByRole("textbox")).toBeNull();
+  expect(view.getByText(phoneSignInCopy.browserHint)).toBeDefined();
   expect(state.signIn).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "登录", exact: true }));
-  expect(state.signIn).toHaveBeenCalledWith("13800138000");
+  expect(state.signIn).toHaveBeenCalledWith();
+});
+
+it.each(["error", "authentication-required"] as const)("treats cancelled login as a neutral outcome with %s classification", status => {
+  state.accountRead = { status, code: "USER_CANCELLED", message: "cancelled", retryable: false, traceId: null };
+  const back = vi.fn();
+  const view = render(<SignInPanel onBack={back} pendingDestination="购物车" />);
+  expect(view.queryByText(zhCN.signIn.error)).toBeNull();
+  expect(view.getByText(phoneSignInCopy.cancelled)).toBeDefined();
+  expect(view.getByText("购物车")).toBeDefined();
+  expect(state.signIn).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.returning }));
+  expect(back).toHaveBeenCalledOnce();
+  expect(state.signIn).not.toHaveBeenCalled();
+});
+
+it("keeps verification in the app after a cancelled account switch", () => {
+  state.status = "unverified";
+  state.accountRead = { status: "error", code: "USER_CANCELLED", message: "cancelled", retryable: false, traceId: null };
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.verify }));
+  expect(state.verify).toHaveBeenCalledOnce();
+  expect(state.signIn).not.toHaveBeenCalled();
+  expect(view.queryByText(zhCN.signIn.error)).toBeNull();
 });
 it("returns from registration to login before leaving the protected destination", async () => {
   const { mobilePhoneRegistration } = await import("../src/platform/auth/phoneRegistration.ts");

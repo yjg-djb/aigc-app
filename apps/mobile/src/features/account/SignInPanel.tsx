@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PhoneRegistrationForm } from "./PhoneRegistrationForm.tsx";
 import { mobilePhoneRegistration } from "../../platform/auth/phoneRegistration.ts";
 import { phoneRegistrationCopy as registrationCopy } from "../../shared/messages/phoneRegistration.ts";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -19,10 +19,10 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
   const [detailsVisible, setDetailsVisible] = useState(false);
   const [changeAccount, setChangeAccount] = useState(false);
   const [register, setRegister] = useState(false);
-  const [loginHint, setLoginHint] = useState("");
   const verifying = session.status === "unverified";
-  const error = session.accountRead.status === "error" || session.accountRead.status === "offline"
-    || (session.accountRead.status === "authentication-required" && (verifying || session.accountRead.code !== "AUTHENTICATION_REQUIRED"));
+  const cancelled = "code" in session.accountRead && session.accountRead.code === "USER_CANCELLED";
+  const error = !cancelled && (session.accountRead.status === "error" || session.accountRead.status === "offline"
+    || (session.accountRead.status === "authentication-required" && (verifying || session.accountRead.code !== "AUTHENTICATION_REQUIRED")));
   const busy = session.busy || session.status === "booting";
   const back = () => { if (register) setRegister(false); else if (changeAccount) setChangeAccount(false); else onBack(); };
 
@@ -44,13 +44,14 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
         </View>
         {pendingDestination ? <Text style={styles.pending}><Text style={styles.caption}>{copy.pending}</Text>{pendingDestination}</Text> : null}
         {register ? <PhoneRegistrationForm adapter={mobilePhoneRegistration} onSignIn={() => setRegister(false)} /> : null}
-        {!register && (!verifying || changeAccount) && <View style={styles.formHeading}><Text style={styles.body}>{phoneSignInCopy.identifier}</Text><TextInput accessibilityLabel={phoneSignInCopy.identifier} accessibilityHint={phoneSignInCopy.identifierHint} value={loginHint} onChangeText={setLoginHint} editable={!busy} maxLength={128} autoCapitalize="none" autoCorrect={false} autoComplete="username" style={styles.identifier} /></View>}
         {!register ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
-          onPress={() => void (verifying && !changeAccount ? session.verify() : session.signIn(loginHint || undefined))}
+          accessibilityHint={verifying && !changeAccount ? copy.verifyHint : phoneSignInCopy.browserHint}
+          onPress={() => void (verifying && !changeAccount ? session.verify() : session.signIn())}
           style={({ pressed }) => [styles.primary, (busy || pressed) && styles.dimmed]}>
           {busy ? <ActivityIndicator accessible={false} color={colors.inverse} /> : null}
           <Text style={styles.primaryText}>{busy ? (session.operation === "sign-in" ? copy.busy : copy.checking) : verifying && !changeAccount ? copy.verify : phoneSignInCopy.submit}</Text>
         </Pressable> : null}
+        {!register && cancelled && !busy ? <Text accessibilityLiveRegion="polite" style={styles.body}>{phoneSignInCopy.cancelled}</Text> : null}
         {!register && verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => setChangeAccount(true)} style={styles.secondary}><Text style={styles.secondaryText}>{copy.changeAccount}</Text></Pressable> : null}
         {!register && (!verifying || changeAccount) && <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => setRegister(true)} style={styles.secondary}><Text style={styles.secondaryText}>{registrationCopy.register}</Text></Pressable>}
       </View>
@@ -81,7 +82,6 @@ const styles = StyleSheet.create({
   pending: { ...typography.body, color: colors.ink, textAlign: "center" },
   actions: { gap: spacing.md, backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.lg },
   formHeading: { gap: spacing.xs },
-  identifier: { minHeight: 48, padding: spacing.sm, borderWidth: 1, borderColor: colors.muted, borderRadius: radii.md, color: colors.ink, ...typography.body },
   formTitle: { ...typography.title, color: colors.ink },
   browserHint: { ...typography.small, color: colors.muted, textAlign: "center" },
   primary: { minHeight: 52, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.brandBlue, experimental_backgroundImage: brandGradients.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
