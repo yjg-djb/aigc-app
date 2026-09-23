@@ -1,0 +1,28 @@
+# iPhone 真机体验包 — 2026-09-23
+
+用户本轮明确要求“现在构建苹果的真机安装包给我”。授权本次一份 iOS internal/ad-hoc 构建；不含 Android、再次新建/重试云任务或商店提交。
+
+## 固定源码与回退点
+
+- 源码：`9dc36b64aac16397d5498e9bfdc8cb21175b2f2c`，开始时工作区干净。
+- 基线标签：`checkpoint/ios-device-build-before-20260923-9dc36b64a`。
+- 源码归档：`.tmp/ios-device-build-20260923/source.zip`，9,904,032 字节；SHA256 `f8d12d0e9ded2410d20bba3183f95cca2bb90f845507f2681920d304a983f70f`。
+- 718 个构建文件，12,092,573 源码字节；从上述提交提取并重新逐 Git blob 核对，EAS NoVcs 实际复制目录逐文件一致。
+- 上传清单：`ios-device-build-upload-manifest.json`；SHA256 `e5b7d3ce507ccadb9f885f908c9199b9f069aef54ef694e09caa3bd120995b33`。排除服务端、环境文件、签名材料、凭据、独立 Spike 与缓存。
+- 启动器：`scripts/eas-ios-device-build-20260923.cjs`，仅允许 iOS、固定清单与项目、原 AD_HOC 签名；持久化 attempt/receipt 阻止重复建单。原启动器和旧证据保留。
+
+## 构建前检查
+
+- 移动端 TypeScript、架构守卫、staging 绑定检查通过；保留原 OIDC adapter 518 行职责提醒。
+- 解包项目的 pinned dependencies、development/internal-release 配置通过；首次漏传检查脚本参数后已按实际解包目录正确执行。
+- Expo introspection 和 autolinking 通过，未链接隔离的 Alipay 模块。
+- 固定源码 iOS Metro/Hermes export 通过（3.1 MB）；生成的 `.expo` 导出日志已移至归档旁保存，不加入上传源码。
+- 当前尚未声明云构建完成、设备已安装或端到端业务通过，结果待下方补录。
+
+## 体验内容和边界
+
+包含已提交的适度字体调整、多行输入、首页发布入口/店铺标识、右侧操作栏下移、半透明关联商品栏原位上滑、弹层遮罩动画调整，以及删除重复账号输入、登录取消中性提示。
+
+应用内认证网关尚未接通，登录仍使用系统安全登录页；支付、售后、实际 AI 生成及完整业务闭环仍按 `mainline-followup-plan.md` 验收，不能由本次构建证明完成。本次不改服务端、不启用未准入原生 SDK。
+
+回退保留之前 0.1.0(11) 的 IPA 和对应源码记录。Git 仅还原源码；设备覆盖安装的效果须真机验证，不会回滚服务器数据。
