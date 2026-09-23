@@ -1,5 +1,6 @@
 export const aiCanvasCopy = {
   confirmDesign: "确认设计",
+  designSaved: "已保存到我的作品",
   generate: "生成", regenerate: "重新生成", resume: "继续生成", retryRead: "重新加载",
   loading: "正在读取作品…", submitting: "正在提交生成…", queued: "正在排队，离开页面后仍会继续",
   processing: "正在生成，完成后会显示在这里", delivering: "正在保存生成结果…",

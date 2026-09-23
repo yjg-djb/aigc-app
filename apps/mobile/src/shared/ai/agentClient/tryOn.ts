@@ -46,8 +46,12 @@ export function decodeTryOnSourceItem(value: unknown): TryOnSourceItem {
 export function decodeTryOnSourcePage(value: unknown, source: TryOnSource, after?: string) {
   const raw = record(value, ["items", "nextAfter"]);
   const items = array(raw.items, 50).map(decodeTryOnSourceItem), nextAfter = nullable(raw.nextAfter, uuid);
-  if (items.some(item => item.source !== source || item.id === after) || new Set(items.map(item => item.id)).size !== items.length
-    || nextAfter !== null && (items.length !== 50 || nextAfter !== items.at(-1)?.id)) return invalid();
+  // The server cursor counts scanned rows, including removed private works.
+  // A filtered page can contain fewer than 50 visible rows, even zero.
+  if (items.some((item, index) => item.source !== source || after !== undefined && item.id <= after
+      || index > 0 && item.id <= items[index - 1]!.id)
+    || nextAfter !== null && (after !== undefined && nextAfter <= after || items.some(item => item.id > nextAfter))
+    || source !== "work" && nextAfter !== null && (items.length !== 50 || nextAfter !== items.at(-1)?.id)) return invalid();
   return Object.freeze({ items: Object.freeze(items), nextAfter });
 }
 

@@ -93,11 +93,14 @@ it("text focus restores the previous keyboard flow; the keyboard send action rej
   expect(view.callbacks.onFocus).toHaveBeenCalledOnce();
   expect(view.queryByText(copy.ip)).toBeNull();
   fireEvent.keyDown(input, { key: "Enter" }); expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
+  native.dismiss.mockClear();
   fireEvent.change(input, { target: { value: "调整为冰川蓝" } }); fireEvent.keyDown(input, { key: "Enter" });
   expect(view.callbacks.onSubmit).toHaveBeenCalledOnce();
+  expect(native.dismiss).toHaveBeenCalledOnce();
   view.rerender(<view.Harness generating />);
-  expect(view.getByTestId("composer-generation-spinner")).toBeDefined();
+  expect(view.queryByTestId("composer-generation-spinner")).toBeNull();
   fireEvent.keyDown(input, { key: "Enter" }); expect(view.callbacks.onSubmit).toHaveBeenCalledOnce();
+  expect(native.dismiss).toHaveBeenCalledOnce();
 });
 
 it("hardware back closes only the expanded panel and retains text and attachment removal actions", () => {

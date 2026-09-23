@@ -71,21 +71,22 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const [outputId, setOutputId] = useState<string | null>(null);
   const { modelId, scene: liveScene, busy: liveBusy } = tryOn;
   const sceneOnly = modelId === null;
-  const sceneState = useStudioScene(live, liveScene, source);
-  const shownTask = sceneOnly ? sceneState.shownTask : tryOn.shownTask;
+  const singleWork = sceneOnly || tryOn.singleWork;
+  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId);
+  const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
   const selectedItems = tryOn.catalog.selectedItems;
   const selectedModel = live.models.find(model => model.id === modelId);
   const output = shownTask?.assets.find(asset => asset.id === outputId) ?? shownTask?.assets[0];
   const result = useCanvasImage(live.client, shownTask, output?.id);
   const modelPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
-  const scenePreview = useCanvasImage(sceneOnly ? live.client : null, sceneState.selected, sceneState.selected?.assets.find(asset => asset.kind === "design")?.id);
+  const scenePreview = useCanvasImage(singleWork ? live.client : null, sceneState.selected, sceneState.selected?.assets.find(asset => asset.kind === "design")?.id);
   const firstImage = useTryOnSourceImage(live.client, selectedItems[0]);
   const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
   const thirdImage = useTryOnSourceImage(live.client, selectedItems[2]);
   const selectedImages = [firstImage, secondImage, thirdImage];
   const sourceImageError = selectedImages.find(image => image.error);
   const liveImage = result.preview ?? (sceneOnly ? scenePreview.preview : modelPreview.preview);
-  const liveProducts = sceneOnly ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: aiCopy.design, price: "",
+  const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: aiCopy.design, price: "",
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
     onImageError: selectedImages[index]?.onImageError }));
@@ -167,9 +168,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       if (boundary.status !== "ready") { flash(boundary.body); return; }
       if (liveBusy) return;
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
-      if (live.submissionUnconfirmed) { void live.resumeGeneration(sceneOnly ? sceneState.accept : undefined); return; }
+      if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
-      if (sceneOnly) {
+      if (singleWork) {
         if (!sceneState.selected) { flash(aiCopy.noSceneWork); return; }
         void sceneState.generate(); return;
       }
@@ -209,7 +210,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
   return (
     <View style={styles.screen}>
-      {!localPreview && confirmedDesign && boundary.status === "ready" && (sceneOnly ? sceneState.selected?.id === confirmedDesign.source.id
+      {!localPreview && confirmedDesign && boundary.status === "ready" && (singleWork ? sceneState.selected?.id === confirmedDesign.source.id
         : selectedItems.length === 1 && selectedItems[0]?.source === "work" && selectedItems[0].id === confirmedDesign.source.id) ? <Pressable accessibilityRole="button" disabled={live.busy} onPress={() => { void live.confirmWork(confirmedDesign.source.id, setPurchaseDesign); }}
         style={({ pressed }) => ({ minHeight: touchTargets.minimum, padding: spacing.md, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
         <Text style={{ ...typography.body, color: colors.ink }}>{designerPurchaseCopy.open}</Text>
@@ -256,7 +257,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
           else {
             clearNoticeTimer();
-            if (sceneOnly && sceneState.selected && id === `scene:${sceneState.selected.id}`) { void live.confirmWork(sceneState.selected.id, setPurchaseDesign); return; }
+            if (singleWork && sceneState.selected && id === `scene:${sceneState.selected.id}`) { void live.confirmWork(sceneState.selected.id, setPurchaseDesign); return; }
             const item = selectedItems.find(item => `${item.source}:${item.id}` === id);
             // A work must enter a design-aware purchase flow, never the original product checkout.
             if (item?.source === "work") { void live.confirmWork(item.id, setPurchaseDesign); return; }
@@ -270,16 +271,17 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           } }}
       />
       {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} showProgress onCancel={() => { void live.cancel(); }}
-        error={live.error ?? (sceneOnly ? sceneState.error ?? scenePreview.error : tryOn.restoreError ?? modelPreview.error ?? sourceImageError?.error) ?? result.error ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
-        onReload={live.error ? live.refresh : result.error ? result.retry : sceneOnly ? scenePreview.error ? scenePreview.retry : live.refresh : tryOn.restoreError ? tryOn.retryRestore : modelPreview.error ? modelPreview.retry : sourceImageError ? sourceImageError.retry : live.refresh} /> : null}
+        error={live.error ?? (singleWork ? sceneState.error ?? scenePreview.error : tryOn.restoreError ?? sourceImageError?.error) ?? modelPreview.error ?? result.error ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
+        onReload={live.error ? live.refresh : result.error ? result.retry : modelPreview.error ? modelPreview.retry : singleWork ? sceneState.error ? sceneState.retry : scenePreview.error ? scenePreview.retry : live.refresh : tryOn.restoreError ? tryOn.retryRestore : sourceImageError ? sourceImageError.retry : live.refresh} /> : null}
       </View>
 
 
       {!localPreview ? <>
         {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          disabled={tryOn.disabled} loading={live.loading} onSelect={sceneState.select} onCreate={onCreate}
+          disabled={tryOn.disabled} loading={live.loading} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
           onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
-          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onSelect={tryOn.select}
+          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
+          works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}
           disabled={boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
@@ -324,7 +326,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
       <StudioPreviewPicker
         visible={pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={tryOn.selectModel} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
+        liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
           disabled={boundary.status === "ready" && tryOn.disabled} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
           {shownTask?.state === "completed" ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}

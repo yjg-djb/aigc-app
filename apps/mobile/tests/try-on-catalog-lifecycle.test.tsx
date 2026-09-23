@@ -6,6 +6,7 @@ import { useTryOnCatalog, visibleTryOnItems } from "../src/features/studio/useTr
 import { useTryOnSourceImage } from "../src/features/studio/useTryOnSourceImage.ts";
 import { agentWorkspaceError } from "../src/features/agents/useAgentWorkspace.ts";
 import { agentWorkspaceCopy } from "../src/shared/messages/agentWorkspace.ts";
+import { decodeTryOnSourcePage } from "../src/shared/ai/agentClient/tryOn.ts";
 
 afterEach(cleanup);
 it("distinguishes a read failure or removed source from an uncertain paid write", () => {
@@ -25,6 +26,14 @@ const garment = (source: TryOnSourceItem["source"], id: string, slot: TryOnSourc
   contentPath: `/api/ai/try-on/sources/${source}/${id}/content`, unavailableReason: null,
 });
 const top = garment("work", ids[0]!, "top"), bottom = garment("favorite", ids[1]!, "bottom");
+it("accepts scanned work cursors with filtered rows, but rejects backward, duplicate and cross-source pages", () => {
+  expect(decodeTryOnSourcePage({ items: [top], nextAfter: ids[2] }, "work").items).toEqual([top]);
+  expect(decodeTryOnSourcePage({ items: [], nextAfter: ids[2] }, "work", ids[1]).nextAfter).toBe(ids[2]);
+  expect(() => decodeTryOnSourcePage({ items: [], nextAfter: ids[0] }, "work", ids[1])).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: [top, top], nextAfter: null }, "work")).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: [bottom], nextAfter: null }, "work")).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: [bottom], nextAfter: ids[2] }, "favorite")).toThrow();
+});
 function fixture(read: (path: string, signal?: AbortSignal) => Promise<unknown> = async path =>
   path.includes("source=work") ? { items: [top], nextAfter: null } : path.includes("source=favorite") ? { items: [bottom], nextAfter: null }
     : path.includes("/sources?") ? { items: [], nextAfter: null } : path.includes(bottom.id) ? bottom : top) {

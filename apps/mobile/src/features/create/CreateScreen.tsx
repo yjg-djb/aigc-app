@@ -62,7 +62,7 @@ export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemp
   return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
 }
 
-function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (design: ConfirmedDesign) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
+function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (design: ConfirmedDesign) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const shopTemplates = useShopTemplates(!localPreview);
@@ -198,9 +198,9 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
     if (!localPreview && canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
     if (!localPreview) {
       if (boundary.status !== "ready") { showNotice(boundary.body); return; }
-      if (canvasPending(live.task) || live.busy) return;
+      if (liveBusy) return;
       if (live.task?.state !== "completed" || !result.preview) return;
-      void live.confirm(onDisplay); return;
+      void live.confirm(() => showNotice(aiCopy.designSaved)); return;
     }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
@@ -227,7 +227,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, in
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CanvasActionButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} busy={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
+            <CanvasActionButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} disabled={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>

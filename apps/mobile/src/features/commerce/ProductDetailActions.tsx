@@ -1,6 +1,7 @@
 import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
 
 const utilityAssets = {
@@ -32,7 +33,8 @@ export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, o
         disabled={icon === "favorite" && favoriteBusy}
         accessibilityState={icon === "favorite" ? { selected: saved, busy: favoriteBusy, disabled: favoriteBusy } : undefined} onPress={action}
         style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, pressed && styles.pressed]}>
-        <Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={[styles.utilityIcon, saved && icon === "favorite" && styles.savedIcon]} />
+        {saved && icon === "favorite" ? <FigmaIcon name="star" size={20} color={colors.teal} />
+          : <Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />}
         <Text style={styles.utilityLabel}>{label}</Text>
       </Pressable>)}
     </View>
@@ -50,7 +52,7 @@ const styles = StyleSheet.create({
   footerStacked: { flexDirection: "column", paddingHorizontal: spacing.sm },
   utilities: { flexDirection: "row" }, utilitiesStacked: { width: "100%" },
   utility: { minWidth: touchTargets.minimum, minHeight: 54, justifyContent: "center", alignItems: "center", gap: 2 },
-  utilityStacked: { flex: 1 }, utilityIcon: { width: 20, height: 20, tintColor: colors.ink }, savedIcon: { tintColor: colors.teal },
+  utilityStacked: { flex: 1 }, utilityIcon: { width: 20, height: 20, tintColor: colors.ink },
   utilityLabel: { ...typography.small, color: colors.muted },
   primaryActions: { flex: 1, flexDirection: "row", gap: spacing.xxs, alignSelf: "stretch" },
   primaryActionsStacked: { flexGrow: 0, flexBasis: "auto" },

@@ -1,11 +1,11 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
 import { CreatePromptComposer } from "./CreatePromptComposer";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 
 export type CreateConcept = {
@@ -115,6 +115,7 @@ export function CreateConversation({
   onIP,
 }: Props) {
   const [moreSuggestions, setMoreSuggestions] = useState(false);
+  const conversation = useRef<ScrollView>(null);
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
       <View style={[styles.header, composing && styles.conversationHidden]}>
@@ -128,7 +129,7 @@ export function CreateConversation({
         </Pressable>
       </View>
 
-      <ScrollView style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={conversation} onContentSizeChange={() => { if (generating && !composing) conversation.current?.scrollToEnd({ animated: false }); }} style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
           <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage ?? shopTemplateCopy.ready}</Text>
           <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>
@@ -207,9 +208,12 @@ export function CreateConversation({
                 </View>
               </View>
             ))}
-            {generating && localPreview ? <View style={styles.generatingRow}><View style={styles.generatingIcon}><Text style={styles.generatingIconText}>↻</Text></View><Text style={styles.generatingText}>{stageLabel}</Text></View> : null}
           </View>
         )}
+        {generating ? <View testID="designer-thinking" accessibilityRole="progressbar" accessibilityLabel={stageLabel} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={styles.generatingRow}>
+          <Image source={designerAvatar} style={styles.messageAvatar} />
+          <ActivityIndicator color={colors.muted} size="small" /><Text style={styles.generatingText}>{stageLabel}</Text>
+        </View> : null}
       </ScrollView>
 
       <CreatePromptComposer prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
@@ -300,8 +304,6 @@ const styles = StyleSheet.create({
   applyButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
   applyButtonTextDone: { color: colors.success },
   generatingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  generatingIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  generatingIconText: { color: colors.inverse, fontSize: 13 },
   generatingText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   pressed: { opacity: 0.68 },
 });

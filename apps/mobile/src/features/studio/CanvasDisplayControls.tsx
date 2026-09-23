@@ -1,5 +1,7 @@
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import type { SystemModel, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import type { AgentTask, SystemModel, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import { useCanvasImage } from "../agents/useCanvasImage.ts";
+import { useDisplayWork } from "./useDisplayWork.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -10,28 +12,37 @@ import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 
-function DesignChoice({ client, item, selected, disabled, onSelect }: {
-  client: AgentWorkspaceClient | null; item: TryOnSourceItem; selected: boolean; disabled: boolean; onSelect: () => void;
+function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, disabled, onSelect }: {
+  client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
+  selected: boolean; disabled: boolean; onSelect: () => void;
 }) {
-  const image = useTryOnSourceImage(client, item);
-  const unavailable = item.unavailableReason !== null || item.slot === null;
+  const singleWork = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && !!onSelectWork;
+  const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
+  const work = singleWork ? detail.task : undefined;
+  const garmentImage = useTryOnSourceImage(work ? null : client, item);
+  const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
+  const image = work ? workImage : garmentImage;
+  const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
+  const title = work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title;
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
-  const blocked = disabled || unavailable && !selected;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${item.title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked} onPress={() => { if (image.error) image.retry(); else onSelect(); }} style={[styles.work, selected && styles.selected]}>
+  const blocked = disabled || detail.loading || unavailable && !selected && !detail.error;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
+    onPress={() => { if (detail.error) detail.retry(); else if (image.error) image.retry(); else if (work) onSelectWork?.(work); else onSelect(); }} style={[styles.work, selected && styles.selected]}>
     <View style={styles.workImageWrap}>
-      {image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={unavailable ? unavailableLabel : image.error ?? copy.imageLoading} style={styles.imageState}>{image.loading ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.body}>{unavailable ? copy.sourceRemoved : image.error ? copy.retryImage : copy.imageLoading}</Text>}</View>}
+      {image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.body}>{detail.error ? copy.retryRead : unavailable ? copy.sourceRemoved : image.error ? copy.retryImage : copy.imageLoading}</Text>}</View>}
       {!unavailable || selected ? <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View> : null}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{item.title}</Text><Text style={styles.workAction}>{unavailable ? unavailableLabel : image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign}</Text></View>
+    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text><Text style={styles.workAction}>{detail.error ?? (unavailable ? unavailableLabel : image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign)}</Text></View>
   </Pressable>;
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, catalog, onSelect, disabled, onCreate, onMarket, onOpenAccount }: {
+export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, disabled, onCreate, onMarket, onOpenAccount }: {
   client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
+  works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const tab = tryOnSources.indexOf(catalog.activeSource), page = catalog.activePage;
@@ -41,7 +52,13 @@ export function CanvasDisplayControls({ client, catalog, onSelect, disabled, onC
   return <><View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) => <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }} onPress={() => catalog.changeSource(tryOnSources[index]!)} style={[styles.tab, tab === index && styles.activeTab]}><Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text></Pressable>)}</View>
     <FlatList<TryOnSourceItem> key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
-      renderItem={({ item }) => <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} selected={selectionContains(catalog.selectedItems, item)} disabled={disabled} onSelect={() => onSelect(item)} /></View>}
+      renderItem={({ item }) => {
+        const work = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && onSelectWork
+          ? works.find(task => task.id === item.id) : undefined;
+        return <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork}
+          selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
+          onSelect={() => onSelect(item)} /></View>;
+      }}
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>
         <Text style={styles.body}>{page.error ?? (tab === 0 ? copy.noDesign : tab === 1 ? copy.noFavorites : copy.emptyCart)}</Text>
         {page.error || !client ? <Pressable accessibilityRole="button" onPress={retry} style={styles.choice}><Text style={styles.title}>{copy.retryRead}</Text></Pressable>

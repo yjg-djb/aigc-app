@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -66,12 +66,11 @@ export function CreatePromptComposer({ prompt, quotedText, referenceName, genera
                 style={styles.measure}>{prompt + "\u200b"}</Text>
             </View>
             <TextInput ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
-            returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) onSubmit(); }}
+            returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
             onFocus={() => { setExpanded(false); onFocus?.(); }} onChangeText={onChange}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
             scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
-        {generating ? <ActivityIndicator testID="composer-generation-spinner" color={colors.ink} size="small" />
-          : <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>}
+        <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>
       </View>
       <Pressable accessibilityLabel={expanded ? copy.collapse : copy.expand} accessibilityRole="button" accessibilityState={{ expanded }}
         onPress={() => { if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
