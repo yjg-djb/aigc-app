@@ -13,6 +13,17 @@ def load(name):
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
 
 class ManagedModels(unittest.TestCase):
+    def test_contract_repair_matches_source_and_launcher_pin_without_image_changes(self):
+        d=load('derive-managed-model-contract-repair');root=ROOT/'.tmp/managed-system-models-20260923-v1/runtime'
+        result=d.derive(lambda n:(root/n).read_bytes())
+        t=json.loads(result['runtime/linux-runtime-template.json']);api=t['compose']['services']['api']
+        name='release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json'
+        b=result[name];c=json.loads(b)
+        self.assertEqual(c['sourceCommit'],api['environment']['APP_RELEASE_SHA'])
+        self.assertEqual(hashlib.sha256(b).hexdigest(),api['environment']['DESIGNER_DEPLOYMENT_CONTRACT_SHA256'])
+        self.assertEqual(next(x for x in t['launchers'] if x['name']=='designer-deployment-contract.json'),dict(name='designer-deployment-contract.json',bytes=len(b),sha256=hashlib.sha256(b).hexdigest()))
+        self.assertEqual(api['image'],d.API);self.assertEqual(t['compose']['services']['agent']['image'],d.AGENT)
+
     def test_runtime_only_changes_api_source_identity_and_directory(self):
         d=load('derive-managed-system-models');root=ROOT/'.tmp/ai-agent-repair-20260923-v1/runtime'
         result=d.derive(lambda name:(root/name).read_bytes())
