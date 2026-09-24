@@ -14,7 +14,11 @@ from app.agents.try_on import (
     try_on_quality,
     try_on_violations,
 )
-from app.image_generation.capture import ImageAssetCapture, ImageCaptureError
+from app.image_generation.capture import (
+    ImageAssetCapture,
+    ImageCaptureError,
+    generated_image_handoff,
+)
 from app.models.gateway import ModelGateway, ModelGatewayError
 from app.models.invocations import ModelAllowanceError
 from app.models.types import ModelCapability, ModelRequest
@@ -701,6 +705,10 @@ class PresentationAgent(BaseAgent):
             current_prompt = self._refined_prompt(current_prompt, review, agent_input)
 
     async def execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
+        with generated_image_handoff():
+            return await self._execute_skills(context)
+
+    async def _execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
         agent_input = PresentationAgentInput.model_validate(context.input)
         original_try_on = agent_input.try_on
         original_source = agent_input.source_asset

@@ -1,8 +1,12 @@
 import asyncio
 import base64
 import binascii
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from hashlib import sha256
+from time import monotonic
 from urllib.parse import urlsplit
 
 import httpx
@@ -11,6 +15,9 @@ from app.image_generation.validation import decoded_dimensions
 from app.schemas.image_generation import ImageAsset
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_HANDOFF_BYTES = 32 * 1024 * 1024
+MAX_HANDOFF_IMAGES = 4
+HANDOFF_SECONDS = 60
 
 
 class ImageCaptureError(ValueError):
@@ -34,6 +41,88 @@ class CapturedImage:
     review_image: ImageAsset
     content_sha256: str
     byte_length: int
+
+
+def _receipt_key(image: ImageAsset) -> tuple[str | int, ...] | None:
+    if any(
+        value is None
+        for value in (image.content_sha256, image.byte_length, image.width, image.height)
+    ):
+        return None
+    return (
+        image.url,
+        image.provider,
+        image.model,
+        image.mime_type,
+        image.content_sha256 or "",
+        image.byte_length or 0,
+        image.width or 0,
+        image.height or 0,
+    )
+
+
+class _GeneratedImageHandoff:
+    """One-use, bounded pixels for the current execution, never a URL cache."""
+
+    def __init__(self) -> None:
+        self.entries: dict[tuple[str | int, ...], tuple[float, CapturedImage]] = {}
+
+    def prune(self) -> None:
+        now = monotonic()
+        for key, (deadline, _) in list(self.entries.items()):
+            if deadline <= now:
+                del self.entries[key]
+
+    def put(self, source: ImageAsset, captured: CapturedImage) -> None:
+        self.prune()
+        key = _receipt_key(source)
+        if key is None:
+            return
+        size = len(captured.review_image.url)
+        if size > MAX_HANDOFF_BYTES:
+            return
+        while self.entries and (
+            len(self.entries) >= MAX_HANDOFF_IMAGES
+            or sum(len(value[1].review_image.url) for value in self.entries.values()) + size
+            > MAX_HANDOFF_BYTES
+        ):
+            del self.entries[next(iter(self.entries))]
+        self.entries[key] = (monotonic() + HANDOFF_SECONDS, captured)
+
+    def take(self, image: ImageAsset) -> CapturedImage | None:
+        self.prune()
+        key = _receipt_key(image)
+        entry = self.entries.pop(key, None) if key is not None else None
+        if entry is None:
+            return None
+        captured = entry[1]
+        return CapturedImage(
+            # Asset IDs and seeds belong to the caller's receipt, not the download helper.
+            review_image=image.model_copy(update={"url": captured.review_image.url}),
+            content_sha256=captured.content_sha256,
+            byte_length=captured.byte_length,
+        )
+
+
+_handoff: ContextVar[_GeneratedImageHandoff | None] = ContextVar(
+    "generated_image_handoff", default=None
+)
+
+
+@contextmanager
+def generated_image_handoff() -> Iterator[None]:
+    """Carry validated output pixels from provider to review in one agent execution.
+
+    Independent requests/replays receive a fresh scope. Only freshly generated
+    outputs are offered; reference downloads and persisted receipts are unchanged.
+    """
+    values = _GeneratedImageHandoff()
+    token = _handoff.set(values)
+    try:
+        yield
+    finally:
+        values.entries.clear()
+        _handoff.reset(token)
 
 
 class ImageAssetCapture:
@@ -105,6 +194,17 @@ class ImageAssetCapture:
             )
         )
 
+    async def capture_generated_remote(
+        self, url: str, *, provider: str, model: str, width: int, height: int
+    ) -> CapturedImage:
+        captured = await self.capture_remote(
+            url, provider=provider, model=model, width=width, height=height
+        )
+        handoff = _handoff.get()
+        if handoff is not None:
+            handoff.put(captured.review_image.model_copy(update={"url": url}), captured)
+        return captured
+
     async def capture(self, image: ImageAsset) -> CapturedImage:
         if image.mime_type not in {"image/png", "image/jpeg", "image/webp"}:
             raise ImageCaptureError("unsupported image MIME")
@@ -120,6 +220,13 @@ class ImageAssetCapture:
             except (ValueError, binascii.Error) as exc:
                 raise ImageCaptureError("invalid inline image") from exc
         else:
+            # Check this consumer's trust policy before considering a verified handoff.
+            if len(image.url) > 8192 or origin(image.url) not in self._origins:
+                raise ImageCaptureError("image source origin is not authorized")
+            handoff = _handoff.get()
+            captured = handoff.take(image) if handoff is not None else None
+            if captured is not None:
+                return captured
             data, _mime = await self._download(image.url, image.mime_type)
         if not data or len(data) > MAX_IMAGE_BYTES:
             raise ImageCaptureError("invalid image length")

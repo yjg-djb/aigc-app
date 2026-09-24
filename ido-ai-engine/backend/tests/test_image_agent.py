@@ -9,7 +9,7 @@ from app.models.gateway import ModelGateway
 from app.models.providers.base import ModelProvider
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.schemas.creative import CreativeAgentOutput, DesignBrief
-from app.schemas.image_generation import ImageAgentOutput
+from app.schemas.image_generation import ImageAgentInput, ImageAgentOutput, ImagePrompt
 
 
 class FakeImageProvider(ModelProvider):
@@ -48,6 +48,34 @@ def build_image_gateway() -> ModelGateway:
     gateway.register(FakeImageProvider())
     gateway.route(ModelCapability.IMAGE, "fake-image")
     return gateway
+
+
+async def test_image_generation_deduplicates_source_references_preserving_order() -> None:
+    provider = FakeImageProvider()
+    gateway = ModelGateway(
+        {provider.provider_id: provider}, {ModelCapability.IMAGE: provider.provider_id}
+    )
+    source = "https://assets.example/template.png"
+    previous = "https://assets.example/previous.png"
+    revision = "https://assets.example/revision.png"
+    context = AgentContext(
+        task_id=uuid4(), project_id=uuid4(), user_id=uuid4(), category="image", input={}
+    )
+    await ImageAgent(gateway)._generate(
+        context=context,
+        agent_input=ImageAgentInput(
+            design_brief=DesignBrief(
+                title="Edit",
+                user_request="Keep the silhouette",
+                reference_urls=[source, previous],
+            ),
+            reference_images=[source, previous, revision, source],
+        ),
+        prompt=ImagePrompt(prompt="Keep the silhouette", negative_prompt=""),
+        generation_variant="initial",
+    )
+    assert len(provider.requests) == 1
+    assert provider.requests[0].parameters["reference_images"] == [source, previous, revision]
 
 
 async def _creative_brief(text: str, product_type: str) -> DesignBrief:

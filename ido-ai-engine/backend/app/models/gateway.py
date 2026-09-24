@@ -24,6 +24,9 @@ class ModelInvocationError(ModelGatewayError):
             "MODEL_TRANSPORT_FAILED",
             "MODEL_HTTP_FAILED",
             "MODEL_RESPONSE_INVALID",
+            "IMAGE_DOWNLOAD_TIMEOUT",
+            "IMAGE_DOWNLOAD_FAILED",
+            "IMAGE_CONTENT_INVALID",
         ] = "MODEL_PROVIDER_FAILED",
         http_status: int | None = None,
     ) -> None:

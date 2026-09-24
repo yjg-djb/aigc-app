@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import JsonValue, ValidationError
 
-from app.image_generation.capture import ImageAssetCapture, origin
+from app.image_generation.capture import ImageAssetCapture, ImageCaptureError, origin
 from app.image_generation.validation import MAX_IMAGE_PIXELS
 from app.models.gateway import ModelInvocationError
 from app.models.invocations import (
@@ -371,9 +371,7 @@ class ArkModelProvider(ModelProvider):
                     if len(buffer) + len(chunk) > MAX_WIRE_BYTES:
                         raise ArkProviderError("Ark response exceeds byte limit")
                     buffer.extend(chunk)
-                result = await self._parse(
-                    request, bytes(buffer), response.headers.get("x-request-id")
-                )
+                raw_id = response.headers.get("x-request-id")
         except (httpx.TimeoutException, TimeoutError):
             raise ArkProviderError(
                 "Ark call timed out; outcome unresolved; automatic retry prohibited",
@@ -384,6 +382,10 @@ class ArkModelProvider(ModelProvider):
                 "Ark transport failed; outcome unresolved; automatic retry prohibited",
                 code="MODEL_TRANSPORT_FAILED",
             ) from None
+        # Image delivery has its own bounded timeout and diagnostics; it is not
+        # part of the provider POST once the complete response has arrived.
+        try:
+            result = await self._parse(request, bytes(buffer), raw_id)
         except ValueError:
             raise ArkProviderError(
                 "Ark response invalid; outcome unresolved; automatic retry prohibited",
@@ -408,13 +410,29 @@ class ArkModelProvider(ModelProvider):
             params = ImageParameters.model_validate(request.parameters)
             if (width, height) != (params.width, params.height):
                 raise ArkProviderError("generated image dimensions differ from request")
-            captured = await self._capture.capture_remote(
-                item.url,
-                provider=self.provider_id,
-                model=wire.model,
-                width=width,
-                height=height,
-            )
+            try:
+                captured = await self._capture.capture_generated_remote(
+                    item.url,
+                    provider=self.provider_id,
+                    model=wire.model,
+                    width=width,
+                    height=height,
+                )
+            except (httpx.TimeoutException, TimeoutError):
+                raise ArkProviderError(
+                    "Generated image download timed out; automatic regeneration prohibited",
+                    code="IMAGE_DOWNLOAD_TIMEOUT",
+                ) from None
+            except httpx.HTTPError:
+                raise ArkProviderError(
+                    "Generated image transport failed; automatic regeneration prohibited",
+                    code="IMAGE_DOWNLOAD_FAILED",
+                ) from None
+            except ImageCaptureError:
+                raise ArkProviderError(
+                    "Generated image unavailable or invalid; automatic regeneration prohibited",
+                    code="IMAGE_CONTENT_INVALID",
+                ) from None
             return ModelResponse(
                 provider=self.provider_id,
                 model=wire.model,

@@ -137,10 +137,14 @@ class ImageAgent(BaseAgent):
                 parameters={
                     **prompt.parameters,
                     "negative_prompt": prompt.negative_prompt,
-                    "reference_images": [
-                        *[str(url) for url in agent_input.design_brief.reference_urls],
-                        *agent_input.reference_images,
-                    ],
+                    "reference_images": list(
+                        dict.fromkeys(
+                            [
+                                *[str(url) for url in agent_input.design_brief.reference_urls],
+                                *agent_input.reference_images,
+                            ]
+                        )
+                    ),
                     "count": agent_input.count,
                     "width": agent_input.width,
                     "height": agent_input.height,
@@ -564,6 +568,12 @@ class ImageAgent(BaseAgent):
         )
 
     async def execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
+        from app.image_generation.capture import generated_image_handoff
+
+        with generated_image_handoff():
+            return await self._execute_skills(context)
+
+    async def _execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
         agent_input = ImageAgentInput.model_validate(context.input)
         skill_context = SkillContext(
             request_id=str(context.task_id), metadata={"project_id": str(context.project_id)}
