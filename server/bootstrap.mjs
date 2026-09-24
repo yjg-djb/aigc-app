@@ -748,13 +748,16 @@ export async function startServer(options = {}) {
       dispatch: privateOperationsRuntime ? async (req, res) => {
         if (req.method !== "OPTIONS") {
           const requestUrl = new URL(req.url, "http://127.0.0.1");
-          // These three existing machine-to-machine readers validate a hashed, expiring DB grant and owner status.
+          const grantToken = requestUrl.searchParams.get("access_token") ?? "";
+          // Machine-to-machine readers validate a hashed, expiring DB grant and owner status.
           // Every other managed App route still requires the consumer JWT here and again inside the host.
           const grantReader = req.method === "GET" && req.headers.authorization === undefined
             && req.headers["x-ido-identity-scope"] === undefined
-            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content"].includes(requestUrl.pathname)
+            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content", "/api/ai/designer-reference/content"].includes(requestUrl.pathname)
             && [...requestUrl.searchParams.keys()].join(",") === "access_token"
-            && /^[A-Za-z0-9_-]{32,256}$/u.test(requestUrl.searchParams.get("access_token") ?? "");
+            && /^[A-Za-z0-9_-]{32,256}$/u.test(grantToken)
+            && (requestUrl.pathname !== "/api/ai/designer-reference/content"
+              || grantToken.length === 43 && Buffer.from(grantToken, "base64url").toString("base64url") === grantToken);
           if ((isManagedAgentPath(req.url) && !grantReader) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
         }
         const url = new URL(req.url, `http://${req.headers.host}`);

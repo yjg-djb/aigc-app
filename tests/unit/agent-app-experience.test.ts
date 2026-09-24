@@ -10,7 +10,7 @@ import { loadAgentAppMediaConfiguration } from "../../server/candidates/agent-ap
 import { agentApiFixtureEnvironment } from "../fixtures/agent-app-api.ts";
 
 afterEach(() => vi.unstubAllEnvs());
-it.each(["agent-tasks", "system-models", "agent-media", "private-results", "display-results", "designer"])("mounts only the %s family including query strings", family => {
+it.each(["agent-tasks", "system-models", "agent-media", "private-results", "display-results", "designer", "designer-reference"])("mounts only the %s family including query strings", family => {
   expect(isManagedAgentPath(`/api/ai/${family}`)).toBe(true);
   expect(isManagedAgentPath(`/api/ai/${family}/content?access_token=synthetic`)).toBe(true);
   expect(isManagedAgentPath(`/api/ai/${family}-unrelated`)).toBe(false);
