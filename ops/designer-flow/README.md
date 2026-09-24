@@ -49,5 +49,9 @@ node /app/schema-operation.mjs --operation install --apply --database-name <实�
 
 尚未读取当前线上 runtime manifest 的可信摘要，因此交付清单明确记为 `not-yet-observed`，不猜测或复用历史摘要。
 后续切换需要重新核验实际父 manifest、服务状态、挂载与数据库扩展，单独派生可回滚的新 runtime，并保留旧 manifest。
-本目录不包含服务切换脚本，也不会自动开启 `AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED`。
+最初的源码归档不包含服务切换脚本，也不会自动开启 `AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED`。
 回退镜像和运行清单不能撤销数据库操作；数据库恢复必须依据独立备份与前向修复方案。
+
+## 2026-09-24 后续运行时交付
+
+现已收到服务器两个新镜像和父运行目录摘要。`prepare-rollout.py` 单独封装固定来源的 stage/check/apply 工具；操作范围、摘要、备份及回退边界见 `docs/optimizations/2026-09-24/designer-flow-server-rollout.md`。这是新交付，不修改旧源码归档。数据库扩展也包含兼容的公共校验函数与终止原因扩展，不能简单描述为只新增一张表。线上成功状态和 App 验收仍需分别确认。
