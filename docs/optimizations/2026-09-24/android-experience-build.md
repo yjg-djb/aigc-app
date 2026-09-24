@@ -13,3 +13,19 @@
 - 测试设备：雷电模拟器 9.1.50，Android 9，ABI 包含 x86_64/arm64。模拟器不代替要求的 Android 10+ 真机/iPhone 验收；安装后先核验实际包兼容性。启动时出现过 SystemUI 无响应，现已恢复桌面，此故障单独记录，不归入业务耗时。
 
 构建回退保留既有包；Git 不恢复远端服务、数据库或 App 本地数据。完整生成测试尚未开始。
+
+## 构建与安装结果
+
+- 唯一任务 `c285251c-242b-4c0b-8e66-342cc7f527f2`，`FINISHED`；2026-09-24 02:10:11.629Z 创建，02:16:18.731Z 完成，约 367.1 秒。
+- 安卓 `0.1.0 (11)`，包名 `com.fcztcx.mobile`，`INTERNAL / internal-release`。
+- 下载 APK 76,815,223 字节，SHA256 `6ad5fe062600e7a6c70767150a42cb2ca4430b0923fe04087b7319caeeedaacd`。
+- 官方 apksigner 验证通过，证书 SHA256 `53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba`，与原签名一致。Hermes 98，候选 API/OIDC 绑定正确，OTA disabled，无 DevLauncherActivity。
+- 10:20:24（北京时间）首次安装成功，ADB 回读 versionCode=11、versionName=0.1.0、minSdk=24、targetSdk=36。
+- 原生 App 已通过 UI 图标启动，首页商品图片和创作页商品预览可见；新安装无登录会话，已停在“登录 IDO”入口等待用户自行登录。
+- 模拟器调整为手机 1080×1920、DPI 480（360×640 dp），保留 4 GB 内存。启动时 SystemUI 对话框选择等待后恢复；不是 IDO 崩溃，不计入生成失败。
+- 首次启动器检查在本地导出新增 `.expo/dev/logs/export.log` 时拒绝，发生在上传/建单前，未生成 attempt/receipt。将该日志缓存移出上传树后原清单核验通过，随后只创建上述一个云任务。
+- 可选 fingerprint 附件被原上传类型守卫拒绝；源码上传和实际云构建均成功，未更改守卫或创建重试任务。
+
+构建页：https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/c285251c-242b-4c0b-8e66-342cc7f527f2
+
+APK：https://expo.dev/artifacts/eas/Ud29I2GIlRgArR98--BfIf_HI8qnKK3kbsMQZsnooEg.apk

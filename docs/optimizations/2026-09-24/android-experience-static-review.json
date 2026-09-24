@@ -1,0 +1,14 @@
+{
+  "buildId": "c285251c-242b-4c0b-8e66-342cc7f527f2",
+  "sha256": "6ad5fe062600e7a6c70767150a42cb2ca4430b0923fe04087b7319caeeedaacd",
+  "package": "com.fcztcx.mobile",
+  "versionCode": 11,
+  "hermesVersion": 98,
+  "bundleSha256": "66ceb153706bed570451dec3242b22da64e9621a71dff22ec558c815d8fd688c",
+  "candidateApiOidcAnd0138BytesPresent": true,
+  "devActivitiesAbsent": true,
+  "updatesDisabled": true,
+  "alipayCallbackAbsent": true,
+  "installed": false,
+  "executed": false
+}
