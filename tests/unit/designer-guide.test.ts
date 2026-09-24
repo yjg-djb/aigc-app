@@ -1,6 +1,6 @@
 import { describe,expect,it,vi } from "vitest";
 import { loadDesignerRuntimeOptions } from "../../server/candidates/designer-configuration.ts";
-import { captureDesignerCreate } from "../../server/context/designer-session.ts";
+import { captureDesignerCreate, captureDesignerTurn } from "../../server/context/designer-session.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 const configuration={AGENT_APP_DESIGNER_ENABLED:"true",AGENT_APP_DESIGNER_GENERATION_ENABLED:"false",AGENT_APP_DESIGNER_API_KEY:"synthetic-test-only",
   AGENT_APP_DESIGNER_MODEL:"synthetic-designer",AGENT_APP_DESIGNER_ALLOWANCE_ID:"synthetic-text-six",AGENT_APP_DESIGNER_MAX_CALLS:"6",
@@ -22,11 +22,22 @@ describe("designer text integration",()=>{
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_MAX_CALLS:undefined},fetcher)).toThrow();
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_API_KEY:undefined},fetcher)).toThrow();
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_ENABLED:undefined},fetcher)).toThrow();
+    expect(loadDesignerRuntimeOptions(configuration,fetcher)?.generationFlowEnabled).toBe(false);
+    expect(loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED:"true"},fetcher)?.generationFlowEnabled).toBe(true);
+    expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED:"yes"},fetcher)).toThrow();
   });
   it("rejects customer-supplied store ownership and colliding attribute names",()=>{
     const input={idempotencyKey:"bd707f56-1d54-4ad6-b446-3712c233a750",template:{id:"template",title:"夹克",productType:"服装"},attributes:{}};
     expect(()=>captureDesignerCreate({...input,template:{...input.template,storeId:"any"}})).toThrow();
     expect(()=>captureDesignerCreate({...input,attributes:{tone:"红色"," tone ":"蓝色"}})).toThrow();
     expect(captureDesignerCreate({...input,attributes:{engraving:"  "}}).attributes).toEqual({engraving:""});
+  });
+  it("captures only an explicit priced generation intent and leaves ordinary dialogue unchanged",()=>{
+    const turn={idempotencyKey:"bd707f56-1d54-4ad6-b446-3712c233a750",expectedVersion:1,message:"修改颜色",attributes:{}};
+    expect(captureDesignerTurn(turn)).not.toHaveProperty("generation");
+    expect(captureDesignerTurn({...turn,generation:{expectedPriceVersion:"test-v1"}})).toMatchObject({generation:{expectedPriceVersion:"test-v1"}});
+    for(const generation of [true,null,{},[],{expectedPriceVersion:""},{expectedPriceVersion:"test-v1",autoRetry:true}]) {
+      expect(()=>captureDesignerTurn({...turn,generation})).toThrow();
+    }
   });
 });

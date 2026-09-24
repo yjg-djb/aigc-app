@@ -37,6 +37,9 @@ import { createTryOnMediaService } from "../orchestration/try-on-media-service.t
 import { createTryOnCatalogImageReader } from "../integrations/try-on-catalog-image.ts";
 import { createPostgresTryOnSourceGrantRepository } from "../storage/postgres/try-on-source-grant-repository.ts";
 import { createTryOnSourceGrantService } from "../orchestration/try-on-source-grant-service.ts";
+import { createPostgresDesignerReferenceRepository } from "../storage/postgres/designer-reference-repository.ts";
+import { createDesignerReferenceService } from "../orchestration/designer-reference-service.ts";
+import { verifyDesignerGenerationSchema } from "../storage/postgres/designer-generation-schema.ts";
 
 type Checked<T> = T & { preflight(signal: AbortSignal): Promise<void> };
 export interface AgentAppExternalServices {
@@ -118,8 +121,16 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
     let tryOn: AgentAppHostResources["tryOn"];
+    let designerReferences: AgentAppHostResources["designerReferences"];
     let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
     try {
+      if (designer?.generationFlowEnabled) {
+        if (!tryOnConfiguration || !mediaConfiguration) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
+        await verifyDesignerGenerationSchema(database);
+        designerReferences = createDesignerReferenceService({ repository: createPostgresDesignerReferenceRepository(database), storage,
+          catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog, mediaConfiguration.origin),
+          ...mediaConfiguration, ttlMs: 3600000 });
+      }
       if (tryOnConfiguration) {
         if (!media || !mediaRepository || !mediaConfiguration || !companyReview) throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID", 500);
         const sources = createPostgresTryOnSourceRepository(database);
@@ -138,6 +149,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     let closePromise: Promise<void> | undefined;
     return { database, operationsEnabled, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
+      ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),
       ...(companyAssets ? { cleanupCompanyAssets: companyAssets.cleanupNext } : {}),

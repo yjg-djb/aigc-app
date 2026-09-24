@@ -15,6 +15,8 @@ import { startAgentAppHost } from "../../server/candidates/agent-app-host.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { createDesignerSessionService } from "../../server/candidates/designer-session-service.ts";
 import { createPostgresDesignerRepository } from "../../server/storage/postgres/designer-session-repository.ts";
+import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
+import { installDesignerGenerationSchema } from "../../server/storage/postgres/designer-generation-schema.ts";
 import { createDesignerSessionRoutes } from "../../server/api/routes/designer-session-routes.ts";
 import { sendError } from "../../server/api/http.mjs";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
@@ -27,13 +29,13 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
   const name=`designer_${randomUUID().replaceAll("-","")}`,cleanups:(()=>Promise<void>)[]=[];
   beforeAll(async()=>{admin=createPostgresDatabase({connectionString:url!});await admin.query(`create database ${name}`);
     const connection=new URL(url!);connection.pathname=`/${name}`;database=createPostgresDatabase({connectionString:connection.toString()});
-    await applyPostgresMigrations(database,designerAppRuntimeMigrations);},60000);
+    await applyPostgresMigrations(database,designerAppRuntimeMigrations);await installDesignerGenerationSchema(database);},60000);
   afterAll(async()=>{for(const close of cleanups.reverse())await close();await database?.close();if(admin){await admin.query(`drop database if exists ${name}`);await admin.close();}});
-  async function setup(maximumCalls=10){
+  async function setup(maximumCalls=10,generationFlowEnabled=false){
     const h=await agentAppFixture(database);cleanups.push(h.close);
     const engine={guideConfigured:true,guideProvider:"synthetic",guideModel:"designer-test",guide:vi.fn(async (input:Readonly<Record<string,unknown>>)=>{expect(input).toHaveProperty("prompt");return designerGuide();})};
     const allowance={id:randomUUID(),maximumCalls,dailyUserLimit:10,expiresAt:new Date(Date.now()+3600000).toISOString()};
-    const make=()=>createDesignerSessionService(database,h.policies.creative,{engine,allowance,generationEnabled:true});let service=make();
+    const make=()=>createDesignerSessionService(database,h.policies.creative,{engine,allowance,generationEnabled:true,generationFlowEnabled});let service=make();
     const route=createDesignerSessionRoutes({authenticate:async req=>{const user=req.headers.authorization?.replace("Bearer ","");if(user!==h.userId&&user!==h.foreign)throw Object.assign(Error("unauthorized"),{statusCode:401});return{accountId:user};},service});
     const server=createServer((req,res)=>{void route({req,res,url:new URL(req.url!,"http://127.0.0.1")}).then(handled=>{if(!handled){res.statusCode=404;res.end();}}).catch(error=>sendError(res,error));});
     await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));cleanups.push(()=>new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve())));
@@ -153,5 +155,149 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     const input=(await database.query<{input:Record<string,unknown>}>("select input from ai_generation_jobs where id=$1::uuid",[generated.idempotencyKey])).rows[0]!.input;
     expect(input).toMatchObject({creative_agent:{creative:{preferences:{colors:["蓝色"]},constraints:["保留立领和袖口","不印文字"]}}});
     expect(JSON.stringify(input)).not.toContain("红色");
+  });
+  it("rejects an unsupported continuation without enqueueing a dialogue or reserving credits",async()=>{
+    const t=await setup(),credit=await t.h.credit();
+    await expect(t.service().turn(t.h.userId,t.session.id,{...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}})).rejects.toMatchObject({code:"AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE"});
+    expect(await t.h.credit()).toEqual(credit);expect((await t.service().get(t.h.userId,t.session.id)).messages).toHaveLength(0);
+  });
+  it("persists one explicit intent and admits generation without a second client POST",async()=>{
+    const t=await setup(10,true),turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    const receipts=await Promise.all([t.service().turn(t.h.userId,t.session.id,turn),t.service().turn(t.h.userId,t.session.id,turn)]);
+    expect(receipts.map(r=>r.replayed).sort()).toEqual([false,true]);
+    expect(receipts[0]?.item).toMatchObject({generationContinuationEnabled:true,generationIntent:{id:turn.idempotencyKey,state:"pending",taskId:null,failureCode:null}});
+    await Promise.all([t.service().runOnce(),t.service().runOnce()]);
+    expect(t.engine.guide).toHaveBeenCalledOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent).toEqual({id:turn.idempotencyKey,state:"admitted",taskId:turn.idempotencyKey,failureCode:null});
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(1);
+    t.restart();await t.service().runOnce();expect(t.engine.guide).toHaveBeenCalledOnce();
+    await t.h.runtime().scheduler.runOnce();expect(t.h.creative.createTask).toHaveBeenCalledOnce();
+    expect((await t.h.runtime().service.get(t.h.userId,turn.idempotencyKey)).state).toBe("completed");
+  },30000);
+  it("recovers after dialogue commit without repeating the model and rolls back uncertain admission atomically",async()=>{
+    const t=await setup(10,true),repository=createPostgresDesignerRepository(database,false,true),credit=await t.h.credit();
+    const turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,turn);
+    const claim=(await repository.claim(t.allowance,"synthetic","designer-test"))!;
+    await repository.finish(claim,await t.engine.guide(claim.input));
+    await expect(t.service().turn(t.h.userId,t.session.id,t.turn("不能越过还未受理的生成",2))).rejects.toMatchObject({code:"AI_DESIGNER_GENERATION_PENDING"});
+    await expect(repository.continueGeneration({allowanceId:t.allowance.id,provider:"synthetic",model:"designer-test",scopeHash:t.h.policies.creative.scopeHash},async(owner,tx,command)=>{
+      const scoped:Database={query:(sql,p)=>tx.query(sql,p),run:work=>work(tx),health:()=>database.health(),close:async()=>{}};
+      await createPostgresAgentAppTaskRepository(scoped).admit(owner,command,t.h.policies.creative);
+      throw Error("synthetic admission transaction uncertainty");
+    })).rejects.toThrow("synthetic admission");
+    expect(await t.h.credit()).toEqual(credit);expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent?.state).toBe("pending");
+    t.restart();await Promise.all([t.service().runOnce(),t.service().runOnce()]);
+    expect(t.engine.guide).toHaveBeenCalledOnce();expect((await t.service().get(t.h.userId,t.session.id)).generationIntent?.state).toBe("admitted");
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(1);
+  });
+  it("isolates continuation by the captured runtime scope and original dialogue binding",async()=>{
+    const t=await setup(10,true),repository=createPostgresDesignerRepository(database,false,true),credit=await t.h.credit();
+    const turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,turn);
+    const claim=(await repository.claim(t.allowance,"synthetic","designer-test"))!;
+    await repository.finish(claim,await t.engine.guide(claim.input));
+    const binding={allowanceId:t.allowance.id,provider:"synthetic",model:"designer-test",scopeHash:t.h.policies.creative.scopeHash};
+    const admit=vi.fn(async()=>{throw Error("unmatched continuation must not admit");});
+    for(const override of [{scopeHash:"e".repeat(64)},{allowanceId:randomUUID()},{provider:"another-provider"},{model:"another-model"}]){
+      expect(await repository.continueGeneration({...binding,...override},admit)).toBe(false);
+    }
+    expect(admit).not.toHaveBeenCalled();expect(await t.h.credit()).toEqual(credit);
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent?.state).toBe("pending");
+    await expect(database.query("update designer_generation.intents set scope_hash=$2 where id=$1::uuid",[turn.idempotencyKey,"d".repeat(64)])).rejects.toThrow("AI_DESIGNER_INTENT_IMMUTABLE");
+    await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent?.state).toBe("admitted");
+    expect(t.engine.guide).toHaveBeenCalledOnce();
+  });
+  it.each(["price","safety","clarification","dialogue"])("ends %s without image credit reservation or automatic model retry",async(reason)=>{
+    const t=await setup(10,true),credit=await t.h.credit(),guide=designerGuide();
+    if(reason==="safety")t.engine.guide.mockResolvedValueOnce({...guide,generationPrompt:"高仿品牌logo"});
+    if(reason==="clarification")t.engine.guide.mockResolvedValueOnce({...guide,status:"needs_clarification",concepts:[],generationPrompt:"",nextQuestion:"需要什么颜色？",missingFields:["color"]});
+    if(reason==="dialogue")t.engine.guide.mockRejectedValueOnce(Error("synthetic uncertain dialogue"));
+    const turn={...t.turn(),generation:{expectedPriceVersion:reason==="price"?"stale-price":t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,turn);await t.service().runOnce();
+    const intent=(await t.service().get(t.h.userId,t.session.id)).generationIntent;
+    expect(intent).toMatchObject({id:turn.idempotencyKey,state:reason==="clarification"?"needs_clarification":"rejected",taskId:null});
+    if(reason==="price")expect(intent?.failureCode).toBe("AI_AGENT_APP_PRICE_CHANGED");
+    if(reason==="safety")expect(intent?.failureCode).toBe("AI_AGENT_INPUT_REVIEW_REQUIRED");
+    if(reason==="dialogue")expect(intent?.failureCode).toBe("AI_DESIGNER_OUTCOME_UNKNOWN");
+    if(reason==="clarification")expect(intent?.failureCode).toBeNull();
+    expect(await t.h.credit()).toEqual(credit);expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    t.restart();await t.service().runOnce();expect((await t.service().turn(t.h.userId,t.session.id,turn)).replayed).toBe(true);
+    expect(t.engine.guide).toHaveBeenCalledOnce();expect(t.h.creative.createTask).not.toHaveBeenCalled();
+  });
+  it("records a closed generation gate as a terminal refusal and does not spend automatically when reopened",async()=>{
+    const t=await setup(10,true),credit=await t.h.credit();
+    const closed=createDesignerSessionService(database,t.h.policies.creative,{engine:t.engine,allowance:t.allowance,generationEnabled:false,generationFlowEnabled:true});
+    const turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await closed.turn(t.h.userId,t.session.id,turn);await closed.runOnce();
+    expect((await closed.get(t.h.userId,t.session.id)).generationIntent).toMatchObject({state:"rejected",failureCode:"AI_DESIGNER_GENERATION_DISABLED",taskId:null});
+    await t.service().runOnce();expect(t.engine.guide).toHaveBeenCalledOnce();expect(await t.h.credit()).toEqual(credit);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    await expect(database.query("update designer_generation.intents set state='pending',failure_code=null where id=$1::uuid",[turn.idempotencyKey])).rejects.toThrow("AI_DESIGNER_INTENT_IMMUTABLE");
+    await expect(t.service().turn(t.h.userId,t.session.id,{...turn,generation:{expectedPriceVersion:"a-new-price"}})).rejects.toMatchObject({code:"AI_DESIGNER_IDEMPOTENCY_CONFLICT"});
+  });
+  it("does not let legacy generation replace a pending intent's acknowledged price or revive its refusal",async()=>{
+    const t=await setup(10,true),repository=createPostgresDesignerRepository(database,false,true),credit=await t.h.credit();
+    const turn={...t.turn(),generation:{expectedPriceVersion:"stale-price"}};
+    await t.service().turn(t.h.userId,t.session.id,turn);
+    const claim=(await repository.claim(t.allowance,"synthetic","designer-test"))!;
+    await repository.finish(claim,await t.engine.guide(claim.input));
+    const replacement={...t.generate(),idempotencyKey:turn.idempotencyKey};
+    await expect(t.service().generate(t.h.userId,t.session.id,replacement)).rejects.toMatchObject({code:"AI_DESIGNER_GENERATION_PENDING"});
+    await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent).toMatchObject({state:"rejected",failureCode:"AI_AGENT_APP_PRICE_CHANGED",taskId:null});
+    await expect(t.service().generate(t.h.userId,t.session.id,replacement)).rejects.toMatchObject({code:"AI_DESIGNER_IDEMPOTENCY_CONFLICT"});
+    expect(await t.h.credit()).toEqual(credit);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+  });
+  it("replays the admitted intent receipt and only a fresh explicit turn can acknowledge a new price",async()=>{
+    const t=await setup(10,true),first={...t.turn(),generation:{expectedPriceVersion:"stale-price"}};
+    await t.service().turn(t.h.userId,t.session.id,first);await t.service().runOnce();
+    const next={...t.turn("我确认现在的价格，继续灰色设计",2),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,next);await t.service().runOnce();
+    const replay={...t.generate(3),idempotencyKey:next.idempotencyKey};
+    expect((await t.service().generate(t.h.userId,t.session.id,replay)).replayed).toBe(true);
+    await expect(t.service().generate(t.h.userId,t.session.id,{...replay,expectedPriceVersion:"another-price"})).rejects.toMatchObject({code:"AI_DESIGNER_IDEMPOTENCY_CONFLICT"});
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toEqual([{id:next.idempotencyKey}]);
+    expect(t.engine.guide).toHaveBeenCalledTimes(2);
+  });
+  it("never converts an old dialogue-only turn into a paid request after capability is enabled or restored",async()=>{
+    const t=await setup(10,true),credit=await t.h.credit();
+    const old=createDesignerSessionService(database,t.h.policies.creative,{engine:t.engine,allowance:t.allowance,generationEnabled:true});
+    await old.turn(t.h.userId,t.session.id,t.turn());await old.runOnce();
+    t.restart();await t.service().runOnce();await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent).toBeNull();
+    expect(await t.h.credit()).toEqual(credit);expect(t.engine.guide).toHaveBeenCalledOnce();
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+  });
+  it("ends clarification without image admission and accepts a subsequent explicit answer",async()=>{
+    const t=await setup(10,true),guide=designerGuide(),credit=await t.h.credit();
+    t.engine.guide.mockResolvedValueOnce({...guide,status:"needs_clarification",concepts:[],generationPrompt:"",nextQuestion:"需要什么颜色？",missingFields:["color"]});
+    const first={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,first);await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent?.state).toBe("needs_clarification");
+    expect(await t.h.credit()).toEqual(credit);
+    const answer={...t.turn("灰色",2),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,answer);await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent).toMatchObject({state:"admitted",taskId:answer.idempotencyKey});
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toEqual([{id:answer.idempotencyKey}]);
+  });
+  it("rejects a completed intent when credits expired before image admission and never revives it after renewal",async()=>{
+    const t=await setup(10,true),repository=createPostgresDesignerRepository(database,false,true);
+    await database.query("insert into ai_credit_accounts(user_id) values($1::uuid) on conflict do nothing",[t.h.userId]);
+    const credit=await t.h.credit();
+    const turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,turn);
+    const claim=(await repository.claim(t.allowance,"synthetic","designer-test"))!;
+    await repository.finish(claim,await t.engine.guide(claim.input));
+    await database.query("update ai_credit_accounts set cycle_ends_at=clock_timestamp()-interval '1 second' where user_id=$1::uuid",[t.h.userId]);
+    await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent).toMatchObject({state:"rejected",failureCode:"AI_CREDITS_EXPIRED",taskId:null});
+    await database.query("update ai_credit_accounts set cycle_ends_at=clock_timestamp()+interval '1 day' where user_id=$1::uuid",[t.h.userId]);
+    t.restart();await t.service().runOnce();
+    expect(await t.h.credit()).toEqual(credit);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
   });
 });

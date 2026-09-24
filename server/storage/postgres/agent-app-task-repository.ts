@@ -34,7 +34,10 @@ function publicView(row: Row): AgentAppTaskView {
   if (row.review_reason || ["AI_AGENT_UPSTREAM_FAILED", "AI_AGENT_INPUT_REVIEW_REQUIRED", "AI_AGENT_CONTENT_REVIEW_REQUIRED"].includes(reason ?? "")) state = "needs_review";
   else if (row.status === "completed") state = row.usable ? (row.agent === "creative" && !row.task_id ? "delivering" : "completed") : "unavailable";
   else if (row.publication) state = "delivering";
-  if (row.status === "cancelled") { state = "cancelled"; reason = row.termination_reason; }
+  if (row.status === "cancelled") {
+    state = row.termination_reason === "input_unavailable" ? "failed" : "cancelled";
+    reason = row.termination_reason === "input_unavailable" ? "AI_DESIGNER_REFERENCE_UNAVAILABLE" : row.termination_reason;
+  }
   if (row.failure_reason) {
     state = row.status === "failed" ? "failed" : "needs_review";
     reason = row.failure_reason === "upstream_failed" ? "AI_AGENT_UPSTREAM_FAILED" : row.failure_reason === "partial_result" ? "AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"

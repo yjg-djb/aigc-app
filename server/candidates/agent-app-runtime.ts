@@ -13,6 +13,7 @@ import { requireAgentScope } from "../context/creative-agent-submission.ts";
 import { agentAppError } from "../context/agent-app-task.ts";
 import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
 import { createPostgresAgentAppTerminationRepository } from "../storage/postgres/agent-app-termination-repository.ts";
+import { rejectUndispatchedDesignerInput } from "../storage/postgres/designer-input-termination-repository.ts";
 import { createPostgresAgentAppFailureRepository } from "../storage/postgres/agent-app-failure-repository.ts";
 import { failedAgentTask } from "../context/agent-app-failure.ts";
 import { createPostgresAiGenerationRepository } from "../storage/postgres/ai-generation-repository.ts";
@@ -54,6 +55,9 @@ import type { createTryOnPersonMediaService } from "../orchestration/try-on-pers
 import type { createTryOnMediaService } from "../orchestration/try-on-media-service.ts";
 import type { createTryOnSourceGrantService } from "../orchestration/try-on-source-grant-service.ts";
 import { createTryOnPreparationService } from "../orchestration/display-try-on-preparation-service.ts";
+import type { createDesignerReferenceService } from "../orchestration/designer-reference-service.ts";
+import { createDesignerReferenceRoutes } from "../api/routes/designer-reference-routes.ts";
+import { restoreAgentSubmissionInput } from "../context/creative-agent-submission.ts";
 
 export interface AgentAppRuntimeOptions {
   readonly operationsEnabled?: boolean;
@@ -65,6 +69,7 @@ export interface AgentAppRuntimeOptions {
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
   readonly media?: AgentMediaAccess;
   readonly designer?: DesignerRuntimeOptions;
+  readonly designerReferences?: ReturnType<typeof createDesignerReferenceService>;
   readonly tryOn?: {
     readonly sources: TryOnSourceRepository;
     readonly media: ReturnType<typeof createTryOnMediaService>;
@@ -80,6 +85,7 @@ export interface AgentAppRuntimeOptions {
 /** Explicit assembly only: no listener, environment defaults, migrations, real-user gate or main-worker switch. */
 export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const { database, storage, review } = options;
+  if (options.designer?.generationFlowEnabled && !options.designerReferences) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
   const access = createPostgresPlatformSupervisionRepository(database);
   const authenticate: AgentAppRuntimeOptions["authenticate"] = async req => {
     const principal = await options.authenticate(req);
@@ -123,7 +129,23 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
       if (!submission || submission.state === "prepared") {
         await publications.assertAttempt(fence); signal.throwIfAborted();
         // Invocation is recorded atomically with the dispatch claim, after preflight succeeds.
-        submission = (await creative.submit(fence, job.input.creative_agent as Record<string, unknown>)).submission;
+        // A prepared request owns its exact reference token and digest. Never
+        // remint a URL or change bytes when recovering that original dispatch.
+        let input: Record<string,unknown>;
+        try {
+          input = submission ? restoreAgentSubmissionInput(submission)
+            : job.input.designer_origin && options.designerReferences
+              ? await options.designerReferences.prepare(job.user_id, job.id, job.input.creative_agent as Record<string, unknown>, signal)
+              : job.input.creative_agent as Record<string, unknown>;
+          if (submission && job.input.designer_origin && options.designerReferences) {
+            await options.designerReferences.assertPrepared(job.user_id, job.id, input, signal);
+          }
+        } catch(cause) {
+          if(job.input.designer_origin&&options.designerReferences&&cause&&typeof cause==="object"&&"code" in cause
+            &&cause.code==="AI_DESIGNER_REFERENCE_UNAVAILABLE"&&await rejectUndispatchedDesignerInput(database,claim))return "pending";
+          throw cause;
+        }
+        submission = (await creative.submit(fence, input)).submission;
       }
       if (submission.state !== "bound") submission = (await reconcile.reconcile(job.user_id, job.id, signal)).submission;
       if (submission.state !== "bound") return "receipt_pending";
@@ -153,6 +175,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   let running = false;
   return Object.freeze({ service,
     routes: [createTryOnRoutes({ authenticate, service: options.tryOn }),
+      ...(options.designerReferences ? [createDesignerReferenceRoutes(options.designerReferences)] : []),
       createDesignerSessionRoutes({ authenticate, service: designer }),
       createAgentAppDraftRoutes({ authenticate, service: createAgentAppDraftService(drafts, service) }),
       createAgentAppCandidateRoutes({ authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
@@ -163,7 +186,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.()]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.designerReferences?.prune()]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

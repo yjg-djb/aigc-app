@@ -2,20 +2,25 @@ import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { normalizeAiGuideResult, type AiGuideInput, type AiGuideResult } from "../../context/ai-guide.ts";
 import { captureDesignerCreate, captureDesignerGenerate, captureDesignerTurn, designerError, designerFingerprint,
-  type DesignerAllowance, type DesignerClaim, type DesignerSession, type DesignerTemplate } from "../../context/designer-session.ts";
+  type DesignerAllowance, type DesignerClaim, type DesignerSession, type DesignerTemplate, type DesignerGenerationIntent } from "../../context/designer-session.ts";
 import type { AgentAppCommand } from "../../context/agent-app-task.ts";
 import { compileDesignerGeneration } from "../../context/designer-generation.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { captureCreativeAgentCommand } from "../../context/creative-agent-task.ts";
 import { reserveAiOperation } from "./ai-operations-repository.ts";
 import { verifyAiOperationsSchema } from "./ai-operations-schema.ts";
+import { verifyDesignerGenerationSchema } from "./designer-generation-schema.ts";
+import { requireAgentScope } from "../../context/creative-agent-submission.ts";
 
 type SessionRow = { id: string; user_id: string; create_fingerprint: string; template: DesignerTemplate; attributes: Record<string,string>;
   version: number; design: AiGuideResult | null; updated_at: Date };
 type TurnRow = { id: string; user_id: string; session_id: string; expected_version: number; fingerprint: string; message: string;
   attributes: Record<string,string>; input: AiGuideInput; state: DesignerSession["status"] | "completed"; result: AiGuideResult | null;
   failure_code: string | null; claim_token: string; created_at: Date; finished_at: Date | null };
-export function createPostgresDesignerRepository(database: Database, operationsEnabled = false) {
+type IntentRow = { id: string; user_id: string; session_id: string; expected_version: number; expected_price_version: string;
+  state: DesignerGenerationIntent["state"]; failure_code: string | null; task_id: string | null };
+const terminalGenerationRefusals = new Set(["AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_RESPONSE_INVALID", "AI_OPERATIONS_PAUSED", "AI_OPERATIONS_UNAVAILABLE"]);
+export function createPostgresDesignerRepository(database: Database, operationsEnabled = false, generationFlowEnabled = false) {
   async function actor(tx: QueryExecutor, user: string) {
     // Match quota/suspension and image admission: credit row before profile row.
     await tx.query("select user_id from ai_credit_accounts where user_id=$1::uuid for update", [user]);
@@ -31,13 +36,15 @@ export function createPostgresDesignerRepository(database: Database, operationsE
     // older turns stay in the database and do not impose an admission quota.
     const turns=(await tx.query<TurnRow>("select * from (select * from ai_designer_turns where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 100) recent order by created_at,id",[row.id,row.user_id])).rows;
     const latest=turns.at(-1), generation=(await tx.query<{id:string;session_version:number}>("select id,session_version from ai_designer_generations where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 1",[row.id,row.user_id])).rows[0];
+    const intent=generationFlowEnabled&&latest?(await tx.query<IntentRow>("select * from designer_generation.intents where id=$1::uuid and user_id=$2::uuid and session_id=$3::uuid",[latest.id,row.user_id,row.id])).rows[0]:undefined;
     return { id:row.id,projectId:row.id,template:row.template,attributes:row.attributes,version:row.version,
       status:!latest || latest.state==="completed" ? "idle" : latest.state as DesignerSession["status"],
       messages:turns.flatMap(turn=>[ {id:turn.id,role:"user" as const,content:turn.message,createdAt:turn.created_at.toISOString()},
         ...(turn.state==="completed"&&turn.result ? [{id:`${turn.id}:assistant`,role:"assistant" as const,
           content:turn.result.reply+(turn.result.nextQuestion&&!turn.result.reply.includes(turn.result.nextQuestion)?`\n${turn.result.nextQuestion}`:""),createdAt:turn.finished_at!.toISOString()}] : []) ]),
       design:row.design?normalizeAiGuideResult(row.design):null,failureCode:latest?.failure_code??null,updatedAt:row.updated_at.toISOString(),
-      latestGeneration:generation?{id:generation.id,sessionVersion:generation.session_version}:null };
+      latestGeneration:generation?{id:generation.id,sessionVersion:generation.session_version}:null,
+      ...(generationFlowEnabled?{generationContinuationEnabled:true,generationIntent:intent?{id:intent.id,state:intent.state,failureCode:intent.failure_code,taskId:intent.task_id}:null}:{}) };
   }
   async function resolveTemplate(tx: QueryExecutor, input: ReturnType<typeof captureDesignerCreate>["template"]): Promise<DesignerTemplate> {
     if (!input.productId) return {...input,storeId:null,storeName:null};
@@ -67,14 +74,17 @@ export function createPostgresDesignerRepository(database: Database, operationsE
       const row=(await tx.query<SessionRow>("select * from ai_designer_sessions where user_id=$1::uuid and template_id=$2 order by updated_at desc,id desc limit 1 for update",[user,templateId])).rows[0];
       return {item:row?await view(tx,row):null};
     });},
-    async enqueue(user:string,id:string,input:ReturnType<typeof captureDesignerTurn>,policy:DesignerAllowance,provider:string,model:string) {
+    async enqueue(user:string,id:string,input:ReturnType<typeof captureDesignerTurn>,policy:DesignerAllowance,provider:string,model:string,generationScope:string) {
+      if(input.generation&&!generationFlowEnabled)throw designerError("GENERATION_FLOW_UNAVAILABLE",503);
       const fingerprint=designerFingerprint({sessionId:id,...input});
       return database.run(async tx=>{
+        if(generationFlowEnabled)await verifyDesignerGenerationSchema(tx);
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-turn:${input.idempotencyKey}`]);
         const row=await session(tx,user,id);
         const prior=(await tx.query<TurnRow>("select * from ai_designer_turns where id=$1::uuid",[input.idempotencyKey])).rows[0];
         if(prior) {if(prior.user_id!==user||prior.session_id!==id||prior.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{item:await view(tx,row),replayed:true};}
         if(row.version!==input.expectedVersion)throw designerError("VERSION_CONFLICT");
+        if(generationFlowEnabled&&(await tx.query("select id from designer_generation.intents where session_id=$1::uuid and user_id=$2::uuid and state='pending'",[id,user])).rows.length)throw designerError("GENERATION_PENDING");
         const history=(await tx.query<TurnRow>("select * from (select * from ai_designer_turns where session_id=$1::uuid order by created_at desc,id desc limit 200) recent order by created_at,id",[id])).rows;
         if(history.some(turn=>["queued","running","outcome_unknown"].includes(turn.state)))throw designerError("TURN_PENDING");
         if(!operationsEnabled&&history.length>=40)throw designerError("SESSION_LIMIT",429);
@@ -100,6 +110,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           ...(row.design?{previousDesign:normalizeAiGuideResult(row.design)}:{})};
         await tx.query(`insert into ai_designer_turns(id,user_id,session_id,expected_version,fingerprint,message,attributes,input,allowance_id,provider,model,state)
           values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10,$11,'queued')`,[input.idempotencyKey,user,id,row.version,fingerprint,input.message,JSON.stringify(input.attributes),JSON.stringify(guideInput),policy.id,provider,model]);
+        if(input.generation)await tx.query(`insert into designer_generation.intents(id,user_id,session_id,expected_version,expected_price_version,scope_hash)
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)`,[input.idempotencyKey,user,id,row.version,input.generation.expectedPriceVersion,requireAgentScope(generationScope)]);
         const updated=(await tx.query<SessionRow>("update ai_designer_sessions set attributes=$3::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid returning *",[id,user,JSON.stringify(input.attributes)])).rows[0]!;
         return {item:await view(tx,updated),replayed:false};
       });
@@ -147,6 +159,52 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         from ai_designer_allowances a where t.allowance_id=a.id and t.state='queued' and a.expires_at<=clock_timestamp()
         ${operationsEnabled?"and not exists(select 1 from ai_operations.calls c where c.capability='dialogue' and c.intent=t.id::text and c.scope=t.allowance_id and c.fingerprint=t.fingerprint)":""}`);
     },
+    async continueGeneration(binding:{allowanceId:string;provider:string;model:string;scopeHash:string},admit:(user:string,tx:QueryExecutor,command:AgentAppCommand)=>Promise<{id:string;replayed:boolean}>):Promise<boolean> {
+      if(!generationFlowEnabled)return false;
+      // Only completed/terminal dialogue is eligible. Taking a continuation never
+      // invokes the dialogue model and never replays an uncertain paid call.
+      const candidate=(await database.query<IntentRow>(`select i.* from designer_generation.intents i join ai_designer_turns t on t.id=i.id
+        join profiles p on p.id=i.user_id and p.account_status='active'
+        where i.state='pending' and t.state in ('completed','failed','outcome_unknown')
+          and i.scope_hash=$1 and t.allowance_id=$2 and t.provider=$3 and t.model=$4
+        order by i.created_at,i.id limit 1`,[requireAgentScope(binding.scopeHash),binding.allowanceId,binding.provider,binding.model])).rows[0];
+      if(!candidate)return false;
+      return database.run(async tx=>{
+        const row=await session(tx,candidate.user_id,candidate.session_id);
+        const intent=(await tx.query<IntentRow>("select * from designer_generation.intents where id=$1::uuid and state='pending' for update",[candidate.id])).rows[0];
+        if(!intent)return false;
+        const turn=(await tx.query<TurnRow>("select * from ai_designer_turns where id=$1::uuid and user_id=$2::uuid and session_id=$3::uuid",[intent.id,intent.user_id,intent.session_id])).rows[0];
+        const finish=async(state:DesignerGenerationIntent["state"],code:string|null=null,taskId:string|null=null)=>{
+          await tx.query("update designer_generation.intents set state=$2,failure_code=$3,task_id=$4::uuid,updated_at=clock_timestamp() where id=$1::uuid and state='pending'",[intent.id,state,code,taskId]);
+        };
+        if(!turn)throw designerError("GENERATION_RECEIPT_UNKNOWN",503);
+        if(turn.state==="failed"||turn.state==="outcome_unknown") {await finish("rejected",turn.failure_code??"AI_DESIGNER_RESPONSE_INVALID");return true;}
+        if(turn.state!=="completed")return false;
+        if(turn.result?.status==="needs_clarification") {await finish("needs_clarification");return true;}
+        if(row.version!==intent.expected_version+1) {await finish("rejected","AI_DESIGNER_VERSION_CONFLICT");return true;}
+        // Nested admission uses this exact transaction. Either credit reservation,
+        // job, designer snapshot and intent receipt all commit, or none do. A
+        // process crash can therefore retry admission by the same UUID safely.
+        const scoped:Database={query:(sql,p)=>tx.query(sql,p),run:work=>work(tx),health:()=>database.health(),close:async()=>{}};
+        await tx.query("savepoint designer_generation_admission");
+        try {
+          const receipt=await createPostgresDesignerRepository(scoped,operationsEnabled).generate(intent.user_id,intent.session_id,{
+            idempotencyKey:intent.id,expectedVersion:intent.expected_version+1,expectedPriceVersion:intent.expected_price_version,
+          },(transaction,command)=>admit(intent.user_id,transaction,command));
+          await finish("admitted",null,receipt.id);
+          await tx.query("release savepoint designer_generation_admission");
+        } catch(cause) {
+          await tx.query("rollback to savepoint designer_generation_admission");
+          const {code,statusCode}=(cause??{}) as {code?:unknown;statusCode?:unknown};
+          // A known refusal means no generation was admitted. Infrastructure or
+          // transaction uncertainty leaves the durable intent pending for recovery.
+          if(typeof code!=="string"||!/^AI_[A-Z0-9_]+$/u.test(code)
+            || !(typeof statusCode==="number"&&statusCode>=400&&statusCode<500||terminalGenerationRefusals.has(code)))throw cause;
+          await finish("rejected",code);
+        }
+        return true;
+      });
+    },
     async generate(user:string,id:string,input:ReturnType<typeof captureDesignerGenerate>,admit:(tx:QueryExecutor,command:AgentAppCommand)=>Promise<{id:string;replayed:boolean}>) {
       const fingerprint=designerFingerprint({sessionId:id,...input});
       return database.run(async tx=>{
@@ -154,12 +212,23 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const prior=(await tx.query<{user_id:string;session_id:string;fingerprint:string}>("select * from ai_designer_generations where id=$1::uuid",[input.idempotencyKey])).rows[0];
         if(prior) {if(prior.user_id!==user||prior.session_id!==id||prior.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{id:input.idempotencyKey,replayed:true};}
         if(row.version!==input.expectedVersion)throw designerError("VERSION_CONFLICT");
+        if(generationFlowEnabled){
+          // Intent UUIDs belong to the durable worker, including refused intents.
+          // A legacy POST cannot replace the acknowledged price/concept or revive
+          // a terminal intent. An already committed matching receipt replays above.
+          const intent=(await tx.query<IntentRow>("select * from designer_generation.intents where id=$1::uuid",[input.idempotencyKey])).rows[0];
+          if(intent)throw designerError(intent.state==="pending"?"GENERATION_PENDING":"IDEMPOTENCY_CONFLICT");
+          if((await tx.query("select id from designer_generation.intents where session_id=$1::uuid and state='pending'",[id])).rows.length)throw designerError("GENERATION_PENDING");
+        }
         const current=await view(tx,row);
         if(current.status!=="idle"||!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
         // Revalidate availability now; historical source remains immutable even if a shop later closes.
+        let referenceCatalog:{productId:string;storeId:string;address:string|null}|null=null;
         if(row.template.productId){
           const template=await resolveTemplate(tx,{...row.template,productId:row.template.productId});
           if(template.storeId!==row.template.storeId||template.productType!==row.template.productType)throw designerError("PRODUCT_CHANGED");
+          const source=(await tx.query<{cover_url:string|null}>("select cover_url from products where id=$1::uuid and store_id=$2::uuid for share",[template.productId,template.storeId])).rows[0];
+          referenceCatalog={productId:template.productId!,storeId:template.storeId!,address:source?.cover_url??null};
         }
         let previous:{taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string}|undefined;
         if(current.latestGeneration&&current.latestGeneration.sessionVersion<current.version){
@@ -179,7 +248,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         captureCreativeAgentCommand(user,command.input.creative_agent);
         const receipt=await admit(tx,command);
         await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)
-          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command})]);
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog})]);
         return receipt;
       });
     },

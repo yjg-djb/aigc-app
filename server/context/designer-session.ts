@@ -8,6 +8,10 @@ export interface DesignerTemplate {
   readonly productId: string | null; readonly storeId: string | null; readonly storeName: string | null;
 }
 export interface DesignerMessage { readonly id: string; readonly role: "user" | "assistant"; readonly content: string; readonly createdAt: string }
+export interface DesignerGenerationIntent {
+  readonly id: string; readonly state: "pending" | "admitted" | "rejected" | "needs_clarification";
+  readonly failureCode: string | null; readonly taskId: string | null;
+}
 export interface DesignerSession {
   readonly id: string; readonly projectId: string; readonly template: DesignerTemplate;
   readonly attributes: Readonly<Record<string, string>>; readonly version: number;
@@ -15,6 +19,8 @@ export interface DesignerSession {
   readonly messages: readonly DesignerMessage[]; readonly design: AiGuideResult | null;
   readonly failureCode: string | null; readonly updatedAt: string;
   readonly latestGeneration: { readonly id: string; readonly sessionVersion: number } | null;
+  readonly generationContinuationEnabled?: boolean;
+  readonly generationIntent?: DesignerGenerationIntent | null;
 }
 export interface DesignerAllowance {
   readonly id: string; readonly maximumCalls: number; readonly expiresAt: string; readonly dailyUserLimit: number;
@@ -53,9 +59,11 @@ export function captureDesignerCreate(value: unknown) {
   }, attributes: designerAttributes(body.attributes) };
 }
 export function captureDesignerTurn(value: unknown) {
-  const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "message", "attributes"]);
+  const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "message", "attributes", "generation"]);
+  const generation = body.generation === undefined ? undefined : agentAppObject(body.generation, ["expectedPriceVersion"]);
   return { idempotencyKey: privateResultId(body.idempotencyKey), expectedVersion: designerVersion(body.expectedVersion),
-    message: designerText(body.message, 5000), attributes: designerAttributes(body.attributes) };
+    message: designerText(body.message, 5000), attributes: designerAttributes(body.attributes),
+    ...(generation ? { generation: { expectedPriceVersion: designerText(generation.expectedPriceVersion, 100) } } : {}) };
 }
 export function captureDesignerGenerate(value: unknown) {
   const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "expectedPriceVersion", "conceptId"]);

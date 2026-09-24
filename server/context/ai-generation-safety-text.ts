@@ -1,10 +1,35 @@
-/** Only complete, explicit exclusion clauses are removed from the IP keyword view.
- * Ambiguous negation, positive clauses, field names and all block-rule text remain.
+/** This is an IP keyword view only; the actual request and fingerprint stay intact.
+ * Ambiguous negation, unknown marks, field names and all block-rule text remain.
  */
 const excludedDecoration = String.raw`(?:文字|商标|印花|图案|额外装饰|装饰|水印|logos?\b|trademarks?\b|text\b|watermarks?\b|prints?\b|patterns?\b|branding\b|extra\s+decorations?\b)`;
 const exclusion = new RegExp(String.raw`(^|[。.!?！？;；,，\n]\s*)(?:(?:请)?(?:不要|不添加|不使用|不包含|不含|禁止添加|避免添加|无)(?:任何)?\s*|(?:no|without|do\s+not\s+(?:add|include|use))\s+(?:any\s+)?)${excludedDecoration}(?:(?:\s*[、,，]\s*|\s*(?:或|和|及|以及)\s*|\s+(?:or|and)\s+)${excludedDecoration})*\s*(?=$|[。.!?！？;；,，\n])`, "giu");
 
+// "Logo" alone is not evidence of someone else's mark. Recognize only a complete
+// description of an explicitly original, simple geometric motif. No free-form
+// prefix/suffix is allowed: a named brand, likeness, imitation or ambiguous shape
+// in this value must still be reviewed. Do not match fragments of a longer value:
+// "an original circle logo, like [brand]" is not evidence of an original motif.
+const originalEnglishGeometry = new RegExp(String.raw`^(?:(?:add|place|draw|use|create|design|embroider|print)\s+)?(?:an?\s+)?(?:(?:small|simple|plain)\s+){0,2}original\s+(?:(?:small|simple|plain|white|black|blue|red|green|yellow|orange|purple|pink|gray|grey|single|outline|geometric)\s+){0,5}(?:circle|triangle|square|rectangle|diamond|wave|mountain)(?:\s+(?:outline|shape))?\s+logo(?:\s+(?:on|at)\s+(?:the\s+)?(?:(?:left|right)\s+)?(?:chest|sleeve|back|front))?$`, "iu");
+const originalChineseGeometry = new RegExp(String.raw`^(?:(?:在)?(?:左胸|右胸|胸前|背面|正面|袖口|袖子)(?:处)?\s*)?(?:(?:添加|加入|放置|绘制|设计|刺绣|印上)\s*)?(?:(?:一个|一枚)\s*)?原创(?:的)?\s*(?:(?:小型|小|简洁|简单|纯色|白色|黑色|蓝色|红色|绿色|黄色|橙色|紫色|粉色|灰色|线条|几何)\s*){0,5}(?:圆形|圆环|三角形|方形|正方形|矩形|菱形|波浪|山峰)(?:图案)?\s*logo$`, "iu");
+
+const originalContextRisk = /\b(?:brands?|branded|branding|trademarks?|copy|copying|copied|imitate|imitating|imitation|replicas?|resemble|resembling|inspired|like|except|similar|celebrity)\b|品牌|商标|仿制|高仿|模仿|仿照|照搬|类似|同款|名人/iu;
+
+function withoutExclusions(value: string): string {
+  return value.replace(exclusion, (_clause, boundary: string) => boundary);
+}
+
+function ipKeywordView(value: string, allowOriginalGeometry: boolean): string {
+  const text = withoutExclusions(value);
+  const clause = text.trim().replace(/[。.!！]$/u, "").trim();
+  return allowOriginalGeometry && (originalEnglishGeometry.test(clause) || originalChineseGeometry.test(clause))
+    ? text.replace(/logo/giu, "geometric motif") : text;
+}
+
 export function generationIpReviewText(input: Readonly<Record<string, unknown>>): string {
+  // A different field can qualify the mark as a copy. Such a context makes even
+  // the narrow geometric wording ambiguous, so retain its original keyword.
+  const exclusionsOnly = JSON.stringify(input, (_key, value: unknown) => typeof value === "string" ? withoutExclusions(value) : value);
+  const allowOriginalGeometry = !originalContextRisk.test(exclusionsOnly);
   return JSON.stringify(input, (_key, value: unknown) => typeof value === "string"
-    ? value.replace(exclusion, (_clause, boundary: string) => boundary) : value).toLowerCase();
+    ? ipKeywordView(value, allowOriginalGeometry) : value).toLowerCase();
 }
