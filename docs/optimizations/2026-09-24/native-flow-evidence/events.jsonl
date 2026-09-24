@@ -1,0 +1,123 @@
+{"at":"2026-09-24T02:21:08.391Z","round":0,"stage":"launch_requested","notes":"Latest APK 0.1.0 (11), fresh install"}
+{"at":"2026-09-24T02:21:35.709Z","round":0,"stage":"launch_observation","notes":"First observation after launch"}
+{"at":"2026-09-24T02:22:48.363Z","round":0,"stage":"create_guest_visible","notes":"Native creation module renders product preview; sign-in required"}
+{"at":"2026-09-24T02:28:46.361Z","round":0,"stage":"authenticated","notes":"User completed login in latest native App"}
+{"at":"2026-09-24T02:39:02.880Z","round":1,"stage":"submit_design","notes":"Keep this moss green T-shirt color and shape. Add a small white geometric mountain on the left chest. Generate a front view now."}
+{"at":"2026-09-24T02:39:40.005Z","round":1,"stage":"poll_ui","notes":"First waiting observation"}
+{"at":"2026-09-24T02:39:55.313Z","round":1,"stage":"designer_reply_visible","notes":"Understands moss green, loose cut, small white left-chest mountain, front view. Logo still loading; credit badge temporarily AI额度—."}
+{"at":"2026-09-24T02:40:18.103Z","round":1,"stage":"waiting-2","notes":"UI observation"}
+{"at":"2026-09-24T02:41:24.098Z","round":1,"stage":"waiting-3","notes":"UI observation"}
+{"at":"2026-09-24T02:41:40.927Z","round":1,"stage":"creation_result_assessment","notes":"Result first visible at waiting-3 observation. White geometric mountain correctly on wearer left chest; green became noticeably darker, loose silhouette narrower than source."}
+{"at":"2026-09-24T02:41:40.929Z","round":1,"stage":"save_requested","notes":"Top-right confirmation"}
+{"at":"2026-09-24T02:41:56.164Z","round":1,"stage":"save-observation","notes":"UI observation"}
+{"at":"2026-09-24T02:42:12.327Z","round":1,"stage":"display_open_requested","notes":"Saved view stayed on creation; opening display manually"}
+{"at":"2026-09-24T02:42:13.992Z","round":1,"stage":"display-initial","notes":"UI observation"}
+{"at":"2026-09-24T02:42:40.339Z","round":1,"stage":"display-loaded","notes":"UI observation"}
+{"at":"2026-09-24T02:42:56.449Z","round":1,"stage":"display_catalog_issue","notes":"Saved green T-shirt appears in My Works (3), but its card says reload image. Canvas shows pre-existing skier result, not this new run."}
+{"at":"2026-09-24T02:42:57.874Z","round":1,"stage":"model-picker","notes":"UI observation"}
+{"at":"2026-09-24T02:43:13.738Z","round":1,"stage":"model-applied","notes":"UI observation"}
+{"at":"2026-09-24T02:43:31.662Z","round":1,"stage":"display_generate_requested","notes":"Selected saved moss green mountain T-shirt; gray-front system model; natural-light gray studio"}
+{"at":"2026-09-24T02:43:33.276Z","round":1,"stage":"display-submitted","notes":"UI observation"}
+{"at":"2026-09-24T02:44:20.950Z","round":1,"stage":"display-wait-1","notes":"UI observation"}
+{"at":"2026-09-24T02:44:55.909Z","round":1,"stage":"display-wait-2","notes":"UI observation"}
+{"at":"2026-09-24T02:45:34.785Z","round":1,"stage":"round_complete","notes":"Display result first visible at display-wait-2. Same female model and pose; green shirt and small mountain retained; card thumbnail still fails."}
+{"at":"2026-09-24T02:45:36.399Z","round":2,"stage":"create-return","notes":"UI observation"}
+{"at":"2026-09-24T02:46:00.530Z","round":2,"stage":"create-restored","notes":"UI observation"}
+{"at":"2026-09-24T02:46:23.512Z","round":2,"stage":"navigation_reset","notes":"Returning to Create changed template to gray T-shirt and reset conversation instead of restoring round 1."}
+{"at":"2026-09-24T02:46:49.547Z","round":2,"stage":"input","notes":"UI observation"}
+{"at":"2026-09-24T02:47:04.890Z","round":2,"stage":"submit_design","notes":"Keep the gray T-shirt. Add a small white circle on the left chest. Generate a front view."}
+{"at":"2026-09-24T02:47:07.268Z","round":2,"stage":"submitted","notes":"UI observation"}
+{"at":"2026-09-24T02:50:39.474Z","round":2,"stage":"waiting-1","notes":"UI observation"}
+{"at":"2026-09-24T02:51:21.520Z","round":2,"stage":"reconcile_requested","notes":"Result unconfirmed banner; use reload to reconcile existing task"}
+{"at":"2026-09-24T02:51:23.470Z","round":2,"stage":"reconcile","notes":"UI observation"}
+{"at":"2026-09-24T02:51:44.089Z","round":2,"stage":"reconcile-result","notes":"UI observation"}
+{"at":"2026-09-24T02:52:02.135Z","round":2,"stage":"round_failed","notes":"Designer replied but output remained gray source without circle. Result unconfirmed banner persisted after read-only reload. No paid resubmission; save/display skipped to avoid treating source as result."}
+{"at":"2026-09-24T02:52:02.606Z","round":3,"stage":"template-picker","notes":"UI observation"}
+{"at":"2026-09-24T02:52:20.781Z","round":3,"stage":"display-entry","notes":"UI observation"}
+{"at":"2026-09-24T02:52:38.267Z","round":3,"stage":"template_selected","notes":"White heavyweight T-shirt from template picker; previous picker opened with delay"}
+{"at":"2026-09-24T02:52:40.203Z","round":3,"stage":"create-template","notes":"UI observation"}
+{"at":"2026-09-24T02:52:51.397Z","round":3,"stage":"input-focused","notes":"UI observation"}
+{"at":"2026-09-24T02:53:12.657Z","round":3,"stage":"input","notes":"UI observation"}
+{"at":"2026-09-24T02:53:24.928Z","round":3,"stage":"submit_design","notes":"Keep the white T-shirt shape. Add a small blue wave on the left chest. Generate a front view."}
+{"at":"2026-09-24T02:53:26.940Z","round":3,"stage":"submitted","notes":"UI observation"}
+{"at":"2026-09-24T02:54:15.264Z","round":3,"stage":"waiting-1","notes":"UI observation"}
+{"at":"2026-09-24T02:55:32.106Z","round":3,"stage":"waiting-2","notes":"UI observation"}
+{"at":"2026-09-24T02:56:19.219Z","round":3,"stage":"waiting-3","notes":"UI observation"}
+{"at":"2026-09-24T02:57:19.932Z","round":3,"stage":"waiting-4","notes":"UI observation"}
+{"at":"2026-09-24T02:57:35.408Z","round":3,"stage":"creation_result_assessment","notes":"White T-shirt, small blue wave on wearer left chest; basic cut retained though rendered folds/width differ."}
+{"at":"2026-09-24T02:57:35.410Z","round":3,"stage":"save_requested","notes":"Top-right confirm"}
+{"at":"2026-09-24T02:57:37.850Z","round":3,"stage":"save-observation","notes":"UI observation"}
+{"at":"2026-09-24T02:58:06.701Z","round":3,"stage":"display_open_requested","notes":"Save toast confirmed"}
+{"at":"2026-09-24T02:58:32.395Z","round":3,"stage":"after-user-input","notes":"UI observation"}
+{"at":"2026-09-24T02:59:03.546Z","round":3,"stage":"display_open_actual","notes":"Click after fresh observation"}
+{"at":"2026-09-24T02:59:05.844Z","round":3,"stage":"display-initial","notes":"UI observation"}
+{"at":"2026-09-24T02:59:38.581Z","round":3,"stage":"display-loaded","notes":"UI observation"}
+{"at":"2026-09-24T02:59:52.518Z","round":3,"stage":"display_generate_requested","notes":"My Works 4; selected white shirt badge 1; gray-front female model retained; canvas still shows round1 until new task"}
+{"at":"2026-09-24T02:59:54.430Z","round":3,"stage":"display-submitted","notes":"UI observation"}
+{"at":"2026-09-24T03:00:35.846Z","round":3,"stage":"display-wait-1","notes":"UI observation"}
+{"at":"2026-09-24T03:01:16.346Z","round":3,"stage":"display-wait-2","notes":"UI observation"}
+{"at":"2026-09-24T03:02:00.555Z","round":3,"stage":"display-wait-3","notes":"UI observation"}
+{"at":"2026-09-24T03:02:15.678Z","round":3,"stage":"round_complete","notes":"White shirt and small blue wave visible on same female model; black pants/shoes and pose preserved; generated design/save/display succeeded."}
+{"at":"2026-09-24T03:02:16.110Z","round":0,"stage":"favorites-entry","notes":"UI observation"}
+{"at":"2026-09-24T03:02:51.436Z","round":0,"stage":"favorites-loaded","notes":"UI observation"}
+{"at":"2026-09-24T03:03:08.721Z","round":0,"stage":"favorites_healthy","notes":"Both denim pants and ski jacket thumbnails loaded and selectable. No unavailable label."}
+{"at":"2026-09-24T03:03:11.124Z","round":4,"stage":"create-entry","notes":"UI observation"}
+{"at":"2026-09-24T03:03:40.436Z","round":4,"stage":"create-ready","notes":"UI observation"}
+{"at":"2026-09-24T03:04:08.100Z","round":4,"stage":"input-focused","notes":"UI observation"}
+{"at":"2026-09-24T03:04:44.392Z","round":4,"stage":"input","notes":"UI observation"}
+{"at":"2026-09-24T03:05:05.827Z","round":4,"stage":"submit_design","notes":"Keep the orange jacket and navy panels. Add a small white triangle on the left chest. Generate a front view."}
+{"at":"2026-09-24T03:05:07.893Z","round":4,"stage":"submitted","notes":"UI observation"}
+{"at":"2026-09-24T03:05:53.251Z","round":4,"stage":"waiting-1","notes":"UI observation"}
+{"at":"2026-09-24T03:06:30.607Z","round":4,"stage":"waiting-2","notes":"UI observation"}
+{"at":"2026-09-24T03:07:15.554Z","round":4,"stage":"waiting-3","notes":"UI observation"}
+{"at":"2026-09-24T03:08:07.463Z","round":4,"stage":"waiting-4","notes":"UI observation"}
+{"at":"2026-09-24T03:09:05.056Z","round":4,"stage":"waiting-5","notes":"UI observation"}
+{"at":"2026-09-24T03:09:18.349Z","round":4,"stage":"environment_low_battery","notes":"Host/emulator low-battery dialog interrupted observation; not an App failure"}
+{"at":"2026-09-24T03:09:44.206Z","round":4,"stage":"foreground-restored","notes":"UI observation"}
+{"at":"2026-09-24T03:10:01.824Z","round":4,"stage":"round_failed","notes":"Explicit banner: generation not completed, adjust and regenerate. No new image; source unchanged. No retry charged. Save/display skipped."}
+{"at":"2026-09-24T03:10:04.330Z","round":5,"stage":"template-picker","notes":"UI observation"}
+{"at":"2026-09-24T03:10:24.675Z","round":5,"stage":"create-template","notes":"UI observation"}
+{"at":"2026-09-24T03:11:10.888Z","round":5,"stage":"restored","notes":"UI observation"}
+{"at":"2026-09-24T03:11:10.891Z","round":5,"stage":"history_restored","notes":"Choosing original moss green template restores round1 conversation; leaving/reentering chooses different random template, not proven server history loss."}
+{"at":"2026-09-24T03:11:27.413Z","round":5,"stage":"input-focused","notes":"UI observation"}
+{"at":"2026-09-24T03:11:50.531Z","round":5,"stage":"input","notes":"UI observation"}
+{"at":"2026-09-24T03:12:04.017Z","round":5,"stage":"input-complete","notes":"UI observation"}
+{"at":"2026-09-24T03:12:22.704Z","round":5,"stage":"input-verified","notes":"UI observation"}
+{"at":"2026-09-24T03:12:51.021Z","round":5,"stage":"input-final","notes":"UI observation"}
+{"at":"2026-09-24T03:13:06.721Z","round":5,"stage":"submit_design","notes":"Keep this moss green T-shirt color and shape. Add a small white geometric mountain on the left chest. Generate a front view now."}
+{"at":"2026-09-24T03:13:09.310Z","round":5,"stage":"submitted","notes":"UI observation"}
+{"at":"2026-09-24T03:13:57.381Z","round":5,"stage":"waiting-1","notes":"UI observation"}
+{"at":"2026-09-24T03:14:14.149Z","round":5,"stage":"reconcile_requested","notes":"Same unconfirmed banner as round2; previous design replaced by template during new pending task"}
+{"at":"2026-09-24T03:14:16.627Z","round":5,"stage":"reconcile","notes":"UI observation"}
+{"at":"2026-09-24T03:15:11.292Z","round":5,"stage":"reconcile-result","notes":"UI observation"}
+{"at":"2026-09-24T03:15:22.553Z","round":5,"stage":"round_failed","notes":"Unconfirmed result persists after reconciliation; no new output. Same prompt on same template, existing conversation retained; no paid retry."}
+{"at":"2026-09-24T03:15:25.072Z","round":6,"stage":"display-entry","notes":"UI observation"}
+{"at":"2026-09-24T03:16:02.085Z","round":6,"stage":"display-ready","notes":"UI observation"}
+{"at":"2026-09-24T03:16:19.970Z","round":6,"stage":"favorites","notes":"UI observation"}
+{"at":"2026-09-24T03:16:31.180Z","round":6,"stage":"selected","notes":"UI observation"}
+{"at":"2026-09-24T03:16:43.519Z","round":6,"stage":"selection-ready","notes":"UI observation"}
+{"at":"2026-09-24T03:16:57.697Z","round":6,"stage":"source_preview_error","notes":"Favorite public card image loaded; selecting denim clears prior work selection, count1; private selected preview shows image unreadable banner."}
+{"at":"2026-09-24T03:17:00.170Z","round":6,"stage":"preview-retry","notes":"UI observation"}
+{"at":"2026-09-24T03:17:18.572Z","round":6,"stage":"display_generate_requested","notes":"Favorite denim pants only, selection count1, same gray-front female model. Public thumbnail good; selected source preview errored and reloaded."}
+{"at":"2026-09-24T03:17:20.512Z","round":6,"stage":"display-submitted","notes":"UI observation"}
+{"at":"2026-09-24T03:18:19.985Z","round":6,"stage":"display-wait-1","notes":"UI observation"}
+{"at":"2026-09-24T03:18:48.306Z","round":6,"stage":"reconcile_requested","notes":"Generate spinner ended; no denim output, image unreadable banner persisted. Reconcile without re-generating."}
+{"at":"2026-09-24T03:18:50.271Z","round":6,"stage":"reconcile","notes":"UI observation"}
+{"at":"2026-09-24T03:19:09.249Z","round":6,"stage":"round_failed","notes":"Read-only reload exposed explicit generation not completed; preview image error had masked task failure. No new output."}
+{"at":"2026-09-24T03:19:11.172Z","round":7,"stage":"cart","notes":"UI observation"}
+{"at":"2026-09-24T03:19:45.236Z","round":7,"stage":"cart-loaded","notes":"UI observation"}
+{"at":"2026-09-24T03:20:08.942Z","round":7,"stage":"cart_preview_failed","notes":"Same ski jacket renders in Favorites via public cover, but Cart card shows reload image."}
+{"at":"2026-09-24T03:20:10.870Z","round":7,"stage":"cart-retry","notes":"UI observation"}
+{"at":"2026-09-24T03:20:51.686Z","round":7,"stage":"cart-retry-result","notes":"UI observation"}
+{"at":"2026-09-24T03:21:11.632Z","round":7,"stage":"round_blocked","notes":"Cart ski jacket image failed again after retry; card press routes to image retry, no selection and no generation submitted."}
+{"at":"2026-09-24T03:21:13.077Z","round":8,"stage":"favorites","notes":"UI observation"}
+{"at":"2026-09-24T03:21:27.297Z","round":8,"stage":"selected","notes":"UI observation"}
+{"at":"2026-09-24T03:21:43.701Z","round":8,"stage":"display_generate_requested","notes":"Favorites combination: denim pants + black ski jacket, selected count2, same gray-front female. No changes to cart/favorites themselves."}
+{"at":"2026-09-24T03:21:45.640Z","round":8,"stage":"display-submitted","notes":"UI observation"}
+{"at":"2026-09-24T03:22:27.978Z","round":8,"stage":"display-wait-1","notes":"UI observation"}
+{"at":"2026-09-24T03:22:43.181Z","round":8,"stage":"reconcile_requested","notes":"Spinner ended without combination output; private image error remains"}
+{"at":"2026-09-24T03:22:45.651Z","round":8,"stage":"reconcile","notes":"UI observation"}
+{"at":"2026-09-24T03:23:01.633Z","round":8,"stage":"task-status-after-dismiss","notes":"UI observation"}
+{"at":"2026-09-24T03:23:58.745Z","round":8,"stage":"final-observation","notes":"UI observation"}
+{"at":"2026-09-24T03:23:58.748Z","round":8,"stage":"round_unresolved","notes":"No combination output by final observation; spinner ended; read-only reconcile did not produce a result. UI does not prove exact server failure/admission state."}
+{"at":"2026-09-24T03:23:58.750Z","round":0,"stage":"test_batch_complete","notes":"5 creation end-to-end attempts: 2 completed, 2 unconfirmed, 1 explicit failure. Supplemental favorites-only generation failed, cart entry blocked, combination unresolved. No new builds/deployments or paid retries."}

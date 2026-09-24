@@ -1,0 +1,236 @@
+{
+  "sourceCommit": "71af6fded1b8a2730b8c331beb3dd941480b2d77",
+  "appVersion": "0.1.0 (11)",
+  "measurement": "Native Android UI observations. Interval=(last observed pending, first observed result]. First-observed timestamps are upper bounds, not exact backend latency.",
+  "creationAttempts": 5,
+  "fullFlowsCompleted": 2,
+  "creationUnconfirmed": 2,
+  "creationExplicitFailures": 1,
+  "displayGenerateClicks": 4,
+  "displayOutputsObserved": 2,
+  "displayExplicitFailures": 1,
+  "displayUnresolved": 1,
+  "cartEntryBlocked": 1,
+  "rounds": [
+    {
+      "round": 1,
+      "title": "苔绿宽松 T 恤 / 左胸白色几何山形",
+      "kind": "完整主线",
+      "status": "completed",
+      "prompt": "Keep this moss green T-shirt color and shape. Add a small white geometric mountain on the left chest. Generate a front view now.",
+      "submitted_at": "2026-09-24T02:39:02.880Z",
+      "reply_first_observed_seconds": 37.125,
+      "creation_visible_interval_seconds": [
+        75.223,
+        141.218
+      ],
+      "save_first_observed_seconds": 15.235,
+      "display_visible_interval_seconds": [
+        49.288,
+        84.247
+      ],
+      "wall_clock_to_display_first_observed_seconds": 353.029
+    },
+    {
+      "round": 2,
+      "title": "灰色 T 恤 / 左胸小白圆",
+      "kind": "完整主线",
+      "status": "unconfirmed",
+      "prompt": "Keep the gray T-shirt. Add a small white circle on the left chest. Generate a front view.",
+      "submitted_at": "2026-09-24T02:47:04.890Z",
+      "reply_first_observed_seconds": 214.584,
+      "unconfirmed_first_observed_seconds": 214.584,
+      "no_output_at_reconcile_seconds": 279.199
+    },
+    {
+      "round": 3,
+      "title": "云白重磅 T 恤 / 左胸蓝色波纹",
+      "kind": "完整主线",
+      "status": "completed",
+      "prompt": "Keep the white T-shirt shape. Add a small blue wave on the left chest. Generate a front view.",
+      "submitted_at": "2026-09-24T02:53:24.928Z",
+      "reply_first_observed_seconds": 50.336,
+      "creation_visible_interval_seconds": [
+        174.291,
+        235.004
+      ],
+      "save_first_observed_seconds": 2.44,
+      "display_visible_interval_seconds": [
+        83.828,
+        128.037
+      ],
+      "wall_clock_to_display_first_observed_seconds": 515.627
+    },
+    {
+      "round": 4,
+      "title": "珊瑚橙滑雪服 / 保留藏蓝拼片、左胸白三角",
+      "kind": "完整主线",
+      "status": "failed",
+      "prompt": "Keep the orange jacket and navy panels. Add a small white triangle on the left chest. Generate a front view.",
+      "submitted_at": "2026-09-24T03:05:05.827Z",
+      "reply_first_observed_seconds": 47.424,
+      "failure_observed_interval_seconds": [
+        181.636,
+        278.379
+      ],
+      "observation_interruption": "Low-battery OS overlay; actual failure completion time not observed."
+    },
+    {
+      "round": 5,
+      "title": "重复第 1 轮要求，同模板恢复的会话",
+      "kind": "完整主线",
+      "status": "unconfirmed",
+      "prompt": "Keep this moss green T-shirt color and shape. Add a small white geometric mountain on the left chest. Generate a front view now.",
+      "submitted_at": "2026-09-24T03:13:06.721Z",
+      "reply_first_observed_seconds": 50.66,
+      "unconfirmed_first_observed_seconds": 50.66,
+      "no_output_at_reconcile_seconds": 124.571
+    },
+    {
+      "round": 6,
+      "title": "收藏墨蓝丹宁长裤 / 固定女模特",
+      "kind": "补充展示",
+      "status": "failed",
+      "spinner_ended_without_output_first_observed_seconds": 61.413,
+      "explicit_failure_first_observed_seconds": 91.699
+    },
+    {
+      "round": 7,
+      "title": "购物车极夜黑滑雪服 / 选中入口",
+      "kind": "补充展示",
+      "status": "blocked",
+      "cart_image_failed_first_observed_seconds": 34.064,
+      "cart_retry_failed_first_observed_seconds": 40.816
+    },
+    {
+      "round": 8,
+      "title": "收藏牛仔裤＋黑色滑雪服 / 两件搭配",
+      "kind": "补充展示",
+      "status": "unresolved",
+      "spinner_ended_without_output_first_observed_seconds": 44.277,
+      "no_output_final_observed_seconds": 135.044
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "01-input.png",
+      "sha256": "711d530f864b5efb99d55d6d16eb3f2ef6eee19bfe55c101bced782f7fcd75f9",
+      "bytes": 65911
+    },
+    {
+      "file": "01-designer-reply.png",
+      "sha256": "0a06b6cbc5e0b9853fc6aa14969fe915f41a1c7238b63a74ef693c3666df62b9",
+      "bytes": 75446
+    },
+    {
+      "file": "01-waiting-3.png",
+      "sha256": "f5ab495b792c5cceb833a419e1eb472257c4e61f708bd7d136154535c9ae7076",
+      "bytes": 75732
+    },
+    {
+      "file": "01-display-loaded.png",
+      "sha256": "6c93929f3744d5e1d40f3554ce6e4fc04def18a02ae044d866ec36c171e4fdac",
+      "bytes": 80270
+    },
+    {
+      "file": "01-display-wait-1.png",
+      "sha256": "5eee969530f7b157604105696c4bf3cef4cace2f7bb7af6dc9dea522db3cf3ef",
+      "bytes": 75635
+    },
+    {
+      "file": "01-display-wait-2.png",
+      "sha256": "b0a6b1122663de9d542bdb7cf99fd21daa01ccc445124a6d53e3a9117f53dde4",
+      "bytes": 73376
+    },
+    {
+      "file": "02-waiting-1.png",
+      "sha256": "f5bf2cd6b2293421e8f3706cf85aac59e94942fa17fcd9dff0c18c86d1f8afd1",
+      "bytes": 78148
+    },
+    {
+      "file": "02-reconcile-result.png",
+      "sha256": "84bd76732c12545d3ebe1c712fba72d4ca0650c287d3c0c9767cb163c303d05b",
+      "bytes": 77903
+    },
+    {
+      "file": "03-create-template.png",
+      "sha256": "4bfdeaf7e2ebec9eaf857ca9b01ef6a2ee4a8192b7320835bc87c77a3142756b",
+      "bytes": 63560
+    },
+    {
+      "file": "03-waiting-4.png",
+      "sha256": "f8a26208ec64a7758717d0e33772db5f77de3bd15d90bee4bccd906a8d02cf45",
+      "bytes": 73647
+    },
+    {
+      "file": "03-save-observation.png",
+      "sha256": "6db1f31740759574d00ab4e41259bd2fcc24d9a58515d6764235b166165be325",
+      "bytes": 76353
+    },
+    {
+      "file": "03-display-wait-3.png",
+      "sha256": "09d3ff8e632fb34317e84015dd8e9dbe50a6ecb32762ffb8ed66af3a854daee0",
+      "bytes": 72449
+    },
+    {
+      "file": "04-create-ready.png",
+      "sha256": "c0b5a1248f5e4e5cb004ac3ff738fa1ddaded34978cd2c2999c1c40426b2789e",
+      "bytes": 69080
+    },
+    {
+      "file": "04-foreground-restored.png",
+      "sha256": "c20a209a68d614ac23c94c5d4813aebf26ec232ef594d7c5df0f47526936f72c",
+      "bytes": 79400
+    },
+    {
+      "file": "05-restored.png",
+      "sha256": "1edcc7bdff22c3740cd0ee3097393a25c90971c83e0aa118ce7652e12d254e85",
+      "bytes": 69453
+    },
+    {
+      "file": "05-submitted.png",
+      "sha256": "cc3f01723f005ca3fa7c06ca814355a2b9caff9d4aa6842fa0fd74fac7827ed6",
+      "bytes": 68738
+    },
+    {
+      "file": "05-reconcile-result.png",
+      "sha256": "736adf5444606e27afdff034ab7dd65eb6bd640eed3e1390f9f60eae7a8314fc",
+      "bytes": 73600
+    },
+    {
+      "file": "00-favorites-loaded.png",
+      "sha256": "0c4917fa1703728dbfe97a8abaee64f833314d3dccc32105eaa6fb6d2eafd0f1",
+      "bytes": 68748
+    },
+    {
+      "file": "06-selection-ready.png",
+      "sha256": "68d8d4b1484b5ae61c5c574b9b561d6c2e650fa7adf5277ed13e952d53fd9124",
+      "bytes": 74503
+    },
+    {
+      "file": "06-reconcile.png",
+      "sha256": "bb73dd92207d68fef4713a000b4da42cf333951c99593963dc30b2a5de63a96f",
+      "bytes": 74440
+    },
+    {
+      "file": "07-cart-retry-result.png",
+      "sha256": "64b5f04cb98b39ee2f496c6ce888e45febb321705e6a67f950606e507fd588e8",
+      "bytes": 59378
+    },
+    {
+      "file": "08-selected.png",
+      "sha256": "e747e8ab67c45d85fdbe82967debc3349b4a5e1da2b5cafe0a5ad29adf47a830",
+      "bytes": 75941
+    },
+    {
+      "file": "08-display-wait-1.png",
+      "sha256": "2b2d842862c011590a6e8112043fb6d77e71bb535f74a0ccc22d884b6ad8ea0d",
+      "bytes": 76021
+    },
+    {
+      "file": "08-final-observation.png",
+      "sha256": "e10d8c390a06a53d241eb1d70c6654fb6e446c6556cedc58b915478697c34629",
+      "bytes": 72330
+    }
+  ]
+}
