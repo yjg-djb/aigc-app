@@ -13,6 +13,7 @@ function setup(existing: DesignerSession | null = null) {
     latest: vi.fn(async () => session), get: vi.fn(async () => session!),
     create: vi.fn(async (_template, attributes) => (session = designerSession({ attributes }))),
     turn: vi.fn(async (_session, input) => (session = { ...session!, status: "queued", design: null, attributes: input.attributes,
+      ...(input.generation ? { generationIntent: { id: input.idempotencyKey, state: "pending", failureCode: null, taskId: null } as const } : {}),
       messages: [...session!.messages, { id: input.idempotencyKey, role: "user", content: input.message, createdAt: new Date().toISOString() }] })),
     generate: vi.fn(async (_session, input) => {
       session = { ...session!, latestGeneration: { id: input.idempotencyKey, sessionVersion: session!.version } };
@@ -117,5 +118,117 @@ it("preserves new typing while a submitted turn is awaiting admission", async ()
   expect(h.controller.snapshot().outgoingMessage).toBeNull();
   expect(h.controller.snapshot().draft).toBe("再加金色");
   h.complete(); await vi.advanceTimersByTimeAsync(2000); await run;
+  expect(h.client.generate).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["AI_AGENT_INPUT_REVIEW_REQUIRED", 422], ["AI_CREDITS_EXPIRED", 429],
+  ["AI_DAILY_QUOTA_EXCEEDED", 429], ["AI_ACTIVE_LIMIT_EXCEEDED", 429],
+])("releases a documented pre-admission %s response without polling a nonexistent task", async (code, status) => {
+  const h = setup(); await flush(); h.client.generate.mockRejectedValue(Object.assign(Error("not admitted"), { code, status }));
+  const run = send(h, "胸前加一个圆形"); await flush(); h.complete(); await vi.advanceTimersByTimeAsync(2000); await run;
+  expect(h.controller.snapshot()).toMatchObject({ uncertain: false, generationTaskId: null, busy: false });
+  expect(h.controller.snapshot().error).not.toContain("尚未确认");
+  if (code === "AI_AGENT_INPUT_REVIEW_REQUIRED") expect(h.controller.snapshot().error).toContain("本次出图未受理");
+  await vi.advanceTimersByTimeAsync(180000); await h.controller.refresh();
+  expect(h.client.generation).not.toHaveBeenCalled(); expect(h.client.generate).toHaveBeenCalledTimes(1);
+});
+
+it.each([undefined, 500])("retains uncertainty when a rejection code lacks a matching admission status (%s)", async status => {
+  const h = setup(); await flush(); h.client.generate.mockRejectedValue(Object.assign(Error("unverified response"), { code: "AI_AGENT_INPUT_REVIEW_REQUIRED", status }));
+  const run = send(h); await flush(); h.complete(); await vi.advanceTimersByTimeAsync(2000); await run;
+  expect(h.controller.snapshot().uncertain).toBe(true);
+  expect(h.client.generate).toHaveBeenCalledTimes(1);
+});
+
+it("hands one explicit generation intent to a capable server and resumes it without another paid POST", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true, generationIntent: null })); await flush();
+  await send(h, "保留原图，加蓝色小山");
+  const submitted = h.client.turn.mock.calls[0]![1];
+  expect(submitted.generation).toEqual({ expectedPriceVersion: "creative-v1" });
+  expect(h.controller.snapshot().uncertain).toBe(false); expect(h.client.generate).not.toHaveBeenCalled();
+  h.complete(); await vi.advanceTimersByTimeAsync(2000);
+  expect(h.controller.snapshot().session?.generationIntent?.state).toBe("pending");
+  const admitted = { ...h.current()!, generationIntent: { id: submitted.idempotencyKey, state: "admitted" as const, taskId: submitted.idempotencyKey, failureCode: null },
+    latestGeneration: { id: submitted.idempotencyKey, sessionVersion: 2 } };
+  h.client.get.mockResolvedValue(admitted); await vi.advanceTimersByTimeAsync(4000);
+  expect(h.controller.snapshot().generationTaskId).toBe(submitted.idempotencyKey);
+  h.controller.suspend(); h.client.latest.mockResolvedValue(admitted);
+  const restored = createDesignerSessionController("synthetic-session-account-A", designerTemplate, {}); controllers.push(restored); restored.activate(h.client); await flush();
+  expect(restored.snapshot().generationTaskId).toBe(submitted.idempotencyKey);
+  expect(h.client.generate).not.toHaveBeenCalled(); expect(h.client.turn).toHaveBeenCalledOnce();
+});
+
+it("keeps server continuation after leaving and restores pending work using reads only", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true, generationIntent: null })); await flush();
+  await send(h); h.controller.suspend(); h.complete(); h.controller.activate(h.client); await flush();
+  await vi.advanceTimersByTimeAsync(11000);
+  expect(h.client.get.mock.calls.length).toBeGreaterThanOrEqual(3);
+  expect(h.controller.snapshot().session?.generationIntent?.state).toBe("pending");
+  expect(h.client.generate).not.toHaveBeenCalled(); expect(h.client.turn).toHaveBeenCalledOnce();
+});
+
+it.each(["rejected", "needs_clarification"] as const)("shows the server's %s continuation outcome without indefinite unknown state", async state => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush(); await send(h); h.complete(state === "needs_clarification");
+  const id = h.client.turn.mock.calls[0]![1].idempotencyKey;
+  h.client.get.mockResolvedValue({ ...h.current()!, generationIntent: { id, state, taskId: null, failureCode: state === "rejected" ? "AI_AGENT_INPUT_REVIEW_REQUIRED" : null } });
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(h.controller.snapshot()).toMatchObject({ uncertain: false, generationTaskId: null });
+  if (state === "rejected") expect(h.controller.snapshot().error).toContain("本次出图未受理");
+  else expect(h.controller.snapshot().error).toBeNull();
+  const reads = h.client.get.mock.calls.length; await vi.advanceTimersByTimeAsync(180000);
+  expect(h.client.get).toHaveBeenCalledTimes(reads); expect(h.client.generate).not.toHaveBeenCalled();
+});
+
+it("never downgrades a lost server-owned turn receipt into a legacy generation request", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  const turn = h.client.turn.getMockImplementation()!;
+  h.client.turn.mockImplementation(async (...args) => { await turn(...args); throw { kind: "network" }; });
+  await send(h); expect(h.controller.snapshot().uncertain).toBe(true);
+  h.complete(); await h.controller.refresh();
+  expect(h.controller.snapshot().uncertain).toBe(false);
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(h.client.generate).not.toHaveBeenCalled(); expect(h.client.turn).toHaveBeenCalledOnce();
+});
+
+it("treats a capable server omitting the matching intent as an uncertain receipt without fallback", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  const turn = h.client.turn.getMockImplementation()!;
+  h.client.turn.mockImplementation(async (...args) => ({ ...await turn(...args), generationIntent: null }));
+  await send(h); expect(h.controller.snapshot().uncertain).toBe(true);
+  expect(h.client.generate).not.toHaveBeenCalled(); expect(h.client.turn).toHaveBeenCalledOnce();
+});
+
+it.each([["AI_DESIGNER_GENERATION_PENDING", 409], ["AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE", 503]])("releases the definitely refused server turn %s without phantom recovery", async (code, status) => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  h.client.turn.mockRejectedValue(Object.assign(Error("refused before admission"), { code, status }));
+  await send(h, "新的设计要求");
+  expect(h.controller.snapshot()).toMatchObject({ uncertain: false, draft: "新的设计要求", outgoingMessage: { delivery: "failed" } });
+  await vi.advanceTimersByTimeAsync(180000);
+  expect(h.client.get).not.toHaveBeenCalled(); expect(h.client.generate).not.toHaveBeenCalled();
+});
+
+it("does not treat an unverified continuation refusal as proof that no turn was admitted", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  h.client.turn.mockRejectedValue(Object.assign(Error("unverified response"), { code: "AI_DESIGNER_GENERATION_PENDING", status: 500 }));
+  await send(h); expect(h.controller.snapshot().uncertain).toBe(true);
+  await h.controller.refresh(); expect(h.client.generate).not.toHaveBeenCalled();
+});
+
+it("recovers its lost receipt after another device has finished it and admitted a newer turn", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  const turn = h.client.turn.getMockImplementation()!;
+  h.client.turn.mockImplementationOnce(async (...args) => { await turn(...args); throw { kind: "network" }; });
+  await send(h); h.controller.suspend(); h.complete();
+  const later = "80000000-0000-4000-8000-000000000099";
+  h.client.get.mockResolvedValue({ ...h.current()!, version: 3, messages: [...h.current()!.messages,
+    { id: later, role: "user", content: "另一台设备的后续调整", createdAt: new Date().toISOString() }],
+    generationIntent: { id: later, state: "admitted", taskId: later, failureCode: null },
+    latestGeneration: { id: later, sessionVersion: 3 } });
+  h.controller.activate(h.client); await flush();
+  expect(h.controller.snapshot()).toMatchObject({ uncertain: false, generationTaskId: later, error: null });
+  await send(h, "基于最新设计继续");
+  expect(h.client.turn).toHaveBeenCalledTimes(2);
+  expect(h.client.turn.mock.calls[1]![1].expectedVersion).toBe(3);
   expect(h.client.generate).not.toHaveBeenCalled();
 });

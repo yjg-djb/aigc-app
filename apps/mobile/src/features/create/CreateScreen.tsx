@@ -75,7 +75,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     projectScoped: true, projectId: designer.session?.projectId, taskId: designer.generationTaskId ?? undefined,
     taskRevision: designer.session?.latestGeneration?.sessionVersion });
   const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
-  const liveBusy = live.loading || live.busy || canvasPending(live.task) || designer.loading || designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running");
+  const liveBusy = live.loading || live.busy || canvasPending(live.task) || designer.loading || designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending");
   const keyboardVisible = useKeyboardVisible();
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
@@ -237,7 +237,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
           </View>
           {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
-            error={designer.error ?? live.error ?? result.error ?? null} task={live.task} uncertain={designer.uncertain} onReload={() => { void designer.refresh(); if (result.error) result.retry(); else live.refresh(); }} /> : null}
+            primaryError={designer.error ?? live.error} error={result.error ?? null} task={live.task} uncertain={designer.uncertain} onTaskReload={live.refresh}
+            onReload={designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
 
         <CreateConversation

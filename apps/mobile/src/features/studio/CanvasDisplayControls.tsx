@@ -32,14 +32,17 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, d
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
   const blocked = disabled || detail.loading || unavailable && !selected && !detail.error && !product.error;
+  const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
-    onPress={() => { if (product.error) product.retry(); else if (detail.error) detail.retry(); else if (image.error) image.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); }} style={[styles.work, selected && styles.selected]}>
+    onPress={() => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); else if (product.error) product.retry(); }} style={[styles.work, selected && styles.selected]}>
     <View style={styles.workImageWrap}>
       {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" style={styles.workImage} />
-        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.body}>{detail.error || product.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : image.error ? copy.retryImage : copy.imageLoading}</Text>}</View>}
+        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
+          : retryPreview ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${title}`} onPress={event => { event.stopPropagation(); retryPreview(); }} style={styles.previewRetry}><Text style={styles.body}>{copy.retryImage}</Text></Pressable>
+            : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
       {!unavailable || selected ? <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View> : null}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text><Text style={styles.workAction}>{product.error ? copy.retryRead : detail.error ?? (unavailable ? unavailableLabel : image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign)}</Text></View>
+    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text><Text style={styles.workAction}>{detail.error ?? (unavailable ? unavailableLabel : selected ? copy.selected : copy.selectDesign)}</Text></View>
   </Pressable>;
 }
 
@@ -106,6 +109,7 @@ const styles = StyleSheet.create({
   work: { borderRadius: 18, backgroundColor: colors.surface, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flex: 1 },
   workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
+  previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
   selectMarkActive: { backgroundColor: colors.ink }, workFooter: { minHeight: 54, padding: 9 }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
   empty: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center", padding: spacing.md, gap: spacing.sm },

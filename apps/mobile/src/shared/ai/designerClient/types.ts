@@ -44,11 +44,19 @@ export interface DesignerSession {
   readonly design: DesignerDesign | null;
   readonly failureCode: string | null;
   readonly latestGeneration: { readonly id: string; readonly sessionVersion: number } | null;
+  readonly generationContinuationEnabled?: boolean;
+  readonly generationIntent?: {
+    readonly id: string;
+    readonly state: "pending" | "admitted" | "rejected" | "needs_clarification";
+    readonly failureCode: string | null;
+    readonly taskId: string | null;
+  } | null;
   readonly updatedAt: string;
 }
 export interface DesignerTurnInput {
   readonly idempotencyKey: string; readonly expectedVersion: number;
   readonly message: string; readonly attributes: DesignerAttributes;
+  readonly generation?: { readonly expectedPriceVersion: string };
 }
 export interface DesignerGenerateInput {
   readonly idempotencyKey: string; readonly expectedVersion: number;

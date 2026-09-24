@@ -584,6 +584,28 @@ it("returns a cart garment to its saved cart instead of losing its selection in 
   expect(onOpenCart).toHaveBeenCalledOnce(); expect(onOpenProduct).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
 });
 
+it("keeps a valid cart garment selectable when its preview fails and makes retry an independent action", async () => {
+  const h = setup(); h.sources.cart.push(garment("cart", 90, "图片暂时失败的外套")); h.controls.imageFailure = true;
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.cart })); await flush();
+  const before = harness.request.mock.calls.length;
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.retryImage} · 图片暂时失败的外套` })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(harness.request.mock.calls.length).toBeGreaterThan(before);
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 图片暂时失败的外套` })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  requestImage(view); await flush();
+  const task = [...h.tasks.values()].find(task => task.agent === "display");
+  expect(task).toBeDefined();
+  h.tasks.set(task!.id, { ...task!, state: "failed", billing: { ...task!.billing, state: "released" } });
+  await act(() => vi.advanceTimersByTimeAsync(2000)); await flush();
+  expect(view.getByText(canvasCopy.failed)).toBeDefined();
+  expect(view.queryByText(copy.previewError)).toBeNull();
+  const paidWrites = writes().length;
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(writes()).toHaveLength(paidWrites);
+});
+
 it.each([null, uuid(2201)])("refuses a vanished work without falling back to an original product (%s)", async productId => {
   const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
   h.sources.work.push({ ...garment("work", 201, "已确认作品"), productId });

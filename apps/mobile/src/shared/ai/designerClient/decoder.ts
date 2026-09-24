@@ -36,7 +36,7 @@ function decodeDesign(value: unknown): DesignerDesign {
   return design;
 }
 export function decodeDesignerSession(value: unknown, template: DesignerTemplate, sessionId?: string): DesignerSession {
-  const raw = record(value, ["id", "projectId", "template", "attributes", "version", "status", "messages", "design", "failureCode", "updatedAt", "latestGeneration"]);
+  const raw = record(value, ["id", "projectId", "template", "attributes", "version", "status", "messages", "design", "failureCode", "updatedAt", "latestGeneration", "generationContinuationEnabled", "generationIntent"]);
   const source = record(raw.template, ["id", "title", "productType", "productId", "storeId", "storeName"]);
   const id = uuid(raw.id), projectId = uuid(raw.projectId), productId = nullable(source.productId, uuid);
   if (id !== projectId || sessionId !== undefined && id !== sessionId || source.id !== template.id || productId !== (template.productId ?? null)) return invalid("AI_DESIGNER_SESSION_MISMATCH");
@@ -61,6 +61,16 @@ export function decodeDesignerSession(value: unknown, template: DesignerTemplate
       const generation = record(value, ["id", "sessionVersion"]);
       return Object.freeze({ id: uuid(generation.id), sessionVersion: integer(generation.sessionVersion, 1, integer(raw.version)) });
     }),
+    ...(raw.generationContinuationEnabled === undefined ? {} : { generationContinuationEnabled: boolean(raw.generationContinuationEnabled) }),
+    ...(raw.generationIntent === undefined ? {} : { generationIntent: nullable(raw.generationIntent, value => {
+      const intent = record(value, ["id", "state", "failureCode", "taskId"]);
+      const decoded = { id: uuid(intent.id), state: choice(intent.state, ["pending", "admitted", "rejected", "needs_clarification"]),
+        failureCode: nullable(intent.failureCode, value => text(value, 120)), taskId: nullable(intent.taskId, uuid) };
+      if (!messages.some(message => message.role === "user" && message.id === decoded.id)
+        || (decoded.state === "admitted" ? decoded.taskId !== decoded.id : decoded.taskId !== null)
+        || (decoded.state === "rejected" ? !decoded.failureCode : decoded.failureCode !== null)) return invalid("AI_DESIGNER_RESPONSE_INVALID");
+      return Object.freeze(decoded);
+    }) }),
   });
 }
 export function decodeDesignerReceipt(value: unknown, template: DesignerTemplate, sessionId?: string) {

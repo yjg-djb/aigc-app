@@ -14,11 +14,12 @@ function SceneWork({ client, task, selected, disabled, onSelect }: { client: Age
   const asset = task.assets.find(value => value.kind === "design"), image = useCanvasImage(client, task, asset?.id);
   const label = copy.sceneWork(new Date(task.updatedAt).toLocaleString());
   return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.sceneChoose} · ${label}`}
-    accessibilityState={{ selected, disabled }} disabled={disabled} onPress={image.error ? image.retry : onSelect}
+    accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onSelect}
     style={[styles.card, selected && styles.selected]}>
     {image.preview ? <Image accessibilityLabel={label} source={{ uri: image.preview.dataUri }} onError={image.onImageError} style={styles.image} resizeMode="contain" />
-      : image.loading ? <ActivityIndicator /> : <Text style={styles.body}>{image.error ?? copy.imageLoading}</Text>}
-    <Text style={styles.body}>{label}</Text><Text style={styles.body}>{image.error ? copy.retryImage : selected ? copy.selected : copy.sceneChoose}</Text>
+      : image.loading ? <ActivityIndicator /> : image.error ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${label}`}
+        onPress={event => { event.stopPropagation(); image.retry(); }} style={styles.action}><Text style={styles.body}>{copy.retryImage}</Text></Pressable> : <Text style={styles.body}>{copy.imageLoading}</Text>}
+    <Text style={styles.body}>{label}</Text><Text style={styles.body}>{selected ? copy.selected : copy.sceneChoose}</Text>
   </Pressable>;
 }
 /** Uses completed design tasks, not garment-slot metadata: a ring can be a scene source. */

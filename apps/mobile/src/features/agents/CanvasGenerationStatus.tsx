@@ -7,20 +7,26 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { canvasFailureHeld } from "./useAgentWorkspace";
 
 /** Only actionable failures use the existing canvas overlay. Progress never adds a layout row. */
-export function CanvasGenerationStatus({ busy, error, task, uncertain, onReload, showProgress = false, onCancel }: {
+export function CanvasGenerationStatus({ busy, error, primaryError, task, uncertain, onReload, onTaskReload = onReload, showProgress = false, onCancel }: {
   loading: boolean; busy: boolean; error: string | null; task: AgentTask | null; uncertain: boolean; onReload: () => void;
-  showProgress?: boolean; onCancel?: () => void;
+  showProgress?: boolean; onCancel?: () => void; onTaskReload?: () => void; primaryError?: string | null;
 }) {
   const [dismissed, setDismissed] = useState("");
   const heldFailure = canvasFailureHeld(task);
   const progress = showProgress && task && ["queued", "processing", "delivering", "needs_review"].includes(task.state)
     ? copy[task.state] : "";
-  const message = heldFailure ? copy.failureHeld : error ?? (uncertain && !busy ? copy.receiptUnknown : task && ["failed", "unavailable", "cancelled"].includes(task.state) ? copy[task.state] : progress);
+  const terminal = task && ["failed", "unavailable", "cancelled"].includes(task.state);
+  const taskFailure = heldFailure || !primaryError && terminal;
+  const referenceFailure = task?.reason === "AI_DESIGNER_REFERENCE_UNAVAILABLE"
+    ? task.billing.state === "released" ? copy.referenceUnavailableReleased : copy.referenceUnavailable : null;
+  // A new command's explicit rejection must not be hidden by an older task.
+  // Unrelated preview errors, in contrast, never mask the task's terminal state.
+  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? copy[task!.state] : error ?? (uncertain && !busy ? copy.receiptUnknown : progress));
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;
   return <View accessibilityLiveRegion="polite" style={styles.status}>
     <Text style={styles.text}>{message}</Text>
-    {heldFailure || error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
+    {taskFailure || primaryError || error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={taskFailure ? onTaskReload : onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
     {onCancel && task?.canCancel ? <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={styles.retry}><Text style={styles.text}>{copy.cancelWaiting}</Text></Pressable> : null}
     <Pressable accessibilityRole="button" accessibilityLabel={copy.dismissError} onPress={() => setDismissed(key)} style={styles.retry}><OutlineIcon name="close" size={20} /></Pressable>
   </View>;

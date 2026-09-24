@@ -76,3 +76,32 @@ it("discards old owner bytes and late renewals on blur or account replacement", 
   expect(hook.result.current.preview).toBeUndefined();
   expect(read.mock.calls[1]?.[0].aborted).toBe(true);
 });
+
+it("keeps the still-authorized image during manual retry and atomically replaces it", async () => {
+  let finish!: (value: AgentImagePreview) => void;
+  const read = vi.fn().mockResolvedValueOnce(preview()).mockImplementationOnce(() => new Promise<AgentImagePreview>(resolve => { finish = resolve; }));
+  const hook = renderHook(() => usePrivatePreview(owner, "model-1", read, "failed")); await flush();
+  const first = hook.result.current.preview;
+  await act(() => vi.advanceTimersByTimeAsync(10000)); act(() => hook.result.current.retry()); await flush();
+  expect(hook.result.current.preview).toBe(first); expect(hook.result.current.loading).toBe(false);
+  const replacement = { ...preview(), dataUri: "data:image/png;base64,BBBB" };
+  await act(async () => finish(replacement));
+  expect(hook.result.current.preview).toBe(replacement);
+});
+
+it("manual retries cannot extend retained bytes beyond their original authorization", async () => {
+  const read = vi.fn().mockResolvedValueOnce(preview()).mockRejectedValue({ kind: "network" });
+  const hook = renderHook(() => usePrivatePreview(owner, "model-1", read, "failed")); await flush();
+  await act(() => vi.advanceTimersByTimeAsync(10000)); act(() => hook.result.current.retry()); await flush();
+  expect(hook.result.current.preview).toBeDefined();
+  await act(() => vi.advanceTimersByTimeAsync(49999)); expect(hook.result.current.preview).toBeDefined();
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(hook.result.current.preview).toBeUndefined(); expect(hook.result.current.error).toBe("failed");
+});
+
+it("a rejected manual retry revokes the previously valid frame immediately", async () => {
+  const read = vi.fn().mockResolvedValueOnce(preview()).mockRejectedValue({ kind: "authentication" });
+  const hook = renderHook(() => usePrivatePreview(owner, "model-1", read, "failed")); await flush();
+  act(() => hook.result.current.retry()); await flush();
+  expect(hook.result.current.preview).toBeUndefined(); expect(hook.result.current.error).toBe("failed");
+});

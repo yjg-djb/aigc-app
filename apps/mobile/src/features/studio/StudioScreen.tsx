@@ -84,8 +84,15 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
   const thirdImage = useTryOnSourceImage(live.client, selectedItems[2]);
   const selectedImages = [firstImage, secondImage, thirdImage];
-  const sourceImageError = selectedImages.find(image => image.error);
   const liveImage = result.preview ?? (sceneOnly ? scenePreview.preview : modelPreview.preview);
+  // Keep the message and its recovery action together. Selected thumbnail errors
+  // belong to the item, not to the generation status or its retry button.
+  const displayIssue = live.error ? { message: live.error, retry: live.refresh }
+    : singleWork && sceneState.error ? { message: sceneState.error, retry: sceneState.retry }
+      : !singleWork && tryOn.restoreError ? { message: tryOn.restoreError, retry: tryOn.retryRestore }
+        : result.error ? { message: result.error, retry: result.retry }
+          : sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
+            : !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
   const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: aiCopy.design, price: "",
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
@@ -271,8 +278,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           } }}
       />
       {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} showProgress onCancel={() => { void live.cancel(); }}
-        error={live.error ?? (singleWork ? sceneState.error ?? scenePreview.error : tryOn.restoreError ?? sourceImageError?.error) ?? modelPreview.error ?? result.error ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
-        onReload={live.error ? live.refresh : result.error ? result.retry : modelPreview.error ? modelPreview.retry : singleWork ? sceneState.error ? sceneState.retry : scenePreview.error ? scenePreview.retry : live.refresh : tryOn.restoreError ? tryOn.retryRestore : sourceImageError ? sourceImageError.retry : live.refresh} /> : null}
+        error={displayIssue?.message ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
+        onTaskReload={live.refresh} onReload={displayIssue?.retry ?? live.refresh} /> : null}
       </View>
 
 

@@ -34,8 +34,10 @@ export function createDesignerClient(transport: AgentAppTransport, fence: () => 
       return request(root, value => decodeDesignerReceipt(value, t), { body, key, status: 201 });
     },
     turn(session, input) {
+      if (input.generation && session.generationContinuationEnabled !== true) return invalid("AI_DESIGNER_CONTINUATION_UNAVAILABLE");
       const key = uuid(input.idempotencyKey), body = { idempotencyKey: key, expectedVersion: integer(input.expectedVersion),
-        message: text(input.message.trim(), 5000), attributes: decodeDesignerAttributes(input.attributes) };
+        message: text(input.message.trim(), 5000), attributes: decodeDesignerAttributes(input.attributes),
+        ...(input.generation ? { generation: { expectedPriceVersion: priceVersion(input.generation.expectedPriceVersion) } } : {}) };
       return request(`${root}/${uuid(session.id)}/turns`, value => decodeDesignerReceipt(value, templateOf(session), session.id), { body, key, status: 202 });
     },
     generate(session, input) {

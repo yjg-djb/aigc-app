@@ -15,20 +15,32 @@ export interface DesignerSnapshot {
   readonly attributes: DesignerAttributes;
   readonly generationTaskId: string | null;
 }
-const waiting = (session: DesignerSession | null) => session?.status === "queued" || session?.status === "running";
+const waiting = (session: DesignerSession | null) => session?.status === "queued" || session?.status === "running" || session?.generationIntent?.state === "pending";
 const sameAttributes = (a: DesignerAttributes, b: DesignerAttributes) => Object.keys({ ...a, ...b }).every(key => (a[key] ?? "") === (b[key] ?? ""));
 const codeOf = (error: unknown) => error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "";
+// These errors can also appear on later task reads. Only the submit response's
+// documented HTTP status proves that admission rolled back.
+const generationRejections: Readonly<Record<string, number>> = {
+  AI_AGENT_INPUT_REVIEW_REQUIRED: 422, AI_AGENT_PRICE_POLICY_CONFLICT: 409,
+  AI_CREDITS_EXPIRED: 429, AI_DAILY_QUOTA_EXCEEDED: 429, AI_ACTIVE_LIMIT_EXCEEDED: 429,
+};
+const generationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
+  && generationRejections[codeOf(error)] !== undefined && generationRejections[codeOf(error)] === error.status;
+const continuationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
+  && (codeOf(error) === "AI_DESIGNER_GENERATION_PENDING" && error.status === 409
+    || codeOf(error) === "AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE" && error.status === 503);
 // Only documented, pre-admission rejections release the command. Everything else remains unknown.
 const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_VERSION_INVALID", "AI_DESIGNER_NOT_FOUND", "AI_DESIGNER_PRODUCT_UNAVAILABLE",
   "AI_DESIGNER_VERSION_CONFLICT", "AI_DESIGNER_TURN_PENDING", "AI_DESIGNER_SESSION_LIMIT", "AI_DESIGNER_ALLOWANCE_EXHAUSTED",
   "AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_DESIGN_NOT_READY", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_PRODUCT_CHANGED", "AI_DESIGNER_REVISION_TOO_LARGE",
   "AI_OPERATIONS_MONTHLY_LIMIT", "AI_OPERATIONS_PAUSED",
   "AI_AGENT_APP_PRICE_CHANGED", "AI_CREDITS_INSUFFICIENT", "AI_REAL_USER_TRAFFIC_DISABLED"].includes(codeOf(error));
-const errorMessage = (error: unknown, operation: "read" | "write" = "write") => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
+const errorMessage = (error: unknown, operation: "read" | "write" = "write") => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|GENERATION_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
+  : codeOf(error) === "AI_AGENT_INPUT_REVIEW_REQUIRED" ? copy.inputReviewRequired
   : codeOf(error) === "AI_DESIGNER_ALLOWANCE_EXHAUSTED" ? copy.allowanceUnavailable
   : codeOf(error) === "AI_DESIGNER_SESSION_LIMIT" ? copy.sessionLimit
   : codeOf(error) === "AI_DESIGNER_GENERATION_DISABLED" ? copy.generationDisabled
-  : codeOf(error) === "AI_DESIGNER_NOT_CONFIGURED" ? copy.unavailable : agentWorkspaceError(error, operation);
+  : ["AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE"].includes(codeOf(error)) ? copy.unavailable : agentWorkspaceError(error, operation);
 
 /** One account/template owns this in-memory view; persisted server sessions remain authoritative. */
 export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes) {
@@ -37,6 +49,9 @@ export function createDesignerSessionController(binding: string, template: Desig
   let lease: { client: DesignerClient; active: boolean } | null = null;
   let pending: Pending | null = null;
   let imageIntent: { turnId: string; priceVersion: string; attributes: DesignerAttributes } | null = null;
+  // Once sent, this intent belongs to the server. Never downgrade a lost or
+  // incomplete receipt into a second client-owned generation command.
+  let serverIntentTurnId: string | null = null;
   const currentCommand = (): Pending | null => pending;
   let dirtyAttributes = false, reading = false, restored = false, attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -46,15 +61,23 @@ export function createDesignerSessionController(binding: string, template: Desig
   const key = () => createSessionBoundIdempotencyKey(binding, "ai-design-intent");
   const assertOwner = (owner: NonNullable<typeof lease>) => { if (!owner.active || lease !== owner) throw Error("DESIGNER_SCREEN_INACTIVE"); };
   function receive(session: DesignerSession) {
+    const intent = session.generationIntent;
+    const submittedIndex = session.messages.findIndex(message => message.role === "user" && message.id === serverIntentTurnId);
+    // Another device may finish this intent and submit a later turn before this
+    // screen returns. A later admitted turn proves the older intent is terminal:
+    // the server forbids advancing a session while its continuation is pending.
+    if (intent?.id === serverIntentTurnId || submittedIndex >= 0
+      && session.messages.slice(submittedIndex + 1).some(message => message.role === "user")) serverIntentTurnId = null;
     const admittedTurn = pending?.kind === "turn" ? session.messages.find(message => message.id === pending?.key && message.role === "user") : undefined;
     if (admittedTurn && state.outgoingMessage?.delivery === "unknown" && state.draft.trim() === admittedTurn.content.trim()) update({ draft: "" });
     if (state.outgoingMessage && session.messages.some(message => message.role === "user" && message.id === state.outgoingMessage?.id)) update({ outgoingMessage: null });
     if (pending?.kind === "create" || admittedTurn
       || pending?.kind === "generate" && session.latestGeneration?.id === pending.key) pending = null;
-    const failure = session.status === "failed" ? copy.failed : session.status === "outcome_unknown" || pending ? copy.unknown : null;
-    update({ session, loading: false, uncertain: !!pending || session.status === "outcome_unknown", error: failure,
+    const failure = intent?.state === "rejected" ? errorMessage({ code: intent.failureCode })
+      : session.status === "failed" ? copy.failed : session.status === "outcome_unknown" || pending || serverIntentTurnId ? copy.unknown : null;
+    update({ session, loading: false, uncertain: !!pending || !!serverIntentTurnId || session.status === "outcome_unknown", error: failure,
       ...(!dirtyAttributes ? { attributes: session.attributes } : {}),
-      generationTaskId: pending?.kind === "generate" ? pending.key : session.latestGeneration?.id ?? state.generationTaskId });
+      generationTaskId: intent ? intent.taskId : pending?.kind === "generate" ? pending.key : session.latestGeneration?.id ?? state.generationTaskId });
   }
   async function read(owner: NonNullable<typeof lease>) {
     const session = state.session ? await owner.client.get(state.session.id, template) : await owner.client.latest(template);
@@ -69,9 +92,10 @@ export function createDesignerSessionController(binding: string, template: Desig
   }
   function stopTimer() { if (timer !== undefined) clearTimeout(timer); timer = undefined; cancelDelay?.(); cancelDelay = undefined; }
   function schedule(owner: NonNullable<typeof lease>) {
-    if (!owner.active || lease !== owner || state.busy || reading || !(waiting(state.session) || pending)) return;
-    if (attempt >= 8) { update({ error: copy.unknown }); return; }
-    timer = setTimeout(() => { timer = undefined; attempt++; void refresh(false); }, Math.min(30_000, 2_000 * 2 ** Math.min(attempt, 4)));
+    if (!owner.active || lease !== owner || state.busy || reading || !(waiting(state.session) || pending || serverIntentTurnId)) return;
+    const serverWorking = waiting(state.session) && !pending && !serverIntentTurnId;
+    if (attempt >= (serverWorking ? 40 : 8)) { update({ error: serverWorking ? copy.stillWorking : copy.unknown }); return; }
+    timer = setTimeout(() => { timer = undefined; attempt++; void refresh(false); }, Math.min(serverWorking ? 5_000 : 30_000, 2_000 * 2 ** Math.min(attempt, 4)));
   }
   async function refresh(reset = true) {
     const owner = lease;
@@ -80,8 +104,8 @@ export function createDesignerSessionController(binding: string, template: Desig
     reading = true;
     try { await read(owner); await generateReadyTurn(owner); }
     catch (error) { if (owner.active && lease === owner) {
-      if (rejected(error)) { pending = null; imageIntent = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
-      update({ loading: false, uncertain: !!pending, error: pending ? copy.unknown : errorMessage(error, "read") });
+      if (rejected(error)) { pending = null; imageIntent = null; serverIntentTurnId = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
+      update({ loading: false, uncertain: !!pending || !!serverIntentTurnId, error: pending || serverIntentTurnId ? copy.unknown : errorMessage(error, "read") });
     } }
     finally { if (owner.active && lease === owner) { reading = false; schedule(owner); } }
   }
@@ -97,13 +121,16 @@ export function createDesignerSessionController(binding: string, template: Desig
     const turnKey = key();
     update({ outgoingMessage: { id: turnKey, content: message, delivery: "sending" }, draft: "" });
     const session = await readySession(owner); assertOwner(owner);
+    const serverOwned = session.generationContinuationEnabled === true;
     const command: Pending = { kind: "turn", key: turnKey, version: session.version }; pending = command;
-    imageIntent = { turnId: command.key, priceVersion, attributes };
+    imageIntent = serverOwned ? null : { turnId: command.key, priceVersion, attributes };
+    serverIntentTurnId = serverOwned ? command.key : null;
     update({ uncertain: true });
-    const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes }); assertOwner(owner);
+    const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes,
+      ...(serverOwned ? { generation: { expectedPriceVersion: priceVersion } } : {}) }); assertOwner(owner);
     // A validated 202 proves admission even before the worker advances the version.
     pending = null; if (sameAttributes(state.attributes, attributes)) dirtyAttributes = false; receive(updated);
-    return updated;
+    return { session: updated, serverOwned };
   }
   async function generateReadyTurn(owner: NonNullable<typeof lease>) {
     const intent = imageIntent, session = state.session;
@@ -118,8 +145,15 @@ export function createDesignerSessionController(binding: string, template: Desig
     pending = command; update({ uncertain: true, generationTaskId: command.key });
     // The admitted user turn is persisted by the server. Reuse its UUID for the
     // generation; receipt recovery must never allocate a second generation key.
-    const task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: command.version,
-      expectedPriceVersion: intent.priceVersion }); assertOwner(owner);
+    let task;
+    try { task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: command.version,
+      expectedPriceVersion: intent.priceVersion }); }
+    catch (error) {
+      assertOwner(owner);
+      if (generationRejected(error)) { pending = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
+      throw error;
+    }
+    assertOwner(owner);
     pending = null; update({ generationTaskId: task.id, uncertain: false });
     await read(owner);
   }
@@ -139,14 +173,14 @@ export function createDesignerSessionController(binding: string, template: Desig
     const owner = lease;
     if (!owner?.active || state.busy || reading || state.loading) return;
     if (!restored) { await refresh(); return; }
-    if (pending || state.session?.status === "outcome_unknown") { await refresh(); return; }
+    if (pending || serverIntentTurnId || state.session?.status === "outcome_unknown") { await refresh(); return; }
     stopTimer(); attempt = 0; update({ busy: true, error: null });
     try { await operation(owner); }
     catch (error) {
       if (owner.active && lease === owner) {
-        if (rejected(error)) { pending = null; imageIntent = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
+        if (rejected(error) || continuationRejected(error)) { pending = null; imageIntent = null; serverIntentTurnId = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
         const command = currentCommand();
-        update({ uncertain: !!command, error: command ? copy.unknown : errorMessage(error),
+        update({ uncertain: !!command || !!serverIntentTurnId, error: command || serverIntentTurnId ? copy.unknown : errorMessage(error),
           ...(state.outgoingMessage ? { outgoingMessage: { ...state.outgoingMessage, delivery: command ? "unknown" : "failed" },
             draft: state.draft || state.outgoingMessage.content } : {}),
           ...(command?.kind === "generate" ? { generationTaskId: command.key } : {}) });
@@ -171,7 +205,8 @@ export function createDesignerSessionController(binding: string, template: Desig
       return run(async owner => {
         if (!priceVersion) throw Object.assign(Error("Missing price"), { code: "AI_AGENT_APP_PRICE_CHANGED" });
         if (waiting(state.session)) return;
-        await sendTurn(owner, message, attributes, priceVersion);
+        const sent = await sendTurn(owner, message, attributes, priceVersion);
+        if (sent.serverOwned) return;
         await waitForDesign(owner);
         await generateReadyTurn(owner);
       });

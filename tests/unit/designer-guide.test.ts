@@ -22,9 +22,10 @@ describe("designer text integration",()=>{
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_MAX_CALLS:undefined},fetcher)).toThrow();
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_API_KEY:undefined},fetcher)).toThrow();
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_ENABLED:undefined},fetcher)).toThrow();
-    expect(loadDesignerRuntimeOptions(configuration,fetcher)?.generationFlowEnabled).toBe(false);
-    expect(loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED:"true"},fetcher)?.generationFlowEnabled).toBe(true);
-    expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED:"yes"},fetcher)).toThrow();
+    const flowFetcher = async () => new Response();
+    expect(loadDesignerRuntimeOptions(configuration,flowFetcher)?.generationFlowEnabled).toBe(false);
+    expect(loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED:"true"},flowFetcher)?.generationFlowEnabled).toBe(true);
+    expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED:"yes"},flowFetcher)).toThrow();
   });
   it("rejects customer-supplied store ownership and colliding attribute names",()=>{
     const input={idempotencyKey:"bd707f56-1d54-4ad6-b446-3712c233a750",template:{id:"template",title:"夹克",productType:"服装"},attributes:{}};

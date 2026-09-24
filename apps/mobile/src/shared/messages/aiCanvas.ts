@@ -6,6 +6,8 @@ export const aiCanvasCopy = {
   processing: "正在生成，完成后会显示在这里", delivering: "正在保存生成结果…",
   completed: "已生成并保存", needs_review: "作品正在审核，通过后会显示在这里",
   failed: "这次生成未完成，请调整后重新生成", cancelled: "生成已取消",
+  referenceUnavailable: "原图素材已失效或暂时无法用于当前设计，请重新选择。",
+  referenceUnavailableReleased: "原图素材已失效或暂时无法用于当前设计，请重新选择。本次未扣积分。",
   cancelWaiting: "取消等待",
   unavailable: "此作品暂时无法查看", receiptUnknown: "正在确认上次提交，请重新加载后继续",
   sourceUnavailable: "图片已过期或已移除，请选择其他作品", slotUnavailable: "这件商品暂不支持服装试穿", variantRequired: "请先在商品页选择规格", catalogImageUnavailable: "商品图片暂不可用", sourceRemoved: "不可用",

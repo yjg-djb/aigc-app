@@ -59,3 +59,23 @@ it("preserves explicit empty attribute deletion markers in the request and resto
   expect(reply.attributes).toEqual(cleared.attributes);
   expect((await client.latest(designerTemplate))?.attributes).toEqual(cleared.attributes);
 });
+
+it("sends a continuation only with explicit capability and binds its task to the admitted turn", async () => {
+  const id = designerUuid(20), session = designerSession({ generationContinuationEnabled: true, generationIntent: null });
+  const pending = { ...session, messages: [{ id, role: "user" as const, content: "加一条蓝线", createdAt: new Date().toISOString() }],
+    generationIntent: { id, state: "pending", taskId: null, failureCode: null } };
+  const requestWithMetadata = vi.fn().mockResolvedValue({ status: 202, data: { item: pending, replayed: false } });
+  const client = createDesignerClient({ requestWithMetadata }, () => {});
+  const input = { idempotencyKey: id, expectedVersion: 1, message: "加一条蓝线", attributes: {}, generation: { expectedPriceVersion: "creative-v1" } };
+  expect((await client.turn(session, input)).generationIntent?.id).toBe(id);
+  expect(requestWithMetadata.mock.calls[0]![1]).toMatchObject({ replayPolicy: "never", body: { generation: { expectedPriceVersion: "creative-v1" } } });
+  expect(() => client.turn(designerSession(), input)).toThrow();
+  for (const generationIntent of [
+    { id, state: "admitted", taskId: designerUuid(21), failureCode: null },
+    { id, state: "rejected", taskId: null, failureCode: null },
+    { id: designerUuid(21), state: "pending", taskId: null, failureCode: null },
+  ]) {
+    requestWithMetadata.mockResolvedValue({ status: 200, data: { ...pending, generationIntent } });
+    await expect(client.get(session.id, designerTemplate)).rejects.toThrow();
+  }
+});

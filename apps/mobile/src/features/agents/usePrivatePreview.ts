@@ -8,11 +8,22 @@ export function usePrivatePreview(owner: object | null, key: string, read: (sign
   const [attempt, setAttempt] = useState(0);
   const [value, setValue] = useState<{ owner: object; key: string; preview?: AgentImagePreview; error?: string } | null>(null);
   const current = owner && value?.owner === owner && value.key === key ? value : null;
+  const latest = useRef(current);
+  latest.current = current;
   if (value && !current) setValue(null);
   useLayoutEffect(() => {
     if (!owner || !key) return;
     const abort = new AbortController();
     let live = true, deadline = 0, transientRetries = 0, renew: ReturnType<typeof setTimeout> | undefined, expiry: ReturnType<typeof setTimeout> | undefined;
+    // Manual refresh may start a new effect, but never grants a new lifetime to
+    // the current pixels. Keep their original hard deadline while replacement loads.
+    const retained = latest.current;
+    if (retained?.owner === owner && retained.key === key && retained.preview) {
+      deadline = Date.parse(retained.preview.expiresAt);
+      const remaining = deadline - Date.now();
+      if (remaining > 0) expiry = setTimeout(() => setValue({ owner, key, error: errorText }), remaining);
+      else setValue({ owner, key, error: errorText });
+    }
     async function load() {
       try {
         const preview = await reader.current(abort.signal);
@@ -46,6 +57,9 @@ export function usePrivatePreview(owner: object | null, key: string, read: (sign
     return () => { live = false; abort.abort(); clearTimeout(renew); clearTimeout(expiry); };
   }, [owner, key, attempt, errorText]);
   return { preview: current?.preview, error: current?.error, loading: !!owner && !!key && !current,
-    retry: () => { setValue(null); setAttempt(value => value + 1); },
+    retry: () => {
+      setValue(value => value?.owner === owner && value.key === key && value.preview && Date.parse(value.preview.expiresAt) > Date.now() ? value : null);
+      setAttempt(value => value + 1);
+    },
     onImageError: () => { if (owner && key) setValue({ owner, key, error: errorText }); } };
 }
