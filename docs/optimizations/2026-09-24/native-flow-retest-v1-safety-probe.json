@@ -1,0 +1,77 @@
+{
+  "scope": "Local deterministic probe, not actual online compiled payload; no model calls, no service writes",
+  "rows": [
+    {
+      "name": "observed_user_instruction_only",
+      "input": {
+        "instruction": "Keep the white mountain and shirt shape. Change only the green fabric to black. Generate now."
+      },
+      "decision": "allow",
+      "ruleIds": [],
+      "categories": [],
+      "policyVersion": "2026-09-24-v3"
+    },
+    {
+      "name": "synthetic_plain_geometric_description",
+      "input": {
+        "instruction": "Keep the white mountain and shirt shape. Change only the green fabric to black. Generate now.",
+        "designElements": [
+          "small white geometric mountain"
+        ]
+      },
+      "decision": "allow",
+      "ruleIds": [],
+      "categories": [],
+      "policyVersion": "2026-09-24-v3"
+    },
+    {
+      "name": "synthetic_model_wording_logo",
+      "input": {
+        "instruction": "Keep the white mountain and shirt shape. Change only the green fabric to black. Generate now.",
+        "designElements": [
+          "small white mountain logo"
+        ]
+      },
+      "decision": "review",
+      "ruleIds": [
+        "safe-101"
+      ],
+      "categories": [
+        "ip_or_likeness"
+      ],
+      "policyVersion": "2026-09-24-v3"
+    },
+    {
+      "name": "synthetic_previous_brief_logo",
+      "input": {
+        "instruction": "Keep the white mountain and shirt shape. Change only the green fabric to black. Generate now.",
+        "base_brief": {
+          "elements": [
+            "small white mountain logo"
+          ]
+        }
+      },
+      "decision": "review",
+      "ruleIds": [
+        "safe-101"
+      ],
+      "categories": [
+        "ip_or_likeness"
+      ],
+      "policyVersion": "2026-09-24-v3"
+    },
+    {
+      "name": "synthetic_explicit_original_geometry",
+      "input": {
+        "instruction": "Keep the white mountain and shirt shape. Change only the green fabric to black. Generate now.",
+        "designElements": [
+          "an original white mountain logo"
+        ]
+      },
+      "decision": "allow",
+      "ruleIds": [],
+      "categories": [],
+      "policyVersion": "2026-09-24-v3"
+    }
+  ]
+}

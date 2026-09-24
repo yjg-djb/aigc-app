@@ -13,4 +13,16 @@
 - 保留旧 APK 与原 App 数据，优先覆盖安装；Git 回退不恢复服务端数据库或 App 本地数据。
 - 雷电 Android 9 的测试结果不代替 Android 10+ 真机或 iPhone 验收。
 
-构建、安装和逐轮测试结果将在实际执行后补充。
+## 构建与安装结果
+
+- 唯一任务 `38b0fd63-43ac-408b-a69a-7ed3ed2fca4f`，FINISHED。06:55:37.069Z 创建，07:01:48.441Z 完成，371.372 秒。
+- 安卓 0.1.0 (12)，APK 76,819,919 字节，SHA256 `5908b4f298a7810e63db9615eda9be938b78346a94f21265a1794875a96b3335`。
+- 官方 apksigner 验证通过，既有证书 SHA256 `53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba`；aapt 确认包名 `com.fcztcx.mobile` 和版本 12。
+- Hermes 98，候选 API/OIDC 字节、OTA disabled、无 DevLauncherActivity 验证通过。
+- 15:10:07 北京时间覆盖安装，ADB 回读版本 12；保留 App 数据，无卸载或清空。
+- 首次下载在 180 秒超时，已校验范围续传同一构建产物并完成签名验证；未重建。可选 fingerprint 附件仍受原有上传守卫阻止，但唯一源码构建已成功。
+- 本次测试启动及逐轮证据独立保存在 `native-flow-retest-v1-evidence/`，不混入旧包报告。
+
+构建页：https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/38b0fd63-43ac-408b-a69a-7ed3ed2fca4f
+
+APK：https://expo.dev/artifacts/eas/OE7_pFQXkgAJLOJdSd-jF1sSk4LbUKslrCcXjMmWa90.apk

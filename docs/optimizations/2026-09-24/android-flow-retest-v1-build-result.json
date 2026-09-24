@@ -1,0 +1,15 @@
+{
+  "id": "38b0fd63-43ac-408b-a69a-7ed3ed2fca4f",
+  "platform": "ANDROID",
+  "status": "FINISHED",
+  "createdAt": "2026-09-24T06:55:37.069Z",
+  "completedAt": "2026-09-24T07:01:48.441Z",
+  "appVersion": "0.1.0",
+  "appBuildVersion": "12",
+  "distribution": "INTERNAL",
+  "buildProfile": "internal-release",
+  "artifacts": {
+    "buildUrl": "https://expo.dev/artifacts/eas/OE7_pFQXkgAJLOJdSd-jF1sSk4LbUKslrCcXjMmWa90.apk",
+    "applicationArchiveUrl": "https://expo.dev/artifacts/eas/OE7_pFQXkgAJLOJdSd-jF1sSk4LbUKslrCcXjMmWa90.apk"
+  }
+}

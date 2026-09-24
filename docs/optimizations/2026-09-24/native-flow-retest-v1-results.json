@@ -1,0 +1,120 @@
+{
+  "sourceCommit": "d4b3d7894265847908ea3d6ac66152987d7fbc51",
+  "appVersion": "0.1.0 (12)",
+  "environment": "LDPlayer Android 9 native App; not iPhone real-device acceptance",
+  "backendStagesVerified": false,
+  "counts": {
+    "creativeAttempts": 5,
+    "creativeCompleted": 2,
+    "creativeFailed": 1,
+    "creativeRejected": 1,
+    "creativeUnconfirmed": 1,
+    "savedReadable": 2,
+    "fullNewWorkFlowsCompleted": 0,
+    "favoriteTryOnCompleted": 2,
+    "favoriteTryOnAttempts": 2,
+    "newWorkDisplayCompleted": 0,
+    "newWorkDisplayAttempts": 2
+  },
+  "cases": [
+    {
+      "round": 1,
+      "name": "Cargo pants recolor and side lines",
+      "scope": "creation-to-display attempt",
+      "creation": "failed",
+      "replyUpperSeconds": 34.588,
+      "terminalSeconds": {
+        "after": 93.091,
+        "by": 140.839
+      },
+      "save": "blocked",
+      "display": "blocked"
+    },
+    {
+      "round": 2,
+      "name": "Existing white T waves to circle",
+      "scope": "creation-to-display attempt",
+      "creation": "unconfirmed",
+      "unconfirmedVisibleBySeconds": 40.715,
+      "reloadStillUnconfirmedAtSeconds": 76.811,
+      "previewReverted": true,
+      "save": "blocked",
+      "display": "blocked"
+    },
+    {
+      "round": 3,
+      "name": "Favorite jeans on grey-top female",
+      "scope": "display isolation",
+      "display": "completed",
+      "terminalSeconds": {
+        "after": 82.117,
+        "by": 113.505
+      },
+      "quality": "Person, pose and background visually retained; jeans fitted slightly narrower"
+    },
+    {
+      "round": 4,
+      "name": "Favorite black ski jacket on same female",
+      "scope": "display isolation",
+      "display": "completed",
+      "terminalSeconds": {
+        "after": 65.025,
+        "by": 102.045
+      },
+      "quality": "Person, pose, background, black hood and light piping retained"
+    },
+    {
+      "round": 5,
+      "name": "Gold teardrop necklace to silver",
+      "scope": "creation-to-display attempt",
+      "creation": "completed",
+      "creationSeconds": {
+        "after": 128.751,
+        "by": 225.026
+      },
+      "submitTimingUncertaintySeconds": 45.346,
+      "save": "verified",
+      "display": "failed",
+      "displaySeconds": {
+        "after": 141.271,
+        "by": 182.919
+      },
+      "quality": "Silver material and source shape retained; no delivered wearing image"
+    },
+    {
+      "round": 6,
+      "name": "Ice-blue ski jacket to red",
+      "scope": "creation-to-display attempt",
+      "creation": "completed",
+      "replyUpperSeconds": 28.887,
+      "creationSeconds": {
+        "after": 85.372,
+        "by": 145.22
+      },
+      "save": "verified",
+      "display": "failed",
+      "displaySeconds": {
+        "after": 188.004,
+        "by": 211.164
+      },
+      "quality": "Red, hood, black zippers and pockets retained; no delivered wearing image"
+    },
+    {
+      "round": 7,
+      "name": "Existing green mountain T to black",
+      "scope": "creation-to-display attempt",
+      "creation": "pre_admission_review_rejected",
+      "terminalUpperSeconds": 29.093,
+      "previewReverted": true,
+      "save": "blocked",
+      "display": "blocked"
+    }
+  ],
+  "limitations": [
+    "Observation intervals are not exact provider inference timings",
+    "No backend stage or billing settlement output received",
+    "One unresolved creation outcome is not called supplier failure",
+    "Discrete screenshots do not certify absence of flicker",
+    "English synthetic prompts entered via Android input; software keyboard on iPhone not verified"
+  ]
+}
