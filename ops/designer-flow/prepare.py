@@ -1,5 +1,6 @@
 """Seal committed source overlays only. No Docker, network or database actions."""
 import argparse
+import difflib
 import gzip
 import hashlib
 import io
@@ -11,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = "92cd2b7570a51aa94f159b7dd4b80f335a79a3b0"
+EDGE_SOURCE = "ops/mobile-candidate/edge-response.ts"
 BASES = {
     "api": "sha256:5be3b16df7fda40fab4f9d509ed55b662b88b150aaba006c8085423ebf6e178d",
     "agent": "sha256:d2f60407a1b786122a247ca1a86f9ec1d9c72812de7c11bb584aa48a1c4e2c0c",
@@ -70,7 +72,30 @@ def archive_bytes(files):
     return output.getvalue()
 
 
-def package(source, changed, read_blob):
+def edge_package(source, before, after):
+    require(0 < len(before) <= 2 * 1024 * 1024 and 0 < len(after) <= 2 * 1024 * 1024,
+            "EDGE_SOURCE_SIZE")
+    require(before != after, "EDGE_SOURCE_CHANGE_REQUIRED")
+    require(b"\0" not in before and b"\0" not in after, "EDGE_SOURCE_BINARY_REFUSED")
+    # This is a committed-repository baseline, never a claim about the live gateway.
+    diff = "".join(difflib.unified_diff(before.decode("utf-8").splitlines(keepends=True),
+                                      after.decode("utf-8").splitlines(keepends=True),
+                                      fromfile="a/" + EDGE_SOURCE, tofile="b/" + EDGE_SOURCE)).encode()
+    files = {"edge-source-patch/baseline/edge-response.ts": before,
+             "edge-source-patch/edge-response.ts": after,
+             "edge-source-patch/edge-response.diff": diff}
+    manifest = {"format": "ido-designer-flow-edge-source-patch-v1", "sourceCommit": source,
+                "sourcePath": EDGE_SOURCE, "baselineCommit": BASELINE,
+                "baselineKind": "repository-only-not-observed-live-source",
+                "baselineSource": pin(before), "source": pin(after), "diff": pin(diff),
+                "baseImage": "not-yet-observed", "parentSource": "not-yet-observed",
+                "requiresObservedParentSourceDerivation": True,
+                "automaticApply": False, "imageBuilt": False, "runtimeSwitched": False}
+    files["edge-source-patch/manifest.json"] = canonical(manifest)
+    return files
+
+
+def package(source, changed, read_blob, edge_before):
     require(re.fullmatch(r"[a-f0-9]{40}", source) is not None)
     files, roles = {}, {}
     for role, base in BASES.items():
@@ -102,11 +127,15 @@ def package(source, changed, read_blob):
         roles[role] = {"baseImage": base, "baseTag": tag,
                        "manifestSha256": pin(files[f"{role}/designer-flow-source.json"])["sha256"],
                        "patchCount": len(patches)}
+    files.update(edge_package(source, edge_before, read_blob(EDGE_SOURCE)))
     files["offline-build.py"] = read_blob("ops/designer-flow/offline-build.py")
     files["README.md"] = read_blob("ops/designer-flow/README.md")
     files["delivery.json"] = canonical({
         "format": "ido-designer-flow-delivery-v1", "sourceCommit": source,
         "baselineCommit": BASELINE, "roles": roles,
+        "edgeSourcePatch": {"manifest": "edge-source-patch/manifest.json",
+                            "manifestSha256": pin(files["edge-source-patch/manifest.json"])["sha256"],
+                            "requiresObservedParentSourceDerivation": True, "imageBuilt": False},
         "files": {name: pin(raw) for name, raw in sorted(files.items())},
         "preparedOnly": True, "paidCalls": 0, "mobileBuilds": 0,
         "schema": {"name": "designer_generation", "version": 1, "installed": False,
@@ -132,13 +161,13 @@ def prepare(source, root=ROOT):
     changed = selected_paths(git("diff", "--name-status", "-z", "--no-renames", BASELINE, source,
                                  "--", "server", "ido-ai-engine/backend/app"))
 
-    def blob(path):
-        entry = git("ls-tree", "-z", source, "--", path)
+    def blob(path, ref=source):
+        entry = git("ls-tree", "-z", ref, "--", path)
         require(entry.count(b"\0") == 1 and entry.endswith(path.encode() + b"\0"))
         require(entry.split(b" ", 2)[:2] == [b"100644", b"blob"], "SOURCE_LINK_OR_MODE_REFUSED")
-        return git("show", source + ":" + path)
+        return git("show", ref + ":" + path)
 
-    return package(source, changed, blob)
+    return package(source, changed, blob, blob(EDGE_SOURCE, BASELINE))
 
 
 def main():

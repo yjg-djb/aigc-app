@@ -43,6 +43,11 @@ def verify_delivery(root, expected):
     for role in BASES:
         require(delivery['files'][f'{role}/designer-flow-source.json']['sha256']
                 == delivery['roles'][role]['manifestSha256'], 'OVERLAY_MANIFEST_PIN')
+    edge = delivery['edgeSourcePatch']
+    require(edge['manifest'] == 'edge-source-patch/manifest.json'
+            and edge['manifestSha256'] == delivery['files'][edge['manifest']]['sha256']
+            and edge['requiresObservedParentSourceDerivation'] is True
+            and edge['imageBuilt'] is False, 'EDGE_MANIFEST_PIN')
     return delivery
 
 

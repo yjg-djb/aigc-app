@@ -12,6 +12,12 @@ API 基础镜像固定为 `sha256:5be3b16df7fda40fab4f9d509ed55b662b88b150aaba00
 引擎基础镜像固定为 `sha256:d2f60407a1b786122a247ca1a86f9ec1d9c72812de7c11bb584aa48a1c4e2c0c`。
 历史 `ai-operations-source.json`、引擎 `display-repair-source.json` 保留，离线检查合并历史清单后验证完整源码集合和逐文件摘要。
 
+另外只提取指定文件 `ops/mobile-candidate/edge-response.ts`，封装为独立 `edge-source-patch/`。
+其中保留仓库基线源码、目标源码、统一差异文件 `edge-response.diff` 及各自 SHA-256。
+此基线仅用于审查代码差异，不代表已观察到的线上网关源码。网关基础镜像与父源码均标记为 `not-yet-observed`；
+后续必须取得实际父网关源码、核验差异后单独派生。该包不生成网关 Dockerfile、不构建网关镜像，也不自动应用差异。
+须使用包含网关补丁的最新完整源码提交生成归档；若指定提交的网关源码与基线相同，封装会拒绝。
+
 ## 后续离线镜像检查（与 prepare 分开）
 
 确认源码归档、delivery.json 摘要后，可分别运行：

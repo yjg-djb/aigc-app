@@ -33,9 +33,11 @@ def fixture_files():
     def blob(path):
         if path.startswith('ops/designer-flow/'):
             return (HERE / Path(path).name).read_bytes()
+        if path == prepare.EDGE_SOURCE:
+            return b'const imageBudget = 32;\n'
         return b'const value = 1;\n' if path.startswith('server/') else b'value = 1\n'
 
-    return prepare.package('a' * 40, changed, blob)
+    return prepare.package('a' * 40, changed, blob, b'const imageBudget = 1;\n')
 
 
 def write_files(root, files):
@@ -82,7 +84,38 @@ def test_payload_and_delivery_tamper_refused_before_docker(tmp_path, monkeypatch
 
 def test_required_source_missing_refused():
     with pytest.raises(ValueError, match='INCOMPLETE_SOURCE'):
-        prepare.package('a' * 40, [], lambda path: b'x')
+        prepare.package('a' * 40, [], lambda path: b'x', b'old\n')
+
+
+def test_edge_patch_is_separate_unbuilt_and_has_exact_reviewable_diff():
+    files = fixture_files()
+    manifest = json.loads(files['edge-source-patch/manifest.json'])
+    assert manifest['sourcePath'] == 'ops/mobile-candidate/edge-response.ts'
+    assert manifest['baseImage'] == manifest['parentSource'] == 'not-yet-observed'
+    assert manifest['requiresObservedParentSourceDerivation'] is True
+    assert manifest['automaticApply'] is manifest['imageBuilt'] is manifest['runtimeSwitched'] is False
+    assert manifest['baselineSource'] == prepare.pin(files['edge-source-patch/baseline/edge-response.ts'])
+    assert manifest['source'] == prepare.pin(files['edge-source-patch/edge-response.ts'])
+    diff = files['edge-source-patch/edge-response.diff']
+    assert manifest['diff'] == prepare.pin(diff)
+    assert b'-const imageBudget = 1;\n+const imageBudget = 32;\n' in diff
+    assert not any(name.startswith(('api/ops/', 'agent/ops/')) for name in files)
+    assert set(json.loads(files['delivery.json'])['roles']) == {'api', 'agent'}
+    for role, base in prepare.BASES.items():
+        assert json.loads(files[f'{role}/designer-flow-source.json'])['baseImage'] == base
+
+
+def test_unchanged_edge_source_cannot_claim_packaged_fix():
+    with pytest.raises(ValueError, match='EDGE_SOURCE_CHANGE_REQUIRED'):
+        prepare.edge_package('a' * 40, b'unchanged\n', b'unchanged\n')
+
+
+def test_edge_tampering_is_rejected_before_build(tmp_path):
+    files = fixture_files()
+    write_files(tmp_path, files)
+    (tmp_path / 'edge-source-patch/edge-response.ts').write_text('unsealed edit')
+    with pytest.raises(ValueError, match='DELIVERY_FILE_CHANGED'):
+        builder.verify_delivery(tmp_path, hashlib.sha256(files['delivery.json']).hexdigest())
 
 
 def test_agent_inventory_merges_previous_overlay_and_rejects_changed_bytes(tmp_path):
