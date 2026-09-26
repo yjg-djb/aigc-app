@@ -29,8 +29,8 @@ export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene
     retry() { setError(null); setRevision(value => value + 1); },
     accept(task: AgentTask) { setAccepted({ id: task.id, signature }); },
     select(task: AgentTask) { if (live.busy || live.submissionUnconfirmed || canvasPending(live.task)) return;
-      setSelectedId(task.id); setEdited(true); setError(null); },
-    edited() { setEdited(true); },
+      setSelectedId(task.id); setEdited(true); setError(null); live.dismissError(); },
+    edited() { setEdited(true); live.dismissError(); },
     generate() { if (!selected) return; return live.generateDisplay(selected, modelId, scene, task => setAccepted({ id: task.id, signature })); },
   };
 }

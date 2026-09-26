@@ -61,7 +61,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const [stored, setState] = useState(initial);
   const [revision, setRevision] = useState(0);
   const accountScope = `${binding}:${agent}:${projectScoped ? projectId ?? "no-project" : "all"}`;
-  const scopeKey = `${accountScope}:${projectScoped ? `${taskId ?? "no-task"}:${options.taskRevision ?? 0}` : ""}:${focusRevision}:${revision}`;
+  // A task change or foreground refresh must renew server state without replacing
+  // the whole canvas with its initial loading state. Account/project changes still
+  // form a hard privacy boundary.
+  const scopeKey = accountScope;
   const state = stored.scopeKey === scopeKey ? stored : initial();
   const lease = useRef<Lease | null>(null);
   const selected = useRef<TaskReference | null>(canvas ? null : source ?? null);
@@ -116,10 +119,12 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           models: models.models, modelsAfter: models.nextAfter, task: recovered,
           ...(canvas ? { draft, submissionUnconfirmed: !!canvasCommand.current } : {}),
           ...(recovered ? { draft: null, submissionUnconfirmed: false } : {}) }));
-      } catch (error) { if (owner.active) update({ scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error, "read") }); }
+      } catch (error) { if (owner.active) setState(current => ({ ...(current.scopeKey === scopeKey ? current : initial()),
+        scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error, "read") })); }
     })();
     return () => { owner.active = false; if (lease.current === owner) lease.current = null; };
-  }, [binding, agent, active, transport, isActive, scopeKey, accountScope, canvas, projectScoped, projectId, taskId]);
+  }, [binding, agent, active, transport, isActive, scopeKey, accountScope, canvas, projectScoped, projectId, taskId,
+    options.taskRevision, focusRevision, revision]);
 
   async function run(operation: (client: AgentWorkspaceClient, owner: Lease) => Promise<void>) {
     const owner = lease.current;
@@ -276,6 +281,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   });
   return { ...state, active, client: active ? state.client : null,
     saveCreative, saveDisplay, confirm, confirmWork, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn, resumeGeneration,
+    dismissError() { if (stored.scopeKey === scopeKey) update({ error: null }); },
     refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },
     openDraft(draft: AgentDraft) { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft, task: null, confirmed: null }); },
     newRequest() { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft: null, task: null, confirmed: null, error: null }); },

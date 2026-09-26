@@ -28,7 +28,8 @@ const generationRejected = (error: unknown) => !!error && typeof error === "obje
   && generationRejections[codeOf(error)] !== undefined && generationRejections[codeOf(error)] === error.status;
 const continuationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
   && (codeOf(error) === "AI_DESIGNER_GENERATION_PENDING" && error.status === 409
-    || codeOf(error) === "AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE" && error.status === 503);
+    || codeOf(error) === "AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE" && error.status === 503
+    || generationRejected(error));
 // Only documented, pre-admission rejections release the command. Everything else remains unknown.
 const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_VERSION_INVALID", "AI_DESIGNER_NOT_FOUND", "AI_DESIGNER_PRODUCT_UNAVAILABLE",
   "AI_DESIGNER_VERSION_CONFLICT", "AI_DESIGNER_TURN_PENDING", "AI_DESIGNER_SESSION_LIMIT", "AI_DESIGNER_ALLOWANCE_EXHAUSTED",

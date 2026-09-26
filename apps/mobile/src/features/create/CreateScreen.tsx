@@ -75,6 +75,12 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     projectScoped: true, projectId: designer.session?.projectId, taskId: designer.generationTaskId ?? undefined,
     taskRevision: designer.session?.latestGeneration?.sessionVersion });
   const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
+  const [lastCompletedTask, setLastCompletedTask] = useState<typeof live.task>(null);
+  if (result.preview && live.task?.state === "completed" && lastCompletedTask?.id !== live.task.id) setLastCompletedTask(live.task);
+  // Keep the last authorized design visible during a revision. This second
+  // private-image reader renews its own grant and drops pixels at expiry.
+  const retained = useCanvasImage(live.client, lastCompletedTask, lastCompletedTask?.assets.find(asset => asset.kind === "design")?.id);
+  const visiblePreview = result.preview ?? retained.preview;
   const liveBusy = live.loading || live.busy || canvasPending(live.task) || designer.loading || designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending");
   const keyboardVisible = useKeyboardVisible();
   const viewport = useWindowDimensions();
@@ -127,6 +133,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   const selectTemplate = (template: CreateTemplate) => {
     cancelTimeout("generation");
     setSelectedTemplate(template);
+    setLastCompletedTask(null);
     setAppliedImage(undefined);
     setItems([]);
     if (localPreview) setPrompt("");
@@ -217,7 +224,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
-          {result.preview ? <Image onError={result.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: result.preview.dataUri }} resizeMode="contain" style={styles.heroImage} />
+          {visiblePreview ? <Image onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} resizeMode="contain" style={styles.heroImage} />
             : localPreview ? <Image accessibilityLabel={selectedTemplate.title} source={appliedImage ?? selectedTemplate.image} resizeMode="contain" style={styles.heroImage} />
             : selectedTemplate.image && typeof selectedTemplate.image === "object" && "uri" in selectedTemplate.image && selectedTemplate.image.uri
               ? <RemoteImage uri={selectedTemplate.image.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />

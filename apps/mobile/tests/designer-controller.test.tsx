@@ -208,6 +208,25 @@ it.each([["AI_DESIGNER_GENERATION_PENDING", 409], ["AI_DESIGNER_GENERATION_FLOW_
   expect(h.client.get).not.toHaveBeenCalled(); expect(h.client.generate).not.toHaveBeenCalled();
 });
 
+it("returns the draft after an explicit input-review refusal of a server-owned turn", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  h.client.turn.mockRejectedValue(Object.assign(Error("review required"), { code: "AI_AGENT_INPUT_REVIEW_REQUIRED", status: 422 }));
+  await send(h, "胸前加一个原创山峰图案");
+  expect(h.controller.snapshot()).toMatchObject({ uncertain: false, draft: "胸前加一个原创山峰图案",
+    outgoingMessage: { delivery: "failed" } });
+  expect(h.controller.snapshot().error).toContain("本次出图未受理");
+  await vi.advanceTimersByTimeAsync(180000);
+  expect(h.client.get).not.toHaveBeenCalled(); expect(h.client.turn).toHaveBeenCalledOnce();
+});
+
+it("does not mistake an unverified review response for a refused server-owned turn", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
+  h.client.turn.mockRejectedValue(Object.assign(Error("uncertain"), { code: "AI_AGENT_INPUT_REVIEW_REQUIRED", status: 500 }));
+  await send(h);
+  expect(h.controller.snapshot().uncertain).toBe(true);
+  expect(h.controller.snapshot().outgoingMessage).toMatchObject({ delivery: "unknown" });
+});
+
 it("does not treat an unverified continuation refusal as proof that no turn was admitted", async () => {
   const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
   h.client.turn.mockRejectedValue(Object.assign(Error("unverified response"), { code: "AI_DESIGNER_GENERATION_PENDING", status: 500 }));

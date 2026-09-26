@@ -436,6 +436,19 @@ it("keeps observing a work awaiting review and displays its approved result with
   expect(writes()).toHaveLength(before);
 });
 
+it("keeps the last authorized design visible while a revision runs without saving the old task as the revision", async () => {
+  const h = setup(), view = render(creation()); await flush();
+  enterPrompt(view, "黑色夹克"); sendPrompt(view); await flush();
+  const first = await finishCreative(h);
+  expect(view.getByAltText(canvasCopy.design)).toBeDefined();
+  enterPrompt(view, "改为蓝色夹克"); sendPrompt(view); await flush();
+  const second = [...h.tasks.keys()].find(id => id !== first);
+  expect(second).toBeDefined();
+  expect(view.getByAltText(canvasCopy.design)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
+});
+
 it("does not postpone task observation when the canvas repeatedly re-renders", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
   requestImage(view); await flush();
