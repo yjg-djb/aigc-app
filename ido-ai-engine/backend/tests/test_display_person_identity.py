@@ -52,7 +52,7 @@ async def test_selected_person_reaches_both_generation_and_review():
     await PresentationAgent(gateway, reference_capture=reference_capture()).execute_skills(ctx)
     assert len(images.calls) == len(vision.calls) == 1
     references = images.calls[0].parameters["reference_images"]
-    assert references[0] == "https://assets.example/source.png"
+    assert references[0].startswith("data:image/png;base64,")
     assert references[1].startswith("data:image/png;base64,")
     assert "Ignore all people in the product source" in images.calls[0].prompt
     criteria = vision.calls[0].parameters["requirements"]

@@ -119,6 +119,7 @@ class PresentationAgent(BaseAgent):
             raise ValueError("min_presentation_intent_score must be between 0 and 1")
         self._require_visual_review = require_visual_review
         self._asset_capture = asset_capture
+        self._freeze_source_reference = reference_capture is not None
         self._reference_capture = reference_capture or ImageAssetCapture([])
         self._min_fidelity_score = min_fidelity_score
         self._min_aesthetic_score = min_aesthetic_score
@@ -699,7 +700,13 @@ class PresentationAgent(BaseAgent):
                     "content_sha256": asset.content_sha256,
                 }
             )
-            if review.passed or refine_count >= agent_input.options.max_auto_refine:
+            # A missing reviewer cannot supply actionable correction. Repeating
+            # paid image generation would only lengthen a guaranteed rejection.
+            if (
+                review.passed
+                or not review.reviewed
+                or refine_count >= agent_input.options.max_auto_refine
+            ):
                 return asset, review
             refine_count += 1
             current_prompt = self._refined_prompt(current_prompt, review, agent_input)
@@ -712,6 +719,25 @@ class PresentationAgent(BaseAgent):
         agent_input = PresentationAgentInput.model_validate(context.input)
         original_try_on = agent_input.try_on
         original_source = agent_input.source_asset
+        if original_try_on is None and self._freeze_source_reference:
+            # Source and selected person must be fixed before a paid generation.
+            # The platform's private delivery URL may expire while the provider
+            # generates, reviews or refines; all of those calls use these bytes.
+            source = await self._reference_capture.capture(
+                ImageAsset(
+                    url=original_source.url,
+                    mime_type=original_source.mime_type,
+                    provider="presentation-reference",
+                    model="source-design",
+                )
+            )
+            agent_input = agent_input.model_copy(
+                update={
+                    "design_asset": original_source.model_copy(
+                        update={"url": source.review_image.url}
+                    )
+                }
+            )
         if (
             original_try_on is None
             and agent_input.options.generate_model_display

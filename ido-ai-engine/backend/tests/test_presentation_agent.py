@@ -794,6 +794,30 @@ async def test_presentation_agent_blocks_an_asset_that_still_changes_the_product
     assert len(vision.calls) == 2
 
 
+@pytest.mark.asyncio
+async def test_unavailable_review_does_not_spend_a_second_image_call() -> None:
+    gateway, image, vision = build_review_sequence_gateway([])
+
+    async def unavailable_review(_request: ModelRequest) -> ModelResponse:
+        raise RuntimeError("review unavailable")
+
+    vision.generate = unavailable_review
+    agent = PresentationAgent(gateway)
+    context = AgentContext(
+        task_id=uuid4(), project_id=uuid4(), user_id=uuid4(), category="presentation",
+        input={
+            "design_asset": {"url": "https://assets.example/source.png"},
+            "options": {"auto_select_outputs": False, "generate_model_display": False,
+                        "generate_scene": True, "generate_poster": False},
+        },
+    )
+    with pytest.raises(AgentExecutionError) as failure:
+        await agent.execute(context)
+    assert isinstance(failure.value.__cause__, PresentationQualityError)
+    assert len(image.calls) == 1
+    assert failure.value.__cause__.failures[0].attempts == 1
+
+
 class PrettySourceCopyVisionProvider(ModelProvider):
     @property
     def provider_id(self) -> str:

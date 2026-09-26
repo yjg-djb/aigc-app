@@ -63,6 +63,17 @@ async def test_every_display_review_uses_exact_captured_pixels() -> None:
     ).execute(context())
     output = PresentationAgentOutput.model_validate(execution.output)
     assert len(images.calls) == len(output.generated_assets) == len(vision.calls) == 2
+    assert output.source.url == "https://assets.example/source.png"
+    assert all(
+        str(call.parameters["reference_images"][0]).startswith("data:image/png;base64,")
+        for call in images.calls
+    )
+    assert all(
+        str(call.parameters["requirements"]["reference_image_url"]).startswith(
+            "data:image/png;base64,"
+        )
+        for call in vision.calls
+    )
     assert len({review.review_id for review in output.reviews}) == 2
     for asset, review, call in zip(
         output.generated_assets, output.reviews, vision.calls, strict=True
@@ -108,6 +119,17 @@ async def test_unavailable_pixels_never_become_successful_display_output() -> No
     with pytest.raises(AgentExecutionError):
         await PresentationAgent(gateway, asset_capture=capture).execute(context())
     assert not vision.calls
+
+
+async def test_unavailable_design_source_stops_before_any_paid_model_call() -> None:
+    gateway, images, vision = build_review_sequence_gateway([])
+    rejected_source = ImageAssetCapture(
+        ["https://assets.example"],
+        transport=httpx.MockTransport(lambda _: httpx.Response(403)),
+    )
+    with pytest.raises(AgentExecutionError):
+        await PresentationAgent(gateway, reference_capture=rejected_source).execute(context())
+    assert not images.calls and not vision.calls
 
 
 async def test_legacy_uncaptured_output_does_not_claim_content_evidence() -> None:
