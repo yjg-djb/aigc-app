@@ -21,3 +21,13 @@
 取消成功且剩余待支付为 0 后，继续执行原脚本 `check` 和原范围摘要的 `apply`。新目录已暂存，不再次 `stage`，不重建镜像。服务端成功仍需后续 App 流程验收。
 
 当前执行限制：2026-09-27 再试已固定主机的 SSH（BatchMode、StrictHostKeyChecking、8 秒连接限制）仍超时。需要用户通过阿里云终端执行交付命令；尚未宣称该测试记录已取消。
+
+## 固定交付
+
+- 工具源码：`7997084b47865c87541a95e2974a7761dca04dd0`。
+- 单文件：`.tmp/test-payment-cancel-7997084b4786/cancel-test-payment-20260927.py`，10988 字节，直接由固定 Git 对象导出。
+- SHA-256：`bd29a790b1e447bcfaba05bb0980203d35b50ce899e37ee73c2f7ee8bf8faf1b`。
+- [取消后继续切换命令](creation-display-cancel-and-switch.txt)：先校验新取消文件和原切换脚本，取消成功后才接续原 `check/apply`。任一步失败立即退出，不重复 `stage`。
+- 原业务源码、镜像、切换范围摘要均保持不变，未构建新的手机包或服务器镜像。
+
+取消成功标记 `user-confirmed-test-payment-voided`，回执应包含 `auditSaved=true`、订单 `cancelled/unpaid`、`remainingPending=0`；此时仍不能声称渠道报告了失败。之后只有 `creation-display-live` 才表示修复服务上线。命令已经通过 `bash -n`，工具通过 Ruff；线上结果尚待用户回传。

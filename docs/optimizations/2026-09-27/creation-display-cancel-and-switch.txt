@@ -1,0 +1,15 @@
+(
+set -e
+cd /home/ecs-user
+
+printf '%s  %s\n' \
+  'bd29a790b1e447bcfaba05bb0980203d35b50ce899e37ee73c2f7ee8bf8faf1b' \
+  'cancel-test-payment-20260927.py' \
+  'be729f1321c76a24b982af06b94d80a39c387be7c37b552d03e98a504bc0dc22' \
+  'creation-display-rollout-v1.py' | sha256sum -c -
+
+sudo python3 -I -B cancel-test-payment-20260927.py cancel-confirmed-test
+sudo python3 -I -B creation-display-rollout-v1.py check
+sudo python3 -I -B creation-display-rollout-v1.py apply \
+  539533367fb2defefe62f7873c47daedea86d32a1632eeaacc6819d1c3c8bccc
+)
