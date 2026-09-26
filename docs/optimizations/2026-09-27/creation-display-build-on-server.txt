@@ -1,0 +1,29 @@
+(
+set -e
+cd /home/ecs-user
+
+printf '%s  %s\n' \
+  'b431daf01803244b8ffc0f2547831f26d0343c260ed843238659447eab82c947' \
+  'creation-display-repair-8b4cbee5a2d2.tar.gz' | sha256sum -c -
+
+R=/srv/ido-mobile-candidate-v1/designer-flow-20260924-v1
+printf '%s  %s\n' \
+  'cd328d8df4e5138ce1c1e19daf1e0c29af3f4de89c54f9bf2b415a7c4c825f1b' \
+  "$R/ai-deployment-manifest.json" \
+  '666d9c755111c554990cabc988c409ff6726b1a2e8f8737caf1d950d07ed78ed' \
+  "$R/runtime/linux-runtime-template.json" | sudo sha256sum -c -
+
+sudo systemctl show ido-mobile-candidate-v1.service \
+  --property=ActiveState,ExecStart,DropInPaths,NeedDaemonReload --no-pager
+
+mkdir creation-display-repair-8b4cbee5a2d2
+mkdir creation-display-repair-8b4cbee5a2d2/source
+tar -xzf creation-display-repair-8b4cbee5a2d2.tar.gz \
+  -C creation-display-repair-8b4cbee5a2d2/source
+
+sudo python3 -I -B creation-display-repair-8b4cbee5a2d2/source/offline-build.py api \
+  --delivery-sha256 49656138768ce534c674b15cfa13be3d3123b46cc820881a0c069139e90a5143
+
+sudo python3 -I -B creation-display-repair-8b4cbee5a2d2/source/offline-build.py agent \
+  --delivery-sha256 49656138768ce534c674b15cfa13be3d3123b46cc820881a0c069139e90a5143
+)

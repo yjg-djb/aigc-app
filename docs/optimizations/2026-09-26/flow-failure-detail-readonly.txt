@@ -1,0 +1,55 @@
+sudo docker exec -i ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-app-db sh -c 'exec psql -X -qAt --no-password -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "${POSTGRES_DB:-$POSTGRES_USER}"' <<'SQL'
+BEGIN READ ONLY;
+SET LOCAL statement_timeout='5s';
+\pset pager off
+-- Bounded historical window. No prompts, account IDs, URLs, credentials or receipt bodies.
+-- Rows in this window must still be correlated with the recorded native test timeline.
+\echo === JOB: ref | agent | status | error | queue_s | execution_s | credits_status ===
+SELECT left(md5(j.id::text),12), a.agent, j.status, j.error_code,
+ round(extract(epoch FROM j.started_at-j.created_at)::numeric,3),
+ round(extract(epoch FROM j.completed_at-j.started_at)::numeric,3), c.status
+FROM ai_generation_jobs j JOIN ai_agent_app_tasks a ON a.generation_id=j.id
+LEFT JOIN ai_credit_reservations c ON c.generation_id=j.id AND c.attempt_count=1
+WHERE j.created_at BETWEEN '2026-09-24T07:01:48Z' AND '2026-09-24T08:17:00Z'
+ORDER BY j.created_at LIMIT 15;
+\echo === ENGINE FAILURE: ref | stage | failure_code | http_status | quality_passed | visual_reviewed | visual_passed ===
+SELECT left(md5(t.id::text),12), e.event->'data'->>'stage',
+ e.event->'data'->>'failure_code', e.event->'data'->>'http_status',
+ e.event->'data'->>'quality_passed', e.event->'data'->>'visual_reviewed',
+ e.event->'data'->>'visual_passed'
+FROM agent_runtime_tasks t JOIN agent_runtime_task_traces e ON e.task_id=t.id
+WHERE t.snapshot->>'created_at' BETWEEN '2026-09-24T07:01:48' AND '2026-09-24T08:17:00'
+AND e.event->>'event_type'='node_failed'
+ORDER BY t.snapshot->>'created_at', e.sequence LIMIT 15;
+\echo === DISPLAY FAILURE: ref | kind | stage | code | attempts ===
+SELECT left(md5(t.id::text),12), f->>'kind', f->>'stage', f->>'code', f->>'attempts'
+FROM agent_runtime_tasks t JOIN agent_runtime_task_traces e ON e.task_id=t.id
+CROSS JOIN LATERAL jsonb_array_elements(e.event->'data'->'diagnostic'->'failures') f
+WHERE t.snapshot->>'created_at' BETWEEN '2026-09-24T07:01:48' AND '2026-09-24T08:17:00'
+AND e.event->>'event_type'='presentation_failed'
+ORDER BY t.snapshot->>'created_at', e.sequence LIMIT 15;
+\echo === DISPLAY REVIEW: ref | kind | reviewed | passed | score | fidelity | aesthetic | intent_met ===
+SELECT left(md5(t.id::text),12), r->>'kind', r->>'reviewed', r->>'passed',
+ r->>'score', r->>'product_fidelity_score', r->>'aesthetic_coherence',
+ r->>'presentation_intent_satisfied'
+FROM agent_runtime_tasks t JOIN agent_runtime_task_traces e ON e.task_id=t.id
+CROSS JOIN LATERAL jsonb_array_elements(e.event->'data'->'diagnostic'->'reviews') r
+WHERE t.snapshot->>'created_at' BETWEEN '2026-09-24T07:01:48' AND '2026-09-24T08:17:00'
+AND e.event->>'event_type'='presentation_failed'
+ORDER BY t.snapshot->>'created_at', e.sequence LIMIT 15;
+SELECT to_regclass('public.agent_model_invocations') IS NOT NULL AS has_calls \gset
+\if :has_calls
+\echo === MODEL CALL: ref | capability | start_utc | receipt_s | has_receipt ===
+-- This duration includes transport/provider/response capture and journal commit,
+-- not isolated vendor inference. Empty duration is NOT zero or a retry permission.
+SELECT left(md5(task_id::text),12), capability,
+ to_char(started_at AT TIME ZONE 'UTC','HH24:MI:SS.MS'),
+ round(extract(epoch FROM completed_at-started_at)::numeric,3), receipt IS NOT NULL
+FROM agent_model_invocations
+WHERE started_at BETWEEN '2026-09-24T07:01:48Z' AND '2026-09-24T08:17:00Z'
+ORDER BY started_at LIMIT 40;
+\else
+\echo MODEL_JOURNAL_NOT_IN_THIS_DATABASE
+\endif
+ROLLBACK;
+SQL
