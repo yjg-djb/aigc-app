@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.presentation import PresentationQualityError
+from app.models.gateway import safe_review_failure_code
 from app.schemas.presentation import PresentationAssetKind
 
 FailureCode = Literal[
@@ -50,6 +51,12 @@ class ReviewDiagnostic(BaseModel):
     product_fidelity_score: float = Field(ge=0, le=1)
     aesthetic_coherence: float = Field(ge=0, le=1)
     presentation_intent_satisfied: bool
+    scene_compliance_score: float = Field(default=0, ge=0, le=1)
+    core_design_preserved: bool = False
+    product_structure_valid: bool = False
+    missing_requirement_count: int = Field(default=0, ge=0, le=30)
+    violation_count: int = Field(default=0, ge=0, le=30)
+    review_failure_code: str | None = None
 
 
 class PresentationFailureDiagnostic(BaseModel):
@@ -91,17 +98,25 @@ def failure_diagnostic(error: Exception) -> PresentationFailureDiagnostic:
         )
     reviews = [
         ReviewDiagnostic.model_validate(
-            review.model_dump(
-                include={
-                    "kind",
-                    "reviewed",
-                    "passed",
-                    "score",
-                    "product_fidelity_score",
-                    "aesthetic_coherence",
-                    "presentation_intent_satisfied",
-                }
-            )
+            {
+                **review.model_dump(
+                    include={
+                        "kind",
+                        "reviewed",
+                        "passed",
+                        "score",
+                        "product_fidelity_score",
+                        "aesthetic_coherence",
+                        "presentation_intent_satisfied",
+                        "scene_compliance_score",
+                        "core_design_preserved",
+                        "product_structure_valid",
+                    }
+                ),
+                "missing_requirement_count": len(review.missing_requirements),
+                "violation_count": len(review.violations),
+                "review_failure_code": safe_review_failure_code(review.unavailable_reason),
+            }
         )
         for review in error.rejected_reviews[:3]
     ]

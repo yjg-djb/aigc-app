@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.creative import DesignBrief
 from app.schemas.presentation import (
     CommercialLayout,
@@ -525,10 +526,12 @@ def _fidelity_context(skill_input: PresentationSkillInput) -> str:
     fingerprint = brief.identity_fingerprint if brief else None
     mechanism_plan = brief.creative_mechanism_plan if brief else None
     sections = [
+        "STAGE PRIORITY: " + PRESENTATION_STAGE_POLICY,
         f"DESIGN SUMMARY: {skill_input.design_summary}",
         "SOURCE OF TRUTH: the supplied product image",
         "FIDELITY RULES: " + "; ".join(skill_input.plan.fidelity_rules),
-        "SOURCE VIEW MANIFEST: " + "; ".join(skill_input.plan.required_views),
+        "SOURCE REFERENCE VIEWS (not requested output panels): "
+        + "; ".join(skill_input.plan.required_views),
         "PROTECTED PRODUCT ZONES: " + "; ".join(skill_input.plan.protected_zones),
         f"MINIMUM PRODUCT FIDELITY: {skill_input.plan.min_product_fidelity:.2f}",
     ]
@@ -579,7 +582,9 @@ class VirtualTryOnSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
         del context
         references = [skill_input.design_asset.url]
         if skill_input.options.model_reference_url:
-            references.append(skill_input.options.model_reference_url)
+            # Match the successful try-on path: edit the selected person image,
+            # borrowing only the product from the design board in reference two.
+            references.insert(0, skill_input.options.model_reference_url)
         source_handling = {
             "apparel": (
                 "The source may show front, back or detail views of one garment. Treat every "
@@ -607,17 +612,18 @@ class VirtualTryOnSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
         return PresentationPrompt(
             kind=PresentationAssetKind.MODEL_DISPLAY,
             prompt=(
-                "Create a photorealistic wearing or human-scale presentation of the exact "
-                "supplied product. The first reference is the immutable product source; any "
-                "second reference controls only the person. "
-                + (
-                    "Use EXACTLY the person in the second reference: preserve their face, hair, "
+                (
+                    "Edit the FIRST reference image: dress or equip this selected person with "
+                    "the exact product from the SECOND reference. The second image supplies "
+                    "only product identity, never the output layout or person. "
+                    "Use EXACTLY the person in the first reference: preserve their face, hair, "
                     "apparent age and body proportions. Ignore all people in the product source, "
                     "including collage panels. Do not create a new fashion model. Keep the "
                     "selected person's face visible and recognizable. These identity locks "
                     "override any conflicting model direction below. "
                     if skill_input.options.model_reference_url
-                    else ""
+                    else "Create a photorealistic wearing or human-scale presentation of the "
+                    "exact supplied product. The first reference is the immutable product source. "
                 )
                 + f"{source_handling} "
                 f"{skill_input.plan.model_display_direction} "
@@ -628,7 +634,8 @@ class VirtualTryOnSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
                 "changed product, changed silhouette, changed motif, changed placement, "
                 "changed color, changed material, duplicate product, duplicate person, "
                 "multiple models, extra accessories, "
-                "broken anatomy, watermark, logo, text"
+                "broken anatomy, invented branding, unrequested product text, "
+                "removed or changed source engraving, reproduced source collage"
             ),
             reference_urls=references,
             width=1024,

@@ -12,7 +12,7 @@ from app.agents.intent import INTENT_AGENT_NAME
 from app.agents.manager import AgentManager
 from app.agents.presentation import PRESENTATION_AGENT_NAME
 from app.agents.validation import VALIDATION_AGENT_NAME
-from app.models.gateway import model_failure_details
+from app.models.gateway import model_failure_details, safe_review_failure_code
 from app.schemas.creative import CreativeAgentOutput
 from app.schemas.image_generation import ImageAgentInput, ImageAgentOutput
 from app.schemas.presentation import DesignAssetInput, PresentationAgentInput
@@ -263,6 +263,9 @@ class CreativeRuntimeWorkflow(BaseWorkflow[CreativeWorkflowState]):
                 ),
                 "missing_requirement_count": len(result.visual_review.missing_requirements),
                 "violation_count": len(result.visual_review.violations),
+                "review_failure_code": safe_review_failure_code(
+                    result.visual_review.unavailable_reason
+                ),
             }
             raise
 

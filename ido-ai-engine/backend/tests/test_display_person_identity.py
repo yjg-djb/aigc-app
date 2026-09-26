@@ -56,7 +56,8 @@ async def test_selected_person_reaches_both_generation_and_review():
     assert references[1].startswith("data:image/png;base64,")
     assert "Ignore all people in the product source" in images.calls[0].prompt
     criteria = vision.calls[0].parameters["requirements"]
-    assert criteria["person_reference_url"] == references[1]
+    assert criteria["person_reference_url"] == references[0]
+    assert criteria["reference_image_url"] == references[1]
     assert "Preserve exactly the selected person" in criteria["current_revision"]
 
 
@@ -77,6 +78,7 @@ async def test_ark_wire_contains_product_and_person_and_requires_identity_eviden
             "requirements": {
                 "review_mode": "presentation_fidelity",
                 "presentation_kind": "model_display",
+                "output_stage": "approved_product_presentation",
                 "reference_image_url": "https://assets.example/source.png",
                 "person_reference_url": "https://assets.example/model.png",
             },
@@ -91,5 +93,7 @@ async def test_ark_wire_contains_product_and_person_and_requires_identity_eviden
         "https://assets.example/model.png",
     ]
     assert "person_consistency_score" in body["messages"][0]["content"]
+    assert "not this requested presentation" in body["messages"][0]["content"]
+    assert "changed selected person" in body["messages"][0]["content"]
     with pytest.raises(ValueError):
         ArkModelDisplayReview.model_validate(review_payload())

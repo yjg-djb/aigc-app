@@ -35,6 +35,24 @@ class ModelInvocationError(ModelGatewayError):
         self.http_status = http_status if http_status and 100 <= http_status <= 599 else None
 
 
+def safe_review_failure_code(value: str | None) -> str | None:
+    return (
+        value
+        if value
+        in {
+            "MODEL_PROVIDER_FAILED",
+            "MODEL_TIMEOUT",
+            "MODEL_TRANSPORT_FAILED",
+            "MODEL_HTTP_FAILED",
+            "MODEL_RESPONSE_INVALID",
+            "IMAGE_DOWNLOAD_TIMEOUT",
+            "IMAGE_DOWNLOAD_FAILED",
+            "IMAGE_CONTENT_INVALID",
+        }
+        else None
+    )
+
+
 def model_failure_details(error: BaseException) -> dict[str, JsonValue]:
     """Unwrap the Agent lifecycle error, without serializing the exception itself."""
     current: BaseException | None = error

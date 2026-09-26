@@ -19,9 +19,10 @@ from app.image_generation.capture import (
     ImageCaptureError,
     generated_image_handoff,
 )
-from app.models.gateway import ModelGateway, ModelGatewayError
+from app.models.gateway import ModelGateway, ModelGatewayError, model_failure_details
 from app.models.invocations import ModelAllowanceError
 from app.models.types import ModelCapability, ModelRequest
+from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.creative import ProductRiskTier
 from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import (
@@ -301,6 +302,8 @@ class PresentationAgent(BaseAgent):
         )
         return {
             **({"person_reference_url": person_reference} if person_reference else {}),
+            "output_stage": "approved_product_presentation",
+            "stage_policy": PRESENTATION_STAGE_POLICY,
             "review_mode": "presentation_fidelity",
             "presentation_kind": kind.value,
             "presentation_intent": output_intent,
@@ -573,6 +576,7 @@ class PresentationAgent(BaseAgent):
                 try_on=outfit_review,
             )
         except (ModelGatewayError, RuntimeError, TypeError, ValueError) as exc:
+            failure = model_failure_details(exc)
             return PresentationAssetReview(
                 asset_id=asset.asset_id,
                 kind=asset.kind,
@@ -582,7 +586,7 @@ class PresentationAgent(BaseAgent):
                 core_design_preserved=False,
                 product_structure_valid=False,
                 aesthetic_coherence=0,
-                unavailable_reason=type(exc).__name__,
+                unavailable_reason=str(failure.get("failure_code") or type(exc).__name__),
                 auto_refine_count=auto_refine_count,
             )
 

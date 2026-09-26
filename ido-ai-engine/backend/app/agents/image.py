@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
-from app.models.gateway import ModelGateway, ModelGatewayError
+from app.models.gateway import ModelGateway, ModelGatewayError, model_failure_details
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.prompts.manager import PromptManager
 from app.schemas.image_generation import (
@@ -461,6 +461,7 @@ class ImageAgent(BaseAgent):
                 ),
             )
         except (ModelGatewayError, RuntimeError, ValueError, TypeError) as exc:
+            failure = model_failure_details(exc)
             return VisualDesignReview(
                 reviewed=False,
                 passed=False,
@@ -468,7 +469,7 @@ class ImageAgent(BaseAgent):
                 core_intent_preserved=False,
                 product_structure_valid=False,
                 aesthetic_coherence=0,
-                unavailable_reason=type(exc).__name__,
+                unavailable_reason=str(failure.get("failure_code") or type(exc).__name__),
             )
 
     def _refined_prompt(

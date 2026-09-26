@@ -39,6 +39,7 @@ from app.models.providers.ark_policy import (
 )
 from app.models.providers.base import ModelProvider
 from app.models.types import ModelCapability, ModelRequest, ModelResponse, ModelUsage
+from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import TryOnInput
 
@@ -157,6 +158,9 @@ class ArkModelProvider(ModelProvider):
             try_on = requirements.pop("try_on_references", None)
             review_schema: type[ArkReview] = ArkReview
             design_source = requirements.get("output_stage") == "creative_design_source"
+            presentation_source = (
+                requirements.get("output_stage") == "approved_product_presentation"
+            )
             if design_source:
                 review_schema = ArkDesignReview
             content: list[dict[str, object]] = [
@@ -301,6 +305,7 @@ class ArkModelProvider(ModelProvider):
                                 if design_source
                                 else ""
                             )
+                            + (PRESENTATION_STAGE_POLICY if presentation_source else "")
                             + canonical(review_schema.model_json_schema())
                         ),
                     },
