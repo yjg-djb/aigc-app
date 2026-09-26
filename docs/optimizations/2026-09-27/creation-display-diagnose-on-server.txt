@@ -1,0 +1,27 @@
+sudo python3 -I -B - <<'PY'
+import hashlib, json, re
+from pathlib import Path
+p = Path('/home/ecs-user/creation-display-rollout-v1.py')
+raw = p.read_bytes()
+assert hashlib.sha256(raw).hexdigest() == 'be729f1321c76a24b982af06b94d80a39c387be7c37b552d03e98a504bc0dc22', 'SCRIPT_CHANGED'
+ns = {'__name__': 'verified_diagnostic', '__file__': str(p)}
+exec(compile(raw, str(p), 'exec'), ns)
+try:
+    result = ns['run']('check', None)
+    print(json.dumps({'status': 'read-only-preflight-passed', 'applyExecuted': False}))
+except Exception as error:
+    code = str(error)
+    report = {'status': 'read-only-preflight-diagnostic', 'code': code if re.fullmatch('[A-Z0-9_]{1,100}', code) else type(error).__name__, 'trace': []}
+    tb = error.__traceback__
+    keys = {'jobs', 'agent', 'text', 'personal', 'pendingPayments', 'queries', 'refunds', 'refundCommands'}
+    while tb is not None:
+        frame = tb.tb_frame
+        name = frame.f_code.co_name
+        report['trace'].append({'function': name, 'line': tb.tb_lineno})
+        if name == 'verify_idle' and Path(frame.f_code.co_filename).name == 'session-review-database.py':
+            counts = frame.f_locals.get('value')
+            if type(counts) is dict and set(counts) == keys and all(type(v) is int and 0 <= v < 2**63 for v in counts.values()):
+                report['idleCounts'] = counts
+        tb = tb.tb_next
+    print(json.dumps(report, sort_keys=True))
+PY
