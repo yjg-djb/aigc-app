@@ -1,6 +1,7 @@
 import { describe,expect,it } from "vitest";
 
 import { createProviderAiEngine,type ProviderAiEngineDependencies } from "../../server/engines/provider-ai-engine.ts";
+import { designerResponse } from "../fixtures/designer-guide.ts";
 
 const generationId="fa000000-0000-4000-8000-000000000010";
 const input={title:"纪念吊坠",productType:"首饰",prompt:"保留结构并使用银蓝色材质"};
@@ -74,20 +75,20 @@ describe("Provider AI engine response boundaries",()=>{
   });
 
   it("fails configured guide parsing and permits unconfigured fallback only in explicit demo",async()=>{
-    const textConfiguration={...configuration,textEndpoint:"https://ark.cn-beijing.volces.com/api/v3/responses",textModel:"test-text-v1",textApiKey:"test-only"},malformed=harness([json({output:[{content:[{text:"not-json"}]}]})]),configured=createProviderAiEngine(textConfiguration,malformed.runtime);
+    const textConfiguration={...configuration,textEndpoint:"https://ark.cn-beijing.volces.com/api/v3/responses",textModel:"test-text-v1",textApiKey:"test-only"},malformed=harness([json(designerResponse("not-json"))]),configured=createProviderAiEngine(textConfiguration,malformed.runtime);
     await expect(configured.guide(input)).rejects.toMatchObject({statusCode:502,code:"AI_PROVIDER_INVALID_RESPONSE"});
-    const nonObject=harness([json({output:[{content:[{text:"[]"}]}]})]),nonObjectEngine=createProviderAiEngine(textConfiguration,nonObject.runtime);
+    const nonObject=harness([json(designerResponse("[]"))]),nonObjectEngine=createProviderAiEngine(textConfiguration,nonObject.runtime);
     await expect(nonObjectEngine.guide(input)).rejects.toMatchObject({code:"AI_PROVIDER_INVALID_RESPONSE"});
     const unconfigured=createProviderAiEngine({...configuration,textApiKey:undefined,allowDemo:true},harness([]).runtime);
     await expect(unconfigured.guide(input)).resolves.toMatchObject({mode:"demo",status:"ready_to_generate"});
   });
 
   it("returns only a bounded live guide schema and rejects inconsistent states",async()=>{
-    const textConfiguration={...configuration,textEndpoint:"https://ark.cn-beijing.volces.com/api/v3/responses",textModel:"test-text-v1",textApiKey:"test-only"},success=harness([json({id:"guide-response-1",output:[{content:[{text:JSON.stringify({...validGuide,mode:"demo",ignored:"private"})}]}]})]),engine=createProviderAiEngine(textConfiguration,success.runtime);
+    const textConfiguration={...configuration,textEndpoint:"https://ark.cn-beijing.volces.com/api/v3/responses",textModel:"test-text-v1",textApiKey:"test-only"},success=harness([json(designerResponse(JSON.stringify({...validGuide,mode:"demo",ignored:"private"}),"guide-response-1"))]),engine=createProviderAiEngine(textConfiguration,success.runtime);
     await expect(engine.guide(input)).resolves.toEqual({...validGuide,mode:"live",responseId:"guide-response-1"});
-    const inconsistent=harness([json({output:[{content:[{text:JSON.stringify({...validGuide,nextQuestion:"还需要什么？"})}]}]})]),inconsistentEngine=createProviderAiEngine(textConfiguration,inconsistent.runtime);
+    const inconsistent=harness([json(designerResponse(JSON.stringify({...validGuide,nextQuestion:"还需要什么？"})))]),inconsistentEngine=createProviderAiEngine(textConfiguration,inconsistent.runtime);
     await expect(inconsistentEngine.guide(input)).rejects.toMatchObject({code:"AI_PROVIDER_INVALID_RESPONSE"});
-    const oversized=harness([json({output:[{content:[{text:JSON.stringify({...validGuide,reply:"x".repeat(2_001)})}]}]})]),oversizedEngine=createProviderAiEngine(textConfiguration,oversized.runtime);
+    const oversized=harness([json(designerResponse(JSON.stringify({...validGuide,reply:"x".repeat(2_001)})))]),oversizedEngine=createProviderAiEngine(textConfiguration,oversized.runtime);
     await expect(oversizedEngine.guide(input)).rejects.toMatchObject({code:"AI_PROVIDER_INVALID_RESPONSE"});
   });
 });

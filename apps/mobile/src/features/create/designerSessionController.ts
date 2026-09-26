@@ -37,6 +37,7 @@ const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_
   "AI_OPERATIONS_MONTHLY_LIMIT", "AI_OPERATIONS_PAUSED",
   "AI_AGENT_APP_PRICE_CHANGED", "AI_CREDITS_INSUFFICIENT", "AI_REAL_USER_TRAFFIC_DISABLED"].includes(codeOf(error));
 const errorMessage = (error: unknown, operation: "read" | "write" = "write") => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|GENERATION_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
+  : codeOf(error) === "AI_DESIGNER_RESPONSE_INVALID" ? copy.responseInvalid
   : codeOf(error) === "AI_AGENT_INPUT_REVIEW_REQUIRED" ? copy.inputReviewRequired
   : codeOf(error) === "AI_DESIGNER_ALLOWANCE_EXHAUSTED" ? copy.allowanceUnavailable
   : codeOf(error) === "AI_DESIGNER_SESSION_LIMIT" ? copy.sessionLimit

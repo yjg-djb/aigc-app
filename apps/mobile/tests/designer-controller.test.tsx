@@ -180,6 +180,20 @@ it.each(["rejected", "needs_clarification"] as const)("shows the server's %s con
   expect(h.client.get).toHaveBeenCalledTimes(reads); expect(h.client.generate).not.toHaveBeenCalled();
 });
 
+it("shows a confirmed invalid designer response as failed, without polling or resubmitting", async () => {
+  const h = setup(designerSession({ generationContinuationEnabled: true })); await flush(); await send(h);
+  const id = h.client.turn.mock.calls[0]![1].idempotencyKey;
+  h.client.get.mockResolvedValue({ ...h.current()!, status: "failed", generationIntent: {
+    id, state: "rejected", taskId: null, failureCode: "AI_DESIGNER_RESPONSE_INVALID" } });
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(h.controller.snapshot()).toMatchObject({ uncertain: false, generationTaskId: null, outgoingMessage: null });
+  expect(h.controller.snapshot().session?.messages.some(message => message.id === id)).toBe(true);
+  expect(h.controller.snapshot().error).toContain("尚未开始出图");
+  const reads = h.client.get.mock.calls.length; await vi.advanceTimersByTimeAsync(180000);
+  expect(h.client.get).toHaveBeenCalledTimes(reads); expect(h.client.turn).toHaveBeenCalledOnce();
+  expect(h.client.generate).not.toHaveBeenCalled();
+});
+
 it("never downgrades a lost server-owned turn receipt into a legacy generation request", async () => {
   const h = setup(designerSession({ generationContinuationEnabled: true })); await flush();
   const turn = h.client.turn.getMockImplementation()!;

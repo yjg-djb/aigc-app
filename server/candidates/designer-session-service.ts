@@ -6,6 +6,7 @@ import { captureDesignerAllowance, captureDesignerCreate, captureDesignerGenerat
 import type { AgentAppCommand, AgentAppPolicy } from "../context/agent-app-task.ts";
 import { createPostgresDesignerRepository } from "../storage/postgres/designer-session-repository.ts";
 import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
+import { designerFailureDiagnostic } from "./designer-failure-diagnostic.ts";
 
 export interface DesignerRuntimeOptions {
   readonly engine: Pick<AiProviderEngine,"guide"|"guideConfigured"|"guideProvider"|"guideModel">;
@@ -41,16 +42,21 @@ export function createDesignerSessionService(database:Database,creativePolicy:Ag
       if(await repository.continueGeneration(continuation,admit))return true;
       const claim=await repository.claim(allowance,provider,model);
       if(!claim)return false;
+      const started=performance.now();
+      let phase: "provider" | "validation" | "persistence" = "provider";
       try{
         const value=await engine.guide(claim.input);
+        phase="validation";
         const result=normalizeAiGuideResult(value);
         if(result.mode!=="live")throw designerError("RESPONSE_INVALID",502);
         if(result.status==="ready_to_generate"&&(result.generationPrompt.length>1800
           ||result.concepts.some(concept=>String(concept.generationPrompt).length>1800)))throw designerError("RESPONSE_INVALID",502);
+        phase="persistence";
         await repository.finish(claim,result);
       }catch(cause){
         // No provider body or error text is exposed. A transport/commit uncertainty never causes a second call.
         const invalid=(cause as {code?:unknown}|null)?.code==="AI_PROVIDER_INVALID_RESPONSE" || (cause as {code?:unknown}|null)?.code==="AI_DESIGNER_RESPONSE_INVALID";
+        console.warn(JSON.stringify(designerFailureDiagnostic(claim.id,cause,phase,performance.now()-started)));
         await repository.fail(claim,!invalid);
       }
       await repository.continueGeneration(continuation,admit);

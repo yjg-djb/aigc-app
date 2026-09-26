@@ -8,6 +8,7 @@ export const designerSessionCopy = {
   generationDisabled: "当前环境尚未开放生成图片，你的设计描述已保留。",
   inputReviewRequired: "本次出图未受理，设计内容需要审核。请调整设计要求后再提交，对话已保留。",
   failed: "设计师暂未完成这轮回复，请重新加载核对。",
+  responseInvalid: "设计师这轮回复未完成有效解析，尚未开始出图。对话已保留，你可以再次提交设计要求。",
   unknown: "上次请求的结果尚未确认，请重新加载核对。",
   stillWorking: "这轮设计仍在处理中，离开页面后会继续。请重新加载查看进度。",
   conflict: "设计内容已更新，请重新加载后再继续。",

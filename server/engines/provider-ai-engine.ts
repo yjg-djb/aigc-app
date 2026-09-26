@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 
 import { normalizeAiGuideResult } from "../context/ai-guide.ts";
 import { DESIGNER_GUIDE_INSTRUCTIONS } from "./designer-guide-prompt.ts";
+import { DESIGNER_GUIDE_FORMAT, parseDesignerGuideResponse } from "./designer-guide-response.ts";
 import { aiGenerationError,requireAiImageProvider,requireAiImageTimeoutMs,type AiProviderEngine,type GenerationKind } from "../context/ai-generation.ts";
 
 interface Configuration{readonly imageProvider:"doubao"|"openai";readonly imageModel:string;readonly imageEndpoint?:string;readonly imageApiKey?:string;readonly imageSize?:string;readonly imageWatermark?:boolean;readonly openAiQuality?:string;readonly textEndpoint?:string;readonly textModel?:string;readonly textApiKey?:string;readonly timeoutMs?:number;readonly allowDemo:boolean;}
@@ -147,9 +148,9 @@ export function createProviderAiEngine(configuration:Configuration,runtime:Provi
         if(!guideDemoAllowed)throw aiGenerationError("AI 文字引导服务尚未配置",503,"AI_GUIDE_NOT_CONFIGURED");
         return normalizeAiGuideResult(guideFallback(input),"demo");
       }
-      const response=await runtime.fetch(textEndpoint,{method:"POST",headers:{Authorization:`Bearer ${textApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:textModel,input:[{role:"system",content:[{type:"input_text",text:DESIGNER_GUIDE_INSTRUCTIONS}]},{role:"user",content:[{type:"input_text",text:JSON.stringify(input)}]}],thinking:{type:"disabled"},max_output_tokens:2600,store:false}),redirect:"error",signal:AbortSignal.timeout(Math.min(timeout,60_000))}),payload=await providerPayload(response);
+      const response=await runtime.fetch(textEndpoint,{method:"POST",headers:{Authorization:`Bearer ${textApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:textModel,input:[{role:"system",content:[{type:"input_text",text:DESIGNER_GUIDE_INSTRUCTIONS}]},{role:"user",content:[{type:"input_text",text:JSON.stringify(input)}]}],text:{format:DESIGNER_GUIDE_FORMAT},thinking:{type:"disabled"},max_output_tokens:2600,store:false}),redirect:"error",signal:AbortSignal.timeout(Math.min(timeout,60_000))}),payload=await providerPayload(response);
       if(!response.ok)throw Object.assign(new Error(String((payload.error as Record<string,unknown>|undefined)?.message||"AI guide failed")),{statusCode:response.status,code:"AI_PROVIDER_FAILED"});
-      const output=Array.isArray(payload.output)?payload.output:[],text=output.flatMap(item=>Array.isArray((item as Record<string,unknown>).content)?(item as Record<string,unknown>).content as Record<string,unknown>[]:[]).map(item=>String(item.text||"")).join("").trim();if(text.length>128*1024)throw providerFailure("AI 文本 Provider 引导结果过大","AI_PROVIDER_INVALID_RESPONSE");let result:unknown;try{result=JSON.parse(text);}catch{throw providerFailure("AI 文本 Provider 返回了无法解析的引导结果","AI_PROVIDER_INVALID_RESPONSE");}return normalizeAiGuideResult(result,"live",payload.id);
+      return parseDesignerGuideResponse(payload);
     },
   };
 }

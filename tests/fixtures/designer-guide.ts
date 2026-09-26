@@ -1,4 +1,8 @@
 import type { AiGuideResult } from "../../server/context/ai-guide.ts";
+export function designerResponse(text: string, id = "synthetic-response") {
+  return { id, status: "completed", output: [{ type: "message", role: "assistant", status: "completed",
+    content: [{ type: "output_text", text }] }] };
+}
 /** Controlled provider output for transport/state tests; not evidence of live design quality. */
 export function designerGuide(color="灰色"):AiGuideResult {
   const prompt=`为雪场旅行设计一件${color}夹克，保留立领与袖口结构，以弧形拼接线表达山脊，不印文字。展示完整产品与真实织物细节。`;
