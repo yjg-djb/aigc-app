@@ -1,0 +1,13 @@
+(
+set -e
+cd /home/ecs-user
+
+printf '%s  %s\n' \
+  'be729f1321c76a24b982af06b94d80a39c387be7c37b552d03e98a504bc0dc22' \
+  'creation-display-rollout-v1.py' | sha256sum -c -
+
+sudo python3 -I -B creation-display-rollout-v1.py stage
+sudo python3 -I -B creation-display-rollout-v1.py check
+sudo python3 -I -B creation-display-rollout-v1.py apply \
+  539533367fb2defefe62f7873c47daedea86d32a1632eeaacc6819d1c3c8bccc
+)
