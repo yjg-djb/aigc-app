@@ -1,8 +1,10 @@
 # 用户确认的唯一待支付测试记录
 
+**2026-09-27 已执行成功。** 用户回传终端截图 `codex-clipboard-a59a1e8b-537f-46a9-82d9-f1b1089e70ce.png` 确认 `user-confirmed-test-payment-voided`、`auditSaved=true`、`remainingPending=0`，关联订单为 `cancelled/unpaid`。订单原本已取消；本次审计作废的是残留测试支付，`orderWrites=0`、`inventoryWrites=0`、`providerCalls=0`。随后原切换成功，返回 `creation-display-live`。不再重复取消或切换。详见 [上线证据](creation-display-live-acceptance.md)。以下保留准备、验证和交付过程。
+
 用户返回的只读诊断确认：`pendingPayments=1`；jobs、agent、text、personal、queries、refunds、refundCommands 均为 0。失败位置为 `Database.verify_idle` 的非空闲断言，数据库绑定和账本检查此前已通过。用户随后明确授权：“这笔待支付是我测试的，不是规则设定超过30分钟未支付就自动取消吗？给我取消了”。本次不再要求重复授权。
 
-30 分钟规则处理未付款订单的关闭和库存释放；它不能把未取得渠道结论的支付记录自动认定为失败。该分离逻辑已有 2026-09-21 上线验收记录。当前待支付记录是否对应已关闭订单仍须由本次工具在服务器读取验证，不能仅凭数量推断。
+30 分钟规则处理未付款订单的关闭和库存释放；它不能把未取得渠道结论的支付记录自动认定为失败。该分离逻辑已有 2026-09-21 上线验收记录。执行前不能仅凭数量推断订单状态；本次服务器回执已验证关联订单确实已关闭且未付款，但不证明具体取消发生时刻。
 
 ## 已准备的操作
 
@@ -20,7 +22,7 @@
 
 取消成功且剩余待支付为 0 后，继续执行原脚本 `check` 和原范围摘要的 `apply`。新目录已暂存，不再次 `stage`，不重建镜像。服务端成功仍需后续 App 流程验收。
 
-当前执行限制：2026-09-27 再试已固定主机的 SSH（BatchMode、StrictHostKeyChecking、8 秒连接限制）仍超时。需要用户通过阿里云终端执行交付命令；尚未宣称该测试记录已取消。
+执行方式：2026-09-27 再试已固定主机的 SSH（BatchMode、StrictHostKeyChecking、8 秒连接限制）仍超时。最终由用户通过阿里云终端执行交付命令并回传成功输出。
 
 ## 固定交付
 
@@ -30,4 +32,4 @@
 - [取消后继续切换命令](creation-display-cancel-and-switch.txt)：先校验新取消文件和原切换脚本，取消成功后才接续原 `check/apply`。任一步失败立即退出，不重复 `stage`。
 - 原业务源码、镜像、切换范围摘要均保持不变，未构建新的手机包或服务器镜像。
 
-取消成功标记 `user-confirmed-test-payment-voided`，回执应包含 `auditSaved=true`、订单 `cancelled/unpaid`、`remainingPending=0`；此时仍不能声称渠道报告了失败。之后只有 `creation-display-live` 才表示修复服务上线。命令已经通过 `bash -n`，工具通过 Ruff；线上结果尚待用户回传。
+取消成功标记 `user-confirmed-test-payment-voided`，回执包含 `auditSaved=true`、订单 `cancelled/unpaid`、`remainingPending=0`；仍不能声称渠道报告了失败。之后 `creation-display-live` 表示修复服务上线。命令已通过 `bash -n`，工具通过 Ruff；线上成功回执已于本日收到。
