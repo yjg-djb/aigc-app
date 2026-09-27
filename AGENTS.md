@@ -2,6 +2,14 @@
 
 These rules apply to every AI agent and developer working in this repository.
 
+## User approval for UI layout and component changes
+
+User rule confirmed on 2026-09-27: “没有我的允许，不要擅自动我的 UI 布局和组件。有相关的要优化修改一定要提前请示我，经过我同意后再执行。”
+
+- Before modifying UI layouts or components, describe the concrete proposed changes and obtain the user's explicit approval for them.
+- General instructions to continue optimization do not authorize UI layout or component changes. Prepare findings and proposals without editing those files until approved.
+- Continue authorized backend, diagnostic, test, and documentation work independently. Do not treat a backend change as permission to alter its client presentation.
+
 ## Git checkpoints for major changes and builds
 
 User rule confirmed on 2026-09-21: use Git before every major optimization and authorized build so later changes remain traceable and recoverable.
