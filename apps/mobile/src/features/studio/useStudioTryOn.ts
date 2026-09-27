@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { agentWorkspaceError, canvasPending, type useAgentWorkspace } from "../agents/useAgentWorkspace.ts";
-import type { AgentTask, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import { taskReference, type AgentTask, type DisplaySource, type TaskReference, type TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { selectedTryOnItems } from "./tryOnSelection.ts";
 import { useTryOnCatalog } from "./useTryOnCatalog.ts";
@@ -24,6 +24,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   const [restoreRevision, setRestoreRevision] = useState(0);
   const [workId, setWorkId] = useState<string | null>(null);
   const [restoredWorkDisplay, setRestoredWorkDisplay] = useState(false);
+  const [restoredSource, setRestoredSource] = useState<DisplaySource | null>(null);
   const initialized = useRef(false), edited = useRef(false);
   if (chosenModelId === undefined && live.models[0]) setModelId(live.models[0].id);
   const modelId = chosenModelId === undefined ? live.models[0]?.id ?? null : chosenModelId;
@@ -47,10 +48,15 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       return () => { active = false; };
     }
     if (live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative") {
-      initialized.current = true;
+      let active = true;
+      const abort = new AbortController();
       setRestoredWorkDisplay(true);
-      if (live.task.state === "completed" && !live.task.assets.some(asset => asset.kind === "model_display")) setModelId(null);
-      setRestoreError(null); return;
+      void live.client.displaySource(taskReference(live.client.accountId, live.task), abort.signal).then(value => {
+        if (!active || edited.current) return;
+        initialized.current = true; setRestoredSource(value); setWorkId(value.workId);
+        setModelId(value.modelId); setScene(value.scene); setRestoreError(null);
+      }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
+      return () => { active = false; abort.abort(); };
     }
     let active = true;
     const client = live.client;
@@ -82,7 +88,9 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision]);
   const busy = live.loading || live.busy || canvasPending(live.task);
   const disabled = busy || live.submissionUnconfirmed || !live.client;
-  return { catalog, modelId, scene, workId, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
+  const sourceUnresolved = !initialized.current && !edited.current && !sceneDraft
+    && live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative";
+  return { catalog, modelId, scene, workId, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {
       if (disabled) return;

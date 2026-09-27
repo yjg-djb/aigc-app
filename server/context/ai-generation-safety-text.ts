@@ -33,3 +33,4 @@ export function generationIpReviewText(input: Readonly<Record<string, unknown>>)
   return JSON.stringify(input, (_key, value: unknown) => typeof value === "string"
     ? ipKeywordView(value, allowOriginalGeometry) : value).toLowerCase();
 }
+export const generationIpReviewPattern = /仿制|高仿|商标|logo|trademark|名人|celebrity/iu;

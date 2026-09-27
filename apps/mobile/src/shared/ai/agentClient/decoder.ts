@@ -22,6 +22,12 @@ export function decodeReference(value: unknown): TaskReference {
   return Object.freeze({ version: 1, accountId: uuid(raw.accountId), projectId: uuid(raw.projectId),
     agent: choice(raw.agent, ["creative", "display"]), id: uuid(raw.id) });
 }
+export function decodeDisplaySource(value: unknown, expected: Pick<TaskReference, "id" | "projectId" | "agent">) {
+  const raw = record(value, ["id", "projectId", "workId", "design", "modelId", "scene"]);
+  const id = uuid(raw.id), projectId = uuid(raw.projectId);
+  if (expected.agent !== "display" || id !== expected.id || projectId !== expected.projectId) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
+  return Object.freeze({ id, projectId, workId: uuid(raw.workId), design: decodeDesign(raw.design), modelId: nullable(raw.modelId, uuid), scene: text(raw.scene, 1000) });
+}
 export function taskReference(accountId: string, task: AgentTask): TaskReference {
   return decodeReference({ version: 1, accountId, projectId: task.projectId, agent: task.agent, id: task.id });
 }

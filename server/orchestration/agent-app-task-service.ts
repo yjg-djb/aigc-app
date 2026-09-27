@@ -39,6 +39,11 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
       const value = await repository.find(privateResultId(user), privateResultId(id));
       if (!value) throw agentAppError("AI_AGENT_APP_TASK_NOT_FOUND", 404); return value;
     },
+    async displaySource(user: string, id: string) {
+      const value = await repository.displaySource(privateResultId(user), privateResultId(id));
+      if (!value) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE", 404);
+      return value;
+    },
     async list(user: string, project: string) { return { items: await repository.list(privateResultId(user), privateResultId(project)) }; },
     async history(user: string, query: unknown) { return repository.history(privateResultId(user), captureAgentAppHistoryQuery(query)); },
     async confirm(user: string, id: string, body: unknown) {

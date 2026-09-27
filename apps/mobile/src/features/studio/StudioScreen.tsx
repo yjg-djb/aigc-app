@@ -75,7 +75,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   // An unread model list is not a user choice to switch to scene-only mode.
   const sceneOnly = !live.loading && modelId === null;
   const singleWork = sceneOnly || tryOn.singleWork;
-  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId);
+  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved);
   const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
   const selectedItems = tryOn.catalog.selectedItems;
   const selectedModel = live.models.find(model => model.id === modelId);
@@ -92,7 +92,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   // belong to the item, not to the generation status or its retry button.
   const displayIssue = live.error ? { message: live.error, retry: live.refresh }
     : singleWork && sceneState.error ? { message: sceneState.error, retry: sceneState.retry }
-      : !singleWork && tryOn.restoreError ? { message: tryOn.restoreError, retry: tryOn.retryRestore }
+      : tryOn.restoreError ? { message: tryOn.restoreError, retry: tryOn.retryRestore }
         : result.error ? { message: result.error, retry: result.retry }
           : sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
             : !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
@@ -179,6 +179,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       if (liveBusy) return;
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
       if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
+      if (tryOn.sourceUnresolved) return;
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
       if (singleWork) {
         if (!sceneState.selected) { flash(aiCopy.noSceneWork); return; }
@@ -258,7 +259,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             </View>}>{localPreview ? <Image source={primaryWork?.source} style={styles.matchImage} /> : liveProducts[0]?.source ? <Image onError={liveProducts[0].onImageError} source={liveProducts[0].source} style={styles.matchImage} /> : <OutlineIcon name="package" size={24} />}</CanvasActionButton>
           <View style={styles.generationAction}>
             {!localPreview ? <Text style={styles.liveCaption}>{live.submissionUnconfirmed && live.draft ? aiCopy.price(live.draft.command.terms.credits) : live.terms ? aiCopy.price(live.terms.display.credits) : aiCopy.feePending}</Text> : null}
-            <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : undefined} label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} busy={localPreview ? generationState === "generating" : boundary.status === "ready" && liveBusy} onPress={generate} icon="wand" />
+            <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined} disabled={!localPreview && tryOn.sourceUnresolved}
+              label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
+              busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || tryOn.sourceUnresolved && !tryOn.restoreError)} onPress={generate} icon="wand" />
           </View>
         </View>
       <StudioProductMiniCard

@@ -34,6 +34,17 @@ function fixture(handler: (url: string, init?: RequestInit) => Promise<Response>
 }
 
 describe("App dual Agent client through the existing mobile network boundary", () => {
+  it("reads exact display source separately without changing legacy task payloads or submitting", async () => {
+    const ref = { ...reference(), agent: "display" as const };
+    const source = { id, projectId, workId: randomUUID(), design: completed().design, modelId: null, scene: "灰色摄影棚" };
+    const f = fixture(async () => Response.json(source));
+    expect(await f.client.displaySource(ref)).toEqual(source);
+    expect(f.fetcher.mock.calls[0]?.[0]).toBe(`http://127.0.0.1:1/api/ai/agent-tasks/${id}/display-source`);
+    expect(f.fetcher.mock.calls[0]?.[1]?.method).toBe("GET");
+    expect(() => f.client.displaySource(reference())).toThrow();
+    const other = fixture(async () => Response.json({ ...source, projectId: randomUUID() }));
+    await expect(other.client.displaySource(ref)).rejects.toMatchObject({ code: "AI_AGENT_APP_TASK_BINDING_MISMATCH" });
+  });
   it("persists an immutable creation command and sends only the original wire body and key", async () => {
     const constraints = ["保留口袋"], prepared = prepareCreative(accountId, id, terms, { projectId, requestText: " 蓝色滑雪服 ", constraints });
     constraints[0] = "changed";

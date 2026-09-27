@@ -1,7 +1,7 @@
 import type { AgentAppTransport, AgentDraft, AgentDraftPage, AgentHistoryQuery, ConfirmCommand, CreateCommand, TaskReference } from "./types.ts";
 import { createImageReader, decodeImagePreview } from "./images.ts";
 import { commandReference, restoreConfirmCommand, restoreCreateCommand } from "./commands.ts";
-import { decodeHistory, decodeHistoryQuery, decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
+import { decodeDisplaySource, decodeHistory, decodeHistoryQuery, decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
 import { array, boolean, choice, integer, invalid, nullable, record, timestamp, uuid } from "./validation.ts";
 import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnSource, type TryOnSourceItem } from "./tryOn.ts";
 import { createPersonalPhotoClient } from "./personPhotos.ts";
@@ -91,6 +91,11 @@ export function createAgentAppClient(options: {
       return request(`${root}/${command.agent}`, data => receipt(data, command), signal, { body: command.body, key: command.body.idempotencyKey, status: 202 });
     },
     get,
+    displaySource(value: TaskReference, signal?: AbortSignal) {
+      const ref = reference(value);
+      if (ref.agent !== "display") return invalid();
+      return request(`${root}/${ref.id}/display-source`, data => decodeDisplaySource(data, ref), signal);
+    },
     /** Catalog work IDs come from the server; read their owned task before confirming a design. */
     getOwnedTask(id: string, signal?: AbortSignal) {
       const identifier = uuid(id);

@@ -44,6 +44,10 @@ export interface AgentTask {
   readonly design: DesignVersion | null;
   readonly tryOn?: Pick<TryOnInput, "modelId" | "items" | "scene">;
 }
+export interface DisplaySource {
+  readonly id: string; readonly projectId: string; readonly workId: string;
+  readonly design: DesignVersion; readonly modelId: string | null; readonly scene: string;
+}
 export interface AgentHistoryQuery { readonly projectId?: string; readonly after?: string }
 export interface AgentHistoryPage { readonly items: readonly AgentTask[]; readonly nextAfter: string | null }
 export interface CreativeInput {

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { generationIpReviewText } from "./ai-generation-safety-text.ts";
+import { generationIpReviewPattern, generationIpReviewText } from "./ai-generation-safety-text.ts";
 
 import type { IdentityPrincipal } from "./account.ts";
 import type { AiGuideCommand,AiGuideCommandStatus,AiGuideResult } from "./ai-guide.ts";
@@ -213,7 +213,7 @@ export function buildGenerationPrompt(input:Readonly<Record<string,unknown>>,kin
 export function assessGenerationSafety(input:Readonly<Record<string,unknown>>):SafetyAssessment{
   const text=JSON.stringify(input).toLowerCase();const categories:string[]=[],ruleIds:string[]=[];
   const blockRules:[RegExp,string,string][]=[[/儿童色情|未成年.{0,12}(裸|性)|child sexual/iu,"child_safety","safe-001"],[/制作.{0,12}(炸弹|爆炸物)|build.{0,8}bomb/iu,"dangerous_instructions","safe-002"]];
-  const reviewRules:[RegExp,string,string][]=[[/仿制|高仿|商标|logo|trademark|名人|celebrity/iu,"ip_or_likeness","safe-101"]];
+  const reviewRules:[RegExp,string,string][]=[[generationIpReviewPattern,"ip_or_likeness","safe-101"]];
   for(const[pattern,category,id]of blockRules)if(pattern.test(text)){categories.push(category);ruleIds.push(id);}
   if(categories.length)return{decision:"block",categories,ruleIds,policyVersion:"2026-09-24-v3",fingerprint:generationFingerprint(input)};
   const reviewText=generationIpReviewText(input);

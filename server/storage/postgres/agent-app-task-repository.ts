@@ -8,6 +8,8 @@ import { createPostgresAiGenerationRepository } from "./ai-generation-repository
 import { captureTryOnIntent, isTryOnIntent, type TryOnResolvedSource } from "../../context/display-try-on.ts";
 import { captureTryOnSources } from "./display-try-on-repository.ts";
 import { assertGenerationOperations } from "./ai-operations-repository.ts";
+import { readAgentDisplaySource } from "./agent-display-source.ts";
+import { agentAdmissionDiagnostic } from "../../context/agent-admission-diagnostic.ts";
 
 type Row = { generation_id: string; user_id: string; project_id: string; agent: AppAgentKind; scope_hash: string; request_fingerprint: string; job_input?: Record<string, unknown>;
   status: string; reason: string | null; submission_state: string | null; updated_at: Date; estimated_credits: number; billing_price_version: string;
@@ -63,6 +65,7 @@ function publicView(row: Row): AgentAppTaskView {
 export function createPostgresAgentAppTaskRepository(database: Database, operationsEnabled = false): AgentAppTaskRepository {
   const scoped = (tx: QueryExecutor): Database => ({ query: (sql, p) => tx.query(sql, p), run: fn => fn(tx), health: () => database.health(), close: async () => {} });
   return {
+    displaySource: (user, id) => readAgentDisplaySource(database, user, id),
     async admit(user, command, policy) {
       const userId = privateResultId(user);
       return database.run(async tx => {
@@ -97,7 +100,10 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
         }
         // Scan the normalized user text, never a client-supplied safety decision or price.
         const safety = assessGenerationSafety(command.input);
-        if (safety.decision !== "allow") throw agentAppError("AI_AGENT_INPUT_REVIEW_REQUIRED", 422);
+        if (safety.decision !== "allow") {
+          console.warn(JSON.stringify(agentAdmissionDiagnostic(command.id, command.input)));
+          throw agentAppError("AI_AGENT_INPUT_REVIEW_REQUIRED", 422);
+        }
         if(operationsEnabled)await assertGenerationOperations(tx);
         await createPostgresAiGenerationRepository(scoped(tx)).admit(userId, { id: command.id, kind: command.agent === "creative" ? "product" : "scene",
           prompt: JSON.stringify(command.input), input: command.input, fingerprint: command.fingerprint, priceVersion: policy.priceVersion,

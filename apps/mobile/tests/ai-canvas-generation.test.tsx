@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { AppState, nativeEvents, emitKeyboard } from "./native-test-boundary";
 import { agentWorkspaceCopy as copy } from "../src/shared/messages/agentWorkspace";
-import type { AgentDraft, AgentTask, CreateCommand, TryOnSource, TryOnSourceItem } from "../src/shared/ai/agentClient";
+import type { AgentDraft, AgentTask, CreateCommand, DisplaySource, TryOnSource, TryOnSourceItem } from "../src/shared/ai/agentClient";
 import type { MobileApiRequestOptions } from "../src/platform/network/apiClient";
 import type { DesignerSession, DesignerTemplate, DesignerTurnInput, DesignerGenerateInput } from "../src/shared/ai/designerClient/types";
 import { designerSession, designerTask, readyDesign } from "./designer-fixtures";
@@ -38,11 +38,12 @@ const terms = { creative: { priceVersion: "creative-v1", credits: 1, dispatchTtl
 const flush = async () => { await act(async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); }); };
 function setup() {
   const tasks = new Map<string, AgentTask>(), drafts = new Map<string, AgentDraft>();
+  const displaySources = new Map<string, DisplaySource>();
   const sessions = new Map<string, DesignerSession>();
   const sources: Record<TryOnSource, TryOnSourceItem[]> = { work: [], favorite: [], cart: [] };
   const nonGarmentWorks = new Set<string>();
   const controls = { loseSave: false, loseSubmit: false, rejectSubmit: "", rejectKind: "server", rejectStatus: 409,
-    imageDelay: null as Promise<void> | null, imageFailure: false };
+    imageDelay: null as Promise<void> | null, imageFailure: false, sourceDelay: null as Promise<void> | null };
   const image = { dataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/mF8AAAAASUVORK5CYII=", expiresAt: new Date(Date.now() + 2000).toISOString() };
   harness.commerceRequest.mockResolvedValue({ items: [], cart_version: "1", item_limit: 50 });
   const models = [{ id: uuid(50), title: "系统模特 A", contentPath: `/api/ai/system-models/${uuid(50)}/content` }];
@@ -125,6 +126,15 @@ function setup() {
       if (controls.loseSubmit) { controls.loseSubmit = false; throw Error("lost task receipt"); }
       return result({ item: tasks.get(id), replayed: !!prior }, 202);
     }
+    if (path.endsWith("/display-source")) {
+      if (controls.sourceDelay) await controls.sourceDelay;
+      const id = path.split("/").at(-2)!, command = drafts.get(id)?.command;
+      const input = command?.agent === "display" && !("mode" in command.body.input) ? command.body.input : null;
+      const work = input ? [...tasks.values()].find(task => task.agent === "creative" && task.projectId === input.projectId && task.design?.taskId === input.selection.sourceTaskId) : null;
+      const source = displaySources.get(id) ?? (work && input ? { id, projectId: input.projectId, workId: work.id, design: work.design, modelId: input.modelId, scene: input.selection.scene } : null);
+      if (!source) throw Object.assign(Error("missing display source"), { code: "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" });
+      return result(source);
+    }
     if (path.endsWith("/confirm")) return result({ confirmationId: uuid(60), replayed: false });
     if (path.endsWith("/cancel")) {
       const id = path.split("/").at(-2)!, task = tasks.get(id)!;
@@ -144,9 +154,58 @@ function setup() {
     tasks.set(id, { ...task, state: "completed", canCancel: false, taskVersion: 3, billing: { ...task.billing, state: "charged" }, assets,
       design: task.agent === "creative" ? { taskId: uuid(80), taskVersion: 3, identitySha256: "a".repeat(64) } : null });
   }
-  return { tasks, drafts, sessions, controls, complete, image, models, sources, nonGarmentWorks };
+  return { tasks, drafts, sessions, controls, complete, image, models, sources, nonGarmentWorks, displaySources };
 }
 const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST");
+
+it("restores the exact single-work source, person and scene on cold start instead of the newest work/default model", async () => {
+  const h = setup(), work = uuid(1151), newer = uuid(1152), display = uuid(1153), model = uuid(1154);
+  h.tasks.set(work, designerTask(work, uuid(1160))); h.complete(work); h.nonGarmentWorks.add(work);
+  h.tasks.set(newer, designerTask(newer, uuid(1161))); h.complete(newer); h.nonGarmentWorks.add(newer);
+  h.tasks.set(newer, { ...h.tasks.get(newer)!, design: { taskId: uuid(1162), taskVersion: 3, identitySha256: "b".repeat(64) } });
+  h.models.push({ id: model, title: "原来选中的模特", contentPath: `/api/ai/system-models/${model}/content` });
+  h.tasks.set(display, { ...designerTask(display, uuid(1160)), agent: "display", design: null }); h.complete(display);
+  h.displaySources.set(display, { id: display, projectId: uuid(1160), workId: work, design: h.tasks.get(work)!.design!, modelId: model, scene: "自然光窗边" });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(writes()).toHaveLength(0);
+  fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
+  expect(view.getByLabelText(canvasCopy.scene)).toHaveProperty("value", "自然光窗边");
+  expect(view.getByRole("button", { name: "原来选中的模特" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
+  requestImage(view); await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ projectId: uuid(1160), modelId: model,
+    selection: { sourceTaskId: h.tasks.get(work)!.design!.taskId, scene: "自然光窗边" } });
+});
+
+it("does not display an unbound historical image or generate a replacement when source recovery fails", async () => {
+  const h = setup(), work = uuid(1171), display = uuid(1172);
+  h.tasks.set(work, designerTask(work, work)); h.complete(work); h.nonGarmentWorks.add(work);
+  h.tasks.set(display, { ...designerTask(display, work), agent: "display", design: null }); h.complete(display);
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull();
+  expect(view.getByText(copy.error.read)).toBeDefined();
+  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+  h.displaySources.set(display, { id: display, projectId: work, workId: work, design: h.tasks.get(work)!.design!, modelId: uuid(50), scene: canvasCopy.defaultScene });
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined(); expect(writes()).toHaveLength(0);
+});
+
+it("keeps a new scene choice when the historical source read finishes late", async () => {
+  const h = setup(), work = uuid(1181), display = uuid(1182);
+  h.tasks.set(work, designerTask(work, work)); h.complete(work); h.nonGarmentWorks.add(work);
+  h.tasks.set(display, { ...designerTask(display, work), agent: "display", design: null }); h.complete(display);
+  h.displaySources.set(display, { id: display, projectId: work, workId: work, design: h.tasks.get(work)!.design!, modelId: uuid(50), scene: "旧场景" });
+  let release!: () => void;
+  h.controls.sourceDelay = new Promise<void>(resolve => { release = resolve; });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+  fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
+  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "用户刚刚修改的新场景" } });
+  await act(async () => { release(); }); await flush();
+  expect(view.getByLabelText(canvasCopy.scene)).toHaveProperty("value", "用户刚刚修改的新场景");
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull(); expect(writes()).toHaveLength(0);
+});
 
 it.each(["catalog", "direct", "outside-history"])("displays a non-garment work from %s and submits its real design with the selected model", async entry => {
   const h = setup(), id = uuid(951), projectId = entry === "outside-history" ? uuid(999) : uuid(952);

@@ -50,7 +50,7 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
     const command = prepareDisplay(randomUUID(), (await client.policies()).display, confirmed,
       { modelId: null, outputs: ["scene"], scene: "自然光摄影棚" });
     const draft = await client.saveDraft(command);
-    return { client, draft, command };
+    return { client, draft, command, work: task };
   }
   it("runs mobile scene command through HTTP, worker, private result and exact-once settlement", async () => {
     const h = await setup(), x = await scene(h), before = await h.credit();
@@ -60,6 +60,12 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
     expect((await x.client.submitDraft(x.draft)).replayed).toBe(true);
     await h.runtime().scheduler.runOnce();
     const task = await x.client.get(first.reference);
+    const source = await x.client.displaySource(first.reference);
+    expect(source).toEqual({ id: task.id, projectId: task.projectId, workId: x.work.id,
+      design: x.work.design, modelId: null, scene: "自然光摄影棚" });
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/display-source`, undefined, h.foreign)).status).toBe(404);
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/display-source?accountId=${h.foreign}`)).status).toBe(400);
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/display-source`, {})).status).toBe(404);
     expect(task).toMatchObject({ state: "completed", billing: { state: "charged", credits: 2 } });
     expect(task.assets.map(asset => asset.kind)).toEqual(["scene"]);
     const image = await h.request(task.assets[0]!.contentPath);
