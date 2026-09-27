@@ -158,6 +158,35 @@ function setup() {
 }
 const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST");
 
+it("does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 1201, "第一件上衣"), garment("work", 1202, "第二件上衣"));
+  const handler = harness.request.getMockImplementation()!;
+  let failModel = true;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (failModel && path === h.models[0]!.contentPath) throw Object.assign(Error("model image unavailable"), { kind: "network" });
+    return handler(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  expect(view.getByText(canvasCopy.imageError)).toBeDefined();
+  requestImage(view); await flush();
+  const id = [...h.tasks.keys()][0]!; h.complete(id);
+  h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(view.queryByText(canvasCopy.imageError)).toBeNull();
+  const count = writes().length;
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 第二件上衣` })); await flush();
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull();
+  expect(view.getByText(canvasCopy.imageError)).toBeDefined();
+  failModel = false;
+  const readStart = harness.request.mock.calls.length;
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(view.getByAltText(canvasCopy.model)).toBeDefined();
+  expect(view.queryByText(canvasCopy.imageError)).toBeNull();
+  expect(harness.request.mock.calls.slice(readStart).map(call => call[0])).toEqual([h.models[0]!.contentPath]);
+  expect(writes()).toHaveLength(count);
+});
+
 it("restores the exact single-work source, person and scene on cold start instead of the newest work/default model", async () => {
   const h = setup(), work = uuid(1151), newer = uuid(1152), display = uuid(1153), model = uuid(1154);
   h.tasks.set(work, designerTask(work, uuid(1160))); h.complete(work); h.nonGarmentWorks.add(work);

@@ -94,8 +94,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     : singleWork && sceneState.error ? { message: sceneState.error, retry: sceneState.retry }
       : tryOn.restoreError ? { message: tryOn.restoreError, retry: tryOn.retryRestore }
         : result.error ? { message: result.error, retry: result.retry }
-          : sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
-            : !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
+          // Once the result is visible, hidden input previews cannot report its failure.
+          // Their own errors remain available when a new selection shows them again.
+          : !result.preview && sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
+            : !result.preview && !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
   const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: aiCopy.design, price: "",
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
