@@ -5,6 +5,7 @@ Models are explicitly provisioned, not selected or upgraded by this adapter.
 """
 
 import asyncio
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -457,7 +458,31 @@ class ArkModelProvider(ModelProvider):
                 usage=ModelUsage(output_units=wire.usage.generated_images),
                 raw_id=raw_id,
             )
-        chat = ChatWireResponse.model_validate_json(data)
+        try:
+            chat = ChatWireResponse.model_validate_json(data)
+        except ValidationError as error:
+            # Inspect only fixed validation metadata, never vendor text or values.
+            errors = error.errors(include_input=False, include_context=False, include_url=False)
+            if any(item["type"] == "json_invalid" for item in errors):
+                raise ArkProviderError(
+                    "Ark review envelope is not valid JSON",
+                    code="MODEL_RESPONSE_JSON_INVALID",
+                ) from None
+            # Read the termination marker only after JSON parsing succeeded. A length
+            # termination is not a completed review, even when its content is valid.
+            envelope = json.loads(data)
+            choices = envelope.get("choices") if isinstance(envelope, dict) else None
+            if (
+                isinstance(choices, list)
+                and len(choices) == 1
+                and isinstance(choices[0], dict)
+                and choices[0].get("finish_reason") == "length"
+            ):
+                raise ArkProviderError(
+                    "Ark review output was truncated",
+                    code="MODEL_RESPONSE_TRUNCATED",
+                ) from None
+            raise
         if chat.model != self._models[request.capability]:
             raise ArkProviderError("Ark returned a different vision model")
         message = chat.choices[0].message
@@ -475,7 +500,17 @@ class ArkModelProvider(ModelProvider):
             == "creative_design_source"
             else ArkReview
         )
-        review = review_type.model_validate_json(message.content)
+        try:
+            review = review_type.model_validate_json(message.content)
+        except ValidationError as error:
+            errors = error.errors(include_input=False, include_context=False, include_url=False)
+            invalid_json = any(item["type"] == "json_invalid" for item in errors)
+            raise ArkProviderError(
+                "Ark review content failed validation",
+                code=(
+                    "MODEL_RESPONSE_JSON_INVALID" if invalid_json else "MODEL_REVIEW_SCHEMA_INVALID"
+                ),
+            ) from None
         return ModelResponse(
             provider=self.provider_id,
             model=chat.model,

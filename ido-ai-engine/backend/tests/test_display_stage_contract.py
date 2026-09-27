@@ -51,7 +51,17 @@ async def test_selected_person_is_the_edit_base_through_refinement_and_review() 
         assert "missing wearing interaction" in requirements["stage_policy"]
 
 
-@pytest.mark.parametrize("code", ["MODEL_RESPONSE_INVALID", "MODEL_TIMEOUT", "MODEL_HTTP_FAILED"])
+@pytest.mark.parametrize(
+    "code",
+    [
+        "MODEL_RESPONSE_INVALID",
+        "MODEL_RESPONSE_TRUNCATED",
+        "MODEL_RESPONSE_JSON_INVALID",
+        "MODEL_REVIEW_SCHEMA_INVALID",
+        "MODEL_TIMEOUT",
+        "MODEL_HTTP_FAILED",
+    ],
+)
 async def test_review_failure_keeps_safe_api_reason_without_repainting(code: str) -> None:
     gateway, images, vision = build_review_sequence_gateway([])
 
