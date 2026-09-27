@@ -188,3 +188,22 @@ async def test_durable_display_http_enqueues_then_queries_original_key(
             assert len(provider.calls) == 2
     finally:
         app.dependency_overrides.clear()
+
+
+async def test_display_progress_survives_repository_recreation(database: AsyncEngine) -> None:
+    service, provider = display(database)
+    command = request()
+    task = await service.submit(command, idempotency_key=str(uuid4()))
+    await service.execute(task.task_id)
+    calls = len(provider.calls)
+    recovered, unused_provider = display(database)
+    progress = await recovered.progress(task.task_id, command.user_id, command.project_id)
+    assert progress.runtime_status == TaskStatus.COMPLETED
+    assert {stage.capability for stage in progress.model_stages} == {"image", "vision"}
+    assert all(stage.duration_ms is not None for stage in progress.model_stages)
+    assert progress.task_version == 3
+    assert len(provider.calls) == calls and unused_provider.calls == []
+    with pytest.raises(PresentationTaskNotFoundError):
+        await recovered.progress(task.task_id, uuid4(), command.project_id)
+    with pytest.raises(TaskNotFoundError):
+        await orchestrator(database).progress(task.task_id, command.user_id, command.project_id)

@@ -9,6 +9,7 @@ from app.schemas.presentation import (
     PresentationStatus,
     PresentationTask,
 )
+from app.schemas.task_progress import TaskProgressSnapshot
 from app.schemas.tasks import TaskResponse, TaskStatus, TaskTraceEvent
 from app.tasks.store import (
     InMemoryTaskStore,
@@ -87,6 +88,12 @@ class PresentationTaskStore(ABC):
     ) -> PresentationTask: ...
 
     @abstractmethod
+    async def append_trace(self, task_id: UUID, event: TaskTraceEvent) -> TaskTraceEvent: ...
+
+    @abstractmethod
+    async def observe(self, task_id: UUID) -> tuple[TaskProgressSnapshot, list[TaskTraceEvent]]: ...
+
+    @abstractmethod
     async def queued_ids(self, limit: int) -> list[UUID]: ...
 
     @abstractmethod
@@ -128,6 +135,19 @@ class RuntimePresentationTaskStore(PresentationTaskStore):
             ),
         )
         return presentation_task(saved)
+
+    async def append_trace(self, task_id: UUID, event: TaskTraceEvent) -> TaskTraceEvent:
+        # Internal writer for the task already claimed by PresentationService.
+        return await self._runtime.append_trace(task_id, event)
+
+    async def observe(self, task_id: UUID) -> tuple[TaskProgressSnapshot, list[TaskTraceEvent]]:
+        try:
+            task, events = await self._runtime.observe(task_id)
+        except TaskNotFoundError as exc:
+            raise PresentationTaskNotFoundError("Presentation task not found") from exc
+        if task.workflow != PRESENTATION_WORKFLOW:
+            raise PresentationTaskNotFoundError("Presentation workflow not found")
+        return task, events
 
     async def queued_ids(self, limit: int) -> list[UUID]:
         return await self._runtime.queued_ids(PRESENTATION_WORKFLOW, limit)

@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.schemas.task_progress import TaskProgressSnapshot
 from app.schemas.tasks import TaskResponse, TaskTraceEvent
 from app.tasks.store import TaskNotFoundError, TaskStore, validate_task_update
 from app.tasks.submissions import (
@@ -103,6 +104,40 @@ class PostgresTaskStore(TaskStore):
             if snapshot is None:
                 raise TaskNotFoundError("Task not found")
             return TaskResponse.model_validate(snapshot)
+
+    async def observe(self, task_id: UUID) -> tuple[TaskProgressSnapshot, list[TaskTraceEvent]]:
+        async with self._sessions() as session:
+            # One statement gives snapshot + traces the same MVCC view, without
+            # locking or racing a terminal commit between two independent reads.
+            row = (
+                (await session.execute(
+                    text("""
+                        SELECT t.id AS task_id, t.task_version, t.status, t.user_id, t.project_id,
+                            t.snapshot->>'workflow' AS workflow,
+                            t.snapshot->>'created_at' AS created_at,
+                            t.snapshot->>'updated_at' AS updated_at,
+                            COALESCE((
+                                SELECT jsonb_agg(e.event ORDER BY e.sequence)
+                                FROM agent_runtime_task_traces e WHERE e.task_id=t.id
+                            ), '[]'::jsonb) AS events
+                        FROM agent_runtime_tasks t WHERE t.id=:id
+                    """),
+                    {"id": task_id},
+                ))
+                .mappings()
+                .one_or_none()
+            )
+            if row is None:
+                raise TaskNotFoundError("Task not found")
+            return (
+                TaskProgressSnapshot.model_validate({
+                    key: row[key] for key in (
+                        "task_id", "task_version", "status", "user_id", "project_id",
+                        "workflow", "created_at", "updated_at",
+                    )
+                }),
+                [TaskTraceEvent.model_validate(event) for event in row["events"]],
+            )
 
     async def find_submission(self, key: TaskSubmissionKey) -> TaskSubmissionLookup:
         async with self._sessions() as session:

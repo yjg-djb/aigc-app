@@ -356,3 +356,59 @@ async def test_production_http_auth_replay_lookup_and_conflict(
             assert len(provider.calls) == 1
     finally:
         app.dependency_overrides.clear()
+
+
+async def test_progress_observation_is_atomic_during_terminal_commit(database: AsyncEngine) -> None:
+    runtime, value = orchestrator(database), request()
+    task = await runtime.submit(value)
+    repository = store(database)
+    running = await repository.save(
+        task.model_copy(update={"status": TaskStatus.RUNNING}),
+        TaskTraceEvent(event_type="workflow_started", status="running"),
+    )
+    observations = []
+
+    async def read_repeatedly():
+        for _ in range(12):
+            observations.append(await repository.observe(task.task_id))
+
+    await asyncio.gather(
+        read_repeatedly(),
+        repository.save(
+            running.model_copy(update={"status": TaskStatus.COMPLETED}),
+            TaskTraceEvent(event_type="workflow_completed", status="completed"),
+        ),
+    )
+    observations.append(await repository.observe(task.task_id))
+    for snapshot, events in observations:
+        terminal_events = [event for event in events if event.event_type == "workflow_completed"]
+        assert (snapshot.status == TaskStatus.COMPLETED) == bool(terminal_events)
+        assert snapshot.task_version == (3 if terminal_events else 2)
+    with pytest.raises(TaskNotFoundError):
+        await repository.observe(uuid4())
+
+
+async def test_production_progress_survives_repository_recreation(database: AsyncEngine) -> None:
+    from app.workflows.creative_workflow import CREATIVE_PRODUCTION_CATEGORY
+    from tests.test_production_workflow import production_input
+
+    engine, provider = build_production_engine()
+    command = request().model_copy(update={
+        "category": CREATIVE_PRODUCTION_CATEGORY, "input": production_input(),
+    })
+    runtime = TaskOrchestrator(engine, store(database))
+    task = await runtime.submit(command)
+    finished = await runtime.execute(task.task_id)
+    assert finished.status == TaskStatus.COMPLETED
+    calls = len(provider.calls)
+    recovered = TaskOrchestrator(engine, store(database))
+    progress = await recovered.progress(task.task_id, command.user_id, command.project_id)
+    assert {stage.capability for stage in progress.model_stages} == {"image", "vision"}
+    assert all(stage.duration_ms is not None for stage in progress.model_stages)
+    assert progress.task_version == 3
+    snapshot, _ = await store(database).observe(task.task_id)
+    assert "https://" not in snapshot.model_dump_json()
+    assert "result" not in snapshot.model_dump()
+    assert "context" not in snapshot.model_dump()
+    assert len(provider.calls) == calls
+    assert "https://" not in progress.model_dump_json()

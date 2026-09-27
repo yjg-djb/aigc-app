@@ -118,7 +118,11 @@ class ModelGateway:
             raise CapabilityNotSupportedError(
                 f"Provider '{provider_id}' does not support '{request.capability.value}'"
             )
-        return await provider.generate(request)
+        # Lazy import avoids the existing schema/agent barrel import cycle.
+        from app.models.stage_progress import measure_model_stage
+
+        async with measure_model_stage(request):
+            return await provider.generate(request)
 
     async def health(self) -> list[ProviderHealth]:
         results: list[ProviderHealth] = []

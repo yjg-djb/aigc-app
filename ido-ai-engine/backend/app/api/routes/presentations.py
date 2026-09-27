@@ -2,13 +2,23 @@ from hashlib import sha256
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Request, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Path,
+    Request,
+    Response,
+    status,
+)
 
 from app.api.task_access import SubmissionKeyDependency, require_task_service, schedule_task
 from app.presentation.dependencies import get_presentation_service
 from app.presentation.service import PresentationService
 from app.presentation.store import PresentationSubmissionLookup, PresentationTaskNotFoundError
 from app.schemas.presentation import CreatePresentationRequest, PresentationTask
+from app.schemas.task_progress import TaskProgressResponse
 from app.tasks.submissions import TaskSubmissionConflictError, TaskSubmissionKey
 
 router = APIRouter(dependencies=[Depends(require_task_service)])
@@ -66,3 +76,18 @@ async def get_presentation(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presentation task not found"
         ) from exc
+
+
+@router.get("/{task_id}/progress", response_model=TaskProgressResponse)
+async def get_runtime_progress(
+    task_id: UUID,
+    response: Response,
+    user_id: UUID,
+    project_id: UUID,
+    service: PresentationServiceDependency,
+) -> TaskProgressResponse:
+    response.headers["Cache-Control"] = "no-store, private"
+    try:
+        return await service.progress(task_id, user_id, project_id)
+    except PresentationTaskNotFoundError as exc:
+        raise HTTPException(404, "Task not found") from exc

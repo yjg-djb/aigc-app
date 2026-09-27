@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 
 from app.api.task_access import (
     SubmissionKeyDependency,
@@ -9,6 +9,7 @@ from app.api.task_access import (
     schedule_task,
     submit_task,
 )
+from app.schemas.task_progress import TaskProgressResponse
 from app.schemas.tasks import CreateTaskRequest, TaskResponse, TaskTraceResponse
 from app.tasks.dependencies import get_task_orchestrator
 from app.tasks.orchestrator import TaskOrchestrator
@@ -50,3 +51,18 @@ async def get_task_trace(
         return await orchestrator.trace(task_id)
     except TaskNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found") from exc
+
+
+@router.get("/{task_id}/progress", response_model=TaskProgressResponse)
+async def get_runtime_progress(
+    task_id: UUID,
+    response: Response,
+    user_id: UUID,
+    project_id: UUID,
+    orchestrator: TaskOrchestratorDependency,
+) -> TaskProgressResponse:
+    response.headers["Cache-Control"] = "no-store, private"
+    try:
+        return await orchestrator.progress(task_id, user_id, project_id)
+    except TaskNotFoundError as exc:
+        raise HTTPException(404, "Task not found") from exc

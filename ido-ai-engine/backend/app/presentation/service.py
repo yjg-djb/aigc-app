@@ -5,10 +5,12 @@ from app.agents.base import AgentExecutionError
 from app.agents.context import AgentContext
 from app.agents.manager import AgentManager
 from app.agents.presentation import PRESENTATION_AGENT_NAME
+from app.models.stage_progress import record_model_stages
 from app.presentation.diagnostics import failure_diagnostic
 from app.presentation.store import (
     PRESENTATION_WORKFLOW,
     PresentationSubmissionLookup,
+    PresentationTaskNotFoundError,
     PresentationTaskStore,
 )
 from app.schemas.presentation import (
@@ -17,7 +19,9 @@ from app.schemas.presentation import (
     PresentationStatus,
     PresentationTask,
 )
+from app.schemas.task_progress import TaskProgressResponse
 from app.schemas.tasks import CreateTaskRequest
+from app.tasks.progress import task_progress
 from app.tasks.store import TaskVersionConflictError
 from app.tasks.submissions import TaskSubmissionKey, submission_for
 
@@ -85,7 +89,10 @@ class PresentationService:
         )
         failure = None
         try:
-            execution = await self._agent_manager.execute(PRESENTATION_AGENT_NAME, context)
+            with record_model_stages(
+                task_id, lambda event: self._store.append_trace(task_id, event)
+            ):
+                execution = await self._agent_manager.execute(PRESENTATION_AGENT_NAME, context)
             result = PresentationAgentOutput.model_validate(execution.output)
             task = task.model_copy(
                 update={
@@ -106,6 +113,14 @@ class PresentationService:
                 }
             )
         return await self._store.save(task, failure=failure)
+
+    async def progress(
+        self, task_id: UUID, user_id: UUID, project_id: UUID
+    ) -> TaskProgressResponse:
+        task, events = await self._store.observe(task_id)
+        if task.user_id != user_id or task.project_id != project_id:
+            raise PresentationTaskNotFoundError("Presentation task not found")
+        return task_progress(task, events)
 
     async def get(self, task_id: UUID) -> PresentationTask:
         return await self._store.get(task_id)

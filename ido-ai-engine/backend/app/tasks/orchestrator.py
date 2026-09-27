@@ -4,6 +4,8 @@ from uuid import UUID, uuid4
 from pydantic import JsonValue
 
 from app.agents.context import AgentContext
+from app.models.stage_progress import record_model_stages
+from app.schemas.task_progress import TaskProgressResponse
 from app.schemas.tasks import (
     CreateTaskRequest,
     TaskResponse,
@@ -11,6 +13,7 @@ from app.schemas.tasks import (
     TaskTraceEvent,
     TaskTraceResponse,
 )
+from app.tasks.progress import task_progress
 from app.tasks.store import TaskNotFoundError, TaskStore, TaskVersionConflictError
 from app.tasks.submissions import TaskSubmissionKey, TaskSubmissionLookup, submission_for
 from app.workflows.engine import WorkflowEngine
@@ -118,7 +121,10 @@ class TaskOrchestrator:
         progress_token = set_progress_callback(record_progress)
 
         try:
-            workflow_result = await self._workflow_engine.run(context, str(task_id))
+            with record_model_stages(
+                task_id, lambda event: self._store.append_trace(task_id, event)
+            ):
+                workflow_result = await self._workflow_engine.run(context, str(task_id))
         except Exception as exc:
             snapshot = await self._workflow_engine.snapshot(str(task_id))
             task = task.model_copy(
@@ -162,6 +168,18 @@ class TaskOrchestrator:
         if task.workflow != self._workflow_engine.workflow_name:
             raise TaskNotFoundError("Task workflow not found")
         return task
+
+    async def progress(
+        self, task_id: UUID, user_id: UUID, project_id: UUID
+    ) -> TaskProgressResponse:
+        task, events = await self._store.observe(task_id)
+        if (
+            task.workflow != self._workflow_engine.workflow_name
+            or task.user_id != user_id
+            or task.project_id != project_id
+        ):
+            raise TaskNotFoundError("Task not found")
+        return task_progress(task, events)
 
     async def trace(self, task_id: UUID) -> TaskTraceResponse:
         await self.status(task_id)

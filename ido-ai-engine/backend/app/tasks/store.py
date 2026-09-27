@@ -2,6 +2,7 @@ import asyncio
 from abc import ABC, abstractmethod
 from uuid import UUID
 
+from app.schemas.task_progress import TaskProgressSnapshot
 from app.schemas.tasks import TaskResponse, TaskStatus, TaskTraceEvent
 from app.tasks.submissions import (
     TaskSubmission,
@@ -61,6 +62,10 @@ class TaskStore(ABC):
     @abstractmethod
     async def get(self, task_id: UUID) -> TaskResponse:
         """Load a task record or raise TaskNotFoundError."""
+
+    @abstractmethod
+    async def observe(self, task_id: UUID) -> tuple[TaskProgressSnapshot, list[TaskTraceEvent]]:
+        """Read snapshot and traces from the same committed storage observation."""
 
     @abstractmethod
     async def save(self, task: TaskResponse, event: TaskTraceEvent | None = None) -> TaskResponse:
@@ -135,6 +140,23 @@ class InMemoryTaskStore(TaskStore):
                 return self._tasks[task_id].model_copy(deep=True)
             except KeyError as exc:
                 raise TaskNotFoundError(f"Task '{task_id}' was not found") from exc
+
+    async def observe(self, task_id: UUID) -> tuple[TaskProgressSnapshot, list[TaskTraceEvent]]:
+        async with self._lock:
+            try:
+                task = self._tasks[task_id]
+                return (
+                    TaskProgressSnapshot(
+                        task_id=task.task_id, task_version=task.task_version,
+                        workflow=task.workflow, status=task.status,
+                        user_id=task.context.user_id if task.context else None,
+                        project_id=task.context.project_id if task.context else None,
+                        created_at=task.created_at, updated_at=task.updated_at,
+                    ),
+                    [event.model_copy(deep=True) for event in self._traces[task_id]],
+                )
+            except KeyError as exc:
+                raise TaskNotFoundError("Task not found") from exc
 
     async def save(self, task: TaskResponse, event: TaskTraceEvent | None = None) -> TaskResponse:
         async with self._lock:
