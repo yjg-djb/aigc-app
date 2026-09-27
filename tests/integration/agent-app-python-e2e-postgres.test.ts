@@ -13,7 +13,7 @@ import { ossStorageEnvironment, ossStorageFixture } from "../fixtures/oss-privat
 import { createOssPrivateResultStorage } from "../../server/engines/oss-private-result-storage.ts";
 import { agentAppPythonTransport } from "../fixtures/agent-app-python-transport.ts";
 import { createPostgresAgentMediaRepository } from "../../server/storage/postgres/agent-app-media-repository.ts";
-import { safetyEnvironment, safetyPng, safetyTransport } from "../fixtures/agent-safety-review.ts";
+import { safetyEnvironment, safetyTransport } from "../fixtures/agent-safety-review.ts";
 import { aliyunSafetyEnvironment, aliyunSafetyTransport } from "../fixtures/aliyun-image-safety.ts";
 import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
 import { createAgentSafetyProvider } from "../../server/candidates/agent-safety-provider.ts";
@@ -24,6 +24,9 @@ import { safetyHash } from "../../server/context/agent-safety-review.ts";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
 import { createAgentAppClient, commandReference, prepareCreative, prepareConfirmation, prepareDisplay,
   restoreCreateCommand, decodeReference, visibleTaskAssets } from "../../clients/agent-app/index.ts";
+
+// A fully decodable reference; capture validates pixels as well as the signature.
+const referencePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNQ7mUBIgYIBQAUOgLRQ6iALQAAAABJRU5ErkJggg==", "base64");
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL, python = process.env.AGENT_APP_TEST_PYTHON;
 const mount = process.env.AGENT_APP_TEST_MOUNT ?? "standalone";
@@ -80,7 +83,7 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
       AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000", ...(green ? aliyunSafetyEnvironment() : safetyEnvironment()) };
     environment.AGENT_APP_STORAGE_IDENTITY = objectStorage.storageIdentity!;
     const safetyConfig = loadAgentSafetyConfiguration(environment), journal = createPostgresSafetyReviewJournal(database);
-    const probe = await createAgentSafetyReviewService(journal, createAgentSafetyProvider(safetyConfig, safety.fetcher), safetyConfig).probe(randomUUID(), safetyPng, "image/png", new AbortController().signal);
+    const probe = await createAgentSafetyReviewService(journal, createAgentSafetyProvider(safetyConfig, safety.fetcher), safetyConfig).probe(randomUUID(), referencePng, "image/png", new AbortController().signal);
     environment.AGENT_APP_REVIEW_ACCEPTANCE_ID = probe.dataId;
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
   }, 60000);
@@ -111,7 +114,18 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
   }
   async function task(id: string) { const response = await request(`/api/ai/agent-tasks/${id}`); expect(response.status).toBe(200); return response.json(); }
   async function completed(id: string, timeout = 25000) {
-    await expect.poll(async () => (await task(id)).state, { timeout, interval: 400 }).toBe("completed"); return task(id);
+    await expect.poll(async () => ["completed", "failed", "cancelled", "needs_review", "unavailable"].includes((await task(id)).state), { timeout, interval: 400 }).toBe(true);
+    const current = await task(id);
+    if (current.state !== "completed") {
+      const binding = (await database.query<{ task_id: string }>(`select task_id from ai_agent_submissions where generation_id=$1::uuid
+        union all select task_id from ai_display_agent_submissions where generation_id=$1::uuid`, [id])).rows[0];
+      const evidence = binding?.task_id ? (await admin.query(`select t.status,t.snapshot->>'error' as error,
+        (select jsonb_agg(jsonb_build_object('event',e.event->>'event_type','diagnostic',e.event->'data'->'diagnostic','failure_code',e.event->'data'->'failure_code'))
+         from ${schema}.agent_runtime_task_traces e where e.task_id=t.id and e.event->>'status'='failed') as failures
+        from ${schema}.agent_runtime_tasks t where t.id=$1::uuid`, [binding.task_id])).rows : [];
+      throw Error(`TERMINAL_FIXTURE_FAILURE ${JSON.stringify({ state: current.state, reason: current.reason, evidence })}`);
+    }
+    return current;
   }
   const creativeInput = () => ({ idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-creative-v1", input: { projectId, requestText: "蓝色滑雪服，保留口袋", productType: "ski_jacket" } });
   async function create() {
@@ -128,8 +142,8 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
   }
   async function approveModel() {
     const id = randomUUID(), assetId = randomUUID(), operations = companyOperations(); companyAssetIds.push(assetId);
-    const asset = await operations.ingest({ assetId, userId, rightsRef: "synthetic-only", sha256: safetyHash(safetyPng), byteLength: safetyPng.length,
-      contentType: "image/png", storageIdentity: objectStorage.storageIdentity!, expiresAt: new Date(Date.now() + 3600000).toISOString() }, safetyPng, new AbortController().signal);
+    const asset = await operations.ingest({ assetId, userId, rightsRef: "synthetic-only", sha256: safetyHash(referencePng), byteLength: referencePng.length,
+      contentType: "image/png", storageIdentity: objectStorage.storageIdentity!, expiresAt: new Date(Date.now() + 3600000).toISOString() }, referencePng, new AbortController().signal);
     const manifest = { version: 1, batchId: randomUUID(), ownerId: userId, models: [{ id, title: "Synthetic model reference", approvalRef: asset.rightsRef, assetId, sha256: asset.sha256 }] };
     const plan = await operations.prepareImport(manifest, new AbortController().signal);
     await operations.executeImport(manifest, plan.planSha256, new AbortController().signal);
@@ -155,7 +169,7 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     const modelId = await approveModel();
     expect((await client.models()).models).toEqual([{ id: modelId, title: "Synthetic model reference", contentPath: `/api/ai/system-models/${modelId}/content` }]);
     const preview = await request(`/api/ai/system-models/${modelId}/content`, undefined, foreign);
-    expect(preview.status).toBe(200); expect(safetyHash(Buffer.from(await preview.arrayBuffer()))).toBe(safetyHash(safetyPng));
+    expect(preview.status).toBe(200); expect(safetyHash(Buffer.from(await preview.arrayBuffer()))).toBe(safetyHash(referencePng));
     const display = prepareDisplay(randomUUID(), policies.display, confirmation, { modelId, outputs: ["model_display", "scene"], scene: "雪地" });
     savedDisplayReference = JSON.stringify(commandReference(display));
     await client.create(display); await completed(display.body.idempotencyKey);
@@ -168,14 +182,31 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
       expect((await request(asset.contentPath, undefined, foreign)).status).toBe(404);
     }
     expect(new Set(hashes).size).toBe(2);
+    // Actual App authentication -> configured reader -> Python progress DTO. GET
+    // must not alter provider counts, credits, or either old task response.
+    const beforeProgress = await upstream.stats();
+    for (const saved of [source, result]) {
+      const progressResponse = await request(`/api/ai/agent-tasks/${saved.id}/progress`);
+      expect(progressResponse.status).toBe(200);
+      const progress = await progressResponse.json();
+      expect(progress).toMatchObject({ version: 1, task: { state: "completed" },
+        delivery: { state: "authorized", authorizedAssetCount: saved.assets.length },
+        runtime: { availability: "available", code: null, progress: { state: "completed" } } });
+      expect(new Set(progress.runtime.progress.modelStages.map((stage: { capability: string }) => stage.capability))).toEqual(new Set(["image", "vision"]));
+      expect(JSON.stringify(progress)).not.toMatch(/Bearer|request_body|reference_images|storageIdentity|https:/u);
+      expect((await request(`/api/ai/agent-tasks/${saved.id}/progress`, undefined, foreign)).status).toBe(404);
+    }
+    const afterProgress = await upstream.stats();
+    // Each statistics command has its own receipt id; all business counters stay fixed.
+    expect(afterProgress).toEqual({ ...beforeProgress, id: afterProgress.id });
     expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3,
       vision_calls: 3, model_image_used: 3, model_vision_used: 3 });
     expect(reviewCalls).toHaveBeenCalledTimes(5); // Probe, independent company photo, and three generated images.
     const references = (await upstream.stats()).reference_reads as string[];
     expect(references.length).toBeGreaterThanOrEqual(3);
     const designSha256 = (await createPostgresAgentMediaRepository(database).source(userId, source.id)).sha256;
-    expect(designSha256).not.toBe(safetyHash(safetyPng));
-    expect(new Set(references)).toEqual(new Set([designSha256, safetyHash(safetyPng)]));
+    expect(designSha256).not.toBe(safetyHash(referencePng));
+    expect(new Set(references)).toEqual(new Set([designSha256, safetyHash(referencePng)]));
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain("access_token=");
     expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual({ reserved_credits: 0, lifetime_charged_credits: 3 });
     const forged = fixture.token(userId).slice(0, -16) + "a".repeat(16);
@@ -200,6 +231,11 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
     expect(visibleTaskAssets(await client.get(decodeReference(JSON.parse(savedCreativeReference))), Date.now())).toEqual([]);
     expect((await client.history()).items.find(item => item.id === original)).toMatchObject({ state: "unavailable", assets: [] });
+    const recoveredProgress = await request(`/api/ai/agent-tasks/${original}/progress`);
+    expect(recoveredProgress.status).toBe(200);
+    expect(await recoveredProgress.json()).toMatchObject({ task: { state: "unavailable" },
+      delivery: { state: "unavailable", authorizedAssetCount: 0 },
+      runtime: { availability: "available", progress: { state: "completed" } } });
     expect((await (await request("/api/ai/system-models")).json()).models).toHaveLength(1);
     await companyOperations().revoke(userId, companyAssetIds[0]!);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);

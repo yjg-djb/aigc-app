@@ -14,6 +14,7 @@ import { createAiEngineStagingAdapter } from "../integrations/ai-engine-staging-
 import { createDisplayAgentStagingAdapter } from "../integrations/display-agent-staging-adapter.ts";
 import { createCreativeAgentArtifactAdapter } from "../integrations/creative-agent-artifact-adapter.ts";
 import { createDisplayAgentArtifactAdapter } from "../integrations/display-agent-artifact-adapter.ts";
+import { createAgentRuntimeProgressReader } from "../integrations/agent-runtime-progress.ts";
 import { createCreativeAgentRequest } from "../integrations/creative-agent-http.ts";
 import type { AgentAppHostConfiguration } from "./agent-app-configuration.ts";
 import { startAgentAppHost, type AgentAppHostResources } from "./agent-app-host.ts";
@@ -104,6 +105,10 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       catch (error) { if (error && typeof error === "object" && "code" in error && error.code === "AI_ENGINE_TASK_NOT_FOUND") return; throw error; }
       throw agentAppError("AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED", 503);
     } };
+    const progress = {
+      creative: createAgentRuntimeProgressReader({ ...input.creative, agent: "creative", timeoutMs: input.timeoutMs, fetcher: transports.agent }),
+      display: createAgentRuntimeProgressReader({ ...input.display, agent: "display", timeoutMs: input.timeoutMs, fetcher: transports.agent }),
+    };
     const creativeArtifacts = createCreativeAgentArtifactAdapter({ scopeHash: input.creative.scopeHash, allowedOrigins: input.artifacts.origins, retentionMs: input.artifacts.retentionMs, timeoutMs: input.timeoutMs, fetcher: transports.artifacts });
     const displayArtifacts = createDisplayAgentArtifactAdapter({ allowedOrigins: input.artifacts.origins, retentionMs: input.artifacts.retentionMs, fetcher: transports.artifacts });
     const identityFetch: typeof fetch = (url, init) => (transports.identity ?? fetch)(url, { ...init, redirect: "error" });
@@ -147,7 +152,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       }
     } catch (error) { try { await database.close(); } finally { storage.close(); } throw error; }
     let closePromise: Promise<void> | undefined;
-    return { database, operationsEnabled, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
+    return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
       ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),

@@ -68,7 +68,8 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
   }) });
   const review = { review: vi.fn(async (meta: { sha256: string }): Promise<Awaited<ReturnType<AgentPrivateReviewPort["review"]>>> => ({ decision: controls.block ? "block" : "allow", sha256: meta.sha256, reviewId: randomUUID(), policyVersion: "synthetic-only" })) };
   const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds, undeliveredPolicy }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1", dispatchTtlSeconds, undeliveredPolicy } };
-  const runtimeOptions = (): AgentAppRuntimeOptions => ({ database, workerId: "app-test", policies, creative, display, creativeArtifacts, displayArtifacts, review, storage: object.storage,
+  let progress: AgentAppRuntimeOptions["progress"];
+  const runtimeOptions = (): AgentAppRuntimeOptions => ({ progress, database, workerId: "app-test", policies, creative, display, creativeArtifacts, displayArtifacts, review, storage: object.storage,
     issuer: { async issue(result) { return { url: "https://synthetic.invalid/authorized-design", expiresAt: result.expiresAt }; } },
     models: { async resolve() { return { url: "https://synthetic.invalid/approved-model" }; } },
     async authenticate(req) {
@@ -89,6 +90,7 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
   const due = async () => database.query("update ai_agent_app_tasks set next_check_at=clock_timestamp()-interval '1 second' where user_id=$1::uuid", [userId]);
   const credit = async () => (await database.query("select available_credits,reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1::uuid", [userId])).rows[0];
   return { userId, foreign, projectId, controls, creative, display, review, policies, object, request, createInput, due, credit, generations, make, runtimeOptions,
+    setProgress(value: AgentAppRuntimeOptions["progress"]) { progress = value; runtime = make(); },
     runtime: () => runtime, restart() { runtime = make(); },
     async close() { await new Promise<void>((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); server.closeAllConnections(); }); object.storage.close(); } };
 }

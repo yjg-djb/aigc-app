@@ -33,7 +33,12 @@ export interface AgentAppTaskView {
   readonly design: { readonly taskId: string; readonly taskVersion: number; readonly identitySha256: string } | null;
   readonly tryOn?: Pick<TryOnIntent, "modelId" | "items" | "scene">;
 }
+export interface AgentAppTaskObservation {
+  readonly item: AgentAppTaskView; readonly admittedAt: string; readonly observedAt: string;
+  readonly binding: { readonly userId: string; readonly projectId: string; readonly taskId: string; readonly scopeHash: string } | null;
+}
 export interface AgentAppTaskRepository {
+  observe(userId: string, id: string): Promise<AgentAppTaskObservation | null>;
   displaySource(userId: string, id: string): Promise<AgentDisplaySource | null>;
   admit(userId: string, command: AgentAppCommand, policy: AgentAppPolicy): Promise<{ readonly id: string; readonly replayed: boolean }>;
   find(userId: string, id: string): Promise<AgentAppTaskView | null>;

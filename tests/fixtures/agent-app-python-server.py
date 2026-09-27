@@ -5,6 +5,7 @@ The parent owns the unique test schema, preserving it across explicit process re
 """
 
 import asyncio
+import base64
 import hashlib
 import json
 import os
@@ -30,13 +31,12 @@ async def main() -> None:
     sys.path.insert(0, str(backend))
     import httpx
     import uvicorn
+    from app.config import settings as settings_module
     from fastapi import Response
     from pydantic import SecretStr
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import NullPool
-
-    from app.config import settings as settings_module
 
     settings = settings_module.Settings(
         _env_file=None,
@@ -118,7 +118,16 @@ async def main() -> None:
     media_port = 0
     reference_reads = []
 
-    async def read_reference(reference: str) -> None:
+    async def read_reference(reference: str) -> bytes:
+        if reference.startswith("data:image/"):
+            prefix, encoded = reference.split(",", 1)
+            if prefix not in {
+                "data:image/png;base64", "data:image/jpeg;base64", "data:image/webp;base64"
+            }:
+                raise ValueError("explicit fixture inline image required")
+            pixels = base64.b64decode(encoded, validate=True)
+            reference_reads.append(hashlib.sha256(pixels).hexdigest())
+            return pixels
         parsed = urlsplit(reference)
         if (
             parsed.scheme != "https"
@@ -134,8 +143,21 @@ async def main() -> None:
             )
             response.raise_for_status()
             reference_reads.append(hashlib.sha256(response.content).hexdigest())
+            return response.content
 
-    vendor = ArkFixture(read_reference)
+    async def reference_transport(request: httpx.Request) -> httpx.Response:
+        if request.method != "GET":
+            raise ValueError("reference capture must only read")
+        return httpx.Response(200, content=await read_reference(str(request.url)),
+                              headers={"content-type": "image/png"})
+
+    reference_capture = ImageAssetCapture(
+        ["https://media.synthetic.invalid"], transport=httpx.MockTransport(reference_transport)
+    )
+    async def verify_reference(reference: str) -> None:
+        await read_reference(reference)
+
+    vendor = ArkFixture(verify_reference, model_display_review=True)
     model_transport = httpx.MockTransport(vendor.handle)
     model_journal = PostgresModelJournal(async_sessionmaker(engine), "e2e-model-allowance")
     configured_models = settings.model_copy(
@@ -208,7 +230,9 @@ async def main() -> None:
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway))
     manager.register(ImageAgent(gateway, asset_capture=capture))
-    manager.register(PresentationAgent(gateway, asset_capture=capture))
+    manager.register(PresentationAgent(
+        gateway, asset_capture=capture, reference_capture=reference_capture
+    ))
     manager.register(DesignValidationAgent(gateway))
     store = PostgresTaskStore(async_sessionmaker(engine, expire_on_commit=False))
     creative = TaskOrchestrator(WorkflowEngine(manager), store)

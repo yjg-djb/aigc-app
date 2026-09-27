@@ -38,6 +38,9 @@ import { createDisplayResultAccessService } from "../orchestration/display-agent
 import { createPrivatePublicationService } from "../orchestration/ai-private-publication-service.ts";
 import { createPrivateResultService } from "../orchestration/ai-private-result-service.ts";
 import { createPrivateCleanupService } from "../orchestration/ai-private-cleanup-service.ts";
+import type { AgentProgressLanes } from "../context/agent-app-progress.ts";
+import { createAgentAppProgressService } from "../orchestration/agent-app-progress-service.ts";
+import { createAgentAppProgressRoutes } from "../api/routes/agent-app-progress-routes.ts";
 import { createAgentAppTaskService } from "../orchestration/agent-app-task-service.ts";
 import { createAgentAppTaskWorker } from "../orchestration/agent-app-task-worker.ts";
 import { createAgentAppCandidateRoutes } from "../api/routes/agent-app-candidate-routes.ts";
@@ -60,6 +63,7 @@ import { createDesignerReferenceRoutes } from "../api/routes/designer-reference-
 import { restoreAgentSubmissionInput } from "../context/creative-agent-submission.ts";
 
 export interface AgentAppRuntimeOptions {
+  readonly progress?: AgentProgressLanes;
   readonly operationsEnabled?: boolean;
   readonly tryOnV2Enabled?: boolean;
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
@@ -96,6 +100,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
     || requireAgentScope(options.display.submissionScope) !== options.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
   const repository = createPostgresAgentAppTaskRepository(database,options.operationsEnabled===true), termination = createPostgresAgentAppTerminationRepository(database);
+  const progress = createAgentAppProgressService(repository, options.progress);
   const failures = createPostgresAgentAppFailureRepository(database);
   const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
   const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);
@@ -173,8 +178,8 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const displayCleanup = createPrivateCleanupService(createPostgresDisplayCleanupRepository(database), storage);
   const privateResults = createPrivateResultService(results, storage);
   let running = false;
-  return Object.freeze({ service,
-    routes: [createTryOnRoutes({ authenticate, service: options.tryOn }),
+  return Object.freeze({ service, progress,
+    routes: [createAgentAppProgressRoutes({ authenticate, service: progress }), createTryOnRoutes({ authenticate, service: options.tryOn }),
       ...(options.designerReferences ? [createDesignerReferenceRoutes(options.designerReferences)] : []),
       createDesignerSessionRoutes({ authenticate, service: designer }),
       createAgentAppDraftRoutes({ authenticate, service: createAgentAppDraftService(drafts, service) }),
