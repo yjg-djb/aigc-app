@@ -3,7 +3,7 @@ import { assessGenerationSafety } from "./ai-generation.ts";
 import { generationIpReviewPattern, generationIpReviewText } from "./ai-generation-safety-text.ts";
 
 // Values and arbitrary user-selected keys never appear in logs. Paths use only known protocol keys.
-const keys = new Set(["creative_agent", "creative", "request_text", "product_type", "constraints", "title", "preferences",
+const keys = new Set(["creative_agent", "creative", "text", "request_text", "product_type", "constraints", "title", "preferences",
   "styles", "colors", "elements", "scenes", "base_brief", "revision_instruction", "designer_origin", "brief",
   "designelements", "style", "usecase", "display_agent", "selection", "scene", "headline", "prompt"]);
 export function agentAdmissionDiagnostic(id: string, input: Readonly<Record<string, unknown>>) {

@@ -1,6 +1,15 @@
 import { expect, it } from "vitest";
 import { agentAdmissionDiagnostic } from "../../server/context/agent-admission-diagnostic.ts";
 import { assessGenerationSafety } from "../../server/context/ai-generation.ts";
+import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
+
+it("identifies the real creative protocol text key instead of masking it as an arbitrary field", () => {
+  const command = captureAgentAppCommand("creative", {idempotencyKey:"80000000-0000-4000-8000-000000000001",expectedPriceVersion:"synthetic-v1",
+    input:{projectId:"80000000-0000-4000-8000-000000000002",requestText:"Add a logo. Private design description."}});
+  const result = agentAdmissionDiagnostic(command.id,command.input);
+  expect(result.reviewFields).toEqual(["$.creative_agent.creative.text"]);
+  expect(JSON.stringify(result)).not.toContain("Private design description");
+});
 
 it("locates the generated constraint after whole-input normalization without logging user text, IDs or arbitrary keys", () => {
   const input = { creative_agent: { creative: { request_text: "No logo.", constraints: ["保留品牌商标，私人描述"] } },
