@@ -1,0 +1,59 @@
+{
+  "round": 7,
+  "status": "creation-and-save-passed-display-failed",
+  "client": "Android 0.1.0 (13), LDPlayer Android 9",
+  "clientSource": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "apiSourceFromUserRolloutReceipt": "7fe4a77f5535d1bf018301d8f11d2cbf49194e34",
+  "creation": {
+    "submittedAt": "2026-09-27T06:06:14.291Z",
+    "observedWaitingAt": "2026-09-27T06:08:19.953Z",
+    "observedCompleteAt": "2026-09-27T06:09:01.283Z",
+    "observedWaitRangeSeconds": [
+      125.662,
+      166.992
+    ],
+    "product": "Gray T-shirt, small white geometric mountain on left chest; no person",
+    "serverExecutionSeconds": 135.74,
+    "imageCallSeconds": 85.401,
+    "visionCallSeconds": 43.387,
+    "otherExecutionSeconds": 6.952
+  },
+  "save": {
+    "clickedAt": "2026-09-27T06:09:33.174Z",
+    "worksBefore": 4,
+    "worksAfter": 5,
+    "confirmationStayedInCreation": true,
+    "latencySeconds": null
+  },
+  "display": {
+    "submittedAt": "2026-09-27T06:15:13.533Z",
+    "observedWaitingAt": "2026-09-27T06:17:28.177Z",
+    "observedFailedAt": "2026-09-27T06:18:38.118Z",
+    "observedWaitRangeSeconds": [
+      134.644,
+      204.585
+    ],
+    "serverExecutionSeconds": 180.174,
+    "imageCallSeconds": 121.64,
+    "completedVisionCallSeconds": 22.144,
+    "unresolvedVisionCallCount": 1,
+    "unallocatedExecutionSecondsIncludingUnresolvedCall": 36.39,
+    "failureCode": "PRESENTATION_REVIEW_UNAVAILABLE",
+    "creditsReservationState": "released",
+    "newImageDelivered": false
+  },
+  "validation": {
+    "mobileRegressionPassed": 82,
+    "diagnosticRegressionPassed": 6,
+    "newBinaryBuilt": false,
+    "updatedNativeClientAccepted": false
+  },
+  "events": "native-admission-followup-v1-evidence/events.json",
+  "serverEvidence": "native-round7-server-timings.json",
+  "limitations": [
+    "Observed UI time ranges are sampled, not exact completion timestamps.",
+    "No receipt means unknown duration/outcome, not zero or a retry permission.",
+    "Backend provider charge is not established by released App credits.",
+    "No iPhone or Chinese IME acceptance."
+  ]
+}

@@ -1,0 +1,121 @@
+[
+  {
+    "at": "2026-09-27T05:57:23.024Z",
+    "label": "creation-entry",
+    "note": "Follow-up round 7, existing Android 13; backend reported deployed by user screenshot.",
+    "file": "01-creation-entry.png",
+    "sha256": "abf46744fd2a07665a6016962aee4de464a18de9fdd5bb6124444c1271f8a96b"
+  },
+  {
+    "at": "2026-09-27T05:59:21.486Z",
+    "label": "template-list-image-errors",
+    "note": "Multiple template thumbnails show image load failure; original target 岩灰运动T恤 remains selectable.",
+    "file": "02-template-list-image-errors.png",
+    "sha256": "70969defee85e0cbd4e3095857331706b03ea34d36f9409f55d094d52d817be4"
+  },
+  {
+    "at": "2026-09-27T06:02:51.652Z",
+    "label": "gray-template",
+    "note": "Original gray T-shirt selected; same template as rejected round 1.",
+    "file": "03-gray-template.png",
+    "sha256": "aa3e8c48d0cdefc30ea75cf07a735dc283d97f41936c88e54b8431ed21bee63f"
+  },
+  {
+    "at": "2026-09-27T06:05:32.904Z",
+    "label": "prompt-entered",
+    "note": "Sky text injection did not insert content after two attempts; Android adb input text used for native focused field only. No API request submitted through tooling.",
+    "file": "04-prompt-entered.png",
+    "sha256": "05c21b1c3d397e8fbc1aec77b6d89f46990d8518314e2454133c46b39ea09a46"
+  },
+  {
+    "at": "2026-09-27T06:06:14.716Z",
+    "label": "creation-submitted",
+    "note": "Submit key action at 2026-09-27T06:06:14.291Z; same prompt as round 1.",
+    "file": "05-creation-submitted.png",
+    "sha256": "6b2d2ea3a56f8b32ab1c02be9c967035a82c777fb1a9ce28b5068fe6c39f4265"
+  },
+  {
+    "at": "2026-09-27T06:06:28.093Z",
+    "label": "creation-wait-1",
+    "note": "First post-submit observation.",
+    "file": "06-creation-wait-1.png",
+    "sha256": "25314ab1a346ce54665657c0ab6f92f3aaa2833e5234980aa1fa629694f083c2"
+  },
+  {
+    "at": "2026-09-27T06:07:41.329Z",
+    "label": "creation-wait-2",
+    "note": "Second post-submit observation; elapsed 87.0 seconds.",
+    "file": "07-creation-wait-2.png",
+    "sha256": "13d6d50bd56d1ed4c2847f32161a5969250a52971c530f64a4456bd671caa3e6"
+  },
+  {
+    "at": "2026-09-27T06:08:19.953Z",
+    "label": "creation-wait-3",
+    "note": "Observation after 125.7 seconds.",
+    "file": "08-creation-wait-3.png",
+    "sha256": "9a91200a135e516f035d56d4cb91509487c4c4404790f1f21c3f4b593b8c063d"
+  },
+  {
+    "at": "2026-09-27T06:09:01.283Z",
+    "label": "creation-wait-4",
+    "note": "Observation after 167.0 seconds.",
+    "file": "09-creation-wait-4.png",
+    "sha256": "af5443e44862e29f23370e359a095f19080fa629db9fb9395fff956ba59d4dfc"
+  },
+  {
+    "at": "2026-09-27T06:09:55.586Z",
+    "label": "save-confirmed",
+    "note": "Post-confirmation state; save clicked 2026-09-27T06:09:33.174Z",
+    "file": "10-save-confirmed.png",
+    "sha256": "0da0d74fb3d20f7f8fa074d14cc911aee22b5b2013c27eb08406757180ea720e"
+  },
+  {
+    "at": "2026-09-27T06:10:27.817Z",
+    "label": "display-saved-work",
+    "note": "Observe saved work list after manual display navigation; confirmation itself stayed in creation.",
+    "file": "11-display-saved-work.png",
+    "sha256": "476d84e16f397f1c12ec75a19da80889b7ad295991444c1cce2078bf260433ce"
+  },
+  {
+    "at": "2026-09-27T06:11:46.607Z",
+    "label": "mountain-work-readable",
+    "note": "New gray T-shirt with white mountain appears in My Works; count increased 4 to 5.",
+    "file": "12-mountain-work-readable.png",
+    "sha256": "8d323a55a285d17d1f14851548762da80674ab818c805b3a6efabfca2ba7001c"
+  },
+  {
+    "at": "2026-09-27T06:14:20.704Z",
+    "label": "display-input",
+    "note": "Single selected work 岩灰运动T恤; default gray-clothed female model visible.",
+    "file": "13-display-input.png",
+    "sha256": "73445d796ceaaf4ee0c98f8717dee51b4692a938ca794e16494bd1c57f8a45be"
+  },
+  {
+    "at": "2026-09-27T06:15:13.910Z",
+    "label": "display-submitted",
+    "note": "Display submit clicked 2026-09-27T06:15:13.533Z; one work, original selected model.",
+    "file": "14-display-submitted.png",
+    "sha256": "d33eb48d15d37e0df8ce1e774e7c5cd51b0590354f7f48475ac9570ea611da83"
+  },
+  {
+    "at": "2026-09-27T06:15:53.899Z",
+    "label": "display-wait-1",
+    "note": "Observation after 40.4 seconds.",
+    "file": "15-display-wait-1.png",
+    "sha256": "7c6ba06bd49cf060c932f79e7e2928016f6c34aef090bad60ac28fd45ac00c13"
+  },
+  {
+    "at": "2026-09-27T06:17:28.177Z",
+    "label": "display-wait-2",
+    "note": "Observation after 134.6 seconds.",
+    "file": "16-display-wait-2.png",
+    "sha256": "fac0e18f59b1dc60540ed346adcba33d2ee1d6923ab9e2d1c0177836502752cf"
+  },
+  {
+    "at": "2026-09-27T06:18:38.118Z",
+    "label": "display-wait-3",
+    "note": "Observation after 204.6 seconds.",
+    "file": "17-display-wait-3.png",
+    "sha256": "d59f0e594fc252f99aa2548b721250c128a7cbc1f317d45f9034ca9eb7c9746f"
+  }
+]

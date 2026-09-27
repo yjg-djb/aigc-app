@@ -1,0 +1,132 @@
+{
+  "provenance": "Manual transcription of user-supplied terminal screenshot; not a new paid test or live API query.",
+  "screenshot": "native-admission-followup-v1-evidence/18-server-diagnostic.png",
+  "queryWindowUtc": [
+    "2026-09-27T06:06:00Z",
+    "2026-09-27T06:19:00Z"
+  ],
+  "diagnostic": {
+    "status": "complete",
+    "successfulSections": 6,
+    "sections": 6,
+    "readOnly": true
+  },
+  "dialogue": {
+    "ref": "6549b31edcd0",
+    "created_at": "2026-09-27T06:06:15.612823+00:00",
+    "state": "completed",
+    "intent_state": "admitted",
+    "failure_code": null,
+    "queue_s": 0.516,
+    "execution_s": 11.459
+  },
+  "generations": [
+    {
+      "ref": "6549b31edcd0",
+      "engine_ref": "8f253dd31ffe",
+      "agent": "creative",
+      "created_at": "2026-09-27T06:06:27.590841+00:00",
+      "started_at": "2026-09-27T06:06:28.645462+00:00",
+      "completed_at": "2026-09-27T06:08:44.385494+00:00",
+      "status": "completed",
+      "error_code": null,
+      "attempt_count": 1,
+      "provider_invoked": true,
+      "provider": "direct-ark",
+      "model": "doubao-seedream-5-0-pro-260628",
+      "credits_state": "charged",
+      "queue_s": 1.055,
+      "execution_s": 135.74
+    },
+    {
+      "ref": "05a71c9ccec0",
+      "engine_ref": "e87871affaff",
+      "agent": "display",
+      "created_at": "2026-09-27T06:15:14.869719+00:00",
+      "started_at": "2026-09-27T06:15:15.462579+00:00",
+      "completed_at": "2026-09-27T06:18:15.637025+00:00",
+      "status": "failed",
+      "error_code": "AI_AGENT_UNDELIVERED",
+      "attempt_count": 1,
+      "provider_invoked": true,
+      "provider": "direct-ark",
+      "model": "doubao-seedream-5-0-pro-260628",
+      "credits_state": "released",
+      "queue_s": 0.593,
+      "execution_s": 180.174
+    }
+  ],
+  "displayFailure": {
+    "engine_ref": "e87871affaff",
+    "output_kind": "model_display",
+    "stage": "review",
+    "code": "PRESENTATION_REVIEW_UNAVAILABLE",
+    "attempts": 2,
+    "reviewed": false,
+    "passed": false,
+    "score": 0,
+    "fidelity": 0,
+    "aesthetic": 0,
+    "intent_met": false,
+    "underlyingFailureCode": null,
+    "failureEventAt": "2026-09-27T06:18:15.116634Z",
+    "note": "Zero scores are the unavailable-review sentinel, not an actual visual assessment. Underlying error code was not selected by v1."
+  },
+  "modelCalls": [
+    {
+      "engine_ref": "8f253dd31ffe",
+      "capability": "image",
+      "started_at": "2026-09-27T06:06:31.034449+00:00",
+      "completed_at": "2026-09-27T06:07:56.434985+00:00",
+      "receipt_s": 85.401,
+      "has_receipt": true
+    },
+    {
+      "engine_ref": "8f253dd31ffe",
+      "capability": "vision",
+      "started_at": "2026-09-27T06:07:56.459137+00:00",
+      "completed_at": "2026-09-27T06:08:39.846458+00:00",
+      "receipt_s": 43.387,
+      "has_receipt": true
+    },
+    {
+      "engine_ref": "e87871affaff",
+      "capability": "image",
+      "started_at": "2026-09-27T06:15:21.133342+00:00",
+      "completed_at": "2026-09-27T06:16:17.588374+00:00",
+      "receipt_s": 56.455,
+      "has_receipt": true
+    },
+    {
+      "engine_ref": "e87871affaff",
+      "capability": "vision",
+      "started_at": "2026-09-27T06:16:17.722725+00:00",
+      "completed_at": "2026-09-27T06:16:39.866872+00:00",
+      "receipt_s": 22.144,
+      "has_receipt": true
+    },
+    {
+      "engine_ref": "e87871affaff",
+      "capability": "image",
+      "started_at": "2026-09-27T06:16:39.981172+00:00",
+      "completed_at": "2026-09-27T06:17:45.166503+00:00",
+      "receipt_s": 65.185,
+      "has_receipt": true
+    },
+    {
+      "engine_ref": "e87871affaff",
+      "capability": "vision",
+      "started_at": "2026-09-27T06:17:45.317903+00:00",
+      "completed_at": null,
+      "receipt_s": null,
+      "has_receipt": false
+    }
+  ],
+  "limits": [
+    "Task timings exclude human interaction and UI refresh delay.",
+    "Model receipt durations include transport, provider and journal completion, not pure inference.",
+    "Missing model receipt is not zero latency or authorization to retry.",
+    "Released credit reservation does not prove zero provider charges."
+  ],
+  "screenshotSha256": "e27e659c49cbd37744842efad52e9080f23546d27de3ad737e94f2969dff0fe6"
+}
