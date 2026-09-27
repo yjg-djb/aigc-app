@@ -3,6 +3,7 @@
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 
 from sqlalchemy import RowMapping, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -125,9 +126,11 @@ class ModelAllowanceOperations:
                 self._same_provision(await self._provision(session))
                 replayed = True
             else:
-                if self.manifest.version != 3:
+                if self.manifest.version not in (3, 4):
                     raise AllowanceOperationError("MODEL_ALLOWANCE_POLICY_RETIRED")
-                now = (await session.execute(text("SELECT clock_timestamp()"))).scalar_one()
+                now: datetime = (
+                    await session.execute(text("SELECT clock_timestamp()"))
+                ).scalar_one()
                 if self.manifest.expiration <= now:
                     raise AllowanceOperationError("MODEL_ALLOWANCE_PLAN_EXPIRED")
                 manifest = self.manifest

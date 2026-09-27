@@ -27,6 +27,8 @@ if configured is not None and configured != BASE:
 
 @unittest.skipUnless(configured, "isolated operations database is not configured")
 class ContinuousModels(unittest.IsolatedAsyncioTestCase):
+    POLICY_VERSION = 3
+
     async def asyncSetUp(self):
         self.name = "ai_operations_model_" + uuid4().hex
         self.admin = create_async_engine(BASE, poolclass=NullPool, isolation_level="AUTOCOMMIT")
@@ -59,6 +61,7 @@ class ContinuousModels(unittest.IsolatedAsyncioTestCase):
 
     def provider(self, fixture=None):
         return ArkModelProvider(api_key="synthetic-ark-key", image_model="synthetic-image-model", vision_model="synthetic-vision-model",
+            policy_version=self.POLICY_VERSION,
             journal=PostgresModelJournal(async_sessionmaker(self.database), "expired-trial", operations_checksum=self.checksum),
             image_origins=["https://assets.example"], reference_origins=["https://assets.example"],
             transport=httpx.MockTransport((fixture or self.fixture).handle))
@@ -109,6 +112,10 @@ class ContinuousModels(unittest.IsolatedAsyncioTestCase):
         async with self.database.connect() as connection:
             self.assertEqual((await connection.execute(text("SELECT count(*) FROM ai_operations.calls"))).scalar_one(),1)
             self.assertEqual((await connection.execute(text("SELECT count(*) FROM agent_model_invocations WHERE receipt IS NULL"))).scalar_one(),1)
+
+
+class StructuredContinuousModels(ContinuousModels):
+    POLICY_VERSION = 4
 
 
 if __name__ == "__main__":

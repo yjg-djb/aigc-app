@@ -38,7 +38,7 @@ __all__ = ["database"]
 
 def payload(schema: str = "model_test_offline") -> dict[str, object]:
     return {
-        "version": 2,
+        "version": 3,
         "deployment_ref": "synthetic-deployment",
         "authorization_ref": "synthetic-test-only",
         "allowance_id": "test-allowance",
@@ -107,7 +107,7 @@ def test_offline_policy_versions_decoded_images_and_invalidates_the_legacy_diges
         {"manifest": historical.model_dump(mode="json"), "policy_sha256": digest(legacy)}
     )
     assert prepare_allowance(historical)["can_provision_new"] is False
-    assert manifest.configuration.policy() == {
+    assert manifest.configuration.policy(version=2) == {
         **legacy,
         "adapter": "ark-direct-v2",
         "image_validation": "decoded-still-v1",

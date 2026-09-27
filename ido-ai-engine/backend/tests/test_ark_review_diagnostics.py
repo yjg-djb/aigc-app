@@ -82,7 +82,12 @@ async def test_failed_review_has_safe_precise_code_and_no_receipt(fault: str, co
                 "POST",
                 "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
                 headers={"authorization": "Bearer synthetic-ark-key"},
-                json={"model": "synthetic-vision-model", "thinking": {"type": "disabled"}, "n": 1},
+                json={
+                    "model": "synthetic-vision-model",
+                    "thinking": {"type": "disabled"},
+                    "n": 1,
+                    "messages": [{"role": "system", "content": "Synthetic base review"}],
+                },
             )
         )
         value.parameters["requirements"] = {"review_mode": "try_on_fidelity"}

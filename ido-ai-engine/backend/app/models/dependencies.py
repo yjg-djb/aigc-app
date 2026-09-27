@@ -63,6 +63,7 @@ def build_model_gateway(
             reference_origins=settings.direct_ark_reference_origins,
             image_origins=settings.image_capture_allowed_origins,
             vision_max_output_tokens=settings.direct_ark_vision_max_output_tokens,
+            policy_version=settings.direct_ark_policy_version,
             timeout_seconds=settings.model_request_timeout_seconds,
             image_timeout_seconds=settings.model_image_request_timeout_seconds,
             transport=model_transport,

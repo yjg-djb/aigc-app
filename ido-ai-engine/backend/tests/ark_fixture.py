@@ -88,6 +88,9 @@ class ArkFixture:
         self.visions.append(request)
         assert body["thinking"] == {"type": "disabled"} and body["n"] == 1
         passed = len(self.visions) > self.fail_reviews
+        review = review_payload(passed=passed)
+        if "unverified_details" in body["messages"][0]["content"]:
+            review["unverified_details"] = []
         return httpx.Response(
             200,
             json={
@@ -99,7 +102,7 @@ class ArkFixture:
                         "finish_reason": "stop",
                         "message": {
                             "role": "assistant",
-                            "content": json.dumps(review_payload(passed=passed)),
+                            "content": json.dumps(review),
                         },
                     }
                 ],

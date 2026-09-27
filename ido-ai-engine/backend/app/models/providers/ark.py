@@ -7,6 +7,7 @@ Models are explicitly provisioned, not selected or upgraded by this adapter.
 import asyncio
 import json
 import re
+from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -38,6 +39,7 @@ from app.models.providers.ark_policy import (
     ark_policy,
     image_sequence_options,
 )
+from app.models.providers.ark_review_format import review_response_format, structured_review_type
 from app.models.providers.base import ModelProvider
 from app.models.types import ModelCapability, ModelRequest, ModelResponse, ModelUsage
 from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
@@ -70,6 +72,7 @@ class ArkModelProvider(ModelProvider):
         reference_origins: list[str],
         image_origins: list[str],
         vision_max_output_tokens: int = 4000,
+        policy_version: Literal[3, 4] = 3,
         timeout_seconds: float = 120,
         image_timeout_seconds: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -90,13 +93,17 @@ class ArkModelProvider(ModelProvider):
         self._timeout = timeout_seconds
         self._image_timeout = image_timeout_seconds or timeout_seconds
         self._transport = transport
-        self.policy_sha256 = digest(
+        if type(policy_version) is not int or policy_version not in (3, 4):
+            raise ValueError("unsupported runtime Ark policy version")
+        self._policy_version: Literal[3, 4] = policy_version
+        self.policy_sha256: str = digest(
             ark_policy(
                 image_model=image_model,
                 vision_model=vision_model,
                 reference_origins=reference_origins,
                 image_origins=image_origins,
                 vision_max_output_tokens=vision_max_output_tokens,
+                version=policy_version,
             )
         )
 
@@ -276,13 +283,19 @@ class ArkModelProvider(ModelProvider):
             if len(criteria.encode()) > 100000:
                 raise ArkProviderError("review requirements exceed bound")
             content.append({"type": "text", "text": request.prompt + "\nCriteria: " + criteria})
+            if self._policy_version == 4:
+                review_schema = structured_review_type(review_schema)
             body = {
                 "model": model,
                 "stream": False,
                 "max_tokens": self._tokens,
                 "n": 1,
                 "thinking": {"type": "disabled"},
-                "response_format": {"type": "json_object"},
+                "response_format": (
+                    review_response_format(review_schema)
+                    if self._policy_version == 4
+                    else {"type": "json_object"}
+                ),
                 "messages": [
                     {
                         "role": "system",
@@ -500,6 +513,8 @@ class ArkModelProvider(ModelProvider):
             == "creative_design_source"
             else ArkReview
         )
+        if self._policy_version == 4:
+            review_type = structured_review_type(review_type)
         try:
             review = review_type.model_validate_json(message.content)
         except ValidationError as error:

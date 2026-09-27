@@ -4,7 +4,11 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from app.schemas.try_on_review import TryOnVisualReview
+from app.schemas.try_on_review import (
+    TryOnComponentReview,
+    TryOnGarmentReview,
+    TryOnVisualReview,
+)
 
 Score = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 ReviewText = Annotated[str, Field(max_length=2000)]
@@ -61,6 +65,28 @@ class ArkReview(BaseModel):
 
 class ArkTryOnReview(ArkReview):
     try_on: TryOnVisualReview
+
+
+class StructuredGarmentReview(TryOnGarmentReview):
+    # v3 receipts retain their original defaults. New structured responses must
+    # supply the evidence explicitly, including an empty list for single pieces.
+    components: list[TryOnComponentReview] = Field(max_length=2)
+
+
+class StructuredTryOnVisualReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    person_count: int = Field(ge=0, le=20)
+    same_person: bool
+    person_reference_sufficient: bool
+    person_consistency_score: Score
+    head_fully_visible: bool
+    feet_fully_visible: bool
+    garments: list[StructuredGarmentReview] = Field(min_length=1, max_length=3)
+
+
+class ArkStructuredTryOnReview(ArkReview):
+    try_on: StructuredTryOnVisualReview
 
 
 class ArkModelDisplayReview(ArkReview):

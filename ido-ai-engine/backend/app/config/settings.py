@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     ai_operations_schema_sha256: str | None = None
     direct_ark_reference_origins: list[str] = Field(default_factory=list)
     direct_ark_vision_max_output_tokens: int = Field(default=4000, ge=1, le=4000)
+    direct_ark_policy_version: Literal[3, 4] = 3
     model_request_timeout_seconds: float = Field(default=120, gt=0, le=600)
     model_image_request_timeout_seconds: float = Field(default=300, gt=0, le=600)
     app_image_api_url: str | None = None
@@ -68,6 +69,16 @@ class Settings(BaseSettings):
     embedding_dimensions: int = Field(default=256, ge=32, le=4_096)
     knowledge_store_backend: Literal["memory", "postgres"] = "memory"
     creative_profile_store_backend: Literal["memory", "postgres"] = "memory"
+
+    @field_validator("direct_ark_policy_version", mode="before")
+    @classmethod
+    def explicit_policy_version(cls, value: object) -> object:
+        # Environment values are strings; do not accept loose numeric coercion.
+        if isinstance(value, str) and value in ("3", "4"):
+            return int(value)
+        if type(value) is not int:
+            raise ValueError("explicit Ark policy version required")
+        return value
 
 
 @lru_cache
