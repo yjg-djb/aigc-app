@@ -9,12 +9,41 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('native_diagnostic', ROOT / 'ops/display-repair/native-followup-diagnostic-v2.py')
+spec = importlib.util.spec_from_file_location('native_diagnostic', ROOT / 'ops/display-repair/native-followup-diagnostic-v3.py')
 diagnostic = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(diagnostic)
 
 
 class NativeDiagnosticTests(unittest.TestCase):
+    def test_multiline_postgres_aggregate_is_one_document_not_json_lines(self):
+        # json_agg(row) separates actual records with physical line breaks.
+        output = '{"kind" : "dialogue", "rows" : [{"ref":"test-one","dialogue_s":16.2}, \n {"ref":"test-two","dialogue_s":18.3}]}\n'
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            diagnostic.evidence_document(output, 'dialogue')
+        self.assertEqual(len(out.getvalue().splitlines()), 1)
+        self.assertEqual(json.loads(out.getvalue()), json.loads(output))
+
+    def test_single_empty_and_multiline_arrays_all_preserve_real_values(self):
+        for kind in ('dialogue', 'generation', 'model_calls'):
+            for rows in ([], [{'ref':'test-one','receipt_s':None}], [{'ref':'test-one'}, {'ref':'test-two'}]):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    diagnostic.evidence_document(json.dumps({'kind':kind,'rows':rows}, indent=2), kind)
+                self.assertEqual(json.loads(out.getvalue())['rows'], rows)
+
+    def test_invalid_or_oversized_document_does_not_emit_partial_success(self):
+        values = ['{"kind":"dialogue","rows":[]',
+                  '{"kind":"dialogue","rows":[]}\n{"private":"extra"}',
+                  '{"kind":"generation","rows":[]}',
+                  json.dumps({'kind':'dialogue','rows':[{}]*21}),
+                  json.dumps({'kind':'dialogue','rows':['unexpected']})]
+        for value in values:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises((ValueError, diagnostic.DiagnosticFailure)):
+                diagnostic.evidence_document(value, 'dialogue')
+            self.assertEqual(out.getvalue(), '')
+
     def test_sections_are_separate_bounded_read_only_transactions(self):
         queries = list(diagnostic.timing_queries())
         self.assertEqual([kind for kind, _ in queries], ['dialogue', 'generation', 'model_calls'])
