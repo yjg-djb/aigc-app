@@ -81,7 +81,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
     return () => { active = false; };
   }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision]);
   const busy = live.loading || live.busy || canvasPending(live.task);
-  const disabled = busy || live.submissionUnconfirmed;
+  const disabled = busy || live.submissionUnconfirmed || !live.client;
   return { catalog, modelId, scene, workId, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {

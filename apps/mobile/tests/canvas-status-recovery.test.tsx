@@ -7,6 +7,20 @@ import { aiCanvasCopy as copy } from "../src/shared/messages/aiCanvas";
 vi.mock("../src/shared/ui/OutlineIcon", () => ({ OutlineIcon: () => null }));
 afterEach(cleanup);
 
+it("does not report the previous settled failure while a new designer turn is waiting for its task", () => {
+  const task = { ...designerTask("80000000-0000-4000-8000-000000000001"), state: "failed" as const,
+    billing: { ...designerTask("80000000-0000-4000-8000-000000000001").billing, state: "released" as const } };
+  const props = { loading: false, busy: true, uncertain: false, error: null, onReload: vi.fn(), task };
+  const view = render(<CanvasGenerationStatus {...props} awaitingNewTask />);
+  expect(view.queryByText(copy.failed)).toBeNull();
+  view.rerender(<CanvasGenerationStatus {...props} awaitingNewTask primaryError="本次未受理" />);
+  expect(view.getByText("本次未受理")).toBeDefined();
+  view.rerender(<CanvasGenerationStatus {...props} awaitingNewTask task={{ ...task, reason: "AI_AGENT_UPSTREAM_FAILED", billing: { ...task.billing, state: "reserved" } }} />);
+  expect(view.getByText(copy.failureHeld)).toBeDefined();
+  view.rerender(<CanvasGenerationStatus {...props} awaitingNewTask={false} />);
+  expect(view.getByText(copy.failed)).toBeDefined();
+});
+
 it.each(["reserved", "released", "charged"] as const)("reports unavailable reference without inventing a refund when billing is %s", billingState => {
   const task = designerTask("80000000-0000-4000-8000-000000000001");
   const view = render(<CanvasGenerationStatus loading={false} busy={false} uncertain={false} error={null}

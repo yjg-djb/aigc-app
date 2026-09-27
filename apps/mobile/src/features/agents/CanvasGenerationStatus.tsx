@@ -7,15 +7,16 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { canvasFailureHeld } from "./useAgentWorkspace";
 
 /** Only actionable failures use the existing canvas overlay. Progress never adds a layout row. */
-export function CanvasGenerationStatus({ busy, error, primaryError, task, uncertain, onReload, onTaskReload = onReload, showProgress = false, onCancel }: {
+export function CanvasGenerationStatus({ busy, error, primaryError, task, uncertain, onReload, onTaskReload = onReload, showProgress = false, onCancel, awaitingNewTask = false }: {
   loading: boolean; busy: boolean; error: string | null; task: AgentTask | null; uncertain: boolean; onReload: () => void;
   showProgress?: boolean; onCancel?: () => void; onTaskReload?: () => void; primaryError?: string | null;
+  awaitingNewTask?: boolean;
 }) {
   const [dismissed, setDismissed] = useState("");
   const heldFailure = canvasFailureHeld(task);
   const progress = showProgress && task && ["queued", "processing", "delivering", "needs_review"].includes(task.state)
     ? copy[task.state] : "";
-  const terminal = task && ["failed", "unavailable", "cancelled"].includes(task.state);
+  const terminal = !awaitingNewTask && task && ["failed", "unavailable", "cancelled"].includes(task.state);
   const taskFailure = heldFailure || !primaryError && terminal;
   const referenceFailure = task?.reason === "AI_DESIGNER_REFERENCE_UNAVAILABLE"
     ? task.billing.state === "released" ? copy.referenceUnavailableReleased : copy.referenceUnavailable : null;

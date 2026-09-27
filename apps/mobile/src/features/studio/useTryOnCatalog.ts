@@ -21,8 +21,12 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
   const lease = useRef<{ client: AgentWorkspaceClient; live: boolean; busy: Set<TryOnSource>; controller: AbortController } | null>(null);
   const selectionRevision = useRef(0);
   const matching = pages.client === client && pages.binding === binding && pages.revision === revision;
-  if (!matching) setPages({ client, binding, revision, rows: blank() });
-  const view = matching && client ? pages.rows : blank();
+  const refreshing = (): Record<TryOnSource, Page> => Object.fromEntries(tryOnSources.map(source => [source,
+    { ...pages.rows[source], loading: true, error: null }])) as Record<TryOnSource, Page>;
+  // Keep same-account card metadata while revalidating; private pixels still
+  // expire with the client lease. An account change must start completely empty.
+  const view = matching ? pages.rows : pages.binding === binding ? refreshing() : blank();
+  if (!matching) setPages({ client, binding, revision, rows: view });
   useLayoutEffect(() => {
     if (!client) return;
     const owner = { client, live: true, busy: new Set<TryOnSource>(), controller: new AbortController() };

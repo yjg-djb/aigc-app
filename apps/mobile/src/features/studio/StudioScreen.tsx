@@ -22,6 +22,7 @@ import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayContr
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import type { ConfirmedDesign, TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
@@ -62,6 +63,7 @@ export function StudioScreen(props: StudioProps) {
   return <StudioCanvas key={`${session.sessionBinding ?? "signed-out"}:${source?.id ?? ""}:${version}`} {...props} source={source} />;
 }
 function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenCart, source, confirmedDesign }: StudioProps) {
+  const screenActive = useScreenActivity();
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
@@ -70,7 +72,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
   const [outputId, setOutputId] = useState<string | null>(null);
   const { modelId, scene: liveScene, busy: liveBusy } = tryOn;
-  const sceneOnly = modelId === null;
+  // An unread model list is not a user choice to switch to scene-only mode.
+  const sceneOnly = !live.loading && modelId === null;
   const singleWork = sceneOnly || tryOn.singleWork;
   const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId);
   const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
@@ -182,6 +185,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         void sceneState.generate(); return;
       }
       if (!selectedItems.length) { flash(aiCopy.noDesign); return; }
+      if (modelId === null) { setPickerOpen(true); return; }
       try { void live.generateTryOn(selectedTryOnItems(selectedItems), modelId, liveScene); }
       catch { flash(aiCopy.unavailable); }
       return;
@@ -332,7 +336,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       /></>}
 
       <StudioPreviewPicker
-        visible={pickerOpen}
+        visible={screenActive && pickerOpen}
         liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
           disabled={boundary.status === "ready" && tryOn.disabled} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
           {shownTask?.state === "completed" ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
@@ -349,7 +353,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         }}
       />
       <StudioSubjectPrivacySheet
-        visible={privacyOpen}
+        visible={screenActive && privacyOpen}
         accepted={privacyAccepted}
         hasPhoto={hasSelfPhoto}
         error={uploadError}
@@ -360,14 +364,14 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onUseSystem={() => { setSourceMode("system"); setPrivacyOpen(false); setPickerOpen(false); setUploadError(""); }}
       />
       <MatchedProductsSheet
-        visible={productsOpen}
+        visible={screenActive && productsOpen}
         products={previewWorks}
         cartIds={cartIds}
         onClose={() => setProductsOpen(false)}
         onBuy={(product) => { setProductsOpen(false); onCheckout(product.id); }}
         onAddToCart={(product) => onAddToCart(product.id)}
       />
-      <ShareSheet onClose={() => setShareVisible(false)} title={localPreview ? `${primaryWork?.title ?? "试穿预览"} · ${angleLabel}` : aiCopy.result} visible={shareVisible} />
+      <ShareSheet onClose={() => setShareVisible(false)} title={localPreview ? `${primaryWork?.title ?? "试穿预览"} · ${angleLabel}` : aiCopy.result} visible={screenActive && shareVisible} />
     </View>
   );
 }

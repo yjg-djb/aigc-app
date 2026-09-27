@@ -1,4 +1,4 @@
-import { createElement, useContext, type ReactNode } from "react";
+import { createElement, useContext, useState, type ReactNode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners } from "./native-test-boundary";
@@ -38,7 +38,8 @@ const harness = vi.hoisted(() => {
   };
 });
 function stub(name: string) { return (props: Record<string, unknown>) => {
-  harness.props[name] = { ...props, focused: useContext(ScreenFocusContext) };
+  const [draft, setDraft] = useState("");
+  harness.props[name] = { ...props, focused: useContext(ScreenFocusContext), draft, setDraft };
   return createElement("div", { "data-screen": name });
 }; }
 vi.mock("react-native", async original => ({
@@ -115,6 +116,33 @@ beforeEach(() => {
   Keyboard.visible = false;
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+it("retains opened creation/display workspaces across tabs, pauses their focus and clears both on account change", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  expect(harness.props.create).toBeUndefined(); expect(harness.props.studio).toBeUndefined();
+  invoke("bar", "onSelect", "create"); invoke("create", "setDraft", "尚未发送的创作描述");
+  const creation = view.container.querySelector('[data-screen="create"]');
+  invoke("bar", "onSelect", "studio"); invoke("studio", "setDraft", "我的收藏：上衣和长裤");
+  const studio = view.container.querySelector('[data-screen="studio"]');
+  expect(harness.props.create?.focused).toBe(false); expect(harness.props.studio?.focused).toBe(true);
+  expect(creation?.closest('[data-hidden="true"]')).not.toBeNull();
+  invoke("bar", "onSelect", "market");
+  expect(harness.props.create?.focused).toBe(false); expect(harness.props.studio?.focused).toBe(false);
+  invoke("bar", "onSelect", "create");
+  expect(view.container.querySelector('[data-screen="create"]')).toBe(creation);
+  expect(harness.props.create?.draft).toBe("尚未发送的创作描述");
+  invoke("create", "onOpenAccount"); expect(harness.props.create?.focused).toBe(false);
+  invoke("account", "onBack"); expect(harness.props.create?.focused).toBe(true);
+  invoke("bar", "onSelect", "studio");
+  expect(view.container.querySelector('[data-screen="studio"]')).toBe(studio);
+  expect(harness.props.studio?.draft).toBe("我的收藏：上衣和长裤");
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="create"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="studio"]')).toBeNull();
+  invoke("bar", "onSelect", "create"); expect(harness.props.create?.draft).toBe("");
+  invoke("bar", "onSelect", "studio"); expect(harness.props.studio?.draft).toBe("");
+});
 
 it.each([
   { windowHeight: 844, top: 59, bottom: 34, keyboardHeight: 346 },

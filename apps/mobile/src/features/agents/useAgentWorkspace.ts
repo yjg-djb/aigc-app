@@ -279,7 +279,9 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     if (kind === "drafts") { const page = await client.drafts(after); owner.fence(); update({ drafts: page.items, draftsAfter: page.nextAfter }); }
     if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });
-  return { ...state, active, client: active ? state.client : null,
+  // The previous client is fenced on blur. Never hand that expired lease to
+  // image/catalog readers while a fresh connection is still being established.
+  return { ...state, active, client: active && lease.current?.active && lease.current.client === state.client ? state.client : null,
     saveCreative, saveDisplay, confirm, confirmWork, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn, resumeGeneration,
     dismissError() { if (stored.scopeKey === scopeKey) update({ error: null }); },
     refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },

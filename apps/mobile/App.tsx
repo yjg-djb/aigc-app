@@ -34,6 +34,7 @@ import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platfor
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
 import { ScreenFocusContext } from "./src/platform/navigation/ScreenFocus.tsx";
+import { RetainedEntry } from "./src/platform/navigation/RetainedEntry.tsx";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
 import {
@@ -399,12 +400,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
 
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
-    : activeEntry === "create"
-      ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
-          onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
-      : activeEntry === "studio"
-        ? <StudioScreen confirmedDesign={confirmedStudioDesign} onOpenCart={() => pushRoute("cart")} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
-            onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
+    : activeEntry === "create" || activeEntry === "studio" ? null
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
           : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab} onOpenProduct={openProduct}
@@ -464,6 +460,14 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       <KeyboardAvoidingView keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
           <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
+          <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
+            <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
+              onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
+          </RetainedEntry>
+          <RetainedEntry selected={activeEntry === "studio"} focused={activeEntry === "studio" && !activeRoute}>
+            <StudioScreen confirmedDesign={confirmedStudioDesign} onOpenCart={() => pushRoute("cart")} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
+              onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
+          </RetainedEntry>
         </View>
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
         {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}

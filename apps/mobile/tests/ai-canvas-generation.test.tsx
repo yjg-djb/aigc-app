@@ -25,6 +25,7 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession:
 }) }));
 import { CreateScreen } from "../src/features/create/CreateScreen";
 import { StudioScreen } from "../src/features/studio/StudioScreen";
+import { RetainedEntry } from "../src/platform/navigation/RetainedEntry";
 import { aiCanvasCopy as canvasCopy } from "../src/shared/messages/aiCanvas";
 
 const uuid = (n: number) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -289,6 +290,63 @@ afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 const studioProps = { cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
 const creation = (onComplete = vi.fn(), onDisplay = vi.fn()) => <CreateScreen onComplete={onComplete} onDisplay={onDisplay} onOpenAccount={vi.fn()} />;
 const enterPrompt = (view: ReturnType<typeof render>, prompt = "极简灰色夹克") => fireEvent.change(view.getByLabelText("创作描述"), { target: { value: prompt } });
+
+it("keeps an unsent creation draft and its conversation through a hidden tab without requests or duplicate submission", async () => {
+  const h = setup();
+  const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}>{creation()}</RetainedEntry>;
+  const view = render(screen(true)); await flush();
+  enterPrompt(view, "先生成灰色外套"); sendPrompt(view); await flush();
+  await finishCreative(h);
+  enterPrompt(view, "袖口再改成蓝色，暂时不发送");
+  const count = writes().length, reads = harness.request.mock.calls.length;
+  view.rerender(screen(false)); await flush();
+  await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+  expect(harness.request.mock.calls.length).toBe(reads);
+  expect(view.queryByAltText(canvasCopy.design)).toBeNull();
+  view.rerender(screen(true)); await flush();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("袖口再改成蓝色，暂时不发送");
+  expect(view.getByText("先生成灰色外套")).toBeDefined();
+  expect(view.getByAltText(canvasCopy.design)).toBeDefined();
+  expect(h.tasks.size).toBe(1); expect(writes()).toHaveLength(count);
+  expect(view.queryByText(copy.error.read)).toBeNull();
+});
+
+it("keeps the favorite tab and changed outfit on focus return instead of restoring the older generated outfit", async () => {
+  const h = setup(); h.sources.favorite.push(garment("favorite", 1801, "旧上衣"), garment("favorite", 1802, "新上衣"));
+  const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}><StudioScreen {...studioProps} /></RetainedEntry>;
+  const view = render(screen(true)); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 旧上衣` }));
+  requestImage(view); await flush();
+  const id = [...h.tasks.keys()][0]!; h.complete(id);
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }));
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull();
+  const count = writes().length;
+  view.rerender(screen(false)); await flush();
+  h.models.reverse();
+  view.rerender(screen(true)); await flush();
+  expect(view.getByRole("tab", { name: canvasCopy.favorites }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 旧上衣` }).getAttribute("aria-selected")).toBe("false");
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull();
+  expect(writes()).toHaveLength(count);
+});
+
+it("keeps model-mode tabs while the first model list is unread instead of showing scene-only instructions", async () => {
+  setup(); const handler = harness.request.getMockImplementation()!;
+  let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/system-models") await held;
+    return handler(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  expect(view.getByRole("tab", { name: canvasCopy.favorites })).toBeDefined();
+  expect(view.queryByText(canvasCopy.sceneWorks)).toBeNull();
+  release(); await flush();
+  expect(view.getByRole("tab", { name: canvasCopy.favorites })).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
 const sendPrompt = (view: ReturnType<typeof render>) => fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key: "Enter" });
 function requestImage(view: ReturnType<typeof render>) {
   if (view.queryByRole("textbox", { name: "创作描述" })) sendPrompt(view);

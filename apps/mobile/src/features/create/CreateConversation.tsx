@@ -7,7 +7,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
 import { CreatePromptComposer } from "./CreatePromptComposer";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 
 export type CreateConcept = {
@@ -118,6 +118,19 @@ export function CreateConversation({
 }: Props) {
   const [moreSuggestions, setMoreSuggestions] = useState(false);
   const conversation = useRef<ScrollView>(null);
+  const followTail = useRef(true);
+  const lastUserId = items.findLast(item => item.role === "user")?.id;
+  const previousUserId = useRef(lastUserId);
+  const scrollToLatest = () => {
+    if (followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
+  };
+  useLayoutEffect(() => {
+    // Sending a new message resumes following. Reading older replies must not
+    // be interrupted by a background answer or a loading animation.
+    if (previousUserId.current !== lastUserId) followTail.current = true;
+    previousUserId.current = lastUserId;
+    if (followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
+  }, [composing, lastUserId, items.at(-1)?.id]);
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
       <View style={[styles.header, composing && styles.conversationHidden]}>
@@ -134,7 +147,11 @@ export function CreateConversation({
         </Pressable>
       </View>
 
-      <ScrollView ref={conversation} onContentSizeChange={() => { if (generating && !composing) conversation.current?.scrollToEnd({ animated: false }); }} style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={conversation} onContentSizeChange={scrollToLatest} onLayout={scrollToLatest}
+        onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+          followTail.current = contentSize.height - layoutMeasurement.height - contentOffset.y <= 48;
+        }} scrollEventThrottle={32}
+        style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
           <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage ?? shopTemplateCopy.ready}</Text>
           <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>

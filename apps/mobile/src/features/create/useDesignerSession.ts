@@ -27,5 +27,9 @@ export function useDesignerSession(binding: string, template: DesignerTemplate, 
     return () => { ownsLease = false; current.suspend(); };
   }, [binding, current, active, revision, client, isActive]);
   return { ...(active ? state : { ...hidden, draft: state.draft, attributes: state.attributes }), active,
+    // Observation pauses on blur; its workspace identity must not become a new
+    // "no-project" scope and erase the selected task/uncertain command.
+    workspaceProjectId: state.session?.projectId, workspaceTaskId: state.generationTaskId ?? undefined,
+    workspaceRevision: state.session?.latestGeneration?.sessionVersion,
     setDraft: current.setDraft, setAttributes: current.setAttributes, submit: current.submit, refresh: current.refresh };
 }

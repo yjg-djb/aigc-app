@@ -12,6 +12,7 @@ import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useDesignerSession } from "./useDesignerSession.ts";
 import type { ConfirmedDesign } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
@@ -63,6 +64,7 @@ export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemp
 }
 
 function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (design: ConfirmedDesign) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
+  const screenActive = useScreenActivity();
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const shopTemplates = useShopTemplates(!localPreview);
@@ -72,8 +74,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   const templateReady = localPreview || !!selectedTemplate.productId;
   const designer = useDesignerSession(session.sessionBinding ?? "", selectedTemplate, !localPreview && templateReady && boundary.status === "ready");
   const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready",
-    projectScoped: true, projectId: designer.session?.projectId, taskId: designer.generationTaskId ?? undefined,
-    taskRevision: designer.session?.latestGeneration?.sessionVersion });
+    projectScoped: true, projectId: designer.workspaceProjectId, taskId: designer.workspaceTaskId,
+    taskRevision: designer.workspaceRevision });
   const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
   const [lastCompletedTask, setLastCompletedTask] = useState<typeof live.task>(null);
   if (result.preview && live.task?.state === "completed" && lastCompletedTask?.id !== live.task.id) setLastCompletedTask(live.task);
@@ -154,6 +156,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
         if (boundary.status !== "ready") { showNotice(boundary.body); return; }
         if (!templateReady) { setTemplatePickerOpen(true); return; }
         if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
+        live.dismissError();
         void designer.submit(live.terms?.creative.priceVersion, text);
       return;
     }
@@ -244,6 +247,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
           </View>
           {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
+            awaitingNewTask={designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending")}
             primaryError={designer.error ?? live.error} error={result.error ?? null} task={live.task} uncertain={designer.uncertain} onTaskReload={live.refresh}
             onReload={designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
@@ -289,12 +293,12 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
       </View>
 
-      <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>
+      <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={screenActive && templatePickerOpen}>
         {localPreview ? <TemplatePicker activeCategory={templateCategory} selectedId={referenceSelected ? selectedTemplate.id : ""} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
           : <ShopTemplatePicker catalog={shopTemplates} selectedId={selectedTemplate.id} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />}
       </Modal>
 
-      <Modal animationType={reducedMotion ? "none" : panel === "designer" ? "fade" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
+      <Modal animationType={reducedMotion ? "none" : panel === "designer" ? "fade" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={screenActive && panel !== null}>
         <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
           {panel === "attributes" ? <AttributePanel title={selectedTemplate.title} value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice(localPreview ? "属性已应用" : canvasCopy.attributesSaved); }} /> : null}
