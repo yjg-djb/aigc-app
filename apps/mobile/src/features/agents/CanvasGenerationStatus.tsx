@@ -1,3 +1,4 @@
+import { taskProgressLabel } from "./generationProgress.ts";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AgentTask } from "../../shared/ai/agentClient/index.ts";
@@ -14,22 +15,21 @@ export function CanvasGenerationStatus({ busy, error, primaryError, task, uncert
 }) {
   const [dismissed, setDismissed] = useState("");
   const heldFailure = canvasFailureHeld(task);
-  const progress = showProgress && task && ["queued", "processing", "delivering", "needs_review"].includes(task.state)
-    ? copy[task.state] : "";
+  const progress = showProgress && !awaitingNewTask ? taskProgressLabel(task) : null;
   const terminal = !awaitingNewTask && task && ["failed", "unavailable", "cancelled"].includes(task.state);
   const taskFailure = heldFailure || !primaryError && terminal;
   const referenceFailure = task?.reason === "AI_DESIGNER_REFERENCE_UNAVAILABLE"
     ? task.billing.state === "released" ? copy.referenceUnavailableReleased : copy.referenceUnavailable : null;
   // A new command's explicit rejection must not be hidden by an older task.
   // Unrelated preview errors, in contrast, never mask the task's terminal state.
-  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? copy[task!.state] : error ?? (uncertain && !busy ? copy.receiptUnknown : progress));
+  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;
   return <View accessibilityLiveRegion="polite" style={styles.status}>
     <Text style={styles.text}>{message}</Text>
     {taskFailure || primaryError || error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={taskFailure ? onTaskReload : onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
     {onCancel && task?.canCancel ? <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={styles.retry}><Text style={styles.text}>{copy.cancelWaiting}</Text></Pressable> : null}
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.dismissError} onPress={() => setDismissed(key)} style={styles.retry}><OutlineIcon name="close" size={20} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={taskFailure || primaryError || error || uncertain ? copy.dismissError : copy.dismissStatus} onPress={() => setDismissed(key)} style={styles.retry}><OutlineIcon name="close" size={20} /></Pressable>
   </View>;
 }
 const styles = StyleSheet.create({

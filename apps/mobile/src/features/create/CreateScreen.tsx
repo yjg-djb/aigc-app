@@ -1,3 +1,4 @@
+import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useMemo, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -273,7 +274,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           quotedItem={quotedItem}
           referenceName={referenceName}
           generating={localPreview ? generating : boundary.status === "ready" && liveBusy}
-          stageLabel={localPreview ? stageLabel : aiCopy.processing}
+          stageLabel={localPreview ? stageLabel : creationProgressLabel(designer, live.task, live.error)}
           generationCredits={localPreview ? undefined : live.terms?.creative.credits}
           onEditDesigner={() => setPanel("designer")}
           onBudgetRefresh={refreshBudget}

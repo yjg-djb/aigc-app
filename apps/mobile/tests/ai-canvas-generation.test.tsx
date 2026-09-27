@@ -552,7 +552,7 @@ it("generates from the original creation canvas, prevents a double submit and au
   expect(view.queryByText(copy.title.creative)).toBeNull();
   enterPrompt(view); sendPrompt(view); sendPrompt(view); await flush();
   expect(h.tasks.size).toBe(1); expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
-  expect(view.queryByText(canvasCopy.queued)).toBeNull(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull(); expect(view.getByTestId("designer-thinking")).toBeDefined(); expect(view.getByText("极简灰色夹克")).toBeDefined(); expect(view.getByTestId("create-hero")).toBeDefined();
+  expect(view.getByText(canvasCopy.queued)).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull(); expect(view.getByTestId("designer-thinking")).toBeDefined(); expect(view.getByText("极简灰色夹克")).toBeDefined(); expect(view.getByTestId("create-hero")).toBeDefined();
   await finishCreative(h);
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   expect(view.queryByRole("button", { name: copy.confirm })).toBeNull();
@@ -574,7 +574,7 @@ it("keeps observing a work awaiting review and displays its approved result with
   const id = [...h.tasks.keys()][0]!;
   h.tasks.set(id, { ...h.tasks.get(id)!, state: "needs_review" });
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
-  expect(view.queryByText(canvasCopy.needs_review)).toBeNull(); expect(view.getByTestId("designer-thinking")).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull();
+  expect(view.getByText(canvasCopy.needs_review)).toBeDefined(); expect(view.getByTestId("designer-thinking")).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull();
   const before = writes().length;
   h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(4000); }); await flush();
@@ -1003,4 +1003,19 @@ it.each([false, true])("keeps the original outfit after a lost submit then an ad
   expect([...h.tasks.keys()]).toEqual([original.command.body.idempotencyKey]);
   expect([...h.tasks.values()][0]?.tryOn?.items).toEqual([{ source: "work", id: uuid(191), slot: "top" }]);
   expect(h.drafts.size).toBe(1);
+});
+it("shows server stage changes in creation without submitting again while polling", async () => {
+  const h = setup(), view = render(creation()); await flush(); enterPrompt(view); requestImage(view); await flush();
+  const id = [...h.tasks.keys()][0]!, before = writes().length;
+  expect(view.getByText(canvasCopy.queued)).toBeDefined();
+  h.tasks.set(id, { ...h.tasks.get(id)!, state: "processing" });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByText(canvasCopy.processing)).toBeDefined();
+  h.tasks.set(id, { ...h.tasks.get(id)!, state: "delivering" });
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000); }); await flush();
+  expect(view.getByText(canvasCopy.delivering)).toBeDefined();
+  h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); }); await flush();
+  expect(view.queryByText(canvasCopy.delivering)).toBeNull();
+  expect(view.getByAltText(canvasCopy.design)).toBeDefined(); expect(writes()).toHaveLength(before);
 });

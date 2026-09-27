@@ -2,7 +2,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { DesignerLogoLoading } from "./DesignerLogoLoading";
 import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN";
 
-import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
@@ -147,6 +147,7 @@ export function CreateConversation({
         </Pressable>
       </View>
 
+      {!localPreview && generating && items.length > 0 ? <Text testID="creation-progress" accessibilityLiveRegion="polite" style={styles.progressLabel}>{stageLabel}</Text> : null}
       <ScrollView ref={conversation} onContentSizeChange={scrollToLatest} onLayout={scrollToLatest}
         onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
           followTail.current = contentSize.height - layoutMeasurement.height - contentOffset.y <= 48;
@@ -244,6 +245,7 @@ export function CreateConversation({
 }
 
 const styles = StyleSheet.create({
+  progressLabel: { ...typography.small, color: colors.ink, paddingHorizontal: spacing.md, paddingBottom: spacing.xs, flexShrink: 1 },
   shell: { flex: 1, minHeight: 0, overflow: "hidden", borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface },
   composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
   conversationHidden: { display: "none" },
