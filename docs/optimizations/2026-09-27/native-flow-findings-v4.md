@@ -6,6 +6,8 @@
 
 原生客户端：Android 0.1.0（13），雷电 Android 9；已测业务源码 `8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d`。这是 Android 原生 App 记录，不是网页测试，也不能替代 iPhone 验收。
 
+本次修复提交 `7fe4a77f5535d1bf018301d8f11d2cbf49194e34`；[API 更新包与执行说明](native-admission-api-delivery-v1.md)已准备，尚未上线。
+
 [逐轮原图与操作图册](native-creation-display-v1-gallery.html) · [原始原生观察报告](native-creation-display-v1-report.md) · [本次服务端数据转录](native-server-timings-v3.json)
 
 ## 每轮实际结果
