@@ -1,0 +1,56 @@
+{
+  "status": "offline-prepared-not-deployed",
+  "applicationSourceCommit": "ceeb5421c1bd090dadefb88f9b3d885cb1a78415",
+  "configurationSource": "tests/fixtures/ai-agent-startup-environment.json; must recheck current server",
+  "configuration": {
+    "image_model": "doubao-seedream-5-0-pro-260628",
+    "vision_model": "doubao-seed-2-1-pro-260628",
+    "reference_origins": [
+      "https://staging.fcztcx.com"
+    ],
+    "image_origins": [
+      "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com"
+    ],
+    "vision_max_output_tokens": 4000
+  },
+  "scope": "ai-staging-20260911-mobile-34bcd682",
+  "before": {
+    "version": 3,
+    "policySha256": "b9d045b128adb358b828040950b73d06d2fd894fae899caf86e663ab8e54ee42"
+  },
+  "after": {
+    "version": 4,
+    "policySha256": "85c4abe699f04f5add1f4e916737e2f8942f9ab1675897cac1d9fd1b469726ab",
+    "environment": {
+      "DIRECT_ARK_POLICY_VERSION": "4"
+    }
+  },
+  "reviewFormatsSha256": "06290e4c493d57a18a811b29eec9e9a4800e5a5e38122ce7cf071ca2a6e241d5",
+  "wireFormats": [
+    "ArkReview",
+    "ArkDesignReview",
+    "ArkModelDisplayReview",
+    "ArkStructuredTryOnReview"
+  ],
+  "preserve": [
+    "scope",
+    "used-call counts",
+    "invocation identities",
+    "receipts",
+    "unresolved calls",
+    "monthly limits",
+    "operations call ledger"
+  ],
+  "requiresBeforeActivation": [
+    "current runtime and schema readback",
+    "same-scope policy transition with audit and replay protection",
+    "image and vision bindings updated atomically with allowance policy",
+    "admission closed and pending/running work drained",
+    "rollback for configuration and policy binding without restoring database"
+  ],
+  "paidCalls": 0,
+  "databaseWrites": 0,
+  "installationPackageBuilds": 0,
+  "serverImagesBuilt": 0,
+  "liveVerified": false
+}
