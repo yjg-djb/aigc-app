@@ -19,7 +19,7 @@
 - 创作/展示流程与新增反馈测试共 79 项通过（含 15 项新增用例计数）：已知任务阶段切换、历史任务隔离、故障/未知回执、收起后状态变化，以及排队→处理→交付→图片可读全过程中写请求数不增加。
 - 新增流程测试首次因原生测试边界不传递 Text 的 testID 而失败，改为直接验证用户可见文案后通过；未放宽业务断言。
 - 移动端 TypeScript 检查通过。
-- `pnpm check:mobile-guardrails` 通过（含 staging 绑定）；原有 OIDC adapter 526 行职责提醒保留。
+- 直接执行该命令对应的 `node scripts/check-mobile-guardrails.mjs` 与 `node scripts/check-mobile-staging-build-binding.mjs` 均通过；原有 OIDC adapter 526 行职责提醒保留。随后执行 `pnpm check:mobile-guardrails` 时，入口因本机 pnpm 11.19.0 与仓库要求 11.9.0 不匹配而被拒绝；不能记录该 pnpm 命令通过。没有关闭版本门禁或主动升级依赖，正式候选仍需在匹配工具链上复跑入口。
 - 改动文件 ESLint 0 错误；CreateConversation 原有 Fast Refresh 导出与依赖表达式两项警告保留。
 - Git 补丁检查通过。无新增依赖、网络请求、全局状态或业务写入路径。
 
@@ -33,3 +33,5 @@
 4. 获准新包后联合验收 C05–C07、D07–D09 的草稿/搭配/后台恢复，并检查本次文字在长内容、大字体和键盘下的可读性与读屏表现。
 
 源码回退采用审查后 revert 本阶段提交；不涉及数据库回退。
+
+实现提交：`81bd2d752`。本补充纠正 pnpm 入口验证结果，不改变代码测试结论。
