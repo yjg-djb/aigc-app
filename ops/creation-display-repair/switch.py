@@ -17,7 +17,7 @@ def error_code(error):
 
 
 def scope(derive, manifest, template):
-    return {'operation': FOLDER, 'beforeManifest': derive.PARENT, 'afterManifest': manifest,
+    return {'operation': getattr(derive, 'OPERATION', FOLDER), 'beforeManifest': derive.PARENT, 'afterManifest': manifest,
         'afterTemplate': template, 'images': derive.IMAGES, 'previousImages': derive.OLD_IMAGES,
         'sourceCommit': derive.SOURCE, 'schemaChecksum': derive.SCHEMA, 'schemaChanges': 0,
         'databaseWrites': 0, 'databaseRestore': False, 'paidCalls': 0, 'mobileBuilds': 0,
@@ -30,7 +30,7 @@ def host_class(base, derive, expected, operations, database):
     plan = scope(derive, manifest, template)
     for key, value in {'BEFORE': derive.BEFORE, 'AFTER': derive.AFTER, 'OLD_MANIFEST': derive.PARENT,
         'NEW_MANIFEST': manifest, 'OLD_TEMPLATE': derive.OLD_TEMPLATE, 'NEW_TEMPLATE': template,
-        'OPERATION_FOLDER': FOLDER, 'THEME_VERSION': '20260922-phone-v2'}.items():
+        'OPERATION_FOLDER': plan['operation'], 'THEME_VERSION': '20260922-phone-v2'}.items():
         setattr(base, key, value)
 
     class Host(base.Switch):

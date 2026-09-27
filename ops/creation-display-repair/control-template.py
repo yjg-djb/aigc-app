@@ -41,6 +41,15 @@ def unpack():
     return result
 
 
+def verify_image_proof(derive, role, proof):
+    sources = getattr(derive, 'IMAGE_SOURCES', {key: derive.SOURCE for key in derive.IMAGES})
+    require(set(sources) == set(derive.IMAGES), 'IMAGE_SOURCE_ROLES_MISMATCH')
+    require(proof['status'] == 'offline-image-verified' and proof['sourceCommit'] == sources[role],
+            'IMAGE_SOURCE_PROOF_MISMATCH')
+    if role == 'api':
+        require(proof['schemaChecksum'] == derive.SCHEMA)
+
+
 def stage(helper, derive, expected):
     prefix = 'ido-mobile-candidate-v1-' + derive.ID
     before = Path(derive.BEFORE)
@@ -66,9 +75,7 @@ def stage(helper, derive, expected):
         args = ['/app/verify-api.mjs'] if role == 'api' else ['-B', '/app/verify-agent.py']
         proof = json.loads(helper.docker('run', '--rm', '--network=none', '--read-only', '--cap-drop=ALL',
             '--security-opt=no-new-privileges', '--entrypoint', executable, derive.IMAGES[role], *args, timeout=60))
-        require(proof['status'] == 'offline-image-verified' and proof['sourceCommit'] == derive.SOURCE)
-        if role == 'api':
-            require(proof['schemaChecksum'] == derive.SCHEMA)
+        verify_image_proof(derive, role, proof)
     for unit in ('ido-mobile-candidate-v1.service', 'ido-mobile-candidate-v1-recovery.service'):
         value = helper.command(['/usr/bin/systemctl', 'show', unit, '--property=ExecStart', '--value']).decode()
         require(str(before / 'runtime/linux-runner.py') in value)
