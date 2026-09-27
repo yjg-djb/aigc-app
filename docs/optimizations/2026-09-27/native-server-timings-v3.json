@@ -1,0 +1,44 @@
+{
+  "source": "User-provided terminal screenshot codex-clipboard-908c10df-c810-4713-9810-e188a1152194.png; manually transcribed durations and hashed task references",
+  "diagnosticVersion": 3,
+  "diagnosticStatus": "complete",
+  "windowUtc": ["2026-09-27T01:40:40Z", "2026-09-27T02:41:00Z"],
+  "testedBusinessSource": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "client": "Android 0.1.0 (13), LDPlayer Android 9",
+  "correlation": "Matched task time/order and creation turn refs against the recorded native test timeline. Not a fresh test or new generation. Screenshots are not machine-exported ledger receipts.",
+  "timingMeaning": "executionSeconds excludes app-job queue and preceding designer dialogue. Model receipt seconds include transport/provider/response recording, not isolated inference. Residual time is not individually attributed to download, polling or storage.",
+  "admission": {
+    "round": 1,
+    "turnRef": "be5f59a484f0",
+    "userDecision": "allow",
+    "compiledDecision": "review",
+    "policyVersion": "2026-09-24-v3",
+    "ruleIds": ["safe-101"],
+    "reviewField": "$.creative_agent.creative.text",
+    "characters": 247,
+    "matchedTerms": ["商标"],
+    "observedExclusion": "无文字、无商标感、无复杂细节",
+    "evidenceKind": "Reconstruction using persisted turn and live compiler, not original command snapshot"
+  },
+  "dialogues": [
+    {"round": 1, "ref": "be5f59a484f0", "queueSeconds": 0.612, "executionSeconds": 15.432, "state": "completed", "intentFailure": "AI_AGENT_INPUT_REVIEW_REQUIRED"},
+    {"round": 2, "ref": "73509429ef04", "queueSeconds": 0.971, "executionSeconds": 18.781, "state": "completed", "intentFailure": null},
+    {"round": 3, "ref": "3d6f9f2fab9b", "queueSeconds": 0.435, "executionSeconds": 13.954, "state": "completed", "intentFailure": null},
+    {"round": 4, "ref": "bf72b9cb48e9", "queueSeconds": 0.005, "executionSeconds": 14.119, "state": "completed", "intentFailure": null},
+    {"round": 5, "ref": "a6b32a6bd276", "queueSeconds": 0.172, "executionSeconds": 14.337, "state": "completed", "intentFailure": null}
+  ],
+  "jobs": [
+    {"round": 2, "ref": "73509429ef04", "engineRef": "bef7ad19719e", "agent": "creative", "queueSeconds": 1.060, "executionSeconds": 192.395, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":60.101},{"capability":"vision","receiptSeconds":30.752},{"capability":"image","receiptSeconds":69.348},{"capability":"vision","receiptSeconds":25.516}]},
+    {"round": 2, "ref": "3579577a0edf", "engineRef": "5f42893530f5", "agent": "display", "queueSeconds": 0.889, "executionSeconds": 118.913, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":36.015},{"capability":"vision","receiptSeconds":27.645},{"capability":"image","receiptSeconds":27.907},{"capability":"vision","receiptSeconds":17.616}]},
+    {"round": 3, "ref": "3d6f9f2fab9b", "engineRef": "1df5a8c9c508", "agent": "creative", "queueSeconds": 1.034, "executionSeconds": 96.502, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":61.261},{"capability":"vision","receiptSeconds":26.626}]},
+    {"round": 3, "ref": "425d4197e841", "engineRef": "c8304c20d436", "agent": "display", "queueSeconds": 0.433, "executionSeconds": 57.979, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":34.491},{"capability":"vision","receiptSeconds":17.822}]},
+    {"round": 4, "ref": "bf72b9cb48e9", "engineRef": "4ff1722d4262", "agent": "creative", "queueSeconds": 1.030, "executionSeconds": 104.010, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":67.072},{"capability":"vision","receiptSeconds":31.236}]},
+    {"round": 4, "ref": "d4ef5ed6ff2e", "engineRef": "8bd5fdaf486e", "agent": "display", "queueSeconds": 0.482, "executionSeconds": 67.958, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":40.906},{"capability":"vision","receiptSeconds":19.437}]},
+    {"round": 5, "ref": "a6b32a6bd276", "engineRef": "469812b573d9", "agent": "creative", "queueSeconds": 1.031, "executionSeconds": 89.519, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":55.732},{"capability":"vision","receiptSeconds":26.222}]},
+    {"round": 5, "ref": "0b08f27ac966", "engineRef": "b5d5dfadc743", "agent": "display", "queueSeconds": 0.042, "executionSeconds": 57.680, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":28.925},{"capability":"vision","receiptSeconds":22.226}]},
+    {"round": 6, "ref": "18a749858cbc", "engineRef": "3d2b25b83bd7", "agent": "display", "queueSeconds": 0.663, "executionSeconds": 88.524, "status": "completed", "attemptCount": 1, "creditState": "charged", "calls": [{"capability":"image","receiptSeconds":42.541},{"capability":"vision","receiptSeconds":25.147}]}
+  ],
+  "allModelReceiptsPresent": true,
+  "errorCodes": [],
+  "ledgerLimit": "The nine selected generation rows report charged/attemptCount=1. This is not a complete account debit history or proof of zero duplicate charges across all records. The rejected turn has no admitted generation row in this result."
+}

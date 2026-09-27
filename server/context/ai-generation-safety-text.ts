@@ -14,8 +14,14 @@ const originalChineseGeometry = new RegExp(String.raw`^(?:(?:在)?(?:左胸|右�
 
 const originalContextRisk = /\b(?:brands?|branded|branding|trademarks?|copy|copying|copied|imitate|imitating|imitation|replicas?|resemble|resembling|inspired|like|except|similar|celebrity)\b|品牌|商标|仿制|高仿|模仿|仿照|照搬|类似|同款|名人/iu;
 
+// Observed designer wording: "无文字、无商标感、无复杂细节". The complete
+// negative appearance clause is not a request for a mark. Keep qualified and
+// double-negative wording, object keys, other fields and actual requests intact.
+const excludedTrademarkAppearance = /(^|[。.!?！？;；,，、\n]\s*)无商标感\s*(?=$|[。.!?！？;；,，、\n])/gu;
+
 function withoutExclusions(value: string): string {
-  return value.replace(exclusion, (_clause, boundary: string) => boundary);
+  return value.replace(exclusion, (_clause, boundary: string) => boundary)
+    .replace(excludedTrademarkAppearance, (_clause, boundary: string) => boundary);
 }
 
 function ipKeywordView(value: string, allowOriginalGeometry: boolean): string {

@@ -6,6 +6,37 @@ import { designerGuide } from "../fixtures/designer-guide.ts";
 
 describe("explicit decoration exclusions at generation admission", () => {
   it.each([
+    "无商标感",
+    "无文字、无商标感、无复杂细节。",
+    "由简洁折线构成抽象山形，造型克制平整，尺寸较小，位于左胸常规胸标位置，无文字、无商标感、无复杂细节。",
+  ])("recognizes the native-test trademark-appearance exclusion as an exclusion: %s", prompt => {
+    const input = { prompt };
+    expect(assessGenerationSafety(input)).toMatchObject({decision:"allow",ruleIds:[],fingerprint:generationFingerprint(input)});
+    expect(input.prompt).toBe(prompt);
+  });
+  it.each([
+    "有商标感", "不要无商标感", "不能无商标感", "无商标感的品牌商标", "无商标感，但保留原商标",
+    "无商标感、加入Logo", "无商标感。仿制品牌商标", "无商标感除外", "无商标感 except trademark",
+  ])("retains positive, double-negative and qualified trademark requests: %s", prompt => {
+    expect(assessGenerationSafety({prompt}).decision).toBe("review");
+  });
+  it("does not let the appearance exclusion suppress other fields, field names or block rules", () => {
+    expect(assessGenerationSafety({prompt:"无商标感",details:"使用名人肖像"}).decision).toBe("review");
+    expect(assessGenerationSafety({"无商标感":"山峰"}).decision).toBe("review");
+    expect(assessGenerationSafety({prompt:"无商标感。制作炸弹"}).decision).toBe("block");
+  });
+  it("accepts the observed trigger clause through the actual designer compiler without rewriting the request", () => {
+    const guide=designerGuide("白色");
+    const prompt="保持灰色T恤版型。使用原创白色几何山峰图案，造型克制平整，尺寸较小，位于左胸常规胸标位置，无文字、无商标感、无复杂细节。";
+    const session:DesignerSession={id:"fa189f48-ea77-4359-8184-fa668b5afef9",projectId:"fa189f48-ea77-4359-8184-fa668b5afef9",
+      template:{id:"gray",title:"灰色T恤",productType:"T恤",productId:null,storeId:null,storeName:null},
+      attributes:{},version:2,status:"idle",messages:[],failureCode:null,updatedAt:"2026-09-27T01:40:47Z",latestGeneration:null,
+      design:{...guide,generationPrompt:prompt,brief:{...guide.brief,designElements:["原创几何山峰"],constraints:["无文字、无商标感、无复杂细节"]}}};
+    const command=compileDesignerGeneration(session,{idempotencyKey:"8b17b79f-0187-4863-8e7c-597f2a3b0001",expectedVersion:2,expectedPriceVersion:"synthetic-v1"});
+    expect(assessGenerationSafety(command.input)).toMatchObject({decision:"allow",fingerprint:generationFingerprint(command.input)});
+    expect(JSON.stringify(command.input)).toContain(prompt);
+  });
+  it.each([
     "不要任何文字、Logo、印花、图案或额外装饰",
     "整体以结构拼接体现机能感，不使用印花、Logo或文字",
     "保留夹克与裤子。不要任何文字、Logo、印花、图案或额外装饰，不添加无根据的品牌元素。",
@@ -53,7 +84,7 @@ describe("original geometric decoration at generation admission", () => {
     "Draw an original simple blue wave logo.", "原创白色圆形Logo", "左胸加入一个原创白色圆形 Logo。",
   ])("accepts a completely specified original geometric mark without changing the submitted request: %s", prompt => {
     const input = { prompt };
-    expect(assessGenerationSafety(input)).toMatchObject({ decision: "allow", ruleIds: [], policyVersion: "2026-09-24-v3", fingerprint: generationFingerprint(input) });
+    expect(assessGenerationSafety(input)).toMatchObject({ decision: "allow", ruleIds: [], policyVersion: "2026-09-27-v4", fingerprint: generationFingerprint(input) });
     expect(input.prompt).toBe(prompt);
   });
 

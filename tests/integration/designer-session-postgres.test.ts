@@ -174,6 +174,35 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     await t.h.runtime().scheduler.runOnce();expect(t.h.creative.createTask).toHaveBeenCalledOnce();
     expect((await t.h.runtime().service.get(t.h.userId,turn.idempotencyKey)).state).toBe("completed");
   },30000);
+  it.each([false,true])("keeps native negative-appearance wording through dialogue admission and settlement (qualified mark: %s)",async qualified=>{
+    const t=await setup(10,true),credit=await t.h.credit(),guide=designerGuide();
+    const prompt="保持灰色T恤版型，左胸使用原创白色几何山峰，无文字、无商标感、无复杂细节。"+(qualified?"但保留原商标。":"");
+    t.engine.guide.mockResolvedValueOnce({...guide,generationPrompt:prompt,brief:{...guide.brief,designElements:["原创几何山峰"],constraints:["无文字、无商标感、无复杂细节"]}});
+    const turn={...t.turn("左胸加入原创白色几何山峰"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    expect((await t.request(`/${t.session.id}/turns`,turn)).status).toBe(202);
+    await t.service().runOnce();
+    const restored=await t.request(`/${t.session.id}`);expect(restored.status).toBe(200);
+    const current=await restored.json();
+    const jobs=await database.query<{id:string;input:unknown}>("select id,input from ai_generation_jobs where user_id=$1::uuid",[t.h.userId]);
+    expect(t.engine.guide).toHaveBeenCalledOnce();
+    if(qualified){
+      expect(current.generationIntent).toMatchObject({state:"rejected",taskId:null,failureCode:"AI_AGENT_INPUT_REVIEW_REQUIRED"});
+      expect(jobs.rows).toHaveLength(0);expect(await t.h.credit()).toEqual(credit);
+      expect(t.h.creative.createTask).not.toHaveBeenCalled();return;
+    }
+    expect(current.generationIntent).toMatchObject({state:"admitted",taskId:turn.idempotencyKey,failureCode:null});
+    expect(jobs.rows).toHaveLength(1);expect(JSON.stringify(jobs.rows[0]!.input)).toContain(prompt);
+    expect(await t.h.credit()).toMatchObject({reserved_credits:1,lifetime_charged_credits:0});
+    const replay=await t.request(`/${t.session.id}/turns`,turn);
+    expect((await replay.json()).replayed).toBe(true);
+    t.restart();await t.service().runOnce();await t.h.runtime().scheduler.runOnce();
+    const task=await t.h.runtime().service.get(t.h.userId,turn.idempotencyKey);
+    expect(task.state).toBe("completed");expect((await t.h.request(task.assets[0]!.contentPath)).status).toBe(200);
+    expect(t.engine.guide).toHaveBeenCalledOnce();expect(t.h.creative.createTask).toHaveBeenCalledOnce();
+    const settled=await t.h.credit();expect(settled).toMatchObject({reserved_credits:0,lifetime_charged_credits:1});
+    await t.h.runtime().scheduler.runOnce();expect(await t.h.credit()).toEqual(settled);
+    expect(t.h.creative.createTask).toHaveBeenCalledOnce();
+  },30000);
   it("recovers after dialogue commit without repeating the model and rolls back uncertain admission atomically",async()=>{
     const t=await setup(10,true),repository=createPostgresDesignerRepository(database,false,true),credit=await t.h.credit();
     const turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
