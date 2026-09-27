@@ -1,0 +1,20 @@
+{
+  "buildId": "b7659194-05ea-4e02-8408-2f2398cc33c7",
+  "package": "com.fcztcx.mobile",
+  "versionCode": 13,
+  "versionName": "0.1.0",
+  "installedAtDeviceLocal": "2026-09-27 09:31:38",
+  "observedAt": "2026-09-27T09:31:45.5796248+08:00",
+  "firstInstallTimeUnchanged": "2026-09-24 10:20:24",
+  "adbResult": "Success",
+  "dataCleared": false,
+  "uninstalled": false,
+  "uiAcceptanceCompleted": true,
+  "uiAcceptancePassed": false,
+  "mainlinePassed": 4,
+  "mainlineAttempted": 5,
+  "displayPassed": 5,
+  "displaySubmitted": 5,
+  "acceptanceReport": "native-creation-display-v1-report.md",
+  "acceptanceFinishedAt": "2026-09-27T02:40:08.946163+00:00"
+}

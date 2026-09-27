@@ -1,0 +1,174 @@
+{"at":"2026-09-27T01:33:12.150Z","event":"native13-launch","captureStartedAt":"2026-09-27T01:33:11.888Z","file":"001-native13-launch.png","sha256":"21f27fd973aa00a570ae446b7a70933304bd9d3b55c4f0c7d4500aab66d8a8ec"}
+{"at":"2026-09-27T01:33:38.814Z","event":"create-entry","captureStartedAt":"2026-09-27T01:33:38.505Z","file":"002-create-entry.png","sha256":"97a0df21aca9b374d8371137b202169cc1e2187d8a887aaf133c973b8c9b9d32"}
+{"at":"2026-09-27T01:34:05.630Z","event":"create-ready","captureStartedAt":"2026-09-27T01:34:05.406Z","file":"003-create-ready.png","sha256":"d71727f614e6b2d65741eb2ec93e34eca4530d21828107654029ac0d537f7e0c"}
+{"at":"2026-09-27T01:34:28.759Z","event":"template-picker","captureStartedAt":"2026-09-27T01:34:28.539Z"}
+{"at":"2026-09-27T01:34:44.093Z","event":"template-picker-ready","captureStartedAt":"2026-09-27T01:34:43.855Z"}
+{"at":"2026-09-27T01:34:56.765Z","event":"r1-template-selected","captureStartedAt":"2026-09-27T01:34:56.522Z"}
+{"at":"2026-09-27T01:35:10.029Z","event":"r1-create-ready","captureStartedAt":"2026-09-27T01:35:09.816Z","file":"004-r1-create-ready.png","sha256":"35df3c5aac2af11611a2e38394c37e56e62da6aea7efba03d6044d6d7e372a29"}
+{"at":"2026-09-27T01:35:36.070Z","event":"r1-input-focus","captureStartedAt":"2026-09-27T01:35:35.788Z"}
+{"at":"2026-09-27T01:35:47.235Z","event":"r1-input-focused","captureStartedAt":"2026-09-27T01:35:46.989Z"}
+{"at":"2026-09-27T01:36:12.761Z","event":"r1-prompt-entered","captureStartedAt":"2026-09-27T01:36:12.538Z","file":"005-r1-prompt-entered.png","sha256":"070b3d1a0b8f5172d39b13bb50635f8ad772f4796513d225aaf17e8b8e59bed3"}
+{"at":"2026-09-27T01:36:36.980Z","event":"r1-prompt-check","captureStartedAt":"2026-09-27T01:36:36.762Z","file":"006-r1-prompt-check.png","sha256":"070b3d1a0b8f5172d39b13bb50635f8ad772f4796513d225aaf17e8b8e59bed3"}
+{"at":"2026-09-27T01:37:21.260Z","event":"r1-input-refocus","captureStartedAt":"2026-09-27T01:37:21.040Z"}
+{"at":"2026-09-27T01:37:35.962Z","event":"r1-english-prompt","captureStartedAt":"2026-09-27T01:37:35.764Z"}
+{"at":"2026-09-27T01:38:00.421Z","event":"r1-input-after-type","captureStartedAt":"2026-09-27T01:38:00.214Z"}
+{"at":"2026-09-27T01:38:12.964Z","event":"keyboard-physical-probe","captureStartedAt":"2026-09-27T01:38:12.577Z"}
+{"at":"2026-09-27T01:38:42.113Z","event":"keyboard-composition-dismiss","captureStartedAt":"2026-09-27T01:38:41.909Z"}
+{"at":"2026-09-27T01:38:53.943Z","event":"keyboard-latin-mode","captureStartedAt":"2026-09-27T01:38:53.689Z"}
+{"at":"2026-09-27T01:39:07.331Z","event":"r1-prompt-latin-check","captureStartedAt":"2026-09-27T01:39:07.109Z"}
+{"at":"2026-09-27T01:39:56.144Z","event":"r1-native-prompt","captureStartedAt":"2026-09-27T01:39:55.923Z","file":"007-r1-native-prompt.png","sha256":"6251adaeacb010fe02192906f96832a2e0c80a232d99fd56c741ac0ff1a86a14"}
+{"at":"2026-09-27T01:40:13.600Z","event":"r1-prompt-complete","captureStartedAt":"2026-09-27T01:40:13.378Z","file":"008-r1-prompt-complete.png","sha256":"3eb436d8d8c29c2123b9da07446cd305a12bad17091ed998b6c1b385bc3ce470"}
+{"at":"2026-09-27T01:40:46.4581002Z","event":"r1-submit-start","action":"android-keyevent-enter"}
+{"event":"r1-submit-input-returned","at":"2026-09-27T01:40:46.9750350Z"}
+{"at":"2026-09-27T01:40:47.308Z","event":"r1-submitted","captureStartedAt":"2026-09-27T01:40:47.077Z","file":"009-r1-submitted.png","sha256":"e954f52afe2aad7aff369a876268aa1170e43c5e6f130420d4775d0911e2fc3e"}
+{"at":"2026-09-27T01:44:13.905Z","event":"r1-wait-1","captureStartedAt":"2026-09-27T01:44:13.671Z","file":"010-r1-wait-1.png","sha256":"cb2d0441ce77d13f2f5c1cddc8dc35ac6e5a5e1ccbb0a4cefd076b3d16017400"}
+{"at":"2026-09-27T01:46:49.086Z","event":"r1-terminal-analysis","outcome":"input-review-required","elapsedObservationUpperSeconds":207.447,"fullChainPassed":false}
+{"at":"2026-09-27T01:46:49.899Z","event":"r2-template-picker","captureStartedAt":"2026-09-27T01:46:49.525Z"}
+{"at":"2026-09-27T01:47:17.166Z","event":"r2-template-picker-open","captureStartedAt":"2026-09-27T01:47:16.952Z"}
+{"at":"2026-09-27T01:47:26.182Z","event":"r2-picker-visible","captureStartedAt":"2026-09-27T01:47:26.002Z"}
+{"at":"2026-09-27T01:47:49.885Z","event":"r2-picker-refreshed","captureStartedAt":"2026-09-27T01:47:49.744Z"}
+{"at":"2026-09-27T01:48:00.816Z","event":"r2-picker-front","captureStartedAt":"2026-09-27T01:48:00.601Z"}
+{"at":"2026-09-27T01:48:12.021Z","event":"r2-picker-scrolled","captureStartedAt":"2026-09-27T01:48:11.806Z"}
+{"at":"2026-09-27T01:48:33.988Z","event":"r2-ski-selected","captureStartedAt":"2026-09-27T01:48:33.807Z","file":"011-r2-ski-selected.png","sha256":"0aa6f2ce3f0cf4bf2aed55c158898abe58931d8bff0652b44d8e4cf64ed614c6"}
+{"at":"2026-09-27T01:48:45.197Z","event":"r2-ski-open","captureStartedAt":"2026-09-27T01:48:44.974Z"}
+{"at":"2026-09-27T01:49:16.841Z","event":"r2-template-adjusted","template":"山形几何项链","reason":"picker scroll settled after click; verified actual preview before test"}
+{"at":"2026-09-27T01:49:17.230Z","event":"r2-input-focus","captureStartedAt":"2026-09-27T01:49:17.003Z"}
+{"at":"2026-09-27T01:50:10.103Z","event":"r2-input-cleared","captureStartedAt":"2026-09-27T01:50:09.868Z"}
+{"at":"2026-09-27T01:50:47.977Z","event":"r2-input-empty","captureStartedAt":"2026-09-27T01:50:47.754Z"}
+{"at":"2026-09-27T01:51:02.884Z","event":"r2-input-empty-front","captureStartedAt":"2026-09-27T01:51:02.679Z"}
+{"at":"2026-09-27T01:51:49.277Z","event":"r2-prompt-complete","captureStartedAt":"2026-09-27T01:51:49.088Z","file":"012-r2-prompt-complete.png","sha256":"85b8b2261ca9827e324e3a6c29f481ecc5698e7bc32ec70c5354c22eeff0ebb3"}
+{"action":"android-keyevent-enter","at":"2026-09-27T01:52:13.6174655Z","event":"r2-submit-start"}
+{"at":"2026-09-27T01:52:14.780Z","event":"r2-submitted","captureStartedAt":"2026-09-27T01:52:14.584Z","file":"013-r2-submitted.png","sha256":"27c9b70c9387e6b7e4b1d8af6ee005cc98538263410657deafe3c3b20de7de6f"}
+{"at":"2026-09-27T01:52:54.210Z","event":"r2-wait-24s","captureStartedAt":"2026-09-27T01:52:54.006Z","file":"014-r2-wait-24s.png","sha256":"9e705ea075bafd13b92fac1dca636ac37891692d201b31bff641cfbf10dce69e"}
+{"at":"2026-09-27T01:54:02.847Z","event":"r2-generation-observe","captureStartedAt":"2026-09-27T01:54:02.638Z","file":"015-r2-generation-observe.png","sha256":"b53a8f81aca25ceb511b14b41c8fe6527b74166dec045c41ed360c476387561e"}
+{"at":"2026-09-27T01:54:40.025Z","event":"r2-generation-poll","captureStartedAt":"2026-09-27T01:54:39.803Z","file":"016-r2-generation-poll.png","sha256":"709e61422452db4d66034cbae4f8aa4c88d98fa21d78de2086f6ed64c2724b3d"}
+{"at":"2026-09-27T01:55:31.796Z","event":"r2-generation-poll-2","captureStartedAt":"2026-09-27T01:55:31.572Z","file":"017-r2-generation-poll-2.png","sha256":"b0a08a650265f8716a6b30784572363729f4d4066f6dd363de091e265a4b7687"}
+{"at":"2026-09-27T01:56:50.466Z","event":"r2-generation-poll-3","captureStartedAt":"2026-09-27T01:56:50.251Z","file":"018-r2-generation-poll-3.png","sha256":"e44cb55dfe873e6eef88041cb923363aa9e988358b26d8b0f2ef23200e71c1d2"}
+{"at":"2026-09-27T01:57:12.260Z","event":"r2-product-completed","lastPendingAt":"2026-09-27T01:55:31.796Z","firstCompletedAt":"2026-09-27T01:56:50.466Z","result":"rose gold necklace; triangle and chain preserved"}
+{"at":"2026-09-27T01:57:12.970Z","event":"r2-save-click","captureStartedAt":"2026-09-27T01:57:12.745Z","file":"019-r2-save-click.png","sha256":"494d6d0440d3f560ee7b2e9a7bdc97bd8f00c688c5ef78d65bfa342b9f7e6fe8"}
+{"at":"2026-09-27T01:57:25.209Z","event":"r2-save-result","captureStartedAt":"2026-09-27T01:57:24.979Z","file":"020-r2-save-result.png","sha256":"53d06ea0cb61450ce2f9b95941795aa6ab2a64e29d84c63556ff678da7b441cf"}
+{"at":"2026-09-27T01:57:39.869Z","event":"r2-open-display","captureStartedAt":"2026-09-27T01:57:39.606Z"}
+{"at":"2026-09-27T01:58:00.188Z","event":"r2-display-loaded","captureStartedAt":"2026-09-27T01:57:59.958Z","file":"021-r2-display-loaded.png","sha256":"250c2be701af31f92cfd6714ace1cc1db3e16b666f4b14d64c84737348470b16"}
+{"at":"2026-09-27T01:58:25.605Z","event":"r2-save-and-catalog-confirmed","workCount":1,"visibleWorkTimestamp":"2026/9/27 上午9:55:48","oldDisplayErrorPresent":true,"model":"gray shirt front woman"}
+{"at": "2026-09-27T01:59:58.879770+00:00", "event": "r2-select-work-action", "action": "tap"}
+{"at": "2026-09-27T02:00:01.758729+00:00", "event": "r2-select-work", "file": "020000593168-r2-select-work.png", "sha256": "edae7c7c0c09b8de7c13b4766250069ac8b53ba326caa8ed27518731d9193099"}
+{"at": "2026-09-27T02:00:30.169548+00:00", "event": "r2-display-submit-action", "action": "tap"}
+{"at": "2026-09-27T02:00:33.154075+00:00", "event": "r2-display-submit", "file": "020031797844-r2-display-submit.png", "sha256": "ee492d7d386221e4ba2a4c56679a7c29a656818b11a2f7a0b8906fd17e4b1b66"}
+{"at": "2026-09-27T02:01:08.360560+00:00", "event": "r2-display-wait-1-action", "action": "capture"}
+{"at": "2026-09-27T02:01:09.772240+00:00", "event": "r2-display-wait-1", "file": "020108361537-r2-display-wait-1.png", "sha256": "0ba675bd7e9d83ae77b37c627935cc7dbca5bcc85001c31fa872a6ac9a54ca85"}
+{"at": "2026-09-27T02:01:49.002255+00:00", "event": "r2-display-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:01:50.453403+00:00", "event": "r2-display-wait-2", "file": "020149002255-r2-display-wait-2.png", "sha256": "f7912eebae7e37e78775086f807478ec31eb4e20638a016d7fbf3bc96f93371a"}
+{"at": "2026-09-27T02:02:45.647654+00:00", "event": "r2-display-wait-3-action", "action": "capture"}
+{"at": "2026-09-27T02:02:46.396466+00:00", "event": "r2-display-wait-3", "file": "020245648191-r2-display-wait-3.png", "sha256": "7516c39da3a70dfda931e9a8293f60831366457b6912965dd25c75cdb712015b"}
+{"at": "2026-09-27T02:03:13.888574+00:00", "event": "r3-create-action", "action": "tap"}
+{"at": "2026-09-27T02:03:16.486748+00:00", "event": "r3-create", "file": "020315384774-r3-create.png", "sha256": "e19646234ffae846b39e659bbca131824cfde41136d83661627f3778411a4bc3"}
+{"at": "2026-09-27T02:03:48.372668+00:00", "event": "r3-template-picker-action", "action": "tap"}
+{"at": "2026-09-27T02:03:50.734557+00:00", "event": "r3-template-picker", "file": "020349925343-r3-template-picker.png", "sha256": "9e1790258091126eb12f089a28a70bcace987fe35c5035e07053dcd399f2c63a"}
+{"at": "2026-09-27T02:04:10.116247+00:00", "event": "r3-blue-tee-template-action", "action": "tap"}
+{"at": "2026-09-27T02:04:12.390381+00:00", "event": "r3-blue-tee-template", "file": "020411647900-r3-blue-tee-template.png", "sha256": "d13a0467ccb851950f1903dc2d4f682ea63fe4a5283fc81ddb552c9a55ba8e0f"}
+{"at": "2026-09-27T02:04:46.926028+00:00", "event": "r3-input-focus-action", "action": "tap"}
+{"at": "2026-09-27T02:04:49.955917+00:00", "event": "r3-input-focus", "file": "020448754657-r3-input-focus.png", "sha256": "a805273b1adb5d4d5d6616f74c4bf8ee13ee258eb29320972c0d1eb7ab997fd7"}
+{"at": "2026-09-27T02:05:11.893434+00:00", "event": "r3-prompt-action", "action": "text"}
+{"at": "2026-09-27T02:05:21.921693+00:00", "event": "r3-prompt", "file": "020520670876-r3-prompt.png", "sha256": "c39424ae1c0075fee77ce6640f9db9a6d7c7b4cf6e29b66a9701b28e88db6613"}
+{"at": "2026-09-27T02:06:10.363161+00:00", "event": "r3-submit-action", "action": "key"}
+{"at": "2026-09-27T02:06:13.304145+00:00", "event": "r3-submit", "file": "020611891147-r3-submit.png", "sha256": "d54d3817cf74e141114d7eec128a27c11739c0b2bcb633a60e886fd979b89794"}
+{"at": "2026-09-27T02:07:15.226719+00:00", "event": "r3-reply-action", "action": "capture"}
+{"at": "2026-09-27T02:07:16.599907+00:00", "event": "r3-reply", "file": "020715226719-r3-reply.png", "sha256": "c548410f844304d3ce3303d011f4facb0109de5bb6f9ebf455687fbe5f282f40"}
+{"at": "2026-09-27T02:07:58.398751+00:00", "event": "r3-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:07:59.803080+00:00", "event": "r3-wait-2", "file": "020758398751-r3-wait-2.png", "sha256": "44bd82537b228bb2c5c991c8aa51e257171a132ef27e8d72d79dbc5f529cd9c6"}
+{"at": "2026-09-27T02:08:36.498436+00:00", "event": "r3-wait-3-action", "action": "capture"}
+{"at": "2026-09-27T02:08:37.284934+00:00", "event": "r3-wait-3", "file": "020836498989-r3-wait-3.png", "sha256": "2ce2d865f216e7590640c0cd21c1fc5f163633ff5e6a7ef1fa2157dfa552107a"}
+{"at": "2026-09-27T02:09:02.391595+00:00", "event": "r3-save-action", "action": "tap"}
+{"at": "2026-09-27T02:09:04.836333+00:00", "event": "r3-save", "file": "020903944462-r3-save.png", "sha256": "cf194bfd0889cc993741c7a42bdddec87ff044a57dd3567677e6d86aababf9a2"}
+{"at": "2026-09-27T02:09:37.318298+00:00", "event": "r3-open-display-action", "action": "tap"}
+{"at": "2026-09-27T02:09:39.794898+00:00", "event": "r3-open-display", "file": "020938869666-r3-open-display.png", "sha256": "ab84554db0b7f01616632bfdb9e30937e2872390a9b92889c25e5d92041c2c47"}
+{"at": "2026-09-27T02:10:01.975556+00:00", "event": "r3-display-catalog-action", "action": "capture"}
+{"at": "2026-09-27T02:10:02.766802+00:00", "event": "r3-display-catalog", "file": "021001976536-r3-display-catalog.png", "sha256": "645d6c4a6e18baacecb95bd498ebdddd296dd8307d0d30b4b8dd835629750ead"}
+{"at": "2026-09-27T02:10:25.473516+00:00", "event": "r3-select-tee-action", "action": "tap"}
+{"at": "2026-09-27T02:10:28.296322+00:00", "event": "r3-select-tee", "file": "021027079358-r3-select-tee.png", "sha256": "837764a610ee2a3e1a621c7dba738498bd311c344ef4ee8b1db675b339d9a6bf"}
+{"at": "2026-09-27T02:10:52.757199+00:00", "event": "r3-display-submit-action", "action": "tap"}
+{"at": "2026-09-27T02:10:55.745438+00:00", "event": "r3-display-submit", "file": "021054328250-r3-display-submit.png", "sha256": "cb299f6170a42ed6252454d1b9d62567c8c19aa6e64060ca7eacb23cd5753975"}
+{"at": "2026-09-27T02:11:42.252784+00:00", "event": "r3-display-wait-1-action", "action": "capture"}
+{"at": "2026-09-27T02:11:43.707204+00:00", "event": "r3-display-wait-1", "file": "021142253766-r3-display-wait-1.png", "sha256": "92f24fa44574da816d290ee6e2d85bd4144bf7f701b0ab07e2800f487bddc767"}
+{"at": "2026-09-27T02:12:32.816069+00:00", "event": "r3-display-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:12:33.607162+00:00", "event": "r3-display-wait-2", "file": "021232816069-r3-display-wait-2.png", "sha256": "92d452202326d0faaeea1e8119ff17648667d5f1b480c6fcebe7dd81ed613433"}
+{"at": "2026-09-27T02:13:05.128743+00:00", "event": "r4-create-action", "action": "tap"}
+{"at": "2026-09-27T02:13:07.406788+00:00", "event": "r4-create", "file": "021306648800-r4-create.png", "sha256": "8cd416723a6ec3366f7e9da8c680f8f5d73449d7e76773602f680761ef7abf0a"}
+{"at": "2026-09-27T02:13:39.844427+00:00", "event": "r4-template-picker-action", "action": "tap"}
+{"at": "2026-09-27T02:13:42.203886+00:00", "event": "r4-template-picker", "file": "021341419376-r4-template-picker.png", "sha256": "12d40cf2a89ce31254ff4174695cfabfdb2e9fec107357be68d1ded73bd2b1b4"}
+{"at": "2026-09-27T02:14:14.483791+00:00", "event": "r4-orange-jacket-action", "action": "tap"}
+{"at": "2026-09-27T02:14:17.344849+00:00", "event": "r4-orange-jacket", "file": "021416028916-r4-orange-jacket.png", "sha256": "c82d4589d663402d62725e2fd95f13775294bf3be5ae6ba53cacb8b00be2d0da"}
+{"at": "2026-09-27T02:14:51.120480+00:00", "event": "r4-input-focus-action", "action": "tap"}
+{"at": "2026-09-27T02:14:53.798715+00:00", "event": "r4-input-focus", "file": "021452733204-r4-input-focus.png", "sha256": "1428c384dd5348167e848f4fbd39a46c20669475c3437486e576a6eda0d630ef"}
+{"at": "2026-09-27T02:15:31.357952+00:00", "event": "r4-prompt-action", "action": "text"}
+{"at": "2026-09-27T02:15:42.796801+00:00", "event": "r4-prompt", "file": "021541718258-r4-prompt.png", "sha256": "a0a6872cb3af156519702a974d694f5c77f4f610ad57704478338524d5b030e9"}
+{"at": "2026-09-27T02:16:15.168193+00:00", "event": "r4-submit-action", "action": "key"}
+{"at": "2026-09-27T02:16:18.360804+00:00", "event": "r4-submit", "file": "021616961478-r4-submit.png", "sha256": "4b97731ecdd5fd13d81be60bf25d63967a37edf59594d2a62528755e829ace7d"}
+{"at": "2026-09-27T02:17:05.830179+00:00", "event": "r4-reply-action", "action": "capture"}
+{"at": "2026-09-27T02:17:07.182468+00:00", "event": "r4-reply", "file": "021705830179-r4-reply.png", "sha256": "7a88e7dfec2fa3d33e61c436b141dc934be0a005cf97d5bc6158bd20642b0e32"}
+{"at": "2026-09-27T02:18:10.949008+00:00", "event": "r4-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:18:12.295784+00:00", "event": "r4-wait-2", "file": "021810949008-r4-wait-2.png", "sha256": "ed5eef48bd543e39300b00e82e62f1e53048f57770775b7ae0bd6aee3a1a0a9c"}
+{"at": "2026-09-27T02:18:49.529209+00:00", "event": "r4-conversation-scroll-action", "action": "swipe"}
+{"at": "2026-09-27T02:18:52.325224+00:00", "event": "r4-conversation-scroll", "file": "021851560048-r4-conversation-scroll.png", "sha256": "483bd9d23ceffba1a3172a46fcadc8b8e3b5931c2f653737c8a97ae4fe4b7d49"}
+{"at": "2026-09-27T02:19:26.401799+00:00", "event": "r4-save-action", "action": "tap"}
+{"at": "2026-09-27T02:19:28.874604+00:00", "event": "r4-save", "file": "021928018507-r4-save.png", "sha256": "b96682a8404adcd07c4923aa7553601f1a1318546905553a7007e574757a22af"}
+{"at": "2026-09-27T02:19:55.824233+00:00", "event": "r4-open-display-action", "action": "tap"}
+{"at": "2026-09-27T02:19:58.367302+00:00", "event": "r4-open-display", "file": "021957377544-r4-open-display.png", "sha256": "9a10fcd7da7dc306d40f3be438b3395c364014e6ffdcbd06d7b473e10b68dfc7"}
+{"at": "2026-09-27T02:20:21.330689+00:00", "event": "r4-display-catalog-action", "action": "capture"}
+{"at": "2026-09-27T02:20:22.252714+00:00", "event": "r4-display-catalog", "file": "022021330689-r4-display-catalog.png", "sha256": "9d6a8c2662b9219ec6c09789ce6000f6b0d59c8f15f6c2f7df0930946a1bda07"}
+{"at": "2026-09-27T02:20:49.281186+00:00", "event": "r4-select-coat-action", "action": "tap"}
+{"at": "2026-09-27T02:20:52.116185+00:00", "event": "r4-select-coat", "file": "022050810648-r4-select-coat.png", "sha256": "0683a6fcaee4ca6df3cc36cb47a60094652b6de0bb4fe55ac53729bb083e3438"}
+{"at": "2026-09-27T02:21:19.098828+00:00", "event": "r4-display-submit-action", "action": "tap"}
+{"at": "2026-09-27T02:21:22.469923+00:00", "event": "r4-display-submit", "file": "022120637696-r4-display-submit.png", "sha256": "0ac46b58d0ec4cc1055abcdd70742bf95e3d0ee778d12a414d6f4ae0f36aee10"}
+{"at": "2026-09-27T02:22:24.381168+00:00", "event": "r4-display-wait-1-action", "action": "capture"}
+{"at": "2026-09-27T02:22:25.812576+00:00", "event": "r4-display-wait-1", "file": "022224382302-r4-display-wait-1.png", "sha256": "a88398c5ae975eb4f68821331f72ec5748bb68cf102ec48f1f639fdd75615817"}
+{"at": "2026-09-27T02:23:38.666127+00:00", "event": "r4-display-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:23:39.587502+00:00", "event": "r4-display-wait-2", "file": "022338667142-r4-display-wait-2.png", "sha256": "009f185f22c6892035d5ca0212c86ad24d65032e8ffbb36ef0c5f6dd5d79b3e5"}
+{"at": "2026-09-27T02:24:14.445624+00:00", "event": "r5-create-action", "action": "tap"}
+{"at": "2026-09-27T02:24:16.906469+00:00", "event": "r5-create", "file": "022415986410-r5-create.png", "sha256": "a079f38759c473395d9c9298bdd256d15adcdd966c0e8f75985826346a02cb5d"}
+{"at": "2026-09-27T02:28:00.019548+00:00", "event": "r5-template-picker-action", "action": "tap"}
+{"at": "2026-09-27T02:28:02.358810+00:00", "event": "r5-template-picker", "file": "022801544682-r5-template-picker.png", "sha256": "8c41c1c3299d3da99f8ac21da2129e6658ba5a74c038d4b034ff169098f3cdbd"}
+{"at": "2026-09-27T02:28:29.166345+00:00", "event": "r5-template-confirm-action", "action": "tap"}
+{"at": "2026-09-27T02:28:32.005025+00:00", "event": "r5-template-confirm", "file": "022830716563-r5-template-confirm.png", "sha256": "7ea76598e39223ebf6d7de6b864e02133f6c9e2a5ddc18eefcca9006a861c94a"}
+{"at": "2026-09-27T02:28:48.725952+00:00", "event": "r5-focus-input-action", "action": "tap"}
+{"at": "2026-09-27T02:28:51.870846+00:00", "event": "r5-focus-input", "file": "022850279526-r5-focus-input.png", "sha256": "b64d2656745750eee03e0e72c4cc7e9e9023fc423cd733510ab012adbe11236d"}
+{"at": "2026-09-27T02:29:20.037481+00:00", "event": "r5-prompt-action", "action": "text"}
+{"at": "2026-09-27T02:29:29.924118+00:00", "event": "r5-prompt", "file": "022928626615-r5-prompt.png", "sha256": "079d5034325a81382dcfc53ebe0f3e4b0345055e1ebb746651e0f4fdeef60ed6"}
+{"at": "2026-09-27T02:30:05.421340+00:00", "event": "r5-submit-action", "action": "key"}
+{"at": "2026-09-27T02:30:09.005633+00:00", "event": "r5-submit", "file": "023007146865-r5-submit.png", "sha256": "b432742a638d7be7da8c478afe4252a3016a39402ce4111125ef8f9369e6f2fa"}
+{"at": "2026-09-27T02:30:57.625052+00:00", "event": "r5-wait-1-action", "action": "capture"}
+{"at": "2026-09-27T02:30:58.890788+00:00", "event": "r5-wait-1", "file": "023057625052-r5-wait-1.png", "sha256": "bb71df5265a86c856089a099df0900d0ad1381e827233f5ad80f8c38762a3633"}
+{"at": "2026-09-27T02:31:56.108734+00:00", "event": "r5-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:31:57.532677+00:00", "event": "r5-wait-2", "file": "023156108734-r5-wait-2.png", "sha256": "ed1482abdb2424f0512b544c3480aa5e5bec1cc73e6cfe37e965a1a93226cf38"}
+{"at": "2026-09-27T02:32:29.705987+00:00", "event": "r5-wait-3-action", "action": "capture"}
+{"at": "2026-09-27T02:32:30.434475+00:00", "event": "r5-wait-3", "file": "023229705987-r5-wait-3.png", "sha256": "99df5ea1d37b9ae9559fafb9de670cada5af43e3b93ac2d6dfd8fb52b74fba81"}
+{"at": "2026-09-27T02:32:55.451060+00:00", "event": "r5-save-action", "action": "tap"}
+{"at": "2026-09-27T02:32:57.869170+00:00", "event": "r5-save", "file": "023257135642-r5-save.png", "sha256": "ccaa10d5ffa1d4821051e223d684de638b761b521cf31e94d45dffe3574ed74d"}
+{"at": "2026-09-27T02:33:13.663607+00:00", "event": "r5-display-open-action", "action": "tap"}
+{"at": "2026-09-27T02:33:16.099839+00:00", "event": "r5-display-open", "file": "023315186041-r5-display-open.png", "sha256": "809c3a6fab72e6b93a34e2d56b46668f509b4320e5c71fdf65f808365c71a23d"}
+{"at": "2026-09-27T02:33:56.649216+00:00", "event": "r5-display-catalog-action", "action": "capture"}
+{"at": "2026-09-27T02:33:57.521587+00:00", "event": "r5-display-catalog", "file": "023356650189-r5-display-catalog.png", "sha256": "40787a8cc5ef14e90e552282b3eb942dafc1e31181f3741fc80ced03778fbb11"}
+{"at": "2026-09-27T02:34:24.907806+00:00", "event": "r5-select-trousers-action", "action": "tap"}
+{"at": "2026-09-27T02:34:27.670824+00:00", "event": "r5-select-trousers", "file": "023426446133-r5-select-trousers.png", "sha256": "d59acff7645906db6eb494958ef6e0d831ebf84e95b3da5d500a01f0d0f0bd88"}
+{"at": "2026-09-27T02:34:46.345040+00:00", "event": "r5-display-submit-action", "action": "tap"}
+{"at": "2026-09-27T02:34:49.310022+00:00", "event": "r5-display-submit", "file": "023447881103-r5-display-submit.png", "sha256": "f5c2f85ea4b3ecdafa71f24ee6c3add0d3a5289b9c1a6a8efdd7926e50ecc58e"}
+{"at": "2026-09-27T02:35:32.295733+00:00", "event": "r5-display-wait-1-action", "action": "capture"}
+{"at": "2026-09-27T02:35:33.673665+00:00", "event": "r5-display-wait-1", "file": "023532295733-r5-display-wait-1.png", "sha256": "1988a289842eddecceab01886dcf19c6251a65e2267a539a2cb1b92900b56693"}
+{"at": "2026-09-27T02:36:05.751144+00:00", "event": "r5-display-wait-2-action", "action": "capture"}
+{"at": "2026-09-27T02:36:06.623433+00:00", "event": "r5-display-wait-2", "file": "023605751144-r5-display-wait-2.png", "sha256": "b6a55effcf4e697b4d4b5bcb05e2a44390f4ca31fa080c1ef6bf4724f70d46a5"}
+{"at": "2026-09-27T02:36:41.053493+00:00", "event": "r6-favorites-open-action", "action": "tap"}
+{"at": "2026-09-27T02:36:43.576849+00:00", "event": "r6-favorites-open", "file": "023642647369-r6-favorites-open.png", "sha256": "5d298dbaf6c7cb8111a65afa9700967b0dad9dc4d734eb58da65e90d2deb405f"}
+{"at": "2026-09-27T02:37:02.166433+00:00", "event": "r6-select-favorite-coat-action", "action": "tap"}
+{"at": "2026-09-27T02:37:04.895529+00:00", "event": "r6-select-favorite-coat", "file": "023703686614-r6-select-favorite-coat.png", "sha256": "31001c5d0c6e6ca992ccf2ad0d68eb39df1080c0728c13941d902ca9343a108a"}
+{"at": "2026-09-27T02:37:25.346419+00:00", "event": "r6-select-favorite-jeans-action", "action": "tap"}
+{"at": "2026-09-27T02:37:28.249762+00:00", "event": "r6-select-favorite-jeans", "file": "023726942462-r6-select-favorite-jeans.png", "sha256": "10969c717c5b8995aaa263a09a3e99fc09630236de3a46ed7ab7f82f1fa0cab7"}
+{"at": "2026-09-27T02:37:49.021734+00:00", "event": "r6-display-submit-action", "action": "tap"}
+{"at": "2026-09-27T02:37:52.133135+00:00", "event": "r6-display-submit", "file": "023750544913-r6-display-submit.png", "sha256": "50ceb86d2363eff85bfa565ed1491ebb2b631ac415ce8f3baaab06a3d1dcffce"}
+{"at": "2026-09-27T02:38:44.219637+00:00", "event": "r6-leave-during-generation-action", "action": "tap"}
+{"at": "2026-09-27T02:38:46.737353+00:00", "event": "r6-leave-during-generation", "file": "023845888576-r6-leave-during-generation.png", "sha256": "69d0ef0ecd3d86df25d9549852c635fd5583db441f9e7c634b9aeeca77d0f707"}
+{"at": "2026-09-27T02:39:13.163999+00:00", "event": "r6-return-display-action", "action": "tap"}
+{"at": "2026-09-27T02:39:15.916863+00:00", "event": "r6-return-display", "file": "023915002406-r6-return-display.png", "sha256": "72a3bbf3b1b394340d2eb91673fe13f0b4035472fe13b71a5206226bc6729303"}
+{"at": "2026-09-27T02:39:37.874575+00:00", "event": "r6-return-settled-action", "action": "capture"}
+{"at": "2026-09-27T02:39:38.696316+00:00", "event": "r6-return-settled", "file": "023937875553-r6-return-settled.png", "sha256": "f9f5aa014022d4d194c77e79506171230e001934f22336f90b711ac85e47d45c"}
+{"at": "2026-09-27T02:40:06.332079+00:00", "event": "r6-favorites-restored-action", "action": "tap"}
+{"at": "2026-09-27T02:40:08.946163+00:00", "event": "r6-favorites-restored", "file": "024007966379-r6-favorites-restored.png", "sha256": "b22e1d8412a3925e722b6fe08c8972da1e32ec45dcd444c17e1702bc107f15ef"}

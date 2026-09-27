@@ -1,0 +1,16 @@
+{
+  "buildId": "b7659194-05ea-4e02-8408-2f2398cc33c7",
+  "sha256": "c1b18208793486c20eab49a03cf0751d314f015f10eaa8ea47ee300376664622",
+  "package": "com.fcztcx.mobile",
+  "versionCode": 13,
+  "hermesVersion": 98,
+  "bundleSha256": "576ec5126baf4374ed92bd2cc73ab31b431b4c65fcfe77b8a44a36a5549f75f7",
+  "candidateApiOidcAnd0138BytesPresent": true,
+  "devActivitiesAbsent": true,
+  "updatesDisabled": true,
+  "alipayCallbackAbsent": true,
+  "installed": false,
+  "executed": false,
+  "reviewStage": "pre-install-static-check",
+  "subsequentInstallReceipt": "android-creation-display-v1-install-receipt.json"
+}

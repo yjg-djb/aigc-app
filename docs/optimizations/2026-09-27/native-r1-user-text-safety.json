@@ -1,0 +1,12 @@
+{
+  "source": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "kind": "local-synthetic-user-text-only",
+  "safety": {
+    "decision": "allow",
+    "categories": [],
+    "ruleIds": [],
+    "policyVersion": "2026-09-24-v3",
+    "fingerprint": "6f04162dd5f75ff6ac99eb3f054fa22508ee943078f7c24445af5c146b88ac0b"
+  },
+  "limitation": "Not the actual persisted designer generation input; cannot establish the live matched field."
+}

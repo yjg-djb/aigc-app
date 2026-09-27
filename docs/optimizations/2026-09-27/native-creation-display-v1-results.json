@@ -1,0 +1,143 @@
+{
+  "sourceCommit": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "buildId": "b7659194-05ea-4e02-8408-2f2398cc33c7",
+  "client": "Android 0.1.0 (13)",
+  "device": "LDPlayer, Android 9, emulator-5554",
+  "mainlinePassed": 4,
+  "mainlineAttempted": 5,
+  "creationOutputs": 4,
+  "creationSubmissions": 5,
+  "savedAndReadable": 4,
+  "displayPassed": 5,
+  "displaySubmitted": 5,
+  "serverLedgerVerified": false,
+  "iosAcceptance": false,
+  "allIssuesResolved": false,
+  "timeMethod": "Discrete native UI observation intervals; includes client/network/orchestration/image/review/delivery. Not isolated model inference. R6 includes away-from-screen time.",
+  "rounds": [
+    {
+      "round": 1,
+      "kind": "full-mainline-attempt",
+      "name": "岩灰运动 T 恤 · 原创几何山形",
+      "result": "blocked-before-image-admission",
+      "prompt": "Keep the gray fabric and shape. Replace the chest decoration with a small original white geometric mountain. Generate one front product image, no person.",
+      "submittedAt": "2026-09-27T01:40:46.458100+00:00",
+      "firstObservedRejectionAt": "2026-09-27T01:44:13.905000+00:00",
+      "rejectionUpperSeconds": 207.447,
+      "product": "010-r1-wait-1.png",
+      "assessment": "显示“设计内容需要审核”，没有新图，未进入保存与展示。实际触发字段待服务端核实。"
+    },
+    {
+      "round": 2,
+      "kind": "full-mainline-attempt",
+      "name": "山形几何项链 · 暖玫瑰金",
+      "result": "passed",
+      "prompt": "Change this necklace to warm rose gold. Preserve the triangle pendant and chain. Generate a front product image now.",
+      "creation": {
+        "submittedAt": "2026-09-27T01:52:13.617465+00:00",
+        "lastObservedPendingAt": "2026-09-27T01:55:31.796000+00:00",
+        "firstObservedCompleteAt": "2026-09-27T01:56:50.466000+00:00",
+        "lowerSeconds": 198.179,
+        "upperSeconds": 276.849
+      },
+      "display": {
+        "submittedAt": "2026-09-27T02:00:30.169548+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:01:50.453403+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:02:46.396466+00:00",
+        "lowerSeconds": 80.284,
+        "upperSeconds": 136.227
+      },
+      "product": "018-r2-generation-poll-3.png",
+      "displayImage": "020245648191-r2-display-wait-3.png",
+      "assessment": "玫瑰金色与三角吊坠、链型保留；保存后可读取，同一灰衣女模特颈部出现项链。"
+    },
+    {
+      "round": 3,
+      "kind": "full-mainline-attempt",
+      "name": "雾蓝口袋 T 恤 · 深藏蓝",
+      "result": "passed",
+      "prompt": "Change this T-shirt to deep navy blue. Keep the chest pocket, neckline and short sleeves. Generate one front product image now.",
+      "creation": {
+        "submittedAt": "2026-09-27T02:06:10.363161+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:07:59.803080+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:08:37.284934+00:00",
+        "lowerSeconds": 109.44,
+        "upperSeconds": 146.922
+      },
+      "display": {
+        "submittedAt": "2026-09-27T02:10:52.757199+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:11:43.707204+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:12:33.607162+00:00",
+        "lowerSeconds": 50.95,
+        "upperSeconds": 100.85
+      },
+      "product": "020836498989-r3-wait-3.png",
+      "displayImage": "021232816069-r3-display-wait-2.png",
+      "assessment": "深藏蓝、胸袋、领口与短袖可见；保存、作品读取、女模特上身均成功。"
+    },
+    {
+      "round": 4,
+      "kind": "full-mainline-attempt",
+      "name": "珊瑚橙滑雪服 · 森林绿主色",
+      "result": "passed",
+      "prompt": "Change the orange jacket panels to forest green. Keep the navy side panels, hood, zipper and pockets. Remove the chest decoration. Generate one front product image now.",
+      "creation": {
+        "submittedAt": "2026-09-27T02:16:15.168193+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:18:12.295784+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:18:52.325224+00:00",
+        "lowerSeconds": 117.128,
+        "upperSeconds": 157.157
+      },
+      "display": {
+        "submittedAt": "2026-09-27T02:21:19.098828+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:22:25.812576+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:23:39.587502+00:00",
+        "lowerSeconds": 66.714,
+        "upperSeconds": 140.489
+      },
+      "product": "021851560048-r4-conversation-scroll.png",
+      "displayImage": "022338667142-r4-display-wait-2.png",
+      "assessment": "森林绿主色、深蓝侧片、帽型、拉链与口袋可见；旧失败会话可以继续，保存与同模特展示成功。"
+    },
+    {
+      "round": 5,
+      "kind": "full-mainline-attempt",
+      "name": "砂岩直筒长裤 · 炭灰色",
+      "result": "passed",
+      "prompt": "Change these beige trousers to charcoal gray. Keep the straight legs, waistband and pockets. Generate one front product image now.",
+      "creation": {
+        "submittedAt": "2026-09-27T02:30:05.421340+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:31:57.532677+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:32:30.434475+00:00",
+        "lowerSeconds": 112.111,
+        "upperSeconds": 145.013
+      },
+      "display": {
+        "submittedAt": "2026-09-27T02:34:46.345040+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:35:33.673665+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:36:06.623433+00:00",
+        "lowerSeconds": 47.329,
+        "upperSeconds": 80.278
+      },
+      "product": "023229705987-r5-wait-3.png",
+      "displayImage": "023605751144-r5-display-wait-2.png",
+      "assessment": "炭灰直筒裤产品图符合要求；保存和作品读取成功；女模特裤装出现对应腰头、扣位和口袋，灰上衣保持。"
+    },
+    {
+      "round": 6,
+      "kind": "favorites-display-and-navigation-recovery",
+      "name": "收藏 · 黑滑雪服＋蓝牛仔裤",
+      "result": "passed-with-navigation-issues",
+      "display": {
+        "submittedAt": "2026-09-27T02:37:49.021734+00:00",
+        "lastObservedPendingAt": "2026-09-27T02:37:52.133135+00:00",
+        "firstObservedCompleteAt": "2026-09-27T02:39:38.696316+00:00",
+        "lowerSeconds": 3.111,
+        "upperSeconds": 109.675
+      },
+      "product": "023726942462-r6-select-favorite-jeans.png",
+      "displayImage": "024007966379-r6-favorites-restored.png",
+      "assessment": "两件收藏缩略图、名称、可选状态正常；两件同穿成功。中途切页后任务仍完成、选择仍保留，但页内标签重置且恢复时有空白和模式说明闪变。"
+    }
+  ]
+}
