@@ -43,6 +43,9 @@ def switch(host, plan, authorization):
         _drain_validator().require_drained(host.drain())
         host.stop_workers()
         host.verify_stopped()
+        # The existing supervisor also stops app-db. Use the verified takeover
+        # owner for post-stop reads/migration, never the former container name.
+        host.prepare_database()
         # Re-read after stopping workers: the first snapshot is not a lasting fence.
         _drain_validator().require_drained(host.drain())
         host.verify_paused_snapshot(plan["before"])
@@ -57,6 +60,9 @@ def switch(host, plan, authorization):
             ):
                 raise
         host.verify_paused_snapshot(plan["after"])
+        # Retire maintenance helpers without removing business volumes before
+        # runtime selection/start, which requires exclusive volume ownership.
+        host.release_database()
         host.select_verified_runtime(plan["runtime"]["after"])
         host.start_workers()
         host.verify_health_and_policy(plan["after"], plan["runtime"]["after"])

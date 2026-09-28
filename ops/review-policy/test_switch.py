@@ -71,6 +71,10 @@ class Switch(unittest.TestCase):
             module.switch(host, PLAN, module.authorization_digest(PLAN))["paidCalls"], 0
         )
         self.assertTrue(host.open)
+        self.assertLess(host.events.index("verify_stopped"), host.events.index("prepare_database"))
+        self.assertLess(host.events.index("prepare_database"), host.events.index("migrate"))
+        self.assertLess(host.events.index("migrate"), host.events.index("release_database"))
+        self.assertLess(host.events.index("release_database"), host.events.index("select_verified_runtime"))
         self.assertLess(
             host.events.index("verify_stopped"), host.events.index("migrate")
         )
@@ -100,6 +104,8 @@ class Switch(unittest.TestCase):
             "drain",
             "stop_workers",
             "verify_stopped",
+            "prepare_database",
+            "release_database",
             "verify_paused_snapshot",
             "select_verified_runtime",
             "start_workers",

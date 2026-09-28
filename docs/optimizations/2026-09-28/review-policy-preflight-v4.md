@@ -73,3 +73,6 @@ Python 分别执行 `unittest discover -s ops/review-policy -p test_switch.py -v
 ## 源码回退
 
 本轮没有 schema 迁移。必要时审查后 revert 本阶段提交；不得将移除排空检查当成解除实际任务阻塞的方案。源码回退不会取消真实任务、退款、恢复线上配置或替代已提交的 v4 反向迁移。原有未跟踪缓存保留。
+
+
+后续进展：[数据库适配与维护阶段](review-policy-database-adapter-v4.md)已完成本地实现及 40 项定向回归；实际生产 host 生命周期仍未完整装配，不能将旧的“停机后直接查 app-db”作为有效接入。
