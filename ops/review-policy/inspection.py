@@ -20,6 +20,15 @@ def require(value, code="REVIEW_INSPECTION_REFUSED"):
 
 
 def validate(request, authorization, own):
+    if type(request) is dict and request.get("format") == "ido-review-policy-reacquisition-inspection-v1":
+        require(set(request) == {"format", "tools_sha256", "prior_plan", "prior_intent_sha256", "reacquisition_plan"})
+        require(authorization == own["database"].digest(request), "REVIEW_INSPECTION_AUTHORIZATION_REQUIRED")
+        plan = request["reacquisition_plan"]
+        own["reacquire"].validate(plan, own["database"].digest(plan), own)
+        require(request["prior_plan"] == plan["inspection"]["prior_plan"])
+        require(all(type(request[k]) is str and re.fullmatch(r"[a-f0-9]{64}", request[k]) is not None
+                    for k in ("tools_sha256", "prior_intent_sha256")))
+        return copy.deepcopy(request)
     require(type(request) is dict and set(request) == {
         "format", "tools_sha256", "prior_plan", "prior_intent_sha256"})
     require(request["format"] == "ido-review-policy-inspection-v1")
@@ -39,6 +48,13 @@ def validate(request, authorization, own):
     require(all(plan[side]["settings"]["enabled"] is False for side in ("before", "after")))
     own["switch"].authorization_digest(plan)
     return copy.deepcopy(request)
+
+
+def subject(request, own):
+    reacquisition = request.get("reacquisition_plan")
+    return {"operation": own["database"].digest(reacquisition or request["prior_plan"]),
+            "name": reacquisition["operation"] if reacquisition else request["prior_plan"]["host"]["operation"],
+            "window": 600 if reacquisition else 1800}
 
 
 def forbidden(*_args, **_kwargs):
@@ -103,8 +119,9 @@ class Inspector:
         self.request = validate(request, authorization, own)
         self.plan, self.r, self.C = self.request["prior_plan"], runtime, runtime.C
         self.own, self.verify, self.drain_sql = own, verify, drain_sql
-        self.operation = own["database"].digest(self.plan)
-        self.folder = self.C.PRIVATE / self.plan["host"]["operation"]
+        target = subject(self.request, own)
+        self.operation = target["operation"]
+        self.folder = self.C.PRIVATE / target["name"]
         self.files = {}
         require(self.plan["host"]["database_identity"] == runtime.entry.IDENTITIES["databaseIdentity"] and
                 self.plan["host"]["identity_database_identity"] == runtime.entry.IDENTITIES["identityDatabaseIdentity"])
@@ -205,14 +222,21 @@ class Inspector:
         self.guard()
         self.own["lifecycle"].Lifecycle.verify_delivery(self, self.plan)
         intent = self.optional(self.folder / "intent.json")
-        require(type(intent) is dict and set(intent) == {"operation", "started", "plan"} and
-                intent["operation"] == self.operation and intent["plan"] == self.plan, "REVIEW_PRIOR_PLAN_CHANGED")
+        if "reacquisition_plan" in self.request:
+            plan = self.request["reacquisition_plan"]
+            require(type(intent) is dict and set(intent) == {"format", "operation", "started", "plan"} and
+                    intent["format"] == self.own["reacquire"].INTENT and intent["operation"] == self.operation and
+                    intent["plan"] == plan, "REVIEW_PRIOR_PLAN_CHANGED")
+            self.own["reacquire"].verify_release(self, plan)
+        else:
+            require(type(intent) is dict and set(intent) == {"operation", "started", "plan"} and
+                    intent["operation"] == self.operation and intent["plan"] == self.plan, "REVIEW_PRIOR_PLAN_CHANGED")
         require(self.own["delivery"].sha(self.files[self.folder / "intent.json"]) ==
                 self.request["prior_intent_sha256"], "REVIEW_PRIOR_INTENT_CHANGED")
         # An expired execution can still be inspected. No claim or new deadline.
         elapsed = self.r.window.elapsed(intent["started"], self.r.window.clock())
         require(type(elapsed) in (int, float) and 0 <= elapsed < float("inf"))
-        for name in JOURNALS:
+        for name in (*JOURNALS, *(("database-evidence", "failed-released") if "reacquisition_plan" in self.request else ())):
             self.optional(self.folder / (name + ".json"))
         state, selected = self.r.reader.read(), selection(self.r, self.plan)
         owner = self.owner(intent)
@@ -248,9 +272,11 @@ class Inspector:
             self.own["drain"].assess(database["drain"])
         report = {"status": "review-policy-failure-inspected", "operation": self.operation,
             "intentSha256": self.request["prior_intent_sha256"], "toolsSha256": self.request["tools_sha256"],
-            "windowExpired": elapsed >= 1800, "selection": selected,
+            "windowExpired": elapsed >= subject(self.request, self.own)["window"], "selection": selected,
             "helpers": {role: value[0] for role, value in observations.items()}, "database": database,
-            "journalSha256": {path.name: None if raw is None else self.own["delivery"].sha(raw)
+            "journalSha256": {(path.name if path.parent == self.folder else
+                              "dependency:" + self.own["delivery"].sha(str(path).encode())):
+                              None if raw is None else self.own["delivery"].sha(raw)
                               for path, raw in self.files.items()},
             "automaticRetry": False, "resumeAuthorized": False, "deploymentAuthorized": False,
             "databaseWrites": 0, "credentialsRead": False, "containersChanged": False, "paidCalls": 0}

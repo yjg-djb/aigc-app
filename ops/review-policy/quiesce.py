@@ -33,11 +33,11 @@ def validate(plan, authorization, own):
     require(type(plan["window_seconds"]) is int and plan["window_seconds"] == 600)
     require(plan["signal"] == "SIGINT" and type(plan["exit_timeout_seconds"]) is int and plan["exit_timeout_seconds"] == 30)
     request = own["inspection"].validate(plan["inspection"], own["database"].digest(plan["inspection"]), own)
-    require(plan["tools_sha256"] == request["tools_sha256"] and plan["operation"] != request["prior_plan"]["host"]["operation"])
+    require(plan["tools_sha256"] == request["tools_sha256"] and plan["operation"] != own["inspection"].subject(request, own)["name"])
     report = plan["evidence"]
     require(report["status"] == "review-policy-failure-inspected" and report["helpersOnly"] is True
             and report["toolsSha256"] == plan["tools_sha256"])
-    require(report["operation"] == own["database"].digest(request["prior_plan"]) and
+    require(report["operation"] == own["inspection"].subject(request, own)["operation"] and
             report["intentSha256"] == request["prior_intent_sha256"])
     require(report["database"] == {"verified": False, "commit": "unverified", "drain": None})
     require(report["resumeAuthorized"] is False and report["deploymentAuthorized"] is False and report["automaticRetry"] is False)

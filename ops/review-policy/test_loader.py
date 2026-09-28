@@ -52,6 +52,13 @@ class Loader(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "PLAN_TOOLS_CHANGED"):
             self.bundle().verify("b" * 64)
 
+    def test_repeated_verification_keeps_all_pins_without_recompiling(self):
+        bundle = self.bundle()
+        with patch.object(L, "compile", side_effect=AssertionError("UNNECESSARY_RECOMPILE"), create=True):
+            self.assertTrue(bundle.verify(bundle.digest))
+            bundle._files["drain"] += b" "
+            with self.assertRaises(ValueError): bundle.verify(bundle.digest)
+
     def test_missing_extra_renamed_or_changed_payload_rejected(self):
         for mutation in ("missing", "extra", "path", "bytes", "data"):
             with self.subTest(mutation=mutation):

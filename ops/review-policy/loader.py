@@ -20,6 +20,7 @@ SOURCES = {
     "maintenance_owner": "ops/review-policy/maintenance_owner.py",
     "database": "ops/review-policy/database.py",
     "poststop": "ops/review-policy/poststop.py",
+    "reacquire": "ops/review-policy/reacquire.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",
     "snapshot": "ops/review-policy/snapshot.py",
@@ -56,7 +57,7 @@ def invalid_constant(_value):
     raise ValueError("REVIEW_TOOLS_NONFINITE")
 
 
-def unpack(raw, expected):
+def unpack(raw, expected, *, syntax=True):
     require(type(raw) is bytes and 0 < len(raw) <= 2 * 1024 * 1024)
     require(type(expected) is str and re.fullmatch(r"[a-f0-9]{64}", expected) is not None
             and sha(raw) == expected, "REVIEW_TOOLS_DIGEST_CHANGED")
@@ -75,9 +76,10 @@ def unpack(raw, expected):
         require(len(content) == item["bytes"] and sha(content) == item["sha256"], "REVIEW_TOOLS_FILE_CHANGED")
         files[name] = content
     # Syntax-check every source before executing even the first module.
-    for name, content in files.items():
-        if name != "drain_sql":
-            compile(content, SOURCES[name], "exec")
+    if syntax:
+        for name, content in files.items():
+            if name != "drain_sql":
+                compile(content, SOURCES[name], "exec")
     return value["sourceCommit"], files
 
 
@@ -96,7 +98,10 @@ class Bundle:
 
     def verify(self, expected):
         require(expected == self.digest, "REVIEW_PLAN_TOOLS_CHANGED")
-        source, files = unpack(self._raw, expected)
+        # The constructor checked syntax before any module execution. Every
+        # boundary still revalidates the entire sealed bytes and each payload,
+        # but need not recompile all modules for every host observation.
+        source, files = unpack(self._raw, expected, syntax=False)
         require(source == self.source and files == self._files)
         return True
 
@@ -145,3 +150,11 @@ class Bundle:
         frozen = own["cleanup"].validate(plan, authorization, own)
         return own["host_loader"].cleanup(mode, own, frozen, authorization, self.verify,
                                           self._files["drain_sql"].decode())
+
+    def reacquire(self, mode, plan, authorization):
+        require(mode in ("check", "apply"))
+        require(plan["tools_sha256"] == self.digest, "REVIEW_PLAN_TOOLS_CHANGED")
+        own = self.modules()
+        frozen = own["reacquire"].validate(plan, authorization, own)
+        return own["host_loader"].reacquire(mode, own, frozen, authorization, self.verify,
+                                           self._files["drain_sql"].decode())
