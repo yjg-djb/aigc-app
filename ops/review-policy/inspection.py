@@ -195,7 +195,13 @@ class Inspector:
                 "startRecorded": start is not None, "databaseReadable": readable}, source if readable else None
 
     def inspect(self, *, read_database=True):
-        require(type(read_database) is bool)
+        return self._inspect(read_database=read_database, helpers_only=False)
+
+    def observe_helpers(self):
+        return self._inspect(read_database=False, helpers_only=True)
+
+    def _inspect(self, *, read_database, helpers_only):
+        require(type(read_database) is bool and type(helpers_only) is bool)
         self.guard()
         self.own["lifecycle"].Lifecycle.verify_delivery(self, self.plan)
         intent = self.optional(self.folder / "intent.json")
@@ -213,7 +219,7 @@ class Inspector:
         observations = {role: self.helper(owner, role) for role in owner.ROLES}
         source = observations["app-db"][1]
         policy, database = None, {"verified": False, "commit": "unverified", "drain": None}
-        if source is not None:
+        if source is not None and not helpers_only:
             require(read_database, "REVIEW_INSPECTION_DATABASE_READ_FORBIDDEN")
             def running_source():
                 source.verify()
@@ -248,6 +254,8 @@ class Inspector:
                               for path, raw in self.files.items()},
             "automaticRetry": False, "resumeAuthorized": False, "deploymentAuthorized": False,
             "databaseWrites": 0, "credentialsRead": False, "containersChanged": False, "paidCalls": 0}
+        if helpers_only:
+            report["helpersOnly"] = True
         # Keep private policy separate from the diagnostic report. The caller
         # must protect it; it is NOT a ready-to-execute recovery plan.
         return {"report": report, "privatePolicySnapshot": copy.deepcopy(policy)}

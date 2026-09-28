@@ -50,13 +50,18 @@ def main():
               "recovery": {"versions": "4->3", "entries": ["healthy", "stopped-after-retirement-and-selection"],
                            "automatic": False, "linuxRehearsed": False},
               "inspection": {"forwardFailures": True, "readOnly": True, "databaseStartAllowed": False,
-                             "resumeAuthorized": False, "linuxRehearsed": False},
+                             "resumeAuthorized": False, "linuxRehearsed": False, "helpersOnlyAvailable": True},
+              "quiesce": {"scope": "owned-running-postgres-helpers", "signal": "SIGINT", "exitTimeoutSeconds": 30,
+                          "automaticRetry": False, "signalEscalation": False, "containersRemoved": False,
+                          "volumesRemoved": False, "sqlDispatched": 0, "resumeAuthorized": False, "linuxRehearsed": False,
+                          "localDockerEvidence": "docs/optimizations/2026-09-28/review-policy-helper-quiesce-v4.md"},
               "cleanup": {"scope": "owned-never-started-or-cleanly-exited-helpers", "databaseQueries": False,
                           "volumesRemoved": False, "runtimeChanged": False, "automatic": False, "linuxRehearsed": False,
                           "localDockerEvidence": "docs/optimizations/2026-09-28/review-policy-linux-container-evidence-v4.md"},
               "pending": ["verified-new-api-and-agent-images", "fresh-host-and-database-readback",
                           "audited-pause-and-exact-policy-snapshot", "candidate-runtime-and-full-plan",
-                          "reviewed-recovery-plan-and-linux-rehearsal", "running-or-abnormal-helper-disposition-and-earlier-failure-resume",
+                          "reviewed-recovery-plan-and-linux-rehearsal", "abnormal-helper-disposition-and-authoritative-post-stop-readback",
+                          "partial-runtime-selection-repair-and-earlier-failure-resume",
                           "scoped-deployment-approval"]}
     folder = ROOT / ".tmp" / ("review-policy-delivery-" + commit[:12])
     folder.mkdir()

@@ -56,8 +56,13 @@ def validate(plan, authorization, own):
 
 
 class Cleanup:
+    validate = staticmethod(validate)
+
+    def inspect_evidence(self):
+        return self.inspector.inspect(read_database=False)
+
     def __init__(self, runtime, plan, authorization, own, verify, drain_sql):
-        self.plan = validate(plan, authorization, own)
+        self.plan = self.validate(plan, authorization, own)
         self.r, self.C, self.own, self.verify = runtime, runtime.C, own, verify
         self.operation = own["database"].digest(self.plan)
         self.folder = self.C.PRIVATE / self.plan["operation"]
@@ -75,7 +80,7 @@ class Cleanup:
         else:
             raise ValueError("REVIEW_CLEANUP_ALREADY_CLAIMED")
         self.state = copy.deepcopy(self.r.reader.read())
-        result = self.inspector.inspect(read_database=False)
+        result = self.inspect_evidence()
         require(result["report"] == self.plan["evidence"] and result["privatePolicySnapshot"] is None,
                 "REVIEW_CLEANUP_EVIDENCE_CHANGED")
         require(self.r.reader.read() == self.state)
