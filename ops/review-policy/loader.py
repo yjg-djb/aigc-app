@@ -16,6 +16,7 @@ SOURCES = {
     "recovery": "ops/review-policy/recovery.py",
     "inspection": "ops/review-policy/inspection.py",
     "cleanup": "ops/review-policy/cleanup.py",
+    "maintenance_owner": "ops/review-policy/maintenance_owner.py",
     "database": "ops/review-policy/database.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",

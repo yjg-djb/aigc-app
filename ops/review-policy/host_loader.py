@@ -63,7 +63,13 @@ def installed_runtime(own, derive, files):
             require(all(self.C.read(Path(derive.BEFORE) / name, mode=0o444) == raw
                         for name, raw in derive.source_files.items()), "REVIEW_SOURCE_FILES_CHANGED")
             return True
-    return VerifiedSourceHost(entry, installer, OLD_MANIFEST, derive)
+    runtime = VerifiedSourceHost(entry, installer, OLD_MANIFEST, derive)
+    try:
+        own["maintenance_owner"].configure(runtime)
+        return runtime
+    except BaseException:
+        runtime.close()
+        raise
 
 
 def run(mode, own, plan, authorization, verify, drain_sql):
