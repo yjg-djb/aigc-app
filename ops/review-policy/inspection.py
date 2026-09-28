@@ -252,7 +252,7 @@ class Inspector:
         # An expired execution can still be inspected. No claim or new deadline.
         elapsed = self.r.window.elapsed(intent["started"], self.r.window.clock())
         require(type(elapsed) in (int, float) and 0 <= elapsed < float("inf"))
-        for name in (*JOURNALS, *(("database-evidence", "failed-released") if "reacquisition_plan" in self.request else ())):
+        for name in (*JOURNALS, *(("database-evidence", "resolution", "failed-released") if "reacquisition_plan" in self.request else ())):
             self.optional(self.folder / (name + ".json"))
         state, selected = self.r.reader.read(), selection(self.r, self.plan)
         owner = self.owner(intent)

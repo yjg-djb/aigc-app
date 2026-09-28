@@ -7,7 +7,7 @@ This directory prepares a paused 3→4 transition. It does not build images, obt
 Commit reviewed changes, then run `python -B ops/review-policy/prepare.py` from the repository. It reads committed Git blobs, validates the pinned historical native-admission parent, and exclusively creates `.tmp/review-policy-delivery-<commit12>/` with:
 
 - `loader.py`: standalone standard-library bootstrap; independently verify its receipt hash before loading.
-- `tools.json`: exact allowlist of 19 committed modules/SQL sources, including the bootstrap itself; the SHA-256 of these complete bytes is `host.tools_sha256`.
+- `tools.json`: exact allowlist of 25 committed modules/SQL sources, including the bootstrap itself; the SHA-256 of these complete bytes is `host.tools_sha256`.
 - `source-delivery.json`: source commits, file/parent pins, and explicit pending conditions. It is **not deployment authorization** and has `deployable=false` with no invented candidate image IDs.
 
 The historical parent is `.tmp/native-admission-rollout-83e1f877adaf/host-runtime`. Missing or changed evidence is an error. That archive is not evidence of current server state. Existing unrelated untracked files are not packaged.
@@ -61,6 +61,19 @@ Both helpers and their volumes must pass the original owner/containment checks. 
 `check` re-reads the full report without database queries and compares it exactly, including original journal digests, container instances and partial unit selection. It creates no cleanup claim. `apply` repeats the checks, exclusively creates a separate durable intent, then writes and re-reads each exact-ID removal claim before `docker container rm <id>`. There is no stop, start, force flag, volume flag, credential dispatch, SQL, unit/state mutation or automatic retry. Both helpers, original journals, cleanup records, closed gates, stopped writers and unit/state selection are rechecked across actions under the existing lease. The new ten-minute window allows only this cleanup; it does not renew the forward operation's window.
 
 The separate completion receipt retains `databaseVerified=false`, `commit=unverified` and `resumeAuthorized=false`. It never writes the original `databases-released` receipt and cannot satisfy the old reverse-recovery entry by itself. An acknowledgement or completion-write failure leaves its one-use claims intact; do not rerun the same operation. Inspect the current remaining resources and review a new narrow plan. Running/abnormal helper disposition, authoritative transaction-state readback, partial runtime repair and real Linux rehearsal remain separate work.
+
+
+## Recovery decision after fresh reacquisition
+
+The separately authorized `bundle.reacquire(check/apply)` entry now records a `resolution.json` assessment during its existing stopped, leased, owned-database readback. It adds no SQL transaction, database mutation, runtime selection or service start. Check mode still returns no database verification or recovery decision because the databases are stopped.
+
+The assessment binds the original operation, both authoritative database identities, complete current policy snapshot, readback report, actual selected runtime template, and exact disk/loaded unit selection by digest. It verifies the original audit independently of current policy compatibility and rechecks the 30-second drain freshness, pause, AI blockers and payment/refund/media blockers. Missing audit remains unproven; conflicting audit remains a blocker. A committed original audit with current v3 policy requires a separate explanation/linked later audit, not a guess that v3 may be started.
+
+Only `image_used` and `vision_used` may increase monotonically within unchanged limits while comparing the current policy to the approved original sides. No counter is restored. Schema, settings (including version/timestamp), allowance identity/limits/expiry/revocation, every binding, provision manifest and its metadata remain exact. Other differences, malformed or decreasing usage, and unknown snapshots block the proposed runtime. Expired/revoked/exhausted allowances are separately reported as AI reopening blockers; compatibility is not paid-call authority.
+
+With a committed audit, compatible current v4 policy, audited pause and drained business state, the disposition is one of `prepare-stopped-runtime-transition`, `prepare-unit-alignment` or `prepare-paused-resume`. Otherwise it is `hold-for-evidence-resolution` with explicit blockers. These are inputs to a new concrete recovery plan. All execution/replay/resume/AI-reopening authorization flags remain false, and fresh evidence is required at the actual future action. This delivery does not implement or authorize the early-failure runtime-state transition or business resume executor.
+
+The existing one-use reacquisition window and single helper retirement attempt remain intact. Invalid assessment or failure to persist its record goes through the existing stopped-helper release path and is re-raised; no false completion. Independent inspection pins the new record when present and keeps older operations without it observable. Reports contain hashes/classifications, while the current policy snapshot remains a separate private result.
 
 ## Local verification
 

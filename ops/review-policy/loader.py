@@ -22,6 +22,7 @@ SOURCES = {
     "poststop": "ops/review-policy/poststop.py",
     "reacquire": "ops/review-policy/reacquire.py",
     "selection_repair": "ops/review-policy/selection_repair.py",
+    "resolution": "ops/review-policy/resolution.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",
     "snapshot": "ops/review-policy/snapshot.py",

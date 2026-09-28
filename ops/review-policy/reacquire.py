@@ -200,7 +200,13 @@ def reacquisition_class(base):
                     self.resources = self.new_owner()
                     self.resources.ensure()
                     evidence = self.readback()
+                    self.boundary()
+                    resolution = self.own["resolution"].assess(self.inspector.plan, evidence,
+                        self.plan["evidence"]["selection"], self.r.reader.read(),
+                        self.own["database"].digest, self.own["drain"], self.r.db_module.IDLE_KEYS)
+                    self.boundary()
                     self.record("database-evidence", evidence["report"])
+                    self.record("resolution", resolution)
                 except BaseException as failure:
                     try:
                         require(self.resources is not None, "REVIEW_REACQUISITION_OWNER_NOT_ESTABLISHED")
@@ -215,7 +221,7 @@ def reacquisition_class(base):
                 # never enters the failure branch above or repeats its action.
                 release = self.retire()
                 result = {"status": "review-policy-reacquired-evidence-released", "operation": self.operation,
-                    "priorOperation": self.inspector.operation, "evidence": evidence["report"],
+                    "priorOperation": self.inspector.operation, "evidence": evidence["report"], "resolution": resolution,
                     "releaseOperation": release["operation"], "helpersReleased": True, "volumesRemoved": False,
                     "runtimeChanged": False, "admissionOpened": False, "policySqlDispatched": 0,
                     "automaticRetry": False, "resumeAuthorized": False, "deploymentAuthorized": False}

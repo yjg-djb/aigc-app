@@ -46,6 +46,9 @@ class ReacquisitionDocker(unittest.TestCase):
             execute("UPDATE agent_model_invocations SET receipt='{}',receipt_sha256=repeat('f',64),completed_at=clock_timestamp()")
             transition = fixture.plan()
             execute(transition["sql"])
+            execute("UPDATE agent_model_allowances SET image_used=image_used+2")
+            self.current_policy = copy.deepcopy(transition["after"])
+            self.current_policy["allowance"]["image_used"] += 2
         execute("""CREATE TABLE ai_credit_reservations(status text); CREATE TABLE ai_generation_jobs(id uuid,status text);
 CREATE TABLE ai_agent_submissions(state text); CREATE TABLE ai_display_agent_submissions(state text);
 CREATE TABLE ai_designer_turns(state text); CREATE SCHEMA designer_generation;
@@ -71,7 +74,10 @@ CREATE TABLE payment_refunds(status text); CREATE TABLE payment_refund_commands(
         for role in f.volume_names: f.create_helper(role)
         f.bind_plan(); f.execute(); f.actions.clear(); print("fixture: original helpers released", flush=True)
         f.own.update(inspection=I, cleanup=D.F.M, quiesce=U.Q, reacquire=R, poststop=U.P,
-                     database=DB, queries=D.F.F.load("queries"))
+                     database=DB, queries=D.F.F.load("queries"), resolution=D.F.F.load("resolution"))
+        read_state = f.runtime.reader.read
+        f.runtime.reader.read = lambda: {**read_state(),
+            "runtimeTemplateSha256": f.plan["runtime"][f.base.selected]["template_sha256"]}
         f.runtime.db_module = D.F.F.load("idle", D.ROOT / "ops/mobile-candidate/session-review-database.py")
         f.C.DeployError = subprocess.CalledProcessError
         self.frames, self.closed, self.calls = [], [], []
@@ -126,7 +132,14 @@ CREATE TABLE payment_refunds(status text); CREATE TABLE payment_refund_commands(
         with patch.object(I, "ROOT", f.units_root): result = self.operation.apply()
         print("reacquisition: real evidence and helper release complete", flush=True)
         self.assertEqual(result["report"]["evidence"]["commit"], "committed")
-        self.assertEqual(result["privatePolicySnapshot"], f.plan["after"])
+        self.assertEqual(result["privatePolicySnapshot"], self.current_policy)
+        decision = result["report"]["resolution"]
+        self.assertEqual(decision["policyCompatibleRuntime"], "after")
+        self.assertEqual(decision["policyChange"], "usage-only")
+        self.assertEqual(decision["disposition"], "prepare-stopped-runtime-transition")
+        self.assertFalse(decision["runtimeTransitionAuthorized"])
+        self.assertIn("allowance-expired", decision["aiReopenBlockers"])
+        self.assertEqual(decision["runtimeStateSha256"], DB.digest(f.runtime.reader.read()))
         self.assertTrue(result["report"]["helpersReleased"]); self.assertFalse(result["report"]["resumeAuthorized"])
         self.assertEqual(sum(v[0] == "create" for v in self.calls), 2)
         self.assertEqual(sum(v[0] == "start" for v in self.calls), 2)

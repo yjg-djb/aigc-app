@@ -20,7 +20,10 @@ class Fixture(F.Fixture):
         self.prototypes = copy.deepcopy(self.containers)
         self.execute()
         self.old_actions = self.actions[:]; self.actions.clear()
-        self.own.update(cleanup=F.M, quiesce=Q, reacquire=R, poststop=P)
+        self.own.update(cleanup=F.M, quiesce=Q, reacquire=R, poststop=P, resolution=F.F.load("resolution"))
+        read_state = self.runtime.reader.read
+        self.runtime.reader.read = lambda: {**read_state(),
+            "runtimeTemplateSha256": self.plan["runtime"][self.base.selected]["template_sha256"]}
         self.on_query = self.on_start = self.on_signal = self.on_create = None
         self.credential_reads, self.frames, self.closed, self.queries = 0, [], [], 0
         self.C.DeployError = RuntimeError
