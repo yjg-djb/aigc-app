@@ -62,7 +62,11 @@ import type { createDesignerReferenceService } from "../orchestration/designer-r
 import { createDesignerReferenceRoutes } from "../api/routes/designer-reference-routes.ts";
 import { restoreAgentSubmissionInput } from "../context/creative-agent-submission.ts";
 
+import { createAgentDeliveryTiming, type AgentDeliveryTimingSink } from "../orchestration/agent-delivery-timing.ts";
+import type { AgentAppExecutionLane } from "../orchestration/agent-app-task-worker.ts";
+
 export interface AgentAppRuntimeOptions {
+  readonly timingSink?: AgentDeliveryTimingSink;
   readonly progress?: AgentProgressLanes;
   readonly operationsEnabled?: boolean;
   readonly tryOnV2Enabled?: boolean;
@@ -88,7 +92,27 @@ export interface AgentAppRuntimeOptions {
 
 /** Explicit assembly only: no listener, environment defaults, migrations, real-user gate or main-worker switch. */
 export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
-  const { database, storage, review } = options;
+  const { database } = options;
+  const timing = createAgentDeliveryTiming(options.timingSink);
+  const storage: AgentAppRuntimeOptions["storage"] = {
+    remove: (...args) => options.storage.remove(...args),
+    get storageIdentity() { return options.storage.storageIdentity; },
+    read: (...args) => timing.measure("storage_read", () => options.storage.read(...args), args[1].signal),
+    write: (...args) => timing.measure("storage_write", () => options.storage.write(...args), args[2].signal),
+  };
+  const review: AgentAppRuntimeOptions["review"] = {
+    review: (...args) => timing.measure("content_review", () => options.review.review(...args), args[2]),
+  };
+  const creativeArtifacts: AgentAppRuntimeOptions["creativeArtifacts"] = {
+    get scopeHash() { return options.creativeArtifacts.scopeHash; },
+    read: (...args) => timing.measure("artifact_read", () => options.creativeArtifacts.read(...args), args[2]),
+  };
+  const displayArtifacts: AgentAppRuntimeOptions["displayArtifacts"] = {
+    read: (...args) => timing.measure("artifact_read", () => options.displayArtifacts.read(...args), args[2]),
+  };
+  const timedLane = (agent: "creative" | "display", lane: AgentAppExecutionLane): AgentAppExecutionLane => ({ ...lane,
+    execute: (claim, signal) => timing.run(agent, claim.fence, signal, () => lane.execute(claim, signal)),
+  });
   if (options.designer?.generationFlowEnabled && !options.designerReferences) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
   const access = createPostgresPlatformSupervisionRepository(database);
   const authenticate: AgentAppRuntimeOptions["authenticate"] = async req => {
@@ -105,25 +129,33 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
   const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);
   const reconcile = createCreativeAgentSubmissionReconciliationService(creativeRepository, options.creative);
-  const publications = createPostgresPrivatePublicationRepository(database), results = createPostgresPrivateResultRepository(database);
-  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: options.creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage), onFailure: failures.record });
+  const originalPublications = createPostgresPrivatePublicationRepository(database);
+  const publications: typeof originalPublications = { ...originalPublications,
+    prepare: (...args) => timing.measure("publication_prepare", () => originalPublications.prepare(...args)),
+    complete: (...args) => timing.measure("publication_commit", () => originalPublications.complete(...args)),
+  }, results = createPostgresPrivateResultRepository(database);
+  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage), onFailure: failures.record });
   const designs = createPostgresConfirmedDesignRepository(database);
   const ingestion = createCreativeAgentDesignIngestionService({ submissions: creativeRepository, receipts, agent: options.creative, designs });
   async function ingest(userId: string, id: string, signal: AbortSignal) {
-    try { await ingestion.ingest(userId, id, signal); }
+    try { await timing.measure("design_metadata", () => ingestion.ingest(userId, id, signal)); }
     catch (cause) { throw Object.assign(agentAppError("AI_AGENT_DESIGN_METADATA_REQUIRED", 409), { cause }); }
   }
   const preparation = createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database, options.issuer), results, options.models);
-  const displayRepository = createPostgresDisplaySubmissionRepository(database), displayResultsRepository = createPostgresDisplayResultRepository(database);
+  const displayRepository = createPostgresDisplaySubmissionRepository(database), originalDisplayResults = createPostgresDisplayResultRepository(database);
+  const displayResultsRepository: typeof originalDisplayResults = { ...originalDisplayResults,
+    prepare: (...args) => timing.measure("publication_prepare", () => originalDisplayResults.prepare(...args)),
+    complete: (...args) => timing.measure("publication_commit", () => originalDisplayResults.complete(...args)),
+  };
   const tryOn = options.tryOn ? createTryOnPreparationService(options.tryOn.sources, options.tryOn.media, options.tryOnV2Enabled) : undefined;
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
-  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage, onFailure: failures.record });
+  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record });
   const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess,
     ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, options.designer) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
   const execution = createAgentAppTaskWorker(repository, {
-    creative: { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
+    creative: timedLane("creative", { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
       const { job, fence } = claim;
       if (job.status === "completed") { await ingest(job.user_id, job.id, signal); return "completed"; }
       if (await receipts.find(job.user_id, job.id)) {
@@ -159,8 +191,8 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
       if (observed.observation.task?.status !== "completed") return "pending";
       await creativeResults.publishObservedAttempt(fence, signal);
       await ingest(job.user_id, job.id, signal); return "completed";
-    } },
-    display: { scopeHash: options.policies.display.scopeHash, async execute(claim, signal) {
+    } }),
+    display: timedLane("display", { scopeHash: options.policies.display.scopeHash, async execute(claim, signal) {
       const { job, fence } = claim;
       if (await displayResultsRepository.find(job.user_id, job.id)) {
         await displayResults.resume(job.user_id, job.id, fence.workerId, 300, signal); return "completed";
@@ -172,7 +204,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
       if (current.task.status === "failed") { await failures.record(fence, failedAgentTask(current.submission, current.task)); return "upstream_failed"; }
       if (current.task.status !== "completed") return "pending";
       await displayResults.publish(fence, signal); return "completed";
-    } },
+    } }),
   }, options.workerId, termination);
   const cleanup = createPrivateCleanupService(createPostgresPrivateCleanupRepository(database), storage);
   const displayCleanup = createPrivateCleanupService(createPostgresDisplayCleanupRepository(database), storage);

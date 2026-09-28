@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
 from app.models.gateway import ModelGateway, ModelGatewayError, model_failure_details
+from app.models.stage_progress import measure_asset_stage
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.prompts.manager import PromptManager
 from app.schemas.image_generation import (
@@ -625,7 +626,11 @@ class ImageAgent(BaseAgent):
             for index, asset in enumerate(images):
                 review_image = asset
                 if self._asset_capture is not None:
-                    captured = await self._asset_capture.capture(asset)
+                    async with measure_asset_stage(
+                        context.task_id, "review_capture", asset_kind="design",
+                        generation_variant=variant, asset_index=index,
+                    ):
+                        captured = await self._asset_capture.capture(asset)
                     review_image = captured.review_image
                     asset = asset.model_copy(
                         update={

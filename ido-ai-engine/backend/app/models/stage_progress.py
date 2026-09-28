@@ -1,17 +1,22 @@
 """Record safe model-boundary timings without retaining requests or provider prose."""
 
+from __future__ import annotations
+
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from time import monotonic_ns
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from app.models.types import ModelCapability, ModelRequest
-from app.schemas.task_progress import ModelStageData
-from app.schemas.tasks import TaskTraceEvent
 
-TraceWriter = Callable[[TaskTraceEvent], Awaitable[TaskTraceEvent]]
+if TYPE_CHECKING:
+    from app.schemas.task_progress import AssetStageData, ModelStageData
+    from app.schemas.tasks import TaskTraceEvent
+
+TraceWriter = Callable[["TaskTraceEvent"], Awaitable["TaskTraceEvent"]]
 
 
 class StageEvidenceError(ValueError):
@@ -68,6 +73,8 @@ async def measure_model_stage(request: ModelRequest) -> AsyncIterator[None]:
         recorder.failed = True
         raise StageEvidenceError("model stage task binding mismatch")
     # Explicit enums only. Never copy arbitrary metadata, prompts, URLs or outputs.
+    from app.schemas.task_progress import ModelStageData
+
     data = ModelStageData.model_validate(
         {
             "stage_id": uuid4(),
@@ -83,9 +90,46 @@ async def measure_model_stage(request: ModelRequest) -> AsyncIterator[None]:
             else None,
         }
     )
+    async with _measure_stage(recorder, data, "model_stage"):
+        yield
+
+
+@asynccontextmanager
+async def measure_asset_stage(
+    task_id: UUID | str | None,
+    role: str,
+    *,
+    asset_kind: str | None = None,
+    generation_variant: str | None = None,
+    asset_index: int | None = None,
+) -> AsyncIterator[None]:
+    recorder = _recorder.get()
+    if recorder is None:
+        yield
+        return
+    recorder.check()
+    if str(task_id) != str(recorder.task_id):
+        recorder.failed = True
+        raise StageEvidenceError("asset stage task binding mismatch")
+    from app.schemas.task_progress import AssetStageData
+
+    data = AssetStageData.model_validate({
+        "stage_id": uuid4(), "role": role, "asset_kind": asset_kind,
+        "generation_variant": generation_variant, "asset_index": asset_index,
+    })
+    async with _measure_stage(recorder, data, "asset_stage"):
+        yield
+
+
+@asynccontextmanager
+async def _measure_stage(
+    recorder: ModelStageRecorder, data: ModelStageData | AssetStageData, prefix: str,
+) -> AsyncIterator[None]:
+    from app.schemas.tasks import TaskTraceEvent
+
     await recorder.append(
         TaskTraceEvent(
-            event_type="model_stage_started",
+            event_type=f"{prefix}_started",
             status="running",
             data=data.model_dump(mode="json"),
         )
@@ -96,7 +140,7 @@ async def measure_model_stage(request: ModelRequest) -> AsyncIterator[None]:
     except Exception:
         await recorder.append(
             TaskTraceEvent(
-                event_type="model_stage_failed",
+                event_type=f"{prefix}_failed",
                 status="failed",
                 data=data.model_copy(
                     update={"duration_ms": (monotonic_ns() - started) // 1_000_000}
@@ -107,7 +151,7 @@ async def measure_model_stage(request: ModelRequest) -> AsyncIterator[None]:
     else:
         await recorder.append(
             TaskTraceEvent(
-                event_type="model_stage_completed",
+                event_type=f"{prefix}_completed",
                 status="completed",
                 data=data.model_copy(
                     update={"duration_ms": (monotonic_ns() - started) // 1_000_000}

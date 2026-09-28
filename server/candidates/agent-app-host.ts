@@ -94,7 +94,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     const candidateSchema = createDesignerOrderHostSchemaVerifier({ environment, database });
     const verifySchema = () => candidateSchema ? candidateSchema.verify()
       : verifyAgentAppSchema(database, designerEnabled, tryOnEnabled, configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
-    const runtime = createAgentAppRuntime({ ...resources, database, tryOnV2Enabled: configuration.tryOnV2Enabled, workerId: configuration.workerId, policies: configuration.policies,
+    const runtime = createAgentAppRuntime({ ...resources, timingSink: event => logger.info("agent_delivery_stage", { ...event }), database, tryOnV2Enabled: configuration.tryOnV2Enabled, workerId: configuration.workerId, policies: configuration.policies,
       async authenticate(request) {
         if (typeof request.headers.authorization !== "string" || !/^Bearer\s+[^\s]+$/iu.test(request.headers.authorization)) {
           throw agentAppError("AUTHENTICATION_REQUIRED", 401);

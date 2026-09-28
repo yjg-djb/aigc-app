@@ -41,6 +41,7 @@ from app.models.providers.ark_policy import (
 )
 from app.models.providers.ark_review_format import review_response_format, structured_review_type
 from app.models.providers.base import ModelProvider
+from app.models.stage_progress import measure_asset_stage
 from app.models.types import ModelCapability, ModelRequest, ModelResponse, ModelUsage
 from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.image_generation import ImageAsset
@@ -430,13 +431,18 @@ class ArkModelProvider(ModelProvider):
             if (width, height) != (params.width, params.height):
                 raise ArkProviderError("generated image dimensions differ from request")
             try:
-                captured = await self._capture.capture_generated_remote(
-                    item.url,
-                    provider=self.provider_id,
-                    model=wire.model,
-                    width=width,
-                    height=height,
-                )
+                async with measure_asset_stage(
+                    request.metadata.get("task_id"), "generated_download",
+                    asset_kind=request.metadata.get("asset_kind"),
+                    generation_variant=request.metadata.get("generation_variant"),
+                ):
+                    captured = await self._capture.capture_generated_remote(
+                        item.url,
+                        provider=self.provider_id,
+                        model=wire.model,
+                        width=width,
+                        height=height,
+                    )
             except (httpx.TimeoutException, TimeoutError):
                 raise ArkProviderError(
                     "Generated image download timed out; automatic regeneration prohibited",

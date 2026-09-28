@@ -1,6 +1,9 @@
 """Bound and freeze a complete outfit before any model invocation."""
 
+from uuid import UUID
+
 from app.image_generation.capture import ImageAssetCapture, ImageCaptureError
+from app.models.stage_progress import measure_asset_stage
 from app.schemas.creative import ProductRiskTier
 from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import (
@@ -35,19 +38,25 @@ def try_on_quality(
     return fidelity, aesthetic, extra_refine
 
 
-async def capture_try_on(value: TryOnInput, capture: ImageAssetCapture) -> TryOnInput:
+async def capture_try_on(
+    value: TryOnInput, capture: ImageAssetCapture, *, task_id: UUID | None = None,
+) -> TryOnInput:
     frozen = value.model_copy(deep=True)
     total_bytes = 0
-    for item in [frozen.person, *frozen.garments]:
-        image = await capture.capture(
-            ImageAsset(
-                url=item.asset.url,
-                mime_type=item.asset.mime_type,
-                content_sha256=item.content_sha256,
-                provider="resolved-reference",
-                model="input",
+    for index, item in enumerate([frozen.person, *frozen.garments]):
+        async with measure_asset_stage(
+            task_id, "selected_person" if index == 0 else "garment",
+            asset_index=0 if index == 0 else index - 1,
+        ):
+            image = await capture.capture(
+                ImageAsset(
+                    url=item.asset.url,
+                    mime_type=item.asset.mime_type,
+                    content_sha256=item.content_sha256,
+                    provider="resolved-reference",
+                    model="input",
+                )
             )
-        )
         total_bytes += image.byte_length
         if total_bytes > MAX_TRY_ON_REFERENCE_BYTES:
             raise ImageCaptureError("try-on references exceed aggregate byte limit")

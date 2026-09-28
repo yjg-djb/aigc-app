@@ -88,6 +88,21 @@ describe.skipIf(!url).sequential("owned progress and authoritative App delivery"
     expect(await response.json()).toMatchObject({ task: { state: "completed" }, delivery: { state: "authorized" }, runtime: { availability: "unavailable", code: "AI_AGENT_PROGRESS_TIMEOUT", progress: null } });
     expect(await h.credit()).toEqual(before); expect(h.creative.createTask).toHaveBeenCalledOnce();
   });
+  it("records failed storage acknowledgement then recovers the same object without another model task", async () => {
+    const { h } = await setup(), input = h.createInput();
+    h.controls.storageAckLost = true;
+    await h.request("/api/ai/agent-tasks/creative", input);
+    await expect(h.runtime().scheduler.runOnce()).rejects.toThrow();
+    expect(h.timingEvents.filter(event => event.stage === "storage_write").map(event => event.state)).toEqual(["started", "failed"]);
+    expect(h.timingEvents.some(event => event.stage === "publication_commit")).toBe(false);
+    h.controls.storageAckLost = false; await h.due(); await h.runtime().scheduler.runOnce();
+    expect(await h.runtime().service.get(h.userId, input.idempotencyKey)).toMatchObject({ state: "completed", billing: { state: "charged" } });
+    expect(h.creative.createTask).toHaveBeenCalledOnce();
+    expect(h.timingEvents.filter(event => event.stage === "storage_read").map(event => event.state)).toEqual(["started", "completed"]);
+    expect(h.timingEvents.filter(event => event.stage === "artifact_read")).toHaveLength(2);
+    expect(h.timingEvents.filter(event => event.stage === "publication_commit" && event.state === "completed")).toHaveLength(1);
+    expect(JSON.stringify(h.timingEvents)).not.toMatch(/SYNTHETIC|https:|userId|sha256|storageIdentity/u);
+  });
   it("does not treat an old deployment scope as an upstream task URL", async () => {
     const { h, read } = await setup(), source = await creative(h);
     h.setProgress({ creative: { scopeHash: "f".repeat(64), read }, display: { scopeHash: h.policies.display.scopeHash, read } });

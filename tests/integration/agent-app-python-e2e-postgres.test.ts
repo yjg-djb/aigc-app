@@ -192,6 +192,25 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
       expect(progress).toMatchObject({ version: 1, task: { state: "completed" },
         delivery: { state: "authorized", authorizedAssetCount: saved.assets.length },
         runtime: { availability: "available", code: null, progress: { state: "completed" } } });
+      const assetEvidence = (await admin.query<{ event: { event_type: string; data: { stage_id: string; role: string; duration_ms: number | null } } }>(
+        `select event from ${schema}.agent_runtime_task_traces where task_id=$1::uuid and event->>'event_type' like 'asset_stage_%' order by sequence`,
+        [progress.runtime.progress.taskId])).rows.map(row => row.event);
+      const assetStarts = assetEvidence.filter(event => event.event_type === "asset_stage_started"), assetEnds = assetEvidence.filter(event => event.event_type === "asset_stage_completed");
+      expect(assetStarts.length).toBeGreaterThan(0); expect(assetEnds).toHaveLength(assetStarts.length);
+      expect(new Set(assetStarts.map(event => event.data.stage_id))).toEqual(new Set(assetEnds.map(event => event.data.stage_id)));
+      expect(assetEnds.every(event => Number.isSafeInteger(event.data.duration_ms) && event.data.duration_ms! >= 0)).toBe(true);
+      expect(new Set(assetStarts.map(event => event.data.role))).toEqual(new Set(saved.agent === "creative"
+        ? ["generated_download", "review_capture"] : ["source_design", "selected_person", "generated_download", "review_capture"]));
+      const deliveryEvents = logger.info.mock.calls.filter(([event, data]) => event === "agent_delivery_stage" && data.generationId === saved.id).map(([, data]) => data);
+      const deliveryStarts = deliveryEvents.filter(event => event.state === "started"), deliveryEnds = deliveryEvents.filter(event => event.state === "completed");
+      expect(deliveryStarts.length).toBeGreaterThan(0); expect(deliveryEnds).toHaveLength(deliveryStarts.length);
+      expect(new Set(deliveryStarts.map(event => event.stageId))).toEqual(new Set(deliveryEnds.map(event => event.stageId)));
+      expect(deliveryEnds.filter(event => event.stage === "storage_write")).toHaveLength(saved.assets.length);
+      expect(deliveryEnds.filter(event => event.stage === "publication_commit")).toHaveLength(1);
+      expect(new Set(deliveryEnds.map(event => event.stage))).toEqual(new Set(saved.agent === "creative"
+        ? ["artifact_read", "content_review", "storage_write", "publication_prepare", "publication_commit", "design_metadata"]
+        : ["artifact_read", "content_review", "storage_write", "storage_read", "publication_prepare", "publication_commit"]));
+      expect(JSON.stringify({ assetEvidence, deliveryEvents })).not.toMatch(/Bearer|https:|base64|sha256|userId|storageIdentity/u);
       expect(new Set(progress.runtime.progress.modelStages.map((stage: { capability: string }) => stage.capability))).toEqual(new Set(["image", "vision"]));
       expect(JSON.stringify(progress)).not.toMatch(/Bearer|request_body|reference_images|storageIdentity|https:/u);
       expect((await request(`/api/ai/agent-tasks/${saved.id}/progress`, undefined, foreign)).status).toBe(404);
@@ -236,6 +255,9 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect(await recoveredProgress.json()).toMatchObject({ task: { state: "unavailable" },
       delivery: { state: "unavailable", authorizedAssetCount: 0 },
       runtime: { availability: "available", progress: { state: "completed" } } });
+    const durableAssetStages = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_task_traces
+      where task_id=$1::uuid and event->>'event_type'='asset_stage_completed'`, [source.design.taskId]);
+    expect(durableAssetStages.rows[0].total).toBeGreaterThan(0);
     expect((await (await request("/api/ai/system-models")).json()).models).toHaveLength(1);
     await companyOperations().revoke(userId, companyAssetIds[0]!);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);

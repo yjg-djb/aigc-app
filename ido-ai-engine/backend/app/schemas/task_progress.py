@@ -55,3 +55,18 @@ class TaskProgressResponse(BaseModel):
     last_sequence: int = Field(ge=0)
     # "open" means a recorded start without a recorded end, not a worker heartbeat.
     model_stages: list[ModelStageProgress]
+
+
+class AssetStageData(BaseModel):
+    """Internal trace only; does not extend the strict v1 progress response."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    stage_id: UUID
+    role: Literal[
+        "source_design", "selected_person", "garment", "generated_download", "review_capture"
+    ]
+    asset_kind: Literal["design", "model_display", "scene", "poster"] | None = None
+    generation_variant: Literal["initial", "refine-1", "refine-2"] | None = None
+    asset_index: int | None = Field(default=None, ge=0, le=3)
+    duration_ms: int | None = Field(default=None, ge=0)

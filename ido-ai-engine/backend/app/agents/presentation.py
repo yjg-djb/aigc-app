@@ -21,6 +21,7 @@ from app.image_generation.capture import (
 )
 from app.models.gateway import ModelGateway, ModelGatewayError, model_failure_details
 from app.models.invocations import ModelAllowanceError
+from app.models.stage_progress import measure_asset_stage
 from app.models.types import ModelCapability, ModelRequest
 from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.creative import ProductRiskTier
@@ -669,19 +670,23 @@ class PresentationAgent(BaseAgent):
             )
             review_url = asset.url
             if self._asset_capture is not None:
-                captured = await self._asset_capture.capture(
-                    ImageAsset(
-                        asset_id=asset.asset_id,
-                        url=asset.url,
-                        mime_type=asset.mime_type,
-                        width=asset.width,
-                        height=asset.height,
-                        provider=asset.provider,
-                        model=asset.model,
-                        content_sha256=asset.content_sha256,
-                        byte_length=asset.byte_length,
+                async with measure_asset_stage(
+                    context.task_id, "review_capture", asset_kind=asset.kind.value,
+                    generation_variant="initial" if refine_count == 0 else f"refine-{refine_count}",
+                ):
+                    captured = await self._asset_capture.capture(
+                        ImageAsset(
+                            asset_id=asset.asset_id,
+                            url=asset.url,
+                            mime_type=asset.mime_type,
+                            width=asset.width,
+                            height=asset.height,
+                            provider=asset.provider,
+                            model=asset.model,
+                            content_sha256=asset.content_sha256,
+                            byte_length=asset.byte_length,
+                        )
                     )
-                )
                 asset = asset.model_copy(
                     update={
                         "content_sha256": captured.content_sha256,
@@ -727,14 +732,15 @@ class PresentationAgent(BaseAgent):
             # Source and selected person must be fixed before a paid generation.
             # The platform's private delivery URL may expire while the provider
             # generates, reviews or refines; all of those calls use these bytes.
-            source = await self._reference_capture.capture(
-                ImageAsset(
-                    url=original_source.url,
-                    mime_type=original_source.mime_type,
-                    provider="presentation-reference",
-                    model="source-design",
+            async with measure_asset_stage(context.task_id, "source_design"):
+                source = await self._reference_capture.capture(
+                    ImageAsset(
+                        url=original_source.url,
+                        mime_type=original_source.mime_type,
+                        provider="presentation-reference",
+                        model="source-design",
+                    )
                 )
-            )
             agent_input = agent_input.model_copy(
                 update={
                     "design_asset": original_source.model_copy(
@@ -750,21 +756,22 @@ class PresentationAgent(BaseAgent):
             # Generation, refinement and review must see the same selected person's bytes.
             # Capture once before any paid call; a short-lived delivery URL may expire later.
             person_url = agent_input.options.model_reference_url
-            if person_url.startswith("data:image/"):
-                captured_person = await self._reference_capture.capture(
-                    ImageAsset(
-                        url=person_url,
-                        mime_type=person_url.split(";", 1)[0][5:],
+            async with measure_asset_stage(context.task_id, "selected_person"):
+                if person_url.startswith("data:image/"):
+                    captured_person = await self._reference_capture.capture(
+                        ImageAsset(
+                            url=person_url,
+                            mime_type=person_url.split(";", 1)[0][5:],
+                            provider="presentation-reference",
+                            model="selected-person",
+                        )
+                    )
+                else:
+                    captured_person = await self._reference_capture.capture_remote(
+                        person_url,
                         provider="presentation-reference",
                         model="selected-person",
                     )
-                )
-            else:
-                captured_person = await self._reference_capture.capture_remote(
-                    person_url,
-                    provider="presentation-reference",
-                    model="selected-person",
-                )
             agent_input = agent_input.model_copy(
                 update={
                     "options": agent_input.options.model_copy(
@@ -775,7 +782,9 @@ class PresentationAgent(BaseAgent):
                 }
             )
         if original_try_on is not None:
-            frozen = await capture_try_on(original_try_on, self._reference_capture)
+            frozen = await capture_try_on(
+                original_try_on, self._reference_capture, task_id=context.task_id
+            )
             agent_input = agent_input.model_copy(
                 update={
                     "try_on": frozen,
