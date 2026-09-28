@@ -39,3 +39,13 @@
 4. 完整现场快照和候选摘要就绪后形成可审阅部署及恢复方案，按范围获准执行；AI 恢复、同山形定向付费复测和新安装包各按已有授权边界推进。
 
 18 份工具来源仍是源码交付，`deployable=false`，没有实际候选运行包。创作和保存有历史成功记录；山形展示失败及整条创作→保存→展示尚未全面验收。本轮增加的是故障证据能力，不能用这些测试代替线上出图交付结果。
+
+
+## 本轮源码交付回执
+
+源码提交：`68dc17bdf287627ecf955171cbf915e3f3ab268d`。实际输出目录：`.tmp/review-policy-delivery-68dc17bdf287/`。
+
+- 工具包 SHA-256：`9c40970e9cdaab53c25b17aa42e0791639e81e3eeb5d48c979ed5c64f8b571ff`，167,805 字节。
+- bootstrap SHA-256：`5ee00360d59010931eeb0cbb4dec07e7401ecc5adbd70cd56ea6585a9c43ec31`，5,174 字节。
+
+18 份内容均已独立与该提交 Git blobs 逐项比对。在实际输出目录使用 Python `-I -B` 加载 16 个私有 Python 模块成功，没有相邻 drain.py；未调用 stage/check/apply/inspect 主机入口。公开摘要见 [只读取证源码交付回执](review-policy-inspection-source-delivery-v4.json)，明确不可部署、未进行 Linux 演练、不准许启动数据库或恢复执行。历史工具包和回执继续保留。
