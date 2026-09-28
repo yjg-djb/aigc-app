@@ -1,0 +1,62 @@
+"""Seal committed tools and check the historical parent; no build or deployment."""
+import base64
+import importlib.util
+import json
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PARENT = ROOT / ".tmp/native-admission-rollout-83e1f877adaf/host-runtime"
+
+
+def load(raw, name):
+    spec = importlib.util.spec_from_loader(name, loader=None)
+    result = importlib.util.module_from_spec(spec)
+    exec(compile(raw, name, "exec"), result.__dict__)  # noqa: S102 - fixed committed Git source, not a caller-supplied path.
+    return result
+
+
+def seal(source, read, loader):
+    files = {name: {"path": path, "bytes": len(raw), "sha256": loader.sha(raw),
+                    "data": base64.b64encode(raw).decode()}
+             for name, path in loader.SOURCES.items() for raw in (read(path),)}
+    raw = json.dumps({"format": "ido-review-policy-tools-v1", "sourceCommit": source, "files": files},
+                     sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    loader.Bundle(raw, loader.sha(raw), read(loader.SOURCES["loader"])).verify(loader.sha(raw))
+    return raw
+
+
+def main():
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout
+    if git("diff", "--name-only", "HEAD").strip():
+        raise ValueError("COMMIT_REVIEW_DELIVERY_SOURCES_FIRST")
+    commit = git("rev-parse", "HEAD").decode().strip()
+    def read(path):
+        return git("show", commit + ":" + path)
+    loader_raw = read("ops/review-policy/loader.py")
+    loader = load(loader_raw, "committed_review_loader")
+    delivery = load(read("ops/review-policy/delivery.py"), "committed_review_delivery")
+    git("merge-base", "--is-ancestor", delivery.SOURCE, commit)
+    _, parent = delivery.parent_files(lambda name: (PARENT / name).read_bytes())
+    raw = seal(commit, read, loader)
+    record = {"format": "ido-review-policy-source-delivery-v1", "toolSourceCommit": commit,
+              "applicationSourceCommit": delivery.SOURCE, "toolsSha256": loader.sha(raw),
+              "loader": delivery.pin(loader_raw), "toolFiles": len(loader.SOURCES),
+              "historicalParent": {"manifestSha256": delivery.PARENT, "templateSha256": delivery.OLD_TEMPLATE,
+                                   "filesVerified": len(parent), "liveVerified": False},
+              "candidateRuntime": None, "deployable": False, "imageBuilt": False,
+              "runtimeSwitched": False, "databaseWrites": 0, "paidCalls": 0, "mobileBuilds": 0,
+              "pending": ["verified-new-api-and-agent-images", "fresh-host-and-database-readback",
+                          "audited-pause-and-exact-policy-snapshot", "candidate-runtime-and-full-plan",
+                          "reviewed-reverse-plan-and-host-rehearsal", "scoped-deployment-approval"]}
+    folder = ROOT / ".tmp" / ("review-policy-delivery-" + commit[:12])
+    folder.mkdir()
+    (folder / "loader.py").write_bytes(loader_raw)
+    (folder / "tools.json").write_bytes(raw)
+    (folder / "source-delivery.json").write_bytes(delivery.canonical(record))
+    print(json.dumps({"directory": str(folder), **record}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

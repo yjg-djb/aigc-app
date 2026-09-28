@@ -37,23 +37,24 @@ def authorization_digest(plan):
     return digest(plan)
 
 
-def switch(host, plan, authorization):
+def switch(host, plan, authorization, *, drain_validator=None):
     operation = authorization_digest(plan)
     if authorization != operation:
         raise ValueError("REVIEW_SWITCH_AUTHORIZATION_REQUIRED")
+    validator = _drain_validator() if drain_validator is None else drain_validator
     host.verify_delivery(plan)
     # Durable exclusive claim prevents duplicate/restarted switch invocations.
     host.claim(operation)
     try:
         host.close_admission()
-        _drain_validator().require_drained(host.drain())
+        validator.require_drained(host.drain())
         host.stop_workers()
         host.verify_stopped()
         # The existing supervisor also stops app-db. Use the verified takeover
         # owner for post-stop reads/migration, never the former container name.
         host.prepare_database()
         # Re-read after stopping workers: the first snapshot is not a lasting fence.
-        _drain_validator().require_drained(host.drain())
+        validator.require_drained(host.drain())
         host.verify_paused_snapshot(plan["before"])
         host.record("migration-dispatch", plan["fingerprint"])
         try:
