@@ -43,3 +43,15 @@
 4. 完整候选与现场计划就绪后按范围获准交付，再进行同山形、同模特的创作→保存→展示验收。UI 变化及新安装包仍分别提前取得具体批准。
 
 19 份工具来源继续标记 `deployable=false`。创作/保存保留历史成功证据，山形展示和整条链路仍未全面验收。本轮完成的是受限清理能力的源码，不是线上修复或现场清理回执。
+
+
+## 本轮源码交付回执
+
+源码提交：`dbdf5bbf8b9b8b8b0db468c89624b7f134a1857c`。实际输出目录：`.tmp/review-policy-delivery-dbdf5bbf8b9b/`。
+
+- 工具包 SHA-256：`e52e1216234531a976667e94372146c4a64f7c2a2d62f7c9131b6dff52c8f21d`，181,230 字节。
+- bootstrap SHA-256：`bfd90a242e62c012c1cb0aa576ab6cb484d3cac24529d84dbfed92a9fa335873`，5,660 字节。
+
+19 份内容已独立逐项与该提交 Git blobs 比对；在实际输出目录使用 Python `-I -B` 成功载入 17 个私有 Python 模块，没有相邻 drain.py。未执行任何主机 stage/check/apply/inspect/cleanup 入口。最终代码状态的 105 项相关离线回归耗时 14.190 秒。
+
+公开记录见 [受限清理源码交付回执](review-policy-cleanup-source-delivery-v4.json)。它明确不可部署、尚未 Linux 演练、不查询数据库、不删除卷、不改变运行状态；旧工具包及回执继续保留。
