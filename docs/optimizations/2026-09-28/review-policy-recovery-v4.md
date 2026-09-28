@@ -52,3 +52,13 @@
 4. 获准部署和定向付费调用后，继续同山形、同模特的创作→保存→展示验收。UI 接入和新安装包各自遵守已有提前批准要求。
 
 创作与保存保留历史成功证据；山形展示和整链验收仍未通过。本轮是恢复能力源码推进，不是线上展示修复回执。
+
+
+## 本轮源码交付回执
+
+工具源码提交：`0a74620924b3cd2e816b9212fdac10ff2606116a`。实际输出目录：`.tmp/review-policy-delivery-0a74620924b3/`。
+
+- 工具包 SHA-256：`eb7fa9a2827605ebf34c7627e0b1370577aa138e0616aeb11c525551a36c98c5`。
+- bootstrap SHA-256：`5f0bb9fbd81df42f97799bfc8e6ef5470ddb9b91a9ed28f1fdf76b8f0050b1c0`，4,726 字节。
+
+封装的 17 份内容已独立逐项与该提交 Git blobs 比对；在实际输出目录以 Python 隔离模式成功载入 15 个私有 Python 模块，目录不存在相邻 drain.py。未执行任何 stage/check/apply。公开机器可读记录见 [新版源码交付回执](review-policy-recovery-source-delivery-v4.json)，明确 deployable=false、candidateRuntime=null、linuxRehearsed=false。上轮包及回执保留，不能把上轮 tools_sha256 用于本轮恢复计划。

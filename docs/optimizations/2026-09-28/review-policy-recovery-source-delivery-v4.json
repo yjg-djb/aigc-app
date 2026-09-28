@@ -1,0 +1,42 @@
+{
+  "applicationSourceCommit": "506ab690849f9ce87f118867e36e54a111862da8",
+  "candidateRuntime": null,
+  "databaseWrites": 0,
+  "deployable": false,
+  "format": "ido-review-policy-source-delivery-v1",
+  "historicalParent": {
+    "filesVerified": 89,
+    "liveVerified": false,
+    "manifestSha256": "3e75f106b4aea03c3322acdfa2389c1cba0cf65675a719d4527edd1ae8bad3da",
+    "templateSha256": "7c52d60d4b46dea47055b843247855bcda93d4a35a889eb67a53d34c72877824"
+  },
+  "imageBuilt": false,
+  "loader": {
+    "bytes": 4726,
+    "sha256": "5f0bb9fbd81df42f97799bfc8e6ef5470ddb9b91a9ed28f1fdf76b8f0050b1c0"
+  },
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "pending": [
+    "verified-new-api-and-agent-images",
+    "fresh-host-and-database-readback",
+    "audited-pause-and-exact-policy-snapshot",
+    "candidate-runtime-and-full-plan",
+    "reviewed-recovery-plan-and-linux-rehearsal",
+    "earlier-failure-phase-disposition",
+    "scoped-deployment-approval"
+  ],
+  "recovery": {
+    "automatic": false,
+    "entries": [
+      "healthy",
+      "stopped-after-retirement-and-selection"
+    ],
+    "linuxRehearsed": false,
+    "versions": "4->3"
+  },
+  "runtimeSwitched": false,
+  "toolFiles": 17,
+  "toolSourceCommit": "0a74620924b3cd2e816b9212fdac10ff2606116a",
+  "toolsSha256": "eb7fa9a2827605ebf34c7627e0b1370577aa138e0616aeb11c525551a36c98c5"
+}
