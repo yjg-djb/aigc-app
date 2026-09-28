@@ -5,11 +5,17 @@ claims before mutations. An ambiguous migration response is reconciled by audit,
 never retried. Any failure leaves admission closed for explicit recovery.
 """
 
+import builtins
+import hashlib
 import importlib.util
+import json
 import re
 from pathlib import Path
 
-from app.models.invocations import digest
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                    ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
 def _drain_validator():
@@ -69,7 +75,19 @@ def switch(host, plan, authorization):
         host.record("healthy-before-reopen", plan["fingerprint"])
         host.reopen_admission()
         host.record("complete", plan["fingerprint"])
-    except BaseException:
-        host.close_admission()
+    except BaseException as failure:
+        try:
+            host.close_admission()
+        except BaseException as close_error:
+            try:
+                host.stop_failed_execution()
+            except BaseException as stop_error:
+                raise builtins.BaseExceptionGroup("REVIEW_SWITCH_AND_CLEANUP_FAILED",
+                    [failure, close_error, stop_error]) from stop_error
+            raise builtins.BaseExceptionGroup("REVIEW_SWITCH_AND_CLEANUP_FAILED", [failure, close_error]) from close_error
+        try:
+            host.stop_failed_execution()
+        except BaseException as stop_error:
+            raise builtins.BaseExceptionGroup("REVIEW_SWITCH_AND_CLEANUP_FAILED", [failure, stop_error]) from stop_error
         raise
     return {"status": "switched", "paidCalls": 0}

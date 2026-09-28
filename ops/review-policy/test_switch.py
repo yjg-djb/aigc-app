@@ -1,3 +1,4 @@
+import builtins
 import importlib.util
 import unittest
 from datetime import UTC, datetime
@@ -158,3 +159,16 @@ class Switch(unittest.TestCase):
         self.assertIn("verify_stopped", host.events)
         self.assertNotIn("migrate", host.events)
         self.assertFalse(host.open)
+
+
+    def test_cleanup_failure_keeps_the_original_failure_visible(self):
+        host = Host("migrate")
+        def cleanup():
+            raise RuntimeError("SYNTHETIC_CLEANUP_FAILED")
+        host.stop_failed_execution = cleanup
+        with self.assertRaises(builtins.ExceptionGroup) as caught:
+            module.switch(host, PLAN, module.authorization_digest(PLAN))
+        self.assertEqual([str(error) for error in caught.exception.exceptions],
+                         ["SYNTHETIC_FAILURE", "SYNTHETIC_CLEANUP_FAILED"])
+        self.assertFalse(host.open)
+        self.assertNotIn("start_workers", host.events)

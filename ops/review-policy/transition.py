@@ -6,8 +6,10 @@ No historical journal, receipt or monthly reservation is rewritten, even on roll
 """
 
 import copy
+import importlib.util
 import json
 import re
+from pathlib import Path
 
 from app.models.allowance_plan import parse_manifest
 from app.models.invocations import digest
@@ -18,18 +20,14 @@ def require(value):
         raise ValueError("REVIEW_POLICY_TRANSITION_REFUSED")
 
 
-def literal(value):
-    # Standard-conforming strings is explicitly enabled before these literals run.
-    return "'" + str(value).replace("'", "''") + "'"
+def _queries():
+    spec = importlib.util.spec_from_file_location("review_policy_queries", Path(__file__).with_name("queries.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def snapshot_query(scope):
-    return f"""SELECT jsonb_build_object(
-      'schema',(SELECT jsonb_agg(to_jsonb(s) ORDER BY version) FROM ai_operations.schema_version s),
-      'settings',(SELECT to_jsonb(s) FROM ai_operations.settings s WHERE singleton),
-      'allowance',(SELECT to_jsonb(a) FROM public.agent_model_allowances a WHERE id={literal(scope)}),
-      'provision',(SELECT to_jsonb(p) FROM public.agent_model_allowance_provisions p WHERE allowance_id={literal(scope)}),
-      'bindings',(SELECT jsonb_agg(to_jsonb(b) ORDER BY capability) FROM ai_operations.bindings b))"""
+literal, snapshot_query = _queries().literal, _queries().snapshot_query
 
 
 def readback_sql(scope):
