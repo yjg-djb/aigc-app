@@ -13,6 +13,7 @@ SOURCES = {
     "loader": "ops/review-policy/loader.py",
     "host_loader": "ops/review-policy/host_loader.py",
     "delivery": "ops/review-policy/delivery.py",
+    "recovery": "ops/review-policy/recovery.py",
     "database": "ops/review-policy/database.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",

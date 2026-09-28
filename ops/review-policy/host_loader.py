@@ -19,12 +19,24 @@ def require(value, code="REVIEW_HOST_LOADER_REFUSED"):
 
 
 def candidate(own, plan, read):
-    require(plan["before_version"] == 3 and plan["after_version"] == 4,
-            "REVIEW_FORWARD_DELIVERY_ONLY")
-    derive = own["delivery"].Derivation(plan["candidate"], plan["host"]["operation"])
-    files = derive.derive(read)
-    require(derive.runtime(files) == plan["runtime"], "REVIEW_PLAN_RUNTIME_CHANGED")
-    return derive, files
+    direction = (plan["before_version"], plan["after_version"])
+    require(direction in ((3, 4), (4, 3)), "REVIEW_DELIVERY_DIRECTION_INVALID")
+    forward = own["delivery"].Derivation(plan["candidate"], plan["host"]["operation"])
+    files = forward.derive(read)
+    _, historical = own["delivery"].parent_files(read)
+    historical["ai-deployment-manifest.json"] = read("ai-deployment-manifest.json")
+    require(forward.sha(historical["ai-deployment-manifest.json"]) == own["delivery"].PARENT)
+    runtime = forward.runtime(files)
+    if direction == (3, 4):
+        require("recovery" not in plan)
+        require(runtime == plan["runtime"], "REVIEW_PLAN_RUNTIME_CHANGED")
+        forward.source_files = historical
+        return forward, files
+    require("recovery" in plan, "REVIEW_REVERSE_CONTEXT_REQUIRED")
+    own["recovery"].validate(plan, own["switch"].authorization_digest)
+    require(plan["runtime"] == {"before": runtime["after"], "after": runtime["before"]}, "REVIEW_PLAN_RUNTIME_CHANGED")
+    reverse = own["recovery"].reverse_delivery(forward, files, historical, plan["host"]["operation"])
+    return reverse, historical
 
 
 def installed_runtime(own, derive, files):
@@ -43,7 +55,15 @@ def installed_runtime(own, derive, files):
     entry = load("designer-orders/maintenance-host-entry.py")
     base = load("management/switch-management-login-runtime.py")
     host = own["runtime_bridge"].host_class(base, derive, files, own["operations_support"], own["runtime_schema"])
-    return host(entry, installer, OLD_MANIFEST, derive)
+    class VerifiedSourceHost(host):
+        def verify_delivery(self):
+            require(super().verify_delivery() is True)
+            # Reverse target is historical v3; verify every v4 source file too,
+            # before any runtime/state module is executed by the original owner.
+            require(all(self.C.read(Path(derive.BEFORE) / name, mode=0o444) == raw
+                        for name, raw in derive.source_files.items()), "REVIEW_SOURCE_FILES_CHANGED")
+            return True
+    return VerifiedSourceHost(entry, installer, OLD_MANIFEST, derive)
 
 
 def run(mode, own, plan, authorization, verify, drain_sql):
@@ -56,6 +76,7 @@ def run(mode, own, plan, authorization, verify, drain_sql):
     derive, files = candidate(own, plan, lambda name: own["stage_support"].safe_read(
         Path(own["delivery"].BEFORE) / name, protected=True))
     if mode == "stage":
+        require(plan["before_version"] == 3, "REVIEW_REVERSE_ALREADY_STAGED")
         # Re-run the actual image verifiers in network-none containers and bind
         # the returned bytes to this candidate, not merely its recorded claims.
         controller = own["stage_controller"]
@@ -69,7 +90,13 @@ def run(mode, own, plan, authorization, verify, drain_sql):
     runtime = installed_runtime(own, derive, files)
     life = None
     try:
-        life = own["lifecycle"].Lifecycle(runtime, plan, authorization, own, verify, drain_sql)
+        lifecycle = own["lifecycle"].Lifecycle
+        if plan["before_version"] == 4:
+            lifecycle = own["recovery"].lifecycle_class(lifecycle)
+        life = lifecycle(runtime, plan, authorization, own, verify, drain_sql)
+        if mode == "check" and plan["before_version"] == 4:
+            require(not life.folder.exists() and not life.folder.is_symlink())
+            return life.check_entry()
         if mode == "check":
             life.verify_delivery(plan)
             require(runtime.lease() is True and runtime.selected() == "before"

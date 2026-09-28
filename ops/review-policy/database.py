@@ -146,18 +146,53 @@ END $database_identity$;
         # No retry on timeout, cancellation, receipt loss or post-write drift.
         return True
 
-    def committed(self, plan):
-        frozen = copy.deepcopy(plan)
-        key, fingerprint = frozen["event_key"], frozen["fingerprint"]
+    def audit_query(self, plan):
+        key, fingerprint = plan["event_key"], plan["fingerprint"]
         require(type(key) is str and re.fullmatch(r"review-policy:[A-Za-z0-9._:-]{1,100}", key) is not None)
         require(type(fingerprint) is str and re.fullmatch(r"[a-f0-9]{64}", fingerprint) is not None)
-        bound = self.binding()
-        audit = """SELECT coalesce(jsonb_agg(jsonb_build_object('fingerprint',metadata->>'fingerprint',
+        require(plan["before"]["allowance"]["id"] == self.scope and plan["after"]["allowance"]["id"] == self.scope)
+        query = """SELECT coalesce(jsonb_agg(jsonb_build_object('fingerprint',metadata->>'fingerprint',
  'before',before_state,'after',after_state,'action',action,'permission',permission,'resource',resource_id)), '[]'::jsonb)
  FROM public.platform_admin_audit_events WHERE source_event_key=""" + self.transition.literal(key)
+        expected = [{"fingerprint": fingerprint, "before": plan["before"], "after": plan["after"],
+                     "action": "ai.policy.transition", "permission": "platform.ai.manage", "resource": self.scope}]
+        return query, expected
+
+    def committed(self, plan):
+        frozen = copy.deepcopy(plan)
+        audit, expected = self.audit_query(frozen)
+        bound = self.binding()
         identity, actual, records = rows(self._execute(PREFIX + IDENTITY + ";\n" +
             self.transition.snapshot_query(self.scope) + ";\n" + audit + ";\nROLLBACK;", bound), 3)
         self._identity(identity, bound[0]["database"])
-        return actual == frozen["after"] and records == [{"fingerprint": fingerprint,
-            "before": frozen["before"], "after": frozen["after"], "action": "ai.policy.transition",
-            "permission": "platform.ai.manage", "resource": self.scope}]
+        return actual == frozen["after"] and records == expected
+
+    def transition_evidence(self, plan):
+        """One RO snapshot: current policy/drain plus the exact historical audit.
+
+        A matching historical audit does not imply the current policy is unchanged.
+        Later usage is retained; the recovery plan must separately match current state.
+        """
+        audit, expected = self.audit_query(copy.deepcopy(plan))
+        bound = self.binding()
+        sql = (PREFIX + IDENTITY + ";\n" + self.transition.snapshot_query(self.scope) + ";\n" +
+               self.drain_sql + "\n" + audit + ";\nROLLBACK;")
+        identity, policy, drain, records = rows(self._execute(sql, bound), 4)
+        self._identity(identity, bound[0]["database"])
+        require(type(policy) is dict and set(policy) == {"schema", "settings", "allowance", "provision", "bindings"})
+        require(type(policy["allowance"]) is dict and policy["allowance"].get("id") == self.scope)
+        self.validator.assess(drain)
+        require(type(records) is list)
+        state = "committed" if records == expected else "absent" if records == [] else "conflict"
+        return {"policy": policy, "drain": drain, "audit_state": state}
+
+    def verify_global_idle(self, verified_module):
+        # SQL and key set come from the hash-verified original runtime module,
+        # not a plan field or user-supplied query. Retain payment/refund/media gates.
+        bound = self.binding()
+        identity, counts = rows(self._execute(PREFIX + IDENTITY + ";\n" +
+            verified_module.IDLE_SQL + "\nROLLBACK;", bound), 2)
+        self._identity(identity, bound[0]["database"])
+        require(type(counts) is dict and set(counts) == verified_module.IDLE_KEYS and
+                all(type(count) is int and count == 0 for count in counts.values()), "REVIEW_GLOBAL_NOT_IDLE")
+        return True

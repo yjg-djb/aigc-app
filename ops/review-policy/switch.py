@@ -47,7 +47,13 @@ def switch(host, plan, authorization, *, drain_validator=None):
     host.claim(operation)
     try:
         host.close_admission()
-        validator.require_drained(host.drain())
+        if plan.get("recovery", {}).get("entry") == "stopped":
+            # There is no running app-db. The recovery lifecycle proves the
+            # stopped entry, then reads policy/drain through verified takeover.
+            if host.verify_stopped_entry() is not True:
+                raise ValueError("REVIEW_STOPPED_ENTRY_UNPROVEN")
+        else:
+            validator.require_drained(host.drain())
         host.stop_workers()
         host.verify_stopped()
         # The existing supervisor also stops app-db. Use the verified takeover

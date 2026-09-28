@@ -123,6 +123,30 @@ class Loader(unittest.TestCase):
                         self.assertEqual(result["status"], "review-policy-staged-not-active")
                         self.assertFalse(result["aiPolicyMigrated"])
 
+    def test_sealed_loader_dispatches_both_reverse_entry_modes(self):
+        recovery = load("test_recovery")
+        for entry, mode in (("healthy", "check"), ("stopped", "check"), ("stopped", "apply")):
+            with self.subTest(entry=entry, mode=mode), tempfile.TemporaryDirectory() as folder:
+                fixture = recovery.fixture(Path(folder), entry)
+                bundle = self.bundle(); own = bundle.modules()
+                own["database"] = fixture.life.modules["database"]
+                fixture.plan["host"]["tools_sha256"] = bundle.digest
+                host = own["host_loader"]
+                with patch.object(bundle, "modules", return_value=own), patch.object(host.sys, "platform", "linux"), patch.object(
+                        host.os, "geteuid", return_value=0, create=True), patch.object(host.socket, "gethostname", return_value="ido-staging-app-01"), patch.object(
+                        host, "candidate", return_value=(None, {})), patch.object(host, "installed_runtime", return_value=fixture.runtime), patch.object(
+                        own["switch"], "_drain_validator", side_effect=AssertionError("ADJACENT_IMPORT")):
+                    result = bundle.run(mode, fixture.plan, own["switch"].digest(fixture.plan))
+                expected = ("switched" if mode == "apply" else "review-policy-stopped-entry-verified"
+                            if entry == "stopped" else "review-policy-reverse-preflight-passed")
+                self.assertEqual(result["status"], expected)
+                self.assertEqual(fixture.events[-1], "close")
+                if mode == "check":
+                    self.assertNotIn("migrate", fixture.events); self.assertNotIn("takeover", fixture.events)
+                else:
+                    self.assertEqual(fixture.events.count("migrate"), 1)
+                    self.assertFalse(fixture.policy["settings"]["enabled"])
+
     def compose(self, mode, failing_constructor=False):
         with tempfile.TemporaryDirectory() as folder:
             fixture = F.Fixture(Path(folder))

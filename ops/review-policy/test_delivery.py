@@ -123,7 +123,7 @@ class Delivery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "PLAN_RUNTIME_CHANGED"):
             host.candidate({"delivery": D}, changed, self.files.__getitem__)
         plan.update(before_version=4, after_version=3)
-        with self.assertRaisesRegex(ValueError, "FORWARD_DELIVERY_ONLY"):
+        with self.assertRaisesRegex(ValueError, "REVERSE_CONTEXT_REQUIRED"):
             host.candidate({"delivery": D}, plan, self.files.__getitem__)
 
 

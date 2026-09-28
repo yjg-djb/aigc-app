@@ -172,3 +172,51 @@ CREATE TABLE ai_confirmed_design_sources(generation_id uuid);""")
         self.assertIn(b"REVIEW_DATABASE_IDENTITY_MISMATCH", caught.exception.stderr)
         self.assertEqual(self.fixture.snapshot(), plan["before"])
         self.assertEqual(F.db("SELECT count(*) FROM platform_admin_audit_events").stdout.strip(), "0")
+
+    def test_recovery_evidence_separates_exact_audit_from_later_usage(self):
+        plan = self.ready(); self.migrate(plan)
+        F.db("UPDATE agent_model_allowances SET image_used=image_used+2")
+        history = self.fixture.history()
+        self.assertFalse(self.adapter.committed(plan))
+        evidence = self.adapter.transition_evidence(plan)
+        self.assertEqual(evidence["audit_state"], "committed")
+        self.assertEqual(evidence["policy"]["allowance"]["image_used"], 5)
+        self.assertTrue(all(n == 0 for n in evidence["drain"]["counters"].values()))
+        reverse = self.fixture.plan(before=evidence["policy"], reverse=True)
+        self.assertTrue(self.migrate(reverse))
+        self.assertEqual(self.fixture.snapshot()["allowance"]["image_used"], 5)
+        self.assertEqual(self.fixture.history(), history)
+        self.assertEqual(self.common.writes, 2)
+
+    def test_recovery_audit_missing_conflicting_or_wrong_database_is_read_only(self):
+        plan = self.ready()
+        self.assertEqual(self.adapter.transition_evidence(plan)["audit_state"], "absent")
+        self.migrate(plan)
+        F.db("UPDATE platform_admin_audit_events SET metadata=jsonb_set(metadata,'{fingerprint}',to_jsonb(repeat('a',64)))")
+        before = self.fixture.snapshot()
+        self.assertEqual(self.adapter.transition_evidence(plan)["audit_state"], "conflict")
+        with self.assertRaisesRegex(ValueError, "IDENTITY_MISMATCH"):
+            self.make("0" * 64).transition_evidence(plan)
+        self.assertEqual(self.fixture.snapshot(), before)
+        self.assertEqual(self.common.writes, 1)
+
+    def test_recovery_global_idle_retains_payments_refunds_and_personal_media(self):
+        path = Path(__file__).resolve().parents[1] / "mobile-candidate/session-review-database.py"
+        spec = importlib.util.spec_from_file_location("original_global_idle", path)
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        F.db("""CREATE TABLE ai_personal_try_on_media(state text);
+CREATE TABLE payments(status text);
+CREATE TABLE payment_query_jobs(status text);
+CREATE TABLE payment_refunds(status text);
+CREATE TABLE payment_refund_commands(status text);""")
+        self.assertTrue(self.adapter.verify_global_idle(module))
+        for table, column, state in (("payments", "status", "pending"),
+                                     ("payment_refunds", "status", "processing"),
+                                     ("ai_personal_try_on_media", "state", "publishing")):
+            with self.subTest(table=table):
+                F.db(f"INSERT INTO {table}({column}) VALUES('{state}')")
+                with self.assertRaisesRegex(ValueError, "GLOBAL_NOT_IDLE"):
+                    self.adapter.verify_global_idle(module)
+                F.db(f"DELETE FROM {table}")
+        self.assertTrue(self.adapter.verify_global_idle(module))
+        self.assertEqual(self.common.writes, 0)

@@ -47,9 +47,12 @@ def main():
                                    "filesVerified": len(parent), "liveVerified": False},
               "candidateRuntime": None, "deployable": False, "imageBuilt": False,
               "runtimeSwitched": False, "databaseWrites": 0, "paidCalls": 0, "mobileBuilds": 0,
+              "recovery": {"versions": "4->3", "entries": ["healthy", "stopped-after-retirement-and-selection"],
+                           "automatic": False, "linuxRehearsed": False},
               "pending": ["verified-new-api-and-agent-images", "fresh-host-and-database-readback",
                           "audited-pause-and-exact-policy-snapshot", "candidate-runtime-and-full-plan",
-                          "reviewed-reverse-plan-and-host-rehearsal", "scoped-deployment-approval"]}
+                          "reviewed-recovery-plan-and-linux-rehearsal", "earlier-failure-phase-disposition",
+                          "scoped-deployment-approval"]}
     folder = ROOT / ".tmp" / ("review-policy-delivery-" + commit[:12])
     folder.mkdir()
     (folder / "loader.py").write_bytes(loader_raw)
