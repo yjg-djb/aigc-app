@@ -2,15 +2,18 @@ import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppH
 import { privateResultId } from "../context/ai-private-result.ts";
 import type { DisplayAgentIntent } from "../context/display-agent-submission.ts";
 import { captureAgentAppCancellation, type AgentAppTerminationRepository } from "../context/agent-app-termination.ts";
+import { createAgentConfirmationTiming, type AgentConfirmationTimingSink } from "./agent-confirmation-timing.ts";
 import { isTryOnIntent } from "../context/display-try-on.ts";
 
 export function createAgentAppTaskService(repository: AgentAppTaskRepository, policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>, ports: {
+  confirmationTimingSink?: AgentConfirmationTimingSink;
   cancel: AgentAppTerminationRepository["cancel"];
   assertModelAccess(userId: string, modelId: string): Promise<void>;
   assertTryOnModelAccess?(userId: string, modelId: string): Promise<void>;
   confirm(userId: string, choice: { generationId: string; taskId: string; taskVersion: number; identitySha256: string; idempotencyKey: string }): Promise<{ confirmationId: string; replayed: boolean }>;
 }) {
   const captured = { creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) };
+  const confirmationTiming = createAgentConfirmationTiming(ports.confirmationTimingSink);
   const service = {
     policies() {
       const view = (policy: AgentAppPolicy) => ({ priceVersion: policy.priceVersion, credits: policy.credits, dispatchTtlSeconds: policy.dispatchTtlSeconds, undeliveredPolicy: policy.undeliveredPolicy });
@@ -48,10 +51,14 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
     async history(user: string, query: unknown) { return repository.history(privateResultId(user), captureAgentAppHistoryQuery(query)); },
     async confirm(user: string, id: string, body: unknown) {
       const input = agentAppObject(body, ["idempotencyKey", "taskId", "taskVersion", "identitySha256"]);
-      const task = await service.get(user, id);
-      if (task.agent !== "creative" || task.state !== "completed" || !task.design || task.design.taskId !== input.taskId
-        || task.design.taskVersion !== input.taskVersion || task.design.identitySha256 !== input.identitySha256) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_CONFLICT", 409);
-      return ports.confirm(privateResultId(user), { generationId: task.id, ...task.design, idempotencyKey: privateResultId(input.idempotencyKey) });
+      const userId = privateResultId(user), generationId = privateResultId(id);
+      return confirmationTiming.run(generationId, async measure => {
+        const task = await measure("task_read", () => service.get(userId, generationId));
+        if (task.agent !== "creative" || task.state !== "completed" || !task.design || task.design.taskId !== input.taskId
+          || task.design.taskVersion !== input.taskVersion || task.design.identitySha256 !== input.identitySha256) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_CONFLICT", 409);
+        const choice = { generationId: task.id, ...task.design, idempotencyKey: privateResultId(input.idempotencyKey) };
+        return measure("confirmation_commit", () => ports.confirm(userId, choice));
+      });
     },
   };
   return service;

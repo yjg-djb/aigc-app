@@ -63,10 +63,12 @@ import { createDesignerReferenceRoutes } from "../api/routes/designer-reference-
 import { restoreAgentSubmissionInput } from "../context/creative-agent-submission.ts";
 
 import { createAgentDeliveryTiming, type AgentDeliveryTimingSink } from "../orchestration/agent-delivery-timing.ts";
+import type { AgentConfirmationTimingSink } from "../orchestration/agent-confirmation-timing.ts";
 import type { AgentAppExecutionLane } from "../orchestration/agent-app-task-worker.ts";
 
 export interface AgentAppRuntimeOptions {
   readonly timingSink?: AgentDeliveryTimingSink;
+  readonly confirmationTimingSink?: AgentConfirmationTimingSink;
   readonly progress?: AgentProgressLanes;
   readonly operationsEnabled?: boolean;
   readonly tryOnV2Enabled?: boolean;
@@ -150,7 +152,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const tryOn = options.tryOn ? createTryOnPreparationService(options.tryOn.sources, options.tryOn.media, options.tryOnV2Enabled) : undefined;
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record });
-  const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess,
+  const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess,
     ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, options.designer) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);

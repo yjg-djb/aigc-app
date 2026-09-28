@@ -1,3 +1,4 @@
+import type { AgentConfirmationTimingEvent } from "../../server/orchestration/agent-confirmation-timing.ts";
 import type { AgentDeliveryTimingEvent } from "../../server/orchestration/agent-delivery-timing.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -71,7 +72,8 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
   const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds, undeliveredPolicy }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1", dispatchTtlSeconds, undeliveredPolicy } };
   let progress: AgentAppRuntimeOptions["progress"];
   const timingEvents: AgentDeliveryTimingEvent[] = [];
-  const runtimeOptions = (): AgentAppRuntimeOptions => ({ progress, timingSink: event => { timingEvents.push(event); }, database, workerId: "app-test", policies, creative, display, creativeArtifacts, displayArtifacts, review, storage: { ...object.storage,
+  const confirmationEvents: AgentConfirmationTimingEvent[] = [];
+  const runtimeOptions = (): AgentAppRuntimeOptions => ({ progress, confirmationTimingSink: event => { confirmationEvents.push(event); }, timingSink: event => { timingEvents.push(event); }, database, workerId: "app-test", policies, creative, display, creativeArtifacts, displayArtifacts, review, storage: { ...object.storage,
       async write(...args) { const receipt = await object.storage.write(...args); if (controls.storageAckLost) throw Error("SYNTHETIC_LOST_WRITE_ACK"); return receipt; },
     },
     issuer: { async issue(result) { return { url: "https://synthetic.invalid/authorized-design", expiresAt: result.expiresAt }; } },
@@ -93,7 +95,7 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
   const createInput = () => ({ idempotencyKey: randomUUID(), expectedPriceVersion: policies.creative.priceVersion, input: { projectId, requestText: "蓝色滑雪服，保留口袋" } });
   const due = async () => database.query("update ai_agent_app_tasks set next_check_at=clock_timestamp()-interval '1 second' where user_id=$1::uuid", [userId]);
   const credit = async () => (await database.query("select available_credits,reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1::uuid", [userId])).rows[0];
-  return { timingEvents, userId, foreign, projectId, controls, creative, display, review, policies, object, request, createInput, due, credit, generations, make, runtimeOptions,
+  return { confirmationEvents, timingEvents, userId, foreign, projectId, controls, creative, display, review, policies, object, request, createInput, due, credit, generations, make, runtimeOptions,
     setProgress(value: AgentAppRuntimeOptions["progress"]) { progress = value; runtime = make(); },
     runtime: () => runtime, restart() { runtime = make(); },
     async close() { await new Promise<void>((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); server.closeAllConnections(); }); object.storage.close(); } };

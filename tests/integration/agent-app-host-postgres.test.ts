@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Logger } from "../../server/api/observability.ts";
+import type { AgentConfirmationTimingEvent } from "../../server/orchestration/agent-confirmation-timing.ts";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
@@ -13,7 +15,7 @@ import { installAiOperationsSchema } from "../../server/storage/postgres/ai-oper
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
 type Host = Awaited<ReturnType<typeof startAgentAppHost>>;
-const logger = () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() });
+const logger = () => ({ info: vi.fn<Logger["info"]>(), warn: vi.fn<Logger["warn"]>(), error: vi.fn<Logger["error"]>() });
 function gate() { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; }
 describe.skipIf(!url).sequential("Agent App managed candidate host over real PostgreSQL and HTTP", () => {
   let database: Database, admin: Database, connection: string;
@@ -58,12 +60,19 @@ describe.skipIf(!url).sequential("Agent App managed candidate host over real Pos
     });
   }
   it("automatically executes creative → confirm → display and restores the same result after host restart", async () => {
-    const { h, boot, closed } = await setup(); let host = await boot(); await ready(host); let send = request(host, h.userId);
+    const { h, boot, closed, logs } = await setup(); let host = await boot(); await ready(host); let send = request(host, h.userId);
     const input = h.createInput(); expect((await send("/api/ai/agent-tasks/creative", input)).status).toBe(202);
     await expect.poll(async () => (await h.runtime().service.get(h.userId, input.idempotencyKey)).state, { timeout: 8000 }).toBe("completed");
     const creative = await h.runtime().service.get(h.userId, input.idempotencyKey);
     const confirmation = await send(`/api/ai/agent-tasks/${creative.id}/confirm`, { ...creative.design!, idempotencyKey: randomUUID() });
     expect(confirmation.status).toBe(200);
+    const saveEvents = logs.info.mock.calls.filter(([event]) => event === "agent_confirmation_stage").map(([, detail]) => detail as unknown as AgentConfirmationTimingEvent);
+    expect(saveEvents.map(event => [event.stage, event.state])).toEqual([
+      ["confirmation", "started"], ["task_read", "started"], ["task_read", "returned"],
+      ["confirmation_commit", "started"], ["confirmation_commit", "returned"], ["confirmation", "returned"],
+    ]);
+    expect(new Set(saveEvents.map(event => event.requestId)).size).toBe(1);
+    expect(saveEvents.every(event => event.generationId === creative.id)).toBe(true);
     const confirmationBody=await confirmation.json() as {confirmationId:string};
     const display = { idempotencyKey: randomUUID(), expectedPriceVersion: h.policies.display.priceVersion, input: { projectId: h.projectId, modelId: randomUUID(), selection: {
       confirmationId: confirmationBody.confirmationId, sourceTaskId: creative.design!.taskId, sourceTaskVersion: creative.design!.taskVersion,
