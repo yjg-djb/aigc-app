@@ -187,3 +187,20 @@ def reacquire(mode, own, plan, authorization, verify, drain_sql):
         return operation.preflight() if mode == "check" else operation.apply()
     finally:
         runtime.close()
+
+
+def align_selection(mode, own, plan, authorization, verify, drain_sql):
+    require(mode in ("check", "apply"))
+    plan = own["selection_repair"].validate(plan, authorization, own)
+    require(verify(plan["tools_sha256"]) is True)
+    require(sys.platform == "linux" and sys.version_info >= (3, 11) and os.geteuid() == 0
+            and socket.gethostname().split(".")[0] == "ido-staging-app-01", "REVIEW_HOST_TARGET_REQUIRED")
+    derive, files = candidate(own, plan["inspection"]["prior_plan"], lambda name: own["stage_support"].safe_read(
+        Path(own["delivery"].BEFORE) / name, protected=True))
+    runtime = installed_runtime(own, derive, files)
+    try:
+        operation = own["selection_repair"].repair_class(own["cleanup"].Cleanup)(
+            runtime, plan, authorization, own, verify, drain_sql)
+        return operation.preflight() if mode == "check" else operation.apply()
+    finally:
+        runtime.close()

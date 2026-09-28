@@ -5,6 +5,7 @@ reads credentials, writes journals, retries SQL or renews the operation window.
 """
 import copy
 import re
+import stat
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -71,15 +72,30 @@ def command_side(value, expected):
     return matches[0]
 
 
-def selection(runtime, plan):
+def selection(runtime, plan, *, pending_file=None):
     C, U = runtime.C, runtime.units
     runtime.binding.baseline_units()
     dropins = {side: U.dropins(plan["runtime"][side]["directory"]) for side in ("before", "after")}
     result = {}
+    if pending_file is not None:
+        require(set(pending_file) == {"unit", "name", "identity", "content"})
+        require(pending_file["unit"] in U.UNITS and
+                re.fullmatch(r"\.review-unit-[a-f0-9]{32}", pending_file["name"]) is not None)
+        require(type(pending_file["content"]) is bytes and
+                pending_file["content"] in (dropins["before"][pending_file["unit"]], dropins["after"][pending_file["unit"]]))
     for unit in U.UNITS:
         folder = ROOT / (unit + ".d")
         C.directory(folder)
-        require({p.name for p in folder.iterdir()} == {U.THEME, U.DROPIN})
+        allowed = {U.THEME, U.DROPIN}
+        if pending_file is not None and pending_file["unit"] == unit:
+            path = folder / pending_file["name"]
+            value = path.lstat()
+            require(stat.S_ISREG(value.st_mode) and value.st_uid == 0 and value.st_nlink == 1 and
+                    stat.S_IMODE(value.st_mode) == 0o644 and
+                    (value.st_dev, value.st_ino) == pending_file["identity"], "REVIEW_SELECTION_TEMP_CHANGED")
+            require(C.read(path, mode=0o644) == pending_file["content"], "REVIEW_SELECTION_TEMP_CHANGED")
+            allowed.add(pending_file["name"])
+        require({p.name for p in folder.iterdir()} == allowed)
         raw = C.read(folder / U.DROPIN)
         disk = [side for side in dropins if dropins[side][unit] == raw]
         require(len(disk) == 1, "REVIEW_SELECTION_FILE_UNKNOWN")
@@ -273,6 +289,7 @@ class Inspector:
         report = {"status": "review-policy-failure-inspected", "operation": self.operation,
             "intentSha256": self.request["prior_intent_sha256"], "toolsSha256": self.request["tools_sha256"],
             "windowExpired": elapsed >= subject(self.request, self.own)["window"], "selection": selected,
+            "runtimeStateSha256": self.own["database"].digest(state),
             "helpers": {role: value[0] for role, value in observations.items()}, "database": database,
             "journalSha256": {(path.name if path.parent == self.folder else
                               "dependency:" + self.own["delivery"].sha(str(path).encode())):

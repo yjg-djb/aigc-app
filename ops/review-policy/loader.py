@@ -21,6 +21,7 @@ SOURCES = {
     "database": "ops/review-policy/database.py",
     "poststop": "ops/review-policy/poststop.py",
     "reacquire": "ops/review-policy/reacquire.py",
+    "selection_repair": "ops/review-policy/selection_repair.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",
     "snapshot": "ops/review-policy/snapshot.py",
@@ -158,3 +159,11 @@ class Bundle:
         frozen = own["reacquire"].validate(plan, authorization, own)
         return own["host_loader"].reacquire(mode, own, frozen, authorization, self.verify,
                                            self._files["drain_sql"].decode())
+
+    def align_selection(self, mode, plan, authorization):
+        require(mode in ("check", "apply"))
+        require(plan["tools_sha256"] == self.digest, "REVIEW_PLAN_TOOLS_CHANGED")
+        own = self.modules()
+        frozen = own["selection_repair"].validate(plan, authorization, own)
+        return own["host_loader"].align_selection(mode, own, frozen, authorization, self.verify,
+                                                self._files["drain_sql"].decode())
