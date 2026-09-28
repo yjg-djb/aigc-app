@@ -7,7 +7,7 @@ This directory prepares a paused 3→4 transition. It does not build images, obt
 Commit reviewed changes, then run `python -B ops/review-policy/prepare.py` from the repository. It reads committed Git blobs, validates the pinned historical native-admission parent, and exclusively creates `.tmp/review-policy-delivery-<commit12>/` with:
 
 - `loader.py`: standalone standard-library bootstrap; independently verify its receipt hash before loading.
-- `tools.json`: exact allowlist of 18 committed modules/SQL sources, including the bootstrap itself; the SHA-256 of these complete bytes is `host.tools_sha256`.
+- `tools.json`: exact allowlist of 19 committed modules/SQL sources, including the bootstrap itself; the SHA-256 of these complete bytes is `host.tools_sha256`.
 - `source-delivery.json`: source commits, file/parent pins, and explicit pending conditions. It is **not deployment authorization** and has `deployable=false` with no invented candidate image IDs.
 
 The historical parent is `.tmp/native-admission-rollout-83e1f877adaf/host-runtime`. Missing or changed evidence is an error. That archive is not evidence of current server state. Existing unrelated untracked files are not packaged.
@@ -49,6 +49,19 @@ The result separates `report` (hashes, classifications and drain counters) from 
 
 All reports retain `resumeAuthorized=false`, `deploymentAuthorized=false`, zero database writes and no container/credential actions. They do not verify payment/refund/media global idle or authorize cleanup, daemon reload, SQL replay, another owner, runtime start or AI reopening. Such operations require a separately reviewed concrete disposition, fresh authoritative state and their existing gates. Real Linux ownership, systemd and encrypted-backup rehearsal is still pending.
 
+## Separately approved stopped-helper cleanup
+
+`bundle.cleanup(mode, plan, full_plan_digest)` accepts only `check` and `apply`. It is a distinct, scoped host action; a prior inspection grant or a general optimization request does not authorize live cleanup. The exact plan fields are:
+
+- `format="ido-review-policy-stopped-helper-cleanup-v1"`, a new `operation` matching `review-policy-cleanup-[a-z0-9-]{1,64}`, and `window_seconds=600`.
+- `tools_sha256`, the exact `inspection` request and the complete `evidence` report produced by that same bundle. Keep the original forward plan inside the request unchanged. Recollect evidence with the new bundle rather than editing an old report's hash.
+
+Both helpers and their volumes must pass the original owner/containment checks. Eligible containers are `created` with no start claim, or `exited` with exit code zero and complete create/binding/start records. A compatible never-started container may lack its old binding, but its exact inspected ID and original create specification are bound by this new plan. Missing helpers are only observed, with all volume peers absent. Running, abnormal, start-claimed-but-still-created, unowned and replaced helpers are refused.
+
+`check` re-reads the full report without database queries and compares it exactly, including original journal digests, container instances and partial unit selection. It creates no cleanup claim. `apply` repeats the checks, exclusively creates a separate durable intent, then writes and re-reads each exact-ID removal claim before `docker container rm <id>`. There is no stop, start, force flag, volume flag, credential dispatch, SQL, unit/state mutation or automatic retry. Both helpers, original journals, cleanup records, closed gates, stopped writers and unit/state selection are rechecked across actions under the existing lease. The new ten-minute window allows only this cleanup; it does not renew the forward operation's window.
+
+The separate completion receipt retains `databaseVerified=false`, `commit=unverified` and `resumeAuthorized=false`. It never writes the original `databases-released` receipt and cannot satisfy the old reverse-recovery entry by itself. An acknowledgement or completion-write failure leaves its one-use claims intact; do not rerun the same operation. Inspect the current remaining resources and review a new narrow plan. Running/abnormal helper disposition, authoritative transaction-state readback, partial runtime repair and real Linux rehearsal remain separate work.
+
 ## Local verification
 
-Run `python -I -B -m unittest discover -s ops/review-policy -p test_delivery.py -v` and similarly `test_loader.py`, `test_recovery.py`, `test_switch.py`, `test_lifecycle.py`, `test_inspection.py`, `test_drain.py`, `test_snapshot.py`. The reverse byte-preservation case in `test_recovery.py` requires the historical parent archive described above. Delivery tests use synthetic images; lifecycle tests simulate host effects. Neither proves a real image, systemd execution, encrypted restore, or model acceptance. Database integration tests have their separate existing isolated-container requirements and must run sequentially.
+Run `python -I -B -m unittest discover -s ops/review-policy -p test_delivery.py -v` and similarly `test_loader.py`, `test_recovery.py`, `test_switch.py`, `test_lifecycle.py`, `test_inspection.py`, `test_cleanup.py`, `test_drain.py`, `test_snapshot.py`. The reverse byte-preservation case in `test_recovery.py` requires the historical parent archive described above. Delivery tests use synthetic images; lifecycle tests simulate host effects. Neither proves a real image, systemd execution, encrypted restore, or model acceptance. Database integration tests have their separate existing isolated-container requirements and must run sequentially.

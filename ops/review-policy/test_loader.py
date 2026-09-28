@@ -227,5 +227,52 @@ class Loader(unittest.TestCase):
         self.inspection(fail=True)
 
 
+    def test_cleanup_consent_and_bundle_checked_before_host(self):
+        fixtures = load("test_cleanup")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = fixtures.Fixture(Path(folder))
+            bundle = self.bundle(); own = bundle.modules()
+            plan = fixture.plan_cleanup; plan["tools_sha256"] = bundle.digest
+            with patch.object(bundle, "modules", return_value=own), patch.object(own["host_loader"], "cleanup") as host:
+                with self.assertRaisesRegex(ValueError, "AUTHORIZATION_REQUIRED"):
+                    bundle.cleanup("apply", plan, "wrong")
+                plan["tools_sha256"] = "0" * 64
+                with self.assertRaisesRegex(ValueError, "PLAN_TOOLS_CHANGED"):
+                    bundle.cleanup("apply", plan, own["database"].digest(plan))
+                host.assert_not_called()
+
+    def cleanup(self, mode, fail=False):
+        fixtures = load("test_cleanup")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = fixtures.Fixture(Path(folder))
+            bundle = self.bundle(); own = bundle.modules(); host = own["host_loader"]
+            fixture.request["tools_sha256"] = bundle.digest
+            fixture.inspector.request["tools_sha256"] = bundle.digest
+            fixture.bind_plan()
+            if fail: fixture.containers["a" * 64]["State"]["ExitCode"] = 137
+            with patch.object(bundle, "modules", return_value=own), patch.object(host.sys, "platform", "linux"), patch.object(
+                    host.os, "geteuid", return_value=0, create=True), patch.object(host.socket, "gethostname", return_value="ido-staging-app-01"), patch.object(
+                    host, "candidate", return_value=(None, {})), patch.object(host, "installed_runtime", return_value=fixture.runtime), patch.object(
+                    own["inspection"], "ROOT", fixture.units_root):
+                if fail:
+                    with self.assertRaises(ValueError):
+                        bundle.cleanup(mode, fixture.plan_cleanup, own["database"].digest(fixture.plan_cleanup))
+                else:
+                    result = bundle.cleanup(mode, fixture.plan_cleanup, own["database"].digest(fixture.plan_cleanup))
+                    self.assertEqual(result["containersRemoved"], 2 if mode == "apply" else 0)
+                    self.assertFalse(result["databaseVerified"])
+            self.assertEqual(fixture.base.events[-1], "close")
+            self.assertEqual(len(fixture.actions), 2 if mode == "apply" and not fail else 0)
+            self.assertFalse((fixture.folder / "databases-released.json").exists())
+            self.assertNotIn("database-read", fixture.commands)
+
+    def test_sealed_cleanup_check_and_apply_close_runtime(self):
+        self.cleanup("check")
+        self.cleanup("apply")
+
+    def test_sealed_cleanup_failure_closes_runtime_without_extra_actions(self):
+        self.cleanup("apply", fail=True)
+
+
 if __name__ == "__main__":
     unittest.main()

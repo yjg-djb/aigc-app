@@ -194,7 +194,8 @@ class Inspector:
                 "bindingRecorded": binding is not None,
                 "startRecorded": start is not None, "databaseReadable": readable}, source if readable else None
 
-    def inspect(self):
+    def inspect(self, *, read_database=True):
+        require(type(read_database) is bool)
         self.guard()
         self.own["lifecycle"].Lifecycle.verify_delivery(self, self.plan)
         intent = self.optional(self.folder / "intent.json")
@@ -213,6 +214,7 @@ class Inspector:
         source = observations["app-db"][1]
         policy, database = None, {"verified": False, "commit": "unverified", "drain": None}
         if source is not None:
+            require(read_database, "REVIEW_INSPECTION_DATABASE_READ_FORBIDDEN")
             def running_source():
                 source.verify()
                 spec = self.r.runtimes["before"]["template"]["compose"]["services"]["app-db"]

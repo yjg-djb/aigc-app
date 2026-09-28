@@ -15,6 +15,7 @@ SOURCES = {
     "delivery": "ops/review-policy/delivery.py",
     "recovery": "ops/review-policy/recovery.py",
     "inspection": "ops/review-policy/inspection.py",
+    "cleanup": "ops/review-policy/cleanup.py",
     "database": "ops/review-policy/database.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",
@@ -117,4 +118,12 @@ class Bundle:
         own = self.modules()
         frozen = own["inspection"].validate(request, authorization, own)
         return own["host_loader"].inspect(own, frozen, authorization, self.verify,
+                                          self._files["drain_sql"].decode())
+
+    def cleanup(self, mode, plan, authorization):
+        require(mode in ("check", "apply"))
+        require(plan["tools_sha256"] == self.digest, "REVIEW_PLAN_TOOLS_CHANGED")
+        own = self.modules()
+        frozen = own["cleanup"].validate(plan, authorization, own)
+        return own["host_loader"].cleanup(mode, own, frozen, authorization, self.verify,
                                           self._files["drain_sql"].decode())
