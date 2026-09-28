@@ -5,9 +5,18 @@ claims before mutations. An ambiguous migration response is reconciled by audit,
 never retried. Any failure leaves admission closed for explicit recovery.
 """
 
+import importlib.util
 import re
+from pathlib import Path
 
 from app.models.invocations import digest
+
+
+def _drain_validator():
+    spec = importlib.util.spec_from_file_location("review_policy_drain", Path(__file__).with_name("drain.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def authorization_digest(plan):
@@ -31,9 +40,11 @@ def switch(host, plan, authorization):
     host.claim(operation)
     try:
         host.close_admission()
-        host.drain()
+        _drain_validator().require_drained(host.drain())
         host.stop_workers()
         host.verify_stopped()
+        # Re-read after stopping workers: the first snapshot is not a lasting fence.
+        _drain_validator().require_drained(host.drain())
         host.verify_paused_snapshot(plan["before"])
         host.record("migration-dispatch", plan["fingerprint"])
         try:

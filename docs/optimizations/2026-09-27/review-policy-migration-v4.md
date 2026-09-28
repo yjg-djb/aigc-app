@@ -49,3 +49,6 @@ $env:PYTHONPATH = (Join-Path (Get-Location) 'ido-ai-engine/backend')
 源码阶段提交：`a134e9433`。16 项测试最终通过（38.431 秒）；Ruff 通过。
 
 最新进展：用户随后明确允许本次只读核对；实际 SSH 访问在 8 秒连接超时后结束，未取得远端数据。原授权阻塞已解除，当前为连接阻塞。完整问题和后续计划见 [4.1 状态清单](uiux-4.1-status-and-plan.md)。
+
+
+2026-09-28 续作：[排空检查与架构门禁报告](../2026-09-28/review-policy-preflight-v4.md)。切换核心现要求停 worker 前后均返回严格的 12 项新鲜排空快照；原 `host.drain()` 无返回值契约已失效。只读交付须同时包含 `drain.py` 和 `drain.sql`。本轮未修改事务迁移实现，实际生产 host adapter 仍未接入；37 项定向回归不能替代主机切换和真实模型验收。

@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
@@ -48,6 +49,9 @@ class Host:
                 self.open = True
             if self.failure == name:
                 raise RuntimeError("SYNTHETIC_FAILURE")
+            if name == "drain":
+                return {"protocol_version": 1, "observed_at": datetime.now(UTC).isoformat(),
+                        "counters": dict.fromkeys(module._drain_validator().COUNTERS, 0)}
             if name == "committed":
                 return self.audit_matches
 
@@ -117,3 +121,34 @@ class Switch(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.switch(host, changed, module.authorization_digest(PLAN))
         self.assertEqual(host.events, [])
+
+
+    def test_nonzero_or_invalid_drain_stops_before_migration(self):
+        for value in (None, True, {"drained": True}):
+            host = Host()
+            host.drain = lambda value=value: value
+            with self.assertRaises(ValueError):
+                module.switch(host, PLAN, module.authorization_digest(PLAN))
+            self.assertFalse(host.open)
+            self.assertNotIn("migrate", host.events)
+
+    def test_work_appearing_between_drain_and_stop_keeps_admission_closed(self):
+        host = Host()
+        read = host.drain
+        snapshots = 0
+
+        def raced_read():
+            nonlocal snapshots
+            snapshots += 1
+            value = read()
+            if snapshots == 2:
+                value["counters"]["designerPendingIntents"] = 1
+            return value
+
+        host.drain = raced_read
+        with self.assertRaisesRegex(ValueError, "REVIEW_SWITCH_NOT_DRAINED"):
+            module.switch(host, PLAN, module.authorization_digest(PLAN))
+        self.assertEqual(snapshots, 2)
+        self.assertIn("verify_stopped", host.events)
+        self.assertNotIn("migrate", host.events)
+        self.assertFalse(host.open)

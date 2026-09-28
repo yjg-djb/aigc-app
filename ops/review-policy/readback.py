@@ -1,5 +1,6 @@
 """Run via sudo python3 -I -B on the verified host. Read-only, bounded, no secrets."""
 
+import importlib.util
 import json
 import subprocess
 from pathlib import Path
@@ -20,13 +21,23 @@ PUBLIC_KEYS = (
 )
 
 
+def _drain_validator():
+    spec = importlib.util.spec_from_file_location("review_policy_drain", Path(__file__).with_name("drain.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def run(args, data=None):
     return subprocess.run(
         args, input=data, text=True, capture_output=True, check=True, timeout=20
     ).stdout
 
 
-def readback(sql):
+def readback(sql, drain_sql):
+    if sql.count("ROLLBACK;") != 1:
+        raise ValueError("REVIEW_READBACK_TRANSACTION_REQUIRED")
+    sql = sql.replace("ROLLBACK;", drain_sql + "\nROLLBACK;")
     result = {"liveVerified": False, "paidCalls": 0, "databaseWrites": 0, "runtime": []}
     for service in ("api", "agent", "app-db"):
         item = json.loads(run(["docker", "inspect", PREFIX + service]))[0]
@@ -65,6 +76,9 @@ def readback(sql):
     result["database"] = [
         json.loads(line) for line in output.splitlines() if line.strip()
     ]
+    if len(result["database"]) != 3:
+        raise ValueError("REVIEW_READBACK_SHAPE_INVALID")
+    result["drainAssessment"] = _drain_validator().assess(result["database"][2])
     result["liveVerified"] = True
     return result
 
@@ -73,7 +87,10 @@ if __name__ == "__main__":
     try:
         print(
             json.dumps(
-                readback(Path(__file__).with_name("readback.sql").read_text()),
+                readback(
+                    Path(__file__).with_name("readback.sql").read_text(),
+                    Path(__file__).with_name("drain.sql").read_text(),
+                ),
                 sort_keys=True,
             )
         )
