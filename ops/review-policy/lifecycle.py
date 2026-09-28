@@ -153,6 +153,9 @@ class Lifecycle:
             scope_sha, start.Attachment, self.C.credentials)
         self.handoff = self.resources.ensure()
         self.maintenance = True
+        self.verify_maintenance_identities()
+        self.record("database-identities-verified", {"operation": self.operation,
+                    "identities": {role: db.expected_identity for role, db in self.maintenance_databases().items()}})
         backup_module = self.r.ctx["backup"]  # Private instance from the verified loader.
         self.modules["snapshot"].configure_backup_owner(backup_module)
         engine = E.BackupEngine(C, backup_module, scope, scope_sha,
@@ -181,11 +184,32 @@ class Lifecycle:
             self.plan["before"]["allowance"]["id"], transition=self.modules["queries"],
             drain=self.modules["drain"], drain_sql=self.drain_sql)
 
+    def maintenance_databases(self):
+        require(self.maintenance and self.resources is not None, "REVIEW_MAINTENANCE_REQUIRED")
+        keys = {"app-db": "database_identity", "identity-db": "identity_database_identity"}
+        return {role: self.modules["database"].PolicyDatabase(self.C,
+            lambda role=role: self.resources.source(role), self.stopped_writers, self.plan["host"][key],
+            self.plan["before"]["allowance"]["id"], transition=self.modules["queries"],
+            drain=self.modules["drain"], drain_sql=self.drain_sql) for role, key in keys.items()}
+
+    def verify_maintenance_identities(self):
+        return self.modules["poststop"].verify_identities(self.maintenance_databases(), self.stopped_writers)
+
+    def poststop_evidence(self, prior):
+        require(all(prior["host"][key] == self.plan["host"][key]
+                    for key in ("database_identity", "identity_database_identity")))
+        self.verify_delivery(self.plan)
+        result = self.modules["poststop"].collect(self.maintenance_databases(), self.stopped_writers,
+            prior, self.r.db_module, self.modules["drain"], self.modules["database"].digest)
+        self.stopped_writers()
+        return result
+
     def claim_migration(self, operation):
         self.stopped_writers()
         require(operation == self.operation and self.maintenance and self.backup is not None)
         proof = self.backup.verify(self.backup_sha)
         require(proof["backupRestoreVerified"] is True)
+        self.verify_maintenance_identities()
         self.record("sql-claim", {"operation": operation, "backupSha256": self.backup_sha})
         return True
 

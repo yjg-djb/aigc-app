@@ -90,7 +90,15 @@ def lifecycle_class(base):
             return True
 
         def evidence(self):
-            value = self.database().transition_evidence(self.prior)
+            if self.maintenance:
+                self.readback = self.poststop_evidence(self.prior)
+                report = self.readback["report"]
+                require(report["commit"] == "committed", "REVIEW_PRIOR_COMMIT_UNPROVEN")
+                require(report["paused"] is True, "REVIEW_AUDITED_PAUSE_REQUIRED")
+                require(report["globalIdle"] is True, "REVIEW_GLOBAL_NOT_IDLE")
+                value = {"audit_state": "committed", "policy": self.readback["privatePolicySnapshot"], "drain": report["drain"]}
+            else:
+                value = self.database().transition_evidence(self.prior)
             require(value["audit_state"] == "committed", "REVIEW_PRIOR_COMMIT_UNPROVEN")
             require(value["policy"] == self.plan["before"], "REVIEW_POLICY_STATE_CHANGED")
             self.modules["drain"].require_drained(value["drain"])
@@ -137,8 +145,8 @@ def lifecycle_class(base):
             # takeover. A prior commit claim or journal alone is never enough.
             self.journal(); self.evidence()
             require(self.resources.readback(self.plan["host"]["database_identity"])["state"] == "target")
-            self.database().verify_global_idle(self.r.db_module)
             self.record("recovery-evidence", {"priorOperation": self.prior_digest,
-                        "priorCommitted": True, "currentPlan": self.operation, "globalIdle": True})
+                        "priorCommitted": True, "currentPlan": self.operation, "globalIdle": True,
+                        "readback": copy.deepcopy(self.readback["report"])})
 
     return Recovery

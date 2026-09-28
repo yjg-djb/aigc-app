@@ -19,6 +19,7 @@ SOURCES = {
     "quiesce": "ops/review-policy/quiesce.py",
     "maintenance_owner": "ops/review-policy/maintenance_owner.py",
     "database": "ops/review-policy/database.py",
+    "poststop": "ops/review-policy/poststop.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",
     "snapshot": "ops/review-policy/snapshot.py",

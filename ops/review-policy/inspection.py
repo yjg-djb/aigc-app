@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path("/etc/systemd/system")
-JOURNALS = ("stop-claim", "backup-verified", "migration-dispatch", "sql-claim",
+JOURNALS = ("stop-claim", "database-identities-verified", "backup-verified", "migration-dispatch", "sql-claim",
             "database-retirement", "databases-released", "new-selected", "after-start-claim",
             "healthy-before-reopen", "open-claim", "complete", "failure-cleanup")
 

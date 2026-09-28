@@ -85,7 +85,7 @@ class Fixture:
                     outer.helpers[role] = "running"
                     self.sources[role] = NS(binding=binding, verify=lambda **_kw: True)
                 return NS(sources=self.sources, released_volume=lambda _r: True, verify_released=lambda: not outer.helpers)
-            def source(self, _role): outer.event("maintenance-source"); return {"containerId": "maintenance-db"}
+            def source(self, role): outer.event("maintenance-source"); return {"containerId": "maintenance-" + role}
             def close(self): outer.event("owner-close")
             def find(self, role): return role if role in outer.helpers else None
             def path(self, role, suffix): return self.C.PRIVATE / (role + "-" + suffix + ".json")
@@ -98,7 +98,13 @@ class Fixture:
             E=NS(BackupEngine=lambda *_a: NS(create_and_restore=lambda: None, verify_restore=lambda: True))),
             "host-key": NS(HostKey=lambda _c: object())}
         class Policy:
-            def __init__(self, _c, source, guard, *_a, **_kw): self.source, self.guard = source, guard
+            def __init__(self, _c, source, guard, expected, *_a, **_kw):
+                self.source, self.guard, self.expected_identity = source, guard, expected
+            def binding(self):
+                self.guard(); source = self.source()
+                return source, (source["containerId"], "synthetic-image", 0, "synthetic-start")
+            def verify_identity(self):
+                self.guard(); outer.event("identity-" + self.expected_identity[0]); self.source(); return True
             def verify_snapshot(self, expected):
                 outer.event("snapshot"); self.guard(); self.source()
                 if expected != outer.policy: raise ValueError("STATE_CHANGED")
@@ -109,7 +115,7 @@ class Fixture:
             def migrate(self, plan, _auth, stopped, claim):
                 stopped(); claim(DB.digest(plan)); outer.event("migrate"); outer.policy = copy.deepcopy(plan["after"])
             def committed(self, plan): return outer.policy == plan["after"]
-        modules = {"database": NS(digest=DB.digest, PolicyDatabase=Policy), "queries": object(), "drain": D, "snapshot": load("snapshot")}
+        modules = {"database": NS(digest=DB.digest, PolicyDatabase=Policy), "queries": object(), "drain": D, "snapshot": load("snapshot"), "poststop": load("poststop")}
         self.life = L.Lifecycle(self.runtime, self.plan, DB.digest(self.plan), modules, lambda _expected: True, "fixed SQL")
         self.host = H.DatabasePhaseHost(self.life, self.plan, DB.digest(self.plan), self.life.database)
 

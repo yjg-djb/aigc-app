@@ -56,10 +56,14 @@ def fixture(root, entry):
     f.runtime.db_module = NS(IDLE_SQL="fixed idle", IDLE_KEYS={"payments"})
     f.audit_state = "committed"
     class Policy(modules["database"].PolicyDatabase):
-        def transition_evidence(self, original):
+        def transition_evidence(self, original, *, idle_module=None):
             f.event("audit-read"); self.guard(); self.source()
             if original != prior: raise ValueError("WRONG_PRIOR")
-            return {"policy": copy.deepcopy(f.policy), "drain": self.drain(), "audit_state": f.audit_state}
+            value = {"policy": copy.deepcopy(f.policy), "drain": self.drain(), "audit_state": f.audit_state}
+            if idle_module is not None:
+                f.event("maintenance-global-idle")
+                value["global_idle"] = dict.fromkeys(idle_module.IDLE_KEYS, 0)
+            return value
         def verify_global_idle(self, _module):
             f.event("maintenance-global-idle"); return True
     modules["database"] = NS(digest=F.DB.digest, PolicyDatabase=Policy)

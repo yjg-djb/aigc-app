@@ -96,6 +96,12 @@ class PolicyDatabase:
         actual = hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
         require(actual == self.expected_identity, "REVIEW_DATABASE_IDENTITY_MISMATCH")
 
+    def verify_identity(self):
+        bound = self.binding()
+        identity = rows(self._execute(PREFIX + IDENTITY + ";\nROLLBACK;", bound), 1)[0]
+        self._identity(identity, bound[0]["database"])
+        return True
+
     def snapshot(self):
         bound = self.binding()
         sql = PREFIX + IDENTITY + ";\n" + self.transition.snapshot_query(self.scope) + ";\n" + self.drain_sql + "\nROLLBACK;"
@@ -167,7 +173,7 @@ END $database_identity$;
         self._identity(identity, bound[0]["database"])
         return actual == frozen["after"] and records == expected
 
-    def transition_evidence(self, plan):
+    def transition_evidence(self, plan, *, idle_module=None):
         """One RO snapshot: current policy/drain plus the exact historical audit.
 
         A matching historical audit does not imply the current policy is unchanged.
@@ -175,16 +181,24 @@ END $database_identity$;
         """
         audit, expected = self.audit_query(copy.deepcopy(plan))
         bound = self.binding()
+        idle_sql = "" if idle_module is None else idle_module.IDLE_SQL + "\n"
         sql = (PREFIX + IDENTITY + ";\n" + self.transition.snapshot_query(self.scope) + ";\n" +
-               self.drain_sql + "\n" + audit + ";\nROLLBACK;")
-        identity, policy, drain, records = rows(self._execute(sql, bound), 4)
+               self.drain_sql + "\n" + audit + ";\n" + idle_sql + "ROLLBACK;")
+        values = rows(self._execute(sql, bound), 4 if idle_module is None else 5)
+        identity, policy, drain, records = values[:4]
         self._identity(identity, bound[0]["database"])
         require(type(policy) is dict and set(policy) == {"schema", "settings", "allowance", "provision", "bindings"})
         require(type(policy["allowance"]) is dict and policy["allowance"].get("id") == self.scope)
         self.validator.assess(drain)
         require(type(records) is list)
         state = "committed" if records == expected else "absent" if records == [] else "conflict"
-        return {"policy": policy, "drain": drain, "audit_state": state}
+        result = {"policy": policy, "drain": drain, "audit_state": state}
+        if idle_module is not None:
+            counts = values[4]
+            require(type(counts) is dict and set(counts) == idle_module.IDLE_KEYS and
+                    all(type(n) is int and 0 <= n <= 2**53 - 1 for n in counts.values()), "REVIEW_GLOBAL_EVIDENCE_INVALID")
+            result["global_idle"] = counts
+        return result
 
     def verify_global_idle(self, verified_module):
         # SQL and key set come from the hash-verified original runtime module,
