@@ -35,3 +35,14 @@
 5. 部署及定向付费复测分别获准后，再测同山形、同模特创作→保存→展示；页面确实读到最终图才算通过。后续 App 接入进度、布局或组件修改先提具体方案，新安装包单独获准。
 
 统一计划的 C/D/X 问题与优先级保持。山形展示和完整链路仍未验收通过；本轮工具准备不能替代线上恢复或真机验收。
+
+
+## 已封装源码回执
+
+工具源码提交：`1ab0e3c197703808d84840aeddbf23ed74aa023b`。实际输出目录：`.tmp/review-policy-delivery-1ab0e3c19770/`，包含 loader.py、tools.json 和 source-delivery.json。
+
+- 完整工具包 SHA-256：`73b03f62a73e3f0484cfd90a95f83c0ba826ca24185be789608ac921a8efc92d`。
+- bootstrap SHA-256：`7eaf394fb4bc0713170a3cb77b4a43b48f725901cea8855948ac2f52c4ecff78`，4,677 字节。
+- 应用候选源码仍为 `506ab690849f9ce87f118867e36e54a111862da8`；工具源码提交与应用源码提交分开记录。
+
+已独立逐项比对封装的 16 份内容与固定提交的 Git blobs，并从实际输出目录以 Python 隔离模式载入全部 14 个私有 Python 模块。该目录不存在相邻 drain.py，装载无需仓库应用依赖。未执行任何 stage/check/apply。固定公开回执见 [source-delivery.json](review-policy-source-delivery-v4.json)，其中 deployable=false、candidateRuntime=null 和剩余条件保持不变。

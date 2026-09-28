@@ -1,0 +1,32 @@
+{
+  "applicationSourceCommit": "506ab690849f9ce87f118867e36e54a111862da8",
+  "candidateRuntime": null,
+  "databaseWrites": 0,
+  "deployable": false,
+  "format": "ido-review-policy-source-delivery-v1",
+  "historicalParent": {
+    "filesVerified": 89,
+    "liveVerified": false,
+    "manifestSha256": "3e75f106b4aea03c3322acdfa2389c1cba0cf65675a719d4527edd1ae8bad3da",
+    "templateSha256": "7c52d60d4b46dea47055b843247855bcda93d4a35a889eb67a53d34c72877824"
+  },
+  "imageBuilt": false,
+  "loader": {
+    "bytes": 4677,
+    "sha256": "7eaf394fb4bc0713170a3cb77b4a43b48f725901cea8855948ac2f52c4ecff78"
+  },
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "pending": [
+    "verified-new-api-and-agent-images",
+    "fresh-host-and-database-readback",
+    "audited-pause-and-exact-policy-snapshot",
+    "candidate-runtime-and-full-plan",
+    "reviewed-reverse-plan-and-host-rehearsal",
+    "scoped-deployment-approval"
+  ],
+  "runtimeSwitched": false,
+  "toolFiles": 16,
+  "toolSourceCommit": "1ab0e3c197703808d84840aeddbf23ed74aa023b",
+  "toolsSha256": "73b03f62a73e3f0484cfd90a95f83c0ba826ca24185be789608ac921a8efc92d"
+}
