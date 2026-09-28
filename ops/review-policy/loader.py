@@ -14,6 +14,7 @@ SOURCES = {
     "host_loader": "ops/review-policy/host_loader.py",
     "delivery": "ops/review-policy/delivery.py",
     "recovery": "ops/review-policy/recovery.py",
+    "inspection": "ops/review-policy/inspection.py",
     "database": "ops/review-policy/database.py",
     "queries": "ops/review-policy/queries.py",
     "drain": "ops/review-policy/drain.py",
@@ -110,3 +111,10 @@ class Bundle:
         require(authorization == own["switch"].authorization_digest(plan), "REVIEW_SWITCH_AUTHORIZATION_REQUIRED")
         return own["host_loader"].run(mode, own, plan, authorization, self.verify,
                                       self._files["drain_sql"].decode())
+
+    def inspect(self, request, authorization):
+        require(request["tools_sha256"] == self.digest, "REVIEW_PLAN_TOOLS_CHANGED")
+        own = self.modules()
+        frozen = own["inspection"].validate(request, authorization, own)
+        return own["host_loader"].inspect(own, frozen, authorization, self.verify,
+                                          self._files["drain_sql"].decode())

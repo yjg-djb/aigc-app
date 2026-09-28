@@ -182,5 +182,50 @@ class Loader(unittest.TestCase):
         self.compose("apply", failing_constructor=True)
 
 
+    def test_inspection_consent_and_tools_fail_before_host(self):
+        fixture_module = load("test_inspection")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = fixture_module.Fixture(Path(folder))
+            bundle = self.bundle(); own = bundle.modules()
+            fixture.request["tools_sha256"] = bundle.digest
+            with patch.object(bundle, "modules", return_value=own), patch.object(own["host_loader"], "inspect") as host:
+                with self.assertRaisesRegex(ValueError, "AUTHORIZATION_REQUIRED"):
+                    bundle.inspect(fixture.request, "wrong")
+                fixture.request["tools_sha256"] = "0" * 64
+                with self.assertRaisesRegex(ValueError, "PLAN_TOOLS_CHANGED"):
+                    bundle.inspect(fixture.request, own["database"].digest(fixture.request))
+                host.assert_not_called()
+
+    def inspection(self, fail=False):
+        fixture_module = load("test_inspection")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = fixture_module.Fixture(Path(folder))
+            bundle = self.bundle(); own = bundle.modules(); host = own["host_loader"]
+            fixture.request["tools_sha256"] = bundle.digest
+            original_tools = fixture.request["prior_plan"]["host"]["tools_sha256"]
+            if fail: fixture.base.open = True
+            with patch.object(bundle, "modules", return_value=own), patch.object(host.sys, "platform", "linux"), patch.object(
+                    host.os, "geteuid", return_value=0, create=True), patch.object(host.socket, "gethostname", return_value="ido-staging-app-01"), patch.object(
+                    host, "candidate", return_value=(None, {})), patch.object(host, "installed_runtime", return_value=fixture.runtime), patch.object(
+                    own["inspection"], "ROOT", fixture.units_root):
+                if fail:
+                    with self.assertRaisesRegex(ValueError, "ADMISSION_OPEN"):
+                        bundle.inspect(fixture.request, own["database"].digest(fixture.request))
+                else:
+                    result = bundle.inspect(fixture.request, own["database"].digest(fixture.request))
+                    self.assertEqual(result["report"]["database"]["commit"], "unverified")
+                    self.assertFalse(result["report"]["containersChanged"])
+            self.assertEqual(fixture.base.events[-1], "close")
+            self.assertEqual(fixture.request["prior_plan"]["host"]["tools_sha256"], original_tools)
+            self.assertNotEqual(original_tools, bundle.digest)
+            self.assertNotIn("systemctl-stop", fixture.base.events)
+
+    def test_sealed_inspection_accepts_immutable_historical_plan_and_closes(self):
+        self.inspection()
+
+    def test_sealed_inspection_failure_closes_runtime_without_cleanup_actions(self):
+        self.inspection(fail=True)
+
+
 if __name__ == "__main__":
     unittest.main()

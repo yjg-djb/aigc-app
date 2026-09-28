@@ -49,9 +49,11 @@ def main():
               "runtimeSwitched": False, "databaseWrites": 0, "paidCalls": 0, "mobileBuilds": 0,
               "recovery": {"versions": "4->3", "entries": ["healthy", "stopped-after-retirement-and-selection"],
                            "automatic": False, "linuxRehearsed": False},
+              "inspection": {"forwardFailures": True, "readOnly": True, "databaseStartAllowed": False,
+                             "resumeAuthorized": False, "linuxRehearsed": False},
               "pending": ["verified-new-api-and-agent-images", "fresh-host-and-database-readback",
                           "audited-pause-and-exact-policy-snapshot", "candidate-runtime-and-full-plan",
-                          "reviewed-recovery-plan-and-linux-rehearsal", "earlier-failure-phase-disposition",
+                          "reviewed-recovery-plan-and-linux-rehearsal", "reviewed-earlier-failure-cleanup-and-resume",
                           "scoped-deployment-approval"]}
     folder = ROOT / ".tmp" / ("review-policy-delivery-" + commit[:12])
     folder.mkdir()

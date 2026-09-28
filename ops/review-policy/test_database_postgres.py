@@ -4,8 +4,10 @@ import hashlib
 import importlib.util
 import json
 import os
+import queue
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -220,3 +222,31 @@ CREATE TABLE payment_refund_commands(status text);""")
                 F.db(f"DELETE FROM {table}")
         self.assertTrue(self.adapter.verify_global_idle(module))
         self.assertEqual(self.common.writes, 0)
+
+    def test_audit_absent_while_original_transaction_pending_can_later_commit(self):
+        plan = self.ready()
+        self.assertTrue(plan["sql"].endswith("COMMIT;\n"))
+        process = subprocess.Popen(["docker", "exec", "-i", self.source["containerId"], "psql",
+            "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "review_policy_test"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            process.stdin.write(plan["sql"].removesuffix("COMMIT;\n") + "SELECT 'inspection-pending';\n")
+            process.stdin.flush()
+            lines = queue.Queue()
+            reader = threading.Thread(target=lambda: lines.put(process.stdout.readline()), daemon=True)
+            reader.start()
+            self.assertEqual(lines.get(timeout=10).strip(), "inspection-pending")
+            pending = self.adapter.transition_evidence(plan)
+            self.assertEqual(pending["audit_state"], "absent")
+            self.assertEqual(pending["policy"], plan["before"])
+            output, errors = process.communicate("COMMIT;\n", timeout=10)
+            self.assertEqual((process.returncode, output, errors), (0, "", ""))
+            committed = self.adapter.transition_evidence(plan)
+            self.assertEqual(committed["audit_state"], "committed")
+            self.assertEqual(committed["policy"], plan["after"])
+            self.assertEqual(F.db("SELECT count(*) FROM platform_admin_audit_events").stdout.strip(), "1")
+            self.assertEqual(self.common.writes, 0)  # Both evidence calls were RO.
+        finally:
+            if process.poll() is None:
+                process.communicate("ROLLBACK;\n", timeout=10)
+            process.stdin.close(); process.stdout.close(); process.stderr.close()
