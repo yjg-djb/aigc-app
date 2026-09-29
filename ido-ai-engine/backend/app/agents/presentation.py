@@ -643,12 +643,31 @@ class PresentationAgent(BaseAgent):
         correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
             "match the source product more exactly in shape, palette, materials and details"
         )
+        reference_correction = "Re-read the first reference as immutable product truth; "
+        if (
+            prompt.kind == PresentationAssetKind.MODEL_DISPLAY
+            and agent_input is not None
+            and (agent_input.try_on is not None or agent_input.options.model_reference_url)
+        ):
+            # Model display and try-on keep the person first in every round.
+            # Never reinterpret that person's original clothes as product evidence.
+            reference_correction = (
+                "Reference 1 remains the selected person and supplies identity and body "
+                "proportions, not product design. "
+                + (
+                    "References 2 onward remain the immutable selected garment design sources; "
+                    "keep their existing item_id and slot mapping. "
+                    if agent_input.try_on is not None
+                    else "Reference 2 remains the immutable product design source. "
+                )
+                + "Do not copy replaced clothing from the person reference; "
+            )
         return prompt.model_copy(
             update={
                 "prompt": (
                     f"{prompt.prompt}\nPRESENTATION FIDELITY CORRECTION (mandatory): "
-                    f"{correction_text}. Re-read the first reference as immutable product "
-                    "truth; preserve every correctly rendered detail."
+                    f"{correction_text}. {reference_correction}"
+                    "preserve every correctly rendered detail."
                 )
             }
         )
