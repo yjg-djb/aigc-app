@@ -1,0 +1,761 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "ae6eef93af310fcd25186783ca386fa7eba217b5",
+  "baseline": "d9c65b9fa",
+  "scope": "isolated original dual-Agent HTTP/PostgreSQL integration with synthetic external provider transports",
+  "acceptance": {
+    "testsPassed": 129,
+    "testsFailed": 0,
+    "testsSkipped": 0,
+    "originalDualAgentCases": 9,
+    "additionalPostgresCases": 31,
+    "unitCases": 89,
+    "deployed": false,
+    "realModelCalls": 0,
+    "deviceAccepted": false,
+    "latencyImprovementProven": false,
+    "visualQualityImprovementProven": false
+  },
+  "checks": {
+    "strictClientTestTypes": "passed",
+    "strictServerTypes": "passed",
+    "architecture": {
+      "status": "passed",
+      "modules": 495
+    },
+    "eslint": "passed for changed .ts files; .d.mts checked by TypeScript",
+    "ruff": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "reproduction": {
+    "sourceCommit": "723951241",
+    "input": "category=滑雪服; catalog_attributes.try_on_slot=outerwear",
+    "creation": "completed and confirmed",
+    "displayWorkSource": "AI_TRY_ON_SLOT_UNAVAILABLE",
+    "failedTests": 1,
+    "skippedByNameFilter": 8
+  },
+  "sourceSha256": {
+    "server/context/designer-product-type.ts": "a4ba1b282475f1b584177486141638221c6463c0db296b9c129ae9ae1dbd7923",
+    "server/storage/postgres/designer-session-repository.ts": "fa10d987fb8869a1e3d93242a899402bd6ad9e979ac69efcb52e284d8e172a57",
+    "server/candidates/agent-app-experience-entry.d.mts": "4d5bf863483e8ff681acdb8cd2b1826c0242570ea67c8202d2e49e197793a3a2",
+    "tests/fixtures/agent-app-python-server.py": "d546745b86b578e052671699ac0add8494e426d9d6ba317e60ae6bac443d13e5",
+    "tests/fixtures/agent-app-python-transport.ts": "3e593fa1b41eba012094098996efde1b0c30db2a7893ccd474a4980a692c847e",
+    "tests/integration/agent-app-python-e2e-postgres.test.ts": "b0a6988759df3f71b2f25279ea9432b1b09ad41e57fe7af7714d2dbdc771e5a8"
+  },
+  "database": {
+    "version": "PostgreSQL 16.15",
+    "bind": "127.0.0.1:25437",
+    "storage": "tmpfs; no persistent volume",
+    "remainingTestDatabases": 0,
+    "remainingTestSchemas": 0,
+    "temporaryContainerRemoved": true
+  },
+  "runs": [
+    {
+      "report": "dual-agent-verified",
+      "total": 64,
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0,
+      "startedAt": "2026-09-29T16:46:44.634000+00:00",
+      "files": [
+        {
+          "path": "tests/integration/agent-app-python-e2e-postgres.test.ts",
+          "tests": [
+            {
+              "name": "runs the independent original workflows and verifies signed identity, distinct images and one settlement",
+              "status": "passed",
+              "durationMs": 14450.0307
+            },
+            {
+              "name": "restarts both processes with original completed tasks and keeps deleted private access revoked",
+              "status": "passed",
+              "durationMs": 3570.0348999999987
+            },
+            {
+              "name": "recovers a lost creative POST receipt from durable Python storage after both process restarts",
+              "status": "passed",
+              "durationMs": 31772.1404
+            },
+            {
+              "name": "recovers a lost display receipt through its own scoped lookup without a second presentation POST",
+              "status": "passed",
+              "durationMs": 31680.8563
+            },
+            {
+              "name": "ends a rejected display followed by json review failure without regeneration or charging",
+              "status": "passed",
+              "durationMs": 17117.764500000005
+            },
+            {
+              "name": "ends a rejected display followed by schema review failure without regeneration or charging",
+              "status": "passed",
+              "durationMs": 14041.298899999994
+            },
+            {
+              "name": "ends a rejected display followed by truncated review failure without regeneration or charging",
+              "status": "passed",
+              "durationMs": 14059.700700000001
+            },
+            {
+              "name": "fails a queued display whose design was revoked before execution without paid model calls",
+              "status": "passed",
+              "durationMs": 12948.307500000024
+            },
+            {
+              "name": "continues a designer turn across restart into a saved work and readable display without a second submission",
+              "status": "passed",
+              "durationMs": 40187.16140000001
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/agent-app-client.test.ts",
+          "tests": [
+            {
+              "name": "reads exact display source separately without changing legacy task payloads or submitting",
+              "status": "passed",
+              "durationMs": 22.7157
+            },
+            {
+              "name": "persists an immutable creation command and sends only the original wire body and key",
+              "status": "passed",
+              "durationMs": 2.3955999999999733
+            },
+            {
+              "name": "keeps the original design identity distinct from the App task when preparing display",
+              "status": "passed",
+              "durationMs": 1.5660000000000025
+            },
+            {
+              "name": "does not automatically resubmit a creation after network",
+              "status": "passed",
+              "durationMs": 0.7729999999999961
+            },
+            {
+              "name": "does not automatically resubmit a creation after authentication",
+              "status": "passed",
+              "durationMs": 0.5894999999999868
+            },
+            {
+              "name": "does not automatically resubmit a creation after price changed",
+              "status": "passed",
+              "durationMs": 0.426400000000001
+            },
+            {
+              "name": "recovers only by GET with the saved reference; a missing task remains unresolved",
+              "status": "passed",
+              "durationMs": 0.5425999999999931
+            },
+            {
+              "name": "allows authentication refresh only for safe reads",
+              "status": "passed",
+              "durationMs": 0.7785000000000082
+            },
+            {
+              "name": "rejects commands and references from another account before network access",
+              "status": "passed",
+              "durationMs": 0.41089999999999804
+            },
+            {
+              "name": "discards a late true response after the bound session ends",
+              "status": "passed",
+              "durationMs": 52.65350000000004
+            },
+            {
+              "name": "discards a late false response after the bound session ends",
+              "status": "passed",
+              "durationMs": 53.268899999999974
+            },
+            {
+              "name": "honors an already aborted request without sending",
+              "status": "passed",
+              "durationMs": 1.0398999999999887
+            },
+            {
+              "name": "rejects a mismatched or malformed creation acknowledgement",
+              "status": "passed",
+              "durationMs": 0.6705000000000041
+            },
+            {
+              "name": "rejects a mismatched or malformed creation acknowledgement",
+              "status": "passed",
+              "durationMs": 0.7887999999999806
+            },
+            {
+              "name": "rejects a mismatched or malformed creation acknowledgement",
+              "status": "passed",
+              "durationMs": 0.9232999999999834
+            },
+            {
+              "name": "rejects a mismatched or malformed creation acknowledgement",
+              "status": "passed",
+              "durationMs": 0.377900000000011
+            },
+            {
+              "name": "rejects a mismatched or malformed creation acknowledgement",
+              "status": "passed",
+              "durationMs": 0.35269999999997026
+            },
+            {
+              "name": "rejects a mismatched or malformed creation acknowledgement",
+              "status": "passed",
+              "durationMs": 0.29810000000003356
+            },
+            {
+              "name": "accepts a replay that is already completed without assuming it is a new queued task",
+              "status": "passed",
+              "durationMs": 0.3965000000000032
+            },
+            {
+              "name": "rejects unbound private image paths: https://example.invalid/image.png",
+              "status": "passed",
+              "durationMs": 0.16730000000001155
+            },
+            {
+              "name": "rejects unbound private image paths: //example.invalid/image.png",
+              "status": "passed",
+              "durationMs": 0.07549999999997681
+            },
+            {
+              "name": "rejects unbound private image paths: /api/ai/private-results/cc7a2604-8354-4ac4-98b4-b22bc5c896cd/content",
+              "status": "passed",
+              "durationMs": 0.05930000000000746
+            },
+            {
+              "name": "rejects unbound private image paths: /api/ai/private-results/5c459e0f-d808-4af7-a9da-bb83ec367bf5/content?access_token=secret",
+              "status": "passed",
+              "durationMs": 0.05180000000001428
+            },
+            {
+              "name": "rejects unbound private image paths: /api/ai/private-results/5c459e0f-d808-4af7-a9da-bb83ec367bf5/content#fragment",
+              "status": "passed",
+              "durationMs": 0.043800000000032924
+            },
+            {
+              "name": "validates display assets, terminal state, and design version before showing results",
+              "status": "passed",
+              "durationMs": 0.9882999999999811
+            },
+            {
+              "name": "validates cancellation release against the same task and credits",
+              "status": "passed",
+              "durationMs": 0.8373000000000275
+            },
+            {
+              "name": "decodes policy, project list and ordered model pages without inventing pagination",
+              "status": "passed",
+              "durationMs": 3.319999999999993
+            },
+            {
+              "name": "rejects hostile persisted structures and overlong input without executing getters",
+              "status": "passed",
+              "durationMs": 0.8042999999999552
+            },
+            {
+              "name": "reads account history and an explicit project page through the existing authenticated GET",
+              "status": "passed",
+              "durationMs": 2.040999999999997
+            },
+            {
+              "name": "checks history lookahead cursors without confusing update time with admission order",
+              "status": "passed",
+              "durationMs": 3.5622000000000185
+            },
+            {
+              "name": "discards late history responses after logout and keeps cursor errors without restarting pagination",
+              "status": "passed",
+              "durationMs": 53.35830000000004
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/agent-app-images.test.ts",
+          "tests": [
+            {
+              "name": "reads the selected creative asset between two authoritative task reads",
+              "status": "passed",
+              "durationMs": 4.157999999999987
+            },
+            {
+              "name": "reads the selected display asset between two authoritative task reads",
+              "status": "passed",
+              "durationMs": 0.5141999999999882
+            },
+            {
+              "name": "reads a catalog model with authentication and no generation request",
+              "status": "passed",
+              "durationMs": 0.3656000000000006
+            },
+            {
+              "name": "rejects queued before reading image bytes",
+              "status": "passed",
+              "durationMs": 0.7273999999999887
+            },
+            {
+              "name": "rejects unavailable before reading image bytes",
+              "status": "passed",
+              "durationMs": 0.28010000000000446
+            },
+            {
+              "name": "rejects expired before reading image bytes",
+              "status": "passed",
+              "durationMs": 0.26259999999999195
+            },
+            {
+              "name": "rejects wrong asset before reading image bytes",
+              "status": "passed",
+              "durationMs": 0.25669999999999504
+            },
+            {
+              "name": "discards a result revoked while its bytes were downloading",
+              "status": "passed",
+              "durationMs": 0.40850000000000364
+            },
+            {
+              "name": "uses the earliest image and task deadline",
+              "status": "passed",
+              "durationMs": 0.5672999999999888
+            },
+            {
+              "name": "discards late image success after logout or same-account relogin",
+              "status": "passed",
+              "durationMs": 0.9572000000000003
+            },
+            {
+              "name": "discards late image failure after logout or same-account relogin",
+              "status": "passed",
+              "durationMs": 0.27430000000001087
+            },
+            {
+              "name": "discards a preview that expires during the final task query",
+              "status": "passed",
+              "durationMs": 0.3795000000000073
+            },
+            {
+              "name": "does not return downloaded pixels when the final task query fails",
+              "status": "passed",
+              "durationMs": 0.33389999999999986
+            },
+            {
+              "name": "discards a cancelled download even when a transport ignores cancellation",
+              "status": "passed",
+              "durationMs": 0.39109999999999445
+            },
+            {
+              "name": "does not access the network for a foreign reference, invalid model URL or an aborted read",
+              "status": "passed",
+              "durationMs": 0.42369999999999663
+            },
+            {
+              "name": "keeps HTTP 404 unavailable without retry or generation",
+              "status": "passed",
+              "durationMs": 0.1775000000000091
+            },
+            {
+              "name": "keeps HTTP 410 unavailable without retry or generation",
+              "status": "passed",
+              "durationMs": 0.12989999999999213
+            },
+            {
+              "name": "keeps HTTP 503 unavailable without retry or generation",
+              "status": "passed",
+              "durationMs": 0.11409999999997922
+            },
+            {
+              "name": "rejects malformed or stale transport previews",
+              "status": "passed",
+              "durationMs": 14.155599999999993
+            },
+            {
+              "name": "allows exactly the three bound image path families",
+              "status": "passed",
+              "durationMs": 0.7419999999999902
+            },
+            {
+              "name": "reads creative pixels through real auth, stream, signature and expiry checks",
+              "status": "passed",
+              "durationMs": 6.2494000000000085
+            },
+            {
+              "name": "reads display and system model images through the same bounded mobile transport",
+              "status": "passed",
+              "durationMs": 1.3525000000000205
+            },
+            {
+              "name": "rejects a view from an earlier login before any network request",
+              "status": "passed",
+              "durationMs": 0.330600000000004
+            },
+            {
+              "name": "decodes real display/model HTTP route responses with the existing bounded media decoder",
+              "status": "passed",
+              "durationMs": 36.433099999999996
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "report": "designer-regressions",
+      "total": 65,
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "startedAt": "2026-09-29T16:46:06.559000+00:00",
+      "files": [
+        {
+          "path": "tests/integration/designer-input-termination-postgres.test.ts",
+          "tests": [
+            {
+              "name": "releases the original reservation when reference is invalid before dispatch (prepared=false)",
+              "status": "passed",
+              "durationMs": 179.98379999999997
+            },
+            {
+              "name": "releases the original reservation when reference is invalid before dispatch (prepared=true)",
+              "status": "passed",
+              "durationMs": 189.41059999999993
+            },
+            {
+              "name": "does not interpret a transient catalog network failure as invalid input or retry generation",
+              "status": "passed",
+              "durationMs": 291.49850000000015
+            },
+            {
+              "name": "requires the live worker fence, releases once, and preserves atomic rollback on a receipt failure",
+              "status": "passed",
+              "durationMs": 123.65470000000005
+            },
+            {
+              "name": "never releases an in-flight or unknown invocation even if the input later becomes unavailable",
+              "status": "passed",
+              "durationMs": 154.02170000000024
+            },
+            {
+              "name": "preserves explicit user cancellation after installing the extension",
+              "status": "passed",
+              "durationMs": 87.99549999999999
+            }
+          ]
+        },
+        {
+          "path": "tests/integration/designer-session-postgres.test.ts",
+          "tests": [
+            {
+              "name": "sends text without images, preserves multi-turn design context and atomically generates once in its original project",
+              "status": "passed",
+              "durationMs": 412.0131000000001
+            },
+            {
+              "name": "rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",
+              "status": "passed",
+              "durationMs": 66.27160000000003
+            },
+            {
+              "name": "holds uncertain provider results across restart and never retries or exposes provider content",
+              "status": "passed",
+              "durationMs": 55.23710000000028
+            },
+            {
+              "name": "turns a crashed invocation into unknown instead of taking a new lease",
+              "status": "passed",
+              "durationMs": 34.22769999999991
+            },
+            {
+              "name": "resolves actual product/store identity and rejects withdrawn eligibility without trusting labels",
+              "status": "passed",
+              "durationMs": 97.99380000000019
+            },
+            {
+              "name": "fails a demo model reply and allows only a new explicit turn; a generation gate reserves no credits",
+              "status": "passed",
+              "durationMs": 66.16780000000017
+            },
+            {
+              "name": "fails a oversized model reply and allows only a new explicit turn; a generation gate reserves no credits",
+              "status": "passed",
+              "durationMs": 70.2502000000004
+            },
+            {
+              "name": "runs the designer queue through the managed HTTP host without manual task dispatch",
+              "status": "passed",
+              "durationMs": 198.34220000000005
+            },
+            {
+              "name": "persists explicit clearing and does not re-append old attributes over the latest cumulative design",
+              "status": "passed",
+              "durationMs": 152.75829999999996
+            },
+            {
+              "name": "rejects an unsupported continuation without enqueueing a dialogue or reserving credits",
+              "status": "passed",
+              "durationMs": 37.507300000000214
+            },
+            {
+              "name": "persists one explicit intent and admits generation without a second client POST",
+              "status": "passed",
+              "durationMs": 254.36140000000023
+            },
+            {
+              "name": "keeps native negative-appearance wording through dialogue admission and settlement (qualified mark: false)",
+              "status": "passed",
+              "durationMs": 254.58399999999983
+            },
+            {
+              "name": "keeps native negative-appearance wording through dialogue admission and settlement (qualified mark: true)",
+              "status": "passed",
+              "durationMs": 106.91620000000012
+            },
+            {
+              "name": "recovers after dialogue commit without repeating the model and rolls back uncertain admission atomically",
+              "status": "passed",
+              "durationMs": 139.0270999999998
+            },
+            {
+              "name": "isolates continuation by the captured runtime scope and original dialogue binding",
+              "status": "passed",
+              "durationMs": 111.64550000000054
+            },
+            {
+              "name": "ends price without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 83.82969999999932
+            },
+            {
+              "name": "ends safety without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 87.66200000000026
+            },
+            {
+              "name": "ends clarification without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 75.1884999999993
+            },
+            {
+              "name": "ends dialogue without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 82.26190000000042
+            },
+            {
+              "name": "records a closed generation gate as a terminal refusal and does not spend automatically when reopened",
+              "status": "passed",
+              "durationMs": 93.16550000000007
+            },
+            {
+              "name": "does not let legacy generation replace a pending intent's acknowledged price or revive its refusal",
+              "status": "passed",
+              "durationMs": 83.13340000000062
+            },
+            {
+              "name": "replays the admitted intent receipt and only a fresh explicit turn can acknowledge a new price",
+              "status": "passed",
+              "durationMs": 125.38889999999992
+            },
+            {
+              "name": "never converts an old dialogue-only turn into a paid request after capability is enabled or restored",
+              "status": "passed",
+              "durationMs": 63.579499999999825
+            },
+            {
+              "name": "ends clarification without image admission and accepts a subsequent explicit answer",
+              "status": "passed",
+              "durationMs": 116.65559999999914
+            },
+            {
+              "name": "rejects a completed intent when credits expired before image admission and never revives it after renewal",
+              "status": "passed",
+              "durationMs": 83.92590000000018
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/designer-guide-response.test.ts",
+          "tests": [
+            {
+              "name": "reads only the completed assistant output, even when reasoning has text",
+              "status": "passed",
+              "durationMs": 3.144800000000032
+            },
+            {
+              "name": "rejects output_limit without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.4755999999999858
+            },
+            {
+              "name": "rejects response_incomplete without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.2016000000000986
+            },
+            {
+              "name": "rejects response_failed without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.19610000000011496
+            },
+            {
+              "name": "rejects response_envelope_invalid without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.15869999999995343
+            },
+            {
+              "name": "rejects response_envelope_invalid without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.14030000000002474
+            },
+            {
+              "name": "rejects output_missing without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.12249999999994543
+            },
+            {
+              "name": "rejects output_missing without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.1249000000000251
+            },
+            {
+              "name": "rejects output_json_invalid without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.15769999999997708
+            },
+            {
+              "name": "rejects output_schema_invalid without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.2723999999998341
+            },
+            {
+              "name": "rejects output_too_large without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.3407000000001972
+            },
+            {
+              "name": "rejects response_refused without exposing the provider body",
+              "status": "passed",
+              "durationMs": 0.1569000000001779
+            },
+            {
+              "name": "does not retry or downgrade the schema when provider format support fails",
+              "status": "passed",
+              "durationMs": 5.839300000000094
+            },
+            {
+              "name": "journals only allowlisted diagnostics, a pseudonym and duration",
+              "status": "passed",
+              "durationMs": 1.3772000000001299
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/designer-guide.test.ts",
+          "tests": [
+            {
+              "name": "uses a separate text call with an authoritative system instruction and cumulative design context",
+              "status": "passed",
+              "durationMs": 9.112400000000207
+            },
+            {
+              "name": "does not enable a model, image generation or allowance by defaults",
+              "status": "passed",
+              "durationMs": 1.1493999999997868
+            },
+            {
+              "name": "rejects customer-supplied store ownership and colliding attribute names",
+              "status": "passed",
+              "durationMs": 0.7796000000000731
+            },
+            {
+              "name": "captures only an explicit priced generation intent and leaves ordinary dialogue unchanged",
+              "status": "passed",
+              "durationMs": 0.6830999999999676
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/designer-product-type.test.ts",
+          "tests": [
+            {
+              "name": "retains approved catalog meaning for 滑雪服 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 1.7461000000000695
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({\"product_type\":\"jacket\"})",
+              "status": "passed",
+              "durationMs": 0.34809999999993124
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({})",
+              "status": "passed",
+              "durationMs": 0.11069999999995161
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({\"try_on_slot\":\"top\"})",
+              "status": "passed",
+              "durationMs": 0.10459999999989122
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({\"try_on_slot\":\"one_piece\"})",
+              "status": "passed",
+              "durationMs": 0.09100000000012187
+            },
+            {
+              "name": "retains approved catalog meaning for 滑雪服 ({\"try_on_slot\":\"outerwear_bottom\"})",
+              "status": "passed",
+              "durationMs": 0.08179999999993015
+            },
+            {
+              "name": "retains approved catalog meaning for 滑雪服 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.07190000000014152
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 夹克 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.10200000000008913
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 连衣裙 ({\"try_on_slot\":\"one_piece\"})",
+              "status": "passed",
+              "durationMs": 0.09600000000000364
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 项链 ({})",
+              "status": "passed",
+              "durationMs": 0.10819999999989705
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 滑雪服 ({})",
+              "status": "passed",
+              "durationMs": 0.0748999999998432
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 服装 (null)",
+              "status": "passed",
+              "durationMs": 0.046799999999848296
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 服装 ({\"try_on_slot\":\"unknown\"})",
+              "status": "passed",
+              "durationMs": 0.03670000000010987
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 服装 ({\"try_on_slot\":\"outerwear\",\"product_type\":\"pants\"})",
+              "status": "passed",
+              "durationMs": 0.035700000000133514
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 裤子 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.03289999999992688
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 连衣裤套装 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.03240000000005239
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
