@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { agentAppRuntimeMigrations, tryOnAppRuntimeMigrations, TRY_ON_APP_SCHEMA } from "../../server/candidates/agent-app-migrations.ts";
+import { installDesignerGenerationSchema } from "../../server/storage/postgres/designer-generation-schema.ts";
+import { designerGuide, designerResponse } from "../fixtures/designer-guide.ts";
 import { startAgentAppHost } from "../../server/candidates/agent-app-host.ts";
 import { startConfiguredAgentAppHost, diagnoseAgentAppResourceFactory, type AgentAppExternalServices } from "../../server/candidates/agent-app-resources.ts";
 import { loadAgentAppResourceConfiguration } from "../../server/candidates/agent-app-resource-configuration.ts";
@@ -35,7 +37,9 @@ const reviewProvider = process.env.AGENT_APP_TEST_REVIEW ?? "tencent-ims";
 if (!["tencent-ims", "aliyun-green"].includes(reviewProvider)) throw Error("ISOLATED_AGENT_APP_REVIEW_INVALID");
 if (!["s3", "aliyun-oss"].includes(storageProvider)) throw Error("ISOLATED_AGENT_APP_STORAGE_INVALID");
 if (!["standalone", "app-api"].includes(mount)) throw Error("ISOLATED_AGENT_APP_MOUNT_INVALID");
-if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
+// Fixed loopback fallback for Windows hosts that reserve the original test port.
+if (url !== undefined && !["postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+  "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app"].includes(url)) throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
 describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual Agents → private results over process restart (${mount}, ${storageProvider}, ${reviewProvider})`, () => {
   let database: Database, admin: Database, connection: string, fixture: ReturnType<typeof agentAppResourceFixture>;
   let upstream: Awaited<ReturnType<typeof agentAppPythonTransport>>, host: Pick<Awaited<ReturnType<typeof startAgentAppHost>>, "address" | "snapshot" | "shutdown"> | undefined;
@@ -48,9 +52,17 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
   const oss = storageProvider === "aliyun-oss" ? ossStorageFixture() : undefined;
   let objectStorage: ReturnType<typeof createOssPrivateResultStorage>;
   const nativeFetch = globalThis.fetch;
+  const designerTransport = vi.fn<typeof fetch>(async (address, init) => {
+    if (String(address) !== "https://ark.cn-beijing.volces.com/api/v3/responses" || init?.method !== "POST") throw Error("unapproved designer fixture origin");
+    return Response.json(designerResponse(JSON.stringify(designerGuide())));
+  });
+  const catalogTransport: typeof fetch = async (address, init) => {
+    if (String(address) !== "https://catalog.synthetic.invalid/template.png" || (init?.method ?? "GET") !== "GET") throw Error("unapproved catalog fixture origin");
+    return new Response(referencePng, { headers: { "Content-Type": "image/png" } });
+  };
   async function boot() {
     const startHost = () => startConfiguredAgentAppHost({ environment: { ...fixture.environment, ...environment }, services,
-      transports: { ...fixture.transports, agent: upstream.fetcher, artifacts: upstream.download, review: safety.fetcher, ...(oss ? { oss: oss.fetcher } : {}) }, logger });
+      transports: { ...fixture.transports, agent: upstream.fetcher, designer: designerTransport, catalog: catalogTransport, artifacts: upstream.download, review: safety.fetcher, ...(oss ? { oss: oss.fetcher } : {}) }, logger });
     if (mount === "app-api") {
       // Bootstrap modules capture configuration at import. Every restart gets a fresh real pool/runtime.
       vi.resetModules();
@@ -62,7 +74,9 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
       vi.stubGlobal("fetch", (address: Parameters<typeof fetch>[0], init?: RequestInit) => String(address) === fixture.environment.OIDC_JWKS_URL
         ? fixture.transports.identity!(address, init) : nativeFetch(address, init));
       const { startAgentAppExperience } = await import("../../server/candidates/agent-app-experience-entry.mjs");
-      host = await startAgentAppExperience({ startHost });
+      const experience = await startAgentAppExperience({ startHost });
+      if (!experience.address || typeof experience.address === "string") throw Error("TEST_HTTP_ADDRESS_REQUIRED");
+      host = { ...experience, address: experience.address };
     } else host = await startHost();
     await vi.waitFor(() => expect(host!.snapshot().status).toBe("ready"), { timeout: 10000 });
     await upstream.mediaPort(host.address.port); await upstream.queues(true);
@@ -257,7 +271,7 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
       runtime: { availability: "available", progress: { state: "completed" } } });
     const durableAssetStages = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_task_traces
       where task_id=$1::uuid and event->>'event_type'='asset_stage_completed'`, [source.design.taskId]);
-    expect(durableAssetStages.rows[0].total).toBeGreaterThan(0);
+    expect(durableAssetStages.rows[0]?.total).toBeGreaterThan(0);
     expect((await (await request("/api/ai/system-models")).json()).models).toHaveLength(1);
     await companyOperations().revoke(userId, companyAssetIds[0]!);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);
@@ -287,5 +301,132 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect(await upstream.stats()).toMatchObject({ display_posts: 0, provider_calls: 2,
       vision_calls: 2, model_image_used: 6, model_vision_used: 6 });
     expect((await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks where operation='presentation.create'`)).rows[0]).toEqual({ total: 2 });
+  }, 60000);
+  it.each([
+    ["json", "MODEL_RESPONSE_JSON_INVALID"],
+    ["schema", "MODEL_REVIEW_SCHEMA_INVALID"],
+    ["truncated", "MODEL_RESPONSE_TRUNCATED"],
+  ] as const)("ends a rejected display followed by %s review failure without regeneration or charging", async (fault, code) => {
+    // Fresh creation and real confirmation prevent an old successful image from
+    // substituting for the new failed display. Only vendor response bytes are injected.
+    const created = await completed((await create()).idempotencyKey), client = appClient(), policies = await client.policies();
+    const confirmation = await client.confirm(prepareConfirmation(userId, randomUUID(), created));
+    const display = prepareDisplay(randomUUID(), policies.display, confirmation,
+      { modelId: await approveModel(), outputs: ["model_display"], scene: "synthetic fixed scene" });
+    const reference = commandReference(display);
+    const credit = async () => (await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0];
+    const beforeCredit = await credit(), before = await upstream.stats();
+    await upstream.reviewFaults(["reject", fault]);
+    await client.create(display);
+    await expect.poll(async () => (await client.get(reference)).state, { timeout: 25000, interval: 250 }).toBe("failed");
+    const failed = await client.get(reference);
+    expect(failed).toMatchObject({ state: "failed", reason: "AI_AGENT_UPSTREAM_FAILED", billing: { state: "released" }, assets: [] });
+    expect(await credit()).toEqual(beforeCredit);
+    const settled = await upstream.stats();
+    expect(settled).toMatchObject({ display_posts: Number(before.display_posts) + 1,
+      provider_calls: Number(before.provider_calls) + 2, vision_calls: Number(before.vision_calls) + 2,
+      model_image_used: Number(before.model_image_used) + 2, model_vision_used: Number(before.model_vision_used) + 2,
+      pending_review_faults: 0 });
+    const binding = (await database.query<{ task_id: string }>("select task_id from ai_display_agent_submissions where generation_id=$1::uuid", [failed.id])).rows[0]!;
+    const evidence = (await admin.query(`select event from ${schema}.agent_runtime_task_traces where task_id=$1::uuid and event->>'status'='failed'`, [binding.task_id])).rows;
+    expect(JSON.stringify(evidence)).toContain(code);
+    expect(JSON.stringify(evidence)).not.toContain("synthetic private invalid review content");
+    // Repeated observations and replay of the same App command cannot repeat a
+    // paid upstream request, restore failed assets, or reserve/charge credits again.
+    expect((await client.create(display)).replayed).toBe(true);
+    for (let read = 0; read < 3; read++) {
+      expect((await client.get(reference)).assets).toEqual([]);
+      const progress = await request(`/api/ai/agent-tasks/${failed.id}/progress`);
+      expect(progress.status).toBe(200);
+      expect(await progress.json()).toMatchObject({ task: { state: "failed" } });
+    }
+    const after = await upstream.stats(); expect(after).toEqual({ ...settled, id: after.id });
+    expect(await credit()).toEqual(beforeCredit);
+    expect((await request(created.assets[0].contentPath)).status).toBe(200);
+    expect((await request(`/api/ai/agent-tasks/${failed.id}`, undefined, foreign)).status).toBe(404);
+    if (fault === "json") {
+      await host!.shutdown(); await upstream.close();
+      upstream = await agentAppPythonTransport(python!, schema, false); await boot();
+      expect(await appClient().get(reference)).toMatchObject({ state: "failed", billing: { state: "released" }, assets: [] });
+      expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0, vision_calls: 0,
+        model_image_used: settled.model_image_used, model_vision_used: settled.model_vision_used });
+      expect(await credit()).toEqual(beforeCredit);
+    }
+  }, 45000);
+  it("fails a queued display whose design was revoked before execution without paid model calls", async () => {
+    const created = await completed((await create()).idempotencyKey), client = appClient(), policies = await client.policies();
+    const confirmation = await client.confirm(prepareConfirmation(userId, randomUUID(), created));
+    const display = prepareDisplay(randomUUID(), policies.display, confirmation,
+      { modelId: await approveModel(), outputs: ["model_display"], scene: "synthetic fixed scene" });
+    const reference = commandReference(display), before = await upstream.stats();
+    const beforeCredit = (await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0];
+    await upstream.queues(false);
+    await client.create(display);
+    await expect.poll(async () => (await upstream.stats()).display_posts, { timeout: 10000 }).toBe(Number(before.display_posts) + 1);
+    expect((await request(`/api/ai/private-results/${created.id}`, undefined, userId, "DELETE")).status).toBe(204);
+    await upstream.queues(true);
+    await expect.poll(async () => (await client.get(reference)).state, { timeout: 25000, interval: 250 }).toBe("failed");
+    expect(await client.get(reference)).toMatchObject({ state: "failed", billing: { state: "released" }, assets: [] });
+    expect(await upstream.stats()).toMatchObject({ provider_calls: before.provider_calls, vision_calls: before.vision_calls,
+      model_image_used: before.model_image_used, model_vision_used: before.model_vision_used });
+    expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual(beforeCredit);
+    expect((await request(created.assets[0].contentPath)).status).toBe(404);
+  }, 45000);
+  it("continues a designer turn across restart into a saved work and readable display without a second submission", async () => {
+    await host!.shutdown();
+    await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
+    await installDesignerGenerationSchema(database);
+    Object.assign(environment, { APP_SCHEMA_VERSION: TRY_ON_APP_SCHEMA, AGENT_APP_WORKER_STALE_MS: "120000",
+      AGENT_APP_DESIGNER_ENABLED: "true", AGENT_APP_DESIGNER_GENERATION_ENABLED: "true", AGENT_APP_DESIGNER_GENERATION_FLOW_ENABLED: "true",
+      AGENT_APP_DESIGNER_ALLOWANCE_ID: randomUUID(), AGENT_APP_DESIGNER_MAX_CALLS: "2", AGENT_APP_DESIGNER_DAILY_USER_LIMIT: "2",
+      AGENT_APP_DESIGNER_ALLOWANCE_EXPIRES_AT: new Date(Date.now() + 3600000).toISOString(),
+      AGENT_APP_DESIGNER_API_KEY: "synthetic-designer-key", AGENT_APP_DESIGNER_MODEL: "synthetic-designer-model",
+      AGENT_APP_TRY_ON_ENABLED: "true", AGENT_APP_TRY_ON_CATALOG_ORIGINS: JSON.stringify(["https://catalog.synthetic.invalid"]) });
+    await boot();
+    // Authentication provisions the isolated account even when this test is run alone.
+    await appClient().policies();
+    const product = randomUUID(), store = randomUUID(), category = randomUUID();
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'夹克',$2)", [category, category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'Synthetic designer store',$3,'merchant','active',clock_timestamp()+interval '1 day')", [store, userId, store]);
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status,cover_url) values($1::uuid,$2::uuid,$3::uuid,'灰色山脊夹克','夹克',10,'active','https://catalog.synthetic.invalid/template.png')", [product, store, category]);
+    const sessionId = randomUUID(), generationId = randomUUID(), root = `/api/ai/designer/sessions/${sessionId}`;
+    const created = await request("/api/ai/designer/sessions", { idempotencyKey: sessionId,
+      template: { id: product, productId: product, title: "untrusted title", productType: "untrusted type" }, attributes: {} });
+    expect(created.status, await created.clone().text()).toBe(201);
+    expect((await created.json()).item).toMatchObject({ id: sessionId, template: { title: "灰色山脊夹克", productType: "夹克" }, generationContinuationEnabled: true });
+    const before = await upstream.stats(), beforeText = designerTransport.mock.calls.length;
+    const beforeCredit = (await database.query<{ lifetime_charged_credits: number }>("select lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]?.lifetime_charged_credits ?? 0;
+    const turn = { idempotencyKey: generationId, expectedVersion: 1, message: "灰色山脊夹克，保留立领和袖口，不印文字", attributes: {}, generation: { expectedPriceVersion: "synthetic-creative-v1" } };
+    await upstream.queues(false);
+    expect((await request(`${root}/turns`, turn)).status).toBe(202);
+    await expect.poll(async () => (await upstream.stats()).creative_posts, { timeout: 10000 }).toBe(Number(before.creative_posts) + 1);
+    expect(designerTransport).toHaveBeenCalledTimes(beforeText + 1);
+    expect((await upstream.stats()).provider_calls).toBe(before.provider_calls);
+    await host!.shutdown(); await upstream.close();
+    upstream = await agentAppPythonTransport(python!, schema, false); await boot();
+    const work = await completed(generationId, 45000), client = appClient();
+    expect(work).toMatchObject({ projectId: sessionId, state: "completed", billing: { state: "charged" } });
+    const restored = await request(root); expect(restored.status).toBe(200);
+    expect(await restored.json()).toMatchObject({ id: sessionId, version: 2, status: "idle", messages: [{ role: "user", content: turn.message }, { role: "assistant" }],
+      latestGeneration: { id: generationId, sessionVersion: 2 }, generationIntent: { id: generationId, state: "admitted", taskId: generationId } });
+    expect((await request(root, undefined, foreign)).status).toBe(404);
+    const replay = await request(`${root}/turns`, turn); expect(replay.status).toBe(202); expect((await replay.json()).replayed).toBe(true);
+    expect(designerTransport).toHaveBeenCalledTimes(beforeText + 1);
+    expect(await upstream.stats()).toMatchObject({ creative_posts: 0, provider_calls: 1, vision_calls: 1,
+      model_image_used: Number(before.model_image_used) + 1, model_vision_used: Number(before.model_vision_used) + 1 });
+    expect((await upstream.stats()).reference_reads).toContain(safetyHash(referencePng));
+    const saved = await client.confirm(prepareConfirmation(userId, randomUUID(), work));
+    const works = await request("/api/ai/try-on/sources?source=work"); expect(works.status).toBe(200);
+    const list = await works.json(); expect(list.items[0]).toMatchObject({ id: generationId, source: "work", slot: "outerwear", unavailableReason: null });
+    const content = await request(list.items[0].contentPath); expect(content.status).toBe(200);
+    expect(safetyHash(Buffer.from(await content.arrayBuffer()))).not.toBe(safetyHash(referencePng));
+    const display = prepareDisplay(randomUUID(), (await client.policies()).display, saved, { modelId: await approveModel(), outputs: ["model_display"], scene: "雪地" });
+    await client.create(display); const result = await completed(display.body.idempotencyKey);
+    expect(result).toMatchObject({ projectId: sessionId, state: "completed", billing: { state: "charged" } });
+    expect(result.assets).toHaveLength(1); expect((await request(result.assets[0].contentPath)).status).toBe(200);
+    expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual({ reserved_credits: 0, lifetime_charged_credits: beforeCredit + 3 });
+    expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 1, provider_calls: 2, vision_calls: 2,
+      model_image_used: Number(before.model_image_used) + 2, model_vision_used: Number(before.model_vision_used) + 2 });
+    expect(designerTransport).toHaveBeenCalledTimes(beforeText + 1);
   }, 60000);
 });

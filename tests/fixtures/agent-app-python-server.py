@@ -24,6 +24,13 @@ async def main() -> None:
     os.environ.clear()
     os.environ["SYSTEMROOT"] = r"C:\Windows"
     command = json.loads(sys.stdin.readline())
+    database_url = command["database_url"]
+    if database_url not in {
+        "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+        "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app",
+    }:
+        raise ValueError("isolated database required")
+    database_port = urlsplit(database_url).port
     schema = command["schema"]
     if not re.fullmatch(r"agent_e2e_[a-f0-9]{32}", schema):
         raise ValueError("isolated schema required")
@@ -70,7 +77,7 @@ async def main() -> None:
     from tests.image_fixtures import generated_png_bytes
 
     engine = create_async_engine(
-        "postgresql+asyncpg://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+        database_url.replace("postgresql://", "postgresql+asyncpg://", 1),
         poolclass=NullPool,
         connect_args={"server_settings": {"search_path": schema}, "timeout": 5},
     )
@@ -132,7 +139,7 @@ async def main() -> None:
         if (
             parsed.scheme != "https"
             or parsed.netloc != "media.synthetic.invalid"
-            or parsed.path != "/api/ai/agent-media/content"
+            or parsed.path not in {"/api/ai/agent-media/content", "/api/ai/designer-reference/content"}
             or not media_port
         ):
             raise ValueError("explicit fixture media gateway required")
@@ -158,7 +165,31 @@ async def main() -> None:
         await read_reference(reference)
 
     vendor = ArkFixture(verify_reference, model_display_review=True)
-    model_transport = httpx.MockTransport(vendor.handle)
+    review_faults: list[str] = []
+
+    async def model_response(request: httpx.Request) -> httpx.Response:
+        response = await vendor.handle(request)
+        if request.url.path != "/api/v3/chat/completions" or not review_faults:
+            return response
+        fault = review_faults.pop(0)
+        envelope = response.json()
+        choice = envelope["choices"][0]
+        review = json.loads(choice["message"]["content"])
+        if fault == "reject":
+            review.update(passed=False, core_intent_preserved=False,
+                          missing_requirements=["synthetic source motif"],
+                          recommendations=["restore the source motif"])
+        elif fault == "json":
+            choice["message"]["content"] = "synthetic private invalid review content"
+        elif fault == "schema":
+            del review["passed"]
+        elif fault == "truncated":
+            choice["finish_reason"] = "length"
+        if fault != "json":
+            choice["message"]["content"] = json.dumps(review)
+        return httpx.Response(200, json=envelope)
+
+    model_transport = httpx.MockTransport(model_response)
     model_journal = PostgresModelJournal(async_sessionmaker(engine), "e2e-model-allowance")
     configured_models = settings.model_copy(
         update={
@@ -201,7 +232,7 @@ async def main() -> None:
         "allowance_id": model_journal.allowance_id,
         "target": {
             "hostname": "127.0.0.1",
-            "port": 56437,
+            "port": database_port,
             "database": "agent_app",
             "role": "agent_app_test",
             "schema_name": schema,
@@ -291,6 +322,13 @@ async def main() -> None:
             item = json.loads(line)
             if item.get("stop"):
                 break
+            if "review_faults" in item:
+                faults = item["review_faults"]
+                if (not isinstance(faults, list) or len(faults) > 3 or review_faults
+                        or any(fault not in {"reject", "json", "schema", "truncated"}
+                               for fault in faults)):
+                    raise ValueError("invalid isolated review fault plan")
+                review_faults.extend(faults)
             if "media_port" in item:
                 media_port = item["media_port"]
                 if not isinstance(media_port, int) or not 1 <= media_port <= 65535:
@@ -322,6 +360,7 @@ async def main() -> None:
                         "model_image_used": model_usage["image_used"],
                         "model_vision_used": model_usage["vision_used"],
                         "reference_reads": reference_reads,
+                        "pending_review_faults": len(review_faults),
                     }
                 ),
                 flush=True,

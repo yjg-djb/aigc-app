@@ -4,6 +4,9 @@ import { resolve } from "node:path";
 
 /** Real loopback HTTP across processes. HTTPS origins are mapped only in this test transport; this is not TLS acceptance. */
 export async function agentAppPythonTransport(python: string, schema: string, queues = true) {
+  const databaseUrl = process.env.AGENT_APP_TEST_DATABASE_URL ?? "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app";
+  if (!["postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+    "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app"].includes(databaseUrl)) throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
   const child = spawn(python, ["-B", resolve("tests/fixtures/agent-app-python-server.py")], { windowsHide: true,
     env: { SYSTEMROOT: process.env.SYSTEMROOT ?? "C:\\Windows", PYTHONIOENCODING: "utf-8" }, stdio: ["pipe", "pipe", "pipe"] });
   const lines = createInterface({ input: child.stdout });
@@ -25,7 +28,7 @@ export async function agentAppPythonTransport(python: string, schema: string, qu
       waiting.set(id, { resolve(value) { finish(); resolve(value); }, reject(error) { finish(); reject(error); } });
     });
   }
-  const ready = response(0); child.stdin.write(JSON.stringify({ schema, queues }) + "\n");
+  const ready = response(0); child.stdin.write(JSON.stringify({ schema, queues, database_url: databaseUrl }) + "\n");
   let port: number;
   try { const state = await ready; if (state.ready !== true || !Number.isInteger(state.port)) throw Error("fixture not ready"); port = Number(state.port); }
   catch (error) { child.kill(); await exited.catch(() => undefined); lines.close(); throw error; }
@@ -49,6 +52,7 @@ export async function agentAppPythonTransport(python: string, schema: string, qu
   let closing: Promise<void> | undefined;
   return { fetcher, download, controls, stats: () => command({}), queues: (enabled: boolean) => command({ queues: enabled }),
     mediaPort: (value: number) => command({ media_port: value }),
+    reviewFaults: (faults: readonly ("reject" | "json" | "schema" | "truncated")[]) => command({ review_faults: faults }),
     close() { return closing ??= (async () => {
       if (!ended) child.stdin.end(JSON.stringify({ stop: true }) + "\n");
       const timer = setTimeout(() => child.kill(), 10000);
