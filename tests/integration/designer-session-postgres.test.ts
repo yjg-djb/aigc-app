@@ -23,7 +23,7 @@ import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 
 const url=process.env.DESIGNER_TEST_DATABASE_URL;
-if(url!==undefined&&url!=="postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app")throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
+if(url!==undefined&&!["postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app", "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app"].includes(url))throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 describe.skipIf(!url).sequential("persistent designer dialogue → explicit private Creative Agent",()=>{
   let database:Database,admin:Database;
   const name=`designer_${randomUUID().replaceAll("-","")}`,cleanups:(()=>Promise<void>)[]=[];

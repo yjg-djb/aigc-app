@@ -386,14 +386,16 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     // Authentication provisions the isolated account even when this test is run alone.
     await appClient().policies();
     const product = randomUUID(), store = randomUUID(), category = randomUUID();
-    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'夹克',$2)", [category, category]);
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'滑雪服',$2)", [category, category]);
     await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'Synthetic designer store',$3,'merchant','active',clock_timestamp()+interval '1 day')", [store, userId, store]);
-    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status,cover_url) values($1::uuid,$2::uuid,$3::uuid,'灰色山脊夹克','夹克',10,'active','https://catalog.synthetic.invalid/template.png')", [product, store, category]);
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status,cover_url) values($1::uuid,$2::uuid,$3::uuid,'灰色山脊夹克','滑雪服',10,'active','https://catalog.synthetic.invalid/template.png')", [product, store, category]);
+    // Mirrors the public ski catalog: a broad category plus an approved outerwear slot.
+    await database.query("update products set catalog_attributes=$2::jsonb where id=$1::uuid", [product, JSON.stringify({ try_on_slot: "outerwear" })]);
     const sessionId = randomUUID(), generationId = randomUUID(), root = `/api/ai/designer/sessions/${sessionId}`;
     const created = await request("/api/ai/designer/sessions", { idempotencyKey: sessionId,
       template: { id: product, productId: product, title: "untrusted title", productType: "untrusted type" }, attributes: {} });
     expect(created.status, await created.clone().text()).toBe(201);
-    expect((await created.json()).item).toMatchObject({ id: sessionId, template: { title: "灰色山脊夹克", productType: "夹克" }, generationContinuationEnabled: true });
+    expect((await created.json()).item).toMatchObject({ id: sessionId, template: { title: "灰色山脊夹克", productType: "滑雪服" }, generationContinuationEnabled: true });
     const before = await upstream.stats(), beforeText = designerTransport.mock.calls.length;
     const beforeCredit = (await database.query<{ lifetime_charged_credits: number }>("select lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]?.lifetime_charged_credits ?? 0;
     const turn = { idempotencyKey: generationId, expectedVersion: 1, message: "灰色山脊夹克，保留立领和袖口，不印文字", attributes: {}, generation: { expectedPriceVersion: "synthetic-creative-v1" } };
@@ -415,13 +417,21 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, provider_calls: 1, vision_calls: 1,
       model_image_used: Number(before.model_image_used) + 1, model_vision_used: Number(before.model_vision_used) + 1 });
     expect((await upstream.stats()).reference_reads).toContain(safetyHash(referencePng));
-    const saved = await client.confirm(prepareConfirmation(userId, randomUUID(), work));
+    const captured = (await database.query<{ input: { creative_agent: { creative: { product_type: string } } } }>("select input from ai_generation_jobs where id=$1::uuid", [generationId])).rows[0]!;
+    expect(captured.input.creative_agent.creative.product_type).toBe("外套");
+    await client.confirm(prepareConfirmation(userId, randomUUID(), work));
+    // Editing the catalog later cannot reinterpret this already generated work.
+    await database.query("update products set catalog_attributes=$2::jsonb where id=$1::uuid", [product, JSON.stringify({ try_on_slot: "bottom" })]);
     const works = await request("/api/ai/try-on/sources?source=work"); expect(works.status).toBe(200);
     const list = await works.json(); expect(list.items[0]).toMatchObject({ id: generationId, source: "work", slot: "outerwear", unavailableReason: null });
     const content = await request(list.items[0].contentPath); expect(content.status).toBe(200);
     expect(safetyHash(Buffer.from(await content.arrayBuffer()))).not.toBe(safetyHash(referencePng));
-    const display = prepareDisplay(randomUUID(), (await client.policies()).display, saved, { modelId: await approveModel(), outputs: ["model_display"], scene: "雪地" });
-    await client.create(display); const result = await completed(display.body.idempotencyKey);
+    const displayId = randomUUID(), display = { idempotencyKey: displayId, expectedPriceVersion: "synthetic-display-v1",
+      input: { projectId: sessionId, mode: "try_on", modelId: await approveModel(), scene: "雪地",
+        items: [{ source: "work", id: generationId, slot: "outerwear" }] } };
+    const admitted = await request("/api/ai/agent-tasks/display", display);
+    expect(admitted.status, await admitted.clone().text()).toBe(202);
+    const result = await completed(displayId);
     expect(result).toMatchObject({ projectId: sessionId, state: "completed", billing: { state: "charged" } });
     expect(result.assets).toHaveLength(1); expect((await request(result.assets[0].contentPath)).status).toBe(200);
     expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual({ reserved_credits: 0, lifetime_charged_credits: beforeCredit + 3 });

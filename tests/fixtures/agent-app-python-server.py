@@ -73,7 +73,7 @@ async def main() -> None:
     from app.tasks.postgres_store import PostgresTaskStore
     from app.tasks.queue import TaskQueueWorker, run_task_queues
     from app.workflows.engine import WorkflowEngine
-    from tests.ark_fixture import ArkFixture
+    from tests.ark_fixture import ArkFixture, review_payload
     from tests.image_fixtures import generated_png_bytes
 
     engine = create_async_engine(
@@ -139,7 +139,8 @@ async def main() -> None:
         if (
             parsed.scheme != "https"
             or parsed.netloc != "media.synthetic.invalid"
-            or parsed.path not in {"/api/ai/agent-media/content", "/api/ai/designer-reference/content"}
+            or parsed.path not in {"/api/ai/agent-media/content", "/api/ai/designer-reference/content",
+                                   "/api/ai/try-on/source-media/content"}
             or not media_port
         ):
             raise ValueError("explicit fixture media gateway required")
@@ -169,12 +170,27 @@ async def main() -> None:
 
     async def model_response(request: httpx.Request) -> httpx.Response:
         response = await vendor.handle(request)
-        if request.url.path != "/api/v3/chat/completions" or not review_faults:
+        if request.url.path != "/api/v3/chat/completions":
             return response
-        fault = review_faults.pop(0)
         envelope = response.json()
         choice = envelope["choices"][0]
         review = json.loads(choice["message"]["content"])
+        parts = json.loads(request.content)["messages"][1]["content"]
+        garments = [match.groups() for part in parts if part.get("type") == "text"
+                    if (match := re.fullmatch(r"Selected garment item_id=([a-f0-9-]{36}), slot=(outerwear):", part["text"]))]
+        if garments:
+            review = review_payload()
+            review["try_on"] = {"person_count": 1, "same_person": True,
+                                "person_reference_sufficient": True, "person_consistency_score": 0.98,
+                                "head_fully_visible": True, "feet_fully_visible": True,
+                                "garments": [{"item_id": item_id, "slot": slot, "present": True,
+                                              "correct_slot": True, "sufficiently_visible": True,
+                                              "design_preserved": True, "fidelity_score": 0.96,
+                                              "components": []} for item_id, slot in garments]}
+            choice["message"]["content"] = json.dumps(review)
+        if not review_faults:
+            return httpx.Response(200, json=envelope)
+        fault = review_faults.pop(0)
         if fault == "reject":
             review.update(passed=False, core_intent_preserved=False,
                           missing_requirements=["synthetic source motif"],

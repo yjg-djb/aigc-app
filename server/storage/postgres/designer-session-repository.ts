@@ -4,6 +4,7 @@ import { normalizeAiGuideResult, type AiGuideInput, type AiGuideResult } from ".
 import { captureDesignerCreate, captureDesignerGenerate, captureDesignerTurn, designerError, designerFingerprint,
   type DesignerAllowance, type DesignerClaim, type DesignerSession, type DesignerTemplate, type DesignerGenerationIntent } from "../../context/designer-session.ts";
 import type { AgentAppCommand } from "../../context/agent-app-task.ts";
+import { designerGenerationProductType } from "../../context/designer-product-type.ts";
 import { compileDesignerGeneration } from "../../context/designer-generation.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { captureCreativeAgentCommand } from "../../context/creative-agent-task.ts";
@@ -224,10 +225,12 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         if(current.status!=="idle"||!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
         // Revalidate availability now; historical source remains immutable even if a shop later closes.
         let referenceCatalog:{productId:string;storeId:string;address:string|null}|null=null;
+        let generationProductType=current.template.productType;
         if(row.template.productId){
           const template=await resolveTemplate(tx,{...row.template,productId:row.template.productId});
           if(template.storeId!==row.template.storeId||template.productType!==row.template.productType)throw designerError("PRODUCT_CHANGED");
-          const source=(await tx.query<{cover_url:string|null}>("select cover_url from products where id=$1::uuid and store_id=$2::uuid for share",[template.productId,template.storeId])).rows[0];
+          const source=(await tx.query<{cover_url:string|null;catalog_attributes:unknown;metadata:unknown}>("select cover_url,catalog_attributes,metadata from products where id=$1::uuid and store_id=$2::uuid for share",[template.productId,template.storeId])).rows[0];
+          generationProductType=designerGenerationProductType(template.productType,source?.catalog_attributes,source?.metadata);
           referenceCatalog={productId:template.productId!,storeId:template.storeId!,address:source?.cover_url??null};
         }
         let previous:{taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string}|undefined;
@@ -244,7 +247,9 @@ export function createPostgresDesignerRepository(database: Database, operationsE
             if(instruction)previous={taskId:source.task_id,brief:JSON.parse(source.brief_json) as Record<string,unknown>,instruction};
           }
         }
-        const command=compileDesignerGeneration(current,input,previous);
+        // Public dialogue identity and historical templates stay unchanged. Only
+        // the immutable generation command carries the governed concrete type.
+        const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous);
         captureCreativeAgentCommand(user,command.input.creative_agent);
         const receipt=await admit(tx,command);
         await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)
