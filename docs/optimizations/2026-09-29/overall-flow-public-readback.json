@@ -1,0 +1,297 @@
+{
+  "checkedAt": "2026-09-29T15:41:17.038Z",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "scope": "anonymous-read-only; not authenticated/device acceptance",
+  "summary": {
+    "products": 38,
+    "variants": 115,
+    "availableVariants": 115,
+    "customizableProducts": 31
+  },
+  "results": [
+    {
+      "name": "catalog",
+      "passed": true,
+      "count": 38,
+      "hasMore": false,
+      "requestId": "mobile-mumug1ml-1"
+    },
+    {
+      "name": "recommended-feed",
+      "passed": true,
+      "count": 20,
+      "hasMore": true,
+      "requestId": "mobile-mumug1xe-2"
+    },
+    {
+      "name": "market-experience",
+      "passed": true,
+      "count": 14,
+      "fallback": false,
+      "requestId": "mobile-mumug21u-3"
+    },
+    {
+      "name": "search-all",
+      "passed": true,
+      "count": 20,
+      "requestId": "mobile-mumug243-4"
+    },
+    {
+      "name": "search-product",
+      "passed": true,
+      "count": 11,
+      "requestId": "mobile-mumug268-5"
+    },
+    {
+      "name": "search-content",
+      "passed": true,
+      "count": 11,
+      "requestId": "mobile-mumug285-6"
+    },
+    {
+      "name": "search-store",
+      "passed": true,
+      "count": 1,
+      "requestId": "mobile-mumug29y-7"
+    },
+    {
+      "name": "search-creator",
+      "passed": true,
+      "count": 1,
+      "requestId": "mobile-mumug2ca-8"
+    },
+    {
+      "name": "product-detail:ffa56306-6708-5dab-88c4-93800e359574",
+      "passed": true,
+      "requestId": "mobile-mumug2dv-9"
+    },
+    {
+      "name": "product-detail:ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "passed": true,
+      "requestId": "mobile-mumug2g5-a"
+    },
+    {
+      "name": "product-detail:e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "passed": true,
+      "requestId": "mobile-mumug2hz-b"
+    },
+    {
+      "name": "product-detail:dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "passed": true,
+      "requestId": "mobile-mumug2jz-c"
+    },
+    {
+      "name": "product-detail:dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "passed": true,
+      "requestId": "mobile-mumug2lx-d"
+    },
+    {
+      "name": "product-detail:cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "passed": true,
+      "requestId": "mobile-mumug2nt-e"
+    },
+    {
+      "name": "product-detail:c566dc34-4a56-5939-94e8-4e206727869f",
+      "passed": true,
+      "requestId": "mobile-mumug2pc-f"
+    },
+    {
+      "name": "product-detail:bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "passed": true,
+      "requestId": "mobile-mumug2r9-g"
+    },
+    {
+      "name": "product-detail:abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "passed": true,
+      "requestId": "mobile-mumug2sq-h"
+    },
+    {
+      "name": "product-detail:aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "passed": true,
+      "requestId": "mobile-mumug2u4-i"
+    },
+    {
+      "name": "product-detail:9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "passed": true,
+      "requestId": "mobile-mumug2w0-j"
+    },
+    {
+      "name": "product-detail:827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "passed": true,
+      "requestId": "mobile-mumug2xq-k"
+    },
+    {
+      "name": "product-detail:7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "passed": true,
+      "requestId": "mobile-mumug2z8-l"
+    },
+    {
+      "name": "product-detail:7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "passed": true,
+      "requestId": "mobile-mumug310-m"
+    },
+    {
+      "name": "product-detail:76f22af5-c732-506b-9eac-0f342b38672b",
+      "passed": true,
+      "requestId": "mobile-mumug334-n"
+    },
+    {
+      "name": "product-detail:6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "passed": true,
+      "requestId": "mobile-mumug34u-o"
+    },
+    {
+      "name": "product-detail:51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "passed": true,
+      "requestId": "mobile-mumug36k-p"
+    },
+    {
+      "name": "product-detail:4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "passed": true,
+      "requestId": "mobile-mumug38k-q"
+    },
+    {
+      "name": "product-detail:494945d5-b4b3-5709-8522-4ff017450eb2",
+      "passed": true,
+      "requestId": "mobile-mumug3a7-r"
+    },
+    {
+      "name": "product-detail:43717ac2-f762-5bae-8380-4e018539371b",
+      "passed": true,
+      "requestId": "mobile-mumug3bx-s"
+    },
+    {
+      "name": "product-detail:4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "passed": true,
+      "requestId": "mobile-mumug3dg-t"
+    },
+    {
+      "name": "product-detail:3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "passed": true,
+      "requestId": "mobile-mumug3f8-u"
+    },
+    {
+      "name": "product-detail:396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "passed": true,
+      "requestId": "mobile-mumug3h4-v"
+    },
+    {
+      "name": "product-detail:38753713-b477-5647-ad61-f806d13df910",
+      "passed": true,
+      "requestId": "mobile-mumug3iy-w"
+    },
+    {
+      "name": "product-detail:35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "passed": true,
+      "requestId": "mobile-mumug3kr-x"
+    },
+    {
+      "name": "product-detail:2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "passed": true,
+      "requestId": "mobile-mumug3mk-y"
+    },
+    {
+      "name": "product-detail:2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "passed": true,
+      "requestId": "mobile-mumug3oa-z"
+    },
+    {
+      "name": "product-detail:1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "passed": true,
+      "requestId": "mobile-mumug3py-10"
+    },
+    {
+      "name": "product-detail:18633227-409c-5bef-aaa2-c82552262e8e",
+      "passed": true,
+      "requestId": "mobile-mumug3rp-11"
+    },
+    {
+      "name": "product-detail:0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "passed": true,
+      "requestId": "mobile-mumug3tl-12"
+    },
+    {
+      "name": "product-detail:f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+      "passed": true,
+      "requestId": "mobile-mumug3v8-13"
+    },
+    {
+      "name": "product-detail:e39482ff-2682-5624-b747-9e2a3bf65ef6",
+      "passed": true,
+      "requestId": "mobile-mumug3x0-14"
+    },
+    {
+      "name": "product-detail:e1494a78-07f7-54c1-bced-726ce0431188",
+      "passed": true,
+      "requestId": "mobile-mumug3yw-15"
+    },
+    {
+      "name": "product-detail:bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+      "passed": true,
+      "requestId": "mobile-mumug40s-16"
+    },
+    {
+      "name": "product-detail:a67af3ea-6d84-5bd9-97e9-10fdb96edf56",
+      "passed": true,
+      "requestId": "mobile-mumug42d-17"
+    },
+    {
+      "name": "product-detail:723867cd-3875-5611-94ac-850c8de54ccc",
+      "passed": true,
+      "requestId": "mobile-mumug44e-18"
+    },
+    {
+      "name": "product-detail:0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+      "passed": true,
+      "requestId": "mobile-mumug462-19"
+    },
+    {
+      "name": "product-detail:029365a3-c0ec-5d17-a91d-1f2edff65c2c",
+      "passed": true,
+      "requestId": "mobile-mumug47t-1a"
+    },
+    {
+      "name": "content-detail:fa17b726-0168-5c74-b44f-0f3d56f5e480",
+      "passed": true,
+      "requestId": "mobile-mumug49f-1b"
+    },
+    {
+      "name": "content-comments:fa17b726-0168-5c74-b44f-0f3d56f5e480",
+      "passed": true,
+      "count": 0,
+      "requestId": "mobile-mumug4b7-1c"
+    },
+    {
+      "name": "content-detail:f5c17c41-47e8-56d5-94f1-5d12d397e1a5",
+      "passed": true,
+      "requestId": "mobile-mumug4cs-1d"
+    },
+    {
+      "name": "content-comments:f5c17c41-47e8-56d5-94f1-5d12d397e1a5",
+      "passed": true,
+      "count": 0,
+      "requestId": "mobile-mumug4ei-1e"
+    },
+    {
+      "name": "content-detail:e6fd35b4-1382-55cd-9d72-201b2a96530a",
+      "passed": true,
+      "requestId": "mobile-mumug4gh-1f"
+    },
+    {
+      "name": "content-comments:e6fd35b4-1382-55cd-9d72-201b2a96530a",
+      "passed": true,
+      "count": 0,
+      "requestId": "mobile-mumug4ih-1g"
+    },
+    {
+      "name": "anonymous-boundary:/api/admin/access",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "name": "anonymous-boundary:/api/merchant/store",
+      "passed": true,
+      "status": 401
+    }
+  ]
+}

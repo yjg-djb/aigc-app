@@ -1,0 +1,310 @@
+{
+  "recordedAt": "2026-09-29T15:57:40.928788+00:00",
+  "sourceCommit": "36e74e148ebbdef828342c675a857e060016c609",
+  "scope": "local regression and anonymous HTTPS readback; no new native-device, authenticated mutation, paid AI, payment or deployment acceptance",
+  "mobile": {
+    "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts --reporter=json --outputFile=.tmp/overall-flow-audit-20260929/mobile-tests.json",
+    "environment": "jsdom; native platform boundary replaced; external services are fixtures",
+    "passedTests": 419,
+    "failedTests": 0,
+    "pendingTests": 0,
+    "resultFiles": 48,
+    "vitestReportedSuites": 50,
+    "note": "The report uses the 48 testResults file entries; the raw Vitest summary separately reports 50 suites.",
+    "excluded": "physical-commerce-mobile-postgres.test.tsx belongs to a separate PostgreSQL project; not run in this audit.",
+    "startTimeUtc": "2026-09-29T15:41:13.358000+00:00",
+    "lastFileEndTimeUtc": "2026-09-29T15:42:07.010131+00:00",
+    "rawLocalReportSha256": "5a7d03fa7fec8bf7ef66d94f6da0c7249b88dfb4f0b1eb4bea249f02b2ca35a2",
+    "files": [
+      {
+        "path": "apps/mobile/tests/ai-canvas-generation.test.tsx",
+        "tests": 65,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/alipay-main-payment.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/canvas-status-recovery.test.tsx",
+        "tests": 9,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/connected-create-focus.test.tsx",
+        "tests": 9,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/connected-phone-sign-in.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/consumer-destinations.test.tsx",
+        "tests": 6,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/content-mutation-lifecycle.test.tsx",
+        "tests": 7,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+        "tests": 14,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/create-canvas.test.tsx",
+        "tests": 9,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/create-conversation-scroll.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/create-keyboard-dismiss.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/create-preview-layout.test.tsx",
+        "tests": 6,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/create-prompt-composer.test.tsx",
+        "tests": 11,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/designer-client.test.tsx",
+        "tests": 5,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/designer-controller.test.tsx",
+        "tests": 34,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/designer-logo-loading.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/designer-order.test.tsx",
+        "tests": 8,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/designer-purchase.test.tsx",
+        "tests": 3,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/discover-market-presentation.test.tsx",
+        "tests": 16,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/display-favorite-preview.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/generation-progress.test.tsx",
+        "tests": 14,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/home-comments-recovery.test.tsx",
+        "tests": 4,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/home-feed-return.test.tsx",
+        "tests": 3,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/home-reaction-recovery.test.tsx",
+        "tests": 10,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/local-preview-notice.test.tsx",
+        "tests": 3,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/login-navigation.test.tsx",
+        "tests": 5,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/modal-safe-area.test.tsx",
+        "tests": 7,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/modal-sheet-motion.test.tsx",
+        "tests": 4,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/navigation-session.test.tsx",
+        "tests": 24,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/order-center-presentation.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/phone-registration-form.test.tsx",
+        "tests": 2,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/phone-sign-in-form.test.tsx",
+        "tests": 6,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/private-preview-renewal.test.tsx",
+        "tests": 9,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/product-detail-actions.test.tsx",
+        "tests": 10,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/product-favorites.test.tsx",
+        "tests": 5,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/profile-owned-works.test.tsx",
+        "tests": 17,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/profile-product-favorites.test.tsx",
+        "tests": 3,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/public-product-cart-identity.test.tsx",
+        "tests": 9,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/public-search-lifecycle.test.tsx",
+        "tests": 12,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/related-products-motion.test.tsx",
+        "tests": 5,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/remote-image.test.tsx",
+        "tests": 5,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/screen-focus.test.tsx",
+        "tests": 12,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/session-foreground.test.tsx",
+        "tests": 4,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/shop-templates.test.tsx",
+        "tests": 4,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/sign-in-panel.test.tsx",
+        "tests": 12,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/studio-overlays.test.tsx",
+        "tests": 4,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/try-on-catalog-lifecycle.test.tsx",
+        "tests": 7,
+        "status": "passed"
+      },
+      {
+        "path": "apps/mobile/tests/try-on-outfit.test.tsx",
+        "tests": 3,
+        "status": "passed"
+      }
+    ]
+  },
+  "displayEngine": {
+    "command": ".tmp/display-regression-venv/Scripts/python.exe -B -m pytest -o addopts= -q -p no:cacheprovider <files> --tb=short; PYTHONPATH=ido-ai-engine/backend",
+    "files": [
+      "ido-ai-engine/backend/tests/test_display_targeted_refinement.py",
+      "ido-ai-engine/backend/tests/test_display_refinement_references.py",
+      "ido-ai-engine/backend/tests/test_display_stage_contract.py",
+      "ido-ai-engine/backend/tests/test_display_person_identity.py",
+      "ido-ai-engine/backend/tests/test_presentation_agent.py",
+      "ido-ai-engine/backend/tests/test_presentation_capture.py",
+      "ido-ai-engine/backend/tests/test_ark_review_diagnostics.py",
+      "ido-ai-engine/backend/tests/test_ark_structured_review.py"
+    ],
+    "passedTests": 120,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "durationSeconds": 1.73,
+    "evidence": "Observed pytest terminal output in this audit; synthetic images/model responses, no external model calls."
+  },
+  "mobileGuardrails": {
+    "command": "node scripts/check-mobile-guardrails.mjs",
+    "result": "passed",
+    "warning": "apps/mobile/src/platform/auth/mobileOidcAdapter.ts: 526 lines, over responsibility-review threshold 500; advisory, no automatic component split.",
+    "executionNote": "Initial restricted run could not resolve linked TypeScript. Same unchanged command passed with approved normal filesystem access. No dependency change or waived check."
+  },
+  "publicReadback": {
+    "file": "overall-flow-public-readback.json",
+    "passed": 54,
+    "failed": 0,
+    "summary": {
+      "products": 38,
+      "variants": 115,
+      "availableVariants": 115,
+      "customizableProducts": 31
+    }
+  },
+  "healthReadback": {
+    "file": "overall-flow-health-readback.json",
+    "httpStatuses": [
+      200,
+      200,
+      401
+    ],
+    "imageIdentityVerified": false
+  },
+  "historicalNotRerun": [
+    "2026-09-29 work ordering: 108 tests including 5 new PostgreSQL cases",
+    "2026-09-29 minimal refinement candidate 10905c012: 79 compatibility tests",
+    "2026-09-23 management/publication/permission: 95 tests; PostgreSQL integration: 201 tests"
+  ]
+}

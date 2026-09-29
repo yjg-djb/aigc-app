@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-09-29T15:46:44.765Z",
+  "scope": "anonymous-read-only; no runtime image identity verification",
+  "checks": [
+    {
+      "path": "/api/health/ready",
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+      "schemaCompatible": true,
+      "expectedSchemaVersion": "0138_designer_order_intents",
+      "databaseSchemaVersion": "0138_designer_order_intents",
+      "serviceStatus": "ready"
+    },
+    {
+      "path": "/api/agent-runtime/api/v1/health/ready",
+      "httpStatus": 200,
+      "serviceStatus": "ok"
+    },
+    {
+      "path": "/api/account",
+      "httpStatus": 401
+    }
+  ]
+}
