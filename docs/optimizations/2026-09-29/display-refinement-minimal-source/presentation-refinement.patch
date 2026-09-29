@@ -1,0 +1,80 @@
+diff --git a/ido-ai-engine/backend/app/agents/presentation.py b/ido-ai-engine/backend/app/agents/presentation.py
+index 9f4f97f8659212049ae683ff0005629ecabd847c..6384eba8f87702e7593e86da73017e6f8d12ec8d 100644
+--- a/ido-ai-engine/backend/app/agents/presentation.py
++++ b/ido-ai-engine/backend/app/agents/presentation.py
+@@ -606,7 +606,6 @@ class PresentationAgent(BaseAgent):
+             if capability and capability.professional_contract.presentation.profile_id
+             else None
+         )
+-        min_overall_score = self._min_fidelity_score
+         min_product_fidelity = max(
+             self._min_fidelity_score,
+             category_review.min_presentation_fidelity if category_review else 0,
+@@ -632,7 +631,17 @@ class PresentationAgent(BaseAgent):
+             corrections.append(
+                 "match the requested environment, use context, lighting and composition"
+             )
+-        if review.product_fidelity_score < min_product_fidelity or review.score < min_overall_score:
++        # score is an aggregate capped after ANY failed gate, including person or scene.
++        # Only product-specific evidence can justify a product correction.
++        if not review.core_design_preserved:
++            corrections.append(
++                "restore the source product's core design and visible motifs without redesigning it"
++            )
++        if not review.product_structure_valid:
++            corrections.append(
++                "restore the source product's silhouette, proportions and construction"
++            )
++        if review.product_fidelity_score < min_product_fidelity:
+             corrections.append(
+                 "restore exact product fidelity from the source image and reach the locked "
+                 f"minimum fidelity score of {min_product_fidelity:.2f}"
+@@ -640,14 +649,34 @@ class PresentationAgent(BaseAgent):
+         if review.aesthetic_coherence < min_aesthetic:
+             corrections.append("improve scene coherence while keeping the source product immutable")
+         correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
+-            "match the source product more exactly in shape, palette, materials and details"
++            "complete the requested presentation while preserving the source product "
++            "and correctly rendered details"
+         )
++        reference_correction = "Re-read the first reference as immutable product truth; "
++        if (
++            prompt.kind == PresentationAssetKind.MODEL_DISPLAY
++            and agent_input is not None
++            and (agent_input.try_on is not None or agent_input.options.model_reference_url)
++        ):
++            # Model display and try-on keep the person first in every round.
++            # Never reinterpret that person's original clothes as product evidence.
++            reference_correction = (
++                "Reference 1 remains the selected person and supplies identity and body "
++                "proportions, not product design. "
++                + (
++                    "References 2 onward remain the immutable selected garment design sources; "
++                    "keep their existing item_id and slot mapping. "
++                    if agent_input.try_on is not None
++                    else "Reference 2 remains the immutable product design source. "
++                )
++                + "Do not copy replaced clothing from the person reference; "
++            )
+         return prompt.model_copy(
+             update={
+                 "prompt": (
+                     f"{prompt.prompt}\nPRESENTATION FIDELITY CORRECTION (mandatory): "
+-                    f"{correction_text}. Re-read the first reference as immutable product "
+-                    "truth; preserve every correctly rendered detail."
++                    f"{correction_text}. {reference_correction}"
++                    "preserve every correctly rendered detail."
+                 )
+             }
+         )
+@@ -713,7 +742,9 @@ class PresentationAgent(BaseAgent):
+             ):
+                 return asset, review
+             refine_count += 1
+-            current_prompt = self._refined_prompt(current_prompt, review, agent_input)
++            # Keep the original request and references; replace obsolete repair advice
++            # with the latest review instead of accumulating already-resolved failures.
++            current_prompt = self._refined_prompt(prompt, review, agent_input)
+
+     async def execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
+         with generated_image_handoff():

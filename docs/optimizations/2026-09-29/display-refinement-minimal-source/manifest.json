@@ -1,0 +1,96 @@
+{
+  "baselineCommit": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "baselineKind": "historical-delivery-repository-not-current-runtime",
+  "candidateCommit": "10905c01259115560bdbbef504c2ee669dee1717",
+  "files": {
+    "README.txt": {
+      "bytes": 1082,
+      "sha256": "1d0265cbb1b9434e0312731b46e869320953671f8d71f8efb1056b8a0dae2dc4"
+    },
+    "agent/app/agents/presentation.py": {
+      "bytes": 44753,
+      "sha256": "fe111e3bc9fd8aa21fc61e24b4ce58c6e8ebea089e630fc3d8fbf9a38bb4b67a"
+    },
+    "presentation-refinement.patch": {
+      "bytes": 4589,
+      "sha256": "b0a49d03bcd1cd3ba5daaffbeaa567ba60cf9f46d968a80c62bf027025b628ad"
+    }
+  },
+  "format": "ido-display-refinement-source-review-v1",
+  "originalFixCommits": [
+    "36e5db038029bb6ae494d87d22384d6a773fb079",
+    "5e49de39c714e8a1102179c7a86b15dcc819bac9"
+  ],
+  "production": {
+    "after": {
+      "bytes": 44753,
+      "sha256": "fe111e3bc9fd8aa21fc61e24b4ce58c6e8ebea089e630fc3d8fbf9a38bb4b67a"
+    },
+    "before": {
+      "bytes": 43049,
+      "sha256": "c318683de6f80efb665bcd04b9978207d1c76ca82ff45aae1c202c97a702a558"
+    },
+    "methods": [
+      "_refined_prompt",
+      "_generate_reviewed_asset"
+    ],
+    "path": "ido-ai-engine/backend/app/agents/presentation.py",
+    "role": "agent"
+  },
+  "runtime": {
+    "deployed": false,
+    "deviceAccepted": false,
+    "imageBuilt": false,
+    "observed": false,
+    "paidCalls": 0
+  },
+  "scope": {
+    "allowanceChanges": 0,
+    "apiChanges": 0,
+    "dependencyChanges": 0,
+    "mobileChanges": 0,
+    "policyChanges": 0,
+    "productionFilesChanged": 1,
+    "schemaChanges": 0
+  },
+  "status": "source-only-not-deployable",
+  "validation": {
+    "durationSeconds": 1.4,
+    "environment": "existing-local-Python-3.12-venv-not-server-image",
+    "historicalDeliverySourceMatches": true,
+    "reviewFailureFixtures": [
+      "MODEL_RESPONSE_INVALID",
+      "MODEL_TIMEOUT"
+    ],
+    "ruffPassed": true,
+    "tests": {
+      "test_display_person_identity.py": {
+        "bytes": 4353,
+        "sha256": "583b2dc83e7e96b89c05f0347b1bafcb4f5f031f18eff67409cf5bd0ea20ac45"
+      },
+      "test_display_refinement_references.py": {
+        "bytes": 10640,
+        "sha256": "712825bed03f4b25c40274e1fa9a2369d38861926488f2821cf225a74c9f267c"
+      },
+      "test_display_stage_contract.py": {
+        "bytes": 3308,
+        "sha256": "8fe412dba29553cf2785b0323234c4d2507e9a3237d914fc0d0f885af8cca938"
+      },
+      "test_display_targeted_refinement.py": {
+        "bytes": 8289,
+        "sha256": "c61de720133ee492b40e389e715af949f2c3688f3e847fb5f2106a99bd4b71fc"
+      },
+      "test_presentation_agent.py": {
+        "bytes": 39069,
+        "sha256": "fe905f92417ffc5f14fdf83fc903c4663575cf2f8e0022495c522bf8bac3458d"
+      },
+      "test_presentation_capture.py": {
+        "bytes": 5761,
+        "sha256": "fb942e537600c8be54ba10bbdcd01cfdba57949dc3ffce02696417f91ce5bc5c"
+      }
+    },
+    "testsPassed": 79,
+    "testsSkipped": 0,
+    "unchangedImports": true
+  }
+}
