@@ -1,0 +1,57 @@
+{
+  "observedAtUtc": "2026-09-29T00:07:32.332899+00:00",
+  "origin": "https://staging.fcztcx.com",
+  "https": [
+    {
+      "path": "/mobile-candidate/app-api/api/health/ready",
+      "tlsVerified": true,
+      "authenticationSent": false,
+      "statusCode": 200,
+      "publicFields": {
+        "ok": true,
+        "status": "ready",
+        "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+        "expectedSchemaVersion": "0138_designer_order_intents",
+        "databaseSchemaVersion": "0138_designer_order_intents",
+        "schemaCompatible": true,
+        "schemaLedgerStatus": "ready"
+      },
+      "durationSeconds": 1.625
+    },
+    {
+      "path": "/mobile-candidate/app-api/api/agent-runtime/api/v1/health/ready",
+      "tlsVerified": true,
+      "authenticationSent": false,
+      "statusCode": 200,
+      "publicFields": {
+        "status": "ok"
+      },
+      "durationSeconds": 1.546
+    },
+    {
+      "path": "/mobile-candidate/app-api/api/account",
+      "tlsVerified": true,
+      "authenticationSent": false,
+      "statusCode": 401,
+      "publicFields": {
+        "code": "AUTHENTICATION_REQUIRED"
+      },
+      "durationSeconds": 1.546
+    }
+  ],
+  "ssh": {
+    "host": "47.115.73.81",
+    "port": 22,
+    "remoteCommand": "hostname",
+    "strictHostKeyChecking": true,
+    "identityPresent": true,
+    "knownHostsPresent": true,
+    "exitCode": 255,
+    "stdout": "",
+    "stderr": "ssh: connect to host 47.115.73.81 port 22: Connection timed out",
+    "durationSeconds": 8.046
+  },
+  "remoteWrites": false,
+  "paidCalls": 0,
+  "projection": "Bounded public health fields only; Agent dependency details were not retained."
+}
