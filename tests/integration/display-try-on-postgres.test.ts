@@ -24,7 +24,9 @@ import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { displayResultWire } from "../fixtures/display-agent-result.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
-if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
+// Windows may reserve 56437; both accepted endpoints remain fixed loopback-only synthetic databases.
+if (url !== undefined && !["postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+  "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app"].includes(url)) throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
 describe.skipIf(!url).sequential("outfit immutable source and existing display authority", () => {
   let database: Database, admin: Database; const name = `try_on_${randomUUID().replaceAll("-", "")}`, fixtures: Awaited<ReturnType<typeof agentAppFixture>>[] = [];
   beforeAll(async () => {

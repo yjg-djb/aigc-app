@@ -99,10 +99,16 @@ export function createPostgresTryOnSourceRepository(database: Database): TryOnSo
       const source = tryOnSource(rawSource); privateResultId(userId); if (after) privateResultId(after);
       return database.run(async tx => {
         await viewer(tx, userId);
-        const query = source === "work" ? "select j.id from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative' where j.user_id=$1::uuid and j.status='completed'"
+        const query = source === "work" ? "select j.id,j.completed_at sort_time from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative' where j.user_id=$1::uuid and j.status='completed'"
           : source === "favorite" ? "select product_id id from product_favorites where user_id=$1::uuid" : "select id from cart_items where user_id=$1::uuid";
         if (after && !(await tx.query(`select id from (${query}) q where id=$2::uuid`, [userId, after])).rows.length) throw tryOnError("AI_TRY_ON_CURSOR_UNAVAILABLE", 404);
-        const rows = (await tx.query<{ id: string }>(`select id from (${query}) q where ($2::uuid is null or id>$2::uuid) order by id limit 51`, [userId, after ?? null])).rows;
+        // Recent completed works come first. Keep the timestamp comparison in PostgreSQL
+        // so equal/microsecond completion times and revoked cursor rows paginate exactly.
+        const page = source === "work"
+          ? `select id from (${query}) q where ($2::uuid is null or (sort_time,id)<(
+              select sort_time,id from (${query}) cursor where id=$2::uuid)) order by sort_time desc,id desc limit 51`
+          : `select id from (${query}) q where ($2::uuid is null or id>$2::uuid) order by id limit 51`;
+        const rows = (await tx.query<{ id: string }>(page, [userId, after ?? null])).rows;
         const items: TryOnSourceView[] = [];
         for (const row of rows.slice(0, 50)) {
           try {
