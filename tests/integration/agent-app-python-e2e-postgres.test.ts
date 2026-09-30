@@ -95,6 +95,9 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     const policy = { provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const };
     environment = { ...agentAppHostEnvironment({ creative: { ...policy, scopeHash: config.creative.scopeHash }, display: { ...policy, scopeHash: config.display.scopeHash, provider: "presentation-agent", credits: 2, priceVersion: "synthetic-display-v1" } }), AGENT_APP_WORKER_STALE_MS: "30000",
       AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000", ...(green ? aliyunSafetyEnvironment() : safetyEnvironment()) };
+    // The full suite includes two additional delivered images for saved-work revision.
+    // This is the isolated content-review fixture budget, separate from model calls.
+    environment.AGENT_APP_REVIEW_MAX_CALLS = "22";
     environment.AGENT_APP_STORAGE_IDENTITY = objectStorage.storageIdentity!;
     const safetyConfig = loadAgentSafetyConfiguration(environment), journal = createPostgresSafetyReviewJournal(database);
     const probe = await createAgentSafetyReviewService(journal, createAgentSafetyProvider(safetyConfig, safety.fetcher), safetyConfig).probe(randomUUID(), referencePng, "image/png", new AbortController().signal);
@@ -372,7 +375,7 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual(beforeCredit);
     expect((await request(created.assets[0].contentPath)).status).toBe(404);
   }, 45000);
-  it("continues a designer turn across restart into a saved work and readable display without a second submission", async () => {
+  it("continues designer creation across restart and revises its saved work into another readable display", async () => {
     await host!.shutdown();
     await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
     await installDesignerGenerationSchema(database);
@@ -397,6 +400,7 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect(created.status, await created.clone().text()).toBe(201);
     expect((await created.json()).item).toMatchObject({ id: sessionId, template: { title: "灰色山脊夹克", productType: "滑雪服" }, generationContinuationEnabled: true });
     const before = await upstream.stats(), beforeText = designerTransport.mock.calls.length;
+    const beforeReviews = (await database.query<{ total: number }>("select count(*)::int total from ai_agent_safety_reviews")).rows[0]!.total;
     const beforeCredit = (await database.query<{ lifetime_charged_credits: number }>("select lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]?.lifetime_charged_credits ?? 0;
     const turn = { idempotencyKey: generationId, expectedVersion: 1, message: "灰色山脊夹克，保留立领和袖口，不印文字", attributes: {}, generation: { expectedPriceVersion: "synthetic-creative-v1" } };
     await upstream.queues(false);
@@ -425,7 +429,8 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     const works = await request("/api/ai/try-on/sources?source=work"); expect(works.status).toBe(200);
     const list = await works.json(); expect(list.items[0]).toMatchObject({ id: generationId, source: "work", slot: "outerwear", unavailableReason: null });
     const content = await request(list.items[0].contentPath); expect(content.status).toBe(200);
-    expect(safetyHash(Buffer.from(await content.arrayBuffer()))).not.toBe(safetyHash(referencePng));
+    const originalWorkHash = safetyHash(Buffer.from(await content.arrayBuffer()));
+    expect(originalWorkHash).not.toBe(safetyHash(referencePng));
     const displayId = randomUUID(), display = { idempotencyKey: displayId, expectedPriceVersion: "synthetic-display-v1",
       input: { projectId: sessionId, mode: "try_on", modelId: await approveModel(), scene: "雪地",
         items: [{ source: "work", id: generationId, slot: "outerwear" }] } };
@@ -438,5 +443,60 @@ describe.skipIf(!url || !python).sequential(`App HTTP → original Python dual A
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 1, provider_calls: 2, vision_calls: 2,
       model_image_used: Number(before.model_image_used) + 2, model_vision_used: Number(before.model_vision_used) + 2 });
     expect(designerTransport).toHaveBeenCalledTimes(beforeText + 1);
-  }, 60000);
+
+    // Revision must consume the saved work, retain its garment type, and honor the
+    // current color edit even though the catalog now calls the template a bottom.
+    const beforeRevision = await upstream.stats(), revisionId = randomUUID();
+    designerTransport.mockResolvedValueOnce(Response.json(designerResponse(JSON.stringify(designerGuide("红色")))));
+    const revisionTurn = { idempotencyKey: revisionId, expectedVersion: 2, message: "只把主色改成红色，其他不变", attributes: {},
+      generation: { expectedPriceVersion: "synthetic-creative-v1" } };
+    expect((await request(`${root}/turns`, revisionTurn)).status).toBe(202);
+    await expect.poll(async () => (await (await request(root)).json()).generationIntent?.state, { timeout: 10000 }).not.toBe("pending");
+    const revisedSession = await (await request(root)).json();
+    expect(revisedSession.generationIntent, JSON.stringify(revisedSession)).toMatchObject({ state: "admitted", taskId: revisionId });
+    const revisionWork = await completed(revisionId).catch(async cause => {
+      const job = (await database.query("select j.status,j.error_code,j.attempt_count,a.reason from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id where j.id=$1::uuid", [revisionId])).rows;
+      const submission = (await database.query("select state,task_id from ai_agent_submissions where generation_id=$1::uuid", [revisionId])).rows;
+      const stages = logger.info.mock.calls.filter(call => call[0] === "agent_delivery_stage" && (call[1] as { generationId?: string })?.generationId === revisionId);
+      throw Error(`REVISION_FIXTURE_FAILURE ${JSON.stringify({ job, submission, stages, stats: await upstream.stats(), warnings: logger.warn.mock.calls.slice(-3) })}`, { cause });
+    });
+    expect(revisionWork).toMatchObject({ projectId: sessionId, state: "completed", billing: { state: "charged" } });
+    const revisedInput = (await database.query<{ input: unknown }>("select input from ai_generation_jobs where id=$1::uuid", [revisionId])).rows[0]!.input;
+    expect(revisedInput).toMatchObject({ creative_agent: { creative: { product_type: "外套", preferences: { colors: ["红色"] },
+      source_task_id: work.design.taskId, base_brief: { product_type: "外套" }, revision_mode: "cumulative" } } });
+    const revisionReads = ((await upstream.stats()).reference_reads as string[]).slice((beforeRevision.reference_reads as string[]).length);
+    expect(revisionReads).toContain(originalWorkHash); expect(revisionReads).not.toContain(safetyHash(referencePng));
+    const revisedBrief = (await database.query<{ brief_json: string }>("select brief_json from ai_confirmed_design_sources where generation_id=$1::uuid", [revisionId])).rows[0]!;
+    expect(JSON.parse(revisedBrief.brief_json)).toMatchObject({ product_type: "外套", color_palette: ["红色"] });
+    const revisionConfirmation = prepareConfirmation(userId, randomUUID(), revisionWork);
+    const savedRevision = await client.confirm(revisionConfirmation);
+    expect(await client.confirm(revisionConfirmation)).toMatchObject({ confirmationId: savedRevision.confirmationId, replayed: true });
+    const revisedWorks = await (await request("/api/ai/try-on/sources?source=work")).json();
+    expect(revisedWorks.items.slice(0, 2)).toMatchObject([
+      { id: revisionId, slot: "outerwear", unavailableReason: null }, { id: generationId, slot: "outerwear", unavailableReason: null }]);
+    const revisedContent = await request(revisedWorks.items[0].contentPath); expect(revisedContent.status).toBe(200);
+    const revisionWorkHash = safetyHash(Buffer.from(await revisedContent.arrayBuffer())); expect(revisionWorkHash).not.toBe(originalWorkHash);
+    const secondDisplayId = randomUUID(), secondDisplay = { ...display, idempotencyKey: secondDisplayId,
+      input: { ...display.input, items: [{ source: "work", id: revisionId, slot: "outerwear" }] } };
+    const beforeSecondDisplay = await upstream.stats();
+    const secondAdmission = await request("/api/ai/agent-tasks/display", secondDisplay);
+    expect(secondAdmission.status, await secondAdmission.clone().text()).toBe(202);
+    const revisedDisplay = await completed(secondDisplayId);
+    expect(revisedDisplay).toMatchObject({ state: "completed", billing: { state: "charged" } });
+    expect(revisedDisplay.assets).toHaveLength(1); expect((await request(revisedDisplay.assets[0].contentPath)).status).toBe(200);
+    const secondDisplayReads = ((await upstream.stats()).reference_reads as string[]).slice((beforeSecondDisplay.reference_reads as string[]).length);
+    expect(secondDisplayReads).toContain(revisionWorkHash); expect(secondDisplayReads).not.toContain(originalWorkHash);
+    const replayRevision = await request(`${root}/turns`, revisionTurn); expect(replayRevision.status).toBe(202);
+    expect((await replayRevision.json()).replayed).toBe(true);
+    const replayDisplay = await request("/api/ai/agent-tasks/display", secondDisplay); expect(replayDisplay.status).toBe(202);
+    expect((await replayDisplay.json()).replayed).toBe(true);
+    expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0])
+      .toEqual({ reserved_credits: 0, lifetime_charged_credits: beforeCredit + 6 });
+    expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 2, provider_calls: 4, vision_calls: 4,
+      model_image_used: Number(before.model_image_used) + 4, model_vision_used: Number(before.model_vision_used) + 4 });
+    expect(designerTransport).toHaveBeenCalledTimes(beforeText + 2);
+    expect((await database.query<{ total: number }>("select count(*)::int total from ai_agent_safety_reviews")).rows[0]!.total).toBe(beforeReviews + 5);
+    expect(await (await request(root)).json()).toMatchObject({ version: 3, template: { productType: "滑雪服" },
+      latestGeneration: { id: revisionId, sessionVersion: 3 } });
+  }, 90000);
 });

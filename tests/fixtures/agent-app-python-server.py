@@ -260,8 +260,8 @@ async def main() -> None:
             "image_origins": configured_models.image_capture_allowed_origins,
             "vision_max_output_tokens": configured_models.direct_ark_vision_max_output_tokens,
         },
-        "image_limit": 18,
-        "vision_limit": 18,
+        "image_limit": 20,
+        "vision_limit": 20,
         "expires_at": (datetime.now(UTC) + timedelta(hours=1))
         .isoformat(timespec="milliseconds")
         .replace("+00:00", "Z"),

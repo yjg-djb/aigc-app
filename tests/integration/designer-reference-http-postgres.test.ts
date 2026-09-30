@@ -17,7 +17,9 @@ import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 
 const connection = process.env.DESIGNER_TEST_DATABASE_URL;
-if (connection !== undefined && connection !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
+// Fixed loopback fallback for Windows hosts that reserve the original test port.
+if (connection !== undefined && !["postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+  "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app"].includes(connection)) throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 
 describe.skipIf(!connection).sequential("designer reference capability through actual App and management HTTP hosts", () => {
   const name = `reference_http_${randomUUID().replaceAll("-", "")}`;

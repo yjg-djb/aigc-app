@@ -15,7 +15,9 @@ import { designerGuide } from "../fixtures/designer-guide.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 const details = (error: unknown): string => error instanceof AggregateError ? error.errors.map(details).join(" | ") : error instanceof Error ? `${error.message} ${"code" in error ? error.code : ""}` : String(error);
-if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
+// Fixed loopback fallback for Windows hosts that reserve the original test port.
+if (url !== undefined && !["postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
+  "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app"].includes(url)) throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 describe.skipIf(!url).sequential("designer references across durable dispatch", () => {
   let database: Database, admin: Database;
   const name = `reference_${randomUUID().replaceAll("-", "")}`, cleanups: (() => Promise<void>)[] = [];
