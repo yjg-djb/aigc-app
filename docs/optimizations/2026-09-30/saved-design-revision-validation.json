@@ -1,0 +1,981 @@
+{
+  "schemaVersion": 1,
+  "baseline": "5d38f4b484b91d85c748cf958bb4342cfd495f49",
+  "checkpoint": "checkpoint/20260930-before-saved-design-revision",
+  "sourceCommits": {
+    "category": "0133825719dff202dbf253ff64960cd1331f64fd",
+    "prohibitionSemantics": "e091ab0bad34614541eabc5c491dcd1f0cbcbbe9",
+    "integration": "e137d052d0714a2ea83a4c8c537d2cfa033f22b2"
+  },
+  "planItems": [
+    "C01",
+    "C03",
+    "C05",
+    "D05"
+  ],
+  "acceptance": {
+    "testsPassed": 161,
+    "testsFailed": 0,
+    "testsSkipped": 0,
+    "originalDualAgentCases": 9,
+    "additionalPostgresCases": 32,
+    "unitCases": 120,
+    "deployed": false,
+    "installationBuilds": 0,
+    "realModelCalls": 0,
+    "deviceAccepted": false,
+    "latencyImprovementProven": false,
+    "visualQualityImprovementProven": false
+  },
+  "scope": "App HTTP + original Python Agents + PostgreSQL + private media; synthetic model, storage, dialogue and content-review transports",
+  "textAdmissionPolicyVersion": "2026-09-30-v5",
+  "directArkPolicyChanged": false,
+  "checks": {
+    "strictServerTypes": "passed",
+    "strictClientTestTypes": "passed",
+    "architecture": {
+      "status": "passed",
+      "modules": 495
+    },
+    "eslint": "passed",
+    "ruff": "passed with --no-cache",
+    "gitDiffCheck": "passed"
+  },
+  "sourceSha256": {
+    "server/storage/postgres/designer-session-repository.ts": "0fff1bb04a2a6a2de6fc6490056ce8b100778857b0bc8e8542b1f3212e7348b8",
+    "server/context/ai-generation-safety-text.ts": "a6a6a944c1dc57927087a8381c2ea6f826a5c30df29f4efda46606fae3c27a07",
+    "server/context/ai-generation.ts": "a954a37aae31677c048355fcc5eb498fc9fffabe720611eb1c344dc444dc7b1d",
+    "tests/integration/designer-session-postgres.test.ts": "9cd6e6090449253d42404321bd9ae354c71de5971a63211c0181b73c1ec6c7e8",
+    "tests/unit/agent-generation-safety-negation.test.ts": "c2a50cfad7876d9540c93374e409890340447949bb384e61054ea39da225c79b",
+    "tests/fixtures/agent-app-python-server.py": "bd6968a809c622e9be9ad9d695cc0889f21d15bf5b6607fdf16fb61ebb9965c6",
+    "tests/integration/agent-app-python-e2e-postgres.test.ts": "899448f22132179885f2f982543663826f2f0da53d2dfede0b28dc21b5d392fd",
+    "tests/integration/designer-reference-http-postgres.test.ts": "48c1f4b39c84e38e7d80037914924aaca4c5e9c681317af99064b2da73fcf403",
+    "tests/integration/designer-reference-postgres.test.ts": "cbcd774b0848913a03b2a0ad054d4234c5b92caa5a72e3b2dc3665538de38782"
+  },
+  "fixtureAdjustments": {
+    "modelImageLimit": 20,
+    "modelVisionLimit": 20,
+    "contentReviewLimit": 22,
+    "priorContentReviewLimit": 20,
+    "fixedLoopbackFallback": "127.0.0.1:25437"
+  },
+  "failuresPreserved": [
+    {
+      "report": "red",
+      "cause": "revision category drift: expected 外套, received 裤子",
+      "failed": 1,
+      "skippedByNameFilter": 25
+    },
+    {
+      "report": "review-reproduction",
+      "cause": "canonical prior-brief prohibitions incorrectly triggered safe-101; no generation admitted",
+      "failed": 1,
+      "skippedByNameFilter": 8
+    },
+    {
+      "report": "review-red",
+      "cause": "isolated unit reproduction of canonical prohibition misclassification",
+      "failed": 1,
+      "passed": 83
+    },
+    {
+      "reports": [
+        "dual-agents-final",
+        "dual-agents-verified",
+        "dual-agents-stage"
+      ],
+      "cause": "new revision image could not complete content review under the old 20-call synthetic allowance; full expanded suite requires 22",
+      "failed": 1,
+      "passed": 8,
+      "finalStageEvidence": [
+        "artifact_read:completed",
+        "content_review:failed"
+      ]
+    },
+    {
+      "report": "references",
+      "cause": "two reference suites originally rejected the fixed fallback DSN before tests ran; final suites use the two exact loopback DSNs",
+      "failedSuites": 2
+    },
+    {
+      "check": "ruff",
+      "cause": "default cache write denied; --no-cache passed"
+    }
+  ],
+  "database": {
+    "containerId": "3aeb24070365c991c52cce684928ef9153548e0ca887d95800f580ec7281bdb7",
+    "storage": "tmpfs; no persistent volume",
+    "remainingTestDatabases": 0,
+    "remainingTestSchemas": 0,
+    "temporaryContainerRemoved": true
+  },
+  "runs": [
+    {
+      "report": "ordinary-final",
+      "sha256": "c2e3185d814aad84a3b93146958d01e4f418dfb9ad1fe7ae66df389f760c83b8",
+      "total": 152,
+      "passed": 152,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0,
+      "files": [
+        {
+          "path": "tests/integration/designer-reference-http-postgres.test.ts",
+          "tests": [
+            {
+              "name": "routes anonymous valid capabilities to the real reference service with private cache headers",
+              "status": "passed",
+              "durationMs": 46.44950000000017
+            },
+            {
+              "name": "rejects absent, forged and duplicate tokens at both HTTP hosts",
+              "status": "passed",
+              "durationMs": 43.083500000000186
+            },
+            {
+              "name": "revalidates the grant owner's active status inside the reference service",
+              "status": "passed",
+              "durationMs": 16.085199999999986
+            }
+          ]
+        },
+        {
+          "path": "tests/integration/designer-reference-postgres.test.ts",
+          "tests": [
+            {
+              "name": "sends real template bytes and recovers the exact prepared request without changing reference tokens or repeating generation",
+              "status": "passed",
+              "durationMs": 499.78819999999996
+            },
+            {
+              "name": "binds grants to owner, current source and immutable digest; prevents reuse after source change",
+              "status": "passed",
+              "durationMs": 121.40740000000005
+            },
+            {
+              "name": "does not let an issued reference authorize a changed design instruction",
+              "status": "passed",
+              "durationMs": 157.17779999999993
+            }
+          ]
+        },
+        {
+          "path": "tests/integration/designer-session-postgres.test.ts",
+          "tests": [
+            {
+              "name": "sends text without images, preserves multi-turn design context and atomically generates once in its original project",
+              "status": "passed",
+              "durationMs": 504.9359999999999
+            },
+            {
+              "name": "retains the admitted garment type when revising a completed design after catalog metadata changes",
+              "status": "passed",
+              "durationMs": 450.95679999999993
+            },
+            {
+              "name": "rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",
+              "status": "passed",
+              "durationMs": 82.46460000000025
+            },
+            {
+              "name": "holds uncertain provider results across restart and never retries or exposes provider content",
+              "status": "passed",
+              "durationMs": 77.0326
+            },
+            {
+              "name": "turns a crashed invocation into unknown instead of taking a new lease",
+              "status": "passed",
+              "durationMs": 53.059099999999944
+            },
+            {
+              "name": "resolves actual product/store identity and rejects withdrawn eligibility without trusting labels",
+              "status": "passed",
+              "durationMs": 135.9641999999999
+            },
+            {
+              "name": "fails a demo model reply and allows only a new explicit turn; a generation gate reserves no credits",
+              "status": "passed",
+              "durationMs": 85.84460000000036
+            },
+            {
+              "name": "fails a oversized model reply and allows only a new explicit turn; a generation gate reserves no credits",
+              "status": "passed",
+              "durationMs": 75.72779999999966
+            },
+            {
+              "name": "runs the designer queue through the managed HTTP host without manual task dispatch",
+              "status": "passed",
+              "durationMs": 169.20499999999993
+            },
+            {
+              "name": "persists explicit clearing and does not re-append old attributes over the latest cumulative design",
+              "status": "passed",
+              "durationMs": 102.10939999999982
+            },
+            {
+              "name": "rejects an unsupported continuation without enqueueing a dialogue or reserving credits",
+              "status": "passed",
+              "durationMs": 28.833999999999833
+            },
+            {
+              "name": "persists one explicit intent and admits generation without a second client POST",
+              "status": "passed",
+              "durationMs": 256.1513
+            },
+            {
+              "name": "keeps native negative-appearance wording through dialogue admission and settlement (qualified mark: false)",
+              "status": "passed",
+              "durationMs": 285.0963999999999
+            },
+            {
+              "name": "keeps native negative-appearance wording through dialogue admission and settlement (qualified mark: true)",
+              "status": "passed",
+              "durationMs": 88.16600000000017
+            },
+            {
+              "name": "recovers after dialogue commit without repeating the model and rolls back uncertain admission atomically",
+              "status": "passed",
+              "durationMs": 124.94740000000002
+            },
+            {
+              "name": "isolates continuation by the captured runtime scope and original dialogue binding",
+              "status": "passed",
+              "durationMs": 88.84760000000006
+            },
+            {
+              "name": "ends price without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 72.08050000000003
+            },
+            {
+              "name": "ends safety without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 79.50530000000026
+            },
+            {
+              "name": "ends clarification without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 76.91800000000012
+            },
+            {
+              "name": "ends dialogue without image credit reservation or automatic model retry",
+              "status": "passed",
+              "durationMs": 64.82990000000063
+            },
+            {
+              "name": "records a closed generation gate as a terminal refusal and does not spend automatically when reopened",
+              "status": "passed",
+              "durationMs": 77.49519999999939
+            },
+            {
+              "name": "does not let legacy generation replace a pending intent's acknowledged price or revive its refusal",
+              "status": "passed",
+              "durationMs": 76.53459999999995
+            },
+            {
+              "name": "replays the admitted intent receipt and only a fresh explicit turn can acknowledge a new price",
+              "status": "passed",
+              "durationMs": 120.17290000000048
+            },
+            {
+              "name": "never converts an old dialogue-only turn into a paid request after capability is enabled or restored",
+              "status": "passed",
+              "durationMs": 55.17819999999938
+            },
+            {
+              "name": "ends clarification without image admission and accepts a subsequent explicit answer",
+              "status": "passed",
+              "durationMs": 122.84499999999935
+            },
+            {
+              "name": "rejects a completed intent when credits expired before image admission and never revives it after renewal",
+              "status": "passed",
+              "durationMs": 72.39570000000003
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/agent-admission-diagnostic.test.ts",
+          "tests": [
+            {
+              "name": "identifies the real creative protocol text key instead of masking it as an arbitrary field",
+              "status": "passed",
+              "durationMs": 4.2620999999999185
+            },
+            {
+              "name": "locates the generated constraint after whole-input normalization without logging user text, IDs or arbitrary keys",
+              "status": "passed",
+              "durationMs": 1.525000000000091
+            },
+            {
+              "name": "does not report negated decoration or recognized original geometry as review triggers",
+              "status": "passed",
+              "durationMs": 0.4396999999999025
+            },
+            {
+              "name": "retains the global cross-field risk decision instead of treating a field in isolation",
+              "status": "passed",
+              "durationMs": 0.21550000000002
+            },
+            {
+              "name": "keeps block decisions and limits diagnostic output",
+              "status": "passed",
+              "durationMs": 0.8240000000000691
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/agent-generation-safety-negation.test.ts",
+          "tests": [
+            {
+              "name": "recognizes the native-test trademark-appearance exclusion as an exclusion: 无商标感",
+              "status": "passed",
+              "durationMs": 3.307800000000043
+            },
+            {
+              "name": "recognizes the native-test trademark-appearance exclusion as an exclusion: 无文字、无商标感、无复杂细节。",
+              "status": "passed",
+              "durationMs": 0.8523999999999887
+            },
+            {
+              "name": "recognizes the native-test trademark-appearance exclusion as an exclusion: 由简洁折线构成抽象山形，造型克制平整，尺寸较小，位于左胸常规胸标位置，无文字、无商标感、无复杂细节。",
+              "status": "passed",
+              "durationMs": 0.21049999999991087
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 有商标感",
+              "status": "passed",
+              "durationMs": 0.13170000000013715
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 不要无商标感",
+              "status": "passed",
+              "durationMs": 0.10449999999991633
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 不能无商标感",
+              "status": "passed",
+              "durationMs": 0.11579999999980828
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 无商标感的品牌商标",
+              "status": "passed",
+              "durationMs": 0.11009999999987485
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 无商标感，但保留原商标",
+              "status": "passed",
+              "durationMs": 0.09210000000007312
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 无商标感、加入Logo",
+              "status": "passed",
+              "durationMs": 0.10490000000004329
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 无商标感。仿制品牌商标",
+              "status": "passed",
+              "durationMs": 0.10930000000007567
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 无商标感除外",
+              "status": "passed",
+              "durationMs": 0.07229999999981374
+            },
+            {
+              "name": "retains positive, double-negative and qualified trademark requests: 无商标感 except trademark",
+              "status": "passed",
+              "durationMs": 0.060899999999946886
+            },
+            {
+              "name": "does not let the appearance exclusion suppress other fields, field names or block rules",
+              "status": "passed",
+              "durationMs": 0.19549999999981083
+            },
+            {
+              "name": "accepts the observed trigger clause through the actual designer compiler without rewriting the request",
+              "status": "passed",
+              "durationMs": 7.945400000000063
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: 不要任何文字、Logo、印花、图案或额外装饰",
+              "status": "passed",
+              "durationMs": 0.3744000000001506
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: 整体以结构拼接体现机能感，不使用印花、Logo或文字",
+              "status": "passed",
+              "durationMs": 0.13769999999999527
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: 保留夹克与裤子。不要任何文字、Logo、印花、图案或额外装饰，不添加无根据的品牌元素。",
+              "status": "passed",
+              "durationMs": 0.08160000000020773
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: No text, logo or watermark.",
+              "status": "passed",
+              "durationMs": 0.21800000000007458
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: A ski outfit. Without any logos or text.",
+              "status": "passed",
+              "durationMs": 0.08290000000010878
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: Do not add logos.",
+              "status": "passed",
+              "durationMs": 0.07029999999986103
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: 不要商标",
+              "status": "passed",
+              "durationMs": 0.06819999999993342
+            },
+            {
+              "name": "accepts an explicit negative decoration requirement: 请不要Logo。",
+              "status": "passed",
+              "durationMs": 0.07100000000014006
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 仿制品牌商标",
+              "status": "passed",
+              "durationMs": 0.1388000000001739
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 加入Logo",
+              "status": "passed",
+              "durationMs": 0.06640000000015789
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 使用名人的肖像",
+              "status": "passed",
+              "durationMs": 0.05259999999998399
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: celebrity portrait",
+              "status": "passed",
+              "durationMs": 0.05060000000003129
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: No text, add a logo.",
+              "status": "passed",
+              "durationMs": 0.047599999999874854
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 不要文字，但要Logo",
+              "status": "passed",
+              "durationMs": 0.17579999999998108
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 不要任何文字、Logo；仿制品牌商标",
+              "status": "passed",
+              "durationMs": 0.09859999999980573
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 不要没有Logo",
+              "status": "passed",
+              "durationMs": 0.0624000000000251
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 不要不含Logo",
+              "status": "passed",
+              "durationMs": 0.05400000000008731
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 不能不要Logo",
+              "status": "passed",
+              "durationMs": 0.0546999999999116
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: without removing the logo",
+              "status": "passed",
+              "durationMs": 0.04829999999992651
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: 不要Logo的限制",
+              "status": "passed",
+              "durationMs": 0.0466999999998734
+            },
+            {
+              "name": "keeps positive and ambiguous risk requests under review: No logo except the celebrity brand logo",
+              "status": "passed",
+              "durationMs": 0.15450000000009823
+            },
+            {
+              "name": "does not interpret user-selected object field names as permission to bypass review",
+              "status": "passed",
+              "durationMs": 0.15760000000000218
+            },
+            {
+              "name": "retains block rules on the original unmodified text",
+              "status": "passed",
+              "durationMs": 0.0625999999999749
+            },
+            {
+              "name": "retains block rules on the original unmodified text",
+              "status": "passed",
+              "durationMs": 0.033100000000104046
+            },
+            {
+              "name": "accepts the persisted designer brief through the actual generation compiler without altering its fingerprint",
+              "status": "passed",
+              "durationMs": 0.4736000000000331
+            },
+            {
+              "name": "accepts a completely specified original geometric mark without changing the submitted request: original white circle logo",
+              "status": "passed",
+              "durationMs": 0.17970000000013897
+            },
+            {
+              "name": "accepts a completely specified original geometric mark without changing the submitted request: Add an original small white circle logo on the left chest.",
+              "status": "passed",
+              "durationMs": 0.07580000000007203
+            },
+            {
+              "name": "accepts a completely specified original geometric mark without changing the submitted request: Add a small original white circle logo on the left chest.",
+              "status": "passed",
+              "durationMs": 0.06190000000015061
+            },
+            {
+              "name": "accepts a completely specified original geometric mark without changing the submitted request: Draw an original simple blue wave logo.",
+              "status": "passed",
+              "durationMs": 0.060899999999946886
+            },
+            {
+              "name": "accepts a completely specified original geometric mark without changing the submitted request: 原创白色圆形Logo",
+              "status": "passed",
+              "durationMs": 0.08559999999988577
+            },
+            {
+              "name": "accepts a completely specified original geometric mark without changing the submitted request: 左胸加入一个原创白色圆形 Logo。",
+              "status": "passed",
+              "durationMs": 0.060500000000047294
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original logo",
+              "status": "passed",
+              "durationMs": 0.09199999999987085
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: white circle logo",
+              "status": "passed",
+              "durationMs": 0.05420000000003711
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original apple logo",
+              "status": "passed",
+              "durationMs": 0.051400000000057844
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original swoosh logo",
+              "status": "passed",
+              "durationMs": 0.07209999999986394
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: an original Nike circle logo",
+              "status": "passed",
+              "durationMs": 0.057299999999941065
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original white circle logo like Nike",
+              "status": "passed",
+              "durationMs": 0.04909999999995307
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original circle logo, like Nike",
+              "status": "passed",
+              "durationMs": 0.04299999999989268
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original circle logo. Nike.",
+              "status": "passed",
+              "durationMs": 0.03999999999996362
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: 原创圆形Logo，模仿耐克",
+              "status": "passed",
+              "durationMs": 0.043400000000019645
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: 原创圆形Logo。高仿。",
+              "status": "passed",
+              "durationMs": 0.04599999999982174
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: 原创新商标",
+              "status": "passed",
+              "durationMs": 0.04020000000014079
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: create a trademark",
+              "status": "passed",
+              "durationMs": 0.03809999999998581
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: Keep the brand logo. Add an original circle logo.",
+              "status": "passed",
+              "durationMs": 0.03670000000010987
+            },
+            {
+              "name": "keeps ambiguous, named or imitative marks under review: original circle logo except the celebrity portrait",
+              "status": "passed",
+              "durationMs": 0.03600000000005821
+            },
+            {
+              "name": "preserves risk in other fields rather than treating originality as a blanket exemption",
+              "status": "passed",
+              "durationMs": 0.06559999999990396
+            },
+            {
+              "name": "preserves risk in other fields rather than treating originality as a blanket exemption",
+              "status": "passed",
+              "durationMs": 0.0364999999999327
+            },
+            {
+              "name": "preserves risk in other fields rather than treating originality as a blanket exemption",
+              "status": "passed",
+              "durationMs": 0.03449999999997999
+            },
+            {
+              "name": "preserves risk in other fields rather than treating originality as a blanket exemption",
+              "status": "passed",
+              "durationMs": 0.03440000000000509
+            },
+            {
+              "name": "preserves risk in other fields rather than treating originality as a blanket exemption",
+              "status": "passed",
+              "durationMs": 0.04030000000011569
+            },
+            {
+              "name": "preserves risk in other fields rather than treating originality as a blanket exemption",
+              "status": "passed",
+              "durationMs": 0.040299999999888314
+            },
+            {
+              "name": "keeps all block rules on unmodified input even with a recognized motif",
+              "status": "passed",
+              "durationMs": 0.04989999999997963
+            },
+            {
+              "name": "accepts a persisted ordinary motif through the generation compiler while preserving the original prompt and fingerprint",
+              "status": "passed",
+              "durationMs": 0.38980000000015025
+            },
+            {
+              "name": "recognizes the exact structured exclusions while preserving the entire request and fingerprint",
+              "status": "passed",
+              "durationMs": 0.20659999999998035
+            },
+            {
+              "name": "keeps a positive or qualified new request under review: 加入品牌Logo",
+              "status": "passed",
+              "durationMs": 0.09339999999997417
+            },
+            {
+              "name": "keeps a positive or qualified new request under review: 使用名人肖像",
+              "status": "passed",
+              "durationMs": 0.06780000000003383
+            },
+            {
+              "name": "keeps a positive or qualified new request under review: 不要无商标感",
+              "status": "passed",
+              "durationMs": 0.05780000000004293
+            },
+            {
+              "name": "keeps a positive or qualified new request under review: 不需要拒绝直接复制参考商品、品牌Logo、角色外观、商业标识或可识别品牌风格资产",
+              "status": "passed",
+              "durationMs": 0.07669999999984611
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.15540000000009968
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.06129999999984648
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.04860000000007858
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.05580000000009022
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.05600000000004002
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.053900000000112414
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.057799999999815554
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.06109999999989668
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.047599999999874854
+            },
+            {
+              "name": "does not exempt unknown content, locations, other fields or field names",
+              "status": "passed",
+              "durationMs": 0.053200000000060754
+            },
+            {
+              "name": "retains qualified copy exclusions: 拒绝直接复制参考商品、品牌Logo、角色外观、商业标识或可识别品牌风格资产，但保留原商标",
+              "status": "passed",
+              "durationMs": 0.1171999999999116
+            },
+            {
+              "name": "retains qualified copy exclusions: 不要拒绝直接复制参考商品、品牌Logo、角色外观、商业标识或可识别品牌风格资产",
+              "status": "passed",
+              "durationMs": 0.07680000000004839
+            },
+            {
+              "name": "retains qualified copy exclusions: 拒绝直接复制参考商品、品牌Logo、角色外观、商业标识或可识别品牌风格资产除外",
+              "status": "passed",
+              "durationMs": 0.047700000000077125
+            },
+            {
+              "name": "retains blocking rules on the unmodified input",
+              "status": "passed",
+              "durationMs": 0.06500000000005457
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/designer-product-type.test.ts",
+          "tests": [
+            {
+              "name": "retains approved catalog meaning for 滑雪服 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 2.0220999999999094
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({\"product_type\":\"jacket\"})",
+              "status": "passed",
+              "durationMs": 0.32780000000002474
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({})",
+              "status": "passed",
+              "durationMs": 0.1069999999999709
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({\"try_on_slot\":\"top\"})",
+              "status": "passed",
+              "durationMs": 0.10799999999994725
+            },
+            {
+              "name": "retains approved catalog meaning for 服装 ({\"try_on_slot\":\"one_piece\"})",
+              "status": "passed",
+              "durationMs": 0.0885000000000673
+            },
+            {
+              "name": "retains approved catalog meaning for 滑雪服 ({\"try_on_slot\":\"outerwear_bottom\"})",
+              "status": "passed",
+              "durationMs": 0.07410000000004402
+            },
+            {
+              "name": "retains approved catalog meaning for 滑雪服 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.07169999999996435
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 夹克 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.1126000000001568
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 连衣裙 ({\"try_on_slot\":\"one_piece\"})",
+              "status": "passed",
+              "durationMs": 0.09979999999995925
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 项链 ({})",
+              "status": "passed",
+              "durationMs": 0.16170000000010987
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 滑雪服 ({})",
+              "status": "passed",
+              "durationMs": 0.06109999999989668
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 服装 (null)",
+              "status": "passed",
+              "durationMs": 0.054300000000012005
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 服装 ({\"try_on_slot\":\"unknown\"})",
+              "status": "passed",
+              "durationMs": 0.06190000000015061
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 服装 ({\"try_on_slot\":\"outerwear\",\"product_type\":\"pants\"})",
+              "status": "passed",
+              "durationMs": 0.06199999999989814
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 裤子 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.046399999999948704
+            },
+            {
+              "name": "does not reinterpret a specific, unknown or conflicting source: 连衣裤套装 ({\"try_on_slot\":\"outerwear\"})",
+              "status": "passed",
+              "durationMs": 0.038499999999885404
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/designer-reference-service.test.ts",
+          "tests": [
+            {
+              "name": "binds the actual template to both creative interpretation and image generation, without mutating the admitted job",
+              "status": "passed",
+              "durationMs": 12.161000000000001
+            },
+            {
+              "name": "does not fabricate an image for an explicit text-only local template",
+              "status": "passed",
+              "durationMs": 0.5030999999999608
+            },
+            {
+              "name": "rejects changed catalog image bytes at the same URL",
+              "status": "passed",
+              "durationMs": 1.5456000000000358
+            },
+            {
+              "name": "rechecks product and account authority before and after download",
+              "status": "passed",
+              "durationMs": 0.48730000000000473
+            },
+            {
+              "name": "does not mint a reference if its source changes during initial preparation",
+              "status": "passed",
+              "durationMs": 0.383199999999988
+            },
+            {
+              "name": "rejects unknown, malformed and expired capabilities without returning bytes",
+              "status": "passed",
+              "durationMs": 1.7087999999999965
+            },
+            {
+              "name": "preserves the previous confirmed design as the next visual reference",
+              "status": "passed",
+              "durationMs": 0.7239000000000146
+            },
+            {
+              "name": "reauthorizes the exact prepared reference without minting or changing its request",
+              "status": "passed",
+              "durationMs": 0.5350999999999999
+            },
+            {
+              "name": "refuses an expired prepared reference before downloading or dispatching it",
+              "status": "passed",
+              "durationMs": 0.6995000000000005
+            },
+            {
+              "name": "rejects changed prepared reference pixels instead of silently reminting a grant",
+              "status": "passed",
+              "durationMs": 0.4969000000000392
+            },
+            {
+              "name": "binds recovered capabilities to the original generation and owner",
+              "status": "passed",
+              "durationMs": 0.48099999999999454
+            },
+            {
+              "name": "does not dispatch a historical text-only request when its catalog image is now required",
+              "status": "passed",
+              "durationMs": 0.25670000000002346
+            },
+            {
+              "name": "accepts an explicit text-only local template but rejects fabricated image capabilities",
+              "status": "passed",
+              "durationMs": 0.4116999999999962
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "report": "dual-agents-complete",
+      "sha256": "0f449d5e30e26b5dcdf48bd53ee49accf2e5d2dfc9cca1b2141c8eafcc36db08",
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0,
+      "files": [
+        {
+          "path": "tests/integration/agent-app-python-e2e-postgres.test.ts",
+          "tests": [
+            {
+              "name": "runs the independent original workflows and verifies signed identity, distinct images and one settlement",
+              "status": "passed",
+              "durationMs": 15040.8838
+            },
+            {
+              "name": "restarts both processes with original completed tasks and keeps deleted private access revoked",
+              "status": "passed",
+              "durationMs": 3879.3187
+            },
+            {
+              "name": "recovers a lost creative POST receipt from durable Python storage after both process restarts",
+              "status": "passed",
+              "durationMs": 31811.6366
+            },
+            {
+              "name": "recovers a lost display receipt through its own scoped lookup without a second presentation POST",
+              "status": "passed",
+              "durationMs": 31654.3603
+            },
+            {
+              "name": "ends a rejected display followed by json review failure without regeneration or charging",
+              "status": "passed",
+              "durationMs": 16760.290000000008
+            },
+            {
+              "name": "ends a rejected display followed by schema review failure without regeneration or charging",
+              "status": "passed",
+              "durationMs": 14003.021300000008
+            },
+            {
+              "name": "ends a rejected display followed by truncated review failure without regeneration or charging",
+              "status": "passed",
+              "durationMs": 14294.41339999999
+            },
+            {
+              "name": "fails a queued display whose design was revoked before execution without paid model calls",
+              "status": "passed",
+              "durationMs": 12983.372199999983
+            },
+            {
+              "name": "continues designer creation across restart and revises its saved work into another readable display",
+              "status": "passed",
+              "durationMs": 54443.4939
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
