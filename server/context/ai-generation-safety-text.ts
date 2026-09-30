@@ -31,12 +31,29 @@ function ipKeywordView(value: string, allowOriginalGeometry: boolean): string {
     ? text.replace(/logo/giu, "geometric motif") : text;
 }
 
+// The original Agent serializes these canonical prohibitions as noun phrases
+// under typed negative fields. Recognize only the exact value AND schema path;
+// arbitrary exclusions, added qualifications and all other brief content remain.
+const professionalExclusions = new Map([
+  [JSON.stringify(["creative_agent", "creative", "base_brief", "category_capability", "professional_contract", "presentation", "forbidden_changes", 0]), "invented logos, text, accessories or product components"],
+  [JSON.stringify(["creative_agent", "creative", "base_brief", "identity_fingerprint", "forbidden_presentation_changes", 0]), "invented logos, text, accessories or product components"],
+  [JSON.stringify(["creative_agent", "creative", "base_brief", "category_capability", "professional_contract", "creative_affordance", "creative_risks", 0]), "拒绝直接复制参考商品、品牌logo、角色外观、商业标识或可识别品牌风格资产"],
+]);
+function professionalExclusionView(value: unknown, path: readonly (string | number)[]): unknown {
+  if (typeof value === "string") return professionalExclusions.get(JSON.stringify(path)) === value.toLowerCase() ? "" : value;
+  if (Array.isArray(value)) return value.map(item => professionalExclusionView(item, [...path, 0]));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value)
+    .map(([key, item]) => [key, professionalExclusionView(item, [...path, key])]));
+  return value;
+}
+
 export function generationIpReviewText(input: Readonly<Record<string, unknown>>): string {
   // A different field can qualify the mark as a copy. Such a context makes even
   // the narrow geometric wording ambiguous, so retain its original keyword.
-  const exclusionsOnly = JSON.stringify(input, (_key, value: unknown) => typeof value === "string" ? withoutExclusions(value) : value);
+  const reviewInput = professionalExclusionView(input, []);
+  const exclusionsOnly = JSON.stringify(reviewInput, (_key, value: unknown) => typeof value === "string" ? withoutExclusions(value) : value);
   const allowOriginalGeometry = !originalContextRisk.test(exclusionsOnly);
-  return JSON.stringify(input, (_key, value: unknown) => typeof value === "string"
+  return JSON.stringify(reviewInput, (_key, value: unknown) => typeof value === "string"
     ? ipKeywordView(value, allowOriginalGeometry) : value).toLowerCase();
 }
 export const generationIpReviewPattern = /仿制|高仿|商标|logo|trademark|名人|celebrity/iu;

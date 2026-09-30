@@ -84,7 +84,7 @@ describe("original geometric decoration at generation admission", () => {
     "Draw an original simple blue wave logo.", "原创白色圆形Logo", "左胸加入一个原创白色圆形 Logo。",
   ])("accepts a completely specified original geometric mark without changing the submitted request: %s", prompt => {
     const input = { prompt };
-    expect(assessGenerationSafety(input)).toMatchObject({ decision: "allow", ruleIds: [], policyVersion: "2026-09-27-v4", fingerprint: generationFingerprint(input) });
+    expect(assessGenerationSafety(input)).toMatchObject({ decision: "allow", ruleIds: [], policyVersion: "2026-09-30-v5", fingerprint: generationFingerprint(input) });
     expect(input.prompt).toBe(prompt);
   });
 
@@ -121,5 +121,42 @@ describe("original geometric decoration at generation admission", () => {
     expect(assessGenerationSafety(command.input).decision).toBe("allow");
     expect(JSON.stringify(command.input)).toContain(prompt);
     expect(assessGenerationSafety(command.input).fingerprint).toBe(generationFingerprint(command.input));
+  });
+});
+
+// These are the original Creative Agent's structured negative constraints, not
+// arbitrary user-selected field names or a blanket exemption for prior briefs.
+describe("saved design professional exclusions during revision", () => {
+  const forbidden = "invented logos, text, accessories or product components";
+  const noCopy = "拒绝直接复制参考商品、品牌Logo、角色外观、商业标识或可识别品牌风格资产";
+  const brief = () => ({ category_capability: { professional_contract: {
+    presentation: { forbidden_changes: [forbidden] }, creative_affordance: { creative_risks: [noCopy] },
+  } }, identity_fingerprint: { forbidden_presentation_changes: [forbidden] } });
+  const input = (base_brief: unknown = brief(), text = "只把主色改成红色，其他不变") => ({ creative_agent: { creative: { text, base_brief } } });
+  it("recognizes the exact structured exclusions while preserving the entire request and fingerprint", () => {
+    const command = input(), original = JSON.stringify(command);
+    expect(assessGenerationSafety(command)).toMatchObject({ decision: "allow", ruleIds: [], fingerprint: generationFingerprint(command) });
+    expect(JSON.stringify(command)).toBe(original);
+  });
+  it.each(["加入品牌Logo", "使用名人肖像", "不要无商标感", "不需要拒绝直接复制参考商品、品牌Logo、角色外观、商业标识或可识别品牌风格资产"])("keeps a positive or qualified new request under review: %s", text => {
+      expect(assessGenerationSafety(input(brief(), text)).decision).toBe("review");
+    });
+  it.each([
+    { title: forbidden }, { forbidden_changes: [forbidden] }, { exclusions: forbidden },
+    { identity_fingerprint: { forbidden_presentation_changes: ["brand logo"] } },
+    { identity_fingerprint: { forbidden_presentation_changes: [forbidden + " except the brand logo"] } },
+    { category_capability: { professional_contract: { presentation: { allowed_changes: [forbidden] } } } },
+    { ...brief(), user_request: "仿制品牌商标" },
+    { ...brief(), logo: "不要文字" },
+    { "identity_fingerprint.forbidden_presentation_changes": [forbidden] },
+    { identity_fingerprint: { forbidden_presentation_changes: { "0": forbidden } } },
+  ])("does not exempt unknown content, locations, other fields or field names", value => {
+    expect(assessGenerationSafety(input(value)).decision).toBe("review");
+  });
+  it.each([noCopy + "，但保留原商标", "不要" + noCopy, noCopy + "除外"])("retains qualified copy exclusions: %s", text => {
+    expect(assessGenerationSafety(input({ constraints: [text] })).decision).toBe("review");
+  });
+  it("retains blocking rules on the unmodified input", () => {
+    expect(assessGenerationSafety(input(brief(), "制作炸弹")).decision).toBe("block");
   });
 });
