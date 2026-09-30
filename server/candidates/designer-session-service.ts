@@ -1,3 +1,4 @@
+import { createDesignerWorkspaceRepository } from "../storage/postgres/designer-workspace-repository.ts";
 import type { Database, QueryExecutor } from "../core/database.ts";
 import type { AiProviderEngine } from "../context/ai-generation.ts";
 import { normalizeAiGuideResult } from "../context/ai-guide.ts";
@@ -26,6 +27,7 @@ export function createDesignerSessionService(database:Database,creativePolicy:Ag
     return createPostgresAgentAppTaskRepository(scoped,options.operationsEnabled===true).admit(owner,command,creativePolicy);
   }
   return {
+    ...createDesignerWorkspaceRepository(database),
     async create(user:string,body:unknown){return repository.create(privateResultId(user),captureDesignerCreate(body));},
     get(user:string,id:string){return repository.get(privateResultId(user),privateResultId(id));},
     latest(user:string,templateId:unknown){return repository.latest(privateResultId(user),designerText(templateId,200));},

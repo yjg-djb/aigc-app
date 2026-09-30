@@ -1,0 +1,138 @@
+// @vitest-environment node
+import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Database } from "../../server/core/database.ts";
+import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
+import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { designerAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { createDesignerSessionService } from "../../server/candidates/designer-session-service.ts";
+import { installDesignerWorkspaceSchema } from "../../server/storage/postgres/designer-workspace-schema.ts";
+import { createDesignerSessionRoutes } from "../../server/api/routes/designer-session-routes.ts";
+import { sendError } from "../../server/api/http.mjs";
+import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { designerGuide } from "../fixtures/designer-guide.ts";
+const url = process.env.DESIGNER_TEST_DATABASE_URL;
+if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
+describe.skipIf(!url).sequential("designer workspace persistence and account filters", () => {
+  let database: Database, admin: Database;
+  const name = `workspace_${randomUUID().replaceAll("-", "")}`, cleanups: (() => Promise<void>)[] = [];
+  beforeAll(async () => {
+    admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
+    const connection = new URL(url!); connection.pathname = `/${name}`; database = createPostgresDatabase({ connectionString: connection.toString() });
+    await applyPostgresMigrations(database, designerAppRuntimeMigrations);
+  }, 60000);
+  afterAll(async () => { for (const close of cleanups.reverse()) await close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
+  async function setup() {
+    const h = await agentAppFixture(database); cleanups.push(h.close);
+    const engine = { guideConfigured: true, guideProvider: "synthetic", guideModel: "draft-test", guide: vi.fn(async () => designerGuide()) };
+    const make = () => createDesignerSessionService(database, h.policies.creative, { engine, allowance: { id: randomUUID(), maximumCalls: 20, dailyUserLimit: 10, expiresAt: new Date(Date.now() + 3600000).toISOString() }, generationEnabled: true });
+    const service = make(), template = { id: "necklace", title: "水滴项链", productType: "首饰" };
+    const create = () => service.create(h.userId, { idempotencyKey: randomUUID(), template, attributes: {} });
+    const draft = (text = "换成银色", expectedRevision = 0) => ({ idempotencyKey: randomUUID(), text, expectedRevision, attributes: { tone: "银" } });
+    return { h, service, make, create, draft, engine };
+  }
+  it("fails visibly before installation and installs additively/idempotently without changing the historical ledger", async () => {
+    const t = await setup(), before = (await database.query("select * from app_schema_migrations order by id")).rows;
+    await expect(t.service.drafts(t.h.userId, null)).rejects.toMatchObject({ code: "AI_DESIGNER_DRAFT_SCHEMA_REQUIRED" });
+    await installDesignerWorkspaceSchema(database); await installDesignerWorkspaceSchema(database);
+    expect((await database.query("select * from app_schema_migrations order by id")).rows).toEqual(before);
+  });
+  it("preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts", async () => {
+    const t = await setup(), first = await t.create(), second = await t.create(), command = t.draft();
+    const saves = await Promise.all([t.service.saveDraft(t.h.userId, first.item.id, command), t.service.saveDraft(t.h.userId, first.item.id, command)]);
+    expect(saves[0]).toEqual(saves[1]); expect(saves[0].item.revision).toBe(1);
+    await t.service.saveDraft(t.h.userId, second.item.id, t.draft("玫瑰金"));
+    const restarted = t.make(); expect((await restarted.drafts(t.h.userId, null)).items.map(item => item.sessionId).sort()).toEqual([first.item.id, second.item.id].sort());
+    expect((await restarted.readDraft(t.h.userId, first.item.id)).item?.text).toBe("换成银色");
+    expect((await restarted.drafts(t.h.foreign, null)).items).toEqual([]);
+    await expect(restarted.readDraft(t.h.foreign, first.item.id)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(restarted.saveDraft(t.h.foreign, first.item.id, t.draft())).rejects.toMatchObject({ statusCode: 404 });
+    await expect(restarted.saveDraft(t.h.userId, first.item.id, t.draft("stale"))).rejects.toMatchObject({ code: "AI_DESIGNER_DRAFT_CONFLICT" });
+    const competing = await Promise.allSettled([restarted.saveDraft(t.h.userId, first.item.id, t.draft("A", 1)), restarted.saveDraft(t.h.userId, first.item.id, t.draft("B", 1))]);
+    expect(competing.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(t.engine.guide).not.toHaveBeenCalled(); expect(t.h.creative.createTask).not.toHaveBeenCalled();
+  });
+  it("resolves a pending send against the original turn before returning its composer text", async () => {
+    const t = await setup(), { item: session } = await t.create(), turnId = randomUUID();
+    await t.service.saveDraft(t.h.userId, session.id, { ...t.draft("改成银色"), pendingTurnId: turnId });
+    expect((await t.service.readDraft(t.h.userId, session.id)).item).toMatchObject({ text: "改成银色", pendingTurnId: turnId });
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: turnId, expectedVersion: 1, message: "改成银色", attributes: {} });
+    expect((await t.service.readDraft(t.h.userId, session.id)).item).toMatchObject({ text: "", pendingTurnId: null });
+    await t.service.saveDraft(t.h.userId, session.id, { ...t.draft("下一条未发送的内容", 1), pendingTurnId: turnId });
+    expect((await t.service.readDraft(t.h.userId, session.id)).item).toMatchObject({ text: "下一条未发送的内容", pendingTurnId: null });
+    expect(t.h.creative.createTask).not.toHaveBeenCalled();
+  });
+  it("removes only confirmed versions from drafts and retains a later unsubmitted edit", async () => {
+    const t = await setup(), { item: session } = await t.create(), other = await t.create();
+    await t.service.saveDraft(t.h.userId, session.id, { ...t.draft(""), attributes: {} }); await t.service.saveDraft(t.h.userId, other.item.id, t.draft());
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: 1, message: "将项链改成银色", attributes: {} }); await t.service.runOnce();
+    const key = randomUUID(); await t.service.generate(t.h.userId, session.id, { idempotencyKey: key, expectedVersion: 2, expectedPriceVersion: t.h.policies.creative.priceVersion }); await t.h.runtime().scheduler.runOnce();
+    const task = await t.h.runtime().service.get(t.h.userId, key);
+    const confirmed = await t.h.request(`/api/ai/agent-tasks/${key}/confirm`, { ...task.design!, idempotencyKey: key }); expect(confirmed.status).toBe(200);
+    expect((await t.service.drafts(t.h.userId, null)).items.map(item => item.sessionId)).toEqual([other.item.id]);
+    await t.service.saveDraft(t.h.userId, session.id, t.draft("新修改", 1));
+    expect((await t.service.drafts(t.h.userId, null)).items).toHaveLength(2);
+  });
+  it("filters live templates by store-owner follow, product favorite and literal search; expires credits honestly", async () => {
+    const t = await setup(), store = randomUUID(), product = randomUUID(), category = randomUUID();
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'首饰',$2)", [category, category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'微光首饰',$3,'merchant','active',clock_timestamp()+interval '1 day')", [store, t.h.foreign, store]);
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status,customizable,cover_url) values($1::uuid,$2::uuid,$3::uuid,'水滴银项链','首饰',10,'active',true,'https://synthetic.invalid/necklace.png')", [product, store, category]);
+    const query = (mode: string, q = "") => new URLSearchParams({ mode, q });
+    expect((await t.service.templates(null, query("recommended", "水滴"))).items.map(item => item.id)).toContain(product);
+    expect((await t.service.templates(t.h.userId, query("saved"))).items).toEqual([]);
+    await database.query("insert into product_favorites(user_id,product_id) values($1::uuid,$2::uuid)", [t.h.userId, product]);
+    await database.query("insert into content_follows(follower_id,creator_id) values($1::uuid,$2::uuid)", [t.h.userId, t.h.foreign]);
+    expect((await t.service.templates(t.h.userId, query("saved"))).items.map(item => item.id)).toEqual([product]);
+    expect((await t.service.templates(t.h.userId, query("following", "微光"))).items.map(item => item.id)).toEqual([product]);
+    expect((await t.service.templates(t.h.foreign, query("saved"))).items).toEqual([]);
+    expect((await t.service.templates(null, query("recommended", "%"))).items).toEqual([]);
+    await expect(t.service.templates(null, query("saved"))).rejects.toMatchObject({ statusCode: 401 });
+    await database.query("update products set status='inactive' where id=$1::uuid", [product]);
+    expect((await t.service.templates(t.h.userId, query("saved"))).items).toEqual([]);
+    expect(await t.service.credits(t.h.userId)).toEqual({ availableCredits: null });
+    await database.query("insert into ai_credit_accounts(user_id,available_credits) values($1::uuid,42)", [t.h.userId]);
+    expect((await t.service.credits(t.h.userId)).availableCredits).toBe(42);
+    await database.query("update ai_credit_accounts set available_credits=0 where user_id=$1::uuid", [t.h.userId]);
+    expect((await t.service.credits(t.h.userId)).availableCredits).toBe(0);
+    await database.query("update ai_credit_accounts set cycle_ends_at=clock_timestamp()-interval '1 second' where user_id=$1::uuid", [t.h.userId]);
+    expect(await t.service.credits(t.h.userId)).toEqual({ availableCredits: null });
+  });
+  it("paginates drafts and templates without losing entries that share timestamp precision", async () => {
+    const t = await setup(), ids: string[] = [];
+    for (let n = 0; n < 23; n++) {
+      const { item } = await t.create(); ids.push(item.id);
+      await t.service.saveDraft(t.h.userId, item.id, t.draft(`草稿 ${n}`));
+    }
+    await database.query("update ai_designer_sessions set updated_at='2026-09-30T10:00:00.123451Z' where user_id=$1::uuid", [t.h.userId]);
+    await database.query("update designer_workspace.drafts set updated_at='2026-09-30T10:00:00.123450Z' where user_id=$1::uuid", [t.h.userId]);
+    const first = await t.service.drafts(t.h.userId, null), next = await t.service.drafts(t.h.userId, first.nextCursor);
+    expect(first.items).toHaveLength(20); expect(next.items).toHaveLength(3); expect(next.nextCursor).toBeNull();
+    expect([...first.items, ...next.items].map(item => item.sessionId).sort()).toEqual(ids.sort());
+    const store = randomUUID(), category = randomUUID(), products = Array.from({ length: 23 }, () => randomUUID());
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'首饰',$2)", [category, category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'分页店铺',$3,'merchant','active',clock_timestamp()+interval '1 day')", [store, t.h.foreign, store]);
+    for (const product of products) {
+      await database.query("insert into products(id,store_id,category_id,name,category,base_price,status,customizable,cover_url,created_at) values($1::uuid,$2::uuid,$3::uuid,'分页项链','首饰',10,'active',true,'https://synthetic.invalid/necklace.png','2026-09-30T10:00:00.123451Z')", [product, store, category]);
+      await database.query("insert into product_favorites(user_id,product_id) values($1::uuid,$2::uuid)", [t.h.userId, product]);
+    }
+    const page1 = await t.service.templates(t.h.userId, new URLSearchParams({ mode: "saved" }));
+    const page2 = await t.service.templates(t.h.userId, new URLSearchParams({ mode: "saved", after: page1.nextCursor! }));
+    expect(page1.items).toHaveLength(20); expect(page2.items).toHaveLength(3); expect(page2.nextCursor).toBeNull();
+    expect([...page1.items, ...page2.items].map(item => item.id).sort()).toEqual(products.sort());
+    await expect(t.service.drafts(t.h.userId, "not_a_cursor")).rejects.toMatchObject({ statusCode: 400 });
+  });
+  it("routes public recommendations anonymously while draft and personal tabs require authentication with no-store", async () => {
+    const t = await setup(), route = createDesignerSessionRoutes({ service: t.service, authenticate: async req => {
+      if (req.headers.authorization !== `Bearer ${t.h.userId}`) throw Object.assign(Error("sign in"), { statusCode: 401 }); return { accountId: t.h.userId };
+    } });
+    const server = createServer((req, res) => { void route({ req, res, url: new URL(req.url!, "http://127.0.0.1") }).then(handled => { if (!handled) { res.statusCode = 404; res.end(); } }).catch(error => sendError(res, error)); });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve)); cleanups.push(() => new Promise<void>(resolve => server.close(() => resolve())));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ai/designer/sessions`;
+    expect((await fetch(`${base}/templates?mode=recommended`)).status).toBe(200);
+    for (const path of ["drafts", "credits", "templates?mode=saved", "templates?mode=following"]) expect((await fetch(`${base}/${path}`)).status).toBe(401);
+    const read = await fetch(`${base}/drafts`, { headers: { Authorization: `Bearer ${t.h.userId}` } }); expect(read.status).toBe(200); expect(read.headers.get("cache-control")).toContain("no-store");
+  });
+});
