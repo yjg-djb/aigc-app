@@ -125,7 +125,7 @@ import { selectDesignerOrderHostProfile } from "./candidates/designer-order-host
 import { designerOrderIntentsMigrations } from "./candidates/designer-order-intents-migrations.ts";
 import { createDesignerOrderRuntimeFromEnvironment } from "./candidates/designer-order-resources.ts";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
-import { isManagedAgentPath } from "./api/agent-app-routing.ts";
+import { isManagedAgentPath, isAnonymousDesignerTemplateRead } from "./api/agent-app-routing.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
 
@@ -750,7 +750,8 @@ export async function startServer(options = {}) {
           const requestUrl = new URL(req.url, "http://127.0.0.1");
           const grantToken = requestUrl.searchParams.get("access_token") ?? "";
           // Machine-to-machine readers validate a hashed, expiring DB grant and owner status.
-          // Every other managed App route still requires the consumer JWT here and again inside the host.
+          // Anonymous recommended templates expose only the eligible public catalogue.
+          // Other managed App routes require the consumer JWT here and again inside the host.
           const grantReader = req.method === "GET" && req.headers.authorization === undefined
             && req.headers["x-ido-identity-scope"] === undefined
             && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content", "/api/ai/designer-reference/content"].includes(requestUrl.pathname)
@@ -758,7 +759,7 @@ export async function startServer(options = {}) {
             && /^[A-Za-z0-9_-]{32,256}$/u.test(grantToken)
             && (requestUrl.pathname !== "/api/ai/designer-reference/content"
               || grantToken.length === 43 && Buffer.from(grantToken, "base64url").toString("base64url") === grantToken);
-          if ((isManagedAgentPath(req.url) && !grantReader) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
+          if ((isManagedAgentPath(req.url) && !grantReader && !isAnonymousDesignerTemplateRead(req)) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
         }
         const url = new URL(req.url, `http://${req.headers.host}`);
         if (designerMerchantRoute && await designerMerchantRoute({ req, res, url })) return;

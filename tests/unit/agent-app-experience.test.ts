@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { createApiLifecycle } from "../../server/api/lifecycle.ts";
 import type { ApiServerRuntime } from "../../server/api/server.ts";
 import type { startConfiguredAgentAppHost } from "../../server/candidates/agent-app-resources.ts";
-import { isManagedAgentPath } from "../../server/api/agent-app-routing.ts";
+import { isManagedAgentPath, isAnonymousDesignerTemplateRead } from "../../server/api/agent-app-routing.ts";
 import { startAgentAppExperience } from "../../server/candidates/agent-app-experience-entry.mjs";
 import { loadAgentAppMediaConfiguration } from "../../server/candidates/agent-app-media-configuration.ts";
 import { agentApiFixtureEnvironment } from "../fixtures/agent-app-api.ts";
@@ -67,4 +67,21 @@ it("accepts the existing public candidate path for generated media URLs without 
   for (const pathPrefix of ["/../private", "//elsewhere.invalid", "/mobile-candidate/app-api?access_token=synthetic"]) {
     expect(() => loadAgentAppMediaConfiguration({ ...env, AGENT_APP_MEDIA_PATH_PREFIX: pathPrefix })).toThrow();
   }
+});
+
+it.each(["", "?mode=recommended&q=%E9%A1%B9%E9%93%BE", "?q=necklace&after=cursor"])("allows only anonymous recommended template GET %s", query => {
+  expect(isAnonymousDesignerTemplateRead({ method: "GET", url: "/api/ai/designer/sessions/templates" + query, headers: {} })).toBe(true);
+});
+it.each([
+  ["POST", "/api/ai/designer/sessions/templates", {}], ["HEAD", "/api/ai/designer/sessions/templates", {}],
+  ["GET", "/api/ai/designer/sessions/drafts", {}], ["GET", "/api/ai/designer/sessions/credits", {}],
+  ["GET", "/api/ai/designer/sessions/templates?mode=saved", {}], ["GET", "/api/ai/designer/sessions/templates?mode=following", {}],
+  ["GET", "/api/ai/designer/sessions/templates?mode=recommended&mode=saved", {}],
+  ["GET", "/api/ai/designer/sessions/templates?accountId=foreign", {}],
+  ["GET", "/api/ai/designer/sessions/templates", { authorization: "" }],
+  ["GET", "/api/ai/designer/sessions/templates", { authorization: "Bearer invalid-token" }],
+  ["GET", "/api/ai/designer/sessions/templates", { "x-ido-identity-scope": "store" }],
+  ["GET", "/api/ai/designer/sessions/%74emplates", {}], ["GET", "/api/ai/designer/sessions/x/../templates", {}],
+] as const)("keeps protected or ambiguous template input behind authentication: %s %s", (method, url, headers) => {
+  expect(isAnonymousDesignerTemplateRead({ method, url, headers })).toBe(false);
 });

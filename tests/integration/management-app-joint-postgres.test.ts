@@ -17,9 +17,12 @@ import { assessRuntimeReadiness, decodeRuntimeHealth, decodeRuntimeDependency } 
 import { agentAppFixture } from '../fixtures/agent-app-runtime.ts';
 import { agentAppHostEnvironment } from '../fixtures/agent-app-host.ts';
 import { designerGuide } from '../fixtures/designer-guide.ts';
+import { installDesignerWorkspaceSchema } from '../../server/storage/postgres/designer-workspace-schema.ts';
 
 const connection = process.env.MANAGEMENT_APP_TEST_DATABASE_URL;
-if (connection && connection !== 'postgres://postgres:management-local-test@127.0.0.1:56441/postgres') throw Error('ISOLATED_MANAGEMENT_APP_DATABASE_REQUIRED');
+// Fixed loopback fallback for Windows hosts that reserve the original test port.
+if (connection && !['postgres://postgres:management-local-test@127.0.0.1:56441/postgres',
+  'postgres://postgres:management-local-test@127.0.0.1:25437/postgres'].includes(connection)) throw Error('ISOLATED_MANAGEMENT_APP_DATABASE_REQUIRED');
 describe.skipIf(!connection).sequential('current App host + companion + independent management over real HTTP/PostgreSQL', () => {
   const databaseName = `management_app_${randomUUID().replaceAll('-', '')}`;
   const keys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -95,6 +98,27 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
     expect(assessRuntimeReadiness({health,readiness},'protected-core')).toMatchObject({status:'ready'});
     expect((await request('/api/merchant/store','store')).status).toBe(200);
     expect((await request('/api/admin/access')).status).toBe(200);
+  });
+  it('serves anonymous template search through the actual App ingress while drafts stay account-owned',async()=>{
+    const prefix='/api/ai/designer/sessions';
+    for(const query of ['', '?mode=recommended&q=项链']) {
+      const response=await fetch(base+prefix+'/templates'+query);
+      expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toContain('no-store');
+      expect(await response.json()).toMatchObject({items:expect.any(Array)});
+    }
+    for(const suffix of ['/drafts','/credits','/templates?mode=saved','/templates?mode=following']) {
+      expect((await fetch(base+prefix+suffix)).status).toBe(401);
+    }
+    expect((await fetch(base+prefix+'/templates?mode=recommended',{headers:{Authorization:'Bearer invalid-token'}})).status).toBe(401);
+    expect((await fetch(base+prefix+'/templates?mode=recommended',{headers:{'x-ido-identity-scope':'store'}})).status).toBe(403);
+    await installDesignerWorkspaceSchema(db);
+    const id=randomUUID();
+    expect((await request(prefix,'consumer',{idempotencyKey:id,template:{id:'local-necklace',title:'项链',productType:'首饰'},attributes:{}},'POST')).status).toBe(201);
+    const saved=await request(prefix+'/'+id+'/draft','consumer',{idempotencyKey:randomUUID(),expectedRevision:0,text:'只改成银色',attributes:{}},'POST');
+    expect(saved.status).toBe(200);
+    expect((await request(prefix+'/drafts','consumer')).body).toMatchObject({items:[{sessionId:id,summary:'只改成银色'}]});
+    expect((await request(prefix+'/'+id+'/draft','store')).status).toBe(401);
+    expect(fixture.creative.createTask).not.toHaveBeenCalled();
   });
   it('rejects crossing all three signed identity domains, including private operation routes',async()=>{
     for(const domain of ['consumer','store'] as const)expect((await request('/api/admin/ai-private-recovery',domain)).status).toBe(401);

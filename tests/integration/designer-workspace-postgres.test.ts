@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -8,7 +11,7 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { designerAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { createDesignerSessionService } from "../../server/candidates/designer-session-service.ts";
-import { installDesignerWorkspaceSchema } from "../../server/storage/postgres/designer-workspace-schema.ts";
+import { designerWorkspaceChecksum, installDesignerWorkspaceSchema } from "../../server/storage/postgres/designer-workspace-schema.ts";
 import { createDesignerSessionRoutes } from "../../server/api/routes/designer-session-routes.ts";
 import { sendError } from "../../server/api/http.mjs";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
@@ -16,11 +19,11 @@ import { designerGuide } from "../fixtures/designer-guide.ts";
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 describe.skipIf(!url).sequential("designer workspace persistence and account filters", () => {
-  let database: Database, admin: Database;
+  let database: Database, admin: Database, connectionString: string;
   const name = `workspace_${randomUUID().replaceAll("-", "")}`, cleanups: (() => Promise<void>)[] = [];
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
-    const connection = new URL(url!); connection.pathname = `/${name}`; database = createPostgresDatabase({ connectionString: connection.toString() });
+    const connection = new URL(url!); connection.pathname = `/${name}`; connectionString = connection.toString(); database = createPostgresDatabase({ connectionString: connection.toString() });
     await applyPostgresMigrations(database, designerAppRuntimeMigrations);
   }, 60000);
   afterAll(async () => { for (const close of cleanups.reverse()) await close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
@@ -36,7 +39,19 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
   it("fails visibly before installation and installs additively/idempotently without changing the historical ledger", async () => {
     const t = await setup(), before = (await database.query("select * from app_schema_migrations order by id")).rows;
     await expect(t.service.drafts(t.h.userId, null)).rejects.toMatchObject({ code: "AI_DESIGNER_DRAFT_SCHEMA_REQUIRED" });
-    await installDesignerWorkspaceSchema(database); await installDesignerWorkspaceSchema(database);
+    const script = fileURLToPath(new URL("../../ops/designer-workspace/schema-operation.mjs", import.meta.url));
+    const execute = (args: string[]) => promisify(execFile)(process.execPath, [script, ...args], {
+      env: { ...process.env, DATABASE_URL: connectionString }, timeout: 10000,
+    });
+    const bound = ["--database-name", name, "--expected-checksum", designerWorkspaceChecksum];
+    await expect(execute(["--database-name", "wrong_target", "--expected-checksum", designerWorkspaceChecksum])).rejects.toMatchObject({ code: 1 });
+    await expect(execute(["--database-name", name, "--expected-checksum", "0".repeat(64)])).rejects.toMatchObject({ code: 1 });
+    await expect(execute([...bound, "--operation", "install"])).rejects.toMatchObject({ code: 1 });
+    expect(JSON.parse((await execute(bound)).stdout)).toMatchObject({ status: "schema-not-installed", paidCalls: 0, runtimeSwitched: false });
+    expect((await database.query("select to_regnamespace('designer_workspace') is null absent")).rows[0]?.absent).toBe(true);
+    expect(JSON.parse((await execute([...bound, "--operation", "install", "--apply"])).stdout)).toMatchObject({ status: "schema-installed-verified" });
+    expect(JSON.parse((await execute(bound)).stdout)).toMatchObject({ status: "schema-verified", alreadyPresent: true });
+    await installDesignerWorkspaceSchema(database);
     expect((await database.query("select * from app_schema_migrations order by id")).rows).toEqual(before);
   });
   it("preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts", async () => {

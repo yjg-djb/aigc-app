@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
+import { isAnonymousDesignerTemplateRead } from "../agent-app-routing.ts";
 const designerError = (code: string, statusCode: number) => Object.assign(new Error("设计请求暂不可用"), { code: `AI_DESIGNER_${code}`, statusCode, expose: true });
 
 export function createDesignerSessionRoutes(options:{
@@ -24,7 +25,7 @@ export function createDesignerSessionRoutes(options:{
     if(workspace&&(req.method==="GET"||req.method==="POST"&&workspace[1]!.endsWith("/draft"))) {
       res.setHeader("Cache-Control","no-store, private");res.setHeader("Pragma","no-cache");res.setHeader("X-Content-Type-Options","nosniff");
       const kind=workspace[1]!,service=options.service;
-      const publicTemplates=kind==="templates"&&(url.searchParams.get("mode")??"recommended")==="recommended"&&!req.headers.authorization;
+      const publicTemplates=isAnonymousDesignerTemplateRead(req);
       const accountId=publicTemplates?null:(await options.authenticate(req)).accountId;
       if(!service)throw designerError("NOT_CONFIGURED",503);
       if(kind!=="templates"&&(kind==="drafts"?[...url.searchParams.keys()].some(key=>key!=="after")||url.searchParams.getAll("after").length>1:!!url.search))throw designerError("INPUT_INVALID",400);
