@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "be8dab3828b299fcf2dc596ec93643ce99d776c2",
+  "build": {
+    "id": "0c378498-ce99-4b5b-9bf8-0e5a11a9a68d",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "createdAt": "2026-09-30T08:04:00.368Z",
+    "completedAt": "2026-09-30T08:07:25.284Z",
+    "appVersion": "0.1.0",
+    "appBuildVersion": "16",
+    "distribution": "INTERNAL",
+    "buildProfile": "internal-release",
+    "artifacts": {
+      "buildUrl": "https://expo.dev/artifacts/eas/jTnZmsN41QMwwdHZ6lENNuR59b5E2VrK8a8qOsFjj-c.ipa",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/jTnZmsN41QMwwdHZ6lENNuR59b5E2VrK8a8qOsFjj-c.ipa"
+    }
+  },
+  "download": {
+    "buildId": "0c378498-ce99-4b5b-9bf8-0e5a11a9a68d",
+    "sourceCommit": "be8dab3828b299fcf2dc596ec93643ce99d776c2",
+    "platform": "IOS",
+    "profile": "internal-release",
+    "buildNumber": "16",
+    "version": "0.1.0",
+    "url": "https://expo.dev/artifacts/eas/jTnZmsN41QMwwdHZ6lENNuR59b5E2VrK8a8qOsFjj-c.ipa",
+    "file": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\ios-device-build-20260930-v1\\ido-0.1.0-16.ipa",
+    "bytes": 16790422,
+    "sha256": "8ccba379c94e9d27e8952aa244fa151917ea76a1936aa322e6b33675af6adf3e",
+    "downloadedAt": "2026-09-30T08:08:32.947Z"
+  },
+  "staticReviewStatus": "static-checks-passed-with-macos-and-runtime-limitations",
+  "deviceAcceptance": "pending-user-validation",
+  "backendDeployedByThisTask": false
+}
