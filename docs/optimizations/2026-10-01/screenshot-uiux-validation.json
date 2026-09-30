@@ -1,0 +1,298 @@
+{
+  "recorded_at": "2026-10-01",
+  "status": "source-and-local-validation-complete",
+  "baseline_commit": "e193e93afa7dff515c5947e75b7a8901440236be",
+  "checkpoint": "checkpoint/uiux-feedback-before-20260930-e193e93af",
+  "server_commit": "3120c460ead31be1064af64bcbc63ecbded7f466",
+  "mobile_commit": "332b48e10c292ac5de89649a9723d7fd94b9a4fd",
+  "live_deployed": false,
+  "new_binary_built": false,
+  "real_device_verified": false,
+  "paid_model_calls": 0,
+  "schema_checksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+  "validation": {
+    "mobile_flow": {
+      "files": 49,
+      "passed": 428,
+      "failed": 0,
+      "log": ".tmp/uiux-mobile-all-final.log"
+    },
+    "static_mobile_contracts": {
+      "passed": 946,
+      "failed": 0,
+      "skipped": 0,
+      "log": ".tmp/uiux-contracts-final.log"
+    },
+    "postgres_unique": {
+      "passed": 33,
+      "existing_designer": 26,
+      "new_workspace": 7,
+      "logs": [
+        ".tmp/uiux-workspace-postgres.log",
+        ".tmp/uiux-workspace-postgres-final.log"
+      ]
+    },
+    "targeted_after_final_edits": {
+      "passed_runs": [
+        94,
+        70
+      ],
+      "not_added_to_unique_total": true,
+      "logs": [
+        ".tmp/uiux-targeted-final.log",
+        ".tmp/uiux-last-touch.log"
+      ]
+    },
+    "types": [
+      "mobile",
+      "server",
+      "new-workspace-postgres-test"
+    ],
+    "architecture": {
+      "server_modules": 497,
+      "mobile_guardrails": "pass",
+      "staging_binding": "pass",
+      "public_config": "pass"
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 6,
+      "log": ".tmp/uiux-lint-final.log"
+    },
+    "layout": {
+      "adapter": "DOM primitives rendering actual RN components",
+      "synthetic_data": true,
+      "viewports": [
+        [
+          375,
+          812
+        ],
+        [
+          844,
+          390
+        ]
+      ],
+      "horizontal_overflow": false,
+      "screenshots_viewed": 4,
+      "device_acceptance": false
+    }
+  },
+  "cleanup": {
+    "temporary_database_count_remaining": 0,
+    "test_container_removed": true,
+    "preview_service_stopped": true,
+    "unrelated_pycache_preserved": true
+  },
+  "source_hashes": [
+    {
+      "path": "apps/mobile/assets/control-outline/file-pen-line.png",
+      "sha256": "703fbd70684bc2852e5550da36702b1c6562874616cb105152a57f21daf8bf00",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/assets/control-outline/file-pen-line.svg",
+      "sha256": "997e2e7f07335ce3f64efaf705d7f27b1fa10792a32460ff19ad1378dbd061ba",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/assets/control-outline/file-pen-line@2x.png",
+      "sha256": "a5820948d8e9f7122434350c829d37e2cb201b8cff43d22097b01658fc058594",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/assets/control-outline/file-pen-line@3x.png",
+      "sha256": "a4a6ec69a60911971b5fc9165fbb90e64c60aac70ba6392fa49753046c2401be",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/scripts/export-outline-icons.mjs",
+      "sha256": "254cc5693bbd2e063687524ef493e36075fe914a05462d926d685e9fa02255d1",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "da27e487c7bcafee8974d861712463105087a349d290c874926ec1f2c6e89e8b",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/content/ContentMutationFeedbackView.tsx",
+      "sha256": "73f274de1c071545615c74ad466f254369a619d551e7b7f53a0f54da11ebd64b",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/content/PublicContentDetailScreen.tsx",
+      "sha256": "e810f9f6fc6022ca0a366f944b5f5597e2ab010dd664158e89d88f9d4a2bbbdf",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/content/PublicContentInteractionBar.tsx",
+      "sha256": "01fbf1bc43d0aea3723d98f777fef978f68072d6249330c5f411b77fd241fd29",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreateConversation.tsx",
+      "sha256": "2569ee714f6605ea5f6187b43fc31b909612c7ba54b420a9983d2648339d0fb9",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreatePromptComposer.tsx",
+      "sha256": "927921af42d458cefd602217d48bfdcfc72803c83dacf2abd88720222f09fd89",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreateScreen.tsx",
+      "sha256": "dac9864f0a3c3333e3f49e98b14b58aa46aa3d95b2717ddfbc7b94fc6d2a2a0a",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreationDraftPicker.tsx",
+      "sha256": "cf82f95954598e3ea6593c82951a109bdc160c93e7d1572f8d9678dd4d5a07d9",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/ShopTemplatePicker.tsx",
+      "sha256": "ce5d66bd6dfe7d9188b7f693092a0c7837179654af57cbead137a50b91904096",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/creationWorkspaceRegistry.ts",
+      "sha256": "f671a1ef512f0599725229e000a198315469d2b713a66b417bce92a12e991d95",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/designerDraftWorkspace.ts",
+      "sha256": "3d0a22273c39100e871bb795f459655b3c2683f64bf5d64d48c288f4d5b422c6",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/designerSessionController.ts",
+      "sha256": "c3299dff712b9174a54d58b3fcfda21315dd8fa089f850249ebd8ffdfe8c3c8b",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/useCreationCredits.ts",
+      "sha256": "ee4d71516de90afecdb19f92537bf7a3a65ea32c90647dd458a9cc5c4df9d725",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/useDesignerSession.ts",
+      "sha256": "15761f43993f54023a3df08a2ea5e1b5ec3ae70bf768332f7d04106e0f3feb97",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/create/useShopTemplates.ts",
+      "sha256": "78daec06c4aa02a6b75c2f8e712aa4b4893a2901a139b03fbe81c595d37b00ca",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/discover/PublicStoryPage.tsx",
+      "sha256": "bf188912a2be89ca74e2301b593162c3ab80231721c7995b7f104234bbb0fd9f",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/features/discover/RelatedProductsSheet.tsx",
+      "sha256": "263f600f226a8296109e7625597897b59eea607bc226ac2708429996aaa76877",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/shared/ai/designerWorkspaceClient.ts",
+      "sha256": "864e52ddbf47ad2538e7f5f28ac7db1e900566975178ee4220301092fc6ae1e4",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/shared/messages/creationDrafts.ts",
+      "sha256": "2eec8b9718a433bae27fbe6afc66811db177b3d8eb2e9645f936c59844af7936",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/shared/messages/shopTemplates.ts",
+      "sha256": "7d5ac21df1854010cecd79e226d2708dcb00973ee2a87c1bfaecf0aa6f977cb4",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/src/shared/ui/OutlineIcon.tsx",
+      "sha256": "c5289810a0e935664e33984ceca8a7ddddda11e615ab3c70f1315eb5bde87c8b",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/ai-canvas-generation.test.tsx",
+      "sha256": "ae15078170da81898de45817a428b44922e0a03143fe0e069a6ecfa31b8935d5",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "sha256": "c4cff73ed844d29671108697614b3f12e10e8a01524804a33fcf1b879c40bd18",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/create-canvas.test.tsx",
+      "sha256": "dfacd8eed194979dacb597dca6d21cff06db7e82c89176ccb0103080f27831e6",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/create-conversation-scroll.test.tsx",
+      "sha256": "dc1739593f0ae761850379b2309591e2a7382c330e1594b2d3597d83e2e0fbfe",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/designer-drafts.test.tsx",
+      "sha256": "c7ecd15bd241589547a2dbbe68bedd4aeaf2519ece613237fb8be5e3cf14f2a7",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/discover-market-presentation.test.tsx",
+      "sha256": "cba2cacb575bf00daafbc3034407285dcf463c89a30e578478c2c76ac4560e7f",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/home-reaction-recovery.test.tsx",
+      "sha256": "45568467c0863d5020ab48bc24def3278d6333d2c5afc0e07ec53f4fe6211b1c",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/related-products-motion.test.tsx",
+      "sha256": "b390d2c6f4db3f2f9b950e44cc61b4146294859f17967da320c9b60746e854a8",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/shop-template-fixtures.ts",
+      "sha256": "0d7ce092b1caa6cd6f8e2d3aa01d0acea58f8ff34cd8bc27d260d704f319dd31",
+      "basis": "git-blob"
+    },
+    {
+      "path": "apps/mobile/tests/shop-templates.test.tsx",
+      "sha256": "446609904799d4f3d37405c05808822aaa0307eaba6850f2ce642b9e595eb647",
+      "basis": "git-blob"
+    },
+    {
+      "path": "ops/designer-workspace/schema-operation.mjs",
+      "sha256": "2eba38a4ac304f3f7c6201e9701b1697b7291d6d198a6739c66ea337f746d932",
+      "basis": "git-blob"
+    },
+    {
+      "path": "server/api/routes/designer-session-routes.ts",
+      "sha256": "4e7a79d55d7902fcd4877b15e60a5c2a0b69944f5f6db3832f79ef61f40d763f",
+      "basis": "git-blob"
+    },
+    {
+      "path": "server/candidates/designer-session-service.ts",
+      "sha256": "caa95ba301440717ae57281bd9c012631123416cd12a397cebbc9b08c3c7d1f9",
+      "basis": "git-blob"
+    },
+    {
+      "path": "server/storage/postgres/designer-workspace-repository.ts",
+      "sha256": "10f4d6ae90a7883761298fccd17bfce50dca084b1a42bb10a34c6789117feab8",
+      "basis": "git-blob"
+    },
+    {
+      "path": "server/storage/postgres/designer-workspace-schema.ts",
+      "sha256": "a2cca4db035cb147583291c03b6e4ccf11b9a3093dedb2021c35dfefc1cd5d06",
+      "basis": "git-blob"
+    },
+    {
+      "path": "tests/integration/designer-workspace-postgres.test.ts",
+      "sha256": "0abcf888628969e4ab5768bf1ffa1712677ad807c198e565d0be00ef6ee4e97b",
+      "basis": "git-blob"
+    }
+  ]
+}
