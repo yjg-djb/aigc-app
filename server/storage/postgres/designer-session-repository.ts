@@ -235,10 +235,14 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         }
         let previous:{taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string}|undefined;
         if(current.latestGeneration&&current.latestGeneration.sessionVersion<current.version){
-          const source=(await tx.query<{task_id:string;brief_json:string}>(`select s.task_id,s.brief_json from ai_confirmed_design_sources s
+          const source=(await tx.query<{task_id:string;brief_json:string;product_type:string|null}>(`select s.task_id,s.brief_json,
+            j.input->'creative_agent'->'creative'->>'product_type' as product_type from ai_confirmed_design_sources s
             join ai_generation_jobs j on j.id=s.generation_id and j.status='completed'
             where s.generation_id=$1::uuid and s.user_id=$2::uuid and s.project_id=$3::uuid for share of s,j`,[current.latestGeneration.id,user,id])).rows[0];
           if(source){
+            // A revision belongs to the completed design, not today's catalog metadata.
+            // The admitted command also covers accepted briefs without product_type.
+            generationProductType=source.product_type??current.template.productType;
             const selected=input.conceptId?current.design.concepts.find(item=>item.id===input.conceptId):null;
             // The cumulative prompt already contains every retained edit. Appending
             // all historical turns would exceed the upstream limit as a session grows.

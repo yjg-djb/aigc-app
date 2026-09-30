@@ -77,6 +77,33 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     expect(revised).toMatchObject({creative_agent:{creative:{source_task_id:task.design!.taskId,base_brief:expect.any(Object),revision_mode:"cumulative",revision_instruction:expect.stringContaining("把拉链改为隐藏式，其他不变")}}});
     expect(revised).toMatchObject({creative_agent:{creative:{revision_instruction:expect.stringContaining("本次累计设计要求（属性修改已合并，以此为准）")}}});
   },30000);
+  it("retains the admitted garment type when revising a completed design after catalog metadata changes",async()=>{
+    const t=await setup(),store=randomUUID(),product=randomUUID(),category=randomUUID();
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'滑雪服',$2)",[category,category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'Revision test store',$3,'merchant','active',clock_timestamp()+interval '1 day')",[store,t.h.userId,store]);
+    await database.query(`insert into products(id,store_id,category_id,name,category,base_price,status,catalog_attributes)
+      values($1::uuid,$2::uuid,$3::uuid,'滑雪外套','滑雪服',10,'active','{"try_on_slot":"outerwear"}'::jsonb)`,[product,store,category]);
+    const created=await t.service().create(t.h.userId,{idempotencyKey:randomUUID(),template:{id:product,productId:product,title:"滑雪外套",productType:"滑雪服"},attributes:{}});
+    await t.service().turn(t.h.userId,created.item.id,t.turn());await t.service().runOnce();
+    const first=t.generate();await t.service().generate(t.h.userId,created.item.id,first);await t.h.runtime().scheduler.runOnce();
+    const original=await t.h.runtime().service.get(t.h.userId,first.idempotencyKey);expect(original.state).toBe("completed");
+    const readInput=async(id:string)=>(await database.query<{input:Record<string,unknown>}>("select input from ai_generation_jobs where id=$1::uuid",[id])).rows[0]!.input;
+    expect(await readInput(first.idempotencyKey)).toMatchObject({creative_agent:{creative:{product_type:"外套"}}});
+    await database.query(`update products set catalog_attributes='{"try_on_slot":"bottom"}'::jsonb where id=$1::uuid`,[product]);
+    t.engine.guide.mockResolvedValueOnce(designerGuide("红色"));
+    await t.service().turn(t.h.userId,created.item.id,t.turn("只把主色改成红色，其他不变",2));await t.service().runOnce();
+    const revision=t.generate(3);await t.service().generate(t.h.userId,created.item.id,revision);
+    expect(await readInput(revision.idempotencyKey)).toMatchObject({creative_agent:{creative:{product_type:"外套",preferences:{colors:["红色"]},
+      source_task_id:original.design!.taskId,base_brief:expect.any(Object),revision_mode:"cumulative"}}});
+    // Historical accepted briefs may omit product_type; the admitted input is authoritative.
+    const source=(await database.query<{brief_json:string}>("select brief_json from ai_confirmed_design_sources where generation_id=$1::uuid",[first.idempotencyKey])).rows[0]!;
+    expect(JSON.parse(source.brief_json)).not.toHaveProperty("product_type");
+    const credit=await t.h.credit();t.restart();
+    expect((await t.service().generate(t.h.userId,created.item.id,revision)).replayed).toBe(true);expect(await t.h.credit()).toEqual(credit);
+    expect((await t.service().get(t.h.userId,created.item.id)).template.productType).toBe("滑雪服");
+    await t.h.runtime().scheduler.runOnce();expect((await t.h.runtime().service.get(t.h.userId,revision.idempotencyKey)).state).toBe("completed");
+    expect(t.h.creative.createTask).toHaveBeenCalledTimes(2);
+  },30000);
   it("rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",async()=>{
     const t=await setup();await t.service().turn(t.h.userId,t.session.id,t.turn());await t.service().runOnce();
     await expect(t.service().turn(t.h.userId,t.session.id,t.turn("修改",1))).rejects.toMatchObject({code:"AI_DESIGNER_VERSION_CONFLICT"});
