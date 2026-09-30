@@ -97,7 +97,6 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct 
         <Pressable accessibilityLabel={content.viewer.saved ? "取消收藏" : "收藏作品"} accessibilityRole="button" accessibilityState={{ disabled: saveDisabled, selected: content.viewer.saved }} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} style={styles.metric}><AppIcon name="bookmark" size={18} color={content.viewer.saved ? colors.ink : colors.muted} /><Text style={styles.meta}>{content.viewer.saved ? "已收藏" : "收藏"}</Text></Pressable>
       </View>
       {actions.mutation.feedback.status === "failure" ? <View style={styles.feedback}><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => void actions.authenticate()} onRetry={() => void actions.mutation.retry()} /></View> : null}
-      {actions.mutation.feedback.status === "submitting" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>正在更新…</Text> : actions.mutation.feedback.status === "success" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>{actions.mutation.feedback.message}</Text> : null}
       <ContentRelatedProducts productIds={content.relatedProductIds} onOpenProduct={onOpenProduct} />
     </ScrollView>
     <View style={styles.actionBar}>

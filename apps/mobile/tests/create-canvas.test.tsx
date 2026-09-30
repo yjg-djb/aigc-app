@@ -117,7 +117,8 @@ it("keeps the original canvas and description when service connection fails", as
   expect(view.queryByText("选择一个设计方向")).toBeNull();
   expect(complete).not.toHaveBeenCalled();
   expect(state.request).not.toHaveBeenCalled();
-  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET"]);
+  expect(state.write.mock.calls.filter(call => call[1].method === "POST").every(call => call[0] === "/api/ai/designer/sessions")).toBe(true);
+  expect(view.getByText("草稿尚未保存，请重试")).toBeDefined();
 });
 
 it("never opens task tools and clears canvas input on account change", () => {
@@ -131,13 +132,14 @@ it("never opens task tools and clears canvas input on account change", () => {
   state.status = "authenticated"; state.binding = "synthetic-session-account-B";
   view.rerender(<CreateScreen {...props} />);
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
-  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET", "GET", "GET"]);
+  expect(state.write.mock.calls.filter(call => call[1].method === "POST").every(call => call[1].expectedSessionBinding === "synthetic-session-account-A")).toBe(true);
 });
 
 it("shows shop templates with their source and no fake owned-work inventory", () => {
   const view = render(<CreateScreen onComplete={() => undefined} onOpenAccount={() => undefined} />);
   fireEvent.click(view.getByRole("button", { name: "切换模板" }));
-  expect(view.getByText("选择店铺模板")).toBeDefined();
+  expect(view.getByLabelText("搜索商品或店铺")).toBeDefined();
+  expect(view.getByRole("tab", { name: "关注" })).toBeDefined();
   expect(view.getAllByText("测试店铺")).toHaveLength(2);
   expect(view.queryByText(zhCN.createCanvas.localReferenceBody)).toBeNull();
   expect(view.queryByRole("tab", { name: "我的作品" })).toBeNull();

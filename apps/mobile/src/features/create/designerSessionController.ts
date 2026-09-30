@@ -45,7 +45,9 @@ const errorMessage = (error: unknown, operation: "read" | "write" = "write") => 
   : ["AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE"].includes(codeOf(error)) ? copy.unavailable : agentWorkspaceError(error, operation);
 
 /** One account/template owns this in-memory view; persisted server sessions remain authoritative. */
-export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes) {
+export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes, workspace?: {
+  read(): Promise<DesignerSession | null>; ensure(): Promise<DesignerSession>;
+}) {
   let state: DesignerSnapshot = { session: null, loading: true, busy: false, error: null, uncertain: false,
     draft: "", attributes: defaults, generationTaskId: null, outgoingMessage: null };
   let lease: { client: DesignerClient; active: boolean } | null = null;
@@ -82,7 +84,7 @@ export function createDesignerSessionController(binding: string, template: Desig
       generationTaskId: intent ? intent.taskId : pending?.kind === "generate" ? pending.key : session.latestGeneration?.id ?? state.generationTaskId });
   }
   async function read(owner: NonNullable<typeof lease>) {
-    const session = state.session ? await owner.client.get(state.session.id, template) : await owner.client.latest(template);
+    const session = state.session ? await owner.client.get(state.session.id, template) : workspace ? await workspace.read() : await owner.client.latest(template);
     assertOwner(owner);
     restored = true;
     if (session) receive(session); else update({ loading: false, error: pending ? copy.unknown : null });
@@ -114,6 +116,7 @@ export function createDesignerSessionController(binding: string, template: Desig
   async function readySession(owner: NonNullable<typeof lease>) {
     if (state.session) return state.session;
     if (state.loading || state.error) throw Object.assign(Error("Restore first"), { code: "AI_DESIGNER_DESIGN_NOT_READY" });
+    if (workspace) { const session = await workspace.ensure(); assertOwner(owner); receive(session); return session; }
     const command: Pending = { kind: "create", key: key() }; pending = command;
     update({ uncertain: true });
     const session = await owner.client.create(template, state.attributes, command.key); assertOwner(owner);

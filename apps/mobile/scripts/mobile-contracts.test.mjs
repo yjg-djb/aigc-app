@@ -3605,7 +3605,12 @@ test("keeps consumer Agent copy within the verified reference and production cap
   assert.match(createPanels, /参考图会参与生成/);
   assert.match(createPanels, /自动读图能力完成验收前/);
   assert.doesNotMatch(copy, /帮助 AI 理解颜色、材质与氛围|已自动识别|已自动理解/);
-  assert.match(createScreen, /AI 额度尚未接入账号服务/);
+  const creditRead = await readFile(new URL("../src/features/create/useCreationCredits.ts", import.meta.url), "utf8");
+  const creditCopy = await readFile(new URL("../src/shared/messages/creationDrafts.ts", import.meta.url), "utf8");
+  assert.match(createScreen, /useCreationCredits/);
+  assert.match(creditRead, /client\.credits\(\)/);
+  assert.match(creditCopy, /remaining \?\? "—"/);
+  assert.match(createConversation, /creationDraftCopy\.points\(generationCredits, remainingCredits\)/);
   assert.match(createPanels, /参考图会参与生成/);
   assert.doesNotMatch(copy, /AI 额度已刷新，当前可用 12 次|当前可用 12 次/);
   assert.match(createConversation, /交互演示 · 未连接真实 Agent/);

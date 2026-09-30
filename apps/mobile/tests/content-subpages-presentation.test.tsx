@@ -147,10 +147,10 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   expect(view.getByText("¥1,280")).toBeDefined(); expect(view.queryByText("商品 1")).toBeNull();
   expect(view.getAllByText("关联商品 · 1")).toHaveLength(1);
   expect(boundary.catalog).toHaveBeenCalledExactlyOnceWith("product-A", { variantLimit: 1, reviewLimit: 1 });
-  fireEvent.click(view.getByRole("button", { name: "展开关联商品为全屏" }));
-  expect(view.getByRole("button", { name: "收起关联商品为半屏" })).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: "收起关联商品为半屏" }));
-  expect(view.getByRole("button", { name: "展开关联商品为全屏" })).toBeDefined(); expect(boundary.catalog).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button", { name: "收起关联商品" }));
+  expect(view.getByRole("button", { name: "查看关联商品" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
+  expect(view.getByRole("button", { name: "收起关联商品" })).toBeDefined(); expect(boundary.catalog).toHaveBeenCalledTimes(1);
   fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` }));
   expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A"); expect(view.queryByRole("dialog")).toBeNull();
   expect(view.queryByTestId("related-products-half")).toBeNull();

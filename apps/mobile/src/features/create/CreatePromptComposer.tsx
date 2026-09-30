@@ -7,7 +7,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 
 type Props = {
-  prompt: string; quotedText?: string; referenceName: string; generating: boolean;
+  inputLocked?: boolean; prompt: string; quotedText?: string; referenceName: string; generating: boolean;
   onLayout?: (height: number) => void; onFocus?: () => void; onRequestLogin?: () => void;
   onChange: (value: string) => void; onSubmit: () => void;
   onClearQuote: () => void; onClearReference: () => void; onReference: () => void; onVoice: () => void; onIP: () => void;
@@ -15,7 +15,7 @@ type Props = {
 const copy = zhCN.createComposer;
 
 /** Local input tools reuse the existing callbacks; opening them never submits a generation. */
-export function CreatePromptComposer({ prompt, quotedText, referenceName, generating, onLayout, onFocus,
+export function CreatePromptComposer({ inputLocked = false, prompt, quotedText, referenceName, generating, onLayout, onFocus,
   onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onVoice, onIP }: Props) {
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<TextInput>(null);
@@ -65,7 +65,7 @@ export function CreatePromptComposer({ prompt, quotedText, referenceName, genera
                 onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
                 style={styles.measure}>{prompt + "\u200b"}</Text>
             </View>
-            <TextInput ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
+            <TextInput editable={!inputLocked} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
             returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
             onFocus={() => { setExpanded(false); onFocus?.(); }} onChangeText={onChange}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}

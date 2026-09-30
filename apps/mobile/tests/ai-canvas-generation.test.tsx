@@ -40,6 +40,8 @@ function setup() {
   const tasks = new Map<string, AgentTask>(), drafts = new Map<string, AgentDraft>();
   const displaySources = new Map<string, DisplaySource>();
   const sessions = new Map<string, DesignerSession>();
+  const workspaceDrafts = new Map<string, { text: string; attributes: Record<string, string>; revision: number; pendingTurnId: string | null; updatedAt: string }>();
+  const confirmed = new Set<string>();
   const sources: Record<TryOnSource, TryOnSourceItem[]> = { work: [], favorite: [], cart: [] };
   const nonGarmentWorks = new Set<string>();
   const controls = { loseSave: false, loseSubmit: false, rejectSubmit: "", rejectKind: "server", rejectStatus: 409,
@@ -53,6 +55,18 @@ function setup() {
     const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
     if (path.startsWith("/api/ai/designer/sessions")) {
       const owned = [...sessions.entries()].filter(([key]) => key.startsWith(`${harness.accountId}:`)).map(([, value]) => value);
+      if (path.endsWith("/credits")) return result({ availableCredits: 99 });
+      if (path.endsWith("/drafts")) return result({ items: owned.filter(s => !confirmed.has(s.id) && (s.messages.length || workspaceDrafts.has(`${harness.accountId}:${s.id}`))).map(s => ({ sessionId: s.id, template: s.template, coverUrl: null,
+        summary: workspaceDrafts.get(`${harness.accountId}:${s.id}`)?.text || s.messages.filter(m => m.role === "user").at(-1)?.content || "", updatedAt: s.updatedAt })), nextCursor: null });
+      if (path.endsWith("/draft")) {
+        const id = path.split("/")[5]!, key = `${harness.accountId}:${id}`;
+        if (options.method === "POST") {
+          const body = options.body as { text: string; attributes: Record<string, string>; expectedRevision: number; pendingTurnId?: string | null };
+          workspaceDrafts.set(key, { text: body.text, attributes: body.attributes, revision: body.expectedRevision + 1, pendingTurnId: body.pendingTurnId ?? null, updatedAt: new Date().toISOString() });
+        }
+        const draft = workspaceDrafts.get(key), admitted = sessions.get(key)?.messages.find(m => m.id === draft?.pendingTurnId);
+        return result({ item: draft ? { ...draft, sessionId: id, ...(admitted ? { pendingTurnId: null, text: draft.text.trim() === admitted.content.trim() ? "" : draft.text } : {}) } : null });
+      }
       if (path.includes("/latest?")) return result({ item: owned.find(s => s.template.id === new URL(path, "https://synthetic.invalid").searchParams.get("templateId")) ?? null });
       if (path === "/api/ai/designer/sessions") {
         const body = options.body as { template: DesignerTemplate; attributes: Record<string, string>; idempotencyKey: string };
@@ -135,7 +149,7 @@ function setup() {
       if (!source) throw Object.assign(Error("missing display source"), { code: "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" });
       return result(source);
     }
-    if (path.endsWith("/confirm")) return result({ confirmationId: uuid(60), replayed: false });
+    if (path.endsWith("/confirm")) { const task = tasks.get(path.split("/").at(-2)!); if (task) confirmed.add(task.projectId); return result({ confirmationId: uuid(60), replayed: false }); }
     if (path.endsWith("/cancel")) {
       const id = path.split("/").at(-2)!, task = tasks.get(id)!;
       const item: AgentTask = { ...task, state: "cancelled", canCancel: false, billing: { ...task.billing, state: "released" } }; tasks.set(id, item);
@@ -156,7 +170,7 @@ function setup() {
   }
   return { tasks, drafts, sessions, controls, complete, image, models, sources, nonGarmentWorks, displaySources };
 }
-const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST");
+const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST" && !call[0].endsWith("/draft"));
 
 it("does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible", async () => {
   const h = setup(); h.sources.work.push(garment("work", 1201, "第一件上衣"), garment("work", 1202, "第二件上衣"));
@@ -377,21 +391,29 @@ afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 
 const studioProps = { cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
 const creation = (onComplete = vi.fn(), onDisplay = vi.fn()) => <CreateScreen onComplete={onComplete} onDisplay={onDisplay} onOpenAccount={vi.fn()} />;
+async function openDraft(view: ReturnType<typeof render>, summary?: string) {
+  fireEvent.click(view.getByRole("button", { name: "创作草稿" })); await flush();
+  const rows = within(view.getByRole("dialog")).getAllByRole("button").filter(button => button.getAttribute("aria-label")?.includes(summary ?? "，"));
+  expect(rows.length).toBeGreaterThan(0); fireEvent.click(rows[0]!); await flush();
+}
 const enterPrompt = (view: ReturnType<typeof render>, prompt = "极简灰色夹克") => fireEvent.change(view.getByLabelText("创作描述"), { target: { value: prompt } });
 
-it("keeps an unsent creation draft and its conversation through a hidden tab without requests or duplicate submission", async () => {
+it("saves the unsent draft on blur, returns to a clean canvas and resumes only from drafts", async () => {
   const h = setup();
   const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}>{creation()}</RetainedEntry>;
   const view = render(screen(true)); await flush();
   enterPrompt(view, "先生成灰色外套"); sendPrompt(view); await flush();
   await finishCreative(h);
   enterPrompt(view, "袖口再改成蓝色，暂时不发送");
-  const count = writes().length, reads = harness.request.mock.calls.length;
+  const count = writes().length;
   view.rerender(screen(false)); await flush();
+  const reads = harness.request.mock.calls.length;
   await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
   expect(harness.request.mock.calls.length).toBe(reads);
   expect(view.queryByAltText(canvasCopy.design)).toBeNull();
   view.rerender(screen(true)); await flush();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
+  await openDraft(view, "袖口再改成蓝色");
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("袖口再改成蓝色，暂时不发送");
   expect(view.getByText("先生成灰色外套")).toBeDefined();
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
@@ -520,6 +542,9 @@ it("switches templates without leaking another product's conversation or image a
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
   expect(writes()).toHaveLength(count);
   fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("熔岩雪脊滑雪服")); await flush();
+  expect(view.queryByText("熔岩模板的设计")).toBeNull();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
+  await openDraft(view, "熔岩模板未发送的修改");
   expect(view.getByText("熔岩模板的设计")).toBeDefined(); expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("熔岩模板未发送的修改"); expect(writes()).toHaveLength(count);
 });
@@ -541,6 +566,8 @@ it("drops late replies after switching templates and only restores the owned ser
   fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("极昼冰川滑雪服")); await flush();
   release(); await flush(); expect(view.queryByText("只属于熔岩模板")).toBeNull(); expect(view.queryByText(readyDesign().reply)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("熔岩雪脊滑雪服")); await flush();
+  expect(view.queryByText("只属于熔岩模板")).toBeNull();
+  await openDraft(view, "只属于熔岩模板");
   expect(view.getByText("只属于熔岩模板")).toBeDefined(); expect(view.getByText(readyDesign().reply)).toBeDefined();
   expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
 });
@@ -565,6 +592,7 @@ it("generates from the original creation canvas, prevents a double submit and au
   expect(view.queryByText(canvasCopy.completed)).toBeNull(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull();
   const before = writes().length; view.unmount();
   const restored = render(creation()); await flush();
+  expect(restored.queryByAltText(canvasCopy.design)).toBeNull(); await openDraft(restored);
   expect(restored.getByAltText(canvasCopy.design)).toBeDefined(); expect(writes()).toHaveLength(before);
 });
 
@@ -649,7 +677,7 @@ it.each(["save", "submit"])("recovers a lost %s receipt through the designer ses
   const view = render(creation()); await flush(); enterPrompt(view);
   requestImage(view); await flush();
   const saved = writes().at(-1)!, count = writes().length;
-  view.unmount(); const restored = render(creation()); await flush(); expect(writes()).toHaveLength(count);
+  view.unmount(); const restored = render(creation()); await flush(); await openDraft(restored); expect(writes()).toHaveLength(count);
   if (lost === "save") {
     expect(h.tasks.size).toBe(0);
     expect(restored.getByText(readyDesign().reply)).toBeDefined();

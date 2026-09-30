@@ -73,8 +73,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
           {content.body ? <Text numberOfLines={3} style={styles.body}>{content.body}</Text> : null}
         </Pressable>
       </ScrollView>
-      {actions.mutation.busy ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{copy.submitting}</Text> : null}
-      {actions.mutation.feedback.status !== "idle" && actions.mutation.feedback.status !== "submitting" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{actions.mutation.feedback.status === "success" ? actions.mutation.feedback.message : pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
+      {actions.mutation.feedback.status === "failure" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
       {content.relatedProductIds.length ? <View style={{ height: barHeight }} /> : null}
     </View>
     {content.relatedProductIds.length ? <RelatedProductsSheet mode={relatedProductsMode}
@@ -84,7 +83,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
       {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></View> : null}
     </Modal>
-    <Modal transparent visible={feedbackVisible && actions.mutation.feedback.status !== "idle"} animationType="none" onRequestClose={() => setFeedbackVisible(false)}>
+    <Modal transparent visible={feedbackVisible && actions.mutation.feedback.status === "failure"} animationType="none" onRequestClose={() => setFeedbackVisible(false)}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>
     </Modal>
     <PublicContentCommentsSheet content={content} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} visible={commentsVisible} />

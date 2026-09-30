@@ -6,8 +6,9 @@ import { shopTemplatesFromProducts, shuffleShopTemplates } from "../src/features
 import { ShopTemplatePicker } from "../src/features/create/ShopTemplatePicker";
 import { useShopTemplates } from "../src/features/create/useShopTemplates";
 import { testShopCatalog } from "./shop-template-fixtures";
-const requests = vi.hoisted(() => ({ list: vi.fn() }));
+const requests = vi.hoisted(() => ({ list: vi.fn(), workspace: vi.fn() }));
 vi.mock("../src/shared/catalog/publicCatalogRepository", () => ({ createPublicCatalogRepository: () => ({ listProductPage: requests.list }) }));
+vi.mock("../src/shared/ai/designerWorkspaceClient", () => ({ createDesignerWorkspaceClient: () => ({ templates: requests.workspace }) }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 const product: PublicProductListItem = {
@@ -47,5 +48,33 @@ it("discarded focus cannot accept a late product-page response", async () => {
   const hook = renderHook(({ enabled }) => useShopTemplates(enabled), { initialProps: { enabled: true } });
   hook.rerender({ enabled: false });
   await act(async () => finish({ value: { items: [product], nextCursor: null } }));
+  expect(hook.result.current.items).toEqual([]);
+});
+
+it("switches personal filters against the actual server, resets pagination and rejects a late previous result", async () => {
+  const item = { id: product.id, title: product.name, productType: product.category, storeName: product.store!.name, coverUrl: product.coverUrl! };
+  requests.workspace.mockResolvedValue({ items: [item], nextCursor: "next-page" });
+  const hook = renderHook(() => useShopTemplates(true, "synthetic-account-0001"));
+  await waitFor(() => expect(hook.result.current.items).toHaveLength(1));
+  let finish!: (value: unknown) => void;
+  requests.workspace.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  act(() => hook.result.current.setMode("following"));
+  expect(hook.result.current.nextCursor).toBeNull(); expect(hook.result.current.items).toEqual([]);
+  requests.workspace.mockResolvedValueOnce({ items: [], nextCursor: null });
+  act(() => hook.result.current.setMode("saved"));
+  await waitFor(() => expect(hook.result.current.loading).toBe(false));
+  await act(async () => finish({ items: [item], nextCursor: "stale" }));
+  expect(hook.result.current.items).toEqual([]); expect(hook.result.current.nextCursor).toBeNull();
+  expect(requests.workspace.mock.calls.map(call => call[0])).toEqual(["recommended", "following", "saved"]);
+});
+it("searches the full server catalogue after debounce and does not request personal data for visitors", async () => {
+  requests.list.mockResolvedValue({ value: { items: [product], nextCursor: null } });
+  requests.workspace.mockResolvedValue({ items: [], nextCursor: null });
+  const hook = renderHook(() => useShopTemplates(true));
+  await waitFor(() => expect(hook.result.current.loading).toBe(false));
+  act(() => hook.result.current.setMode("saved"));
+  expect(hook.result.current.requiresLogin).toBe(true); expect(hook.result.current.items).toEqual([]); expect(requests.workspace).not.toHaveBeenCalled();
+  act(() => { hook.result.current.setMode("recommended"); hook.result.current.setQuery("  水滴  "); });
+  await waitFor(() => expect(requests.workspace).toHaveBeenCalledWith("recommended", "水滴", undefined));
   expect(hook.result.current.items).toEqual([]);
 });

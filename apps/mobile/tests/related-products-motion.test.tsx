@@ -42,6 +42,7 @@ vi.mock("react-native", async importOriginal => ({
     },
   },
 }));
+vi.mock("../src/shared/ui/AppIcon", () => ({ AppIcon: ({ name }: { name: string }) => <span data-testid={`related-icon-${name}`} /> }));
 import { RelatedProductsSheet } from "../src/features/discover/RelatedProductsSheet";
 const close = vi.fn(), change = vi.fn(), product = vi.fn();
 const sheet = (mode: "half" | "full" | null) => <RelatedProductsSheet mode={mode} productIds={["product-A"]} onClose={close} onChangeMode={change} onOpenProduct={product} />;
@@ -52,15 +53,18 @@ it("moves the same bar and list upward on the native driver, without moving a ba
   const bar = view.getByTestId("related-products-header");
   expect(view.queryByText("关联商品 A")).toBeNull();
   expect(native.animations.at(-1)?.toValue).toBe(0);
+  expect(view.getByTestId("related-icon-chevron-up")).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "查看关联商品" })); expect(change).toHaveBeenCalledWith("half");
   view.rerender(sheet("half"));
   expect(view.getByTestId("related-products-header")).toBe(bar);
+  expect(view.getByTestId("related-icon-chevron-down")).toBeDefined();
   expect(native.panel.height).toBe(700);
   expect(native.panel.transform).toEqual([{ translateY: { inputRange: [0, 1], outputRange: [636, 0] } }]);
   expect(native.animations.at(-1)).toMatchObject({ toValue: 140 / 636, duration: 250, useNativeDriver: true });
   expect(native.scrollHeight).toBe(140);
   expect(native.dismiss.backgroundColor).toBeUndefined(); expect(native.dismiss.transform).toBeUndefined();
-  fireEvent.click(view.getByRole("button", { name: "展开关联商品为全屏" })); expect(change).toHaveBeenCalledWith("full");
+  fireEvent.click(view.getByRole("button", { name: "收起关联商品" })); expect(close).toHaveBeenCalledOnce();
+  act(() => native.gesture.onPanResponderRelease?.(null, { dy: -40 })); expect(change).toHaveBeenCalledWith("full");
   view.rerender(sheet("full")); act(() => nativeEvents.back?.()); expect(change).toHaveBeenLastCalledWith("half");
   view.rerender(sheet("half")); act(() => nativeEvents.back?.()); expect(close).toHaveBeenCalled();
   fireEvent.click(view.getByText("关联商品 A")); expect(product).toHaveBeenCalledWith("product-A");

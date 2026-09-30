@@ -99,7 +99,7 @@ it("wires the real DiscoverScreen account route for retained-session verificatio
   expect(boundary.like).not.toHaveBeenCalled(); expect(boundary.save).not.toHaveBeenCalled(); expect(boundary.follow).not.toHaveBeenCalled();
 });
 it("closes interaction feedback before navigating to sign-in", () => {
-  boundary.status = "authenticated"; boundary.feedback = "error";
+  boundary.status = "authenticated"; boundary.feedback = "failure";
   boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: { ...evidence, auth: "optional", scope: "public-content-feed-recommend" } } };
   const view = render(discover()); fireEvent.click(view.getByText("查看操作结果"));
   fireEvent.click(view.getByRole("button", { name: "登录反馈" }));
@@ -140,8 +140,8 @@ it("keeps submitting and confirmed interactions inline instead of covering the f
   boundary.status="authenticated";boundary.feed={status:"content",data:{items:[content],nextCursor:null,capped:false,presentationEvidence:{...evidence,auth:"optional",scope:"public-content-feed-recommend"}}};
   const view=render(discover());fireEvent.click(view.getByRole("button",{name:"点赞，7"}));
   boundary.feedback="submitting";view.rerender(discover());expect(view.queryByText("登录反馈")).toBeNull();
-  boundary.feedback="success";view.rerender(discover());expect(view.getByText("已点赞")).toBeDefined();expect(view.queryByText("登录反馈")).toBeNull();
-  fireEvent.click(view.getByText("已点赞"));expect(view.getByText("登录反馈")).toBeDefined();
+  boundary.feedback="success";view.rerender(discover());expect(view.queryByText("已点赞")).toBeNull();expect(view.queryByText("登录反馈")).toBeNull();
+  expect(view.getByRole("button", { name: "点赞，7" })).toBeDefined();
 });
 
 it("stops automatic pagination after failure and lets the reader explicitly retry or refresh at the end",()=>{

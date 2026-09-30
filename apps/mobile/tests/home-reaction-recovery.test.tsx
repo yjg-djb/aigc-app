@@ -80,7 +80,8 @@ it("recovers from the inline notice and allows a subsequent cancellation with a 
   fireEvent.click(view.getByRole("button", { name: "点赞，7" }));
   fireEvent.click(await view.findByRole("button", { name: "点赞结果待确认，点此重试" }));
   fireEvent.click(await view.findByRole("button", { name: "取消点赞，8" }));
-  await view.findByText("已取消点赞");
+  await view.findByRole("button", { name: "点赞，7" });
+  expect(view.queryByText("已取消点赞")).toBeNull();
   expect(boundary.reaction.mock.calls[1]).toEqual(boundary.reaction.mock.calls[0]);
   expect(boundary.reaction.mock.calls[2]?.slice(0, 3)).toEqual([content.id, "like", false]);
   expect(boundary.reaction.mock.calls[2]?.[3]).not.toBe(boundary.reaction.mock.calls[0]?.[3]);
@@ -107,7 +108,8 @@ it.each([
   expect(boundary.reaction.mock.calls.length + boundary.follow.mock.calls.length).toBe(1);
   // Cover both the original action and the existing explicit recovery button.
   fireEvent.click(view.getByRole("button", { name: field === "saved" ? "重试并确认结果" : label }));
-  await waitFor(() => expect(view.getAllByText(success)).toHaveLength(field === "saved" ? 2 : 1));
+  await waitFor(() => expect(view.queryByText("操作结果还没确认，请重试确认后再继续。")).toBeNull());
+  expect(view.queryAllByText(success)).toHaveLength(field === "saved" ? 1 : 0);
   expect((view.getByRole("button", { name: confirmed }) as HTMLButtonElement).disabled).toBe(false);
   for (const other of ["点赞，7", "收藏作品", "关注创作者"].filter(value => value !== label)) {
     expect((view.getByRole("button", { name: other }) as HTMLButtonElement).disabled).toBe(false);

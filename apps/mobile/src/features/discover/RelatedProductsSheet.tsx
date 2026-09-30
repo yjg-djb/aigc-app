@@ -4,6 +4,7 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, motion, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { ContentRelatedProducts } from "../content/ContentRelatedProducts";
 import { discoverMessages as copy } from "./discoverMessages";
 
@@ -63,15 +64,12 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
         transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }]}>
       <View testID="related-products-header" {...gesture.panHandlers} style={styles.header}
         onLayout={event => { const measured = event.nativeEvent.layout.height; setHeaderHeight(measured); onBarHeight?.(measured); }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={!open ? "查看关联商品" : full ? "收起关联商品为半屏" : "展开关联商品为全屏"}
-          accessibilityState={{ expanded: open }} onPress={() => onChangeMode(full ? "half" : open ? "full" : "half")} style={styles.bar}>
-          <View style={styles.productMark}><AppIcon name="cart" color={colors.inverse} size={20} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={open ? "收起关联商品" : "查看关联商品"}
+          accessibilityState={{ expanded: open }} onPress={() => open ? onClose() : onChangeMode("half")} style={({ pressed }) => [styles.bar, pressed && styles.pressed]}>
+          <View style={styles.productMark}><OutlineIcon name="package" color={colors.inverse} size={20} /></View>
           <Text style={styles.title}>{copy.related} · {productIds.length}</Text>
-          <AppIcon name={full ? "chevron-down" : "chevron-up"} color={colors.inverse} size={18} />
+          <AppIcon name={open ? "chevron-down" : "chevron-up"} color={colors.inverse} size={18} />
         </Pressable>
-        {open ? <Pressable accessibilityRole="button" accessibilityLabel="收起关联商品" onPress={onClose} style={styles.close}>
-          <AppIcon name="close" color={colors.inverse} size={18} />
-        </Pressable> : null}
       </View>
       {rowsMounted ? <ScrollView pointerEvents={open ? "auto" : "none"} accessibilityElementsHidden={!open}
         importantForAccessibility={open ? "auto" : "no-hide-descendants"}
@@ -82,6 +80,7 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
   </View>;
 }
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.65 },
   root: { ...StyleSheet.absoluteFill, zIndex: 3, overflow: "hidden", justifyContent: "flex-end" },
   sheet: { width: "100%", alignSelf: "center", overflow: "hidden" },
   header: { flexDirection: "row", alignItems: "center", backgroundColor: colors.relatedProductGlass,
@@ -89,6 +88,5 @@ const styles = StyleSheet.create({
   bar: { flex: 1, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md },
   productMark: { padding: spacing.xs },
   title: { ...typography.label, color: colors.inverse, flex: 1 },
-  close: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   scroll: { flexGrow: 0, flexShrink: 0, minHeight: 0, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
 });

@@ -5,7 +5,8 @@ import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
-import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
+import { creationDraftCopy } from "../../shared/messages/creationDrafts.ts";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { CreatePromptComposer } from "./CreatePromptComposer";
 import { useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
@@ -27,6 +28,7 @@ export type CreateConversationItem =
 
 type Props = {
   composing?: boolean;
+  inputLocked?: boolean;
   onComposerLayout?: (height: number) => void;
   onPromptFocus?: () => void;
   localPreview?: boolean;
@@ -44,8 +46,9 @@ type Props = {
   generating: boolean;
   stageLabel: string;
   generationCredits?: number;
+  remainingCredits?: number | null;
   onEditDesigner: () => void;
-  onBudgetRefresh: () => void;
+  onOpenDrafts: () => void;
   onPromptChange: (value: string) => void;
   onRequestLogin?: () => void;
   onSubmit: (value?: string) => void;
@@ -85,6 +88,7 @@ export const createConcepts: readonly CreateConcept[] = [
 
 export function CreateConversation({
   composing = false,
+  inputLocked = false,
   onComposerLayout,
   onPromptFocus,
   localPreview = false,
@@ -102,8 +106,9 @@ export function CreateConversation({
   generating,
   stageLabel,
   generationCredits,
+  remainingCredits,
   onEditDesigner,
-  onBudgetRefresh,
+  onOpenDrafts,
   onPromptChange,
   onRequestLogin,
   onSubmit,
@@ -119,6 +124,7 @@ export function CreateConversation({
   const [moreSuggestions, setMoreSuggestions] = useState(false);
   const conversation = useRef<ScrollView>(null);
   const followTail = useRef(true);
+  const lastAssistantId = items.findLast(item => item.role === "assistant")?.id;
   const lastUserId = items.findLast(item => item.role === "user")?.id;
   const previousUserId = useRef(lastUserId);
   const scrollToLatest = () => {
@@ -142,8 +148,8 @@ export function CreateConversation({
         </Pressable>
         {generating && items.length > 0 ? <DesignerLogoLoading label={stageLabel} /> : null}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={generationCredits === undefined ? "AI 额度尚未接入账号服务" : aiCanvasCopy.price(generationCredits)} onPress={onBudgetRefresh} style={styles.budgetPill}>
-          <View style={styles.budgetBadge}><Text style={styles.budgetText}>{generationCredits === undefined ? "AI 额度 —" : aiCanvasCopy.price(generationCredits)}</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={creationDraftCopy.open} onPress={onOpenDrafts} style={({ pressed }) => [styles.draftButton, pressed && styles.pressed]}>
+          <OutlineIcon name="draft" size={22} />
         </Pressable>
       </View>
 
@@ -154,6 +160,7 @@ export function CreateConversation({
         }} scrollEventThrottle={32}
         style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
+          <Text style={styles.assistantRole}>{designerRole}{creationDraftCopy.points(generationCredits, remainingCredits)}</Text>
           <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage ?? shopTemplateCopy.ready}</Text>
           <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>
           {quickStarts.slice(0, moreSuggestions ? 3 : 1).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
@@ -163,7 +170,7 @@ export function CreateConversation({
             <Image source={designerAvatar} style={styles.messageAvatar} />
             <View style={styles.assistantBody}>
               <View style={styles.assistantHeading}>
-                <Text style={styles.assistantName}>{designerName}<Text style={styles.assistantRole}> · {designerRole}</Text></Text>
+                <Text style={styles.assistantName}>{designerName}<Text style={styles.assistantRole}> · {designerRole}{!localPreview ? creationDraftCopy.points(generationCredits, remainingCredits) : ""}</Text></Text>
                 <Text style={styles.guideStatus}>交互演示 · 未连接真实 Agent</Text>
               </View>
               <Text style={styles.guideQuestion}>我会先理解你的故事和使用场景。告诉我：你为什么想做这件作品，或者希望它让人感受到什么？</Text>
@@ -191,7 +198,7 @@ export function CreateConversation({
               <View key={item.id} style={styles.assistantRow}>
                 <Image source={designerAvatar} style={styles.messageAvatar} />
                 <View style={styles.assistantMessage}>
-                  <Text style={styles.messageLabel}>{item.kind === "candidate" ? "为你做的视觉草案" : "我对你的理解"}<Text style={styles.assistantRole}> · {designerRole}</Text></Text>
+                  <Text style={styles.messageLabel}>{item.kind === "candidate" ? "为你做的视觉草案" : "我对你的理解"}<Text style={styles.assistantRole}> · {designerRole}{!localPreview && item.id === lastAssistantId ? creationDraftCopy.points(generationCredits, remainingCredits) : ""}</Text></Text>
                   <Text style={styles.assistantText}>{item.content}</Text>
 
                   {item.kind === "understanding" ? (
@@ -236,7 +243,7 @@ export function CreateConversation({
         )}
       </ScrollView>
 
-      <CreatePromptComposer prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
+      <CreatePromptComposer inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
         onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
         onSubmit={() => onSubmit()} onReference={onReference} onVoice={onVoice} onIP={onIP}
         onClearQuote={onClearQuote} onClearReference={onClearReference} />
@@ -254,9 +261,7 @@ const styles = StyleSheet.create({
   identityButton: { flexShrink: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },
   identityName: { ...typography.small, color: colors.ink, fontWeight: "900", maxWidth: 130, flexShrink: 1 },
-  budgetPill: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  budgetBadge: { borderRadius: radii.sm, backgroundColor: colors.roseSoft, paddingHorizontal: 8, paddingVertical: 4 },
-  budgetText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
+  draftButton: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   conversationContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 },
   conversationScroll: { flex: 1, minHeight: 0 },
   assistantRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },

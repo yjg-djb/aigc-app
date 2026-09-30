@@ -56,7 +56,6 @@ export function PublicContentInteractionBar({ content, onContentChange, compact 
           <Text style={[styles.followText, content.viewer.followingAuthor && styles.followTextActive]}>{content.viewer.followingAuthor ? "已关注" : authenticated ? "关注" : "登录关注"}</Text>
         </Pressable>
       </View>
-      {actions.mutation.feedback.status === "submitting" ? <Text accessibilityLiveRegion="polite" style={styles.submitting}>正在提交真实互动并重读服务端…</Text> : null}
       <ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => void actions.authenticate()} onRetry={() => void actions.mutation.retry()} />
       <PublicContentCommentsSheet content={content} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} visible={commentsVisible} />
     </View>
