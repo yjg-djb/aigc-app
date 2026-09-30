@@ -1,0 +1,21 @@
+{
+  "status": "source-only-not-deployable",
+  "sourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10",
+  "baselineCommit": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "baselineKind": "historical-delivered-source-not-observed-current-runtime",
+  "productionSourceFiles": 30,
+  "archiveFiles": 33,
+  "archive": {
+    "path": ".tmp/designer-workspace-api-source-fc06ed76c98b/api-source-review.tar.gz",
+    "bytes": 96136,
+    "sha256": "c5ff9016ff03269013e21bbd7aa4e1a360b1ee9d20afe11d5b36e6ddca92766a"
+  },
+  "manifest": {
+    "bytes": 6485,
+    "sha256": "5db7bcf0f0639535c9b7dd73257d65aef186dfc2d2c6190d26e67b0f1b190040"
+  },
+  "uploaded": false,
+  "deployed": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0
+}

@@ -1,0 +1,55 @@
+{
+  "at": "2026-09-30T16:28:34.962344+00:00",
+  "https": [
+    {
+      "path": "/api/health/ready",
+      "status": 200,
+      "fields": {
+        "ok": true,
+        "status": "ready",
+        "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+        "expectedSchemaVersion": "0138_designer_order_intents",
+        "databaseSchemaVersion": "0138_designer_order_intents",
+        "schemaCompatible": true
+      },
+      "seconds": 1.859,
+      "authenticated": false
+    },
+    {
+      "path": "/api/ai/designer/sessions/templates?mode=recommended&q=",
+      "status": 401,
+      "fields": {
+        "code": "AUTHENTICATION_REQUIRED"
+      },
+      "seconds": 2.609,
+      "authenticated": false
+    },
+    {
+      "path": "/api/ai/designer/sessions/drafts",
+      "status": 401,
+      "fields": {
+        "code": "AUTHENTICATION_REQUIRED"
+      },
+      "seconds": 3.093,
+      "authenticated": false
+    },
+    {
+      "path": "/api/ai/designer/sessions/credits",
+      "status": 401,
+      "fields": {
+        "code": "AUTHENTICATION_REQUIRED"
+      },
+      "seconds": 1.781,
+      "authenticated": false
+    }
+  ],
+  "sshPort": {
+    "host": "47.115.73.81",
+    "port": 22,
+    "result": "TimeoutError",
+    "seconds": 8.031,
+    "authenticationAttempted": false
+  },
+  "remoteWrites": false,
+  "paidCalls": 0
+}

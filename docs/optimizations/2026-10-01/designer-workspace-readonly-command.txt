@@ -1,0 +1,72 @@
+sudo -n python3 -I -B - <<'IDO_WORKSPACE_READONLY'
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+DEPLOYMENT = "34bcd68236c945dcaa6c181b1d505867"
+CONTAINER = "ido-mobile-candidate-v1-" + DEPLOYMENT + "-api"
+FORMAT = ('{"id":{{json .Id}},"image":{{json .Image}},'
+          '"running":{{json .State.Running}},'
+          '"deployment":{{json (index .Config.Labels "io.ido.mobile-candidate-deployment")}},'
+          '"role":{{json (index .Config.Labels "io.ido.mobile-candidate-role")}},'
+          '"startupSource":{{range .Mounts}}{{if eq .Destination "/candidate-start.mjs"}}'
+          '{{json .Source}}{{end}}{{end}}}')
+
+
+def invoke(args, data=None):
+    return subprocess.run(args, input=data, text=True, capture_output=True,
+                          check=True, timeout=20).stdout
+
+
+def inspect():
+    return json.loads(invoke(["docker", "inspect", "--type", "container", "--format", FORMAT, CONTAINER]))
+
+
+HASH_HELPER = '''
+import hashlib
+from pathlib import Path
+
+def pin(path):
+    if any(part.is_symlink() for part in [path, *path.parents]) or not path.is_file():
+        raise ValueError("UNEXPECTED_SOURCE_PATH")
+    with path.open("rb") as stream:
+        data = stream.read(2 * 1024 * 1024 + 1)
+    if not data or len(data) > 2 * 1024 * 1024:
+        raise ValueError("UNEXPECTED_SOURCE_SIZE")
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+'''
+PAYLOAD = 'const fs=require(\'node:fs\'),path=require(\'node:path\'),crypto=require(\'node:crypto\');\nfunction pin(name) {\n  for(let current=name;;current=path.dirname(current)) {\n    if(fs.existsSync(current)&&fs.lstatSync(current).isSymbolicLink())throw Error(\'SOURCE_LINK\');\n    if(path.dirname(current)===current)break;\n  }\n  if(!fs.existsSync(name))return {present:false};\n  const stat=fs.lstatSync(name);\n  if(!stat.isFile()||stat.size<1||stat.size>2*1024*1024)throw Error(\'SOURCE_TYPE_OR_SIZE\');\n  const data=fs.readFileSync(name);\n  return {present:true,bytes:data.length,sha256:crypto.createHash(\'sha256\').update(data).digest(\'hex\')};\n}\nconst names=["/app/server/api/agent-app-routing.ts", "/app/server/api/routes/agent-app-candidate-routes.ts", "/app/server/api/routes/agent-app-progress-routes.ts", "/app/server/api/routes/designer-reference-routes.ts", "/app/server/api/routes/designer-session-routes.ts", "/app/server/bootstrap.d.mts", "/app/server/bootstrap.mjs", "/app/server/candidates/agent-app-experience-entry.d.mts", "/app/server/candidates/agent-app-host.ts", "/app/server/candidates/agent-app-resources.ts", "/app/server/candidates/agent-app-runtime.ts", "/app/server/candidates/designer-session-service.ts", "/app/server/context/agent-admission-diagnostic.ts", "/app/server/context/agent-app-progress.ts", "/app/server/context/agent-app-task.ts", "/app/server/context/ai-generation-safety-text.ts", "/app/server/context/ai-generation.ts", "/app/server/context/designer-product-type.ts", "/app/server/integrations/agent-runtime-progress.ts", "/app/server/orchestration/agent-app-progress-service.ts", "/app/server/orchestration/agent-app-task-service.ts", "/app/server/orchestration/agent-confirmation-timing.ts", "/app/server/orchestration/agent-delivery-timing.ts", "/app/server/storage/postgres/agent-app-task-repository.ts", "/app/server/storage/postgres/agent-display-source.ts", "/app/server/storage/postgres/designer-session-repository.ts", "/app/server/storage/postgres/designer-workspace-repository.ts", "/app/server/storage/postgres/designer-workspace-schema.ts", "/app/server/storage/postgres/display-try-on-repository.ts", "/app/verify-api.mjs", "/app/designer-flow-source.json", "/app/ai-operations-source.json", "/candidate-start.mjs"];\nconsole.log(JSON.stringify(Object.fromEntries(names.map(name=>[name,pin(name)]))));\n'
+
+stage = 'inspect-candidate'
+try:
+    before = inspect()
+    if (before.get("deployment") != DEPLOYMENT or before.get("role") != "api"
+            or before.get("running") is not True
+            or not re.fullmatch(r"[a-f0-9]{64}", before.get("id", ""))
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", before.get("image", ""))
+            or not re.fullmatch(r"/srv/ido-mobile-candidate-v1/[a-z0-9-]+/release/"
+                                + DEPLOYMENT + r"/api-start\.mjs", before.get("startupSource", ""))):
+        raise ValueError("UNEXPECTED_CANDIDATE")
+    stage = 'read-source-digests'
+    sources = json.loads(invoke(["docker", "exec", "-i", before["id"],
+                                "node", "-"], PAYLOAD))
+    stage = 'read-runtime-manifest-digest'
+    exec(compile(HASH_HELPER, "fixed_hash_helper", "exec"))
+    runtime_root = Path(before["startupSource"]).parent.parent.parent
+    runtime_manifest = pin(runtime_root / "ai-deployment-manifest.json")
+    stage = 'recheck-candidate'
+    after = inspect()
+    if after != before:
+        raise ValueError("CANDIDATE_CHANGED_DURING_READ")
+    print(json.dumps({"status": "workspace-api-readonly-evidence",
+                      "runtime": before, "sources": sources,
+                      "runtimeManifest": runtime_manifest,
+                      "paidCalls": 0, "databaseWrites": 0, "servicesRestarted": 0,
+                      "deploymentApproved": False, "deployabilityVerified": False}, sort_keys=True))
+except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    raise SystemExit(json.dumps({"status": "WORKSPACE_API_READONLY_FAILED", "stage": stage,
+                                 "errorType": type(error).__name__,
+                                 "deploymentPerformed": False}, sort_keys=True)) from None
+IDO_WORKSPACE_READONLY
