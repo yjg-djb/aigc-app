@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CanvasImage } from "./CanvasImage.tsx";
 import { ActivityIndicator, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, spacing, touchTargets, typography } from "../theme/tokens.ts";
 import { mediaMessages as copy } from "../messages/media.ts";
@@ -10,14 +11,14 @@ const publicOrigin = mobileApiConfiguration.status === "configured" ? new URL(mo
 
 type Props = {
   uri: string; label: string; style?: StyleProp<ViewStyle>; resizeMode?: "contain" | "cover"; dark?: boolean;
-  usage?: "original" | "thumbnail";
+  usage?: "original" | "thumbnail"; canvas?: boolean;
 };
 /** Public media only. Private generated images retain their authenticated expiry boundary. */
-export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original" }: Props) {
-  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} />;
+export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original", canvas = false }: Props) {
+  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} canvas={canvas} />;
 }
 
-function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original" }: Props) {
+function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original", canvas = false }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -40,6 +41,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
     }, 20_000);
     return () => clearTimeout(timer);
   }, [status, attempt, size.width, size.height, usage, imageUri, uri]);
+  const MediaImage = canvas ? CanvasImage : Image;
   return <View style={[styles.frame, style]} onLayout={event => {
     const { width, height } = event.nativeEvent.layout;
     if (!startedAt.current && width > 0 && height > 0) startedAt.current = Date.now();
@@ -49,7 +51,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
     }
     setSize(prior => prior.width === width && prior.height === height ? prior : { width, height });
   }}>
-    {size.width > 0 && size.height > 0 ? <Image key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode}
+    {size.width > 0 && size.height > 0 ? <MediaImage key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode}
       onLoad={() => { if (live.current && generation.current === attempt) {
         setStatus("ready");
         recordPublicImageSample({ result: "loaded", failure: null, ...size, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });

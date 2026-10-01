@@ -1,7 +1,7 @@
 import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -26,6 +26,7 @@ import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
 import { RoundButton } from "../../shared/ui/Primitives";
+import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useShopTemplates } from "./useShopTemplates.ts";
 import { ShopTemplatePicker } from "./ShopTemplatePicker.tsx";
@@ -254,10 +255,10 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
-          {visiblePreview ? <Image onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} resizeMode="contain" style={styles.heroImage} />
-            : localPreview ? <Image accessibilityLabel={selectedTemplate.title} source={appliedImage ?? selectedTemplate.image} resizeMode="contain" style={styles.heroImage} />
+          {visiblePreview ? <CanvasImage onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} />
+            : localPreview ? <CanvasImage accessibilityLabel={selectedTemplate.title} source={appliedImage ?? selectedTemplate.image} />
             : selectedTemplate.image && typeof selectedTemplate.image === "object" && "uri" in selectedTemplate.image && selectedTemplate.image.uri
-              ? <RemoteImage uri={selectedTemplate.image.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
+              ? <RemoteImage canvas uri={selectedTemplate.image.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
               : <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}><Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text></Pressable>}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
@@ -349,9 +350,6 @@ const styles = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs },
   hero: { flexShrink: 0, overflow: "hidden", borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between" },
   controlsHidden: { display: "none" },
-  // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
-  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
-  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", backgroundColor: colors.surface, borderRadius: radii.pill },
   accountText: { ...typography.small, color: colors.ink, fontWeight: "700" },

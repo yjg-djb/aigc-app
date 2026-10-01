@@ -8,6 +8,7 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
@@ -231,10 +232,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <><Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
-        <View style={styles.heroBackdropTint} />
-        <Image source={heroSource} resizeMode="contain" style={styles.heroImage} />
-        <View style={styles.heroShade} /></> : liveImage ? <Image onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} resizeMode="contain" style={styles.heroImage} /> : !selectedModel && !sceneOnly ? <Image accessibilityLabel={aiCopy.modelReference} source={heroSource} resizeMode="contain" style={styles.heroImage} /> : null}
+        {localPreview ? <CanvasImage source={heroSource} /> : liveImage ? <CanvasImage onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : !selectedModel && !sceneOnly ? <CanvasImage accessibilityLabel={aiCopy.modelReference} source={heroSource} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
@@ -388,12 +386,7 @@ const styles = StyleSheet.create({
   liveOutputs: { flexDirection: "row", flexWrap: "wrap", flex: 1, gap: spacing.xxs },
   liveOutput: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xxs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
-  hero: { flexShrink: 0, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4" },
-  heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },
-  heroBackdropTint: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(196,197,201,0.48)" },
-  // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
-  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
-  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.08)" },
+  hero: { flexShrink: 0, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: colors.surface },
   previewBoundary: { marginTop: 7 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTopActions: { flexDirection: "row", gap: 7 },
@@ -415,7 +408,7 @@ const styles = StyleSheet.create({
   matchBadgeDone: { backgroundColor: colors.success },
   matchBadgeLoading: { backgroundColor: colors.teal },
   matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
-  tabs: { minHeight: touchTargets.minimum, padding: 4, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row" },
+  tabs: { minHeight: touchTargets.minimum, padding: 4, backgroundColor: colors.surface, flexDirection: "row" },
   tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
   tabLargeText: { flexDirection: "column", minWidth: 0, paddingVertical: spacing.xxs, gap: 0 },
   tabActive: { backgroundColor: colors.ink },

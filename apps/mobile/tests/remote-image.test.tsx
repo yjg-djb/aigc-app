@@ -71,3 +71,19 @@ it("offers retry for a stalled image without starting an automatic retry loop", 
   act(() => vi.advanceTimersByTime(60_000));
   expect(view.getByText("图片未能加载")).toBeDefined();
 });
+
+it("keeps public canvas load, decode failure and cache reload on the same recovery path", () => {
+  const view = render(<RemoteImage canvas uri="https://synthetic.invalid/canvas.png" label="创作模板" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  const image = view.getByAltText("创作模板");
+  fireEvent.error(image);
+  expect(view.getByText("图片未能加载")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "重新加载图片：创作模板" }));
+  expect(view.getByAltText("创作模板").getAttribute("data-cache")).toBe("reload");
+  fireEvent.load(view.getByAltText("创作模板"));
+  expect(view.queryByText("图片未能加载")).toBeNull();
+  expect(view.queryByText("图片加载中…")).toBeNull();
+  view.rerender(<RemoteImage canvas uri="https://synthetic.invalid/next.png" label="新模板" />);
+  expect(view.queryByAltText("创作模板")).toBeNull();
+  expect(view.getByText("图片加载中…")).toBeDefined();
+});

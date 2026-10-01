@@ -49,6 +49,17 @@ export const brandGradients = {
 export const spacing = { xxs: 4, xs: 6, sm: 10, md: 16, lg: 20, xl: 28, xxl: 40 } as const;
 export const radii = { xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 28, pill: 999 } as const;
 
+// Shared image-to-canvas transition. Keep the centre and all image proportions intact.
+export const canvasMedia = {
+  surface: colors.surface,
+  transparent: "rgba(255,255,255,0)",
+  transition: spacing.md,
+  edgeSample: 4,
+  edgeOverlap: 1,
+  edgeBlur: 6,
+  backgroundScale: 0.25,
+} as const;
+
 export const touchTargets = {
   minimum: Platform.OS === "android" ? 48 : 44,
   compactIconHitSlop: { top: 6, right: 6, bottom: 6, left: 6 },
