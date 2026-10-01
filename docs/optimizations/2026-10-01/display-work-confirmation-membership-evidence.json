@@ -1,0 +1,386 @@
+{
+  "date": "2026-10-01",
+  "planItems": [
+    "C05",
+    "C06",
+    "C07",
+    "D05"
+  ],
+  "sourceCommit": "a831a1f4c74e00d4a0ec61410fa5ba1bd850bcbb",
+  "checkpoint": "checkpoint/work-confirmation-before-20261001-ccf0afc7d",
+  "finding": "Reviewed generation metadata was treated as explicit user confirmation; unconfirmed results appeared in saved works and were accepted by the try-on admission transaction.",
+  "fix": "Require an owned ai_design_confirmations record for list/cursor membership and common work-source resolution. EXISTS avoids duplicates from multiple confirmation receipts. Creation previews remain available.",
+  "red": {
+    "path": ".tmp/work-confirmation-red-20261001.json",
+    "sha256": "e552690fb843fef212ed9037d525602ed6eddf6e7031368616d2b8af449e7a95",
+    "total": 10,
+    "passed": 6,
+    "failed": 4,
+    "skipped": 0,
+    "suites": [
+      {
+        "file": "tests/integration/try-on-work-order-postgres.test.ts",
+        "passed": 6,
+        "failed": 4,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "keeps a reviewed but unconfirmed result out of the work library without hiding its creation preview",
+            "status": "failed"
+          },
+          {
+            "name": "rejects unconfirmed direct selection and paid admission before creating any reservation",
+            "status": "failed"
+          },
+          {
+            "name": "lists only the explicitly confirmed version and never duplicates it across confirmation receipts",
+            "status": "failed"
+          },
+          {
+            "name": "does not let over 50 unconfirmed generations consume saved-work pages or become cursors",
+            "status": "failed"
+          },
+          {
+            "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+            "status": "passed"
+          },
+          {
+            "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+            "status": "passed"
+          },
+          {
+            "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+            "status": "passed"
+          },
+          {
+            "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+            "status": "passed"
+          },
+          {
+            "name": "continues past an entirely revoked first page using its original scanned boundary",
+            "status": "passed"
+          },
+          {
+            "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+            "status": "passed"
+          }
+        ]
+      }
+    ]
+  },
+  "admissionRed": {
+    "path": ".tmp/work-confirmation-admission-repo-red-20261001.json",
+    "sha256": "59eb2667b47b9351b10fd0a4777ac77400f9cce24d6196f9a7cae6eb6538820e",
+    "total": 10,
+    "passed": 0,
+    "failed": 1,
+    "skipped": 9,
+    "suites": [
+      {
+        "file": "tests/integration/try-on-work-order-postgres.test.ts",
+        "passed": 0,
+        "failed": 1,
+        "skipped": 9,
+        "cases": [
+          {
+            "name": "keeps a reviewed but unconfirmed result out of the work library without hiding its creation preview",
+            "status": "skipped"
+          },
+          {
+            "name": "rejects unconfirmed direct selection and paid admission before creating any reservation",
+            "status": "failed"
+          },
+          {
+            "name": "lists only the explicitly confirmed version and never duplicates it across confirmation receipts",
+            "status": "skipped"
+          },
+          {
+            "name": "does not let over 50 unconfirmed generations consume saved-work pages or become cursors",
+            "status": "skipped"
+          },
+          {
+            "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+            "status": "skipped"
+          },
+          {
+            "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+            "status": "skipped"
+          },
+          {
+            "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+            "status": "skipped"
+          },
+          {
+            "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+            "status": "skipped"
+          },
+          {
+            "name": "continues past an entirely revoked first page using its original scanned boundary",
+            "status": "skipped"
+          },
+          {
+            "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+            "status": "skipped"
+          }
+        ]
+      }
+    ]
+  },
+  "discardedFixtureProbe": {
+    "receipt": {
+      "path": ".tmp/work-confirmation-admission-red-20261001.json",
+      "sha256": "b4a38f3a39270f76ce2e5eb9998028b019af19f57e0133470e49b7810710b92a",
+      "total": 10,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 9,
+      "suites": [
+        {
+          "file": "tests/integration/try-on-work-order-postgres.test.ts",
+          "passed": 0,
+          "failed": 1,
+          "skipped": 9,
+          "cases": [
+            {
+              "name": "keeps a reviewed but unconfirmed result out of the work library without hiding its creation preview",
+              "status": "skipped"
+            },
+            {
+              "name": "rejects unconfirmed direct selection and paid admission before creating any reservation",
+              "status": "failed"
+            },
+            {
+              "name": "lists only the explicitly confirmed version and never duplicates it across confirmation receipts",
+              "status": "skipped"
+            },
+            {
+              "name": "does not let over 50 unconfirmed generations consume saved-work pages or become cursors",
+              "status": "skipped"
+            },
+            {
+              "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+              "status": "skipped"
+            },
+            {
+              "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+              "status": "skipped"
+            },
+            {
+              "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+              "status": "skipped"
+            },
+            {
+              "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+              "status": "skipped"
+            },
+            {
+              "name": "continues past an entirely revoked first page using its original scanned boundary",
+              "status": "skipped"
+            },
+            {
+              "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+              "status": "skipped"
+            }
+          ]
+        }
+      ]
+    },
+    "explanation": "503 AI_TRY_ON_NOT_CONFIGURED came from a generic fixture without try-on runtime ports; not product failure evidence. Replaced with the actual admission transaction test, which reproduced acceptance of an unconfirmed source."
+  },
+  "final": [
+    {
+      "path": ".tmp/work-confirmation-final-20261001.json",
+      "sha256": "3428b2d24587397f10a6c69f2771fcad5444b265560301de502de5819a2268d0",
+      "total": 136,
+      "passed": 136,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "file": "tests/integration/designer-workspace-postgres.test.ts",
+          "passed": 23,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "file": "tests/integration/display-try-on-postgres.test.ts",
+          "passed": 17,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "file": "tests/integration/try-on-work-order-postgres.test.ts",
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "keeps a reviewed but unconfirmed result out of the work library without hiding its creation preview",
+              "status": "passed"
+            },
+            {
+              "name": "rejects unconfirmed direct selection and paid admission before creating any reservation",
+              "status": "passed"
+            },
+            {
+              "name": "lists only the explicitly confirmed version and never duplicates it across confirmation receipts",
+              "status": "passed"
+            },
+            {
+              "name": "does not let over 50 unconfirmed generations consume saved-work pages or become cursors",
+              "status": "passed"
+            },
+            {
+              "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+              "status": "passed"
+            },
+            {
+              "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+              "status": "passed"
+            },
+            {
+              "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+              "status": "passed"
+            },
+            {
+              "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+              "status": "passed"
+            },
+            {
+              "name": "continues past an entirely revoked first page using its original scanned boundary",
+              "status": "passed"
+            },
+            {
+              "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "tests/unit/displayTryOn.test.ts",
+          "passed": 33,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "file": "tests/unit/try-on-media-routes.test.ts",
+          "passed": 37,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "file": "tests/unit/try-on-source-grant.test.ts",
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    {
+      "path": ".tmp/work-confirmation-v2-20261001.json",
+      "sha256": "5262e1470a0cac58d61ab522567a37f2db59f5ee11efb15c517a76c61ac59ad5",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "file": "tests/integration/display-try-on-v2-postgres.test.ts",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "verifies exact121 and keeps SQL/TS slot authority equal",
+              "status": "passed"
+            },
+            {
+              "name": "boots the actual ordinary API on121 and rejects schema drift without migrating",
+              "status": "passed"
+            },
+            {
+              "name": "ends an authoritative upstream failure and releases once under the prospective policy",
+              "status": "passed"
+            },
+            {
+              "name": "binds one owned work to both pieces, reserves once and rejects old dispatch contract",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalFinal": {
+    "passed": 140,
+    "failed": 0,
+    "skipped": 0,
+    "realPostgresCases": 54,
+    "unitCases": 86
+  },
+  "checks": {
+    "serverStrictTypes": "passed",
+    "changedIntegrationStrictTypes": "passed",
+    "changedFileEslint": "passed",
+    "gitDiffCheck": "passed",
+    "mobileGuardrailScripts": "passed directly with Node; both original guardrail and staging binding scripts",
+    "pnpmWrapper": "Not claimed passed. Existing environment is 11.19.0 versus required 11.9.0; no dependency or lockfile edits.",
+    "existingWarning": "mobileOidcAdapter.ts 526-line review threshold; unchanged"
+  },
+  "testFixtureChanges": [
+    "Existing positive work fixtures now explicitly confirm via real HTTP before try-on.",
+    "Existing v2 credit arithmetic now rejects nonnumeric fixture values explicitly; no coercion, any or suppressed checks."
+  ],
+  "sourceFiles": [
+    {
+      "path": "server/storage/postgres/display-try-on-repository.ts",
+      "sha256GitBytes": "e60f0855ae34e7f3f88730ce618c6fc50c3576f7b83f3cb1ad831db16428ae71"
+    },
+    {
+      "path": "tests/integration/try-on-work-order-postgres.test.ts",
+      "sha256GitBytes": "a8465ae1f41d830ad53729cc07f87761711cc2796ebaf433a58dc2bad068a2e7"
+    },
+    {
+      "path": "tests/integration/display-try-on-postgres.test.ts",
+      "sha256GitBytes": "78161b30a42a6981a81adc4319be964355284cb1edd4a9c15f2930e34a68008b"
+    },
+    {
+      "path": "tests/integration/display-try-on-v2-postgres.test.ts",
+      "sha256GitBytes": "59e65f070d3389ff7ec09ba418c2a1be43dd4092452ba2a24aa9d97def1073ac"
+    },
+    {
+      "path": "tests/integration/designer-workspace-postgres.test.ts",
+      "sha256GitBytes": "4251c38daa96a434833d20e6168bab6b841100668bf7fcd05d07624c7ce3a789"
+    }
+  ],
+  "serverSourceCandidate": {
+    "productionFilesChanged": 1,
+    "path": "server/storage/postgres/display-try-on-repository.ts",
+    "declaredLiveApiSource": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+    "baselineMatchesCheckpoint": true,
+    "beforeSha256GitBytes": "198a21da188e60a26d72379ff689c76333c2b745beb419dd506a4109951415a7",
+    "afterSha256GitBytes": "e60f0855ae34e7f3f88730ce618c6fc50c3576f7b83f3cb1ad831db16428ae71",
+    "schemaChanges": false,
+    "agentChanges": false,
+    "runtimeSwitched": false,
+    "deployabilityVerified": false
+  },
+  "limits": {
+    "realIsolatedPostgres": true,
+    "realLocalHttpListsConfirmationsDrafts": true,
+    "admissionCheckedAtRealRepositoryTransaction": true,
+    "syntheticIdentityModelAndObjectStorageTransport": true,
+    "uiComponentOrLayoutChanges": false,
+    "mobileSourceChanges": false,
+    "productionDatabaseWrites": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0,
+    "remoteDeployment": false,
+    "deviceAccepted": false
+  },
+  "remaining": [
+    "Scene-only mobile work picker still filters general task history; generateDisplay auto-confirms. Separate data-flow audit/fix remains before declaring all entry points compliant.",
+    "New API source fix is not deployed; previous mobile decoder fixes are not in installed binary.",
+    "Original mountain same-model display P0 and real latency/effect acceptance remain open."
+  ]
+}
