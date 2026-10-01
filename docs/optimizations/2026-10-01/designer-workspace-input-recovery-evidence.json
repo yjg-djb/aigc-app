@@ -1,0 +1,483 @@
+{
+  "status": "source-fixed-not-released",
+  "recordedAt": "2026-10-01T11:15:04.428008+00:00",
+  "planItems": [
+    "C06",
+    "C07",
+    "X03"
+  ],
+  "checkpoint": "checkpoint/workspace-input-before-20261001-57cf44a54",
+  "sourceCommit": "343375aa05f456ebf1d32414c0503b5852707532",
+  "tests": [
+    {
+      "kind": "pre-fix-selected-regression",
+      "path": ".tmp/workspace-input-red-20261001.json",
+      "sha256": "a73625da65aebf8d9efabcd3f48efaa4a1586e6e0c465888aee845ec9bf9f691",
+      "total": 23,
+      "passed": 2,
+      "failed": 3,
+      "skipped": 18,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "skipped"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "skipped"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \" \"",
+          "status": "failed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\\t\\r\\n\"",
+          "status": "failed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"　 \"",
+          "status": "failed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\"",
+          "status": "passed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"  保留山形图案\\n只改颜色  \"",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "skipped"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "skipped"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "skipped"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "skipped"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: admitted",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: padded",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-text",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-attributes",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: unresolved-empty",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: foreign-turn",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: other-session",
+          "status": "skipped"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: no-marker",
+          "status": "skipped"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "skipped"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "skipped"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "skipped"
+        }
+      ]
+    },
+    {
+      "kind": "post-fix-database-http-and-decoder",
+      "path": ".tmp/workspace-input-final-20261001.json",
+      "sha256": "46eeb021f8df176e9b250599899a75f3e957833f3a450bcaf4f7024065ebf3f4",
+      "total": 32,
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "passed"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "passed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \" \"",
+          "status": "passed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\\t\\r\\n\"",
+          "status": "passed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"　 \"",
+          "status": "passed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\"",
+          "status": "passed"
+        },
+        {
+          "name": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"  保留山形图案\\n只改颜色  \"",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "passed"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: admitted",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: padded",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-text",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-attributes",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: unresolved-empty",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: foreign-turn",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: other-session",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: no-marker",
+          "status": "passed"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "passed"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "passed"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: null",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: 7",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: {}",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: \"\\u0007\"",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed draft text instead of coercing or truncating it: \"\"",
+          "status": "passed"
+        },
+        {
+          "name": "keeps required template metadata strict even when a draft summary contains whitespace",
+          "status": "passed"
+        },
+        {
+          "name": "accepts the exact draft length boundary without changing its content",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "kind": "existing-mobile-controller-and-draft-regression",
+      "path": ".tmp/workspace-input-mobile-20261001.json",
+      "sha256": "5f323c4fc3a77857d0f6f77efa8647cc9a374b021c10f1b8fd3ede1ce22fab09",
+      "total": 45,
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "uses required auth, non-replaying commands and the stable generation UUID/project/price",
+          "status": "passed"
+        },
+        {
+          "name": "decodes actual assistant message identifiers and rejects demo responses, crossed templates, invalid source and task binding",
+          "status": "passed"
+        },
+        {
+          "name": "fences late account receipts and uses only GET for restoration",
+          "status": "passed"
+        },
+        {
+          "name": "preserves explicit empty attribute deletion markers in the request and restored response",
+          "status": "passed"
+        },
+        {
+          "name": "sends a continuation only with explicit capability and binds its task to the admitted turn",
+          "status": "passed"
+        },
+        {
+          "name": "keeps input and stops paid continuation when the server rejects expired or exhausted allowance",
+          "status": "passed"
+        },
+        {
+          "name": "one submitted turn follows the AI decision, clarification=false",
+          "status": "passed"
+        },
+        {
+          "name": "one submitted turn follows the AI decision, clarification=true",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles a lost turn receipt before continuing its one image intent",
+          "status": "passed"
+        },
+        {
+          "name": "recovers uncertain image admission using its persisted turn key without another POST",
+          "status": "passed"
+        },
+        {
+          "name": "leaving during preparation stops the local continuation; restoring alone does not spend",
+          "status": "passed"
+        },
+        {
+          "name": "new text while waiting prevents generation of an outdated design",
+          "status": "passed"
+        },
+        {
+          "name": "sends cleared attributes to the AI and generates only the returned revision",
+          "status": "passed"
+        },
+        {
+          "name": "bounds unresolved reads without guessing that an unacknowledged turn succeeded",
+          "status": "passed"
+        },
+        {
+          "name": "an unrelated newer version cannot consume the pending turn's image intent",
+          "status": "passed"
+        },
+        {
+          "name": "does not retry or claim admission for AI_DESIGNER_GENERATION_DISABLED",
+          "status": "passed"
+        },
+        {
+          "name": "does not retry or claim admission for AI_DESIGNER_PRODUCT_CHANGED",
+          "status": "passed"
+        },
+        {
+          "name": "does not retry or claim admission for AI_DESIGNER_REVISION_TOO_LARGE",
+          "status": "passed"
+        },
+        {
+          "name": "does not spend when restore fails or the price is missing",
+          "status": "passed"
+        },
+        {
+          "name": "preserves new typing while a submitted turn is awaiting admission",
+          "status": "passed"
+        },
+        {
+          "name": "releases a documented pre-admission AI_AGENT_INPUT_REVIEW_REQUIRED response without polling a nonexistent task",
+          "status": "passed"
+        },
+        {
+          "name": "releases a documented pre-admission AI_CREDITS_EXPIRED response without polling a nonexistent task",
+          "status": "passed"
+        },
+        {
+          "name": "releases a documented pre-admission AI_DAILY_QUOTA_EXCEEDED response without polling a nonexistent task",
+          "status": "passed"
+        },
+        {
+          "name": "releases a documented pre-admission AI_ACTIVE_LIMIT_EXCEEDED response without polling a nonexistent task",
+          "status": "passed"
+        },
+        {
+          "name": "retains uncertainty when a rejection code lacks a matching admission status (undefined)",
+          "status": "passed"
+        },
+        {
+          "name": "retains uncertainty when a rejection code lacks a matching admission status (500)",
+          "status": "passed"
+        },
+        {
+          "name": "hands one explicit generation intent to a capable server and resumes it without another paid POST",
+          "status": "passed"
+        },
+        {
+          "name": "keeps server continuation after leaving and restores pending work using reads only",
+          "status": "passed"
+        },
+        {
+          "name": "shows the server's rejected continuation outcome without indefinite unknown state",
+          "status": "passed"
+        },
+        {
+          "name": "shows the server's needs_clarification continuation outcome without indefinite unknown state",
+          "status": "passed"
+        },
+        {
+          "name": "shows a confirmed invalid designer response as failed, without polling or resubmitting",
+          "status": "passed"
+        },
+        {
+          "name": "never downgrades a lost server-owned turn receipt into a legacy generation request",
+          "status": "passed"
+        },
+        {
+          "name": "treats a capable server omitting the matching intent as an uncertain receipt without fallback",
+          "status": "passed"
+        },
+        {
+          "name": "releases the definitely refused server turn AI_DESIGNER_GENERATION_PENDING without phantom recovery",
+          "status": "passed"
+        },
+        {
+          "name": "releases the definitely refused server turn AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE without phantom recovery",
+          "status": "passed"
+        },
+        {
+          "name": "returns the draft after an explicit input-review refusal of a server-owned turn",
+          "status": "passed"
+        },
+        {
+          "name": "does not mistake an unverified review response for a refused server-owned turn",
+          "status": "passed"
+        },
+        {
+          "name": "does not treat an unverified continuation refusal as proof that no turn was admitted",
+          "status": "passed"
+        },
+        {
+          "name": "recovers its lost receipt after another device has finished it and admitted a newer turn",
+          "status": "passed"
+        },
+        {
+          "name": "starts clean for the same template, persists separate entries on blur, and restores only the selected draft",
+          "status": "passed"
+        },
+        {
+          "name": "serializes a newer input behind an in-flight save and never overwrites it with an old receipt",
+          "status": "passed"
+        },
+        {
+          "name": "replays the same failed save key before advancing to a changed input",
+          "status": "passed"
+        },
+        {
+          "name": "retains the creation key after a lost create response and does not start paid work",
+          "status": "passed"
+        },
+        {
+          "name": "reports multi-device conflict without overwriting the remote revision or discarding local input",
+          "status": "passed"
+        },
+        {
+          "name": "does not submit from a restored draft whose original send is still uncertain",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "mobileStrictTypes": "passed",
+    "testStrictTypes": "passed, no skipLibCheck override",
+    "changedFileEslint": "passed",
+    "gitDiffCheck": "passed",
+    "mobileGuardrailScripts": "passed: scripts/check-mobile-guardrails.mjs and scripts/check-mobile-staging-build-binding.mjs executed directly with Node",
+    "pnpmWrapper": "blocked before checks: installed 11.19.0 versus required 11.9.0; no manifest/lockfile/dependency changes; original scripts run without rule overrides",
+    "existingWarning": "mobileOidcAdapter.ts 526 lines exceeds review threshold; unrelated, not edited"
+  },
+  "intermediateTestFixtureCorrection": "The first combined run passed all 23 database/HTTP cases; nine new decoder tests had an invalid synthetic session binding. Corrected the fixture, final 32 passed.",
+  "sourceFiles": [
+    {
+      "path": "apps/mobile/src/shared/ai/designerWorkspaceClient.ts",
+      "sha256GitBytes": "48265c22195a5ef3bad0fed5a5b1410976c973d598b93be73139b5d4aecd69ac"
+    },
+    {
+      "path": "tests/integration/designer-workspace-postgres.test.ts",
+      "sha256GitBytes": "fe5c9a6f9a50f93e843d8795d15a15cf281df908172854949d0dd1531a16348e"
+    },
+    {
+      "path": "tests/unit/designer-workspace-client.test.ts",
+      "sha256GitBytes": "2c45accd32f9520d1df1b437cf3b1d55e50c991c9598f4139e41ef6feedce97f"
+    }
+  ],
+  "limits": {
+    "realIsolatedPostgres": true,
+    "realLocalHttp": true,
+    "syntheticIdentityAndModelTransport": true,
+    "uiLayoutOrComponentChanges": false,
+    "nativeChanges": false,
+    "serverSourceChanges": false,
+    "productionDatabaseWrites": 0,
+    "modelCalls": 0,
+    "mobileBuilds": 0,
+    "runtimeSwitched": false,
+    "deviceAccepted": false
+  }
+}
