@@ -58,6 +58,7 @@ export function createDesignerWorkspaceRepository(database:Database) {
   },
   async drafts(user:string,after:unknown) {privateResultId(user);const next=cursor(after);return database.run(async tx=>{
     await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
+    // A late empty save or an undo is not new work. Content, attributes and later turns decide draft membership.
     const rows=(await tx.query<{id:string;template:DesignerTemplate;updated_at:Date;cursor_at:string;text:string;revision:number;cover_url:string|null}>(`select s.id,s.template,
       (select product.cover_url from products product join stores store on store.id=product.store_id where product.id=nullif(s.template->>'productId','')::uuid and ${usableProduct} limit 1) cover_url,
       greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)) updated_at,
@@ -66,7 +67,7 @@ export function createDesignerWorkspaceRepository(database:Database) {
       from ai_designer_sessions s left join designer_workspace.drafts d on d.session_id=s.id and d.user_id=s.user_id
       where s.user_id=$1::uuid and (d.session_id is not null or exists(select 1 from ai_designer_turns t where t.session_id=s.id and t.user_id=s.user_id))
       and not exists(select 1 from ai_designer_generations g join ai_design_confirmations c on c.generation_id=g.id and c.user_id=g.user_id
-        where g.session_id=s.id and g.user_id=s.user_id and g.session_version>=s.version and coalesce(d.text,'')='' and (d.attributes is null or d.attributes=s.attributes) and (d.updated_at is null or d.updated_at<=c.confirmed_at)
+        where g.session_id=s.id and g.user_id=s.user_id and g.session_version>=s.version and coalesce(d.text,'')='' and (d.attributes is null or d.attributes=s.attributes)
         and not exists(select 1 from ai_designer_turns newer where newer.session_id=s.id and newer.created_at>c.confirmed_at))
       and ($2::timestamptz is null or (greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)),s.id)<($2::timestamptz,$3::uuid))
       order by updated_at desc,s.id desc limit 21`,[user,next?.at??null,next?.id??null])).rows;

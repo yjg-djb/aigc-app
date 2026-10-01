@@ -16,6 +16,8 @@ import { createDesignerSessionRoutes } from "../../server/api/routes/designer-se
 import { sendError } from "../../server/api/http.mjs";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createDesignerWorkspaceClient } from "../../apps/mobile/src/shared/ai/designerWorkspaceClient.ts";
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 describe.skipIf(!url).sequential("designer workspace persistence and account filters", () => {
@@ -35,6 +37,22 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
     const create = () => service.create(h.userId, { idempotencyKey: randomUUID(), template, attributes: {} });
     const draft = (text = "换成银色", expectedRevision = 0) => ({ idempotencyKey: randomUUID(), text, expectedRevision, attributes: { tone: "银" } });
     return { h, service, make, create, draft, engine };
+  }
+  async function workspaceClient(t: Awaited<ReturnType<typeof setup>>) {
+    const route = createDesignerSessionRoutes({ service: t.make(), authenticate: async req => {
+      if (req.headers.authorization !== `Bearer ${t.h.userId}`) throw Object.assign(Error("sign in"), { statusCode: 401 });
+      return { accountId: t.h.userId };
+    } });
+    const server = createServer((req, res) => { void route({ req, res, url: new URL(req.url!, "http://127.0.0.1") }).then(handled => {
+      if (!handled) { res.statusCode = 404; res.end(); }
+    }).catch(error => sendError(res, error)); });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    cleanups.push(() => new Promise<void>(resolve => server.close(() => resolve())));
+    const transport = createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, timeoutMs: 5000 },
+      metadata: { platform: "ios", version: "integration" }, sessionProvider: {
+        readAccessSession: async () => ({ accessToken: t.h.userId, sessionBinding: t.h.userId }), recoverAccessSession: async () => null,
+      } });
+    return createDesignerWorkspaceClient(transport);
   }
   it("fails visibly before installation and installs additively/idempotently without changing the historical ledger", async () => {
     const t = await setup(), before = (await database.query("select * from app_schema_migrations order by id")).rows;
@@ -89,6 +107,46 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
     expect((await t.service.drafts(t.h.userId, null)).items.map(item => item.sessionId)).toEqual([other.item.id]);
     await t.service.saveDraft(t.h.userId, session.id, t.draft("新修改", 1));
     expect((await t.service.drafts(t.h.userId, null)).items).toHaveLength(2);
+  });
+  it.each(["empty-flush", "cleared-text", "reverted-attributes"] as const)("keeps a confirmed work out of drafts after %s without losing real later edits", async kind => {
+    const t = await setup(); await installDesignerWorkspaceSchema(database);
+    const { item: session } = await t.create(), client = await workspaceClient(t);
+    await client.saveDraft(session.id, { ...t.draft(""), attributes: {} });
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: 1, message: "将项链改成银色", attributes: {} });
+    await t.service.runOnce();
+    const generationId = randomUUID();
+    await t.service.generate(t.h.userId, session.id, { idempotencyKey: generationId, expectedVersion: 2, expectedPriceVersion: t.h.policies.creative.priceVersion });
+    await t.h.runtime().scheduler.runOnce();
+    const task = await t.h.runtime().service.get(t.h.userId, generationId);
+    expect(task.state).toBe("completed");
+    const confirm = () => t.h.request(`/api/ai/agent-tasks/${generationId}/confirm`, { ...task.design!, idempotencyKey: generationId });
+    expect((await confirm()).status).toBe(200);
+    expect((await client.drafts()).items).toEqual([]);
+    const finished = await t.service.get(t.h.userId, session.id);
+    const attributes = finished.attributes;
+    let revision = 1;
+    if (kind !== "empty-flush") {
+      const unsent = kind === "cleared-text" ? { text: "再加一颗珍珠", attributes } : { text: "", attributes: { ...attributes, tone: "玫瑰金" } };
+      const changed = await client.saveDraft(session.id, { ...t.draft(unsent.text, revision), attributes: unsent.attributes });
+      revision = changed.revision;
+      expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+    }
+    // A delayed empty save or undo restores exactly the already-confirmed state.
+    await client.saveDraft(session.id, { ...t.draft("", revision), attributes });
+    expect(await client.readDraft(session.id)).toMatchObject({ text: "", attributes });
+    expect((await client.drafts()).items).toEqual([]);
+    const replay = await confirm(); expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({ replayed: true });
+    expect((await database.query("select count(*)::int count from ai_confirmed_design_sources where generation_id=$1::uuid", [generationId])).rows[0]?.count).toBe(1);
+    expect(t.h.creative.createTask).toHaveBeenCalledTimes(1);
+    if (kind === "empty-flush") {
+      // A new admitted turn must remain a draft, even before its session version advances.
+      await t.service.turn(t.h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: finished.version, message: "再加一颗珍珠", attributes });
+      expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+      await t.service.runOnce();
+      expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+      expect(t.h.creative.createTask).toHaveBeenCalledTimes(1);
+    }
   });
   it("filters live templates by store-owner follow, product favorite and literal search; expires credits honestly", async () => {
     const t = await setup(), store = randomUUID(), product = randomUUID(), category = randomUUID();
