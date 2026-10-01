@@ -1,0 +1,13 @@
+sudo -n python3 -I -B - <<'IDO_CONFIRMED_UPDATE'
+import hashlib, sys
+from pathlib import Path
+p = Path('/home/ecs-user/ido-workspace-confirmed-update-20261001.py')
+if any(q.is_symlink() for q in [p, *p.parents]) or not p.is_file():
+    raise SystemExit('UPDATE_FILE_PATH_INVALID')
+with p.open('rb') as f:
+    data = f.read(131073)
+if len(data) != 80828 or hashlib.sha256(data).hexdigest() != '1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93':
+    raise SystemExit('UPDATE_FILE_DIGEST_MISMATCH')
+sys.argv = [str(p), 'all']
+exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})
+IDO_CONFIRMED_UPDATE

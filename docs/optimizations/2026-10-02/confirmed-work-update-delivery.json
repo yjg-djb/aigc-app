@@ -1,0 +1,179 @@
+{
+  "afterRuntime": "/srv/ido-mobile-candidate-v1/workspace-confirmed-20261001-v1",
+  "baseImages": {
+    "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+    "api": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce"
+  },
+  "beforeManifest": "b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f",
+  "beforeRuntime": "/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1",
+  "beforeTemplate": "5c96c54373e984142a56fce18e820e392911c4ce8bc639a55f03c902d5949bba",
+  "bytes": 80828,
+  "databaseBackup": true,
+  "includedFixes": [
+    "a831a1f4c74e00d4a0ec61410fa5ba1bd850bcbb",
+    "2973b4a52b3dea32933df93b2e985b5130a0ecee"
+  ],
+  "mobileBuilds": 0,
+  "newApiImage": null,
+  "paidCalls": 0,
+  "parts": {
+    "build/api/Dockerfile": {
+      "bytes": 1269,
+      "sha256": "aeaafd3efa1eec793437b8b826d0029a1215b73dbd0c50429ad80863680b5bf5"
+    },
+    "build/api/designer-flow-source.json": {
+      "bytes": 6217,
+      "sha256": "fd6089980c17f8b40c89f59d0754544d0f0778c120658c33badd70c56877c870"
+    },
+    "build/api/server/api/routes/agent-app-candidate-routes.ts": {
+      "bytes": 5621,
+      "sha256": "6dcaac6ea7e1cb71db6daf562e1fe725da32b49ca27f981f93a8031b36bac62f"
+    },
+    "build/api/server/candidates/agent-app-runtime.ts": {
+      "bytes": 20122,
+      "sha256": "71a4a597975ab8a71f78208ae828c2e25ccdb184137fc47e0b5762b974e690d4"
+    },
+    "build/api/server/context/agent-app-task.ts": {
+      "bytes": 7517,
+      "sha256": "16b66f4a60a7307838ae0c1189097e832a0edb1fd31de3529c294d84342c7a03"
+    },
+    "build/api/server/orchestration/agent-app-task-service.ts": {
+      "bytes": 5628,
+      "sha256": "8a94f9c80d95495ef3b7cb6fe37f3cb84f784ac96b719db3c1adb777a095f632"
+    },
+    "build/api/server/storage/postgres/agent-app-task-repository.ts": {
+      "bytes": 21464,
+      "sha256": "b44b4a6f714786542b14452140152feb03ee1cefdf3cfa1a4ec8054ed13cca75"
+    },
+    "build/api/server/storage/postgres/confirmed-design-repository.ts": {
+      "bytes": 8297,
+      "sha256": "662e1fb6f19900269761b1209368f0a45d087fd4e07e83395b844efc624aea4b"
+    },
+    "build/api/server/storage/postgres/display-try-on-repository.ts": {
+      "bytes": 13714,
+      "sha256": "e60f0855ae34e7f3f88730ce618c6fc50c3576f7b83f3cb1ad831db16428ae71"
+    },
+    "build/delivery.json": {
+      "bytes": 1661,
+      "sha256": "2be5a1cc803910e46dcc2970bc17b9861560a8076566f1888c9814dcb065c09c"
+    },
+    "control.py": {
+      "bytes": 9276,
+      "sha256": "ef06c328aaf2ef02276c664eed201c108bc7acb6da27245c277e063368e44b8c"
+    },
+    "offline-build.py": {
+      "bytes": 7978,
+      "sha256": "abbcc3108f675a0d238fa4d7020b84126b5147be7ba83b6641462e8571d766b4"
+    },
+    "runtime/derive-runtime.py": {
+      "bytes": 4939,
+      "sha256": "5b7972a51d8d3658d72cdf8355b5f2a067e4deebb31f760e8fd9e506cb41c9fc"
+    },
+    "runtime/legacy-database.py": {
+      "bytes": 4391,
+      "sha256": "086e63aeccbfb2c26ffd01f65a48571d33ada53629b5747da3720260a49fc8ce"
+    },
+    "runtime/legacy-flow.py": {
+      "bytes": 9180,
+      "sha256": "ad1e18e43230ff829b3096680bd55fb317ac833036ffb29a72f97e34d7b7347a"
+    },
+    "runtime/operations-support.py": {
+      "bytes": 11322,
+      "sha256": "6e93d6577a3e5d73a146a281a2e62e51b0f86d72414ec0bf53dd387252a7d74c"
+    },
+    "runtime/rollout-database.py": {
+      "bytes": 4016,
+      "sha256": "84cad9c93709ba198d98c085e264a1ab0dd10b0874cadb8778171757a4a39bae"
+    },
+    "runtime/rollout-switch.py": {
+      "bytes": 4067,
+      "sha256": "59289b6db654344f2b75e3f13080156fd3c558daec444eb3bd415e2556dbe55f"
+    },
+    "runtime/schema.sql": {
+      "bytes": 67,
+      "sha256": "1a019add58a8c080a9c6f2220db519729b86ae7545bf81f6e250db7eaa0b33fd"
+    },
+    "runtime/stage-support.py": {
+      "bytes": 9653,
+      "sha256": "07a72a8400f00d88a26e9bf92f34fefe0fe38f3191a28d3cb00bf65f65a61192"
+    }
+  },
+  "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-confirmed-delivery-1a485f6af0d4\\ido-workspace-confirmed-update-20261001.py",
+  "remoteApplied": false,
+  "schemaChanged": false,
+  "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
+  "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
+  "status": "sealed-confirmed-update-ready-not-executed",
+  "toolCommit": "1a485f6af0d436fb56c38959b6665e2857ad1433",
+  "updatedRoles": [
+    "api"
+  ],
+  "preparedAt": "2026-10-02",
+  "checkpoint": "checkpoint/confirmed-delivery-before-20261001-bb78bede0",
+  "uploadPath": "/home/ecs-user/ido-workspace-confirmed-update-20261001.py",
+  "commandConsumed": false,
+  "validation": {
+    "sealedLinuxTests": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "path": ".tmp/confirmed-update-linux-results/sealed-tests.xml",
+      "sha256": "0fd4963caa817bf53809bd8255c6f5489813146d5417305bf5af968309affda0"
+    },
+    "releaseValidator": {
+      "files": 90,
+      "uid": 1000,
+      "network": false,
+      "hostDockerSocket": false,
+      "credentialsRead": false,
+      "dockerActionsExecuted": false,
+      "syntheticImageForDerivationOnly": true
+    },
+    "sourceVerification": {
+      "files": 522,
+      "importsVerified": true,
+      "workspaceOperatorVerified": true,
+      "historicalFullSourceMirror": true,
+      "actualNewImageBuilt": false,
+      "localVerifierRootOnlyAdjusted": true
+    },
+    "businessRegressionOnHistoricalSourcePlusSevenFiles": {
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "path": ".tmp/confirmed-release-business-20261001.json",
+      "sha256": "5a5547766eaa6286ad6a60c5e9b17ab94661f1128d5515c7ff384b1acccb3e60",
+      "config": {
+        "path": ".tmp/confirmed-release-business.config.ts",
+        "sha256": "a4c60fb1c98940f8ad13c69365bd2ecd0ace13791afde92e6a21943cf99637c8"
+      },
+      "realLocalPostgres": true,
+      "realLocalHttpAndMobileClient": true,
+      "syntheticModelIdentityStorageTransport": true
+    },
+    "httpsBeforeUpdate": {
+      "passed": 11,
+      "evidence": "confirmed-work-update-before-https.json",
+      "startedAt": "2026-10-01T16:02:59.099Z",
+      "doesNotProveNewCodeLive": true
+    },
+    "ruff": "passed",
+    "pythonCommandSyntax": "passed",
+    "finalArtifactEqualsPreflight": true,
+    "ssh": {
+      "attempts": 1,
+      "connectTimeoutSeconds": 8,
+      "result": "timeout"
+    }
+  },
+  "limits": {
+    "uiChanges": false,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "remoteApplied": false,
+    "productionDatabaseWrites": 0,
+    "deviceAccepted": false,
+    "temporaryDatabaseStopped": true
+  },
+  "next": "User upload and execute the sealed file in the existing Aliyun terminal; verify final receipt and public API before considering delivery complete."
+}

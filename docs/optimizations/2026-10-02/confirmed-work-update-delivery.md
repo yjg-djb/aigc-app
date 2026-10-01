@@ -1,0 +1,53 @@
+# 已保存作品与展示来源：固定服务端更新
+
+2026-10-01 开始准备，2026-10-02 完成封装。继续原 C05/D05/X06，**文件已就绪，服务器尚未执行，手机安装包未构建**。
+
+## 更新解决什么
+
+这份更新包含两轮修复：展示作品列表和试穿受理不再把未确认生成当作正式作品；新增读取已保存作品的接口及历史筛选，供客户端停止“生成展示时顺手保存”。后者还需要已修复的客户端，不能把服务器更新当成手机行为已完整改变。
+
+仅更新 7 个 API 生产文件，来源 `2973b4a52b3dea32933df93b2e985b5130a0ecee`，包含前轮 `a831a1f4c`。父版本是已收到执行回执的 `c5adc5ad1` / API 镜像 `24f573800b…`。不改变 Agent 镜像或数据库结构；构建 API 后，既有服务组仍会依照原流程短暂停止并重启。
+
+## 已完成的准备与验证
+
+- 工具提交 `1a485f6af0d436fb56c38959b6665e2857ad1433`；检查点 `checkpoint/confirmed-delivery-before-20261001-bb78bede0`。
+- 封装复用 `9c1a96eb7` 已交付的构建、备份、切换及失败恢复逻辑，更新固定父版本、路径和成功状态。20 个内置文件均有摘要；服务器先核对父镜像、清单和源码，禁止拉取镜像或安装依赖。
+- 最终文件在隔离 Linux 中 **35 项通过，0 失败/跳过**：7 个生产文件篡改拒绝、旧版本变化拒绝、备份/启动/健康检查失败、一次恢复旧服务及恢复失败后保持关闭。90 个派生文件经服务 UID 1000 调用正式发布校验器通过，无网络或主机 Docker socket。
+- 历史完整 API 源码加固定 7 文件的 **522 文件校验、模块导入及 workspace operator 检查通过**；临时校验器仅替换绝对根路径，这不是实际服务器镜像构建。
+- 同一历史源码组合的 **20 项真实本地 PostgreSQL/HTTP/移动端客户端回归通过**：未保存来源拒绝、读取已有确认、52 件分页、原作品场景生成与重启恢复、作品列表和受理归属。外部模型、身份和对象存储仍为合成夹具，不能证明真实图像效果。
+- 新文件 Ruff 和复制命令语法检查通过。测试环境初次加载无关 pytest 插件失败，改为只加载所需插件后完成上述 35 项；没有关闭产品检查。临时数据库已停止。
+- 北京时间 10 月 2 日 00:02:59 起，既有服务 **11 项 HTTPS 只读核验通过**；这是更新前健康证据，不是新代码已上线。SSH 仅重试一次，8 秒超时。
+
+[完整交付与摘要记录](confirmed-work-update-delivery.json)；[更新前 HTTPS 检查](confirmed-work-update-before-https.json)。前轮 305 项业务检查另见 [源码修复记录](../2026-10-01/scene-confirmed-source-read.md)，本轮不把重复验证累加为新增修复。
+
+## 需要执行的步骤
+
+1. 把 [更新文件](../../../.tmp/workspace-confirmed-delivery-1a485f6af0d4/ido-workspace-confirmed-update-20261001.py) 上传到服务器 `/home/ecs-user/`。
+2. 在现有阿里云终端完整执行 [可复制命令](confirmed-work-update-command.txt)。此前工作区和草稿更新命令已经执行，不再重复。
+3. 返回最终输出，用于核对实际新 API 镜像、manifest、template 和受理状态。成功标记为 `workspace-confirmed-live` 且 `admissionOpen=true`。
+
+文件：`ido-workspace-confirmed-update-20261001.py`，80,828 字节。SHA-256：`1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93`。本次采用手动终端是因 SSH 连接超时，沿用用户已明确同意的服务器配合方式，不是重新索取更新授权。
+
+```bash
+sudo -n python3 -I -B - <<'IDO_CONFIRMED_UPDATE'
+import hashlib, sys
+from pathlib import Path
+p = Path('/home/ecs-user/ido-workspace-confirmed-update-20261001.py')
+if any(q.is_symlink() for q in [p, *p.parents]) or not p.is_file():
+    raise SystemExit('UPDATE_FILE_PATH_INVALID')
+with p.open('rb') as f:
+    data = f.read(131073)
+if len(data) != 80828 or hashlib.sha256(data).hexdigest() != '1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93':
+    raise SystemExit('UPDATE_FILE_DIGEST_MISMATCH')
+sys.argv = [str(p), 'all']
+exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})
+IDO_CONFIRMED_UPDATE
+```
+
+## 失败处理与后续
+
+若显示 `CONFIRMED_UPDATE_STOPPED`、`workspace-restored-old` 或未返回终端提示符，保留输出和现场文件，先核对进度及恢复记录；不要盲目重复 `all`/`apply`。脚本会拒绝已有构建目录，防止覆盖失败现场。新版本启动/健康失败只尝试恢复旧版本一次，恢复也失败则保持受理关闭；不自动恢复数据库、不删除卷或既有数据。
+
+服务器执行会先关闭受理并复核空闲，保存受保护的数据库备份，核对现有 schema，再切换。旧运行目录 `/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1` 及旧镜像保留；新目录为 `/srv/ido-mobile-candidate-v1/workspace-confirmed-20261001-v1`。Git 回退不能代替线上服务和数据库恢复。
+
+实际执行回执待收到，再做外部核验和真实账户的草稿→确认→作品→展示验收。客户端只读确认、分页和已批准 UI 修改继续等待明确的新包指示；原山形同模特展示 P0、真实耗时与图像效果保持未验收。
