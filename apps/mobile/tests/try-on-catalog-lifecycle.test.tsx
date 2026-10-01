@@ -26,19 +26,42 @@ const garment = (source: TryOnSourceItem["source"], id: string, slot: TryOnSourc
   contentPath: `/api/ai/try-on/sources/${source}/${id}/content`, unavailableReason: null,
 });
 const top = garment("work", ids[0]!, "top"), bottom = garment("favorite", ids[1]!, "bottom");
-it("accepts scanned work cursors with filtered rows, but rejects backward, duplicate and cross-source pages", () => {
+it("accepts opaque work cursors with filtered rows, but rejects stationary, duplicate and cross-source pages", () => {
   expect(decodeTryOnSourcePage({ items: [top], nextAfter: ids[2] }, "work").items).toEqual([top]);
   expect(decodeTryOnSourcePage({ items: [], nextAfter: ids[2] }, "work", ids[1]).nextAfter).toBe(ids[2]);
-  expect(() => decodeTryOnSourcePage({ items: [], nextAfter: ids[0] }, "work", ids[1])).toThrow();
+  expect(decodeTryOnSourcePage({ items: [], nextAfter: ids[0] }, "work", ids[1]).nextAfter).toBe(ids[0]);
+  expect(() => decodeTryOnSourcePage({ items: [], nextAfter: ids[1] }, "work", ids[1])).toThrow();
   expect(() => decodeTryOnSourcePage({ items: [top, top], nextAfter: null }, "work")).toThrow();
   expect(() => decodeTryOnSourcePage({ items: [bottom], nextAfter: null }, "work")).toThrow();
   expect(() => decodeTryOnSourcePage({ items: [bottom], nextAfter: ids[2] }, "favorite")).toThrow();
+});
+it("preserves the server's completion order without sorting work UUIDs in either direction", () => {
+  const items = [garment("work", ids[5]!, "top"), top, garment("work", ids[4]!, "top")];
+  expect(decodeTryOnSourcePage({ items, nextAfter: ids[4] }, "work").items).toEqual(items);
+  expect(decodeTryOnSourcePage({ items: [items[2]], nextAfter: null }, "work", ids[0]).items).toEqual([items[2]]);
+  expect(() => decodeTryOnSourcePage({ items: [items[0], top, items[0]], nextAfter: null }, "work")).toThrow();
+  expect(() => decodeTryOnSourcePage({ items, nextAfter: ids[0] }, "work")).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: [top], nextAfter: null }, "work", ids[0])).toThrow();
+});
+it("requires a full work page cursor to match its final scanned row", () => {
+  const items = Array.from({ length: 50 }, (_, i) => garment("work", `00000000-0000-4000-8000-${String(100 - i).padStart(12, "0")}`, "top"));
+  expect(decodeTryOnSourcePage({ items, nextAfter: items.at(-1)!.id }, "work").items).toEqual(items);
+  expect(() => decodeTryOnSourcePage({ items, nextAfter: ids[0] }, "work")).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: [...items, top], nextAfter: null }, "work")).toThrow();
+});
+it.each(["favorite", "cart"] as const)("retains UUID ordering and exact full-page cursors for %s", source => {
+  const items = Array.from({ length: 50 }, (_, i) => garment(source, `00000000-0000-4000-8000-${String(100 + i).padStart(12, "0")}`, "top"));
+  expect(decodeTryOnSourcePage({ items, nextAfter: items.at(-1)!.id }, source).items).toEqual(items);
+  expect(() => decodeTryOnSourcePage({ items: [...items].reverse(), nextAfter: null }, source)).toThrow();
+  expect(() => decodeTryOnSourcePage({ items, nextAfter: ids[0] }, source)).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: items.slice(0, 1), nextAfter: items[0]!.id }, source)).toThrow();
+  expect(() => decodeTryOnSourcePage({ items: [items[0]], nextAfter: null }, source, items[1]!.id)).toThrow();
 });
 function fixture(read: (path: string, signal?: AbortSignal) => Promise<unknown> = async path =>
   path.includes("source=work") ? { items: [top], nextAfter: null } : path.includes("source=favorite") ? { items: [bottom], nextAfter: null }
     : path.includes("/sources?") ? { items: [], nextAfter: null } : path.includes(bottom.id) ? bottom : top) {
   const calls = vi.fn(read);
-  const transport: AgentAppTransport = { async requestWithMetadata<T>(path, options) {
+  const transport: AgentAppTransport = { async requestWithMetadata<T>(path: string, options: Parameters<AgentAppTransport["requestWithMetadata"]>[1]) {
     const data = await calls(path, options?.signal);
     return { data: data as T, status: 200, requestId: null, traceId: null, idempotencyKey: null, idempotencyReplayed: null };
   } };
@@ -94,4 +117,26 @@ it("discards private preview bytes after leaving the canvas and never accepts it
   expect(hook.result.current.preview).toBeUndefined();
   expect(hook.result.current.error).toBeUndefined();
   expect(f.calls.mock.calls[0]?.[1]?.aborted).toBe(true);
+});
+
+it("loads recent works through filtered continuation pages while retaining the exact selection", async () => {
+  const first = garment("work", ids[6]!, "top"), second = garment("work", ids[4]!, "bottom");
+  const f = fixture(async path => {
+    const params = new URL(path, "https://synthetic.invalid").searchParams;
+    if (params.get("source") !== "work") return { items: [], nextAfter: null };
+    if (params.get("after") === ids[3]) return { items: [], nextAfter: ids[1] };
+    if (params.get("after") === ids[1]) return { items: [top], nextAfter: null };
+    return { items: [first, second], nextAfter: ids[3] };
+  });
+  const hook = renderHook(() => useTryOnCatalog(f.client, "ordered-work-session"));
+  await waitFor(() => expect(hook.result.current.pages.work.loading).toBe(false));
+  expect(hook.result.current.pages.work).toMatchObject({ items: [first, second], error: null });
+  act(() => hook.result.current.toggle(first));
+  await act(() => hook.result.current.more("work"));
+  expect(hook.result.current.pages.work).toMatchObject({ items: [first, second], nextAfter: ids[1], error: null });
+  await act(() => hook.result.current.more("work"));
+  expect(hook.result.current.pages.work).toMatchObject({ items: [first, second, top], nextAfter: null, error: null });
+  expect(hook.result.current.selectedItems).toEqual([first]);
+  const reads = f.calls.mock.calls.filter(([path]) => path.includes("source=work"));
+  expect(reads.map(([path]) => new URL(path, "https://synthetic.invalid").searchParams.get("after"))).toEqual([null, ids[3], ids[1]]);
 });

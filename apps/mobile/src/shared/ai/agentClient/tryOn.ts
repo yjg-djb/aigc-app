@@ -46,12 +46,20 @@ export function decodeTryOnSourceItem(value: unknown): TryOnSourceItem {
 export function decodeTryOnSourcePage(value: unknown, source: TryOnSource, after?: string) {
   const raw = record(value, ["items", "nextAfter"]);
   const items = array(raw.items, 50).map(decodeTryOnSourceItem), nextAfter = nullable(raw.nextAfter, uuid);
-  // The server cursor counts scanned rows, including removed private works.
-  // A filtered page can contain fewer than 50 visible rows, even zero.
-  if (items.some((item, index) => item.source !== source || after !== undefined && item.id <= after
-      || index > 0 && item.id <= items[index - 1]!.id)
-    || nextAfter !== null && (after !== undefined && nextAfter <= after || items.some(item => item.id > nextAfter))
-    || source !== "work" && nextAfter !== null && (items.length !== 50 || nextAfter !== items.at(-1)?.id)) return invalid();
+  const ids = items.map(item => item.id);
+  if (items.some(item => item.source !== source) || new Set(ids).size !== ids.length || ids.includes(after ?? "")
+    || nextAfter !== null && nextAfter === after) return invalid();
+  if (source === "work") {
+    // Work order belongs to completed_at DESC, id DESC on the server. Its UUID cursor
+    // identifies a scanned row, not a lexical boundary; filtered rows may be absent.
+    // A visible boundary must be the last item, and a full page has no filtered rows.
+    if (nextAfter !== null && (ids.includes(nextAfter) && nextAfter !== ids.at(-1)
+      || items.length === 50 && nextAfter !== ids.at(-1))) return invalid();
+  } else {
+    // Favorites and cart retain their UUID-ascending, unfiltered pagination contract.
+    if (items.some((item, index) => after !== undefined && item.id <= after || index > 0 && item.id <= ids[index - 1]!)
+      || nextAfter !== null && (after !== undefined && nextAfter <= after || items.length !== 50 || nextAfter !== ids.at(-1))) return invalid();
+  }
   return Object.freeze({ items: Object.freeze(items), nextAfter });
 }
 

@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { tryOnAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
@@ -6,6 +8,10 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { createTryOnRoutes } from "../../server/api/routes/try-on-routes.ts";
+import { sendError } from "../../server/api/http.mjs";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createAgentAppClient } from "../../apps/mobile/src/shared/ai/agentClient/client.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 // Windows may reserve 56437; both accepted endpoints remain fixed loopback-only synthetic databases.
@@ -15,7 +21,7 @@ type Fixture = Awaited<ReturnType<typeof agentAppFixture>>;
 
 describe.skipIf(!url).sequential("recent completed works and stable source pagination", () => {
   let database: Database, admin: Database;
-  const name = `try_on_order_${randomUUID().replaceAll("-", "")}`, fixtures: Fixture[] = [];
+  const name = `try_on_order_${randomUUID().replaceAll("-", "")}`, fixtures: Fixture[] = [], closeHttp: (() => Promise<void>)[] = [];
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
     const target = new URL(url!); target.pathname = `/${name}`;
@@ -23,6 +29,7 @@ describe.skipIf(!url).sequential("recent completed works and stable source pagin
     await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
   }, 30000);
   afterAll(async () => {
+    for (const close of closeHttp) await close();
     for (const h of fixtures) await h.close();
     await database?.close();
     if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); }
@@ -36,15 +43,33 @@ describe.skipIf(!url).sequential("recent completed works and stable source pagin
       result.creative_agent.design_brief.product_type = "shirt"; return task;
     });
     const prefix = randomUUID().slice(0, 24), sources = createPostgresTryOnSourceRepository(database);
+    // Exercise the published HTTP route and the same strict decoder used by the mobile screen.
+    const unused = async (): Promise<never> => { throw Error("UNEXPECTED_MEDIA_OPERATION"); };
+    const route = createTryOnRoutes({ authenticate: h.runtimeOptions().authenticate, service: { sources,
+      media: { readSource: unused }, sourceGrants: { readGrant: unused }, personal: {
+        readGrant: unused, begin: unused, status: unused, readAuthorized: unused, upload: unused, complete: unused, revoke: unused,
+      } } });
+    const server = createServer((req, res) => { void route({ req, res, url: new URL(req.url!, "http://127.0.0.1") }).then(handled => {
+      if (!handled) { res.statusCode = 404; res.end(); }
+    }).catch(error => sendError(res, error)); });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    closeHttp.push(() => new Promise<void>((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); server.closeAllConnections(); }));
+    const transport = createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, timeoutMs: 5000 },
+      metadata: { platform: "ios", version: "integration" }, sessionProvider: {
+        readAccessSession: async () => ({ accessToken: h.userId, sessionBinding: h.userId }), recoverAccessSession: async () => null,
+      } });
+    const client = createAgentAppClient({ accountId: h.userId, transport, assertSessionBinding() {} });
     async function work(index: number) {
       const id = prefix + index.toString(16).padStart(12, "0"), body = { ...h.createInput(), idempotencyKey: id };
       await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
-      expect((await h.runtime().service.get(h.userId, id)).state).toBe("completed");
+      const completed = await h.runtime().service.get(h.userId, id);
+      expect(completed.state).toBe("completed");
+      expect((await h.request(`/api/ai/agent-tasks/${id}/confirm`, { ...completed.design!, idempotencyKey: id })).status).toBe(200);
       // Seed historical library dates; leave the real daily admission guard and ledger intact.
       await database.query("update ai_generation_jobs set created_at=created_at-interval '7 days',completed_at=completed_at-interval '7 days' where id=$1::uuid", [id]);
       return id;
     }
-    return { h, sources, work, list: (after?: string) => sources.list(h.userId, "work", after) };
+    return { h, sources, client, work, list: (after?: string) => client.tryOnSources("work", after) };
   }
   it("orders by completion time with microsecond precision, preserving source identity and the public shape", async () => {
     const x = await setup(), createdFirst = await x.work(2), createdLater = await x.work(1);
@@ -59,6 +84,18 @@ describe.skipIf(!url).sequential("recent completed works and stable source pagin
     expect(first.items[0]).toMatchObject({ garmentKey: source.garmentKey, contentPath: source.contentPath, source: "work" });
     expect(JSON.stringify(first)).not.toMatch(/completed_at|sort_time|https:|objectKey|sha256|snapshotJson/u);
     expect(await x.h.credit()).toEqual(before); expect(x.h.creative.createTask).toHaveBeenCalledTimes(calls); expect(x.h.display.createTask).not.toHaveBeenCalled();
+  });
+  it("keeps completion order with non-monotonic UUIDs and resolves the exact selected work", async () => {
+    const x = await setup(), a = await x.work(1), b = await x.work(2), c = await x.work(3);
+    await database.query(`update ai_generation_jobs set completed_at=case when id=$1::uuid then '2026-01-01T00:00:03Z'::timestamptz
+      when id=$2::uuid then '2026-01-01T00:00:02Z'::timestamptz else '2026-01-01T00:00:01Z'::timestamptz end where user_id=$3::uuid`, [b, a, x.h.userId]);
+    const before = await x.h.credit();
+    expect((await x.list()).items.map(item => item.id)).toEqual([b, a, c]);
+    expect((await x.list(a)).items.map(item => item.id)).toEqual([c]);
+    const selected = await x.client.tryOnSource("work", a), authoritative = await x.sources.inspect(x.h.userId, "work", a);
+    expect(selected).toMatchObject({ id: a, garmentKey: authoritative.garmentKey, contentPath: authoritative.contentPath });
+    expect((await x.h.request(`/api/ai/private-results/${selected.id}/content`)).status).toBe(200);
+    expect(await x.h.credit()).toEqual(before); expect(x.h.display.createTask).not.toHaveBeenCalled();
   });
   it("uses descending IDs only to break equal completion times, including the continuation boundary", async () => {
     const x = await setup(), a = await x.work(1), b = await x.work(2), c = await x.work(3);
