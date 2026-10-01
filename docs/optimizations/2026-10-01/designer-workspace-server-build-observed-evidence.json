@@ -1,0 +1,44 @@
+{
+  "status": "host-images-built-not-deployed",
+  "observedDate": "2026-10-01",
+  "evidenceKind": "user-screenshot-transcription-not-direct-host-session",
+  "screenshot": {
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-c515d180-b7e5-4158-9d89-305c762e5250.png",
+    "bytes": 513508,
+    "sha256": "44c9fd3ef89d19e900eb01fd10c02794e4dc71b935c101f76fb0703f2bf51fc1"
+  },
+  "images": {
+    "api": {
+      "image": "sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89",
+      "parentImage": "sha256:4bd765730726335c4ee44470c0d8b41908b0582b1ddeb11083722fe493e7f5fe",
+      "sourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10",
+      "files": 522,
+      "status": "offline-image-verified",
+      "schemaChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+      "workspaceSchemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+      "workspaceOperatorVerified": true,
+      "runtimeStarted": false,
+      "databaseWrites": 0,
+      "paidCalls": 0
+    },
+    "agent": {
+      "image": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+      "parentImage": "sha256:b7e3546f5391b9d898716d329771911dfd0e5f8fb7ca3b8a86cef12aff3e3626",
+      "sourceCommit": "10905c01259115560bdbbef504c2ee669dee1717",
+      "files": 143,
+      "status": "offline-image-verified",
+      "runtimeStarted": false,
+      "paidCalls": 0
+    }
+  },
+  "finalStatus": "workspace-images-ready-not-deployed",
+  "runtimeSwitched": false,
+  "schemaInstalled": false,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "limits": [
+    "The stage controller must re-read and verify exact host images before switching",
+    "No live database backup or workspace installation receipt yet",
+    "No device or model-result acceptance"
+  ]
+}
