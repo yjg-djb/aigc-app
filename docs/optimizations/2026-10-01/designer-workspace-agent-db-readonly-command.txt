@@ -1,0 +1,114 @@
+sudo -n python3 -I -B - <<'IDO_NEXT_READONLY'
+import hashlib, json, os, re, socket, subprocess
+from pathlib import Path
+
+ID = '34bcd68236c945dcaa6c181b1d505867'
+ROOT = Path('/srv/ido-mobile-candidate-v1/native-admission-20260927-v1')
+MANIFEST = '3e75f106b4aea03c3322acdfa2389c1cba0cf65675a719d4527edd1ae8bad3da'
+FORMAT = ('{"id":{{json .Id}},"image":{{json .Image}},'
+          '"running":{{json .State.Running}},"started":{{json .State.StartedAt}},'
+          '"restarts":{{json .RestartCount}},'
+          '"deployment":{{json (index .Config.Labels "io.ido.mobile-candidate-deployment")}},'
+          '"role":{{json (index .Config.Labels "io.ido.mobile-candidate-role")}}}')
+DOCKER = ['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock']
+
+def run(args, data=None):
+    result = subprocess.run(DOCKER + args, input=data, text=True,
+                            capture_output=True, check=True, timeout=20)
+    if len(result.stdout) > 65536:
+        raise ValueError('OUTPUT_LIMIT')
+    return result.stdout
+
+def inspect(role):
+    value = json.loads(run(['inspect', '--type', 'container', '--format', FORMAT,
+                           'ido-mobile-candidate-v1-' + ID + '-' + role]))
+    if (value.get('deployment') != ID or value.get('role') != role
+            or value.get('running') is not True
+            or not re.fullmatch('[a-f0-9]{64}', value.get('id', ''))
+            or not re.fullmatch('sha256:[a-f0-9]{64}', value.get('image', ''))):
+        raise ValueError('WRONG_CONTAINER')
+    return value
+
+HASH_HELPER = '''
+import hashlib, json
+from pathlib import Path
+
+def pin(name):
+    p = Path(name)
+    if any(q.is_symlink() for q in [p, *p.parents]) or not p.is_file():
+        raise ValueError('SOURCE_PATH')
+    with p.open('rb') as f:
+        data = f.read(2 * 1024 * 1024 + 1)
+    if not 0 < len(data) <= 2 * 1024 * 1024:
+        raise ValueError('SOURCE_SIZE')
+    return {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+'''
+AGENT = HASH_HELPER + '''
+names = ['/app/app/agents/presentation.py', '/app/verify-agent.py',
+         '/app/designer-flow-source.json', '/app/ai-operations-source.json',
+         '/app/display-repair-source.json', '/candidate/agent-start.py']
+print(json.dumps({n: pin(n) for n in names}))
+'''
+SQL = """
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL statement_timeout='8s';
+SET LOCAL lock_timeout='2s';
+SET LOCAL idle_in_transaction_session_timeout='10s';
+SET LOCAL search_path=pg_catalog,public;
+SELECT json_build_object(
+ 'database',current_database(),
+ 'systemIdentifier',(SELECT system_identifier::text FROM pg_control_system()),
+ 'databaseOid',(SELECT oid::text FROM pg_database WHERE datname=current_database()),
+ 'databaseBytes',pg_database_size(current_database()),
+ 'schemaHead',(SELECT max(id) FROM public.app_schema_migrations),
+ 'workspacePresent',to_regnamespace('designer_workspace') IS NOT NULL,
+ 'workspaceVersionTable',to_regclass('designer_workspace.schema_version') IS NOT NULL,
+ 'generationSchema',(SELECT json_agg(v ORDER BY version) FROM designer_generation.schema_version v),
+ 'pendingIntents',(SELECT count(*) FROM designer_generation.intents WHERE state='pending'),
+ 'jobs',(SELECT count(*) FROM public.ai_generation_jobs WHERE status IN('queued','processing','cancel_requested')),
+ 'agentTasks',(SELECT count(*) FROM public.agent_runtime_tasks WHERE status IN('queued','running')),
+ 'designerTurns',(SELECT count(*) FROM public.ai_designer_turns WHERE state IN('queued','running')),
+ 'personalMedia',(SELECT count(*) FROM public.ai_personal_try_on_media WHERE state IN('reviewing','publishing')),
+ 'pendingPayments',(SELECT count(*) FROM public.payments WHERE status='pending'),
+ 'paymentQueries',(SELECT count(*) FROM public.payment_query_jobs WHERE status IN('scheduled','leased','retry_wait','processing','running')),
+ 'refunds',(SELECT count(*) FROM public.payment_refunds WHERE status IN('pending','processing')),
+ 'refundCommands',(SELECT count(*) FROM public.payment_refund_commands WHERE status IN('pending','scheduled','leased','retry_wait','processing')));
+ROLLBACK;
+"""
+stage = 'host'
+try:
+    if os.geteuid() != 0 or socket.gethostname().split('.')[0] != 'ido-staging-app-01':
+        raise ValueError('WRONG_HOST')
+    exec(compile(HASH_HELPER, 'fixed_hash_helper', 'exec'))
+    stage = 'runtime'
+    if pin(ROOT / 'ai-deployment-manifest.json')['sha256'] != MANIFEST:
+        raise ValueError('RUNTIME_CHANGED')
+    before = {role: inspect(role) for role in ('api', 'agent', 'app-db')}
+    if before['api']['image'] != 'sha256:4bd765730726335c4ee44470c0d8b41908b0582b1ddeb11083722fe493e7f5fe':
+        raise ValueError('API_CHANGED')
+    if before['app-db']['image'] != 'sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b':
+        raise ValueError('DATABASE_IMAGE_CHANGED')
+    stage = 'agent-source'
+    sources = json.loads(run(['exec', '-i', before['agent']['id'], 'python', '-I', '-B', '-'], AGENT))
+    stage = 'database-readonly'
+    database = json.loads(run(['exec', '-i', '--user', 'postgres', before['app-db']['id'],
+        'psql', '-X', '--no-password', '-h', '/var/run/postgresql', '-U', 'postgres',
+        '-d', 'ido_mobile_candidate_' + ID, '-qAt', '-v', 'ON_ERROR_STOP=1'], SQL))
+    if database.get('database') != 'ido_mobile_candidate_' + ID:
+        raise ValueError('WRONG_DATABASE')
+    stage = 'recheck'
+    if before != {role: inspect(role) for role in before}:
+        raise ValueError('CONTAINER_CHANGED')
+    if pin(ROOT / 'ai-deployment-manifest.json')['sha256'] != MANIFEST:
+        raise ValueError('RUNTIME_CHANGED')
+    print('IDO_NEXT_READONLY_OK')
+    for role, value in before.items():
+        print(role + ' image=' + value['image'])
+    for name, value in sources.items():
+        print(name + ' bytes=' + str(value['bytes']) + ' sha256=' + value['sha256'])
+    print(json.dumps(database, indent=2, sort_keys=True))
+    print('databaseWrites=0 servicesRestarted=0 paidCalls=0 deploymentPerformed=false')
+except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    raise SystemExit(json.dumps({'status': 'IDO_NEXT_READONLY_FAILED', 'stage': stage,
+        'errorType': type(error).__name__, 'deploymentPerformed': False})) from None
+IDO_NEXT_READONLY

@@ -1,0 +1,27 @@
+{
+  "status": "source-only-not-deployable",
+  "sourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10",
+  "baselineCommit": "7fe4a77f5535d1bf018301d8f11d2cbf49194e34",
+  "baselineKind": "observed-image-and-selected-source-digests",
+  "observedImage": "sha256:4bd765730726335c4ee44470c0d8b41908b0582b1ddeb11083722fe493e7f5fe",
+  "observedRuntimeManifest": {
+    "bytes": 25765,
+    "sha256": "3e75f106b4aea03c3322acdfa2389c1cba0cf65675a719d4527edd1ae8bad3da"
+  },
+  "evidence": "designer-workspace-api-observed-evidence.json",
+  "productionSourceFiles": 27,
+  "deployed": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "archive": {
+    "path": ".tmp/designer-workspace-api-observed-fc06ed76c98b/api-source-review.tar.gz",
+    "bytes": 90493,
+    "sha256": "55e5ec1eeb5e485d3351551806eea7c9bf0d2f9ad95a038cee4acdf4bf131eaa"
+  },
+  "archiveFiles": 30,
+  "manifest": {
+    "bytes": 5324,
+    "sha256": "52757cc678bb62b106def496dcbd054c577781c1dfaad68a3d5d1ab59b9efff9"
+  },
+  "supersedesForReview": "designer-workspace-api-source.json"
+}

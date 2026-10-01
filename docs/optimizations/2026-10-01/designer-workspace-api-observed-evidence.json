@@ -1,0 +1,213 @@
+{
+  "status": "manual-api-screenshot-evidence-reconciled",
+  "observedDate": "2026-10-01",
+  "evidenceKind": "user-screenshot-transcription-not-direct-host-session",
+  "screenshot": {
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-c5863d50-d862-40b0-8ff0-6f4872d04148.png",
+    "bytes": 1619785,
+    "sha256": "86f8b99b8eb07b321d6e4193f8af32c9e41ead7b2426910b14996fe16f58f432"
+  },
+  "runtime": {
+    "deployment": "34bcd68236c945dcaa6c181b1d505867",
+    "id": "ba777846bde58dd9718ef3304f25c6128489678af533886c11a8c53e319ddf0f",
+    "image": "sha256:4bd765730726335c4ee44470c0d8b41908b0582b1ddeb11083722fe493e7f5fe",
+    "role": "api",
+    "running": true,
+    "startupSource": "/srv/ido-mobile-candidate-v1/native-admission-20260927-v1/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs"
+  },
+  "runtimeManifest": {
+    "bytes": 25765,
+    "sha256": "3e75f106b4aea03c3322acdfa2389c1cba0cf65675a719d4527edd1ae8bad3da"
+  },
+  "matchedSourceCommit": "7fe4a77f5535d1bf018301d8f11d2cbf49194e34",
+  "sources": {
+    "/app/server/api/agent-app-routing.ts": {
+      "present": true,
+      "bytes": 500,
+      "sha256": "a37c1aa10fd21985fd0f3af211ddb521a2f0a8ea44550093070bf046433970d4",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/api/routes/agent-app-candidate-routes.ts": {
+      "present": true,
+      "bytes": 5302,
+      "sha256": "90e645d38c721619c841ae27cfc2278eec816dfd10ac3921e6f1719d8be87f87",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/api/routes/designer-reference-routes.ts": {
+      "present": true,
+      "bytes": 1550,
+      "sha256": "fd08e4a2e946ab18c454dbe46ac376218b801b26511a221d38bc99f51c3ddf05",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/api/routes/designer-session-routes.ts": {
+      "present": true,
+      "bytes": 2176,
+      "sha256": "da4eddfc9c4010d4ade73231ecfb457cd7e5216a583e145d1298e2530b001d47",
+      "comparison": "git-blob-lf-to-crlf"
+    },
+    "/app/server/bootstrap.mjs": {
+      "present": true,
+      "bytes": 54745,
+      "sha256": "f6578a661d9fcb5a48c1303258a852e431111336e0ff6fb106c9a5e86fd76b51",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/candidates/agent-app-host.ts": {
+      "present": true,
+      "bytes": 13975,
+      "sha256": "b7decfaaf4d3f543c3160b69de415e4fd57eb4547b46506a981660287ab29846",
+      "comparison": "git-blob-lf-to-crlf"
+    },
+    "/app/server/candidates/agent-app-resources.ts": {
+      "present": true,
+      "bytes": 16367,
+      "sha256": "e25c4e253feb1d84617bd3869ad4da683686c299d3d35c6e20dc146d30f4c8b4",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/candidates/agent-app-runtime.ts": {
+      "present": true,
+      "bytes": 17147,
+      "sha256": "41574df6a9526778a31641fd938a0417d85dcaef0058e98dffab42d5ee866a6f",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/candidates/designer-session-service.ts": {
+      "present": true,
+      "bytes": 4681,
+      "sha256": "4f029cfa347db123331005faa4e0c01a3a5915df2c7a4e7c426aedfb3725b76a",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/context/agent-admission-diagnostic.ts": {
+      "present": true,
+      "bytes": 1998,
+      "sha256": "d569b724362a884d76530d2c7cdcc73d3997004c723dc015ce432d7764e490af",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/context/agent-app-task.ts": {
+      "present": true,
+      "bytes": 6943,
+      "sha256": "178528f55c48c4cb7864a3d21021c1ba9eea25538e69f7f0e7e2242b46716be8",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/context/ai-generation-safety-text.ts": {
+      "present": true,
+      "bytes": 4040,
+      "sha256": "6450caff8a102f63958d0c1e19f89ba48d0a5db7e735ff3b80068940e49f772b",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/context/ai-generation.ts": {
+      "present": true,
+      "bytes": 44506,
+      "sha256": "fc34fa2e891b31e0ae556f08dbe6329aeef6554f54cd6ef4598b435b9bb0c89d",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/orchestration/agent-app-task-service.ts": {
+      "present": true,
+      "bytes": 4270,
+      "sha256": "ec991b1928c25b522bb2bd015a4cbcb02015ddce35008b2e3409107ea2f2a6b7",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/storage/postgres/agent-app-task-repository.ts": {
+      "present": true,
+      "bytes": 19613,
+      "sha256": "95103666513aebb68d0160f505c77a92580b67b8c8e49eadaf320b0cc6d8ef05",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/storage/postgres/agent-display-source.ts": {
+      "present": true,
+      "bytes": 2178,
+      "sha256": "ed3ab63b2e58c626ea281a8f4f9a06388f716c66c76449d8531bf4c6d6ad4750",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/storage/postgres/designer-session-repository.ts": {
+      "present": true,
+      "bytes": 25033,
+      "sha256": "85c6c78cff083003cf0e7b27d5ffe62c1e2fccfbc2a73d628ae96639ac7e9fed",
+      "comparison": "git-blob-exact"
+    },
+    "/app/server/storage/postgres/display-try-on-repository.ts": {
+      "present": true,
+      "bytes": 12936,
+      "sha256": "dc9ed6fc7656e6205a310c41b9aa665b9643454d45ee75b51aa0abcdfdb2bd20",
+      "comparison": "git-blob-lf-to-crlf"
+    },
+    "/app/server/api/routes/agent-app-progress-routes.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/bootstrap.d.mts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/candidates/agent-app-experience-entry.d.mts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/context/agent-app-progress.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/context/designer-product-type.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/integrations/agent-runtime-progress.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/orchestration/agent-app-progress-service.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/orchestration/agent-confirmation-timing.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/orchestration/agent-delivery-timing.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/storage/postgres/designer-workspace-repository.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/server/storage/postgres/designer-workspace-schema.ts": {
+      "present": false,
+      "comparison": "absent-in-baseline"
+    },
+    "/app/ai-operations-source.json": {
+      "present": true,
+      "bytes": 73875,
+      "sha256": "4c4be8f6d96805b1a6ff97d6ae82673e5c43cc7ebbfc953c4d2323dc2a406e2a"
+    },
+    "/app/designer-flow-source.json": {
+      "present": true,
+      "bytes": 4129,
+      "sha256": "d68281fb85a3684614cfe8a3ee4a021419e235fab767cf4faae13e6e3218b551"
+    },
+    "/app/verify-api.mjs": {
+      "present": true,
+      "bytes": 2293,
+      "sha256": "1a5f0e2edabc784dfe8f50810055ae49457eacff8f3404be612124f4cfdc2695"
+    },
+    "/candidate-start.mjs": {
+      "present": true,
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    }
+  },
+  "sourceComparison": {
+    "serverFiles": 29,
+    "exactGitBytes": 15,
+    "exactAfterLfToCrlf": 3,
+    "absentInBoth": 11
+  },
+  "limits": [
+    "Agent and database not included",
+    "not a full source inventory",
+    "recheck before cutover",
+    "original command approval flag describes read-only operation, not user authorization"
+  ],
+  "deployed": false,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0
+}
