@@ -87,6 +87,26 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
     expect(competing.filter(result => result.status === "fulfilled")).toHaveLength(1);
     expect(t.engine.guide).not.toHaveBeenCalled(); expect(t.h.creative.createTask).not.toHaveBeenCalled();
   });
+  it.each([" ", "\t\r\n", "\u3000\u00a0", "", "  保留山形图案\n只改颜色  "])("restores whitespace-bearing drafts through the mobile client without blocking other drafts: %j", async text => {
+    const t = await setup(); await installDesignerWorkspaceSchema(database);
+    const { item: session } = await t.create(), other = await t.create(), client = await workspaceClient(t);
+    const command = { ...t.draft(text), attributes: { tone: "银色" } };
+    // Seed via the real API service first: an accepted draft must remain readable even on a fresh client.
+    const saved = await t.service.saveDraft(t.h.userId, session.id, command);
+    await t.service.saveDraft(t.h.userId, other.item.id, t.draft("另一件未完成的作品"));
+    const responses = await Promise.allSettled([client.saveDraft(session.id, command), client.readDraft(session.id), client.drafts()]);
+    expect(responses.map(response => response.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+    expect(await client.readDraft(session.id)).toEqual(saved.item);
+    const page = await client.drafts();
+    expect(page.items.map(item => item.sessionId).sort()).toEqual([session.id, other.item.id].sort());
+    expect(page.items.find(item => item.sessionId === session.id)?.summary).toBe(text);
+    // Resume editing after recovery, while preserving optimistic concurrency against another device.
+    const next = await client.saveDraft(session.id, { ...t.draft("恢复后继续创作", saved.item.revision), attributes: command.attributes });
+    expect(next).toMatchObject({ text: "恢复后继续创作", revision: saved.item.revision + 1 });
+    await expect(client.saveDraft(session.id, { ...t.draft("其他设备的旧输入", saved.item.revision), attributes: command.attributes })).rejects.toMatchObject({ code: "AI_DESIGNER_DRAFT_CONFLICT" });
+    expect((await client.readDraft(session.id))?.text).toBe("恢复后继续创作");
+    expect(t.engine.guide).not.toHaveBeenCalled(); expect(t.h.creative.createTask).not.toHaveBeenCalled();
+  });
   it("resolves a pending send against the original turn before returning its composer text", async () => {
     const t = await setup(), { item: session } = await t.create(), turnId = randomUUID();
     await t.service.saveDraft(t.h.userId, session.id, { ...t.draft("改成银色"), pendingTurnId: turnId });

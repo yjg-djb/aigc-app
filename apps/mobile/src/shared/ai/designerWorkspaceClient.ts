@@ -7,12 +7,18 @@ import type { DesignerAttributes, DesignerTemplate } from "./designerClient/type
 export interface DesignerDraft { sessionId: string; text: string; attributes: DesignerAttributes; revision: number; updatedAt: string; pendingTurnId: string | null }
 export interface DesignerDraftItem { sessionId: string; template: DesignerTemplate; storeName: string | null; coverUrl: string | null; summary: string; updatedAt: string }
 export type TemplateMode = "recommended" | "following" | "saved";
-const optionalText = (value: unknown, max: number) => value === "" ? "" : text(value, max);
+// Drafts preserve in-progress input, including whitespace-only edits. Keep the server's
+// UTF-16 length/control limits; required titles and identifiers still use nonblank text().
+function draftText(value: unknown): string {
+  if (typeof value !== "string" || value.length > 240
+    || Array.from(value).some(character => character.charCodeAt(0) === 127 || character.charCodeAt(0) < 32 && ![9, 10, 13].includes(character.charCodeAt(0)))) return invalid();
+  return value;
+}
 const root = "/api/ai/designer/sessions";
 function draft(value: unknown, id: string): DesignerDraft {
   const raw = record(value, ["sessionId", "text", "attributes", "revision", "updatedAt", "pendingTurnId"]);
   if (uuid(raw.sessionId) !== id) return invalid("AI_DESIGNER_SESSION_MISMATCH");
-  return { sessionId: id, text: optionalText(raw.text, 240), attributes: decodeDesignerAttributes(raw.attributes), revision: integer(raw.revision, 1), updatedAt: timestamp(raw.updatedAt), pendingTurnId: nullable(raw.pendingTurnId, uuid) };
+  return { sessionId: id, text: draftText(raw.text), attributes: decodeDesignerAttributes(raw.attributes), revision: integer(raw.revision, 1), updatedAt: timestamp(raw.updatedAt), pendingTurnId: nullable(raw.pendingTurnId, uuid) };
 }
 export function createDesignerWorkspaceClient(transport: Pick<MobileApiClient, "requestWithMetadata">, publicAssetOrigin: string | null = null) {
   async function request(path: string, body?: { idempotencyKey: string; expectedRevision: number; text: string; attributes: DesignerAttributes; pendingTurnId?: string | null }, publicRead = false) {
@@ -33,7 +39,7 @@ export function createDesignerWorkspaceClient(transport: Pick<MobileApiClient, "
         const row = record(value, ["sessionId", "template", "summary", "updatedAt", "coverUrl"]), t = record(row.template, ["id", "title", "productType", "productId", "storeId", "storeName"]);
         const productId = nullable(t.productId, uuid); nullable(t.storeId, uuid);
         return { sessionId: uuid(row.sessionId), template: { id: text(t.id, 200), title: text(t.title, 160), productType: text(t.productType, 120), ...(productId ? { productId } : {}) },
-          storeName: nullable(t.storeName, value => text(value, 200)), coverUrl: normalizePublicAssetUrl(nullable(row.coverUrl, value => text(value, 2048)), publicAssetOrigin), summary: optionalText(row.summary, 240), updatedAt: timestamp(row.updatedAt) };
+          storeName: nullable(t.storeName, value => text(value, 200)), coverUrl: normalizePublicAssetUrl(nullable(row.coverUrl, value => text(value, 2048)), publicAssetOrigin), summary: draftText(row.summary), updatedAt: timestamp(row.updatedAt) };
       }), nextCursor: nullable(raw.nextCursor, value => text(value, 256)) };
     },
     async templates(mode: TemplateMode, query: string, after?: string) {
