@@ -1,0 +1,126 @@
+{
+  "afterRuntime": "/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1",
+  "baseImages": {
+    "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+    "api": "sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89"
+  },
+  "beforeManifest": "77862e3991a1729f660327248db0657849f4b92aa72fd13d15eb52abd63139b0",
+  "beforeRuntime": "/srv/ido-mobile-candidate-v1/designer-workspace-20261001-v1",
+  "beforeTemplate": "e28801e2ff51b8ac32f021d6e355c3163a702ac830380b5564f3ff0e89771f48",
+  "bytes": 53571,
+  "databaseBackup": true,
+  "includedFixes": [
+    "51cd4dd60279cb1cf8c876d141f3bd5dfb8f664d",
+    "c5adc5ad10e8ad91a755fcc2563b615a563183b0"
+  ],
+  "mobileBuilds": 0,
+  "newApiImage": null,
+  "paidCalls": 0,
+  "parts": {
+    "build/api/Dockerfile": {
+      "bytes": 559,
+      "sha256": "8b76d290f8e119ce2d56b82740848a3709fa0987b4099a0cdbb1fcebc5d20261"
+    },
+    "build/api/designer-flow-source.json": {
+      "bytes": 6069,
+      "sha256": "03915f72ebda94ebbd8e46dcfcbfb66febe78218a30f4703d9cb3e537d45f2e6"
+    },
+    "build/api/server/storage/postgres/designer-workspace-repository.ts": {
+      "bytes": 10864,
+      "sha256": "8067bd49a3ff7da4b385c76e169ad96bf75c7c9997338fe15876e881a38d5c4e"
+    },
+    "build/delivery.json": {
+      "bytes": 805,
+      "sha256": "e608f9cde66334db140f31a5ad28eabde905311dfbe9a140ed9c643370ef81d1"
+    },
+    "control.py": {
+      "bytes": 9276,
+      "sha256": "ef06c328aaf2ef02276c664eed201c108bc7acb6da27245c277e063368e44b8c"
+    },
+    "offline-build.py": {
+      "bytes": 7978,
+      "sha256": "abbcc3108f675a0d238fa4d7020b84126b5147be7ba83b6641462e8571d766b4"
+    },
+    "runtime/derive-runtime.py": {
+      "bytes": 4939,
+      "sha256": "5b7972a51d8d3658d72cdf8355b5f2a067e4deebb31f760e8fd9e506cb41c9fc"
+    },
+    "runtime/legacy-database.py": {
+      "bytes": 4391,
+      "sha256": "086e63aeccbfb2c26ffd01f65a48571d33ada53629b5747da3720260a49fc8ce"
+    },
+    "runtime/legacy-flow.py": {
+      "bytes": 9180,
+      "sha256": "ad1e18e43230ff829b3096680bd55fb317ac833036ffb29a72f97e34d7b7347a"
+    },
+    "runtime/operations-support.py": {
+      "bytes": 11322,
+      "sha256": "6e93d6577a3e5d73a146a281a2e62e51b0f86d72414ec0bf53dd387252a7d74c"
+    },
+    "runtime/rollout-database.py": {
+      "bytes": 4016,
+      "sha256": "84cad9c93709ba198d98c085e264a1ab0dd10b0874cadb8778171757a4a39bae"
+    },
+    "runtime/rollout-switch.py": {
+      "bytes": 4067,
+      "sha256": "59289b6db654344f2b75e3f13080156fd3c558daec444eb3bd415e2556dbe55f"
+    },
+    "runtime/schema.sql": {
+      "bytes": 67,
+      "sha256": "1a019add58a8c080a9c6f2220db519729b86ae7545bf81f6e250db7eaa0b33fd"
+    },
+    "runtime/stage-support.py": {
+      "bytes": 9653,
+      "sha256": "07a72a8400f00d88a26e9bf92f34fefe0fe38f3191a28d3cb00bf65f65a61192"
+    }
+  },
+  "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-drafts-delivery-9c1a96eb7764\\ido-workspace-drafts-update-20261001.py",
+  "remoteApplied": false,
+  "schemaChanged": false,
+  "sha256": "010e19b33a50044e70d7716bee59048777e0833b7cc506b594f78c7d9780f801",
+  "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+  "status": "sealed-draft-update-ready-not-executed",
+  "toolCommit": "9c1a96eb77648bb3deace1240ae53dd9de0e9d0e",
+  "updatedRoles": [
+    "api"
+  ],
+  "uploadPath": "/home/ecs-user/ido-workspace-drafts-update-20261001.py",
+  "checkpoint": "checkpoint/workspace-draft-delivery-before-20261001-5bacd879d",
+  "validation": {
+    "linuxTests": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "report": ".tmp/draft-update-linux-results/sealed-tests.xml",
+      "sha256": "619e486f121f8b33fec38c5926ab9ab641e2577fa616a75c0d525ae33256f556"
+    },
+    "linuxRelease": {
+      "files": 90,
+      "uid": 1000,
+      "network": false,
+      "hostDockerSocket": false,
+      "credentialsRead": false,
+      "dockerActionsExecuted": false,
+      "syntheticImageIdUsedForDerivationOnly": true
+    },
+    "localApiSource": {
+      "files": 522,
+      "importsVerified": true,
+      "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+      "historicalSourceMirror": true,
+      "actualServerImageBuilt": false
+    },
+    "ruff": "passed",
+    "commandSyntax": "passed",
+    "sealedPayloads": 14,
+    "existingBusinessRegression": {
+      "passed": 18,
+      "record": "designer-workspace-pending-recovery-evidence.json"
+    },
+    "ssh": {
+      "attempts": 1,
+      "connectTimeoutSeconds": 8,
+      "result": "timeout"
+    }
+  }
+}

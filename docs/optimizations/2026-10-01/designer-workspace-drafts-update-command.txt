@@ -1,0 +1,13 @@
+sudo -n python3 -I -B - <<'IDO_DRAFTS_UPDATE'
+import hashlib, sys
+from pathlib import Path
+p = Path('/home/ecs-user/ido-workspace-drafts-update-20261001.py')
+if any(q.is_symlink() for q in [p, *p.parents]) or not p.is_file():
+    raise SystemExit('UPDATE_FILE_PATH_INVALID')
+with p.open('rb') as f:
+    data = f.read(131073)
+if len(data) != 53571 or hashlib.sha256(data).hexdigest() != '010e19b33a50044e70d7716bee59048777e0833b7cc506b594f78c7d9780f801':
+    raise SystemExit('UPDATE_FILE_DIGEST_MISMATCH')
+sys.argv = [str(p), 'all']
+exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})
+IDO_DRAFTS_UPDATE
