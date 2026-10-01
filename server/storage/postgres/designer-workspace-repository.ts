@@ -9,6 +9,9 @@ const usableProduct = `product.status='active' and product.customizable and prod
   and product.brand_rights_current and product.ip_rights_current and store.status='active' and store.qualification_expires_at>clock_timestamp()
   ${productPolicyAuthorityPredicate}`;
 
+// Match JavaScript trim() used by readDraft, including full-width and non-breaking spaces.
+const draftTrimCharacters = "\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
+
 type DraftRow={session_id:string;user_id:string;text:string;attributes:Record<string,string>;revision:number;operation_id:string;fingerprint:string;updated_at:Date;pending_turn_id:string|null};
 const draftView=(row:DraftRow)=>({sessionId:row.session_id,text:row.text,attributes:row.attributes,revision:row.revision,updatedAt:row.updated_at.toISOString(),pendingTurnId:row.pending_turn_id});
 async function actor(tx:QueryExecutor,user:string) {
@@ -58,19 +61,23 @@ export function createDesignerWorkspaceRepository(database:Database) {
   },
   async drafts(user:string,after:unknown) {privateResultId(user);const next=cursor(after);return database.run(async tx=>{
     await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
+    // Resolve only this session's admitted send, just as readDraft does. Uncertain sends remain visible.
     // A late empty save or an undo is not new work. Content, attributes and later turns decide draft membership.
     const rows=(await tx.query<{id:string;template:DesignerTemplate;updated_at:Date;cursor_at:string;text:string;revision:number;cover_url:string|null}>(`select s.id,s.template,
       (select product.cover_url from products product join stores store on store.id=product.store_id where product.id=nullif(s.template->>'productId','')::uuid and ${usableProduct} limit 1) cover_url,
       greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)) updated_at,
       to_char(greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,
-      coalesce(nullif(d.text,''),(select message from ai_designer_turns where session_id=s.id and user_id=$1::uuid order by created_at desc,id desc limit 1),'') text,coalesce(d.revision,0) revision
+      coalesce(nullif(recovered.text,''),(select message from ai_designer_turns where session_id=s.id and user_id=$1::uuid order by created_at desc,id desc limit 1),'') text,coalesce(d.revision,0) revision
       from ai_designer_sessions s left join designer_workspace.drafts d on d.session_id=s.id and d.user_id=s.user_id
+      left join ai_designer_turns admitted on admitted.id=d.pending_turn_id and admitted.session_id=s.id and admitted.user_id=s.user_id
+      cross join lateral(select case when admitted.id is not null and btrim(d.text,$4::text)=btrim(admitted.message,$4::text) then '' else d.text end text,
+        case when admitted.id is null then d.pending_turn_id else null end pending_turn_id) recovered
       where s.user_id=$1::uuid and (d.session_id is not null or exists(select 1 from ai_designer_turns t where t.session_id=s.id and t.user_id=s.user_id))
       and not exists(select 1 from ai_designer_generations g join ai_design_confirmations c on c.generation_id=g.id and c.user_id=g.user_id
-        where g.session_id=s.id and g.user_id=s.user_id and g.session_version>=s.version and coalesce(d.text,'')='' and (d.attributes is null or d.attributes=s.attributes)
+        where g.session_id=s.id and g.user_id=s.user_id and g.session_version>=s.version and coalesce(recovered.text,'')='' and recovered.pending_turn_id is null and (d.attributes is null or d.attributes=s.attributes)
         and not exists(select 1 from ai_designer_turns newer where newer.session_id=s.id and newer.created_at>c.confirmed_at))
       and ($2::timestamptz is null or (greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)),s.id)<($2::timestamptz,$3::uuid))
-      order by updated_at desc,s.id desc limit 21`,[user,next?.at??null,next?.id??null])).rows;
+      order by updated_at desc,s.id desc limit 21`,[user,next?.at??null,next?.id??null,draftTrimCharacters])).rows;
     const page=rows.slice(0,20),last=page.at(-1);
     return {items:page.map(row=>({sessionId:row.id,template:row.template,coverUrl:row.cover_url,summary:row.text.slice(0,240),updatedAt:row.updated_at.toISOString()})),nextCursor:rows.length>20&&last?encode(last.cursor_at,last.id):null};
   });},

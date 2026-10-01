@@ -148,6 +148,45 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
       expect(t.h.creative.createTask).toHaveBeenCalledTimes(1);
     }
   });
+  it.each(["admitted", "padded", "new-text", "new-attributes", "unresolved-empty", "foreign-turn", "other-session", "no-marker"] as const)("reconciles pending sends consistently after confirmation: %s", async kind => {
+    const t = await setup(); await installDesignerWorkspaceSchema(database);
+    const { item: session } = await t.create(), client = await workspaceClient(t), turnId = randomUUID(), generationId = randomUUID();
+    const message = "改成银色";
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: turnId, expectedVersion: 1, message, attributes: {} });
+    await t.service.runOnce();
+    await t.service.generate(t.h.userId, session.id, { idempotencyKey: generationId, expectedVersion: 2, expectedPriceVersion: t.h.policies.creative.priceVersion });
+    await t.h.runtime().scheduler.runOnce();
+    const task = await t.h.runtime().service.get(t.h.userId, generationId);
+    expect(task.state).toBe("completed");
+    const confirm = () => t.h.request(`/api/ai/agent-tasks/${generationId}/confirm`, { ...task.design!, idempotencyKey: generationId });
+    expect((await confirm()).status).toBe(200);
+    let pendingTurnId: string | null = kind === "no-marker" ? null : turnId;
+    if (["unresolved-empty", "foreign-turn", "other-session"].includes(kind)) {
+      pendingTurnId = randomUUID();
+      if (kind !== "unresolved-empty") {
+        const owner = kind === "foreign-turn" ? t.h.foreign : t.h.userId;
+        const other = await t.service.create(owner, { idempotencyKey: randomUUID(), template: { id: session.template.id, title: session.template.title, productType: session.template.productType }, attributes: {} });
+        await t.service.turn(owner, other.item.id, { idempotencyKey: pendingTurnId, expectedVersion: 1, message, attributes: {} });
+      }
+    }
+    const unresolved = ["unresolved-empty", "foreign-turn", "other-session"].includes(kind);
+    const text = unresolved ? "" : kind === "new-text" ? "加一颗珍珠" : kind === "padded" ? `\t\r\n\u00a0\u1680\u2000\u2028\u2029\u202f\u205f\u3000\ufeff${message}\t\u3000` : message;
+    const attributes: Record<string, string> = kind === "new-attributes" ? { tone: "玫瑰金" } : {};
+    const command = { ...t.draft(text), attributes, pendingTurnId };
+    const receipt = await client.saveDraft(session.id, command);
+    const persisted = (await database.query("select * from designer_workspace.drafts where session_id=$1::uuid", [session.id])).rows;
+    const recovered = await client.readDraft(session.id);
+    expect(recovered).toMatchObject({ text: unresolved || kind === "new-text" || kind === "no-marker" ? text : "", attributes,
+      pendingTurnId: unresolved ? pendingTurnId : null, revision: receipt.revision });
+    const expectedDraft = kind !== "admitted" && kind !== "padded";
+    expect((await client.drafts()).items.some(item => item.sessionId === session.id)).toBe(expectedDraft);
+    // Read reconciliation must not rewrite a saved idempotency receipt or another device's edits.
+    expect((await database.query("select * from designer_workspace.drafts where session_id=$1::uuid", [session.id])).rows).toEqual(persisted);
+    expect(await client.saveDraft(session.id, command)).toEqual(receipt);
+    expect((await confirm()).status).toBe(200);
+    expect((await database.query("select count(*)::int count from ai_confirmed_design_sources where generation_id=$1::uuid", [generationId])).rows[0]?.count).toBe(1);
+    expect(t.engine.guide).toHaveBeenCalledTimes(1); expect(t.h.creative.createTask).toHaveBeenCalledTimes(1);
+  });
   it("filters live templates by store-owner follow, product favorite and literal search; expires credits honestly", async () => {
     const t = await setup(), store = randomUUID(), product = randomUUID(), category = randomUUID();
     await database.query("insert into product_categories(id,name,slug) values($1::uuid,'首饰',$2)", [category, category]);
