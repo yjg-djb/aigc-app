@@ -1,0 +1,33 @@
+{
+  "status": "source-only-not-deployable",
+  "baseSourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10",
+  "baseApiImage": "sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89",
+  "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+  "includedFixCommits": [
+    "51cd4dd60279cb1cf8c876d141f3bd5dfb8f664d",
+    "c5adc5ad10e8ad91a755fcc2563b615a563183b0"
+  ],
+  "files": [
+    {
+      "path": "server/storage/postgres/designer-workspace-repository.ts",
+      "beforeSha256": "10f4d6ae90a7883761298fccd17bfce50dca084b1a42bb10a34c6789117feab8",
+      "afterSha256": "8067bd49a3ff7da4b385c76e169ad96bf75c7c9997338fe15876e881a38d5c4e",
+      "bytes": 10864
+    }
+  ],
+  "requires": [
+    "new verified API image and matching inventory",
+    "runtime-bound rollout and live acceptance"
+  ],
+  "schemaChange": false,
+  "agentChange": false,
+  "mobileBuilds": 0,
+  "runtimeSwitched": false,
+  "artifact": {
+    "path": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/designer-workspace-draft-followup-20261001/draft-followup-source.tar",
+    "bytes": 20480,
+    "sha256": "2f4d6c848835b5e5df901f860c72dd7856d9248a7a14ed4dbe1b11b660ca0048",
+    "members": 3,
+    "exactBasePatchCheck": "passed"
+  }
+}

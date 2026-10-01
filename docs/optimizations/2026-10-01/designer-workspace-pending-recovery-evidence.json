@@ -1,0 +1,207 @@
+{
+  "status": "source-fixed-not-deployed",
+  "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+  "checkpoint": "checkpoint/workspace-pending-recovery-before-20261001-b9bfe17f3",
+  "recordedAt": "2026-10-01T08:49:26.125928+00:00",
+  "planItems": [
+    "C02",
+    "C05",
+    "C06",
+    "C07"
+  ],
+  "reports": [
+    {
+      "path": ".tmp/workspace-pending-red-repro-20261001.json",
+      "sha256": "05cd51505bc4f6cb4073123d63f6c0b5c1be3e1917020850dfc542985776727e",
+      "phase": "before fix",
+      "passed": 13,
+      "failed": 5,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "passed"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "passed"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: admitted",
+          "status": "failed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: padded",
+          "status": "failed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-text",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-attributes",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: unresolved-empty",
+          "status": "failed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: foreign-turn",
+          "status": "failed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: other-session",
+          "status": "failed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: no-marker",
+          "status": "passed"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "passed"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "passed"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": ".tmp/workspace-pending-final-20261001.json",
+      "sha256": "cea887f6b98ff3a9d2453b92af02de34735ee372f1c29cf65ed422e46bd65b65",
+      "phase": "committed source",
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "passed"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "passed"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: admitted",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: padded",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-text",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: new-attributes",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: unresolved-empty",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: foreign-turn",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: other-session",
+          "status": "passed"
+        },
+        {
+          "name": "reconciles pending sends consistently after confirmation: no-marker",
+          "status": "passed"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "passed"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "passed"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "serverStrictTypes": "passed",
+    "testStrictTypes": "passed (no skipLibCheck override)",
+    "changedFileEslint": "passed",
+    "architecture": "passed, 498 modules",
+    "baselinePatchApplication": "passed"
+  },
+  "limits": {
+    "realPostgres": true,
+    "realHttp": true,
+    "mobileClientDecoder": true,
+    "syntheticIdentityAndModelTransport": true,
+    "productionDatabaseWrites": 0,
+    "modelCalls": 0,
+    "mobileBuilds": 0,
+    "uiChanges": false,
+    "runtimeSwitched": false,
+    "deviceAccepted": false
+  },
+  "sourceFiles": [
+    {
+      "path": "server/storage/postgres/designer-workspace-repository.ts",
+      "sha256GitBytes": "8067bd49a3ff7da4b385c76e169ad96bf75c7c9997338fe15876e881a38d5c4e"
+    },
+    {
+      "path": "tests/integration/designer-workspace-postgres.test.ts",
+      "sha256GitBytes": "54a91e268207b71ef0cfc3d049175cd5036f8b0ee5399eb9db328043f4772134"
+    }
+  ]
+}
