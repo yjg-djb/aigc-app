@@ -1,0 +1,95 @@
+sudo -n python3 -I -B - <<'IDO_CONFIRMED_DIAG'
+import json, re, subprocess
+from pathlib import Path
+
+ID = '34bcd68236c945dcaa6c181b1d505867'
+OP = Path('/var/lib/ido-ai-deployment-' + ID) / 'workspace-confirmed-switch-20261001-v1'
+UNITS = ['ido-mobile-candidate-v1.service', 'ido-mobile-candidate-v1-recovery.service',
+         'ido-alipay-signer.service', 'docker.service']
+
+def emit(name, value):
+    print(name + ' ' + json.dumps(value, sort_keys=True), flush=True)
+
+def run(args):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+        if r.returncode or len(r.stdout) > 1048576:
+            emit('READ_ERROR', {'command': args[0], 'exit': r.returncode})
+            return ''
+        return r.stdout
+    except Exception as e:
+        emit('READ_ERROR', {'command': args[0], 'type': type(e).__name__})
+        return ''
+
+def read(path):
+    try:
+        if any(p.is_symlink() for p in [path, *path.parents]):
+            raise ValueError('SYMLINK')
+        with path.open('rb') as f:
+            raw = f.read(131073)
+        if len(raw) > 131072:
+            raise ValueError('SIZE')
+        value = json.loads(raw)
+        if not isinstance(value, dict):
+            raise ValueError('FORMAT')
+        return value
+    except FileNotFoundError:
+        return None
+    except Exception as e:
+        emit('FILE_ERROR', {'file': path.name, 'type': type(e).__name__})
+        return None
+
+def brief(value):
+    if isinstance(value, dict):
+        keys = ('status', 'phase', 'code', 'runtime', 'runtimeTemplateSha256', 'revision',
+                'servicesHealthy', 'admissionOpen', 'stopConfirmed', 'readyWasAnnounced',
+                'stopRequested', 'automaticRetry', 'automaticInProcessRetry',
+                'errors', 'diagnostic', 'lastStartedRole', 'failureCode', 'kind', 'role')
+        return {k: brief(value[k]) for k in keys if k in value}
+    if isinstance(value, list):
+        return [brief(v) for v in value[:12]]
+    if value is None or type(value) in (bool, int):
+        return value
+    return value if isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_.:/-]{1,160}', value) else '[omitted]'
+
+for unit in UNITS:
+    raw = run(['/usr/bin/systemctl', 'show', unit, '--no-pager',
+               '--property=LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,NRestarts'])
+    emit('UNIT', {'unit': unit, 'properties': dict(s.split('=', 1) for s in raw.splitlines() if '=' in s)})
+for name in ['intent', 'stop-claim', 'new-selected', 'after-start-claim', 'failure',
+             'old-selected', 'before-start-claim', 'recovered-old', 'cleanup-complete', 'complete']:
+    value = read(OP / (name + '.json'))
+    emit('STEP', {'name': name, 'present': value is not None,
+                  'detail': brief(value) if name != 'intent' and value is not None else {}})
+value = read(Path('/var/lib/ido-mobile-candidate-v1/state.json'))
+if value is not None:
+    emit('STATE', {'detail': brief(value), 'pending': brief(value.get('pending')),
+                   'resources': {k: len(v) for k, v in value.get('resources', {}).items() if isinstance(v, dict)}})
+for version in ['drafts', 'confirmed']:
+    p = Path('/srv/ido-mobile-candidate-v1') / ('workspace-' + version + '-20261001-v1/admission/open.json')
+    emit('GATE_FILE', {'version': version, 'present': p.exists()})
+raw = run(['/usr/bin/journalctl', '--no-pager', '-o', 'json', '-n', '200', 
+           '-u', UNITS[0], '-u', UNITS[1], '-u', UNITS[2]])
+count = 0
+for line in raw.splitlines():
+    try:
+        row = json.loads(line)
+        message = row.get('MESSAGE', '')
+        if not isinstance(message, str):
+            continue
+        try:
+            value = json.loads(message)
+        except ValueError:
+            value = None
+        if isinstance(value, dict) and value.get('status') in ('runner-failed', 'stopped', 'recovery-stopped', 'recovery-unconfirmed', 'recovery-failed', 'no-recorded-resources'):
+            emit('RUNNER', {'time': row.get('__REALTIME_TIMESTAMP'), 'unit': row.get('_SYSTEMD_UNIT'), 'detail': brief(value)})
+            count += 1
+        else:
+            for reason in ['Failed to load credentials', 'Failed to set up credentials', 'start-limit-hit',
+                           'timed out', 'oom-kill', 'No space left on device', 'Permission denied']:
+                if reason.lower() in message.lower():
+                    emit('SYSTEM_HINT', {'reason': reason, 'time': row.get('__REALTIME_TIMESTAMP')})
+    except (ValueError, TypeError):
+        emit('JOURNAL_ROW_ERROR', {'type': 'INVALID_JSON'})
+emit('READONLY_DONE', {'runnerRecords': count, 'servicesRestarted': 0, 'databaseWrites': 0})
+IDO_CONFIRMED_DIAG

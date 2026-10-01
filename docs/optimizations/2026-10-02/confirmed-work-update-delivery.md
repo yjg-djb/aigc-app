@@ -1,5 +1,9 @@
 # 已保存作品与展示来源：固定服务端更新
 
+> **10 月 2 日执行后更新：启动失败，当前不可用。** 用户实际构建、预检已通过；在 start-new 阶段出现 AI_DEPLOY_COMMAND_FAILED，尝试恢复后也没有成功回执。北京时间 00:13:32 独立检查 API 和 Agent 均为 HTTP 503。不能认定旧版已恢复、安全停止完成或新版已上线。
+>
+> 原更新命令已使用，下方命令只作为历史交付记录，**不要再次执行**。下一步执行[只读排查命令](confirmed-work-start-failure-readonly.txt)，读取服务、启动日志和固定操作记录，再制定恢复操作。实际新镜像派生的 90 份文件中，manifest/template 摘要与截图一致。原 35 项 Linux 用例中的 systemd 启动使用模拟，未验证真实服务器启动条件。
+
 2026-10-01 开始准备，2026-10-02 完成封装。继续原 C05/D05/X06，**文件已就绪，服务器尚未执行，手机安装包未构建**。
 
 ## 更新解决什么
@@ -20,7 +24,7 @@
 
 [完整交付与摘要记录](confirmed-work-update-delivery.json)；[更新前 HTTPS 检查](confirmed-work-update-before-https.json)。前轮 305 项业务检查另见 [源码修复记录](../2026-10-01/scene-confirmed-source-read.md)，本轮不把重复验证累加为新增修复。
 
-## 需要执行的步骤
+## 原交付步骤（历史，命令已使用）
 
 1. 把 [更新文件](../../../.tmp/workspace-confirmed-delivery-1a485f6af0d4/ido-workspace-confirmed-update-20261001.py) 上传到服务器 `/home/ecs-user/`。
 2. 在现有阿里云终端完整执行 [可复制命令](confirmed-work-update-command.txt)。此前工作区和草稿更新命令已经执行，不再重复。
@@ -50,4 +54,4 @@ IDO_CONFIRMED_UPDATE
 
 服务器执行会先关闭受理并复核空闲，保存受保护的数据库备份，核对现有 schema，再切换。旧运行目录 `/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1` 及旧镜像保留；新目录为 `/srv/ido-mobile-candidate-v1/workspace-confirmed-20261001-v1`。Git 回退不能代替线上服务和数据库恢复。
 
-实际执行回执待收到，再做外部核验和真实账户的草稿→确认→作品→展示验收。客户端只读确认、分页和已批准 UI 修改继续等待明确的新包指示；原山形同模特展示 P0、真实耗时与图像效果保持未验收。
+已收到启动失败回执，先诊断并恢复服务，再做外部核验和真实账户的草稿→确认→作品→展示验收。客户端只读确认、分页和已批准 UI 修改继续等待明确的新包指示；原山形同模特展示 P0、真实耗时与图像效果保持未验收。
