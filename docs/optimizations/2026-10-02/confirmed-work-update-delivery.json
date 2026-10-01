@@ -103,7 +103,7 @@
   "schemaChanged": false,
   "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
-  "status": "start-new-failed-recovery-unconfirmed",
+  "status": "startup-tls-input-failed-awaiting-certificate-diagnosis",
   "toolCommit": "1a485f6af0d436fb56c38959b6665e2857ad1433",
   "updatedRoles": [
     "api"
@@ -194,7 +194,7 @@
     "temporaryDatabaseStopped": true,
     "remoteExecutionAttempted": true
   },
-  "next": "Read fixed service states, runner journal and durable operation records; diagnose and recover service before business acceptance. Do not repeat all/apply.",
+  "next": "Run bounded TLS diagnosis in host memory; identify certificate/credential failure, repair the verified cause, then perform controlled service recovery. Keep seven-day guard and certificate verification intact.",
   "remoteExecutionAttempted": true,
   "remoteRuntimeState": "unknown",
   "afterManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
@@ -206,7 +206,44 @@
     "safeStopConfirmed": false,
     "servicesAvailable": false,
     "noCompleteReceipt": true,
-    "evidence": "user-screenshot-codex-clipboard-952a416d-8c33-4b87-8d9b-b134eaa7dfe5.png"
+    "evidence": "user-screenshot-codex-clipboard-952a416d-8c33-4b87-8d9b-b134eaa7dfe5.png",
+    "runnerPhase": "tls-input",
+    "runnerStopConfirmed": true,
+    "tlsCauseConfirmed": false,
+    "latestDiagnosticScreenshot": "codex-clipboard-76542235-9098-4cb3-92d6-ed99b97b4460.png",
+    "observedUnits": {
+      "main": {
+        "active": "failed",
+        "exitStatus": 1
+      },
+      "recovery": {
+        "active": "failed",
+        "signal": 15
+      },
+      "docker": "active",
+      "alipaySigner": "active"
+    },
+    "runnerFailures": [
+      {
+        "epochMicroseconds": 1790870919234921,
+        "utc": "2026-10-01T16:08:39.234921+00:00",
+        "errors": [
+          "tls-input"
+        ],
+        "readyWasAnnounced": false,
+        "stopConfirmed": true
+      },
+      {
+        "epochMicroseconds": 1790870923560098,
+        "utc": "2026-10-01T16:08:43.560098+00:00",
+        "errors": [
+          "tls-input"
+        ],
+        "readyWasAnnounced": false,
+        "stopConfirmed": true
+      }
+    ],
+    "fullStepStateOutputVisible": false
   },
   "readonlyCommand": {
     "path": "confirmed-work-start-failure-readonly.txt",
@@ -221,5 +258,22 @@
       "private-field suppression"
     ],
     "doesNotVerifyServerState": true
+  },
+  "tlsDiagnostic": {
+    "command": "confirmed-work-tls-readonly.txt",
+    "commandSha256": "5a489d0e9b975a09951d3c02614dbcbe55f77171f5d7deae58ab665cc998bb47",
+    "source": "ops/designer-workspace/inspect-startup-tls.py",
+    "localLinuxTests": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "syntheticCertificates": true,
+      "network": false,
+      "privateKeysPersisted": false,
+      "productionDecryptionTested": false
+    },
+    "remoteExecuted": false,
+    "hostPublicOutputOnly": true,
+    "ruff": "passed"
   }
 }
