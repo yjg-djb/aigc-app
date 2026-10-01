@@ -1,0 +1,46 @@
+{
+  "archive": {
+    "bytes": 87348,
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-images-07e0ea6fc57d\\ido-workspace-images-20261001.tar.gz",
+    "sha256": "a11f8013d0f096b72fb07033a4d8df9823faba52bab5b3a629d3b35b59cf710c"
+  },
+  "deliverySha256": "aeb0a9c5595b398bfedb7c0fb9eceacbbd512947c3b24b2cbeb83357ab013b57",
+  "deployed": false,
+  "imageBuilt": false,
+  "launcher": {
+    "bytes": 2920,
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-images-07e0ea6fc57d\\ido-workspace-build-20261001.py",
+    "sha256": "ef6ff57d3e11eea650b69da43207d3b1cf046d0d973be648c1d884952c058fa2"
+  },
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "roles": {
+    "agent": {
+      "baseTag": "ido-workspace-agent-base:10905c012591",
+      "baselineCommit": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+      "parentImage": "sha256:b7e3546f5391b9d898716d329771911dfd0e5f8fb7ca3b8a86cef12aff3e3626",
+      "productionChanges": 1,
+      "sourceCommit": "10905c01259115560bdbbef504c2ee669dee1717"
+    },
+    "api": {
+      "baseTag": "ido-workspace-api-base:fc06ed76c98b",
+      "baselineCommit": "7fe4a77f5535d1bf018301d8f11d2cbf49194e34",
+      "parentImage": "sha256:4bd765730726335c4ee44470c0d8b41908b0582b1ddeb11083722fe493e7f5fe",
+      "productionChanges": 27,
+      "sourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10"
+    }
+  },
+  "schemaInstalled": false,
+  "status": "offline-server-image-inputs-ready",
+  "toolCommit": "07e0ea6fc57d86ce000c2626e16cf03e4d5727d0",
+  "archiveMembers": 36,
+  "validation": {
+    "offlineBoundaryTests": 12,
+    "localHistoricalApiFiles": 522,
+    "localHistoricalAgentFiles": 143,
+    "archiveMembersByteVerified": 36,
+    "pythonAndNodeSyntax": true,
+    "ruffPassed": true,
+    "serverImageBuildCompleted": false
+  }
+}

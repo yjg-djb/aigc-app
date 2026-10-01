@@ -1,0 +1,12 @@
+sudo -n python3 -I -B - <<'IDO_WORKSPACE_BUILD'
+import hashlib
+from pathlib import Path
+p = Path('/home/ecs-user/ido-workspace-build-20261001.py')
+if any(q.is_symlink() for q in [p, *p.parents]) or not p.is_file():
+    raise SystemExit('BUILD_LAUNCHER_PATH_INVALID')
+with p.open('rb') as f:
+    data = f.read(65537)
+if hashlib.sha256(data).hexdigest() != 'ef6ff57d3e11eea650b69da43207d3b1cf046d0d973be648c1d884952c058fa2':
+    raise SystemExit('BUILD_LAUNCHER_DIGEST_MISMATCH')
+exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})
+IDO_WORKSPACE_BUILD

@@ -2,6 +2,8 @@
 
 2026-10-01。用户要求继续下一步，明确“没有我的指示先不要弄安装包”。本轮仅推进服务端入口联调、草稿 schema 维护验证和源码交付准备；没有修改 UI、上传手机源码、创建 IPA/APK/EAS 任务或调用付费模型。
 
+已封装[服务器构建交付与直接执行命令](designer-workspace-server-build-delivery.md)，两个上传文件均完成摘要和逐成员核对；等待固定候选服务器实际构建回执。
+
 ## 2026-10-01 第二次回执：Agent 与数据库核对完成
 
 用户提供 `codex-clipboard-433e58a8-0b01-446c-bc7d-9b3762ee89e9.png`，命令返回 `IDO_NEXT_READONLY_OK`。API/Agent/应用数据库镜像均符合已保存运行清单；Agent 的 6 个源码、校验器及启动摘要与历史材料逐字节匹配，生产 `presentation.py` 同时与 Git 基线 `8b4cbee5a` 精确一致，最小候选 `10905c012` 适用。
