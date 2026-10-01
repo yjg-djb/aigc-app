@@ -1,0 +1,83 @@
+{
+  "applicationSourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10",
+  "bytes": 35012,
+  "manifest": "77862e3991a1729f660327248db0657849f4b92aa72fd13d15eb52abd63139b0",
+  "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-rollout-7b842795f139\\ido-workspace-switch-20261001.py",
+  "scope": {
+    "additiveSchema": true,
+    "afterManifest": "77862e3991a1729f660327248db0657849f4b92aa72fd13d15eb52abd63139b0",
+    "afterTemplate": "e28801e2ff51b8ac32f021d6e355c3163a702ac830380b5564f3ff0e89771f48",
+    "automaticDatabaseRestore": false,
+    "beforeManifest": "3e75f106b4aea03c3322acdfa2389c1cba0cf65675a719d4527edd1ae8bad3da",
+    "databaseBackup": true,
+    "databaseIdentity": {
+      "databaseOid": "16384",
+      "systemIdentifier": "7683155203019587622"
+    },
+    "generationSchemaChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+    "imageSources": {
+      "agent": "10905c01259115560bdbbef504c2ee669dee1717",
+      "api": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10"
+    },
+    "images": {
+      "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+      "api": "sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89"
+    },
+    "mobileBuilds": 0,
+    "newStarts": 1,
+    "operation": "workspace-switch-20261001-v1",
+    "paidCalls": 0,
+    "recoveryStarts": 1,
+    "retainSchemaOnRollback": true,
+    "schema": "designer_workspace",
+    "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+    "sourceCommit": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10",
+    "templateProbe": "anonymous-recommended-read-before-reopen",
+    "windowSeconds": 1800
+  },
+  "scopeSha256": "5e1ccbe09cabea8efc784361048282ce2fa27fcabbd131db26052c4ef387cc07",
+  "sha256": "f059771a1bb7b5aaaf55b0fcd3efeb0b075fe72b1a439db0a30c9698553c6612",
+  "sourceCommit": "7b842795f13903038ea69e9b2e040afbe7413ac7",
+  "template": "e28801e2ff51b8ac32f021d6e355c3163a702ac830380b5564f3ff0e89771f48",
+  "validation": {
+    "status": "sealed-switch-delivery-verified",
+    "sealedModules": 7,
+    "sealedPayloads": 8,
+    "derivedFiles": 90,
+    "scopeVerified": true,
+    "commandSyntaxVerified": true,
+    "pytest": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0
+    },
+    "linuxRelease": {
+      "uid": 1000,
+      "files": 90,
+      "credentialsRead": false,
+      "dockerActionsExecuted": false,
+      "network": false
+    },
+    "postgresRehearsal": {
+      "wrongHostIdentityRefused": true,
+      "installVerified": true,
+      "duplicateRefused": true,
+      "historicalLedgerUnchanged": true,
+      "rlsVerified": true,
+      "backupRestoredInSeparateFixture": true,
+      "fixtureIdentitySubstitutedOnlyInMemory": true,
+      "liveDatabaseAccessed": false
+    },
+    "ruff": "passed",
+    "eslint": "passed",
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "liveDeploymentPerformed": false
+  },
+  "observedBuildEvidence": "designer-workspace-server-build-observed-evidence.json",
+  "uploadPath": "/home/ecs-user/ido-workspace-switch-20261001.py",
+  "parentRuntime": "/srv/ido-mobile-candidate-v1/native-admission-20260927-v1",
+  "nextRuntime": "/srv/ido-mobile-candidate-v1/designer-workspace-20261001-v1",
+  "checkpoint": "checkpoint/workspace-rollout-before-20261001-2fe2d8113",
+  "remoteApplied": false
+}

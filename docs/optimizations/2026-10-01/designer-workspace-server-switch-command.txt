@@ -1,0 +1,16 @@
+sudo -n python3 -I -B - <<'IDO_WORKSPACE_SWITCH'
+import hashlib
+import sys
+from pathlib import Path
+p = Path('/home/ecs-user/ido-workspace-switch-20261001.py')
+if any(q.is_symlink() for q in [p, *p.parents]) or not p.is_file():
+    raise SystemExit('SWITCH_FILE_PATH_INVALID')
+with p.open('rb') as f:
+    data = f.read(65537)
+if hashlib.sha256(data).hexdigest() != 'f059771a1bb7b5aaaf55b0fcd3efeb0b075fe72b1a439db0a30c9698553c6612':
+    raise SystemExit('SWITCH_FILE_DIGEST_MISMATCH')
+code = compile(data, str(p), 'exec')
+for args in [('stage',), ('check',), ('apply', '5e1ccbe09cabea8efc784361048282ce2fa27fcabbd131db26052c4ef387cc07')]:
+    sys.argv = [str(p), *args]
+    exec(code, {'__name__': '__main__', '__file__': str(p)})
+IDO_WORKSPACE_SWITCH
