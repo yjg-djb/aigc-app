@@ -73,9 +73,10 @@ export function decodeTaskList(value: unknown, projectId: string): readonly Agen
   return Object.freeze(tasks);
 }
 export function decodeHistoryQuery(value: unknown): AgentHistoryQuery {
-  const query = record(value, ["projectId", "after"]);
+  const query = record(value, ["projectId", "after", "creative"]);
   return Object.freeze({ ...(query.projectId === undefined ? {} : { projectId: uuid(query.projectId) }),
-    ...(query.after === undefined ? {} : { after: uuid(query.after) }) });
+    ...(query.after === undefined ? {} : { after: uuid(query.after) }),
+    ...(query.creative === undefined ? {} : { creative: choice(query.creative, ["confirmed"]) }) });
 }
 export function decodeHistory(value: unknown, input: AgentHistoryQuery): AgentHistoryPage {
   const query = decodeHistoryQuery(input), raw = record(value, ["items", "nextAfter"]);

@@ -105,6 +105,16 @@ export function createAgentAppClient(options: {
         return task;
       }, signal);
     },
+    getConfirmedWork(id: string, signal?: AbortSignal) {
+      const identifier = uuid(id);
+      return request(`${root}/${identifier}/confirmation`, data => {
+        const raw = record(data, ["item", "confirmationId"]), item = decodeTask(raw.item);
+        if (item.id !== identifier || item.agent !== "creative" || item.state !== "completed" || !item.design
+          || !item.assets.some(asset => asset.kind === "design" && Date.parse(asset.expiresAt) > Date.now())) return invalid("AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE");
+        const source: TaskReference = Object.freeze({ version: 1, accountId, agent: "creative", projectId: item.projectId, id: item.id });
+        return Object.freeze({ item, confirmed: Object.freeze({ source, design: item.design, confirmationId: uuid(raw.confirmationId), replayed: true }) });
+      }, signal);
+    },
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     tryOnSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
@@ -134,6 +144,7 @@ export function createAgentAppClient(options: {
     history(input: AgentHistoryQuery = {}, signal?: AbortSignal) {
       const query = decodeHistoryQuery(input), parameters = [
         ...(query.projectId ? [`projectId=${query.projectId}`] : []), ...(query.after ? [`after=${query.after}`] : []),
+        ...(query.creative ? [`creative=${query.creative}`] : []),
       ].join("&");
       return request(`${root}/history${parameters ? `?${parameters}` : ""}`, data => decodeHistory(data, query), signal);
     },

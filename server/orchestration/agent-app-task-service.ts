@@ -10,6 +10,7 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
   cancel: AgentAppTerminationRepository["cancel"];
   assertModelAccess(userId: string, modelId: string): Promise<void>;
   assertTryOnModelAccess?(userId: string, modelId: string): Promise<void>;
+  readConfirmation(userId: string, generationId: string): Promise<{ confirmationId: string; design: { taskId: string; taskVersion: number; identitySha256: string } } | null>;
   confirm(userId: string, choice: { generationId: string; taskId: string; taskVersion: number; identitySha256: string; idempotencyKey: string }): Promise<{ confirmationId: string; replayed: boolean }>;
 }) {
   const captured = { creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) };
@@ -49,6 +50,14 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
     },
     async list(user: string, project: string) { return { items: await repository.list(privateResultId(user), privateResultId(project)) }; },
     async history(user: string, query: unknown) { return repository.history(privateResultId(user), captureAgentAppHistoryQuery(query)); },
+    async confirmation(user: string, id: string) {
+      const userId = privateResultId(user), generationId = privateResultId(id);
+      const item = await service.get(userId, generationId), saved = await ports.readConfirmation(userId, generationId);
+      if (!saved || item.agent !== "creative" || item.state !== "completed" || !item.design
+        || item.design.taskId !== saved.design.taskId || item.design.taskVersion !== saved.design.taskVersion
+        || item.design.identitySha256 !== saved.design.identitySha256) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE", 404);
+      return { item, confirmationId: saved.confirmationId };
+    },
     async confirm(user: string, id: string, body: unknown) {
       const input = agentAppObject(body, ["idempotencyKey", "taskId", "taskVersion", "identitySha256"]);
       const userId = privateResultId(user), generationId = privateResultId(id);

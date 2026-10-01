@@ -6,6 +6,8 @@ import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-mig
 import { createAgentAppRuntime } from "../../server/candidates/agent-app-runtime.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createAgentAppClient, prepareConfirmation, prepareDisplay } from "../../apps/mobile/src/shared/ai/agentClient/index.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
@@ -52,14 +54,78 @@ describe.skipIf(!url).sequential("save confirmation evidence and recovery", () =
   async function confirmations(generationId: string) {
     return (await database.query<{ id: string }>("select id from ai_design_confirmations where generation_id=$1::uuid", [generationId])).rows;
   }
+  function client(h: Awaited<ReturnType<typeof setup>>["h"]) {
+    return createAgentAppClient({ accountId: h.userId, assertSessionBinding() {}, transport: createMobileApiClient({
+      configuration: { status: "configured", baseUrl: h.base, timeoutMs: 5000 }, metadata: { platform: "ios", version: "confirmation-read-test" },
+      sessionProvider: { readAccessSession: async () => ({ accessToken: h.userId, sessionBinding: h.userId }), recoverAccessSession: async () => null },
+    }) });
+  }
+  it("reads an existing confirmation without saving an unconfirmed generation or changing legacy task payloads", async () => {
+    const { h, task } = await completed(), app = client(h), before = await h.credit(), readPath = `/api/ai/agent-tasks/${task.id}/confirmation`;
+    await expect(app.getConfirmedWork(task.id)).rejects.toMatchObject({ code: "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" });
+    expect(await confirmations(task.id)).toHaveLength(0);
+    expect((await app.history()).items.map(item => item.id)).toEqual([task.id]);
+    expect((await app.history({ creative: "confirmed" })).items).toEqual([]);
+    expect((await h.request(task.assets[0]!.contentPath)).status).toBe(200);
+    const saved = await app.confirm(prepareConfirmation(h.userId, task.id, await app.getOwnedTask(task.id)));
+    const events = h.confirmationEvents.length;
+    const read = await app.getConfirmedWork(task.id);
+    expect(read).toEqual({ item: task, confirmed: { ...saved, replayed: true } });
+    expect((await h.request(readPath)).headers.get("cache-control")).toContain("no-store");
+    expect((await h.request(readPath, undefined, null)).status).toBe(401);
+    expect((await h.request(readPath, undefined, h.foreign)).status).toBe(404);
+    expect((await h.request(readPath + "?ignored=1")).status).toBe(400);
+    expect((await app.history({ creative: "confirmed" })).items.map(item => item.id)).toEqual([task.id]);
+    expect(await app.getOwnedTask(task.id)).toEqual(task);
+    expect(await confirmations(task.id)).toHaveLength(1); expect(h.confirmationEvents).toHaveLength(events);
+    expect(await h.credit()).toEqual(before); expect(h.display.createTask).not.toHaveBeenCalled();
+  });
+  it("uses the read receipt for scene generation and recovers the same display without another confirmation", async () => {
+    const { h, task } = await completed(), app = client(h);
+    const receipt = await app.confirm(prepareConfirmation(h.userId, task.id, await app.getOwnedTask(task.id))), count = h.confirmationEvents.length;
+    const saved = await app.getConfirmedWork(task.id), policies = await app.policies();
+    const command = prepareDisplay(randomUUID(), policies.display, saved.confirmed, { modelId: null, scene: "白色摄影棚", outputs: ["scene"] });
+    expect(command.body.input).toMatchObject({ selection: { confirmationId: receipt.confirmationId, sourceTaskId: task.design!.taskId } });
+    const draft = await app.saveDraft(command); await app.submitDraft(draft);
+    expect((await app.history({ creative: "confirmed" })).items.map(item => item.agent).sort()).toEqual(["creative", "display"]);
+    await h.runtime().scheduler.runOnce(); h.restart();
+    const output = await app.get({ version: 1, accountId: h.userId, agent: "display", projectId: task.projectId, id: command.body.idempotencyKey });
+    expect(output.state).toBe("completed"); expect(output.assets.map(asset => asset.kind)).toEqual(["scene"]);
+    expect((await h.request(output.assets[0]!.contentPath)).status).toBe(200);
+    expect(await app.displaySource({ version: 1, accountId: h.userId, agent: "display", projectId: task.projectId, id: output.id })).toMatchObject({ workId: task.id, design: task.design });
+    expect(await confirmations(task.id)).toHaveLength(1); expect(h.confirmationEvents).toHaveLength(count);
+    expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(h.display.createTask).toHaveBeenCalledOnce();
+  });
+  it("keeps confirmed-history pagination scoped while preserving ordinary draft history", async () => {
+    const { h, task: unsaved } = await completed(), app = client(h), ids: string[] = [];
+    for (let i = 0; i < 52; i++) {
+      const body = h.createInput(); await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
+      const task = await h.runtime().service.get(h.userId, body.idempotencyKey);
+      await app.confirm(prepareConfirmation(h.userId, task.id, await app.getOwnedTask(task.id))); ids.unshift(task.id);
+      await database.query("update ai_generation_jobs set created_at=created_at-interval '7 days' where id=$1::uuid", [task.id]);
+    }
+    const first = await app.history({ creative: "confirmed" }), next = await app.history({ creative: "confirmed", after: first.nextAfter! });
+    expect([...first.items, ...next.items].map(item => item.id)).toEqual(ids); expect(next.nextAfter).toBeNull();
+    await expect(app.history({ creative: "confirmed", after: unsaved.id })).rejects.toMatchObject({ code: "AI_AGENT_HISTORY_CURSOR_UNAVAILABLE" });
+    expect((await app.history({ after: ids.at(-1)! })).items.map(item => item.id)).toEqual([unsaved.id]);
+    expect((await app.history({ creative: "confirmed", projectId: randomUUID() })).items).toEqual([]);
+    expect((await h.request("/api/ai/agent-tasks/history?creative=confirmed", undefined, h.foreign)).status).toBe(200);
+    expect((await h.request("/api/ai/agent-tasks/history?creative=all")).status).toBe(400);
+    expect((await h.request("/api/ai/agent-tasks/history?creative=confirmed&creative=confirmed")).status).toBe(400);
+  }, 30000);
   it("keeps one saved work across concurrent clicks and distinct timing requests", async () => {
     const { h, task, path, choice } = await completed(), before = await h.credit();
     const responses = await Promise.all(Array.from({ length: 4 }, () => h.request(path, choice)));
     for (const response of responses) expect(response.status).toBe(200);
-    const receipts = await Promise.all(responses.map(response => response.json()));
+    const receipts = await Promise.all(responses.map(async response => {
+      const receipt: unknown = await response.json();
+      if (!receipt || typeof receipt !== "object" || !("confirmationId" in receipt) || typeof receipt.confirmationId !== "string"
+        || !("replayed" in receipt) || typeof receipt.replayed !== "boolean") throw Error("INVALID_CONFIRMATION_RECEIPT");
+      return receipt;
+    }));
     expect(receipts.filter(receipt => !receipt.replayed)).toHaveLength(1);
     expect(new Set(receipts.map(receipt => receipt.confirmationId)).size).toBe(1);
-    expect(Object.keys(receipts[0]).sort()).toEqual(["confirmationId", "replayed"]);
+    expect(Object.keys(receipts[0]!).sort()).toEqual(["confirmationId", "replayed"]);
     expect(await confirmations(task.id)).toHaveLength(1);
     expect(new Set(h.confirmationEvents.map(event => event.requestId)).size).toBe(4);
     for (const requestId of new Set(h.confirmationEvents.map(event => event.requestId))) {
@@ -128,6 +194,7 @@ describe.skipIf(!url).sequential("save confirmation evidence and recovery", () =
     h.confirmationEvents.length = 0; h.restart();
     expect((await h.request(path, choice)).status).toBe(409);
     expect(h.confirmationEvents.some(event => event.stage === "confirmation_commit")).toBe(false);
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirmation`)).status).toBe(404);
     expect(await confirmations(task.id)).toHaveLength(1); expect(h.display.createTask).not.toHaveBeenCalled();
   });
   it("does not renew an expired saved image through confirmation replay", async () => {
@@ -145,6 +212,7 @@ describe.skipIf(!url).sequential("save confirmation evidence and recovery", () =
     h.confirmationEvents.length = 0;
     expect((await h.request(path, choice)).status).toBe(409);
     expect((await h.request(task.assets[0]!.contentPath)).status).toBe(404);
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirmation`)).status).toBe(404);
     expect(h.confirmationEvents.some(event => event.stage === "confirmation_commit")).toBe(false);
     expect(await confirmations(task.id)).toHaveLength(1); expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(h.display.createTask).not.toHaveBeenCalled();
   });

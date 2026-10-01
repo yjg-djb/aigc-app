@@ -66,6 +66,18 @@ export function createPostgresConfirmedDesignRepository(database:Database){
         return {confirmationId:id,replayed:false};
       });
     },
+    async read(user:string,generation:string){
+      const userId=privateResultId(user),id=privateResultId(generation);
+      const row=(await database.query<{id:string;task_id:string;task_version:number;identity_sha256:string}>(`select c.id,s.task_id,s.task_version,s.identity_sha256
+        from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
+        join ai_private_results r on r.generation_id=s.generation_id and r.user_id=s.user_id
+        join profiles p on p.id=s.user_id join ai_generation_jobs j on j.id=s.generation_id and j.user_id=s.user_id
+        where c.generation_id=$1::uuid and c.user_id=$2::uuid and p.account_status='active'
+          and r.state='active' and r.expires_at>clock_timestamp() and r.sha256=s.asset_sha256
+          and j.status='completed' and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
+        order by c.confirmed_at,c.id limit 1`,[id,userId])).rows[0];
+      return row ? {confirmationId:row.id,design:{taskId:row.task_id,taskVersion:row.task_version,identitySha256:row.identity_sha256}} : null;
+    },
     async find(user:string,confirmation:string){
       const userId=privateResultId(user),id=privateResultId(confirmation);
       // Always reauthorize. Historical confirmations never revive revoked images.

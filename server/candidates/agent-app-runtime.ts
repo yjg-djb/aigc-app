@@ -153,7 +153,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record });
   const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess,
-    ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), confirm: designs.confirm, cancel: termination.cancel });
+    ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, options.designer) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
   const execution = createAgentAppTaskWorker(repository, {

@@ -143,14 +143,18 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
     async history(user, input) {
       const userId = privateResultId(user), query = captureAgentAppHistoryQuery(input);
       const parameters = [userId, query.projectId ?? null, query.after ?? null];
+      // Display recovery still needs its own pending/completed tasks. Only creative
+      // entries are narrowed to explicit user saves; generation history stays intact.
+      const creativeFilter = query.creative === "confirmed" ? `and (a.agent<>'creative' or exists(
+        select 1 from ai_design_confirmations saved where saved.generation_id=a.generation_id and saved.user_id=a.user_id))` : "";
       if (query.after && !(await database.query(`select a.generation_id from ai_agent_app_tasks a
         join profiles owner on owner.id=a.user_id and owner.account_status='active'
-        where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid) and a.generation_id=$3::uuid`, parameters)).rows.length)
+        where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid) and a.generation_id=$3::uuid ${creativeFilter}`, parameters)).rows.length)
         throw agentAppError("AI_AGENT_HISTORY_CURSOR_UNAVAILABLE", 404);
       // Compare in PostgreSQL so sub-millisecond timestamps survive pagination unchanged.
       // Admission time is immutable; progress updates cannot move an item between pages.
       const rows = (await database.query<Row>(`${viewSql()}
-        where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid)
+        where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid) ${creativeFilter}
           and ($3::uuid is null or (a.created_at,a.generation_id) < (
             select cursor.created_at,cursor.generation_id from ai_agent_app_tasks cursor
             where cursor.generation_id=$3::uuid and cursor.user_id=$1::uuid))

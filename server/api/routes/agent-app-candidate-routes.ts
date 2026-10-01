@@ -13,6 +13,7 @@ export function createAgentAppCandidateRoutes(dependencies: {
     displaySource(userId: string, id: string): Promise<unknown>;
     list(userId: string, projectId: string): Promise<unknown>;
     history(userId: string, query: unknown): Promise<unknown>;
+    confirmation(userId: string, id: string): Promise<unknown>;
     confirm(userId: string, id: string, body: unknown): Promise<unknown>;
     cancel(userId: string, id: string, body: unknown): Promise<unknown>;
   };
@@ -23,16 +24,17 @@ export function createAgentAppCandidateRoutes(dependencies: {
     const create = /^\/api\/ai\/agent-tasks\/(creative|display)$/u.exec(path);
     const task = /^\/api\/ai\/agent-tasks\/([0-9a-f-]{36})(\/(?:confirm|cancel))?$/u.exec(path);
     const source = /^\/api\/ai\/agent-tasks\/([0-9a-f-]{36})\/display-source$/u.exec(path);
+    const confirmation = /^\/api\/ai\/agent-tasks\/([0-9a-f-]{36})\/confirmation$/u.exec(path);
     const image = /^\/api\/ai\/display-results\/([0-9a-f-]{36})\/assets\/([0-9a-f-]{36})\/content$/u.exec(path);
     const policy = path === `${root}/policies`;
     const history = path === `${root}/history`;
-    if (!(req.method === "GET" && (path === root || policy || history || image || source || task && !task[2]) || req.method === "POST" && (create || task?.[2]))) return false;
+    if (!(req.method === "GET" && (path === root || policy || history || image || source || confirmation || task && !task[2]) || req.method === "POST" && (create || task?.[2]))) return false;
     res.setHeader("Cache-Control", "no-store, private"); res.setHeader("Pragma", "no-cache"); res.setHeader("X-Content-Type-Options", "nosniff");
     if (path === root) {
       if ([...url.searchParams.keys()].join(",") !== "projectId") throw failure();
     } else if (history) {
       const keys = [...url.searchParams.keys()];
-      if (keys.some(key => key !== "projectId" && key !== "after") || new Set(keys).size !== keys.length) throw failure();
+      if (keys.some(key => key !== "projectId" && key !== "after" && key !== "creative") || new Set(keys).size !== keys.length) throw failure();
     } else if (url.search) throw failure();
     const controller = new AbortController(), stop = () => controller.abort();
     req.once("aborted", stop); res.once("close", stop); if (req.aborted || res.destroyed) stop();
@@ -48,6 +50,7 @@ export function createAgentAppCandidateRoutes(dependencies: {
       } else if (policy) send(res, 200, dependencies.service.policies());
       else if (history) send(res, 200, await dependencies.service.history(actor.accountId, Object.fromEntries(url.searchParams)));
       else if (path === root) send(res, 200, await dependencies.service.list(actor.accountId, url.searchParams.get("projectId")!));
+      else if (confirmation) send(res, 200, await dependencies.service.confirmation(actor.accountId, confirmation[1]!));
       else if (source) send(res, 200, await dependencies.service.displaySource(actor.accountId, source[1]!));
       else if (req.method === "GET" && task) send(res, 200, await dependencies.service.get(actor.accountId, task[1]!));
       else {

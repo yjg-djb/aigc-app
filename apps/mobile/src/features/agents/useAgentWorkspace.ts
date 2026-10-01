@@ -33,7 +33,7 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   if (code === "AI_ACTIVE_LIMIT_EXCEEDED") return copy.error.activeLimit;
   if (/AI_SAFETY_BUDGET|MODEL_ALLOWANCE/u.test(code)) return copy.error.platformBudget;
   if (/CREDIT|BALANCE/u.test(code)) return copy.error.credits;
-  if (code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
+  if (code === "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" || code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
   if (code === "AI_AGENT_DRAFT_LIMIT") return copy.error.limit;
   if (/DRAFT_(UNAVAILABLE|EXPIRED|CURSOR)|TASK_NOT_FOUND/u.test(code)) return copy.error.unavailable;
   return operation === "read" ? copy.error.read : copy.error.generic;
@@ -92,7 +92,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         owner.fence(); owner.client = client;
         if (projectScoped) selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
         const [terms, history, drafts, models, observed] = await Promise.all([
-          client.policies(), projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(),
+          client.policies(), projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(agent === "display" ? { creative: "confirmed" } : {}),
           projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(), agent === "display" ? client.models() : Promise.resolve({ models: [], nextAfter: null }),
           selected.current ? client.get(selected.current).then(task => ({ task, error: null }), error => ({ task: null, error: agentWorkspaceError(error, "read") }))
             : Promise.resolve({ task: null, error: null }),
@@ -135,7 +135,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     finally { if (owner.active) { owner.busy = false; update({ busy: false }); } }
   }
   async function reloadLists(client: AgentWorkspaceClient, owner: Lease) {
-    const [history, drafts] = await Promise.all([projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(),
+    const [history, drafts] = await Promise.all([projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(agent === "display" ? { creative: "confirmed" } : {}),
       projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts()]); owner.fence();
     update({ history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
   }
@@ -227,8 +227,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
       { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(),
         ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) }));
   const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string, onAccepted?: (task: AgentTask) => void) => generateCanvas(async (client, owner) => {
-    const current = await client.get(taskReference(client.accountId, sourceTask)); owner.fence();
-    const confirmed = await client.confirm(prepareConfirmation(client.accountId, current.id, current)); owner.fence();
+    const { confirmed } = await client.getConfirmedWork(sourceTask.id); owner.fence();
     return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
       { modelId, scene: scene.trim(), outputs: modelId ? ["model_display"] : ["scene"] });
   }, onAccepted);
@@ -240,8 +239,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     onConfirmed?.(confirmed);
   });
   const confirmWork = (id: string, onConfirmed: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
-    const task = await client.getOwnedTask(id); owner.fence();
-    const confirmed = await client.confirm(prepareConfirmation(client.accountId, task.id, task)); owner.fence();
+    const { confirmed } = await client.getConfirmedWork(id); owner.fence();
     onConfirmed(confirmed);
   });
   const saveDisplay = (modelId: string | null, scene: string) => run(async (client, owner) => {
@@ -275,7 +273,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   });
   const more = (kind: "history" | "drafts" | "models") => run(async (client, owner) => {
     const after = state[`${kind}After`]; if (!after) return;
-    if (kind === "history") { const page = await client.history({ after }); owner.fence(); update({ history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
+    if (kind === "history") { const page = await client.history({ after, ...(agent === "display" ? { creative: "confirmed" as const } : {}) }); owner.fence(); update({ history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
     if (kind === "drafts") { const page = await client.drafts(after); owner.fence(); update({ drafts: page.items, draftsAfter: page.nextAfter }); }
     if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });

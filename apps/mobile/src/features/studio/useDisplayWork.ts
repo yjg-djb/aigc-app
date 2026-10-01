@@ -4,20 +4,22 @@ import { agentWorkspaceError, type AgentWorkspaceClient } from "../agents/useAge
 import { sceneWorks } from "./StudioSceneSources.tsx";
 import { aiCanvasCopy } from "../../shared/messages/aiCanvas.ts";
 
-/** A visible non-garment card may be outside the first history page. Read only its owned task. */
-export function useDisplayWork(client: AgentWorkspaceClient | null, id: string | undefined, known?: AgentTask) {
+/** A visible non-garment card may be outside the first history page. Read its existing confirmation; cached task history is not proof of a save. */
+export function useDisplayWork(client: AgentWorkspaceClient | null, id: string | undefined, _known?: AgentTask) {
+  // Retain the existing caller signature, but cached history cannot authorize a saved work.
+  void _known;
   const [revision, setRevision] = useState(0);
   const [value, setValue] = useState<{ client: AgentWorkspaceClient; id: string; revision: number; task?: AgentTask; error?: string } | null>(null);
   const current = value?.client === client && value.id === id && value.revision === revision ? value : null;
-  const ready = known && sceneWorks([known])[0];
+  const ready = current?.task;
   useLayoutEffect(() => {
-    if (!client || !id || ready) return;
+    if (!client || !id) return;
     const abort = new AbortController(); let active = true;
-    void client.getOwnedTask(id, abort.signal).then(task => {
+    void client.getConfirmedWork(id, abort.signal).then(({ item: task }) => {
       if (active) setValue({ client, id, revision, ...(sceneWorks([task]).length ? { task } : { error: aiCanvasCopy.sourceUnavailable }) });
     }, error => { if (active) setValue({ client, id, revision, error: agentWorkspaceError(error, "read") }); });
     return () => { active = false; abort.abort(); };
-  }, [client, id, ready, revision]);
-  return { task: ready ?? current?.task, error: current?.error, loading: !!client && !!id && !ready && !current,
+  }, [client, id, revision]);
+  return { task: ready, error: current?.error, loading: !!client && !!id && !ready && !current,
     retry: () => setRevision(count => count + 1) };
 }

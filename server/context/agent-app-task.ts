@@ -53,13 +53,15 @@ export interface AgentDisplaySource {
   readonly design: NonNullable<AgentAppTaskView["design"]>;
   readonly modelId: string | null; readonly scene: string;
 }
-export interface AgentAppHistoryQuery { readonly projectId?: string; readonly after?: string }
+export interface AgentAppHistoryQuery { readonly projectId?: string; readonly after?: string; readonly creative?: "confirmed" }
 export interface AgentAppHistoryPage { readonly items: readonly AgentAppTaskView[]; readonly nextAfter: string | null }
 export const AGENT_HISTORY_PAGE_SIZE = 50;
 export function captureAgentAppHistoryQuery(value: unknown): AgentAppHistoryQuery {
-  const query = agentAppObject(value, ["projectId", "after"]);
+  const query = agentAppObject(value, ["projectId", "after", "creative"]);
+  if (query.creative !== undefined && query.creative !== "confirmed") throw agentAppError();
   return Object.freeze({ ...(query.projectId === undefined ? {} : { projectId: privateResultId(query.projectId) }),
-    ...(query.after === undefined ? {} : { after: privateResultId(query.after) }) });
+    ...(query.after === undefined ? {} : { after: privateResultId(query.after) }),
+    ...(query.creative === undefined ? {} : { creative: "confirmed" as const }) });
 }
 export function agentAppObject(value: unknown, keys: readonly string[]): Record<string, unknown> {
   requireJsonTree(value);

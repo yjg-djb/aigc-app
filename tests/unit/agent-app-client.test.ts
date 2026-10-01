@@ -33,6 +33,31 @@ function fixture(handler: (url: string, init?: RequestInit) => Promise<Response>
   return { client: createAgentAppClient({ accountId, transport, assertSessionBinding: fence }), fetcher, recover, dispose: () => { active = false; } };
 }
 
+describe("read-only confirmed work contract", () => {
+  const fresh = () => { const item = completed(); return { ...item, assets: item.assets.map(asset => ({ ...asset, expiresAt: new Date(Date.now() + 60000).toISOString() })) }; };
+  it("reads the exact saved work with GET and keeps confirmation writes separate", async () => {
+    const item = fresh(), confirmationId = randomUUID(), f = fixture(async () => Response.json({ item, confirmationId }));
+    expect(await f.client.getConfirmedWork(id)).toEqual({ item, confirmed: { source: reference(), design: item.design, confirmationId, replayed: true } });
+    expect(f.fetcher).toHaveBeenCalledOnce(); expect(f.fetcher.mock.calls[0]![1]!.method).toBe("GET");
+    expect(f.fetcher.mock.calls[0]![0]).toBe(`http://127.0.0.1:1/api/ai/agent-tasks/${id}/confirmation`);
+  });
+  it.each(["foreign-id", "expired", "pending", "receipt-invalid"])("rejects %s without a fallback confirmation", async kind => {
+    const item = fresh();
+    const payload = { item: kind === "foreign-id" ? { ...item, id: randomUUID() } : kind === "pending" ? task()
+      : kind === "expired" ? { ...item, assets: item.assets.map(asset => ({ ...asset, expiresAt: new Date(Date.now() - 1000).toISOString() })) } : item,
+      confirmationId: kind === "receipt-invalid" ? "invalid" : randomUUID() };
+    const f = fixture(async () => Response.json(payload));
+    await expect(f.client.getConfirmedWork(id)).rejects.toBeInstanceOf(AgentAppClientError);
+    expect(f.fetcher).toHaveBeenCalledOnce(); expect(f.fetcher.mock.calls[0]![1]!.method).toBe("GET");
+  });
+  it("preserves the confirmed-creative filter on continuation pages and rejects unsupported filter values", async () => {
+    const f = fixture(async () => Response.json({ items: [], nextAfter: null }));
+    await f.client.history({ creative: "confirmed", after: id });
+    expect(f.fetcher.mock.calls[0]![0]).toBe(`http://127.0.0.1:1/api/ai/agent-tasks/history?after=${id}&creative=confirmed`);
+    expect(() => decodeHistory({ items: [], nextAfter: null }, JSON.parse('{"creative":"all"}'))).toThrow();
+  });
+});
+
 describe("App dual Agent client through the existing mobile network boundary", () => {
   it("reads exact display source separately without changing legacy task payloads or submitting", async () => {
     const ref = { ...reference(), agent: "display" as const };

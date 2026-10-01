@@ -172,7 +172,7 @@ describe("existing mobile private-image transport compatibility", () => {
     const authenticate = vi.fn(async () => ({ accountId }));
     const unused = async () => { throw Error("UNEXPECTED_TASK_WRITE"); };
     const routes = [createAgentAppCandidateRoutes({ authenticate, displayResults: { read }, service: {
-      policies: unused, create: unused, get: unused, displaySource: unused, list: unused, history: unused, confirm: unused, cancel: unused,
+      policies: unused, create: unused, get: unused, displaySource: unused, list: unused, history: unused, confirmation: unused, confirm: unused, cancel: unused,
     } }), createAgentMediaRoutes({ authenticate, media: { read: unused, readModel: read, listModels: unused } })];
     const server = createServer(async (req, res) => {
       try { for (const route of routes) if (await route({ req, res, url: new URL(req.url!, "http://localhost") })) return;

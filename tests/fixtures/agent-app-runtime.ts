@@ -95,7 +95,7 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
   const createInput = () => ({ idempotencyKey: randomUUID(), expectedPriceVersion: policies.creative.priceVersion, input: { projectId, requestText: "蓝色滑雪服，保留口袋" } });
   const due = async () => database.query("update ai_agent_app_tasks set next_check_at=clock_timestamp()-interval '1 second' where user_id=$1::uuid", [userId]);
   const credit = async () => (await database.query("select available_credits,reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1::uuid", [userId])).rows[0];
-  return { confirmationEvents, timingEvents, userId, foreign, projectId, controls, creative, display, review, policies, object, request, createInput, due, credit, generations, make, runtimeOptions,
+  return { base, confirmationEvents, timingEvents, userId, foreign, projectId, controls, creative, display, review, policies, object, request, createInput, due, credit, generations, make, runtimeOptions,
     setProgress(value: AgentAppRuntimeOptions["progress"]) { progress = value; runtime = make(); },
     runtime: () => runtime, restart() { runtime = make(); },
     async close() { await new Promise<void>((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); server.closeAllConnections(); }); object.storage.close(); } };
