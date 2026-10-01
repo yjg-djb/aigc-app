@@ -1,5 +1,7 @@
 # 创作/展示服务实际切换与外网核验（2026-10-01）
 
+> 后续状态（2026-10-01）：两轮草稿修复已实际更新至 API `c5adc5ad1` / 镜像 `24f573800b…`，受理已恢复，最新外部 11 项检查通过。详见[最新上线核验](designer-workspace-drafts-live-acceptance.md)。下文保留本轮发生时的源码/初次上线记录，不能作为当前未部署状态；真实账户与山形展示验收仍待完成。
+
 **固定候选服务器已完成本次切换，恢复请求受理。** 用户上传终端截图最后为 `workspace-live`、`admissionOpen=true`，并返回 shell 提示符。控制器摘要、执行范围、新镜像、manifest、template、草稿 schema checksum 均与上一轮交付材料一致。不要重复 stage/check/apply。
 
 ## 现场结果和证据边界

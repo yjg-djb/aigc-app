@@ -1,0 +1,112 @@
+{
+  "status": "workspace-drafts-live",
+  "recordedAt": "2026-10-01T10:48:30.248248+00:00",
+  "observedDate": "2026-10-01",
+  "evidenceKind": "user-screenshot-transcription-not-direct-host-session",
+  "screenshot": {
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-902782ff-6474-4f4d-9fb7-3d31c36ec384.png",
+    "bytes": 886225,
+    "sha256": "fa5827013fdd05ac9318657e48891b68229d7e3dc09d11e6e4ff61e3cbc42ea9"
+  },
+  "controllerSha256": "010e19b33a50044e70d7716bee59048777e0833b7cc506b594f78c7d9780f801",
+  "toolCommit": "9c1a96eb77648bb3deace1240ae53dd9de0e9d0e",
+  "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+  "includedFixes": [
+    "51cd4dd60279cb1cf8c876d141f3bd5dfb8f664d",
+    "c5adc5ad10e8ad91a755fcc2563b615a563183b0"
+  ],
+  "images": {
+    "api": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce",
+    "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c"
+  },
+  "imageSources": {
+    "api": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+    "agent": "10905c01259115560bdbbef504c2ee669dee1717"
+  },
+  "runtime": "/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1",
+  "beforeRuntime": "/srv/ido-mobile-candidate-v1/designer-workspace-20261001-v1",
+  "manifest": "b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f",
+  "template": "5c96c54373e984142a56fce18e820e392911c4ce8bc639a55f03c902d5949bba",
+  "scope": {
+    "operation": "workspace-drafts-switch-20261001-v1",
+    "beforeManifest": "77862e3991a1729f660327248db0657849f4b92aa72fd13d15eb52abd63139b0",
+    "afterManifest": "b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f",
+    "afterTemplate": "5c96c54373e984142a56fce18e820e392911c4ce8bc639a55f03c902d5949bba",
+    "images": {
+      "api": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce",
+      "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c"
+    },
+    "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+    "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+    "databaseBackup": true,
+    "additiveSchema": false,
+    "retainSchemaOnRollback": true,
+    "automaticDatabaseRestore": false,
+    "paidCalls": 0,
+    "mobileBuilds": 0,
+    "newStarts": 1,
+    "recoveryStarts": 1,
+    "windowSeconds": 1800,
+    "imageSources": {
+      "api": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+      "agent": "10905c01259115560bdbbef504c2ee669dee1717"
+    },
+    "databaseIdentity": {
+      "systemIdentifier": "7683155203019587622",
+      "databaseOid": "16384"
+    },
+    "generationSchemaChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+    "schema": "designer_workspace",
+    "templateProbe": "anonymous-recommended-read-before-reopen",
+    "schemaChanged": false,
+    "updatedRoles": [
+      "api"
+    ]
+  },
+  "scopeSha256": "6ddfc44a4f2645672e88a0964615a66a9668f4b592c6ed6a66f7e6475e328026",
+  "localDerivation": {
+    "files": 90,
+    "allBindingsMatchedScreenshot": true,
+    "parentRuntime": ".tmp\\workspace-rollout-7b842795f139\\host-runtime",
+    "derivedRuntime": ".tmp\\workspace-drafts-live-20261001\\host-runtime"
+  },
+  "apiBuild": {
+    "status": "workspace-image-built-not-deployed",
+    "parentImage": "sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89",
+    "image": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce",
+    "files": 522,
+    "workspaceOperatorVerified": true,
+    "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
+    "generationSchemaChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+    "workspaceSchemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3"
+  },
+  "stageStatus": "workspace-staged-not-active",
+  "preflightStatus": "workspace-preflight-passed",
+  "schemaPresentAtPreflight": true,
+  "phases": [
+    "close-and-check-idle",
+    "backup-and-schema",
+    "stop-and-switch",
+    "start-new",
+    "health-and-reopen"
+  ],
+  "admissionOpen": true,
+  "schemaChanged": false,
+  "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "deviceAccepted": false,
+  "returnedToShellPrompt": true,
+  "controllerCompletionImplications": {
+    "backupCreatedAndCatalogValidated": true,
+    "existingWorkspaceSchemaVerifiedWithoutDDL": true,
+    "newRuntimeHealthPassed": true,
+    "anonymousTemplateReadPassedBeforeReopen": true
+  },
+  "limits": [
+    "Actual backup hash and dump were not separately read; completion supports the controller backup/catalog checks.",
+    "No authenticated live draft write/recovery or true model/image-quality test was performed.",
+    "Image/source identity is from the sealed host receipt; public releaseSha remains an inherited label."
+  ],
+  "independentHttpsEvidence": "designer-workspace-drafts-live-https-evidence.json"
+}

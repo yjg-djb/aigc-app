@@ -1,6 +1,8 @@
 # 两轮草稿修复：单文件服务端更新交付（2026-10-01）
 
-继续原 C02/C05/C06/C07/X06，交付 `51cd4dd60` 与 `c5adc5ad1` 的草稿归属和发送回执恢复修复。既有服务器切换授权继续有效。本轮未构建手机安装包、未改 UI；单次 SSH 连接在 8 秒后仍超时，最终文件准备完毕，等待用户通过阿里云终端执行。**还没有新服务器镜像 ID 或上线回执，不能标为已部署。**
+**更新已经执行成功：`workspace-drafts-live`、`admissionOpen=true`。下方命令仅作历史记录，不要重复执行。** [实际上线身份、现场回执及外部 11 项核验](designer-workspace-drafts-live-acceptance.md)。
+
+继续原 C02/C05/C06/C07/X06，交付 `51cd4dd60` 与 `c5adc5ad1` 的草稿归属和发送回执恢复修复。交付准备时 SSH 单次连接在 8 秒后超时，随后由用户通过阿里云终端完成已授权的更新。API 新镜像 `24f573800b…` 与来源 `c5adc5ad1` 已核对，Agent 和已有 schema 不变；未构建手机安装包、未改 UI。以下保留文件、历史命令和交付时验证依据。
 
 ## 文件与执行范围
 
@@ -15,9 +17,9 @@
 
 现有 Agent 镜像和源码保持原版本；整个现有运行服务组会依照原流程短暂停止并重启。数据库已有草稿结构必须匹配；脚本不会新增/迁移结构或清空数据，仍先保存受保护的数据库备份。全过程不提交生图任务。
 
-## 可直接复制的执行命令
+## 历史执行命令（已完成，不再执行）
 
-先通过阿里云终端的文件上传功能把上述文件放到 `/home/ecs-user/`，再整段执行：
+用户已上传至 `/home/ecs-user/` 并成功执行以下命令，留存以核对回执：
 
 ```bash
 sudo -n python3 -I -B - <<'IDO_DRAFTS_UPDATE'
@@ -35,7 +37,7 @@ exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)}
 IDO_DRAFTS_UPDATE
 ```
 
-成功的最终状态应为 **`workspace-drafts-live`**、`admissionOpen=true`，并返回终端提示符。请回传最后的输出或截图，用于核对实际镜像与切换结果；之后继续外部入口及业务验收。
+已收到最终 **`workspace-drafts-live`**、`admissionOpen=true` 及返回终端提示符的截图；实际镜像、manifest、template 均核对一致，独立外部 11 项检查通过。后续回到登录后的业务验收。
 
 若出现 `DRAFT_UPDATE_STOPPED` 或 `workspace-restored-old`，保留输出和服务器文件，先核对恢复记录，不重复执行 `all`/`apply`。`UPDATE_FILE_DIGEST_MISMATCH` 表示上传文件不完整或不是本次文件，未进入更新流程。
 
@@ -51,4 +53,4 @@ IDO_DRAFTS_UPDATE
 
 复用既有边界：备份/预检失败不进入服务切换；新版本启动或健康检查失败时尝试恢复当前运行版本一次；恢复也失败则保持关闭，不循环重启、不自动恢复数据库、不删除卷。保留 `/srv/ido-mobile-candidate-v1/designer-workspace-20261001-v1`、镜像及此次备份。Git 回退只恢复本地源码，不能代替服务或数据库恢复。
 
-候选成功后运行目录为 `/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1`。收到实际回执前不更新原上线身份记录。C05/C06/C07 真实账户联动、D03/D04/D05 同山形作品/同模特展示、真实时长与效果及新包 UI 真机验收仍按原计划继续，不能因交付测试通过关闭。
+当前运行目录为 `/srv/ido-mobile-candidate-v1/workspace-drafts-20261001-v1`。实际回执已核对并更新上线身份记录；初次切换文档中的旧镜像保留为历史基线。C05/C06/C07 真实账户联动、D03/D04/D05 同山形作品/同模特展示、真实时长与效果及新包 UI 真机验收仍按原计划继续，不能因交付测试通过关闭。

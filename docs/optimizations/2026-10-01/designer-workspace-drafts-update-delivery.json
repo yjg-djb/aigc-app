@@ -14,7 +14,7 @@
     "c5adc5ad10e8ad91a755fcc2563b615a563183b0"
   ],
   "mobileBuilds": 0,
-  "newApiImage": null,
+  "newApiImage": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce",
   "paidCalls": 0,
   "parts": {
     "build/api/Dockerfile": {
@@ -75,11 +75,11 @@
     }
   },
   "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-drafts-delivery-9c1a96eb7764\\ido-workspace-drafts-update-20261001.py",
-  "remoteApplied": false,
+  "remoteApplied": true,
   "schemaChanged": false,
   "sha256": "010e19b33a50044e70d7716bee59048777e0833b7cc506b594f78c7d9780f801",
   "sourceCommit": "c5adc5ad10e8ad91a755fcc2563b615a563183b0",
-  "status": "sealed-draft-update-ready-not-executed",
+  "status": "workspace-drafts-live",
   "toolCommit": "9c1a96eb77648bb3deace1240ae53dd9de0e9d0e",
   "updatedRoles": [
     "api"
@@ -122,5 +122,12 @@
       "connectTimeoutSeconds": 8,
       "result": "timeout"
     }
-  }
+  },
+  "remoteAppliedEvidence": "designer-workspace-drafts-live-observed-evidence.json",
+  "actualManifest": "b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f",
+  "actualTemplate": "5c96c54373e984142a56fce18e820e392911c4ce8bc639a55f03c902d5949bba",
+  "actualScopeSha256": "6ddfc44a4f2645672e88a0964615a66a9668f4b592c6ed6a66f7e6475e328026",
+  "independentHttpsEvidence": "designer-workspace-drafts-live-https-evidence.json",
+  "commandConsumed": true,
+  "remoteImageBuilt": true
 }
