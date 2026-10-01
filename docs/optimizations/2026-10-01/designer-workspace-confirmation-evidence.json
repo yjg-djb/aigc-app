@@ -1,0 +1,202 @@
+{
+  "status": "source-fixed-not-deployed",
+  "recordedAt": "2026-10-01T08:28:40.076982+00:00",
+  "planItems": [
+    "C05",
+    "C06",
+    "C07"
+  ],
+  "sourceCommit": "51cd4dd60279cb1cf8c876d141f3bd5dfb8f664d",
+  "checkpoint": "checkpoint/workspace-confirmation-before-20261001-7d5dafb67",
+  "productionFiles": [
+    "server/storage/postgres/designer-workspace-repository.ts"
+  ],
+  "reports": [
+    {
+      "file": ".tmp/workspace-confirmation-red-repro-20261001.json",
+      "sha256": "d72c30903988870136bdd6e555aa0d54d23245d446fb375a95b0078643dd1e35",
+      "phase": "before fix: service regression",
+      "success": false,
+      "total": 10,
+      "passed": 7,
+      "failed": 3,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "passed"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "passed"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "failed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "failed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "failed"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "passed"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "passed"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": ".tmp/workspace-confirmation-green-20261001.json",
+      "sha256": "15a2565e7e976eb80d68cf21027342fa64de62f7286d13b9310bcd151cec5c27",
+      "phase": "after fix: service regression",
+      "success": true,
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "passed"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "passed"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "passed"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "passed"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": ".tmp/workspace-confirmation-http-green-20261001.json",
+      "sha256": "ea5915ead9207b0916b23cb474cbfd719e89d36b876f1eada489581e5e3c94b3",
+      "phase": "after fix: mobile client over HTTP",
+      "success": true,
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+          "status": "passed"
+        },
+        {
+          "name": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+          "status": "passed"
+        },
+        {
+          "name": "resolves a pending send against the original turn before returning its composer text",
+          "status": "passed"
+        },
+        {
+          "name": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+          "status": "passed"
+        },
+        {
+          "name": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+          "status": "passed"
+        },
+        {
+          "name": "paginates drafts and templates without losing entries that share timestamp precision",
+          "status": "passed"
+        },
+        {
+          "name": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "serverTypecheck": "passed",
+    "testTypecheck": "passed (strict; no skipLibCheck override)",
+    "changedFileLint": "passed",
+    "architecture": "passed; 498 modules",
+    "diffCheck": "passed"
+  },
+  "scope": {
+    "realPostgres": true,
+    "realHttp": true,
+    "realMobileApiClient": true,
+    "syntheticIdentity": true,
+    "syntheticModelAndStorageTransport": true,
+    "productionDatabaseWrites": 0,
+    "liveModelCalls": 0,
+    "runtimeSwitched": false,
+    "mobileBuilds": 0,
+    "uiChanged": false,
+    "deviceAccepted": false
+  },
+  "sourceFiles": [
+    {
+      "path": "server/storage/postgres/designer-workspace-repository.ts",
+      "sha256GitBytes": "fc2c1e971622b4daee8cb0ed06acd4a15e67eb8d506ba87bb27664b1c48a4859"
+    },
+    {
+      "path": "tests/integration/designer-workspace-postgres.test.ts",
+      "sha256GitBytes": "26a15ccccfff5bc2a9383f900915f938a516fdd77053ec0e05572da8ad4835e8"
+    }
+  ]
+}
