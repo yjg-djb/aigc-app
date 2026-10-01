@@ -14,6 +14,7 @@ import { createDesignerSessionService } from "../../server/candidates/designer-s
 import { designerWorkspaceChecksum, installDesignerWorkspaceSchema } from "../../server/storage/postgres/designer-workspace-schema.ts";
 import { createDesignerSessionRoutes } from "../../server/api/routes/designer-session-routes.ts";
 import { sendError } from "../../server/api/http.mjs";
+import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
@@ -123,10 +124,18 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
     await t.service.turn(t.h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: 1, message: "将项链改成银色", attributes: {} }); await t.service.runOnce();
     const key = randomUUID(); await t.service.generate(t.h.userId, session.id, { idempotencyKey: key, expectedVersion: 2, expectedPriceVersion: t.h.policies.creative.priceVersion }); await t.h.runtime().scheduler.runOnce();
     const task = await t.h.runtime().service.get(t.h.userId, key);
+    const sources = createPostgresTryOnSourceRepository(database), client = await workspaceClient(t);
+    expect((await client.drafts()).items.map(item => item.sessionId).sort()).toEqual([session.id, other.item.id].sort());
+    expect((await sources.list(t.h.userId, "work")).items).toEqual([]);
+    expect((await t.h.request(`/api/ai/private-results/${key}/content`)).status).toBe(200);
     const confirmed = await t.h.request(`/api/ai/agent-tasks/${key}/confirm`, { ...task.design!, idempotencyKey: key }); expect(confirmed.status).toBe(200);
     expect((await t.service.drafts(t.h.userId, null)).items.map(item => item.sessionId)).toEqual([other.item.id]);
+    expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([other.item.id]);
+    expect((await sources.list(t.h.userId, "work")).items.map(item => item.id)).toEqual([key]);
     await t.service.saveDraft(t.h.userId, session.id, t.draft("新修改", 1));
     expect((await t.service.drafts(t.h.userId, null)).items).toHaveLength(2);
+    expect((await client.drafts()).items).toHaveLength(2);
+    expect((await sources.list(t.h.userId, "work")).items.map(item => item.id)).toEqual([key]);
   });
   it.each(["empty-flush", "cleared-text", "reverted-attributes"] as const)("keeps a confirmed work out of drafts after %s without losing real later edits", async kind => {
     const t = await setup(); await installDesignerWorkspaceSchema(database);

@@ -7,6 +7,8 @@ import { tryOnAppRuntimeMigrations } from "../../server/candidates/agent-app-mig
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
+import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { createTryOnRoutes } from "../../server/api/routes/try-on-routes.ts";
 import { sendError } from "../../server/api/http.mjs";
@@ -59,18 +61,63 @@ describe.skipIf(!url).sequential("recent completed works and stable source pagin
         readAccessSession: async () => ({ accessToken: h.userId, sessionBinding: h.userId }), recoverAccessSession: async () => null,
       } });
     const client = createAgentAppClient({ accountId: h.userId, transport, assertSessionBinding() {} });
-    async function work(index: number) {
+    async function work(index: number, confirmed = true) {
       const id = prefix + index.toString(16).padStart(12, "0"), body = { ...h.createInput(), idempotencyKey: id };
       await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
       const completed = await h.runtime().service.get(h.userId, id);
       expect(completed.state).toBe("completed");
-      expect((await h.request(`/api/ai/agent-tasks/${id}/confirm`, { ...completed.design!, idempotencyKey: id })).status).toBe(200);
+      if (confirmed) expect((await h.request(`/api/ai/agent-tasks/${id}/confirm`, { ...completed.design!, idempotencyKey: id })).status).toBe(200);
       // Seed historical library dates; leave the real daily admission guard and ledger intact.
       await database.query("update ai_generation_jobs set created_at=created_at-interval '7 days',completed_at=completed_at-interval '7 days' where id=$1::uuid", [id]);
       return id;
     }
     return { h, sources, client, work, list: (after?: string) => client.tryOnSources("work", after) };
   }
+  it("keeps a reviewed but unconfirmed result out of the work library without hiding its creation preview", async () => {
+    const x = await setup(), id = await x.work(1, false), before = await x.h.credit();
+    expect((await x.list()).items).toEqual([]);
+    expect((await x.h.runtime().service.get(x.h.userId, id)).state).toBe("completed");
+    expect((await x.h.request(`/api/ai/private-results/${id}/content`)).status).toBe(200);
+    expect((await database.query("select count(*)::int count from ai_design_confirmations where generation_id=$1::uuid", [id])).rows[0]).toEqual({ count: 0 });
+    expect(await x.h.credit()).toEqual(before); expect(x.h.display.createTask).not.toHaveBeenCalled();
+  });
+  it("rejects unconfirmed direct selection and paid admission before creating any reservation", async () => {
+    const x = await setup(), id = await x.work(1, false), before = await x.h.credit(), generationId = randomUUID();
+    const command = captureAgentAppCommand("display", { idempotencyKey: generationId, expectedPriceVersion: x.h.policies.display.priceVersion,
+      input: { projectId: x.h.projectId, mode: "try_on", modelId: randomUUID(), scene: "自然光棚拍", items: [{ source: "work", id, slot: "top" }] } });
+    await expect(createPostgresAgentAppTaskRepository(database).admit(x.h.userId, command, x.h.policies.display))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await expect(x.client.tryOnSource("work", id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect((await database.query("select count(*)::int count from ai_credit_reservations where generation_id=$1::uuid", [generationId])).rows[0]).toEqual({ count: 0 });
+    expect((await database.query("select count(*)::int count from ai_generation_jobs where id=$1::uuid", [generationId])).rows[0]).toEqual({ count: 0 });
+    expect(await x.h.credit()).toEqual(before); expect(x.h.display.createTask).not.toHaveBeenCalled();
+  });
+  it("lists only the explicitly confirmed version and never duplicates it across confirmation receipts", async () => {
+    const x = await setup(), first = await x.work(1, false), later = await x.work(2, false);
+    const a = await x.h.runtime().service.get(x.h.userId, first), b = await x.h.runtime().service.get(x.h.userId, later), before = await x.h.credit();
+    const confirm = (id: string, design = a.design!, key = first, owner = x.h.userId) => x.h.request(`/api/ai/agent-tasks/${id}/confirm`, { ...design, idempotencyKey: key }, owner);
+    expect((await confirm(later)).status).toBe(409);
+    expect((await confirm(first, a.design!, first, x.h.foreign)).status).toBe(404);
+    expect((await confirm(first)).status).toBe(200);
+    expect((await x.list()).items.map(item => item.id)).toEqual([first]);
+    const selected = await x.client.tryOnSource("work", first);
+    expect(selected.id).toBe(first); expect((await x.sources.inspect(x.h.userId, "work", first)).snapshotJson).toContain(a.design!.taskId);
+    expect(await (await confirm(first)).json()).toMatchObject({ replayed: true });
+    expect((await confirm(first, a.design!, randomUUID())).status).toBe(200);
+    expect((await x.list()).items.map(item => item.id)).toEqual([first]);
+    await expect(x.client.tryOnSource("work", later)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect((await confirm(later, b.design!, later)).status).toBe(200);
+    expect((await x.list()).items.map(item => item.id)).toEqual([later, first]);
+    expect(await x.h.credit()).toEqual(before); expect(x.h.display.createTask).not.toHaveBeenCalled();
+  });
+  it("does not let over 50 unconfirmed generations consume saved-work pages or become cursors", async () => {
+    const x = await setup(), saved = await x.work(1), drafts: string[] = [];
+    for (let index = 2; index <= 53; index++) drafts.push(await x.work(index, false));
+    expect((await x.list())).toMatchObject({ items: [{ id: saved }], nextAfter: null });
+    expect((await x.list()).items).toHaveLength(1);
+    await expect(x.list(drafts[0])).rejects.toMatchObject({ code: "AI_TRY_ON_CURSOR_UNAVAILABLE" });
+    expect(await x.list(saved)).toEqual({ items: [], nextAfter: null });
+  }, 30000);
   it("orders by completion time with microsecond precision, preserving source identity and the public shape", async () => {
     const x = await setup(), createdFirst = await x.work(2), createdLater = await x.work(1);
     // Older creation can finish last. Both completion times share one JS millisecond.

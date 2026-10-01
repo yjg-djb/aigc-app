@@ -44,7 +44,10 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     const ids: string[] = [];
     for (const type of ["shirt", "trousers"]) {
       productType = type; const body = h.createInput(); await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
-      expect((await h.runtime().service.get(h.userId, body.idempotencyKey)).state).toBe("completed"); ids.push(body.idempotencyKey);
+      const completed = await h.runtime().service.get(h.userId, body.idempotencyKey);
+      expect(completed.state).toBe("completed");
+      expect((await h.request(`/api/ai/agent-tasks/${completed.id}/confirm`, { ...completed.design!, idempotencyKey: completed.id })).status).toBe(200);
+      ids.push(body.idempotencyKey);
     }
     const intent = captureTryOnIntent({ projectId: h.projectId, mode: "try_on", modelId: randomUUID(), scene: "灰色自然光摄影棚",
       items: [{ source: "work", id: ids[0], slot: "top" }, { source: "work", id: ids[1], slot: "bottom" }] });

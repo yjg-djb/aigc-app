@@ -26,7 +26,8 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
       from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
       join ai_confirmed_design_sources s on s.generation_id=j.id and s.user_id=j.user_id
       join ai_private_results r on r.generation_id=j.id and r.user_id=j.user_id
-      where j.id=$1::uuid and j.user_id=$2::uuid and j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
+      where exists(select 1 from ai_design_confirmations c where c.generation_id=j.id and c.user_id=j.user_id)
+        and j.id=$1::uuid and j.user_id=$2::uuid and j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
         and r.sha256=s.asset_sha256 and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
       for share of j,a,s,r`, [id, userId])).rows[0];
     if (!row) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
@@ -99,7 +100,12 @@ export function createPostgresTryOnSourceRepository(database: Database): TryOnSo
       const source = tryOnSource(rawSource); privateResultId(userId); if (after) privateResultId(after);
       return database.run(async tx => {
         await viewer(tx, userId);
-        const query = source === "work" ? "select j.id,j.completed_at sort_time from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative' where j.user_id=$1::uuid and j.status='completed'"
+        // Reviewed source metadata is created by generation. Library membership requires
+        // an explicit user confirmation; EXISTS prevents duplicate save receipts duplicating works.
+        const query = source === "work" ? `select j.id,j.completed_at sort_time from ai_generation_jobs j
+          join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
+          where j.user_id=$1::uuid and j.status='completed'
+            and exists(select 1 from ai_design_confirmations c where c.generation_id=j.id and c.user_id=j.user_id)`
           : source === "favorite" ? "select product_id id from product_favorites where user_id=$1::uuid" : "select id from cart_items where user_id=$1::uuid";
         if (after && !(await tx.query(`select id from (${query}) q where id=$2::uuid`, [userId, after])).rows.length) throw tryOnError("AI_TRY_ON_CURSOR_UNAVAILABLE", 404);
         // Recent completed works come first. Keep the timestamp comparison in PostgreSQL

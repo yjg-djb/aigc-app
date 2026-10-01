@@ -70,6 +70,7 @@ describe.skipIf(!url).sequential("v2 immutable two-piece work authority", () => 
     const input = h.createInput();
     await h.runtime().service.create(h.userId, "creative", input);
     const reserved = (await h.credit())!;
+    if (typeof reserved.available_credits !== "number" || typeof reserved.reserved_credits !== "number") throw Error("CREDIT_FIXTURE_TYPE_INVALID");
     const before = { ...reserved, available_credits: reserved.available_credits + 1, reserved_credits: reserved.reserved_credits - 1 };
     await h.runtime().scheduler.runOnce();
     const task = await h.runtime().service.get(h.userId, input.idempotencyKey);
@@ -88,7 +89,9 @@ describe.skipIf(!url).sequential("v2 immutable two-piece work authority", () => 
       return task;
     });
     const create = h.createInput(); await h.runtime().service.create(h.userId, "creative", create); await h.runtime().scheduler.runOnce();
-    expect((await h.runtime().service.get(h.userId, create.idempotencyKey)).state).toBe("completed");
+    const completed = await h.runtime().service.get(h.userId, create.idempotencyKey);
+    expect(completed.state).toBe("completed");
+    expect((await h.request(`/api/ai/agent-tasks/${completed.id}/confirm`, { ...completed.design!, idempotencyKey: completed.id })).status).toBe(200);
     const sources = createPostgresTryOnSourceRepository(db), tasks = createPostgresAgentAppTaskRepository(db);
     const source = await sources.inspect(h.userId, "work", create.idempotencyKey);
     expect(source.slot).toBe("outerwear_bottom");
