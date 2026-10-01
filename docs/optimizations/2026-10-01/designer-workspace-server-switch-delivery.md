@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-**已构建、已封装切换材料；尚未收到远程切换回执。** 草稿 schema 在线安装、数据库备份、服务切换及恢复均要以接下来的真实终端结果为准。既有用户授权“服务器我可以手动配合完成，继续切换”继续有效。没有修改 UI，没有构建 IPA/APK/EAS，没有调用付费模型。
+**更新：已收到 `workspace-live` 回执，服务切换和草稿 schema 安装完成，外部 HTTPS 11 项只读核验通过。** 见[实际上线结果与剩余验收](designer-workspace-live-acceptance.md)。下方命令和范围保留为交付档案，**不要重复执行**。既有用户授权“服务器我可以手动配合完成，继续切换”继续有效。没有修改 UI，没有构建 IPA/APK/EAS，没有调用付费模型。
 
 - 控制器源码提交 `7b842795f13903038ea69e9b2e040afbe7413ac7`；检查点 `checkpoint/workspace-rollout-before-20261001-2fe2d8113`。
 - API `sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89`；源码 `fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10`。

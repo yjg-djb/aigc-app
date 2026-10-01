@@ -79,5 +79,7 @@
   "parentRuntime": "/srv/ido-mobile-candidate-v1/native-admission-20260927-v1",
   "nextRuntime": "/srv/ido-mobile-candidate-v1/designer-workspace-20261001-v1",
   "checkpoint": "checkpoint/workspace-rollout-before-20261001-2fe2d8113",
-  "remoteApplied": false
+  "remoteApplied": true,
+  "remoteAppliedEvidence": "designer-workspace-live-observed-evidence.json",
+  "independentHttpsEvidence": "designer-workspace-live-https-evidence.json"
 }

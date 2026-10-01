@@ -1,0 +1,51 @@
+{
+  "status": "workspace-live",
+  "observedDate": "2026-10-01",
+  "evidenceKind": "user-screenshot-transcription-not-direct-host-session",
+  "screenshot": {
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-877bac4f-af30-41fc-a549-7bf3736f7f66.png",
+    "bytes": 668345,
+    "sha256": "6e575bb798ddd764392f5bc11a8b25dac66b5ac183dc3adee84cbeb99dbc36a7"
+  },
+  "controllerSha256": "f059771a1bb7b5aaaf55b0fcd3efeb0b075fe72b1a439db0a30c9698553c6612",
+  "scopeSha256": "5e1ccbe09cabea8efc784361048282ce2fa27fcabbd131db26052c4ef387cc07",
+  "manifest": "77862e3991a1729f660327248db0657849f4b92aa72fd13d15eb52abd63139b0",
+  "template": "e28801e2ff51b8ac32f021d6e355c3163a702ac830380b5564f3ff0e89771f48",
+  "images": {
+    "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+    "api": "sha256:7c06e9ebbfc4758b529ae6634d74611dc1a777b3fbc1dcb2fef8c7fd0f7a4e89"
+  },
+  "imageSources": {
+    "agent": "10905c01259115560bdbbef504c2ee669dee1717",
+    "api": "fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10"
+  },
+  "runtime": "/srv/ido-mobile-candidate-v1/designer-workspace-20261001-v1",
+  "stageStatus": "workspace-staged-not-active",
+  "preflightStatus": "workspace-preflight-passed",
+  "schemaPresentAtPreflight": false,
+  "phases": [
+    "close-and-check-idle",
+    "backup-and-schema",
+    "stop-and-switch",
+    "start-new",
+    "health-and-reopen"
+  ],
+  "admissionOpen": true,
+  "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+  "deviceAccepted": false,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "returnedToShellPrompt": true,
+  "controllerCompletionImplications": {
+    "backupCreatedAndCatalogValidated": true,
+    "workspaceSchemaInstalledAndVerified": true,
+    "newRuntimeHealthPassed": true,
+    "anonymousTemplateReadPassedBeforeReopen": true
+  },
+  "limits": [
+    "Backup hash/file bytes are not displayed in this screenshot; no independent read of the live dump or private receipts was performed.",
+    "No authenticated live draft save/recovery or model-quality acceptance in this readback.",
+    "Actual image/source identity is supplied by the sealed host controller receipt; the public readiness releaseSha is an inherited label."
+  ],
+  "independentHttpsEvidence": "designer-workspace-live-https-evidence.json"
+}
