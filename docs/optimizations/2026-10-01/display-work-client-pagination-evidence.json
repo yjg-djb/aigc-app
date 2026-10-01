@@ -1,0 +1,342 @@
+{
+  "recordedDate": "2026-10-01",
+  "planItems": [
+    "D05",
+    "X04"
+  ],
+  "sourceCommit": "e30cf71bb18726a5c2cd918e939eecc329ddb60e",
+  "checkpoint": "checkpoint/display-client-order-before-20261001-3b1bdf266",
+  "finding": "Server lists completed works by completed_at DESC,id DESC; the mobile decoder required UUID ASC and rejected valid pages/cursors.",
+  "resolution": "Preserve authoritative server order for work pages and treat work UUIDs as opaque cursor identities; retain duplicate/source/stationary-cursor guards and strict favorite/cart ordering.",
+  "red": {
+    "kind": "red-real-postgres-http-mobile-decoder",
+    "path": ".tmp/display-client-order-red-20261001.json",
+    "sha256": "4a76c0bfbffb6671b61db65be9b18ebaa0aaeebb1828c8b479bd79cd4461bc5b",
+    "total": 6,
+    "passed": 1,
+    "failed": 5,
+    "skipped": 0,
+    "suites": [
+      {
+        "path": "tests/integration/try-on-work-order-postgres.test.ts",
+        "passed": 1,
+        "failed": 5,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+            "status": "failed"
+          },
+          {
+            "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+            "status": "failed"
+          },
+          {
+            "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+            "status": "failed"
+          },
+          {
+            "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+            "status": "failed"
+          },
+          {
+            "name": "continues past an entirely revoked first page using its original scanned boundary",
+            "status": "failed"
+          },
+          {
+            "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+            "status": "passed"
+          }
+        ]
+      }
+    ]
+  },
+  "intermediate": {
+    "kind": "intermediate-postgres-version-mismatch",
+    "path": ".tmp/display-client-order-db-16_14-20261001.json",
+    "sha256": "441a82310a1199fc7b11dcd6be98821198e8d99982641a59839ddcfe7c662f2c",
+    "total": 109,
+    "passed": 108,
+    "failed": 1,
+    "skipped": 0,
+    "suites": [
+      {
+        "path": "tests/integration/display-try-on-postgres.test.ts",
+        "passed": 16,
+        "failed": 1,
+        "skipped": 0
+      },
+      {
+        "path": "tests/integration/try-on-work-order-postgres.test.ts",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+            "status": "passed"
+          },
+          {
+            "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+            "status": "passed"
+          },
+          {
+            "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+            "status": "passed"
+          },
+          {
+            "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+            "status": "passed"
+          },
+          {
+            "name": "continues past an entirely revoked first page using its original scanned boundary",
+            "status": "passed"
+          },
+          {
+            "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+            "status": "passed"
+          }
+        ]
+      },
+      {
+        "path": "tests/unit/displayTryOn.test.ts",
+        "passed": 33,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/unit/try-on-media-routes.test.ts",
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/unit/try-on-source-grant.test.ts",
+        "passed": 16,
+        "failed": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "final": [
+    {
+      "kind": "final-postgres-16.15-and-source-regression",
+      "path": ".tmp/display-client-order-db-final-20261001.json",
+      "sha256": "39b3d7128803c4efd71a084a934b2ec43c2ff2fafb09b02eab45537ead09dda9",
+      "total": 109,
+      "passed": 109,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "path": "tests/integration/display-try-on-postgres.test.ts",
+          "passed": 17,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "tests/integration/try-on-work-order-postgres.test.ts",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "orders by completion time with microsecond precision, preserving source identity and the public shape",
+              "status": "passed"
+            },
+            {
+              "name": "keeps completion order with non-monotonic UUIDs and resolves the exact selected work",
+              "status": "passed"
+            },
+            {
+              "name": "uses descending IDs only to break equal completion times, including the continuation boundary",
+              "status": "passed"
+            },
+            {
+              "name": "pages beyond 50 tied works without omissions or duplicates when a new work arrives between pages",
+              "status": "passed"
+            },
+            {
+              "name": "continues past an entirely revoked first page using its original scanned boundary",
+              "status": "passed"
+            },
+            {
+              "name": "rejects absent, foreign and unfinished cursor jobs before returning source data",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "path": "tests/unit/displayTryOn.test.ts",
+          "passed": 33,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "tests/unit/try-on-media-routes.test.ts",
+          "passed": 37,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "tests/unit/try-on-source-grant.test.ts",
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    {
+      "kind": "final-mobile-client-and-catalog-regression",
+      "path": ".tmp/display-client-order-mobile-20261001.json",
+      "sha256": "3887b469f4833110d569111a467297db602c1c776e760fb51ee977ff18707a88",
+      "total": 17,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "path": "apps/mobile/tests/display-favorite-preview.test.tsx",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "shows the real favorite title and cover without pretending an unsupported product can be tried on",
+              "status": "passed"
+            },
+            {
+              "name": "uses a public thumbnail for an eligible favorite and preserves its authoritative selection",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "path": "apps/mobile/tests/try-on-catalog-lifecycle.test.tsx",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "distinguishes a read failure or removed source from an uncertain paid write",
+              "status": "passed"
+            },
+            {
+              "name": "removes expired or deleted works but retains unsupported shop items with their explanation",
+              "status": "passed"
+            },
+            {
+              "name": "accepts opaque work cursors with filtered rows, but rejects stationary, duplicate and cross-source pages",
+              "status": "passed"
+            },
+            {
+              "name": "preserves the server's completion order without sorting work UUIDs in either direction",
+              "status": "passed"
+            },
+            {
+              "name": "requires a full work page cursor to match its final scanned row",
+              "status": "passed"
+            },
+            {
+              "name": "retains UUID ordering and exact full-page cursors for favorite",
+              "status": "passed"
+            },
+            {
+              "name": "retains UUID ordering and exact full-page cursors for cart",
+              "status": "passed"
+            },
+            {
+              "name": "keeps one outfit across the three tabs and a focus return, then clears it for a different session",
+              "status": "passed"
+            },
+            {
+              "name": "does not replace a fresh user selection with a late task-recovery response",
+              "status": "passed"
+            },
+            {
+              "name": "drops source-list responses from a disposed account lease even when the transport ignores abort",
+              "status": "passed"
+            },
+            {
+              "name": "discards private preview bytes after leaving the canvas and never accepts its late reply",
+              "status": "passed"
+            },
+            {
+              "name": "loads recent works through filtered continuation pages while retaining the exact selection",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "path": "apps/mobile/tests/try-on-outfit.test.tsx",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "accepts the server outfit without changing its source identity",
+              "status": "passed"
+            },
+            {
+              "name": "rejects an outfit layered with a second pair of trousers",
+              "status": "passed"
+            },
+            {
+              "name": "replaces overlapping garments while retaining a compatible inner top",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalFinal": {
+    "passed": 126,
+    "failed": 0,
+    "skipped": 0
+  },
+  "intermediateCorrection": "The 16.14 container passed 108/109; an existing upgrade refusal test requires PostgreSQL 16.15. Re-ran the same suite using cached postgres:16 (16.15), without changing the version guard. Exact transport argument annotations fixed two implicit-any diagnostics in the mobile test fixture.",
+  "checks": {
+    "productionMobileStrictTypes": "passed",
+    "integrationTestStrictTypes": "passed",
+    "mobileTestStrictTypes": "passed",
+    "changedFileEslint": "passed",
+    "gitDiffCheck": "passed",
+    "mobileGuardrailScripts": "passed: scripts/check-mobile-guardrails.mjs and scripts/check-mobile-staging-build-binding.mjs executed directly with Node",
+    "pnpmWrapper": "Environment mismatch from preceding turn remains: installed 11.19.0 vs required 11.9.0; wrapper not claimed passed, no dependency/manifest/lockfile changes or guard overrides.",
+    "existingWarning": "mobileOidcAdapter.ts 526 lines exceeds review threshold; unrelated and unchanged"
+  },
+  "sourceFiles": [
+    {
+      "path": "apps/mobile/src/shared/ai/agentClient/tryOn.ts",
+      "sha256GitBytes": "cbba41d9764dd6b22996893e63e64fb0694dd36f3424710138c50059adf657ab"
+    },
+    {
+      "path": "apps/mobile/tests/try-on-catalog-lifecycle.test.tsx",
+      "sha256GitBytes": "c9405a09986f55bfebf02a3420209d5dbade442ad1f9dbb7099f38c41bd481c6"
+    },
+    {
+      "path": "tests/integration/try-on-work-order-postgres.test.ts",
+      "sha256GitBytes": "558a057c39f70f9d73b6c6ff61686e628dd1053d93ce3b5d86bf70f1ef9d052f"
+    }
+  ],
+  "limits": {
+    "realIsolatedPostgres": true,
+    "realLocalHttp": true,
+    "syntheticIdentityAndModelTransport": true,
+    "canonicalPrivateResultReadVerified": true,
+    "canvasMediaRenderingVerified": false,
+    "uiLayoutOrComponentChanges": false,
+    "serverSourceChanges": false,
+    "nativeChanges": false,
+    "productionDatabaseWrites": 0,
+    "modelCalls": 0,
+    "mobileBuilds": 0,
+    "runtimeSwitched": false,
+    "deviceAccepted": false
+  },
+  "next": [
+    "Reproduce confirmation membership across draft, saved works and display sources; code inspection suggests reviewed generation metadata may be treated as user confirmation.",
+    "Retain original mountain T-shirt same-model P0; real effects and latency still need acceptance."
+  ]
+}
