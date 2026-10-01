@@ -2,6 +2,18 @@
 
 2026-10-01。用户要求继续下一步，明确“没有我的指示先不要弄安装包”。本轮仅推进服务端入口联调、草稿 schema 维护验证和源码交付准备；没有修改 UI、上传手机源码、创建 IPA/APK/EAS 任务或调用付费模型。
 
+## 2026-10-01 第二次回执：Agent 与数据库核对完成
+
+用户提供 `codex-clipboard-433e58a8-0b01-446c-bc7d-9b3762ee89e9.png`，命令返回 `IDO_NEXT_READONLY_OK`。API/Agent/应用数据库镜像均符合已保存运行清单；Agent 的 6 个源码、校验器及启动摘要与历史材料逐字节匹配，生产 `presentation.py` 同时与 Git 基线 `8b4cbee5a` 精确一致，最小候选 `10905c012` 适用。
+
+数据库名称为固定候选库，systemIdentifier=`7683155203019587622`，OID=`16384`，大小 28,089,367 字节，历史迁移头 `0138_designer_order_intents`。已有 `designer_generation` version 1/checksum 匹配；`designer_workspace` 和其版本表均不存在。9 类未完成生成/Agent/对话/媒体/意图/支付/退款计数均为 0，**仅是本次读取快照，正式切换仍要关闭受理并重新读取**。
+
+[第二次回执与六项摘要](designer-workspace-agent-db-observed-evidence.json)。这消除了 Agent 版本和数据库目标未知的阻塞；没有执行备份、schema 安装或服务切换。
+
+已准备固定父镜像的离线构建脚本：API 27 个生产文件，Agent 1 个生产文件；不带当前分支的额外 Agent 计时/v4 依赖。完整历史源码复原并叠加后，API 522、Agent 143 个文件及实际校验器导入均通过；12 项交付边界测试通过。两者属于本地源码/工具证据，实际服务器 Docker 构建回执仍待执行。交付阶段先生成并验证两份服务端镜像，取得实际 ID 后再形成精确运行清单和带备份的 schema 切换材料，不虚构镜像 ID。
+
+本轮检查点 `checkpoint/workspace-image-delivery-before-20261001-63eaf224d`。原主线 C06/C07、D01/D04、X01/X02/X06 继续；山形真实展示与新 UI 真机验收均未关闭，不创建手机安装包。
+
 ## 2026-10-01 用户终端回执：API 基线已核对
 
 用户回传 `codex-clipboard-c5863d50-d862-40b0-8ff0-6f4872d04148.png`，显示只读命令成功结束并返回提示符。已逐项转录核对，证据来源是用户截图，尚未恢复直接 SSH/Edge 主机通道。

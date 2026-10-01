@@ -1,0 +1,76 @@
+{
+  "status": "manual-agent-database-readback-reconciled",
+  "observedDate": "2026-10-01",
+  "evidenceKind": "user-screenshot-transcription-not-direct-host-session",
+  "screenshot": {
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-433e58a8-0b01-446c-bc7d-9b3762ee89e9.png",
+    "bytes": 905533,
+    "sha256": "2728dcec1adb4f4784fb3814abd73d903677fdeb4c388a0c5002c8ee4ba62fc9"
+  },
+  "images": {
+    "api": "sha256:4bd765730726335c4ee44470c0d8b41908b0582b1ddeb11083722fe493e7f5fe",
+    "agent": "sha256:b7e3546f5391b9d898716d329771911dfd0e5f8fb7ca3b8a86cef12aff3e3626",
+    "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b"
+  },
+  "agentSources": {
+    "/app/app/agents/presentation.py": {
+      "bytes": 43049,
+      "sha256": "c318683de6f80efb665bcd04b9978207d1c76ca82ff45aae1c202c97a702a558"
+    },
+    "/app/verify-agent.py": {
+      "bytes": 2400,
+      "sha256": "98ba6ac1e47cdf7a5dbb8d2c6e21d8a401d46f8ac4c78d777dee603662784dba"
+    },
+    "/app/designer-flow-source.json": {
+      "bytes": 1373,
+      "sha256": "e1e332c8b7376b81743ff0791288d7f9db12a7eab7d5dc676e2e8208e269c224"
+    },
+    "/app/ai-operations-source.json": {
+      "bytes": 18447,
+      "sha256": "21336c30e79d383fc54d3532238aa0fdea4d5afa86d1ddc95be503930908cfde"
+    },
+    "/app/display-repair-source.json": {
+      "bytes": 651,
+      "sha256": "db5f0f5fffa7a35c758e64baba3ed5014b828e43d6631cb36f39082e14461dd7"
+    },
+    "/candidate/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    }
+  },
+  "matchedAgentSource": "8b4cbee5a2d26c857f93b6a7360f417f3f8f3a0d",
+  "database": {
+    "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+    "databaseBytes": 28089367,
+    "databaseOid": "16384",
+    "systemIdentifier": "7683155203019587622",
+    "schemaHead": "0138_designer_order_intents",
+    "generationSchema": [
+      {
+        "checksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+        "version": 1
+      }
+    ],
+    "workspacePresent": false,
+    "workspaceVersionTable": false,
+    "agentTasks": 0,
+    "designerTurns": 0,
+    "jobs": 0,
+    "paymentQueries": 0,
+    "pendingIntents": 0,
+    "pendingPayments": 0,
+    "personalMedia": 0,
+    "refundCommands": 0,
+    "refunds": 0
+  },
+  "databaseWrites": 0,
+  "servicesRestarted": 0,
+  "paidCalls": 0,
+  "deployed": false,
+  "limits": [
+    "Snapshot only: recheck admission and all tasks immediately before cutover",
+    "No database backup or restore verification yet",
+    "Six selected Agent digests: full offline image inventory verification required",
+    "No device/model output acceptance"
+  ]
+}
