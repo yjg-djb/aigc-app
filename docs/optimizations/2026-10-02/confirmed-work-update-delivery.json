@@ -103,7 +103,7 @@
   "schemaChanged": false,
   "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
-  "status": "startup-tls-input-failed-awaiting-certificate-diagnosis",
+  "status": "tls-leaf-window-confirmed-old-runtime-stopped-awaiting-renewal",
   "toolCommit": "1a485f6af0d436fb56c38959b6665e2857ad1433",
   "updatedRoles": [
     "api"
@@ -194,23 +194,23 @@
     "temporaryDatabaseStopped": true,
     "remoteExecutionAttempted": true
   },
-  "next": "Run bounded TLS diagnosis in host memory; identify certificate/credential failure, repair the verified cause, then perform controlled service recovery. Keep seven-day guard and certificate verification intact.",
+  "next": "Run staged-only TLS preparation; pin actual new authority and receipt; finish coordinated trust rotation and bounded old-runtime recovery. Do not repeat consumed all/apply.",
   "remoteExecutionAttempted": true,
-  "remoteRuntimeState": "unknown",
+  "remoteRuntimeState": "old-selected-stopped-cleanup-complete-not-recovered",
   "afterManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
   "afterTemplate": "1abd3abf70331dbdb338d020a56474e9fa48decb264b223592ad0c4c59bf5946",
   "failure": {
     "phase": "start-new",
     "code": "AI_DEPLOY_COMMAND_FAILED",
     "oldRecoveryConfirmed": false,
-    "safeStopConfirmed": false,
+    "safeStopConfirmed": true,
     "servicesAvailable": false,
     "noCompleteReceipt": true,
     "evidence": "user-screenshot-codex-clipboard-952a416d-8c33-4b87-8d9b-b134eaa7dfe5.png",
     "runnerPhase": "tls-input",
     "runnerStopConfirmed": true,
-    "tlsCauseConfirmed": false,
-    "latestDiagnosticScreenshot": "codex-clipboard-76542235-9098-4cb3-92d6-ed99b97b4460.png",
+    "tlsCauseConfirmed": true,
+    "latestDiagnosticScreenshot": "codex-clipboard-b7ab1cb1-968c-43b8-86b8-415d6a5c6193.png",
     "observedUnits": {
       "main": {
         "active": "failed",
@@ -243,13 +243,13 @@
         "stopConfirmed": true
       }
     ],
-    "fullStepStateOutputVisible": false
+    "fullStepStateOutputVisible": true
   },
   "readonlyCommand": {
     "path": "confirmed-work-start-failure-readonly.txt",
     "sha256": "33ff53e7f5262336e67ecb3dc2ae4c726b73c39f5aaff06551085e133ce06a9f",
     "syntaxChecked": true,
-    "executedRemotely": false,
+    "executedRemotely": true,
     "syntheticValidation": [
       "read-only command allowlist",
       "missing files",
@@ -272,8 +272,51 @@
       "privateKeysPersisted": false,
       "productionDecryptionTested": false
     },
-    "remoteExecuted": false,
+    "remoteExecuted": true,
     "hostPublicOutputOnly": true,
-    "ruff": "passed"
+    "ruff": "passed",
+    "result": {
+      "checkedAtUtc": "2026-10-02T00:45:05.635293+00:00",
+      "status": "tls-invalid",
+      "code": "TLS_LEAF_VALIDITY_WINDOW",
+      "leaf": {
+        "notBeforeUtc": "2026-09-08T13:26:07+00:00",
+        "notAfterUtc": "2026-10-08T13:26:07+00:00",
+        "remainingDays": 6.528
+      },
+      "authority": {
+        "notBeforeUtc": "2026-09-08T13:26:07+00:00",
+        "notAfterUtc": "2026-12-07T13:26:07+00:00",
+        "remainingDays": 66.528
+      },
+      "minimumRemainingDays": 7.0,
+      "runtime": {
+        "pendingPresent": false,
+        "resourceCounts": {
+          "container": 0,
+          "network": 0,
+          "volume": 2
+        },
+        "status": "stopped",
+        "template": "5c96c54373e984142a56fce18e820e392911c4ce8bc639a55f03c902d5949bba"
+      },
+      "steps": {
+        "new-selected": true,
+        "after-start-claim": true,
+        "old-selected": true,
+        "before-start-claim": true,
+        "recovered-old": false,
+        "cleanup-complete": true,
+        "complete": false
+      },
+      "servicesRestarted": 0,
+      "databaseWrites": 0
+    }
+  },
+  "tlsPreparation": {
+    "record": "confirmed-work-tls-preparation.json",
+    "command": "confirmed-work-tls-prepare-command.txt",
+    "remoteExecuted": false,
+    "serviceRecoveryImplemented": false
   }
 }

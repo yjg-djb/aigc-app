@@ -1,0 +1,48 @@
+{
+  "artifact": ".tmp\\tls-renewal-preparation-20261002\\ido-tls-renewal-prepare-20261002.py",
+  "bytes": 10799,
+  "sha256": "4a49af28f59e8d4059b1b2b08cc32a82fab0984476e97f8cf473fe7853d697b1",
+  "commandSha256": "4285dcc04374beca495787b5d66893423c152553b679dab4e502334829c95b93",
+  "parts": {
+    "diagnostic": {
+      "sha256": "674ae7511d2ec1f1d79a95b1b63285ad91bbe73d6b2641b45fe9c2817e2e20ca",
+      "bytes": 6409
+    },
+    "stage": {
+      "sha256": "c722e9b428347142c1834e5ce5b7d3ca857dd5de8269413062babe52ce237c89",
+      "bytes": 12927
+    }
+  },
+  "status": "local-tls-preparation-tool-ready-not-executed",
+  "remoteStage": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/tls-renewal-20261002-v1",
+  "servicesStarted": 0,
+  "activeFilesChanged": 0,
+  "hostKeyCreated": false,
+  "rootDays": 365,
+  "leafDays": 90,
+  "retainedIssuer": "systemd host-encrypted; preparation directory only",
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "checkpoint": "checkpoint/tls-renewal-before-20261002-c78b24198",
+  "baseCommit": "c78b24198d014bf33824fb6e25aab7a9978ef4b0",
+  "command": "confirmed-work-tls-prepare-command.txt",
+  "remoteExecuted": false,
+  "certificateInstalled": false,
+  "serviceRecovered": false,
+  "validation": {
+    "sealedLinuxTests": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "packedModuleTamperingRejected": true,
+    "realOpenSSLAndMemoryFiles": true,
+    "unchangedProductionTlsValidator": true,
+    "systemdCredentialTransportMockedLocally": true,
+    "hostCommandRequiresActualEncryptionRoundtrip": true,
+    "ruff": "passed",
+    "network": false,
+    "hostDockerSocketMounted": false
+  },
+  "next": "Obtain actual authorityPin and receiptSha256 before finalizing coordinated TLS/trust/state/unit activation and bounded old-runtime recovery."
+}
