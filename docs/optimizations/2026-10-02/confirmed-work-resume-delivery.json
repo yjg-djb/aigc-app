@@ -1,5 +1,5 @@
 {
-  "status": "group-write-permission-cause-confirmed-repair-and-resume-prepared",
+  "status": "confirmed-work-api-live-external-readonly-verified",
   "toolCommit": "2c7a3babbe1efbd7248d9431b83cae04839f484a",
   "checkpoint": "checkpoint/confirmed-resume-before-20261002-7259e2857",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
@@ -13,7 +13,7 @@
   "operation": "workspace-confirmed-resume-20261002-v1",
   "apiImage": "sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40",
   "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
-  "remoteApplied": false,
+  "remoteApplied": true,
   "mobileBuilds": 0,
   "serverImageBuilds": 0,
   "schemaChanges": false,
@@ -47,7 +47,8 @@
     "linuxImage": "sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254",
     "hostDockerSocket": false,
     "network": false,
-    "initialRun": "30 passed, 6 fixture failures: missing container DAC_OVERRIDE and expected DeployError type; corrected test environment/types; full final run passed with no skips"
+    "initialRun": "30 passed, 6 fixture failures: missing container DAC_OVERRIDE and expected DeployError type; corrected test environment/types; full final run passed with no skips",
+    "scope": "Historical local validation; actual remote receipt and independent public verification are recorded separately below."
   },
   "recoveryReceiptExpectedSha256": "f49044c2b402d6a4a6a731cd4878aa6db8dde930f4b19e00ce01a98a31fad6a0",
   "rollback": "Inherited one-attempt restart of the original drafts runtime, with new TLS on both unit and UID state worker; old/new gates and health checked; no automatic database restore. If recovery fails, fail closed and preserve volumes and evidence.",
@@ -61,14 +62,15 @@
     "newOperationIntentReached": false,
     "exactMetadataMismatchKnown": true,
     "diagnosticCommand": "confirmed-work-source-metadata-readonly.txt",
-    "commandSha256": "826d1b5f726d0e4d288bde86c3e89175531fde48df1790f397023909e559c28a"
+    "commandSha256": "826d1b5f726d0e4d288bde86c3e89175531fde48df1790f397023909e559c28a",
+    "historicalSnapshot": true
   },
   "postFailureExternalCheck": {
     "record": "confirmed-work-resume-metadata-stop-https.json",
     "passed": 11,
     "startedAt": "2026-10-02T03:29:44.355Z"
   },
-  "next": "Execute combined single-file permission repair and unchanged continuation once; verify actual result before marking API delivered. Original consumed all/apply and TLS recovery commands remain excluded.",
+  "next": "Accept authenticated draft -> explicit confirmation -> works -> display against the same saved version, then the original mountain-design/same-model P0, actual stage timings and image quality. Client source changes await explicitly authorized new mobile build and device acceptance; no repeat of consumed operations.",
   "sourceMetadataEvidence": {
     "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-645bd720-4281-4aca-8ea5-4d00a7bbf5a1.png",
     "mode": "0664",
@@ -90,8 +92,61 @@
     "expectedMode": "0644",
     "uploadedContentChanged": false,
     "validationRelaxed": false,
-    "repairExecuted": false,
+    "repairExecuted": true,
     "inheritedCommandUnchanged": true,
-    "updateAttemptHadNoIntentOrStartClaim": true
+    "updateAttemptHadNoIntentOrStartClaim": true,
+    "commandConsumed": true,
+    "evidence": "Successful fixed continuation passed the source metadata guard after the prepared single-file chmod; no separate post-repair stat captured."
+  },
+  "commandConsumed": true,
+  "remoteSuccess": {
+    "source": "user-screenshot",
+    "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-0b2ce3ae-fd0f-487c-b000-041474365f18.png",
+    "receipt": {
+      "admissionOpen": true,
+      "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+      "deviceAccepted": false,
+      "images": {
+        "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+        "api": "sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40"
+      },
+      "mobileBuilds": 0,
+      "operation": "workspace-confirmed-resume-20261002-v1",
+      "paidCalls": 0,
+      "runtimeManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
+      "schemaChanged": false,
+      "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+      "serverImageBuilds": 0,
+      "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
+      "status": "workspace-confirmed-resume-live"
+    },
+    "phasesObserved": [
+      "close-and-check-idle",
+      "backup-and-schema",
+      "stop-and-switch",
+      "start-new",
+      "health-and-reopen"
+    ],
+    "shellPromptReturned": true,
+    "actualServerSwitchVerifiedByHostReceipt": true
+  },
+  "externalVerification": {
+    "startedAt": "2026-10-02T03:38:53.766Z",
+    "finishedAt": "2026-10-02T03:38:54.121Z",
+    "authenticatedDraftRoundtripTested": false,
+    "generatedImageQualityAccepted": false,
+    "deviceAccepted": false,
+    "record": "confirmed-work-resume-live-https.json",
+    "passed": 11,
+    "modelCalls": 0,
+    "businessWrites": 0
+  },
+  "acceptance": {
+    "deploymentIncidentResolved": true,
+    "authenticatedDraftRoundtripTested": false,
+    "deviceAccepted": false,
+    "generatedImageQualityAccepted": false,
+    "originalMountainSameModelP0Closed": false,
+    "clientSourceIncludedInMobileBuild": false
   }
 }

@@ -99,11 +99,11 @@
     }
   },
   "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\workspace-confirmed-delivery-1a485f6af0d4\\ido-workspace-confirmed-update-20261001.py",
-  "remoteApplied": false,
+  "remoteApplied": true,
   "schemaChanged": false,
   "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
-  "status": "old-runtime-recovered-confirmed-work-update-not-live",
+  "status": "confirmed-work-api-live-via-independent-resume",
   "toolCommit": "1a485f6af0d436fb56c38959b6665e2857ad1433",
   "updatedRoles": [
     "api"
@@ -188,15 +188,15 @@
     "uiChanges": false,
     "mobileBuilds": 0,
     "paidCalls": 0,
-    "remoteApplied": false,
+    "remoteApplied": true,
     "productionDatabaseWrites": null,
     "deviceAccepted": false,
     "temporaryDatabaseStopped": true,
     "remoteExecutionAttempted": true
   },
-  "next": "Startup TLS preflight source is implemented and 113 Linux checks passed (16 new guard cases). Next prepare a fresh sealed confirmed-work API operation using this source, actual new trust and recovery receipt, and the already-built exact image. Preserve consumed operations. C05/D05, original mountain-design display and device acceptance remain pending; no mobile build without explicit instruction.",
+  "next": "Accept authenticated draft -> explicit confirmation -> works -> display against the same saved version, then the original mountain-design/same-model P0, actual stage timings and image quality. Client source changes await explicitly authorized new mobile build and device acceptance; no repeat of consumed operations.",
   "remoteExecutionAttempted": true,
-  "remoteRuntimeState": "old-drafts-runtime-live-admission-open",
+  "remoteRuntimeState": "confirmed-work-runtime-live-admission-open",
   "afterManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
   "afterTemplate": "1abd3abf70331dbdb338d020a56474e9fa48decb264b223592ad0c4c59bf5946",
   "failure": {
@@ -363,12 +363,54 @@
       "authenticatedDraftRoundtripTested": false,
       "generatedImageQualityAccepted": false,
       "deviceAccepted": false
-    }
+    },
+    "historicalSnapshot": true,
+    "supersededBy": "confirmed-work-resume-delivery.json"
   },
   "startupTlsGuard": {
     "record": "confirmed-work-startup-tls-guard.json",
     "sourceCommit": "9e816a16f1b084efd7679dd3e1715705a21e3f33",
     "localTests": 113,
-    "remoteApplied": false
+    "remoteApplied": true,
+    "exercisedInOperation": "workspace-confirmed-resume-20261002-v1",
+    "remoteScope": "Fixed guard loaded by the sealed continuation; not evidence of a separate permanent host-script installation."
+  },
+  "currentDelivery": {
+    "record": "confirmed-work-resume-delivery.json",
+    "receipt": {
+      "admissionOpen": true,
+      "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+      "deviceAccepted": false,
+      "images": {
+        "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+        "api": "sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40"
+      },
+      "mobileBuilds": 0,
+      "operation": "workspace-confirmed-resume-20261002-v1",
+      "paidCalls": 0,
+      "runtimeManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
+      "schemaChanged": false,
+      "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+      "serverImageBuilds": 0,
+      "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
+      "status": "workspace-confirmed-resume-live"
+    },
+    "externalVerification": {
+      "startedAt": "2026-10-02T03:38:53.766Z",
+      "finishedAt": "2026-10-02T03:38:54.121Z",
+      "authenticatedDraftRoundtripTested": false,
+      "generatedImageQualityAccepted": false,
+      "deviceAccepted": false,
+      "record": "confirmed-work-resume-live-https.json",
+      "passed": 11,
+      "modelCalls": 0,
+      "businessWrites": 0
+    },
+    "consumedCommands": [
+      "confirmed-work-update-command.txt",
+      "confirmed-work-tls-recover-command.txt",
+      "confirmed-work-resume-command.txt",
+      "confirmed-work-resume-after-mode-fix-command.txt"
+    ]
   }
 }
