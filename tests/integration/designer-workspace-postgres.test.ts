@@ -11,6 +11,7 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { designerAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { createDesignerSessionService } from "../../server/candidates/designer-session-service.ts";
+import { installDesignerGenerationSchema } from "../../server/storage/postgres/designer-generation-schema.ts";
 import { designerWorkspaceChecksum, installDesignerWorkspaceSchema } from "../../server/storage/postgres/designer-workspace-schema.ts";
 import { createDesignerSessionRoutes } from "../../server/api/routes/designer-session-routes.ts";
 import { sendError } from "../../server/api/http.mjs";
@@ -30,10 +31,11 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
     await applyPostgresMigrations(database, designerAppRuntimeMigrations);
   }, 60000);
   afterAll(async () => { for (const close of cleanups.reverse()) await close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
-  async function setup() {
+  async function setup(generationFlowEnabled = false) {
     const h = await agentAppFixture(database); cleanups.push(h.close);
     const engine = { guideConfigured: true, guideProvider: "synthetic", guideModel: "draft-test", guide: vi.fn(async () => designerGuide()) };
-    const make = () => createDesignerSessionService(database, h.policies.creative, { engine, allowance: { id: randomUUID(), maximumCalls: 20, dailyUserLimit: 10, expiresAt: new Date(Date.now() + 3600000).toISOString() }, generationEnabled: true });
+    const allowance = { id: randomUUID(), maximumCalls: 20, dailyUserLimit: 10, expiresAt: new Date(Date.now() + 3600000).toISOString() };
+    const make = () => createDesignerSessionService(database, h.policies.creative, { engine, allowance, generationEnabled: true, generationFlowEnabled });
     const service = make(), template = { id: "necklace", title: "水滴项链", productType: "首饰" };
     const create = () => service.create(h.userId, { idempotencyKey: randomUUID(), template, attributes: {} });
     const draft = (text = "换成银色", expectedRevision = 0) => ({ idempotencyKey: randomUUID(), text, expectedRevision, attributes: { tone: "银" } });
@@ -176,6 +178,105 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
       expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
       expect(t.h.creative.createTask).toHaveBeenCalledTimes(1);
     }
+  });
+  it.each([
+    ["queued", false], ["running", false], ["failed", false], ["outcome_unknown", false],
+    ["queued", true], ["running", true], ["failed", true], ["outcome_unknown", true],
+  ] as const)("retains the newer %s turn when saving an older generation (already saved: %s)", async (state, alreadySaved) => {
+    const t = await setup(); await installDesignerWorkspaceSchema(database);
+    const { item: session } = await t.create(), client = await workspaceClient(t);
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: 1, message: "将项链改成银色", attributes: {} });
+    await t.service.runOnce();
+    const generationId = randomUUID();
+    await t.service.generate(t.h.userId, session.id, { idempotencyKey: generationId, expectedVersion: 2, expectedPriceVersion: t.h.policies.creative.priceVersion });
+    await t.h.runtime().scheduler.runOnce();
+    const task = await t.h.runtime().service.get(t.h.userId, generationId);
+    expect(task.state).toBe("completed");
+    const confirm = () => t.h.request(`/api/ai/agent-tasks/${generationId}/confirm`, { ...task.design!, idempotencyKey: randomUUID() });
+    if (alreadySaved) expect((await confirm()).status).toBe(200);
+    const turnId = randomUUID(), message = "再加一颗珍珠";
+    await client.saveDraft(session.id, { ...t.draft(message), attributes: {}, pendingTurnId: turnId });
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: turnId, expectedVersion: 2, message, attributes: {} });
+    // A resolved send clears the composer, but its new conversation still belongs in drafts.
+    expect(await client.readDraft(session.id)).toMatchObject({ text: "", pendingTurnId: null });
+    let entered!: () => void, release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; }), blocked = new Promise<void>(resolve => { release = resolve; });
+    let worker: Promise<boolean> | undefined;
+    if (state !== "queued") {
+      t.engine.guide.mockImplementationOnce(async () => {
+        entered(); await blocked;
+        if (state === "failed") throw Object.assign(Error("synthetic invalid response"), { code: "AI_PROVIDER_INVALID_RESPONSE" });
+        if (state === "outcome_unknown") throw Error("synthetic lost response");
+        return designerGuide();
+      });
+      worker = t.service.runOnce(); await started;
+      if (state !== "running") { release(); await worker; }
+    }
+    try {
+      expect((await database.query("select state from ai_designer_turns where id=$1::uuid", [turnId])).rows[0]?.state).toBe(state);
+      const creditBefore = await t.h.credit();
+      expect((await confirm()).status).toBe(200);
+      expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+      expect((await client.drafts()).items[0]?.summary).toBe(message);
+      const restarted = t.make();
+      expect((await restarted.drafts(t.h.userId, null)).items.map(item => item.sessionId)).toEqual([session.id]);
+      const restored = await restarted.get(t.h.userId, session.id);
+      expect(restored.status).toBe(state);
+      expect(restored.messages.at(-1)).toMatchObject({ id: turnId, role: "user", content: message });
+      expect((await restarted.drafts(t.h.foreign, null)).items).toEqual([]);
+      const sources = createPostgresTryOnSourceRepository(database);
+      expect((await sources.list(t.h.userId, "work")).items.map(item => item.id)).toEqual([generationId]);
+      expect(await t.h.credit()).toEqual(creditBefore);
+      expect(t.h.creative.createTask).toHaveBeenCalledTimes(1);
+      expect(t.h.display.createTask).not.toHaveBeenCalled();
+    } finally { release(); if (worker) await worker; }
+    if (state === "queued") await t.service.runOnce();
+    expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+    if (state === "queued" || state === "running") {
+      // Only explicitly saving the newly generated version may remove the draft.
+      const secondId = randomUUID();
+      await t.service.generate(t.h.userId, session.id, { idempotencyKey: secondId, expectedVersion: 3, expectedPriceVersion: t.h.policies.creative.priceVersion });
+      await t.h.runtime().scheduler.runOnce();
+      const second = await t.h.runtime().service.get(t.h.userId, secondId);
+      expect((await sourcesForUser()).items.map(item => item.id)).toEqual([generationId]);
+      expect((await t.h.request(`/api/ai/agent-tasks/${secondId}/confirm`, { ...second.design!, idempotencyKey: secondId })).status).toBe(200);
+      expect((await client.drafts()).items).toEqual([]);
+      expect((await sourcesForUser()).items.map(item => item.id)).toEqual([secondId, generationId]);
+    }
+    function sourcesForUser() { return createPostgresTryOnSourceRepository(database).list(t.h.userId, "work"); }
+  });
+  it("keeps an automatically continued revision recoverable after saving the prior work", async () => {
+    const t = await setup(true); await installDesignerWorkspaceSchema(database); await installDesignerGenerationSchema(database);
+    const { item: session } = await t.create(), client = await workspaceClient(t), firstId = randomUUID(), secondId = randomUUID();
+    const generation = { expectedPriceVersion: t.h.policies.creative.priceVersion };
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: firstId, expectedVersion: 1, message: "将项链改成银色", attributes: {}, generation });
+    await t.service.runOnce(); await t.h.runtime().scheduler.runOnce();
+    const first = await t.h.runtime().service.get(t.h.userId, firstId);
+    expect(first.state).toBe("completed");
+    const message = "再加一颗珍珠";
+    await client.saveDraft(session.id, { ...t.draft(message), attributes: {}, pendingTurnId: secondId });
+    await t.service.turn(t.h.userId, session.id, { idempotencyKey: secondId, expectedVersion: 2, message, attributes: {}, generation });
+    const confirm = (id: string, design: typeof first.design) => t.h.request(`/api/ai/agent-tasks/${id}/confirm`, { ...design!, idempotencyKey: randomUUID() });
+    expect((await confirm(firstId, first.design)).status).toBe(200);
+    expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+    const restarted = t.make(); t.h.restart();
+    expect(await restarted.get(t.h.userId, session.id)).toMatchObject({ status: "queued", generationIntent: { id: secondId, state: "pending" } });
+    await restarted.runOnce(); await t.h.runtime().scheduler.runOnce();
+    expect(await restarted.get(t.h.userId, session.id)).toMatchObject({ version: 3, generationIntent: { id: secondId, state: "admitted", taskId: secondId } });
+    const second = await t.h.runtime().service.get(t.h.userId, secondId), sources = createPostgresTryOnSourceRepository(database);
+    expect(second.state).toBe("completed");
+    expect((await confirm(firstId, first.design)).status).toBe(200);
+    expect((await client.drafts()).items.map(item => item.sessionId)).toEqual([session.id]);
+    expect((await sources.list(t.h.userId, "work")).items.map(item => item.id)).toEqual([firstId]);
+    expect((await t.h.request(`/api/ai/agent-tasks/${secondId}/confirmation`)).status).toBe(404);
+    expect((await confirm(secondId, second.design)).status).toBe(200);
+    expect((await client.drafts()).items).toEqual([]);
+    expect((await sources.list(t.h.userId, "work")).items.map(item => item.id)).toEqual([secondId, firstId]);
+    expect((await t.h.request(`/api/ai/agent-tasks/${secondId}/confirmation`)).status).toBe(200);
+    await restarted.runOnce(); await t.h.runtime().scheduler.runOnce();
+    expect(t.engine.guide).toHaveBeenCalledTimes(2); expect(t.h.creative.createTask).toHaveBeenCalledTimes(2);
+    expect(t.h.display.createTask).not.toHaveBeenCalled();
+    expect(await t.h.credit()).toMatchObject({ reserved_credits: 0, lifetime_charged_credits: 2 });
   });
   it.each(["admitted", "padded", "new-text", "new-attributes", "unresolved-empty", "foreign-turn", "other-session", "no-marker"] as const)("reconciles pending sends consistently after confirmation: %s", async kind => {
     const t = await setup(); await installDesignerWorkspaceSchema(database);

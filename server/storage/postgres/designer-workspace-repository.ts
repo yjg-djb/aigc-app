@@ -63,6 +63,8 @@ export function createDesignerWorkspaceRepository(database:Database) {
     await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
     // Resolve only this session's admitted send, just as readDraft does. Uncertain sends remain visible.
     // A late empty save or an undo is not new work. Content, attributes and later turns decide draft membership.
+    // A turn admitted from the generated version is newer work, even before that version is confirmed.
+    // Confirmation timestamps (including repeat saves) must never hide a queued or failed later turn.
     const rows=(await tx.query<{id:string;template:DesignerTemplate;updated_at:Date;cursor_at:string;text:string;revision:number;cover_url:string|null}>(`select s.id,s.template,
       (select product.cover_url from products product join stores store on store.id=product.store_id where product.id=nullif(s.template->>'productId','')::uuid and ${usableProduct} limit 1) cover_url,
       greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)) updated_at,
@@ -75,7 +77,7 @@ export function createDesignerWorkspaceRepository(database:Database) {
       where s.user_id=$1::uuid and (d.session_id is not null or exists(select 1 from ai_designer_turns t where t.session_id=s.id and t.user_id=s.user_id))
       and not exists(select 1 from ai_designer_generations g join ai_design_confirmations c on c.generation_id=g.id and c.user_id=g.user_id
         where g.session_id=s.id and g.user_id=s.user_id and g.session_version>=s.version and coalesce(recovered.text,'')='' and recovered.pending_turn_id is null and (d.attributes is null or d.attributes=s.attributes)
-        and not exists(select 1 from ai_designer_turns newer where newer.session_id=s.id and newer.created_at>c.confirmed_at))
+        and not exists(select 1 from ai_designer_turns newer where newer.session_id=s.id and newer.user_id=s.user_id and newer.expected_version>=g.session_version))
       and ($2::timestamptz is null or (greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)),s.id)<($2::timestamptz,$3::uuid))
       order by updated_at desc,s.id desc limit 21`,[user,next?.at??null,next?.id??null,draftTrimCharacters])).rows;
     const page=rows.slice(0,20),last=page.at(-1);
