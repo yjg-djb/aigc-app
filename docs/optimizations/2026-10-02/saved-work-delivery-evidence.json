@@ -1,0 +1,468 @@
+{
+  "activationEnabled": false,
+  "apiImage": null,
+  "bindings": {
+    "AFTER": "/srv/ido-mobile-candidate-v1/saved-work-20261002-v1",
+    "BASE_SOURCE": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+    "BEFORE": "/srv/ido-mobile-candidate-v1/workspace-draft-race-20261002-v1",
+    "BUILD_ROOT": "/srv/ido-mobile-candidate-v1/saved-work-images-20261002-v1",
+    "IMAGES": {
+      "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+      "api": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da"
+    },
+    "MANIFEST": "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650",
+    "OPERATION": "saved-work-switch-20261002-v1",
+    "SOURCE": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+    "TEMPLATE": "b48e3a9a2f50cd78f89f1dfc6bbf03b3a2fe90378453a6149e3cdf92eb5efa39"
+  },
+  "businessSourceCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+  "historicalImagesRecovered": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "parts": {
+    "build/api/Dockerfile": {
+      "bytes": 1429,
+      "sha256": "2056fe9a9536ad7c1d2ec0e4034c2aff53e07e0b6428fcf58669565be9b5acac"
+    },
+    "build/api/designer-flow-source.json": {
+      "bytes": 6660,
+      "sha256": "c5858019e7185f97280b2057288ecb7ea4da9ad5251bd8cf1df4e9e463213a50"
+    },
+    "build/api/ops/designer-workspace/saved-work-schema-operation.mjs": {
+      "bytes": 3504,
+      "sha256": "4122b764e4e07d40e92982c286c44d406188ed3459a11d57b6c1d53c819d6bfe"
+    },
+    "build/api/server/storage/postgres/agent-app-task-repository.ts": {
+      "bytes": 21736,
+      "sha256": "157de7365706b0e70c0e7e4c0c0b7e1c776cc6a12c6f69dff968115542b24c5b"
+    },
+    "build/api/server/storage/postgres/ai-private-result-repository.ts": {
+      "bytes": 4217,
+      "sha256": "cec06bda350dfc9ed3687e6539fa7a05486aeea3ffc84eeeba3bc4a727da11c4"
+    },
+    "build/api/server/storage/postgres/confirmed-design-repository.ts": {
+      "bytes": 8814,
+      "sha256": "2af30b29af809c33484d47ff9ef896ead840730c2d9a0faf19f1eed6746ec3bb"
+    },
+    "build/api/server/storage/postgres/designer-purchase-source.ts": {
+      "bytes": 7273,
+      "sha256": "59dea00ce345316359455f1d452753590f624b459d29e1c4083a31a99faa5e16"
+    },
+    "build/api/server/storage/postgres/display-try-on-repository.ts": {
+      "bytes": 13798,
+      "sha256": "d0c358cb92333bff52066c60200e21905b5a4acb3c053f7b853340f414b8a716"
+    },
+    "build/api/server/storage/postgres/saved-work-retention-schema.ts": {
+      "bytes": 12457,
+      "sha256": "499c2b505d778a1476aa08a12815266fc83fb71f03aeb0c7e119a45e84fec19e"
+    },
+    "build/api/verify-api.mjs": {
+      "bytes": 4159,
+      "sha256": "3a79940b9d3b527c096fcba30045825a0f3dacaa87cd2701b548b49b1e6b8bb8"
+    },
+    "build/delivery.json": {
+      "bytes": 1824,
+      "sha256": "be3a6ce5fd4b6a8d0fff336ab863784ef12e14e0a8c98a0f993893981c03822e"
+    },
+    "common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "control.py": {
+      "bytes": 9276,
+      "sha256": "ef06c328aaf2ef02276c664eed201c108bc7acb6da27245c277e063368e44b8c"
+    },
+    "offline-build.py": {
+      "bytes": 7978,
+      "sha256": "abbcc3108f675a0d238fa4d7020b84126b5147be7ba83b6641462e8571d766b4"
+    },
+    "runtime/derive-runtime.py": {
+      "bytes": 4939,
+      "sha256": "5b7972a51d8d3658d72cdf8355b5f2a067e4deebb31f760e8fd9e506cb41c9fc"
+    },
+    "runtime/legacy-database.py": {
+      "bytes": 4391,
+      "sha256": "086e63aeccbfb2c26ffd01f65a48571d33ada53629b5747da3720260a49fc8ce"
+    },
+    "runtime/legacy-flow.py": {
+      "bytes": 9180,
+      "sha256": "ad1e18e43230ff829b3096680bd55fb317ac833036ffb29a72f97e34d7b7347a"
+    },
+    "runtime/operations-support.py": {
+      "bytes": 11322,
+      "sha256": "6e93d6577a3e5d73a146a281a2e62e51b0f86d72414ec0bf53dd387252a7d74c"
+    },
+    "runtime/rollout-database.py": {
+      "bytes": 4016,
+      "sha256": "84cad9c93709ba198d98c085e264a1ab0dd10b0874cadb8778171757a4a39bae"
+    },
+    "runtime/rollout-switch.py": {
+      "bytes": 11610,
+      "sha256": "2805ccb409a73c4ae7e30f7f4decc934f4c45b0c5152083e09a694282e087cd8"
+    },
+    "runtime/schema.sql": {
+      "bytes": 67,
+      "sha256": "1a019add58a8c080a9c6f2220db519729b86ae7545bf81f6e250db7eaa0b33fd"
+    },
+    "runtime/stage-support.py": {
+      "bytes": 9653,
+      "sha256": "07a72a8400f00d88a26e9bf92f34fefe0fe38f3191a28d3cb00bf65f65a61192"
+    },
+    "saved-work-delivery.py": {
+      "bytes": 8738,
+      "sha256": "12207b8a2be8137839cb2f1b9be82d060f2e4ca1e3dd31330adedb14f593568d"
+    },
+    "saved-work-maintenance.py": {
+      "bytes": 4390,
+      "sha256": "dc8a3c534fe1af655e5b1ccadac117a168a8c90cb14b948fda151082987e20ff"
+    },
+    "saved-work-rollout.py": {
+      "bytes": 14313,
+      "sha256": "222a87875039fd7d992bc03a9d1b0c11fe5ad2e8493e23ac15e58544eff78e17"
+    },
+    "trust.py": {
+      "bytes": 14040,
+      "sha256": "539959adb99576cb2aa5176cfcdc54bf8199c22d6fbb7f683a8f8d30bef48287"
+    },
+    "update.py": {
+      "bytes": 10130,
+      "sha256": "2e80c4dd01b554a02c419dab1a296f8c16e3ab2014e2f43247c27f2985cfc8fa"
+    }
+  },
+  "remoteApplied": false,
+  "rolloutSourceCommit": "fb9ef8217c375ae1112ae5fcd62bed87c4e009e7",
+  "script": {
+    "bytes": 119717,
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\saved-work-delivery-579a61deb475\\ido-saved-work-prepare-20261002.py",
+    "sha256": "bbd992211dccbd588a53b1e6c01446c1d3f739c6218b7e0abe14202e9bc4f714"
+  },
+  "serverImageBuilds": 0,
+  "serverSourceFiles": 523,
+  "status": "saved-work-delivery-sealed-not-executed",
+  "storageAuditReceived": false,
+  "toolCommit": "579a61deb475c3d935c9bfc5f79a8d5666ac0f65",
+  "recordedAt": "2026-10-02T13:56:20.992236+00:00",
+  "baseline": "821f7df754e4047dc5ade9e496e62dfc11b32b39",
+  "checkpoint": "checkpoint/saved-work-delivery-before-20261002-821f7df75",
+  "validation": {
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "newDelivery": 40,
+    "realNodeImageVerifier": 7,
+    "existingRolloutRegression": 20,
+    "reports": [
+      {
+        "path": ".tmp/saved-work-delivery-linux-20261002/delivery-final.xml",
+        "sha256": "05d9cafef3f7c2a08a5f9ea0af88716f49e292e5bf00acdcce0cb4a32b626e22",
+        "passed": 60
+      },
+      {
+        "path": ".tmp/saved-work-delivery-linux-20261002/node-image.xml",
+        "sha256": "ab4494188dbf3b35611c9d1816614a916b23665f8e996656d50ec62db41bf600",
+        "passed": 7
+      }
+    ],
+    "cases": [
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_exact_seal_and_complete_source_inventory"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_modified_sealed_part_is_refused[saved-work-delivery.py]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_modified_sealed_part_is_refused[saved-work-rollout.py]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_modified_sealed_part_is_refused[saved-work-maintenance.py]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_modified_sealed_part_is_refused[build/api/verify-api.mjs]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_modified_sealed_part_is_refused[build/api/server/storage/postgres/saved-work-retention-schema.ts]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_modified_sealed_part_is_refused[build/api/ops/designer-workspace/saved-work-schema-operation.mjs]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_parent_and_successor_have_separate_verification_contracts[api-True]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_parent_and_successor_have_separate_verification_contracts[api-False]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_parent_and_successor_have_separate_verification_contracts[agent-False]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[files-522]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[savedWorkSchemaChecksum-0000000000000000000000000000000000000000000000000000000000000000]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[savedWorkOperatorVerified-False]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[workspaceOperatorVerified-False]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[sourceCommit-0000000000000000000000000000000000000000]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[runtimeStarted-True]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_invalid_new_image_proof_rejected[databaseWrites-1]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_fully_composed_scope_and_manifest_retain_tls_and_two_phase_rules"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[schemaChanged-False]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[additiveSchema-False]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[schemaChecksum-1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[rollbackAfterActivation-restore-old]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[retentionSources-value4]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[authorityPin-0000000000000000000000000000000000000000000000000000000000000000]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[sourceCommit-0000000000000000000000000000000000000000]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_plan_drift_refused[newStarts-2]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_entry_refuses_activation_before_unpack_or_host_access[apply]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_entry_refuses_activation_before_unpack_or_host_access[all]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_entry_refuses_activation_before_unpack_or_host_access[cleanup]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_entry_refuses_activation_before_unpack_or_host_access[install]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_entry_refuses_activation_before_unpack_or_host_access[invalid]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_prepare_can_build_stage_check_but_never_apply[None]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_prepare_can_build_stage_check_but_never_apply[trust]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_prepare_can_build_stage_check_but_never_apply[parent]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_prepare_can_build_stage_check_but_never_apply[used]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_prepare_can_build_stage_check_but_never_apply[preflight]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_prepare_can_build_stage_check_but_never_apply[scope]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_check_never_builds_stages_or_applies"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_real_controller_factory_keeps_maintenance_safety_and_tls_wrappers"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery",
+        "name": "test_builder_requires_new_proof_not_inherited_522"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_success_starts_compatible_api_before_one_install_and_final_open"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_before_stop_failure_keeps_original_running_without_ddl[backup]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_before_stop_failure_keeps_original_running_without_ddl[busy-after-backup]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_before_stop_failure_keeps_original_running_without_ddl[tls]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_failed_new_start_restores_legacy_once_without_retention"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_after_install_claim_failure_never_restarts_legacy_or_retries_ddl[install-rollback]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_after_install_claim_failure_never_restarts_legacy_or_retries_ddl[partial-schema]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_after_install_claim_failure_never_restarts_legacy_or_retries_ddl[post-install-health]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_after_install_claim_failure_never_restarts_legacy_or_retries_ddl[expired-after-claim]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_lost_commit_reply_reads_actual_new_schema_and_reopens_without_reinstall"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_unverified_running_code_does_not_install[runtime-image]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_unverified_running_code_does_not_install[proof-extra]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_source_rejection_and_no_consent_precede_mutation"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_explicit_scope_refusal_never_runs_preflight"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_existing_or_uncertain_retention_forbids_legacy_adoption[True]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_existing_or_uncertain_retention_forbids_legacy_adoption[0]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_existing_or_uncertain_retention_forbids_legacy_adoption[None]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_existing_or_uncertain_retention_forbids_legacy_adoption[false]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_both_start_failures_stop_closed"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_rollout",
+        "name": "test_durable_claim_alone_prevents_legacy_start"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_full_523_file_inventory_and_real_imports"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_corrupt_reader_schema_or_operator_never_produces_success[server/storage/postgres/ai-private-result-repository.ts-IMAGE_SOURCE_BYTES]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_corrupt_reader_schema_or_operator_never_produces_success[server/storage/postgres/saved-work-retention-schema.ts-IMAGE_SOURCE_BYTES]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_corrupt_reader_schema_or_operator_never_produces_success[ops/designer-workspace/saved-work-schema-operation.mjs-SAVED_WORK_OPERATOR_BYTES]"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_missing_new_schema_never_falls_back_to_parent_success"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_unexpected_server_source_rejected"
+      },
+      {
+        "suite": "ops.designer-workspace.test_saved_work_delivery_image",
+        "name": "test_correct_files_with_wrong_source_revision_rejected"
+      }
+    ],
+    "realNodeProof": {
+      "status": "offline-image-verified",
+      "role": "api",
+      "sourceCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+      "files": 523,
+      "savedWorkSchemaChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+      "savedWorkOperatorVerified": true,
+      "workspaceSchemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+      "workspaceOperatorVerified": true,
+      "schemaChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+      "databaseWrites": 0,
+      "paidCalls": 0,
+      "runtimeStarted": false
+    },
+    "artifactMatchesTestedSeal": true,
+    "deterministicAssembly": true,
+    "linuxImage": "sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254",
+    "network": false,
+    "hostDockerSocketMounted": false,
+    "containersAutoRemoved": true,
+    "hostAndBuildTransports": "synthetic",
+    "ruff": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "remaining": [
+    "Actual saved-work object and OSS lifecycle audit receipt",
+    "Evidence-bound activation entry point",
+    "Candidate API image build and preparation on server",
+    "Controlled activation and independent verification",
+    "Historical image recovery only when verified",
+    "Creation-save-display real-device and effect/time acceptance"
+  ]
+}
