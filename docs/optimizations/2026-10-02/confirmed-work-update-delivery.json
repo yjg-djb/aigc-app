@@ -103,7 +103,7 @@
   "schemaChanged": false,
   "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
-  "status": "tls-material-staged-recovery-command-ready-not-executed",
+  "status": "old-runtime-recovered-confirmed-work-update-not-live",
   "toolCommit": "1a485f6af0d436fb56c38959b6665e2857ad1433",
   "updatedRoles": [
     "api"
@@ -194,9 +194,9 @@
     "temporaryDatabaseStopped": true,
     "remoteExecutionAttempted": true
   },
-  "next": "Run fixed-receipt TLS/trust/state rotation and one old-runtime recovery attempt; reopen only after health, database identity/schema/idle and template read checks. Original confirmed-work API update remains not live.",
+  "next": "Add strict next-start TLS validation before stopping the working service, then prepare a fresh confirmed-work API operation bound to the actual new trust and recovery receipt. Preserve the consumed failed operation; verify existing image/source before reuse. Continue C05/D05 and the original mountain-design display acceptance; do not build a mobile package without a new explicit instruction.",
   "remoteExecutionAttempted": true,
-  "remoteRuntimeState": "old-selected-stopped-cleanup-complete-not-recovered",
+  "remoteRuntimeState": "old-drafts-runtime-live-admission-open",
   "afterManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
   "afterTemplate": "1abd3abf70331dbdb338d020a56474e9fa48decb264b223592ad0c4c59bf5946",
   "failure": {
@@ -243,7 +243,8 @@
         "stopConfirmed": true
       }
     ],
-    "fullStepStateOutputVisible": true
+    "fullStepStateOutputVisible": true,
+    "historicalSnapshot": true
   },
   "readonlyCommand": {
     "path": "confirmed-work-start-failure-readonly.txt",
@@ -333,6 +334,35 @@
   "tlsRecovery": {
     "record": "confirmed-work-tls-recovery.json",
     "command": "confirmed-work-tls-recover-command.txt",
-    "remoteExecuted": false
+    "remoteExecuted": true,
+    "servicesRecovered": true,
+    "commandConsumed": true
+  },
+  "currentRecovery": {
+    "record": "confirmed-work-tls-recovery.json",
+    "receipt": {
+      "status": "tls-renewal-old-runtime-live",
+      "admissionOpen": true,
+      "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+      "deviceAccepted": false,
+      "images": {
+        "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+        "api": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce"
+      },
+      "mobileBuilds": 0,
+      "runtimeManifest": "b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f",
+      "schemaChanged": false,
+      "source": "user-screenshot-codex-clipboard-499472d1-ded7-44b6-952f-a31291e9d26b.png"
+    },
+    "servicesAvailable": true,
+    "externalVerification": {
+      "record": "confirmed-work-tls-recovered-https.json",
+      "passed": 11,
+      "startedAt": "2026-10-02T01:42:40.861Z",
+      "finishedAt": "2026-10-02T01:42:41.182Z",
+      "authenticatedDraftRoundtripTested": false,
+      "generatedImageQualityAccepted": false,
+      "deviceAccepted": false
+    }
   }
 }

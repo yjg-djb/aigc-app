@@ -13,7 +13,7 @@
       "bytes": 12927
     }
   },
-  "status": "remote-tls-staged-not-installed",
+  "status": "remote-tls-installed-by-separate-recovery",
   "remoteStage": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/tls-renewal-20261002-v1",
   "servicesStarted": 0,
   "activeFilesChanged": 0,
@@ -27,8 +27,8 @@
   "baseCommit": "c78b24198d014bf33824fb6e25aab7a9978ef4b0",
   "command": "confirmed-work-tls-prepare-command.txt",
   "remoteExecuted": true,
-  "certificateInstalled": false,
-  "serviceRecovered": false,
+  "certificateInstalled": true,
+  "serviceRecovered": true,
   "validation": {
     "sealedLinuxTests": {
       "passed": 8,
@@ -45,7 +45,7 @@
     "hostDockerSocketMounted": false,
     "hostEncryptionRoundtripConfirmed": true
   },
-  "next": "Execute the separately prepared fixed-receipt recovery command; staged certificate is not yet installed and service recovery remains unverified.",
+  "next": "Preparation and recovery commands are consumed. See confirmed-work-tls-recovery.json for the recovered runtime and remaining API delivery.",
   "commandConsumed": true,
   "remoteReceipt": {
     "status": "tls-renewal-staged-not-installed",
@@ -57,5 +57,20 @@
     "servicesStarted": 0,
     "databaseWrites": 0,
     "source": "user-screenshot-codex-clipboard-3d91f7db-1eaf-4f8f-b1de-31872ee051d0.png"
-  }
+  },
+  "subsequentRecovery": {
+    "record": "confirmed-work-tls-recovery.json",
+    "remoteExecuted": true,
+    "servicesRecovered": true,
+    "externalVerification": {
+      "record": "confirmed-work-tls-recovered-https.json",
+      "passed": 11,
+      "startedAt": "2026-10-02T01:42:40.861Z",
+      "finishedAt": "2026-10-02T01:42:41.182Z",
+      "authenticatedDraftRoundtripTested": false,
+      "generatedImageQualityAccepted": false,
+      "deviceAccepted": false
+    }
+  },
+  "scopeNote": "servicesStarted and activeFilesChanged describe the historical preparation command only; subsequent installation/start is recorded separately."
 }

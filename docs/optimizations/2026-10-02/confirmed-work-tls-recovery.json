@@ -51,13 +51,13 @@
       "sha256": "836dbfe14217abb81037239489aadf0e1bcea649816ba80e54ece4a4f7a426d3"
     }
   },
-  "status": "recovery-command-prepared-not-executed",
+  "status": "old-runtime-recovered-and-public-https-verified",
   "mobileBuilds": 0,
   "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
   "stageReceiptSha256": "c7b442f431341b98d48c3d20c7d6cdc0a56fa468011b98c9e0bb531dc0d83414",
   "checkpoint": "checkpoint/tls-recovery-before-20261002-b0ea93e71",
-  "remoteRecoveryExecuted": false,
-  "servicesRecovered": false,
+  "remoteRecoveryExecuted": true,
+  "servicesRecovered": true,
   "maximumStartAttempts": 1,
   "restoreDatabase": false,
   "schemaChanges": false,
@@ -101,5 +101,31 @@
   ],
   "historicalReceiveReceiptPreserved": true,
   "futureMaintenanceRequiresNewAuthorityBinding": true,
-  "toolCommit": "e6bafff73bd0ce06c89fa4275414ea9096590dc8"
+  "toolCommit": "e6bafff73bd0ce06c89fa4275414ea9096590dc8",
+  "commandConsumed": true,
+  "remoteReceipt": {
+    "status": "tls-renewal-old-runtime-live",
+    "admissionOpen": true,
+    "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+    "deviceAccepted": false,
+    "images": {
+      "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+      "api": "sha256:24f573800b80451354554a0a07990754b6bc1dc3fbac0572ff4fa094f0e965ce"
+    },
+    "mobileBuilds": 0,
+    "runtimeManifest": "b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f",
+    "schemaChanged": false,
+    "source": "user-screenshot-codex-clipboard-499472d1-ded7-44b6-952f-a31291e9d26b.png"
+  },
+  "externalVerification": {
+    "record": "confirmed-work-tls-recovered-https.json",
+    "passed": 11,
+    "startedAt": "2026-10-02T01:42:40.861Z",
+    "finishedAt": "2026-10-02T01:42:41.182Z",
+    "authenticatedDraftRoundtripTested": false,
+    "generatedImageQualityAccepted": false,
+    "deviceAccepted": false
+  },
+  "confirmedWorkUpdateLive": false,
+  "next": "Add strict next-start TLS validation before stopping the working service, then prepare a fresh confirmed-work API operation bound to the actual new trust and recovery receipt. Preserve the consumed failed operation; verify existing image/source before reuse. Continue C05/D05 and the original mountain-design display acceptance; do not build a mobile package without a new explicit instruction."
 }
