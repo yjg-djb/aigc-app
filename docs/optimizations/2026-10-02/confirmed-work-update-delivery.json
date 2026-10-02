@@ -103,7 +103,7 @@
   "schemaChanged": false,
   "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
-  "status": "tls-leaf-window-confirmed-old-runtime-stopped-awaiting-renewal",
+  "status": "tls-material-staged-recovery-command-ready-not-executed",
   "toolCommit": "1a485f6af0d436fb56c38959b6665e2857ad1433",
   "updatedRoles": [
     "api"
@@ -194,7 +194,7 @@
     "temporaryDatabaseStopped": true,
     "remoteExecutionAttempted": true
   },
-  "next": "Run staged-only TLS preparation; pin actual new authority and receipt; finish coordinated trust rotation and bounded old-runtime recovery. Do not repeat consumed all/apply.",
+  "next": "Run fixed-receipt TLS/trust/state rotation and one old-runtime recovery attempt; reopen only after health, database identity/schema/idle and template read checks. Original confirmed-work API update remains not live.",
   "remoteExecutionAttempted": true,
   "remoteRuntimeState": "old-selected-stopped-cleanup-complete-not-recovered",
   "afterManifest": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
@@ -316,7 +316,23 @@
   "tlsPreparation": {
     "record": "confirmed-work-tls-preparation.json",
     "command": "confirmed-work-tls-prepare-command.txt",
-    "remoteExecuted": false,
-    "serviceRecoveryImplemented": false
+    "remoteExecuted": true,
+    "serviceRecoveryImplemented": true,
+    "remoteReceipt": {
+      "status": "tls-renewal-staged-not-installed",
+      "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+      "receiptSha256": "c7b442f431341b98d48c3d20c7d6cdc0a56fa468011b98c9e0bb531dc0d83414",
+      "leafExpiresEpoch": 1798679384,
+      "leafExpiresUtc": "2026-12-31T01:09:44+00:00",
+      "activeFilesChanged": 0,
+      "servicesStarted": 0,
+      "databaseWrites": 0,
+      "source": "user-screenshot-codex-clipboard-3d91f7db-1eaf-4f8f-b1de-31872ee051d0.png"
+    }
+  },
+  "tlsRecovery": {
+    "record": "confirmed-work-tls-recovery.json",
+    "command": "confirmed-work-tls-recover-command.txt",
+    "remoteExecuted": false
   }
 }

@@ -13,7 +13,7 @@
       "bytes": 12927
     }
   },
-  "status": "local-tls-preparation-tool-ready-not-executed",
+  "status": "remote-tls-staged-not-installed",
   "remoteStage": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/tls-renewal-20261002-v1",
   "servicesStarted": 0,
   "activeFilesChanged": 0,
@@ -26,7 +26,7 @@
   "checkpoint": "checkpoint/tls-renewal-before-20261002-c78b24198",
   "baseCommit": "c78b24198d014bf33824fb6e25aab7a9978ef4b0",
   "command": "confirmed-work-tls-prepare-command.txt",
-  "remoteExecuted": false,
+  "remoteExecuted": true,
   "certificateInstalled": false,
   "serviceRecovered": false,
   "validation": {
@@ -42,7 +42,20 @@
     "hostCommandRequiresActualEncryptionRoundtrip": true,
     "ruff": "passed",
     "network": false,
-    "hostDockerSocketMounted": false
+    "hostDockerSocketMounted": false,
+    "hostEncryptionRoundtripConfirmed": true
   },
-  "next": "Obtain actual authorityPin and receiptSha256 before finalizing coordinated TLS/trust/state/unit activation and bounded old-runtime recovery."
+  "next": "Execute the separately prepared fixed-receipt recovery command; staged certificate is not yet installed and service recovery remains unverified.",
+  "commandConsumed": true,
+  "remoteReceipt": {
+    "status": "tls-renewal-staged-not-installed",
+    "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+    "receiptSha256": "c7b442f431341b98d48c3d20c7d6cdc0a56fa468011b98c9e0bb531dc0d83414",
+    "leafExpiresEpoch": 1798679384,
+    "leafExpiresUtc": "2026-12-31T01:09:44+00:00",
+    "activeFilesChanged": 0,
+    "servicesStarted": 0,
+    "databaseWrites": 0,
+    "source": "user-screenshot-codex-clipboard-3d91f7db-1eaf-4f8f-b1de-31872ee051d0.png"
+  }
 }

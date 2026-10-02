@@ -1,0 +1,105 @@
+{
+  "artifact": ".tmp\\tls-recovery-delivery-20261002\\ido-tls-recovery-20261002.py",
+  "bytes": 35323,
+  "sha256": "d190fea91c0bee6f03f08b7e5794b6f0a0c32fd8e3078b60c6db26f109b10223",
+  "command": "confirmed-work-tls-recover-command.txt",
+  "commandSha256": "820fc4fd0b0b305129dddff9acf5ecf3b0a367b9c1f607be3057a609f2fd8c9a",
+  "parts": {
+    "D": {
+      "source": "ops/designer-workspace/inspect-startup-tls.py",
+      "bytes": 6409,
+      "sha256": "674ae7511d2ec1f1d79a95b1b63285ad91bbe73d6b2641b45fe9c2817e2e20ca"
+    },
+    "S": {
+      "source": "ops/designer-workspace/tls-renewal-stage.py",
+      "bytes": 12927,
+      "sha256": "c722e9b428347142c1834e5ce5b7d3ca857dd5de8269413062babe52ce237c89"
+    },
+    "H": {
+      "source": "ops/mobile-candidate/session-review-health.py",
+      "bytes": 5842,
+      "sha256": "ab1741ccd5e137e36c482d6f285fff3d4f260ac558ff01bc374eca0e40ff3ae1"
+    },
+    "U": {
+      "source": "ops/mobile-candidate/session-review-unit-switch.py",
+      "bytes": 5905,
+      "sha256": "8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea"
+    },
+    "B": {
+      "source": "ops/mobile-candidate/session-review-runtime-binding.py",
+      "bytes": 4434,
+      "sha256": "44edb95333fa7525dc9aa3b7bc1922a3c88ac11693de8c4050ecf56b5741fc9f"
+    },
+    "DB": {
+      "source": "ops/mobile-candidate/session-review-database.py",
+      "bytes": 5800,
+      "sha256": "96d59151cb7cb253f1c4d500dee44878ea3f3db7a4a8abd5579245f49b002259"
+    },
+    "W": {
+      "source": "ops/designer-workspace/rollout-database.py",
+      "bytes": 4016,
+      "sha256": "84cad9c93709ba198d98c085e264a1ab0dd10b0874cadb8778171757a4a39bae"
+    },
+    "FLOW": {
+      "source": "ops/designer-workspace/rollout-switch.py",
+      "bytes": 4067,
+      "sha256": "59289b6db654344f2b75e3f13080156fd3c558daec444eb3bd415e2556dbe55f"
+    },
+    "R": {
+      "source": "ops/designer-workspace/tls-recovery.py",
+      "bytes": 22377,
+      "sha256": "836dbfe14217abb81037239489aadf0e1bcea649816ba80e54ece4a4f7a426d3"
+    }
+  },
+  "status": "recovery-command-prepared-not-executed",
+  "mobileBuilds": 0,
+  "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+  "stageReceiptSha256": "c7b442f431341b98d48c3d20c7d6cdc0a56fa468011b98c9e0bb531dc0d83414",
+  "checkpoint": "checkpoint/tls-recovery-before-20261002-b0ea93e71",
+  "remoteRecoveryExecuted": false,
+  "servicesRecovered": false,
+  "maximumStartAttempts": 1,
+  "restoreDatabase": false,
+  "schemaChanges": false,
+  "rollback": "Close admission, stop owned services, verify retained volumes, restore old config and trust while stopped; never restart automatically.",
+  "validation": {
+    "status": "passed",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "artifactSha256": "d190fea91c0bee6f03f08b7e5794b6f0a0c32fd8e3078b60c6db26f109b10223",
+    "runtimeFilesVerified": 90,
+    "packedModuleTamperingRejected": true,
+    "realCryptoAndFilesystem": true,
+    "dockerSystemdNginxAndHttpTransportsMocked": true,
+    "hostCredentialTransportMocked": true,
+    "network": false,
+    "hostDockerSocket": false,
+    "remoteRecoveryExecuted": false,
+    "evidence": ".tmp\\tls-recovery-delivery-20261002\\evidence\\sealed-validation.json",
+    "sha256": "b90ca22c82f4336a45471bd2c55a56b0417859e7eda228eb7e4a66e692072efb",
+    "ruff": "passed"
+  },
+  "stageReceipt": {
+    "status": "tls-renewal-staged-not-installed",
+    "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+    "receiptSha256": "c7b442f431341b98d48c3d20c7d6cdc0a56fa468011b98c9e0bb531dc0d83414",
+    "leafExpiresEpoch": 1798679384,
+    "leafExpiresUtc": "2026-12-31T01:09:44+00:00",
+    "activeFilesChanged": 0,
+    "servicesStarted": 0,
+    "databaseWrites": 0,
+    "source": "user-screenshot-codex-clipboard-3d91f7db-1eaf-4f8f-b1de-31872ee051d0.png"
+  },
+  "updatedPaths": [
+    "/etc/ido-mobile-candidate-v1/tls.cred",
+    "/etc/nginx/ido-mobile-candidate/authority.pem",
+    "/etc/systemd/system/ido-mobile-candidate-v1.service.d/90-ido-ai-experience.conf",
+    "/etc/systemd/system/ido-mobile-candidate-v1-recovery.service.d/90-ido-ai-experience.conf",
+    "/var/lib/ido-mobile-candidate-v1/state.json"
+  ],
+  "historicalReceiveReceiptPreserved": true,
+  "futureMaintenanceRequiresNewAuthorityBinding": true,
+  "toolCommit": "e6bafff73bd0ce06c89fa4275414ea9096590dc8"
+}
