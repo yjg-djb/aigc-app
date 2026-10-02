@@ -100,6 +100,65 @@ export async function savedWorkReadTable(tx: QueryExecutor): Promise<"ai_private
   return "saved_work.private_results";
 }
 
+/** Maintenance-only structural verification. API reads keep their inexpensive
+ * version check; deployment and backup recovery must verify the saving hooks. */
+export async function verifySavedWorkRetentionSchema(tx: QueryExecutor): Promise<void> {
+  if (await savedWorkReadTable(tx) !== "saved_work.private_results")
+    throw privateResultError("SAVED_WORK_SCHEMA_REQUIRED", 503);
+  const proof = (await tx.query<{
+    objects: boolean; rls: boolean; policy: boolean; triggers: boolean;
+    keys: boolean; views: boolean; guards: boolean;
+  }>(`
+select
+ (select count(*)=5 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+   where n.nspname='saved_work' and (c.relname in ('assets','schema_version') and c.relkind='r'
+     or c.relname in ('private_results','expiring_cleanup_sources') and c.relkind='v'
+     or c.relname='assets_pkey' and c.relkind='i')) objects,
+ (select relrowsecurity from pg_class where oid='saved_work.assets'::regclass) rls,
+ (select count(*)=1 and bool_and(polname='saved_work_owner' and polcmd='*' and polpermissive
+   and polroles=array[0::oid] and polwithcheck is null
+   and pg_get_expr(polqual,polrelid) =
+     '(user_id = (NULLIF(current_setting(''app.account_id''::text, true), ''''::text))::uuid)')
+  from pg_policy where polrelid='saved_work.assets'::regclass) policy,
+ (select count(*)=2 from pg_trigger where not tgisinternal and tgenabled='O' and
+   (tgrelid='saved_work.assets'::regclass and tgname='saved_work_asset_guard'
+     and tgfoid='saved_work.guard_asset()'::regprocedure and tgtype=31
+    or tgrelid='public.ai_design_confirmations'::regclass and tgname='saved_work_confirmation'
+     and tgfoid='saved_work.preserve_confirmation()'::regprocedure and tgtype=5)) triggers,
+ (select count(*)=4 and bool_and(convalidated)
+    from pg_constraint where conrelid='saved_work.assets'::regclass and contype in ('p','f')) keys,
+ (select reloptions @> array['security_invoker=true'] from pg_class where oid='saved_work.private_results'::regclass)
+   and position('saved_work.retained(' in pg_get_viewdef('saved_work.private_results'::regclass))>0
+   and position('9999-12-31' in pg_get_viewdef('saved_work.private_results'::regclass))>0
+   and position('ai_private_results' in pg_get_viewdef('saved_work.private_results'::regclass))>0
+   and position('saved_work.expiring_cleanup_sources' in pg_get_viewdef('public.ai_private_cleanup_sources'::regclass))>0
+   and position('NOT saved_work.retained(' in pg_get_viewdef('public.ai_private_cleanup_sources'::regclass))>0
+   and position('saved_work.private_results' in pg_get_viewdef('public.ai_agent_media_sources'::regclass))>0
+   and position('ai_private_results' in pg_get_viewdef('public.ai_agent_media_sources'::regclass))=0
+   and to_regclass('saved_work.expiring_cleanup_sources') is not null views,
+ (select count(*)=3 and bool_and(p.prosrc like '%join saved_work.private_results r%'
+     and p.prosrc not ilike '%join ai_private_results r%')
+   from pg_proc p where p.oid in ('public.guard_design_confirmation()'::regprocedure,
+     'public.guard_display_agent_submission()'::regprocedure,
+     'public.try_on_item_authorized(public.ai_try_on_items)'::regprocedure)) guards
+`)).rows[0];
+  if (!proof || Object.values(proof).some(value => value !== true))
+    throw privateResultError("SAVED_WORK_STRUCTURE_REQUIRED", 503);
+  const definitions = (await tx.query<{ name: string; body: string; language: string; definer: boolean; volatility: string }>(`
+    select p.proname name,p.prosrc body,l.lanname language,p.prosecdef definer,p.provolatile volatility
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
+    where n.nspname='saved_work' order by p.proname
+  `)).rows;
+  const bodies = new Map([...savedWorkRetentionSql.matchAll(
+    /create function saved_work\.(\w+)\([\s\S]*? as \$\$([\s\S]*?)\$\$;/gu
+  )].map(match => [match[1]!, match[2]!]));
+  if (bodies.size !== 4 || definitions.length !== 4 || definitions.some(row =>
+    bodies.get(row.name) !== row.body || row.definer ||
+    row.language !== (row.name === "retained" ? "sql" : "plpgsql") ||
+    row.volatility !== (row.name === "retained" ? "s" : "v")))
+    throw privateResultError("SAVED_WORK_FUNCTIONS_REQUIRED", 503);
+}
+
 /** Explicit operator only. No startup DDL, historical backfill or expired resurrection. */
 export async function installSavedWorkRetentionSchema(database: Database): Promise<void> {
   await database.run(async tx => {
@@ -110,9 +169,11 @@ export async function installSavedWorkRetentionSchema(database: Database): Promi
     if (installed.size !== designerOrderIntentsMigrations.length
       || designerOrderIntentsMigrations.some(migration => installed.get(migration.id) !== migration.checksum))
       throw Error("SAVED_WORK_BASELINE_REQUIRED");
-    if ((await savedWorkReadTable(tx)) === "saved_work.private_results") return;
+    if ((await savedWorkReadTable(tx)) === "saved_work.private_results") {
+      await verifySavedWorkRetentionSchema(tx); return;
+    }
     await tx.query(savedWorkRetentionSql);
     await tx.query("insert into saved_work.schema_version values(1,$1)", [savedWorkRetentionChecksum]);
-    await savedWorkReadTable(tx);
+    await verifySavedWorkRetentionSchema(tx);
   });
 }

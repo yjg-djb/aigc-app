@@ -1,7 +1,7 @@
 /** Explicit maintenance entry point. Never called by API startup. */
 import { parseArgs } from 'node:util';
 import { createPostgresDatabase } from '../../server/storage/postgres/database.ts';
-import { installSavedWorkRetentionSchema, savedWorkReadTable, savedWorkRetentionChecksum }
+import { installSavedWorkRetentionSchema, verifySavedWorkRetentionSchema, savedWorkReadTable, savedWorkRetentionChecksum }
   from '../../server/storage/postgres/saved-work-retention-schema.ts';
 
 let database;
@@ -30,7 +30,9 @@ try {
   const present = await database.run(async tx => {
     await tx.query("set transaction read only; set local statement_timeout='5s'; set local search_path=public,pg_catalog");
     await checkTarget(tx);
-    return (await savedWorkReadTable(tx)) === 'saved_work.private_results';
+    const installed = (await savedWorkReadTable(tx)) === 'saved_work.private_results';
+    if (installed) await verifySavedWorkRetentionSchema(tx);
+    return installed;
   });
   if (values.operation === 'install') await database.run(async tx => {
     // Identity and DDL use the SAME connection and transaction.

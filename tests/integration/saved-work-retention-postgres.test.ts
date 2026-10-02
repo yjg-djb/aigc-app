@@ -116,6 +116,23 @@ describe.skipIf(!url).sequential("saved works survive temporary expiry until own
 
     expect((await sources.list(h.userId, "work")).items).toEqual([]);
   }, 25000);
+  it("the maintenance operator refuses a missing saving hook without repairing it", async () => {
+    await db.query("alter table ai_design_confirmations disable trigger saved_work_confirmation");
+    try {
+      const commands: Record<string, string | boolean>[] = [{}, { operation: "install", apply: true }];
+      for (const options of commands) {
+        const result = await operator(options);
+        expect(result.code).not.toBe(0);
+        expect(JSON.parse(result.stderr)).toEqual({ status: "saved-work-schema-operation-failed", code: "SAVED_WORK_SCHEMA_OPERATION_REFUSED" });
+        expect((await db.query("select tgenabled from pg_trigger where tgrelid='ai_design_confirmations'::regclass and tgname='saved_work_confirmation'")).rows[0]?.tgenabled).toBe("D");
+      }
+    } finally {
+      await db.query("alter table ai_design_confirmations enable trigger saved_work_confirmation");
+    }
+    const result = await operator();
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout).status).toBe("saved-work-schema-verified");
+  });
   it("preserves the exact work after expiry for content, history, confirmation, scene and try-on; delete still wins", async () => {
     const h = await setup(12000), work = await creative(h), transient = await creative(h);
     const key = randomUUID(), choice = { ...work.design!, idempotencyKey: key };
