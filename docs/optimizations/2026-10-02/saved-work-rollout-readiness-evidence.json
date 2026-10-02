@@ -1,0 +1,171 @@
+{
+  "recordedAt": "2026-10-02T11:38:27.013415+00:00",
+  "status": "local-maintenance-and-restore-verified-not-deployed",
+  "sourceCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+  "baseline": "534c31ed6a3419b81dbe04d13f62e328657e4f39",
+  "checkpoint": "checkpoint/saved-work-rollout-before-20261002-534c31ed6",
+  "schemaChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+  "schemaSqlChanged": false,
+  "tests": {
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "newCases": 13,
+    "existingCasesRepeated": 7,
+    "postgresVersion": "16.15",
+    "postgresImage": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "databaseAndBackup": "real PostgreSQL, pg_dump custom format, pg_restore with --exit-on-error --single-transaction into separate empty databases",
+    "modelAndObjectStorage": "synthetic fixture; not a live OSS object backup or paid model call",
+    "rawLocalReportSha256": "26466d329e485a5bac12d2a53991704a7009060a47af0f17d546f8defbb8c00f",
+    "files": [
+      {
+        "file": "saved-work-retention-postgres.test.ts",
+        "status": "passed",
+        "cases": [
+          {
+            "name": "the explicit operator is read-only by default and refuses the wrong database or code",
+            "status": "passed"
+          },
+          {
+            "name": "shares the original migration lock and leaves no schema when another migration owns it",
+            "status": "passed"
+          },
+          {
+            "name": "reproduces the legacy expiry and does not resurrect old confirmations on installation",
+            "status": "passed"
+          },
+          {
+            "name": "the maintenance operator refuses a missing saving hook without repairing it",
+            "status": "passed"
+          },
+          {
+            "name": "preserves the exact work after expiry for content, history, confirmation, scene and try-on; delete still wins",
+            "status": "passed"
+          },
+          {
+            "name": "preservation cannot be forged, edited or deleted and a partial schema fails closed",
+            "status": "passed"
+          },
+          {
+            "name": "serializes duplicate confirmations and concurrent deletion without resurrecting the work",
+            "status": "passed"
+          },
+          {
+            "name": "the real cleanup worker removes expired and deleted objects, preserving a saved object after the real grace period",
+            "status": "passed"
+          }
+        ]
+      },
+      {
+        "file": "saved-work-rollout-postgres.test.ts",
+        "status": "passed",
+        "cases": [
+          {
+            "name": "takes a real pre-install backup and restores it into a different empty database",
+            "status": "passed"
+          },
+          {
+            "name": "installs and verifies every required preservation hook without rewriting the original ledger",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: alter table ai_design_confirmations disable trigger saved_work_confirmation",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: alter table saved_work.assets disable row level security",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: drop policy saved_work_owner on saved_work.assets",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: alter table saved_work.assets drop constraint assets_confirmation_id_fkey",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: alter view saved_work.private_results reset (security_invoker)",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: create or replace view public.ai_private_cleanup_sources as select * from saved_work.expiring_cleanup_sources",
+            "status": "passed"
+          },
+          {
+            "name": "refuses incomplete restored structure: create or replace function saved_work.retained(id uuid) returns boolean language sql stable as 'select false'",
+            "status": "passed"
+          },
+          {
+            "name": "preserves active and revoked saved-work records through a real post-install backup",
+            "status": "passed"
+          },
+          {
+            "name": "can inspect the old backup separately without overwriting newer saved work",
+            "status": "passed"
+          },
+          {
+            "name": "rejects an incomplete backup and leaves the original data unchanged",
+            "status": "passed"
+          }
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "strictTypeScript": true,
+    "eslintChangedFiles": true,
+    "operatorSyntax": true,
+    "gitDiffCheck": true,
+    "isolatedContainerRemoved": true
+  },
+  "sourceArtifacts": [
+    {
+      "path": "server/storage/postgres/saved-work-retention-schema.ts",
+      "sha256": "499c2b505d778a1476aa08a12815266fc83fb71f03aeb0c7e119a45e84fec19e",
+      "hashScope": "committed Git blob"
+    },
+    {
+      "path": "ops/designer-workspace/saved-work-schema-operation.mjs",
+      "sha256": "4122b764e4e07d40e92982c286c44d406188ed3459a11d57b6c1d53c819d6bfe",
+      "hashScope": "committed Git blob"
+    },
+    {
+      "path": "tests/integration/saved-work-rollout-postgres.test.ts",
+      "sha256": "8a03a7e71ee4320631f0e2d6e51cd8ce54652df751995f62e632a5d62c6d8e7a",
+      "hashScope": "committed Git blob"
+    },
+    {
+      "path": "tests/integration/saved-work-retention-postgres.test.ts",
+      "sha256": "0f971fbcbbd2a5569ac8e65282c16ef1c9aa5e3277ad7662ff5d5c3a3bba12e4",
+      "hashScope": "committed Git blob"
+    },
+    {
+      "path": "tests/fixtures/saved-work-rollout.config.ts",
+      "sha256": "aebdd897e509032237ccb8be03bd31ac5f44ca2e1f8d8f2ab3f28cb39442619b",
+      "hashScope": "committed Git blob"
+    }
+  ],
+  "liveState": {
+    "changed": false,
+    "apiSourceCommit": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+    "runtimeManifest": "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650",
+    "savedWorkSchemaInstalled": false,
+    "oldObjectAuditReceiptReceived": false,
+    "historicalImagesRecovered": 0
+  },
+  "effects": {
+    "remoteDatabaseWrites": 0,
+    "remoteServicesRestarted": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0,
+    "serverImagesBuilt": 0,
+    "uiChanged": false
+  },
+  "remaining": [
+    "Obtain the previously delivered fixed-candidate OSS object/lifecycle audit receipt.",
+    "Do not reuse legacy rollback that reopens a retention-unaware API after saved-work schema installation.",
+    "Prepare a retention-compatible API and controlled rollout/recovery with explicit before-reopen verification; not implemented by this verification-only change.",
+    "Verify live save, reopen, same-version display, owner deletion; separately assess old images still present."
+  ]
+}
