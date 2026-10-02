@@ -1,3 +1,4 @@
+import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { requirePrivateStorageIdentity, assertPrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { privateResultError, privateResultId, privateResultKey, privateResultPath, validatePrivateResult, type PrivateResultRecord, type PrivateResultRepository } from "../../context/ai-private-result.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -29,7 +30,7 @@ export function createPostgresPrivateResultRepository(database: Database): Priva
     },
     async authorize(user, generation) {
       const userId = privateResultId(user), id = privateResultId(generation);
-      const row = (await database.query(`select r.* from ai_private_results r join profiles p on p.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
+      const row = (await database.query(`select r.* from ${await savedWorkReadTable(database)} r join profiles p on p.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
         where r.generation_id=$1::uuid and r.user_id=$2::uuid and r.state='active' and r.expires_at>clock_timestamp() and p.account_status='active'
         and j.status='completed' and j.image_url=$3 and j.storage_path=r.object_key`, [id, userId, privateResultPath(id)])).rows[0];
       if (!row) throw privateResultError();

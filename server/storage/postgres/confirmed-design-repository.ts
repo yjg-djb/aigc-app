@@ -1,3 +1,4 @@
+import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { createHash,randomUUID } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
@@ -15,7 +16,7 @@ async function active(tx:QueryExecutor,userId:string,generationId:string){
   // Same advisory lock as revocation, before account/job/result row locks.
   await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`ai-private-result:${generationId}`]);
   const row=(await tx.query(`select r.sha256 from profiles p join ai_generation_jobs j on j.user_id=p.id
-    join ai_private_results r on r.generation_id=j.id and r.user_id=j.user_id
+    join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
     where p.id=$1::uuid and j.id=$2::uuid and p.account_status='active' and j.status='completed'
     and r.state='active' and r.expires_at>clock_timestamp()
     and j.image_url='/api/ai/private-results/'||j.id::text||'/content' and j.storage_path=r.object_key for share of p,j,r`,[userId,generationId])).rows[0];
@@ -61,7 +62,14 @@ export function createPostgresConfirmedDesignRepository(database:Database){
         if(!source)throw missing();
         if(source.task_id!==choice.taskId||source.task_version!==choice.taskVersion||source.identity_sha256!==choice.identitySha256)throw conflict();
         const prior=(await tx.query<{id:string;request_fingerprint:string}>("select id,request_fingerprint from ai_design_confirmations where user_id=$1::uuid and idempotency_key=$2::uuid",[userId,choice.idempotencyKey])).rows[0];
-        if(prior){if(prior.request_fingerprint!==fingerprint)throw conflict();return {confirmationId:prior.id,replayed:true};}
+        if(prior){
+          if(prior.request_fingerprint!==fingerprint)throw conflict();
+          // An explicit replay after rollout must preserve an unexpired legacy work
+          // too. active() has already locked and authorized the exact source.
+          if((await savedWorkReadTable(tx))==="saved_work.private_results")
+            await tx.query("select saved_work.preserve($1::uuid,$2::uuid,$3::uuid)",[userId,choice.generationId,prior.id]);
+          return {confirmationId:prior.id,replayed:true};
+        }
         const id=randomUUID();await tx.query("insert into ai_design_confirmations(id,user_id,generation_id,idempotency_key,request_fingerprint) values($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5)",[id,userId,choice.generationId,choice.idempotencyKey,fingerprint]);
         return {confirmationId:id,replayed:false};
       });
@@ -70,7 +78,7 @@ export function createPostgresConfirmedDesignRepository(database:Database){
       const userId=privateResultId(user),id=privateResultId(generation);
       const row=(await database.query<{id:string;task_id:string;task_version:number;identity_sha256:string}>(`select c.id,s.task_id,s.task_version,s.identity_sha256
         from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
-        join ai_private_results r on r.generation_id=s.generation_id and r.user_id=s.user_id
+        join ${await savedWorkReadTable(database)} r on r.generation_id=s.generation_id and r.user_id=s.user_id
         join profiles p on p.id=s.user_id join ai_generation_jobs j on j.id=s.generation_id and j.user_id=s.user_id
         where c.generation_id=$1::uuid and c.user_id=$2::uuid and p.account_status='active'
           and r.state='active' and r.expires_at>clock_timestamp() and r.sha256=s.asset_sha256
@@ -83,7 +91,7 @@ export function createPostgresConfirmedDesignRepository(database:Database){
       // Always reauthorize. Historical confirmations never revive revoked images.
       const row=(await database.query<SourceRow&{id:string;confirmed_at:Date}>(`select s.*,c.id,c.confirmed_at from ai_design_confirmations c
         join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
-        join ai_private_results r on r.generation_id=s.generation_id and r.user_id=s.user_id
+        join ${await savedWorkReadTable(database)} r on r.generation_id=s.generation_id and r.user_id=s.user_id
         join profiles p on p.id=s.user_id join ai_generation_jobs j on j.id=s.generation_id and j.user_id=s.user_id
         where c.id=$1::uuid and c.user_id=$2::uuid and p.account_status='active' and r.state='active' and r.expires_at>clock_timestamp()
         and j.status='completed' and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'`,[id,userId])).rows[0];

@@ -1,3 +1,4 @@
+import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { createHash } from "node:crypto";
 import type { QueryExecutor } from "../../core/database.ts";
 import { designerError, designerFingerprint } from "../../context/designer-session.ts";
@@ -61,7 +62,7 @@ export async function resolveDesignerPurchaseSource(
     join ai_designer_generations d on d.id=s.generation_id and d.user_id=s.user_id and d.session_id=s.project_id
     join ai_generation_jobs j on j.id=d.id and j.user_id=d.user_id and j.project_id=d.session_id
     join ai_agent_app_tasks a on a.generation_id=j.id and a.user_id=j.user_id and a.project_id=d.session_id and a.agent='creative'
-    join ai_private_results r on r.generation_id=j.id and r.user_id=j.user_id
+    join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
     join profiles p on p.id=j.user_id
     where c.id=$1::uuid and c.user_id=$2::uuid and c.generation_id=$3::uuid
       and p.account_status='active' and j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()

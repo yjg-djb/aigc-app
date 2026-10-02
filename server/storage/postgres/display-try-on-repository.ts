@@ -1,3 +1,4 @@
+import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
 import { tryOnError, tryOnGarmentKey, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
@@ -25,7 +26,7 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
     const row = (await tx.query<Row>(`select r.*,r.expires_at::text expires_at_exact,s.brief_json,s.task_id,s.task_version,s.identity_sha256,s.quality_review_id
       from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
       join ai_confirmed_design_sources s on s.generation_id=j.id and s.user_id=j.user_id
-      join ai_private_results r on r.generation_id=j.id and r.user_id=j.user_id
+      join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
       where exists(select 1 from ai_design_confirmations c where c.generation_id=j.id and c.user_id=j.user_id)
         and j.id=$1::uuid and j.user_id=$2::uuid and j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
         and r.sha256=s.asset_sha256 and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'

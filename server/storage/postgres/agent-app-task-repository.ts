@@ -1,3 +1,4 @@
+import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety, requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
 import { AGENT_HISTORY_PAGE_SIZE, agentAppError, captureAgentAppHistoryQuery, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind, type AgentUndeliveredPolicy } from "../../context/agent-app-task.ts";
@@ -16,7 +17,7 @@ type Row = { generation_id: string; user_id: string; project_id: string; agent: 
   billing_state: "reserved" | "charged" | "released"; usable: boolean; expires_at: Date | null; manifest_json: string | null;
   review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean;
   dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null; failure_reason: string | null; undelivered_policy: AgentUndeliveredPolicy };
-const viewSql = (includeInput = true) => `select a.*,${includeInput ? "j.input job_input," : ""}j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
+const viewSql = (table: "ai_private_results" | "saved_work.private_results", includeInput = true) => `select a.*,${includeInput ? "j.input job_input," : ""}j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
  coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,f.reason failure_reason,
  s.task_id,s.task_version,s.identity_sha256,r.expires_at,t.reason termination_reason,agent_app_can_cancel(j.id) can_cancel,
  exists(select 1 from ai_private_publications p where p.generation_id=j.id) publication,
@@ -28,7 +29,7 @@ const viewSql = (includeInput = true) => `select a.*,${includeInput ? "j.input j
  join ai_credit_reservations c on c.generation_id=j.id and c.attempt_count=greatest(1,j.attempt_count)
  left join ai_agent_submissions cs on cs.generation_id=j.id left join ai_display_agent_submissions ds on ds.generation_id=j.id
  left join ai_display_result_reviews dr on dr.generation_id=j.id left join ai_display_publications dp on dp.generation_id=j.id
- left join ai_private_results r on r.generation_id=j.id left join ai_confirmed_design_sources s on s.generation_id=j.id
+ left join ${table} r on r.generation_id=j.id left join ai_confirmed_design_sources s on s.generation_id=j.id
  left join ai_agent_app_terminations t on t.generation_id=j.id left join ai_agent_app_failures f on f.generation_id=j.id`;
 function publicView(row: Row): AgentAppTaskView {
   let state: AgentAppTaskView["state"] = row.status === "queued" ? "queued" : "processing";
@@ -70,7 +71,7 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
       // One MVCC statement binds public delivery facts to the owned submission.
       // Neither request_body nor upstream result/image payloads are read here.
       const row = (await database.query<ObservationRow>(`select v.*,clock_timestamp() observed_at,b.task_id runtime_task_id
-       from (${viewSql(false)}) v left join lateral (
+       from (${viewSql(await savedWorkReadTable(database), false)}) v left join lateral (
         select task_id from ai_agent_submissions where v.agent='creative' and generation_id=v.generation_id
          and user_id=v.user_id and project_id=v.project_id and scope_hash=v.scope_hash and state='bound'
         union all
@@ -106,7 +107,7 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
           const intent = command.input.display_agent as { selection: { confirmationId: string; sourceTaskId: string; sourceTaskVersion: number; identityFingerprintSha256: string } };
           const choice = intent.selection;
           const valid = await tx.query(`select c.id from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
-           join ai_private_results r on r.generation_id=s.generation_id and r.user_id=s.user_id join ai_generation_jobs j on j.id=s.generation_id
+           join ${await savedWorkReadTable(tx)} r on r.generation_id=s.generation_id and r.user_id=s.user_id join ai_generation_jobs j on j.id=s.generation_id
            where c.id=$1::uuid and c.user_id=$2::uuid and s.project_id=$3::uuid and s.task_id=$4::uuid and s.task_version=$5 and s.identity_sha256=$6
             and r.state='active' and r.expires_at>clock_timestamp() and j.status='completed' and j.storage_path=r.object_key
             and j.image_url='/api/ai/private-results/'||j.id::text||'/content' for share of c,s,r,j`,
@@ -134,11 +135,11 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
       });
     },
     async find(user, id) {
-      const row = (await database.query<Row>(`${viewSql()} where a.user_id=$1::uuid and a.generation_id=$2::uuid`, [privateResultId(user), privateResultId(id)])).rows[0];
+      const row = (await database.query<Row>(`${viewSql(await savedWorkReadTable(database))} where a.user_id=$1::uuid and a.generation_id=$2::uuid`, [privateResultId(user), privateResultId(id)])).rows[0];
       return row ? publicView(row) : null;
     },
     async list(user, project) {
-      return (await database.query<Row>(`${viewSql()} where a.user_id=$1::uuid and a.project_id=$2::uuid order by a.created_at desc,a.generation_id desc limit 50`, [privateResultId(user), privateResultId(project)])).rows.map(publicView);
+      return (await database.query<Row>(`${viewSql(await savedWorkReadTable(database))} where a.user_id=$1::uuid and a.project_id=$2::uuid order by a.created_at desc,a.generation_id desc limit 50`, [privateResultId(user), privateResultId(project)])).rows.map(publicView);
     },
     async history(user, input) {
       const userId = privateResultId(user), query = captureAgentAppHistoryQuery(input);
@@ -153,7 +154,7 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
         throw agentAppError("AI_AGENT_HISTORY_CURSOR_UNAVAILABLE", 404);
       // Compare in PostgreSQL so sub-millisecond timestamps survive pagination unchanged.
       // Admission time is immutable; progress updates cannot move an item between pages.
-      const rows = (await database.query<Row>(`${viewSql()}
+      const rows = (await database.query<Row>(`${viewSql(await savedWorkReadTable(database))}
         where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid) ${creativeFilter}
           and ($3::uuid is null or (a.created_at,a.generation_id) < (
             select cursor.created_at,cursor.generation_id from ai_agent_app_tasks cursor
