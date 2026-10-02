@@ -12,11 +12,12 @@ import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { savedWorkGestures } from "./savedWorkGestures.ts";
 import { useFavoriteProductPreview } from "./useFavoriteProductPreview.ts";
 
-function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, disabled, onSelect }: {
+function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect }: {
   client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
-  selected: boolean; disabled: boolean; onSelect: () => void;
+  selected: boolean; disabled: boolean; onSelect: () => void; onManageWork?: (id: string, title: string) => void;
 }) {
   const singleWork = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
@@ -31,10 +32,11 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, d
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
-  const blocked = disabled || detail.loading || unavailable && !selected && !detail.error && !product.error;
+  const manage = item.source === "work" && onManageWork && !disabled ? () => onManageWork(item.id, title) : undefined;
+  const blocked = disabled || !manage && detail.loading || !manage && unavailable && !selected && !detail.error && !product.error;
   const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
-    onPress={() => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); else if (product.error) product.retry(); }} style={[styles.work, selected && styles.selected]}>
+  return <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={`${copy.selectDesign} · ${title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
+    onPress={() => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); else if (product.error) product.retry(); }} style={({ pressed }) => [styles.work, selected && styles.selected, pressed && { opacity: 0.72 }]}>
     <View style={styles.workImageWrap}>
       {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" style={styles.workImage} />
         : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
@@ -47,9 +49,10 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, selected, d
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, disabled, onCreate, onMarket, onOpenAccount }: {
+export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, disabled, onCreate, onMarket, onOpenAccount }: {
   client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
+  onManageWork?: (id: string, title: string) => void;
   works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
@@ -63,7 +66,7 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
       renderItem={({ item }) => {
         const work = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
-        return <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork}
+        return <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork}
           selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
           onSelect={() => onSelect(item)} /></View>;
       }}

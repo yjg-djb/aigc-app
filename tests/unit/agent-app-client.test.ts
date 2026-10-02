@@ -239,3 +239,26 @@ describe("App dual Agent client through the existing mobile network boundary", (
     expect(missing.fetcher).toHaveBeenCalledOnce();
   });
 });
+
+describe("explicit saved work deletion", () => {
+  it("sends one authenticated DELETE for the generation ID and accepts only an empty 204", async () => {
+    const f = fixture(async () => new Response(null, { status: 204 }));
+    await f.client.removeWork(id);
+    expect(f.fetcher).toHaveBeenCalledOnce();
+    expect(f.fetcher.mock.calls[0]![0]).toBe(`http://127.0.0.1:1/api/ai/private-results/${id}`);
+    expect(f.fetcher.mock.calls[0]![1]?.method).toBe("DELETE");
+    expect(new Headers(f.fetcher.mock.calls[0]![1]?.headers).get("Authorization")).toBe("Bearer synthetic-only");
+  });
+  it.each([200, 202, 404, 500])("does not treat status %s as successful deletion or replay the request", async status => {
+    const f = fixture(async () => Response.json({}, { status }));
+    await expect(f.client.removeWork(id)).rejects.toBeDefined();
+    expect(f.fetcher).toHaveBeenCalledOnce(); expect(f.recover).not.toHaveBeenCalled();
+  });
+  it("rejects malformed IDs before making a request", async () => {
+    const f = fixture(); await expect(f.client.removeWork("../foreign")).rejects.toBeDefined(); expect(f.fetcher).not.toHaveBeenCalled();
+  });
+  it("fences an otherwise successful receipt after the session is replaced", async () => {
+    const f = fixture(async () => { f.dispose(); return new Response(null, { status: 204 }); });
+    await expect(f.client.removeWork(id)).rejects.toMatchObject({ code: "TEST_SESSION_CHANGED" }); expect(f.fetcher).toHaveBeenCalledOnce();
+  });
+});

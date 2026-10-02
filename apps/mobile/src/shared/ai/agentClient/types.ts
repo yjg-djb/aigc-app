@@ -106,7 +106,7 @@ export interface AgentDraftPage { readonly items: readonly AgentDraft[]; readonl
 /** Structurally accepted by the existing MobileApiClient. Auth remains its responsibility. */
 export interface AgentAppTransport {
   requestWithMetadata<T>(path: string, options: {
-    readonly method: "GET" | "POST";
+    readonly method: "GET" | "POST" | "DELETE";
     readonly auth: "required";
     readonly replayPolicy: "never" | "safe-read";
     readonly responseType?: "private-image";

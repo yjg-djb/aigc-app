@@ -20,6 +20,9 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
   const [activeSource, setActiveSource] = useState<TryOnSource>("work");
   const lease = useRef<{ client: AgentWorkspaceClient; live: boolean; busy: Set<TryOnSource>; controller: AbortController } | null>(null);
   const selectionRevision = useRef(0);
+  const removed = useRef({ binding, ids: new Set<string>() });
+  if (removed.current.binding !== binding) removed.current = { binding, ids: new Set() };
+  const retained = (items: readonly TryOnSourceItem[]) => visibleTryOnItems(items).filter(item => item.source !== "work" || !removed.current.ids.has(item.id));
   const matching = pages.client === client && pages.binding === binding && pages.revision === revision;
   const refreshing = (): Record<TryOnSource, Page> => Object.fromEntries(tryOnSources.map(source => [source,
     { ...pages.rows[source], loading: true, error: null }])) as Record<TryOnSource, Page>;
@@ -35,7 +38,7 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
       try {
         const page = await client.tryOnSources(source, undefined, owner.controller.signal);
         if (!owner.live) return;
-        setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows, [source]: { ...page, items: visibleTryOnItems(page.items), loading: false, error: null } } });
+        setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows, [source]: { ...page, items: retained(page.items), loading: false, error: null } } });
       } catch (error) {
         if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
           [source]: { items: [], nextAfter: null, loading: false, error: agentWorkspaceError(error, "read") } } });
@@ -50,7 +53,7 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
     try {
       const next = await owner.client.tryOnSources(source, page.nextAfter, owner.controller.signal);
       if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
-        [source]: { items: [...page.items, ...visibleTryOnItems(next.items).filter(item => !page.items.some(prior => prior.id === item.id))], nextAfter: next.nextAfter, loading: false, error: null } } });
+        [source]: { items: retained([...page.items, ...next.items.filter(item => !page.items.some(prior => prior.id === item.id))]), nextAfter: next.nextAfter, loading: false, error: null } } });
     } catch (error) {
       if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
         [source]: { ...current.rows[source], error: agentWorkspaceError(error, "read") } } });
@@ -68,9 +71,18 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
     changeSource: setActiveSource, more, restore,
     cancelRestore() { selectionRevision.current++; },
     toggle(item: TryOnSourceItem) {
-      if (!lease.current?.live || lease.current.client !== client) return;
+      if (!lease.current?.live || lease.current.client !== client || item.source === "work" && removed.current.ids.has(item.id)) return;
       selectionRevision.current++;
       setSelection(current => ({ binding, items: toggleTryOnGarment(current.binding === binding ? current.items : [], item) }));
+    },
+    reconcileWork(id: string, revoked: boolean) {
+      selectionRevision.current++;
+      if (revoked) removed.current.ids.add(id);
+      setSelection(current => ({ binding, items: current.binding === binding
+        ? current.items.filter(item => item.source !== "work" || item.id !== id) : [] }));
+      if (revoked) setPages(current => ({ ...current, rows: { ...current.rows,
+        work: { ...current.rows.work, items: retained(current.rows.work.items) } } }));
+      setRevision(value => value + 1);
     },
     refresh() { setRevision(value => value + 1); },
   };

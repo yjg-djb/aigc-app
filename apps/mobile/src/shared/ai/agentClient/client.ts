@@ -115,6 +115,18 @@ export function createAgentAppClient(options: {
         return Object.freeze({ item, confirmed: Object.freeze({ source, design: item.design, confirmationId: uuid(raw.confirmationId), replayed: true }) });
       }, signal);
     },
+    /** Explicit user deletion by App generation ID. Revocation is idempotent on the server. */
+    async removeWork(id: string, signal?: AbortSignal): Promise<void> {
+      fence();
+      const identifier = uuid(id);
+      try {
+        const response = await transport.requestWithMetadata<unknown>(`/api/ai/private-results/${identifier}`, {
+          method: "DELETE", auth: "required", replayPolicy: "never", assertSessionBinding: fence, signal,
+        });
+        fence();
+        if (response.status !== 204 || response.data !== undefined) return invalid();
+      } catch (error) { fence(); throw error; }
+    },
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     tryOnSources(source: TryOnSource, after?: string, signal?: AbortSignal) {

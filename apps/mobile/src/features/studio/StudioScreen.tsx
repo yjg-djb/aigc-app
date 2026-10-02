@@ -31,6 +31,8 @@ import { selectedTryOnItems } from "./tryOnSelection.ts";
 import { DesignerPurchaseScreen } from "../commerce/DesignerPurchaseScreen.tsx";
 import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
 import { StudioSceneSources } from "./StudioSceneSources.tsx";
+import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
+import { SavedWorkActions } from "./SavedWorkActions.tsx";
 import { useStudioScene } from "./useStudioScene.ts";
 
 const copy = zhCN.entries.studio;
@@ -77,6 +79,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const sceneOnly = !live.loading && modelId === null;
   const singleWork = sceneOnly || tryOn.singleWork;
   const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved);
+  const removal = useSavedWorkRemoval(live.client, tryOn.disabled, (id, removed) => {
+    tryOn.reconcileWork(id, removed); sceneState.reconcileWork(id, removed); live.refresh();
+  });
   const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
   const selectedItems = tryOn.catalog.selectedItems;
   const selectedModel = live.models.find(model => model.id === modelId);
@@ -179,7 +184,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       if (boundary.status !== "ready") { flash(boundary.body); return; }
-      if (liveBusy) return;
+      if (liveBusy || removal.locked) return;
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
       if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
       if (tryOn.sourceUnresolved) return;
@@ -259,7 +264,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             </View>}>{localPreview ? <Image source={primaryWork?.source} style={styles.matchImage} /> : liveProducts[0]?.source ? <Image onError={liveProducts[0].onImageError} source={liveProducts[0].source} style={styles.matchImage} /> : <OutlineIcon name="package" size={24} />}</CanvasActionButton>
           <View style={styles.generationAction}>
             {!localPreview ? <Text style={styles.liveCaption}>{live.submissionUnconfirmed && live.draft ? aiCopy.price(live.draft.command.terms.credits) : live.terms ? aiCopy.price(live.terms.display.credits) : aiCopy.feePending}</Text> : null}
-            <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined} disabled={!localPreview && tryOn.sourceUnresolved}
+            <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined} disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked)}
               label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
               busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || tryOn.sourceUnresolved && !tryOn.restoreError)} onPress={generate} icon="wand" />
           </View>
@@ -292,11 +297,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
       {!localPreview ? <>
         {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          disabled={tryOn.disabled} loading={live.loading} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
+          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
           onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
           : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
-          works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}
-          disabled={boundary.status === "ready" && tryOn.disabled}
+          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}
+          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
@@ -338,10 +343,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         }}
       /></>}
 
+      <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
         liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
-          disabled={boundary.status === "ready" && tryOn.disabled} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
+          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
           {shownTask?.state === "completed" ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}

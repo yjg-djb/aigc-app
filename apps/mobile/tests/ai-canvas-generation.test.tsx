@@ -14,7 +14,7 @@ vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotio
 vi.mock("react-native", async importOriginal => ({ ...await importOriginal<Record<string, unknown>>(),
   Modal: ({ visible, children }: { visible: boolean; children: ReactNode }) => visible ? <div role="dialog">{children}</div> : null,
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => <div data-testid={testID}>{children}</div>,
-  Pressable: ({ children, accessibilityLabel, accessibilityRole, accessibilityState, disabled, onPress }: { children?: ReactNode; accessibilityLabel?: string; accessibilityRole?: string; accessibilityState?: { selected?: boolean; busy?: boolean }; disabled?: boolean; onPress?: () => void }) => <button aria-label={accessibilityLabel} role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-busy={accessibilityState?.busy} disabled={disabled} onClick={onPress}>{children}</button>,
+  Pressable: ({ children, accessibilityLabel, accessibilityRole, accessibilityState, disabled, onPress, onLongPress, onAccessibilityAction }: { children?: ReactNode; accessibilityLabel?: string; accessibilityRole?: string; accessibilityState?: { selected?: boolean; busy?: boolean }; disabled?: boolean; onPress?: () => void; onLongPress?: () => void; onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void }) => <button aria-label={accessibilityLabel} role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-busy={accessibilityState?.busy} disabled={disabled} onClick={onPress} onContextMenu={event => { event.preventDefault(); if (!disabled) onLongPress?.(); }} onKeyDown={event => { if (event.key === "ContextMenu" && !disabled) onAccessibilityAction?.({ nativeEvent: { actionName: "manageWork" } }); }}>{children}</button>,
 }));
 const harness = vi.hoisted(() => ({ binding: "synthetic-session-account-A", accountId: "80000000-0000-4000-8000-000000000001", request: vi.fn(), commerceRequest: vi.fn() }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { requestWithMetadata: harness.request, request: harness.commerceRequest } }));
@@ -26,6 +26,7 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession:
 import { CreateScreen } from "../src/features/create/CreateScreen";
 import { StudioScreen } from "../src/features/studio/StudioScreen";
 import { RetainedEntry } from "../src/platform/navigation/RetainedEntry";
+import { savedWorkCopy as removalCopy } from "../src/shared/messages/savedWork";
 import { aiCanvasCopy as canvasCopy } from "../src/shared/messages/aiCanvas";
 
 const uuid = (n: number) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -44,7 +45,7 @@ function setup() {
   const confirmed = new Set<string>(), savedWorks = new Set<string>();
   const sources: Record<TryOnSource, TryOnSourceItem[]> = { work: [], favorite: [], cart: [] };
   const nonGarmentWorks = new Set<string>();
-  const controls = { loseSave: false, loseSubmit: false, rejectSubmit: "", rejectKind: "server", rejectStatus: 409,
+  const controls = { deleteDelay: null as Promise<void> | null, loseDelete: false, rejectDelete: false, staleWorkRead: false, loseSave: false, loseSubmit: false, rejectSubmit: "", rejectKind: "server", rejectStatus: 409,
     imageDelay: null as Promise<void> | null, imageFailure: false, sourceDelay: null as Promise<void> | null };
   const image = { dataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/mF8AAAAASUVORK5CYII=", expiresAt: new Date(Date.now() + 2000).toISOString() };
   harness.commerceRequest.mockResolvedValue({ items: [], cart_version: "1", item_limit: 50 });
@@ -53,6 +54,17 @@ function setup() {
     options.assertSessionBinding?.();
     expect(options.expectedSessionBinding).toBe(harness.binding);
     const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
+    if (options.method === "DELETE" && path.startsWith("/api/ai/private-results/")) {
+      const id = path.split("/").at(-1)!;
+      if (controls.deleteDelay) await controls.deleteDelay;
+      if (controls.rejectDelete) throw Error("synthetic deletion unavailable");
+      if (!controls.staleWorkRead) {
+        savedWorks.delete(id);
+        sources.work = sources.work.filter(item => item.id !== id);
+      }
+      if (controls.loseDelete) { controls.loseDelete = false; throw Error("synthetic lost deletion receipt"); }
+      return result(undefined, 204);
+    }
     if (path.startsWith("/api/ai/designer/sessions")) {
       const owned = [...sessions.entries()].filter(([key]) => key.startsWith(`${harness.accountId}:`)).map(([, value]) => value);
       if (path.endsWith("/credits")) return result({ availableCredits: 99 });
@@ -1099,4 +1111,142 @@ it("shows server stage changes in creation without submitting again while pollin
   await act(async () => { await vi.advanceTimersByTimeAsync(5000); }); await flush();
   expect(view.queryByText(canvasCopy.delivering)).toBeNull();
   expect(view.getByAltText(canvasCopy.design)).toBeDefined(); expect(writes()).toHaveLength(before);
+});
+
+const deletions = () => harness.request.mock.calls.filter(call => call[1].method === "DELETE");
+async function askToDelete(view: ReturnType<typeof render>, card: HTMLElement) {
+  // DOM boundary invokes the native long-press callback; real gesture timing remains a device check.
+  fireEvent.contextMenu(card); await flush();
+  fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.remove })); await flush();
+}
+it("long-press manages only own works without selecting or deleting, and cancel preserves selection", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 501, "作品甲"), garment("work", 502, "作品乙"));
+  h.sources.favorite.push(garment("favorite", 503, "收藏甲")); h.sources.cart.push(garment("cart", 504, "购物车甲"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const second = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 作品乙` });
+  await askToDelete(view, second);
+  expect(second.getAttribute("aria-selected")).toBe("false"); expect(deletions()).toHaveLength(0);
+  fireEvent.click(within(view.getAllByRole("dialog")[0]!).getAllByRole("button", { name: removalCopy.cancel }).at(-1)!); await flush();
+  expect(view.queryAllByRole("dialog")).toHaveLength(0); expect(deletions()).toHaveLength(0);
+  for (const [tab, title] of [[canvasCopy.favorites, "收藏甲"], [canvasCopy.cart, "购物车甲"]]) {
+    fireEvent.click(view.getByRole("tab", { name: tab! })); await flush();
+    fireEvent.contextMenu(view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${title}` })); await flush();
+    expect(view.queryAllByRole("dialog")).toHaveLength(0);
+  }
+  expect(writes()).toHaveLength(0);
+});
+it("confirms once, sends the generation ID, clears selection and ignores a stale catalog after deletion", async () => {
+  const h = setup(), item = garment("work", 511, "待删除作品"); h.sources.work.push(item); h.controls.staleWorkRead = true;
+  let release!: () => void; h.controls.deleteDelay = new Promise<void>(resolve => { release = resolve; });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` }));
+  const confirm = within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm });
+  fireEvent.click(confirm); fireEvent.click(confirm); await flush();
+  expect(deletions()).toHaveLength(1);
+  expect(deletions()[0]![0]).toBe(`/api/ai/private-results/${item.id}`);
+  expect(deletions()[0]![1]).toMatchObject({ auth: "required", replayPolicy: "never" });
+  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` })).toBeDefined();
+  await act(async () => release()); await flush();
+  expect(view.queryAllByRole("dialog")).toHaveLength(0);
+  expect(view.queryByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` })).toBeNull();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+});
+it.each(["scene", "non-garment"])("removes a selected %s work without selecting another work or keeping its image", async mode => {
+  const h = setup(), first = uuid(521), second = uuid(522);
+  for (const id of [first, second]) { h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id); }
+  if (mode === "scene") h.models.splice(0);
+  const source = { version: 1 as const, accountId: harness.accountId, agent: "creative" as const, projectId: first, id: first };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  const cards = view.getAllByRole("button", { name: new RegExp(mode === "scene" ? canvasCopy.sceneChoose : canvasCopy.selectDesign) });
+  const chosen = cards.find(card => card.getAttribute("aria-selected") === "true")!;
+  expect(chosen).toBeDefined();
+  await askToDelete(view, chosen);
+  fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm })); await flush();
+  expect(deletions()[0]![0]).toBe(`/api/ai/private-results/${first}`);
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  if (mode === "scene") expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
+  expect(view.getAllByRole("button", { name: new RegExp(mode === "scene" ? canvasCopy.sceneChoose : canvasCopy.selectDesign) })).toHaveLength(1);
+  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+});
+it("keeps an unrelated selected garment when deleting another work and offers an accessibility action", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 531, "保留作品"), garment("work", 532, "删除作品"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.keyDown(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 删除作品` }), { key: "ContextMenu" }); await flush();
+  fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.remove })); await flush();
+  fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm })); await flush();
+  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 保留作品` }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined(); expect(writes()).toHaveLength(0);
+});
+it("does not pretend a failed deletion succeeded; closing refreshes and clears the uncertain selection", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 541, "保留作品")); h.controls.rejectDelete = true;
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · 保留作品` }));
+  fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm })); await flush();
+  expect(view.getByText(removalCopy.unknown)).toBeDefined(); expect(deletions()).toHaveLength(1);
+  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 保留作品` })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: removalCopy.refresh })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  requestImage(view); await flush(); expect(writes()).toHaveLength(0); expect(deletions()).toHaveLength(1);
+});
+it("retries a lost deletion reply only on an explicit tap using the same ID", async () => {
+  const h = setup(), item = garment("work", 551, "待删除作品"); h.sources.work.push(item); h.controls.loseDelete = true;
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` }));
+  fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
+  expect(view.getByText(removalCopy.unknown)).toBeDefined(); expect(deletions()).toHaveLength(1);
+  fireEvent.click(view.getByRole("button", { name: removalCopy.retry })); await flush();
+  expect(deletions()).toHaveLength(2); expect(deletions()[1]![0]).toBe(deletions()[0]![0]);
+  expect(view.queryAllByRole("dialog")).toHaveLength(0); expect(writes()).toHaveLength(0);
+});
+it("holds the result as unknown on blur and never applies a late deletion to a different account", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 561, "旧账号作品"));
+  let release!: () => void; h.controls.deleteDelay = new Promise<void>(resolve => { release = resolve; });
+  const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}><StudioScreen {...studioProps} /></RetainedEntry>;
+  const view = render(screen(true)); await flush();
+  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · 旧账号作品` }));
+  fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
+  view.rerender(screen(false)); await flush(); expect(view.queryAllByRole("dialog")).toHaveLength(0);
+  view.rerender(screen(true)); await flush(); expect(view.getByText(removalCopy.unknown)).toBeDefined();
+  expect(deletions()).toHaveLength(1);
+  harness.binding = "synthetic-session-account-B"; harness.accountId = uuid(2);
+  h.sources.work = [garment("work", 562, "新账号作品")];
+  view.rerender(screen(true)); await flush();
+  await act(async () => release()); await flush();
+  expect(view.queryAllByRole("dialog")).toHaveLength(0);
+  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新账号作品` })).toBeDefined(); expect(writes()).toHaveLength(0);
+});
+it("does not offer deletion while an outfit is being generated", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 571, "生成中的作品"));
+  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  fireEvent.contextMenu(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 生成中的作品` })); await flush();
+  expect(view.queryAllByRole("dialog")).toHaveLength(0); expect(deletions()).toHaveLength(0);
+});
+
+it("hides a delivered scene when its selected source is deleted without dispatching a replacement", async () => {
+  const h = setup(), id = uuid(581); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id);
+  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  const display = [...h.drafts.values()][0]!.command.body.idempotencyKey;
+  h.complete(display); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined(); const count = writes().length;
+  await askToDelete(view, view.getByRole("button", { name: new RegExp(canvasCopy.sceneChoose) }));
+  fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull();
+  expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(writes()).toHaveLength(count);
+});
+it("does not resurrect a removed scene source when its image arrives after deletion", async () => {
+  const h = setup(), id = uuid(591); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id);
+  let release!: () => void; h.controls.imageDelay = new Promise<void>(resolve => { release = resolve; });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  await askToDelete(view, view.getByRole("button", { name: new RegExp(canvasCopy.sceneChoose) }));
+  fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
+  await act(async () => release()); await flush();
+  expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
+  expect(view.queryByRole("button", { name: new RegExp(canvasCopy.sceneChoose) })).toBeNull();
+  expect(writes()).toHaveLength(0);
 });

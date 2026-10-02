@@ -26,6 +26,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   const [restoredWorkDisplay, setRestoredWorkDisplay] = useState(false);
   const [restoredSource, setRestoredSource] = useState<DisplaySource | null>(null);
   const initialized = useRef(false), edited = useRef(false);
+  const [sourceReady, setSourceReady] = useState(false);
   if (chosenModelId === undefined && live.models[0]) setModelId(live.models[0].id);
   const modelId = chosenModelId === undefined ? live.models[0]?.id ?? null : chosenModelId;
   const saved = live.task?.tryOn ?? (live.draft?.command.agent === "display" && "mode" in live.draft.command.body.input ? live.draft.command.body.input : null);
@@ -43,7 +44,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
         if (!active || edited.current) return;
         const work = tasks.find(task => task.agent === "creative" && task.design?.taskId === sceneDraft.selection.sourceTaskId);
         if (!work) { setRestoreError(copy.sourceUnavailable); return; }
-        initialized.current = true; setModelId(sceneDraft.modelId); setScene(sceneDraft.selection.scene); setWorkId(work.id); setRestoreError(null);
+        initialized.current = true; setSourceReady(true); setModelId(sceneDraft.modelId); setScene(sceneDraft.selection.scene); setWorkId(work.id); setRestoreError(null);
       }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
       return () => { active = false; };
     }
@@ -53,7 +54,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       setRestoredWorkDisplay(true);
       void live.client.displaySource(taskReference(live.client.accountId, live.task), abort.signal).then(value => {
         if (!active || edited.current) return;
-        initialized.current = true; setRestoredSource(value); setWorkId(value.workId);
+        initialized.current = true; setSourceReady(true); setRestoredSource(value); setWorkId(value.workId);
         setModelId(value.modelId); setScene(value.scene); setRestoreError(null);
       }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
       return () => { active = false; abort.abort(); };
@@ -63,50 +64,56 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
     if (saved && (source?.agent !== "creative" || live.submissionUnconfirmed || canvasPending(live.task))) {
       void catalogRef.current.restore(saved.items).then(() => {
         if (!active || edited.current) return;
-        initialized.current = true; setModelId(saved.modelId); setScene(saved.scene); setRestoreError(null);
+        initialized.current = true; setSourceReady(true); setModelId(saved.modelId); setScene(saved.scene); setRestoreError(null);
       }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
     } else if (source?.agent === "creative") {
       void client.tryOnSource("work", source.id).then(item => {
         if (!active || edited.current) return;
         selectedTryOnItems([item]);
-        catalogRef.current.toggle(item); initialized.current = true; setRestoreError(null);
+        catalogRef.current.toggle(item); initialized.current = true; setSourceReady(true); setRestoreError(null);
       }).catch(error => {
         if (!active || edited.current) return;
         if (error && typeof error === "object" && "code" in error && error.code === "AI_TRY_ON_SLOT_UNAVAILABLE") {
           // A ring is a valid design for the existing single-work/model display contract.
           // Its authoritative task and private image are read by the work display hook.
-          setWorkId(source.id); initialized.current = true; setRestoreError(null);
+          setWorkId(source.id); initialized.current = true; setSourceReady(true); setRestoreError(null);
         } else setRestoreError(agentWorkspaceError(error, "read"));
       });
     } else if (!catalog.pages.work.loading && !catalog.pages.work.error) {
       const first = catalog.pages.work.items.find(item => item.slot !== null && item.unavailableReason === null);
       if (first) catalogRef.current.toggle(first);
       else setWorkId(catalog.pages.work.items.find(item => item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE")?.id ?? null);
-      initialized.current = true;
+      initialized.current = true; setSourceReady(true);
     }
     return () => { active = false; };
   }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision]);
   const busy = live.loading || live.busy || canvasPending(live.task);
   const disabled = busy || live.submissionUnconfirmed || !live.client;
-  const sourceUnresolved = !initialized.current && !edited.current && !sceneDraft
+  const sourceUnresolved = !sourceReady && !sceneDraft
     && live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative";
   return { catalog, modelId, scene, workId, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {
       if (disabled) return;
-      edited.current = true; setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null); catalog.toggle(item);
+      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null); catalog.toggle(item);
     },
     selectWork(id: string) {
       if (disabled) return;
-      edited.current = true; catalog.cancelRestore(); setRestoreError(null); setWorkId(id);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setWorkId(id);
     },
     selectModel(id: string | null) {
       if (disabled) return;
-      edited.current = true; catalog.cancelRestore(); setRestoreError(null); setModelId(id);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setModelId(id);
     },
     changeScene(value: string) {
       if (disabled) return;
-      edited.current = true; catalog.cancelRestore(); setRestoreError(null); setScene(value);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setScene(value);
+    },
+    reconcileWork(id: string, revoked: boolean) {
+      edited.current = true; setSourceReady(true); catalog.reconcileWork(id, revoked); setRestoreError(null);
+      if (workId === id || restoredSource?.workId === id) {
+        setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null);
+      }
     },
     retryRestore() { setRestoreError(null); setRestoreRevision(value => value + 1); },
   };

@@ -8,12 +8,15 @@ import { useDisplayWork } from "./useDisplayWork.ts";
 export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene: string, source?: TaskReference, modelId: string | null = null, workId?: string | null, restored?: DisplaySource | null, awaitingSource = false) {
   const [selectedId, setSelectedId] = useState<string | null>(source?.agent === "creative" ? source.id : null);
   const [accepted, setAccepted] = useState<{ id: string; signature: string } | null>(null);
-  const targetId = workId ?? selectedId;
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
+  const [cleared, setCleared] = useState(false);
+  const candidateId = workId ?? selectedId;
+  const targetId = candidateId && !removed.has(candidateId) ? candidateId : null;
   const direct = useDisplayWork(live.client, targetId ?? undefined);
   const directTask = direct.task;
   const works = sceneWorks(live.client ? [...live.history,
-    ...(directTask && !live.history.some(task => task.id === directTask.id) ? [directTask] : [])] : []);
-  const selected = targetId !== null ? direct.task : !awaitingSource ? works[0] : undefined;
+    ...(directTask && !live.history.some(task => task.id === directTask.id) ? [directTask] : [])] : []).filter(task => !removed.has(task.id));
+  const selected = targetId !== null ? direct.task : !awaitingSource && !cleared ? works[0] : undefined;
   const signature = JSON.stringify([selected?.id, selected?.design, modelId, scene.trim()]);
   const task = live.task;
   const matchesRestored = restored?.id === task?.id && restored?.workId === selected?.id
@@ -26,7 +29,11 @@ export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene
     retry: direct.retry,
     accept(task: AgentTask) { setAccepted({ id: task.id, signature }); },
     select(task: AgentTask) { if (live.busy || live.submissionUnconfirmed || canvasPending(live.task)) return;
-      setSelectedId(task.id); live.dismissError(); },
+      setCleared(false); setSelectedId(task.id); live.dismissError(); },
+    reconcileWork(id: string, revoked: boolean) {
+      if (revoked) setRemoved(current => new Set([...current, id]));
+      if (targetId === id || selected?.id === id) { setSelectedId(null); setCleared(true); setAccepted(null); }
+    },
     edited() { live.dismissError(); },
     generate() { if (!selected) return; return live.generateDisplay(selected, modelId, scene, task => setAccepted({ id: task.id, signature })); },
   };
