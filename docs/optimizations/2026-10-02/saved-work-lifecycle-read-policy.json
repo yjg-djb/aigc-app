@@ -1,0 +1,14 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "oss:GetBucketLifecycle"
+      ],
+      "Resource": [
+        "acs:oss:*:1124450751804435:ido-ai-private-staging-34bcd682"
+      ]
+    }
+  ]
+}

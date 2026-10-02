@@ -1,0 +1,201 @@
+{
+  "status": "audit-completed-lifecycle-access-unresolved",
+  "provenance": {
+    "kind": "human-supplied-terminal-screenshot",
+    "transcription": "visible report fields; not a direct agent server session",
+    "attachment": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-8477ea99-35b2-47f2-8007-430ca2a0f4bd.png",
+    "sha256": "d396f09028c149da79dab065c9d8bbab8f4d5f51ffa1e7f20b2dd16f8e01f91d"
+  },
+  "baseline": "68f57a029",
+  "checkpoint": "checkpoint/saved-work-audit-live-before-20261002-68f57a029",
+  "command": {
+    "path": "docs/optimizations/2026-10-02/saved-work-object-audit-v2-command.txt",
+    "bytes": 27633,
+    "sha256": "e2f78f39564a7cf3612db3e543b4f5d103d8a1c5e49b13b4760e692da617ad33",
+    "sourceCommit": "59d28591cba40c1b70501e6879abf604f2febfbf"
+  },
+  "target": {
+    "deployment": "34bcd68236c945dcaa6c181b1d505867",
+    "bucket": "ido-ai-private-staging-34bcd682",
+    "owner": "1124450751804435",
+    "region": "cn-shenzhen",
+    "apiImage": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+    "runtimeManifest": "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650"
+  },
+  "observed": {
+    "status": "IDO_SAVED_WORK_AUDIT_OK",
+    "checkedAt": "2026-10-02T14:29:29.702438+00:00",
+    "recheckedAt": "2026-10-02T14:29:30.255822+00:00",
+    "summary": {
+      "total": 13,
+      "verifiedPresent": 0,
+      "missing": 11,
+      "unverified": 2,
+      "recoveryCandidates": 0
+    },
+    "lifecycleStatus": "permission_denied",
+    "lifecycleAfterStatus": "permission_denied",
+    "lifecycleStable": false,
+    "lifecycleReadyForRetention": false,
+    "works": [
+      {
+        "ref": "fe89f18f09fa",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "3d6f9f2fab9b",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "ef535a092cf4",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "e44e9218df66",
+        "object": "revoked_not_read",
+        "state": "revoked",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "a6b32a6bd276",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "bf72b9cb48e9",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "b314acc0b755",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "73509429ef04",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "b218ee2a204",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "ebc40a2c18df",
+        "object": "revoked_not_read",
+        "state": "revoked",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "c59cbf1a2abb",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "95ab99cec9c6",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      },
+      {
+        "ref": "6549b31decd0",
+        "object": "missing",
+        "state": "active",
+        "expired": true,
+        "bindingValid": true,
+        "cleanupState": "absence_observed",
+        "cleanupEligible": true,
+        "recoveryCandidate": false
+      }
+    ],
+    "databaseWrites": 0,
+    "objectWrites": 0,
+    "servicesRestarted": 0,
+    "paidAiCalls": 0,
+    "mobileBuilds": 0
+  },
+  "interpretation": {
+    "currentKeysMissing": 11,
+    "revokedObjectsIntentionallyNotRead": 2,
+    "ruleChangeVerified": false,
+    "lifecycleChangeState": "unknown; differing denied-response digests do not prove rule changes",
+    "deletionCause": "not established",
+    "otherBackupCopies": "not audited",
+    "recoveryEligible": 0,
+    "retentionReady": false
+  },
+  "next": {
+    "first": "read full lifecycle configuration using an already authorized OSS console identity",
+    "alternative": "administrator reviews the fixed-bucket GetBucketLifecycle policy for the actual audit RAM identity; then rerun V2",
+    "permissionPolicyApplied": false,
+    "lifecycleChanged": false,
+    "retentionDeployed": false,
+    "deviceAccepted": false
+  },
+  "validation": {
+    "businessCodeChanged": false,
+    "newRuntimeTests": 0,
+    "existingTestEvidence": "saved-work-object-audit-v2-evidence.json"
+  }
+}
