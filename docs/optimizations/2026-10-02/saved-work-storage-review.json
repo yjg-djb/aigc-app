@@ -1,0 +1,27 @@
+{
+  "format": "ido-saved-work-storage-review-v1",
+  "reviewedAt": "2026-10-02T14:56:01Z",
+  "validForSeconds": 86400,
+  "deployment": "34bcd68236c945dcaa6c181b1d505867",
+  "bucket": "ido-ai-private-staging-34bcd682",
+  "region": "cn-shenzhen",
+  "owner": "1124450751804435",
+  "source": "user-confirmed-oss-console-screenshot",
+  "consoleScreenshotSha256": "9bfd2a9099590450246d7224bdd2a14af96dc849727018494dfd7cdd2a853abd",
+  "consoleRuleList": "empty",
+  "accessTrackingEnabled": false,
+  "automaticLifecycleReadVerified": false,
+  "objectAudit": {
+    "screenshotSha256": "d396f09028c149da79dab065c9d8bbab8f4d5f51ffa1e7f20b2dd16f8e01f91d",
+    "status": "IDO_SAVED_WORK_AUDIT_OK",
+    "total": 13,
+    "missing": 11,
+    "revokedNotRead": 2,
+    "verifiedPresent": 0,
+    "recoveryCandidates": 0
+  },
+  "retentionPolicy": "until-user-deletes",
+  "historicalBackfill": false,
+  "deletionCause": "not-established",
+  "historicalLifecycleState": "not-established"
+}
