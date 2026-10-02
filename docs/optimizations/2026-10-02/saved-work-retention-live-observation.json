@@ -1,0 +1,114 @@
+{
+  "status": "saved-work-retention-live-receipt-and-external-https-verified",
+  "recordedAt": "2026-10-02T16:01:08.676770+00:00",
+  "baseline": "c2b26ee46",
+  "checkpoint": "checkpoint/saved-work-live-before-20261002-c2b26ee46",
+  "hostEvidence": {
+    "kind": "user-provided terminal screenshot",
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-c43cc420-867d-4ff5-87cc-879dbc292081.png",
+    "bytes": 382308,
+    "sha256": "2c469eeaa368287278baf7c49047383863d107d377ad0b9011ee586c32d20a38",
+    "receipt": {
+      "admissionOpen": true,
+      "automaticDatabaseRestore": false,
+      "deviceAccepted": false,
+      "historicalImagesRecovered": 0,
+      "images": {
+        "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+        "api": "sha256:85bb7786d2f0ceef91a26af85efee1a121f097099a88a7f584ac9976b35beb12"
+      },
+      "mobileBuilds": 0,
+      "operation": "saved-work-switch-20261002-v1",
+      "paidCalls": 0,
+      "postcheck": {
+        "databaseWrites": 0,
+        "schemaChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+        "servicesRestarted": 0,
+        "status": "saved-work-live-readonly-verified",
+        "storageEvidenceSha256": "ee6a5f88e18550b0e21cb731fcfd03222b3e3cc02b793ae60ac8ad8efd938c92"
+      },
+      "retentionEnabled": true,
+      "runtimeManifest": "0d0bf7067bbddd5f0e5bc25aeecdcf2d3f09e2221bcc3931afa7b28baf769d39",
+      "schemaChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+      "serverImageBuilds": 1,
+      "sourceCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+      "status": "saved-work-retention-live",
+      "storageEvidenceSha256": "ee6a5f88e18550b0e21cb731fcfd03222b3e3cc02b793ae60ac8ad8efd938c92",
+      "storageEvidenceSource": "user-confirmed-oss-console-screenshot"
+    },
+    "independentHostAccessUsed": false,
+    "deploymentTimestamp": "not included in screenshot"
+  },
+  "localReceiptCrossCheck": {
+    "status": "saved-work-live-receipt-locally-matched",
+    "sealedSha256": "533c8d50e45808ed450da3466ed897076c7f63a6ab444acb20c3c52d551f5840",
+    "derivedFiles": 90,
+    "manifestSha256": "0d0bf7067bbddd5f0e5bc25aeecdcf2d3f09e2221bcc3931afa7b28baf769d39",
+    "templateSha256": "df88d5b5b658180cb475ba868d020676df0b15bfd0ba45ab7ffbd98aadc18f65",
+    "manifestMatchesReceipt": true,
+    "apiImage": "sha256:85bb7786d2f0ceef91a26af85efee1a121f097099a88a7f584ac9976b35beb12",
+    "sourceCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+    "runtimeRoot": "/srv/ido-mobile-candidate-v1/saved-work-20261002-v1",
+    "hostOperationsExecuted": 0,
+    "databaseWrites": 0,
+    "modelCalls": 0,
+    "newServerImagesBuilt": 0,
+    "mobileBuilds": 0
+  },
+  "externalCheck": {
+    "path": "saved-work-retention-live-https.json",
+    "count": 11,
+    "startedAt": "2026-10-02T15:48:01.718Z",
+    "finishedAt": "2026-10-02T15:48:02.252Z",
+    "status": "workspace-live-https-readonly-passed",
+    "sha256": "977558dc0c2f355a14d408aa4a4a26507da7a1572e09d0faa67b495c65477712",
+    "inheritedReleaseLabelIsNotImageProof": true
+  },
+  "remaining": {
+    "historicalMissingObjects": 11,
+    "historicalRevokedObjectsNotRead": 2,
+    "historicalImagesRecovered": 0,
+    "newSavedWorkObserved": false,
+    "afterTemporaryExpiryLiveReadObserved": false,
+    "authenticatedSameSourceDisplayAccepted": false,
+    "deviceAccepted": false,
+    "mobileWorkDeleteEntry": "existing controller and panel are not referenced by active screens",
+    "deleteUiProposalApproved": false,
+    "automaticLifecycleReadVerified": false
+  },
+  "thisTurn": {
+    "businessWrites": 0,
+    "servicesRestarted": 0,
+    "newServerImagesBuilt": 0,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "uiChanged": false
+  },
+  "counterScope": "Receipt serverImageBuilds=1 describes user-executed deployment. postcheck writes/restarts=0 describe only its independent check. This turn did read-only HTTPS and local artifact derivation.",
+  "next": "New explicit save, reopen, read after original temporary expiry, same-source/same-model display. Approve and implement mobile deletion entry before device deletion acceptance. Keep original mountain and timing/effect cases open.",
+  "sourceReview": {
+    "commit": "c2b26ee46",
+    "kind": "read-only symbol/reference and active-screen review",
+    "panelReferencesInProduction": [
+      "apps/mobile/src/features/create/AiPrivateResultPanel.tsx"
+    ],
+    "files": {
+      "apps/mobile/App.tsx": "9faba5ca3c72cdcc470ec61e10dfc697bdb7913399dcaa6b2af0ab8b5c64e050",
+      "apps/mobile/src/features/create/CreateScreen.tsx": "944e4323543790359891d69e3827624a2b8035ef3c236432ee7cbe19415d2d2b",
+      "apps/mobile/src/features/studio/StudioScreen.tsx": "b3f6f124f629688cad4c407232aa8a971074c0152fe2d96afd1b612ca5be0972",
+      "apps/mobile/src/features/studio/StudioSceneSources.tsx": "52a3581bd322e2db3f298cd4cb3ac3943ff2aed89722b63801dd67076ddf89bb",
+      "apps/mobile/src/features/create/AiPrivateResultPanel.tsx": "4f48a6e72a703068056e1df3be19afc7ef98575a008015901e61f37725d6c726",
+      "apps/mobile/src/features/create/useAiPrivateResult.ts": "c0a10d1434ebb5a8963afd90efe05d0158e7d18d6e87f91a1bd5e3b2eb2724b9",
+      "apps/mobile/src/shared/ai/aiPrivateResultController.ts": "321ed89f247fa167bd14d06ac65c086e7002c6d1897e9325e837177faa709161"
+    },
+    "uiChanged": false
+  },
+  "thisTurnValidation": {
+    "receiptManifestReproducedFromSealedDelivery": true,
+    "httpsChecksPassed": 11,
+    "documentLinksVerified": true,
+    "originalActivationCommandUnchanged": true,
+    "businessTestsRerun": false,
+    "reason": "No production changes this turn; existing business test evidence remains historical."
+  }
+}
