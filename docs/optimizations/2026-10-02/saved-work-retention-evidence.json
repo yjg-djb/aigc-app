@@ -1,0 +1,185 @@
+{
+  "recordedAt": "2026-10-02T07:36:40.175793+00:00",
+  "status": "source-verified-not-deployed",
+  "sourceCommit": "14c85537bb991283fe2adbe073c55ac9c8560b16",
+  "baseline": "16d559523",
+  "checkpoint": "checkpoint/saved-work-retention-before-20261002-16d559523",
+  "userPolicy": "Confirmed saved works are retained until the user deletes them; unconfirmed temporary results retain the existing expiry.",
+  "schemaChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+  "tests": {
+    "distinctPassed": 359,
+    "postgresHttp": 278,
+    "unit": 81,
+    "failed": 0,
+    "pending": 0,
+    "files": [
+      {
+        "file": "agent-app-media-postgres.test.ts",
+        "passed": 12,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "agent-app-runtime-postgres.test.ts",
+        "passed": 18,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "ai-private-cleanup.test.ts",
+        "passed": 26,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "ai-private-result.test.ts",
+        "passed": 25,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "creative-agent-private-result.test.ts",
+        "passed": 30,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "designer-purchase-source-postgres.test.ts",
+        "passed": 187,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "designer-workspace-postgres.test.ts",
+        "passed": 32,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "display-try-on-postgres.test.ts",
+        "passed": 17,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "flow-records-readonly-postgres.test.ts",
+        "passed": 5,
+        "failed": 0,
+        "pending": 0
+      },
+      {
+        "file": "saved-work-retention-postgres.test.ts",
+        "passed": 7,
+        "failed": 0,
+        "pending": 0
+      }
+    ],
+    "retentionCases": [
+      {
+        "name": "the explicit operator is read-only by default and refuses the wrong database or code",
+        "status": "passed"
+      },
+      {
+        "name": "shares the original migration lock and leaves no schema when another migration owns it",
+        "status": "passed"
+      },
+      {
+        "name": "reproduces the legacy expiry and does not resurrect old confirmations on installation",
+        "status": "passed"
+      },
+      {
+        "name": "preserves the exact work after expiry for content, history, confirmation, scene and try-on; delete still wins",
+        "status": "passed"
+      },
+      {
+        "name": "preservation cannot be forged, edited or deleted and a partial schema fails closed",
+        "status": "passed"
+      },
+      {
+        "name": "serializes duplicate confirmations and concurrent deletion without resurrecting the work",
+        "status": "passed"
+      },
+      {
+        "name": "the real cleanup worker removes expired and deleted objects, preserving a saved object after the real grace period",
+        "status": "passed"
+      }
+    ],
+    "postgresVersion": "16.15",
+    "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "providersAndObjectNetwork": "synthetic fixtures; real PostgreSQL, service/HTTP paths and database clock",
+    "finalReplayRegressionPassed": 18,
+    "repeatTestsCountedOnce": true
+  },
+  "developmentFailuresResolved": [
+    "SQL dollar delimiter encoding corrected",
+    "complete 0138 fixture seeded with Agent durable task SQL",
+    "legacy rollback requires PostgreSQL 16.15; no guard relaxed",
+    "purchase suite separately rerun on required 56437 port",
+    "cleanup assertion uses authenticated image read instead of assuming SDK request path format"
+  ],
+  "staticChecks": [
+    "TypeScript strict noEmit for changed source/test dependency graph",
+    "ESLint changed TS/MJS files",
+    "node --check explicit schema operator",
+    "git diff --check"
+  ],
+  "files": [
+    {
+      "path": "ops/designer-workspace/saved-work-schema-operation.mjs",
+      "gitBytes": 3378,
+      "sha256": "340b71f3dbb35befc4ddce295fcb5193f47344c738bd272dc5e1509d194c66f6"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-retention-schema.ts",
+      "gitBytes": 8141,
+      "sha256": "80160691ce6b153a32c89635e601c13269fa8e516611e0be1aa30e31cec700d8"
+    },
+    {
+      "path": "server/storage/postgres/agent-app-task-repository.ts",
+      "gitBytes": 21736,
+      "sha256": "157de7365706b0e70c0e7e4c0c0b7e1c776cc6a12c6f69dff968115542b24c5b"
+    },
+    {
+      "path": "server/storage/postgres/ai-private-result-repository.ts",
+      "gitBytes": 4217,
+      "sha256": "cec06bda350dfc9ed3687e6539fa7a05486aeea3ffc84eeeba3bc4a727da11c4"
+    },
+    {
+      "path": "server/storage/postgres/confirmed-design-repository.ts",
+      "gitBytes": 8814,
+      "sha256": "2af30b29af809c33484d47ff9ef896ead840730c2d9a0faf19f1eed6746ec3bb"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-source.ts",
+      "gitBytes": 7273,
+      "sha256": "59dea00ce345316359455f1d452753590f624b459d29e1c4083a31a99faa5e16"
+    },
+    {
+      "path": "server/storage/postgres/display-try-on-repository.ts",
+      "gitBytes": 13798,
+      "sha256": "d0c358cb92333bff52066c60200e21905b5a4acb3c053f7b853340f414b8a716"
+    },
+    {
+      "path": "tests/integration/saved-work-retention-postgres.test.ts",
+      "gitBytes": 19485,
+      "sha256": "c358b6381809d6047eb8eff315ddbf1c87f45eda589bb7a0149c522eb79aa7ad"
+    }
+  ],
+  "liveSchemaInstalled": false,
+  "liveApiUpdated": false,
+  "historicalImagesRecovered": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "uiChanged": false,
+  "serverWrites": 0,
+  "deviceAccepted": false,
+  "remaining": [
+    "read-only audit of 13 historical saved image objects and storage lifecycle",
+    "reviewed historical preservation/recovery when bytes are verified",
+    "fixed-server API and additive schema delivery with backup/restore rehearsal",
+    "live saved-work reopen/display/delete acceptance",
+    "original same-model display P0 and stage timing/effect acceptance"
+  ],
+  "fixtureContainersRemoved": true,
+  "fixtureDatabasesDropped": true
+}

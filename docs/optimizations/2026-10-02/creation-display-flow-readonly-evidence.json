@@ -1,7 +1,7 @@
 {
   "recordedAt": "2026-10-02T05:24:41.401512+00:00",
   "sourceCommit": "00562d6fef47032f00ec0b935575b8a92f92af67",
-  "status": "prepared-not-executed-on-server",
+  "status": "server-readonly-success-received-via-user-screenshot",
   "command": {
     "bytes": 14453,
     "sha256": "ea4a23dec9e33d3fb6b3ed795f6d749fc81247e93fc9834567d03c0fd70b0bb8"
@@ -47,5 +47,7 @@
   "paidCalls": 0,
   "mobileBuilds": 0,
   "serverWrites": 0,
-  "deviceAccepted": false
+  "deviceAccepted": false,
+  "serverObservation": "creation-display-flow-live-observation.json",
+  "fullSessionTaskOutputReceived": false
 }

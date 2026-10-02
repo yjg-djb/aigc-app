@@ -1,0 +1,103 @@
+{
+  "status": "server-readonly-success-received-via-user-screenshot",
+  "checkedAtUtc": "2026-10-02T06:10:44.211981+00:00",
+  "attachmentName": "codex-clipboard-5f05bb73-1466-40c4-a834-142599a61274.png",
+  "attachmentSha256": "459e86abe98d134e445f03842f031020ce58fc107cd2f0be3eda53bcd917375d",
+  "fullSessionTaskOutputReceived": false,
+  "completionMarker": "IDO_FLOW_READONLY_OK",
+  "apiImage": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+  "agentImage": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+  "databaseImage": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+  "counts": {
+    "sessions": 17,
+    "storedDraftRows": 0,
+    "confirmedDistinctWorks": 13,
+    "confirmedUsableImagesNow": 0,
+    "completedUnconfirmedCreatives": 1
+  },
+  "taskStates": [
+    {
+      "agent": "creative",
+      "status": "completed",
+      "amount": 14
+    },
+    {
+      "agent": "creative",
+      "status": "failed",
+      "amount": 5
+    },
+    {
+      "agent": "display",
+      "status": "completed",
+      "amount": 12
+    },
+    {
+      "agent": "display",
+      "status": "failed",
+      "amount": 6
+    }
+  ],
+  "visibleTaskTimings": [
+    {
+      "ref": "3579577a0edf",
+      "agent": "display",
+      "state": "completed",
+      "firstStartDelaySeconds": 0.889,
+      "startToTerminalSeconds": 118.913
+    },
+    {
+      "ref": "73509429ef04",
+      "agent": "creative",
+      "state": "completed",
+      "firstStartDelaySeconds": 1.06,
+      "startToTerminalSeconds": 192.395
+    },
+    {
+      "ref": "3409611acf59",
+      "agent": "display",
+      "state": "failed",
+      "failureCode": "AI_AGENT_UNDELIVERED",
+      "firstStartDelaySeconds": 0.907,
+      "startToTerminalSeconds": 204.053
+    },
+    {
+      "ref": "b218eea2a204",
+      "agent": "creative",
+      "state": "completed",
+      "firstStartDelaySeconds": 1.027,
+      "startToTerminalSeconds": 115.475
+    },
+    {
+      "ref": "593c4502d5b4",
+      "agent": "display",
+      "state": "failed",
+      "failureCode": "AI_AGENT_UNDELIVERED",
+      "firstStartDelaySeconds": 0.511,
+      "startToTerminalSeconds": 168.872
+    },
+    {
+      "ref": "fe89f18f09fa",
+      "agent": "creative",
+      "state": "completed",
+      "firstStartDelaySeconds": 1.302,
+      "startToTerminalSeconds": 120.057
+    }
+  ],
+  "interpretationLimits": [
+    "storedDraftRows is not device-visible draft count",
+    "source usable is database metadata only, not verified stored bytes",
+    "historical display source now unavailable does not imply historical dispatch used a wrong source",
+    "timing includes the service chain, not pure inference or device first-visible time",
+    "incomplete screenshot does not establish every recent task outcome"
+  ],
+  "configuredRetention": {
+    "artifactMs": 86400000,
+    "mediaGrantMs": 3600000,
+    "evidence": "pinned local host-runtime template matching previous deployment receipt; no fresh server configuration read this turn"
+  },
+  "databaseWrites": 0,
+  "servicesRestarted": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "deviceAccepted": false
+}
