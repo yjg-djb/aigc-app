@@ -1,0 +1,28 @@
+sudo -n python3 -I -B - <<'IDO_SOURCE_CHECK'
+import os, stat, pwd, json, hashlib
+p = '/home/ecs-user/ido-workspace-confirmed-update-20261001.py'
+expected = '1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93'
+fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+try:
+    s = os.fstat(fd)
+    digest = None
+    if stat.S_ISREG(s.st_mode) and 0 < s.st_size <= 131072:
+        with os.fdopen(fd, 'rb', closefd=False) as f:
+            digest = hashlib.sha256(f.read(131073)).hexdigest()
+    identity = lambda x: (x.st_dev, x.st_ino, x.st_mode, x.st_uid, x.st_nlink, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+    checks = {
+        'regularFile': stat.S_ISREG(s.st_mode),
+        'singleLink': s.st_nlink == 1,
+        'sizeMatches': s.st_size == 80828,
+        'ownerAllowed': s.st_uid in (0, pwd.getpwnam('ecs-user').pw_uid),
+        'notGroupOrWorldWritable': not bool(s.st_mode & 0o022),
+        'sha256Matches': digest == expected,
+        'stable': identity(s) == identity(os.fstat(fd)) == identity(os.stat(p, follow_symlinks=False))
+    }
+    print(json.dumps({'mode': oct(stat.S_IMODE(s.st_mode)), 'uid': s.st_uid,
+        'gid': s.st_gid, 'links': s.st_nlink, 'bytes': s.st_size, 'sha256': digest,
+        'failedChecks': [k for k, ok in checks.items() if not ok],
+        'filesChanged': 0, 'servicesRestarted': 0}, indent=2))
+finally:
+    os.close(fd)
+IDO_SOURCE_CHECK

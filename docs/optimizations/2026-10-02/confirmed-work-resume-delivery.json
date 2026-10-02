@@ -1,5 +1,5 @@
 {
-  "status": "prepared-not-executed",
+  "status": "attempted-stopped-before-controller-source-metadata",
   "toolCommit": "2c7a3babbe1efbd7248d9431b83cae04839f484a",
   "checkpoint": "checkpoint/confirmed-resume-before-20261002-7259e2857",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
@@ -50,5 +50,23 @@
     "initialRun": "30 passed, 6 fixture failures: missing container DAC_OVERRIDE and expected DeployError type; corrected test environment/types; full final run passed with no skips"
   },
   "recoveryReceiptExpectedSha256": "f49044c2b402d6a4a6a731cd4878aa6db8dde930f4b19e00ce01a98a31fad6a0",
-  "rollback": "Inherited one-attempt restart of the original drafts runtime, with new TLS on both unit and UID state worker; old/new gates and health checked; no automatic database restore. If recovery fails, fail closed and preserve volumes and evidence."
+  "rollback": "Inherited one-attempt restart of the original drafts runtime, with new TLS on both unit and UID state worker; old/new gates and health checked; no automatic database restore. If recovery fails, fail closed and preserve volumes and evidence.",
+  "remoteAttempted": true,
+  "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-0a8bd9c3-b495-4420-b764-29a858227584.png",
+  "observedFailure": {
+    "status": "workspace-confirmed-resume-not-completed",
+    "code": "RESUME_SOURCE_METADATA",
+    "phase": "read-original-before-inputs-and-controller",
+    "stopOrSwitchReached": false,
+    "newOperationIntentReached": false,
+    "exactMetadataMismatchKnown": false,
+    "diagnosticCommand": "confirmed-work-source-metadata-readonly.txt",
+    "commandSha256": "826d1b5f726d0e4d288bde86c3e89175531fde48df1790f397023909e559c28a"
+  },
+  "postFailureExternalCheck": {
+    "record": "confirmed-work-resume-metadata-stop-https.json",
+    "passed": 11,
+    "startedAt": "2026-10-02T03:29:44.355Z"
+  },
+  "next": "Read exact uploaded source metadata and SHA-256; resolve only observed mismatch without weakening pinned source checks. Do not blindly replay the update."
 }
