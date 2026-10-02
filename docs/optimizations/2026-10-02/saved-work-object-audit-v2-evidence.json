@@ -1,0 +1,189 @@
+{
+  "recordedAt": "2026-10-02T14:25:02.831896+00:00",
+  "status": "source-pin-error-reproduced-v2-awaiting-server-execution",
+  "sourceCommit": "59d28591cba40c1b70501e6879abf604f2febfbf",
+  "baseline": "2f1deb6a0",
+  "checkpoint": "checkpoint/saved-work-audit-pins-before-20261002-2f1deb6a0",
+  "userObservation": {
+    "attachment": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-7aef7268-1557-4d52-8ad5-77802cec4eee.png",
+    "attachmentDigest": {
+      "bytes": 446039,
+      "sha256": "bc4b65b4ef07fc85da43f47ad821767ab3edced2bea027d5883b4a23139f3100"
+    },
+    "count": 13,
+    "status": "IDO_SAVED_WORK_AUDIT_FAILED",
+    "stage": "objects",
+    "code": "AUDIT_SOURCE_CHANGED",
+    "objectExistenceVerified": false,
+    "lifecycleVerified": false
+  },
+  "rootCause": "Git LF bytes incorrectly pinned against mixed CRLF/LF physical image sources",
+  "sourceComparison": [
+    {
+      "path": "server/context/account.ts",
+      "gitSha256": "3af77918903d4e5929d99adc9b35819377c3be8f0feabfdf523c1a3c25f0685e",
+      "deployedSha256": "0134a7b2bfbe469fbb7e4c3247b685d7a3723903a985731c53f3fb4fe11d9536",
+      "bytes": 8954,
+      "crlf": 207,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/agent-company-asset.ts",
+      "gitSha256": "071b5f66b6308ee94563ec5716715487e1b9efaf0821eee8cc0097f44be64759",
+      "deployedSha256": "9744d83d7c9f239ebc7c1969aa35d9d9e4d393a1eb80b10a7fb1eaaa4347014d",
+      "bytes": 2596,
+      "crlf": 33,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/agent-safety-review.ts",
+      "gitSha256": "1270fe40325406a4285867a5c23546426e960fc0ae7e5f040b069243717e0c73",
+      "deployedSha256": "5f0b165eba7cd6731033253ba62a78506b29b50630f6131b20099348e081c31a",
+      "bytes": 1398,
+      "crlf": 20,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/ai-generation-safety-text.ts",
+      "gitSha256": "b8250a4dd92a10aa778e631a592c039fea7b439e44d8d60343d8c24c7554447d",
+      "deployedSha256": "b8250a4dd92a10aa778e631a592c039fea7b439e44d8d60343d8c24c7554447d",
+      "bytes": 5580,
+      "crlf": 0,
+      "matchesGitBytes": true
+    },
+    {
+      "path": "server/context/ai-generation.ts",
+      "gitSha256": "1b167b0843786c5348eb52a1d75dc8d07f8590284e63da4f8348646b92a2c870",
+      "deployedSha256": "1b167b0843786c5348eb52a1d75dc8d07f8590284e63da4f8348646b92a2c870",
+      "bytes": 44506,
+      "crlf": 0,
+      "matchesGitBytes": true
+    },
+    {
+      "path": "server/context/ai-guide.ts",
+      "gitSha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7",
+      "deployedSha256": "de568a320ee9afa173a5d4756c203f64661db903ff16abd06d58fad2f3abe68a",
+      "bytes": 9265,
+      "crlf": 32,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/ai-private-cleanup.ts",
+      "gitSha256": "16cc7e5e3a4fbdb967a42abc41f8517c681baa964e6bd017c94218d54bba276a",
+      "deployedSha256": "515cc1db80ad70908f5991df8552961546938e657c91a6a2e329d2f84a3a0102",
+      "bytes": 1781,
+      "crlf": 26,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/ai-private-result.ts",
+      "gitSha256": "5ae4ebe91156b2858feaaea3b74232b6a0cf2433adf5d21465dca7247950fd21",
+      "deployedSha256": "c9100fee8302d616d576352a490cdc00832dc49b9ddc6dbb17172eaf9e276ca2",
+      "bytes": 3544,
+      "crlf": 48,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/ai-private-storage-identity.ts",
+      "gitSha256": "b3d341a1bc023d2dcee687375b000bd8a5399d7f065c2b6fb467b9fb895d9582",
+      "deployedSha256": "8ad57b55a6edc45640cecbadfb6cad47fba31e36f060f1e3a3e0c9afe40347ab",
+      "bytes": 2588,
+      "crlf": 28,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/designer-delivery-copy.ts",
+      "gitSha256": "e77b698254f643dcfaa40e20c26db9cafbfba34dc218476e4d9d7c49a705dd61",
+      "deployedSha256": "64ed8aec86490c4779552a492e4e8f14d6b0597ec3819cbb43657224f017ad2d",
+      "bytes": 2331,
+      "crlf": 30,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/context/try-on-person-media.ts",
+      "gitSha256": "025968fffc250230989297452d5340a0cf542b33edde8e86f121496c00e66db4",
+      "deployedSha256": "52ad816a8c8ec1b278015be0734c4bc818c824a163dcd50b73b179c965cb880e",
+      "bytes": 11517,
+      "crlf": 152,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/engines/oss-private-result-storage.ts",
+      "gitSha256": "f2c348274cbda16d9ded09b3c566e50e10eff96a4e15e2e5852c59ca87460e8e",
+      "deployedSha256": "ff875992535d1129813b1f81617620bf4e982bf69cf8a82946c30f1a3501db0b",
+      "bytes": 9691,
+      "crlf": 119,
+      "matchesGitBytes": false
+    },
+    {
+      "path": "server/engines/oss-private-transport.ts",
+      "gitSha256": "a4bcdf43e03b4138bd37e91d327cafa5b3fec34e6c01e54db753c3ecf4449a27",
+      "deployedSha256": "dc6dd97cedef72632de365d907e7d7462c1e5d023a0aa205ccf8b5644a39559c",
+      "bytes": 7960,
+      "crlf": 101,
+      "matchesGitBytes": false
+    }
+  ],
+  "deployedInventories": {
+    "ai-operations-source.json": "4c4be8f6d96805b1a6ff97d6ae82673e5c43cc7ebbfc953c4d2323dc2a406e2a",
+    "designer-flow-source.json": "61cf89d1340ab9a68336eca6e56da54fb2494f3f38a88b6a03aacfc93754f86d"
+  },
+  "command": {
+    "path": "docs/optimizations/2026-10-02/saved-work-object-audit-v2-command.txt",
+    "bytes": 27633,
+    "sha256": "e2f78f39564a7cf3612db3e543b4f5d103d8a1c5e49b13b4760e692da617ad33",
+    "maxLineBytes": 200
+  },
+  "oldCommandPreserved": true,
+  "validation": {
+    "passed": 54,
+    "failed": 0,
+    "skipped": 0,
+    "pythonAndRealNode": 21,
+    "ossAndReadScope": 33,
+    "realDeployedSourceMain": true,
+    "cloudTransport": "synthetic in-memory only, no network fallback",
+    "reports": [
+      {
+        "path": ".tmp/saved-work-audit-pins-20261002/python-second.xml",
+        "bytes": 3775,
+        "sha256": "ee462e06efac81aa0f21dd38a4d5d38382cfabce86b8ee5c887295c6b962ec1a"
+      },
+      {
+        "path": ".tmp/saved-work-audit-pins-20261002/vitest-final.json",
+        "bytes": 12870,
+        "sha256": "f573356a58a9a04e203414a65da8a1366c965db64d5535b20580f32df294aa03"
+      }
+    ],
+    "ruff": "passed",
+    "eslint": "passed",
+    "nodeSyntax": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "sources": {
+    "ops/designer-workspace/prepare-saved-work-object-audit.py": {
+      "bytes": 5156,
+      "sha256": "de9aad8e96dcb26303adafb7159019f8dd5363c56d6d7e9de5b96aa2126c9c8f"
+    },
+    "ops/designer-workspace/saved-work-object-audit.mjs": {
+      "bytes": 10347,
+      "sha256": "27032b3e908e66d8e43f19a617877269a11a831f2969a20e9a1124f127e4f0ab"
+    },
+    "ops/designer-workspace/test_saved_work_object_audit.py": {
+      "bytes": 13199,
+      "sha256": "838832eafa8b1233bb045bce385fd45ab84aa3f8bc3ee7ae4b5241b1a785d542"
+    },
+    "docs/optimizations/2026-10-02/saved-work-object-audit-v2-command.txt": {
+      "bytes": 27633,
+      "sha256": "e2f78f39564a7cf3612db3e543b4f5d103d8a1c5e49b13b4760e692da617ad33"
+    }
+  },
+  "remoteV2Executed": false,
+  "retentionDeployed": false,
+  "historicalImagesRecovered": 0,
+  "servicesRestarted": 0,
+  "databaseWrites": 0,
+  "objectWrites": 0,
+  "mobileBuilds": 0,
+  "paidAiCalls": 0
+}
