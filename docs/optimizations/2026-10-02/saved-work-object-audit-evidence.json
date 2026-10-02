@@ -1,0 +1,84 @@
+{
+  "status": "local-verified-awaiting-server-observation",
+  "sourceCommit": "74d648754063fe4bfdceffd0be4d36c643cae5c8",
+  "baseline": "406148494",
+  "checkpoint": "checkpoint/saved-work-object-audit-before-20261002-406148494",
+  "deployedApiSource": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+  "retentionBusinessSource": "14c85537bb991283fe2adbe073c55ac9c8560b16",
+  "retentionDeployed": false,
+  "historicalWorksRecovered": false,
+  "serverExecuted": false,
+  "tests": {
+    "ossAndReadScope": 33,
+    "realPostgres": 5,
+    "wrapper": 10,
+    "total": 48,
+    "failed": 0,
+    "skipped": 0
+  },
+  "staticChecks": [
+    "tsc-scoped",
+    "eslint",
+    "ruff",
+    "node-check",
+    "git-diff-check"
+  ],
+  "command": {
+    "bytes": 26256,
+    "sha256": "537cc21e2d0a04c624ab6723dd2f6a9129f298c21830bc81bc143573acd5db90",
+    "maximumLineCharacters": 200
+  },
+  "limits": {
+    "works": 20,
+    "perObjectBytes": 8388608,
+    "ossDeadlineSeconds": 100,
+    "requestTimeoutSeconds": 12
+  },
+  "sources": {
+    "ops/designer-workspace/saved-work-object-audit.py": {
+      "bytes": 7088,
+      "sha256": "673ef6971905f4b06ea7b0fc928b252777fcea0c2def505711e5538a59c4ac53"
+    },
+    "ops/designer-workspace/saved-work-object-audit.mjs": {
+      "bytes": 9949,
+      "sha256": "8f42b2c80f50d3f5e67d3ca6d33cde6eecbc76fc233996da7a9a764ee1d49d6e"
+    },
+    "ops/designer-workspace/saved-work-object-audit.sql": {
+      "bytes": 1813,
+      "sha256": "b94f113eaf2beeb42e1fbe2229863017f6517ce8818d29abef451a8f4f5574f4"
+    },
+    "ops/designer-workspace/prepare-saved-work-object-audit.py": {
+      "bytes": 2849,
+      "sha256": "c4e9928fa3e1d69c3e63216c186c520ff531cb8f316f9e3dddedc83ac748f05d"
+    },
+    "ops/designer-workspace/test_saved_work_object_audit.py": {
+      "bytes": 6699,
+      "sha256": "26564dd1696a612c29c1f3e32b0538ca9f5abc344b46d69e9038b6f4d0d72d45"
+    },
+    "tests/unit/saved-work-object-audit.test.mjs": {
+      "bytes": 8673,
+      "sha256": "5d6d9a05a38484bb9d3cc24b777eac466f506cd707880bb9edfcc72e4b74b929"
+    },
+    "tests/integration/saved-work-object-audit-postgres.test.ts": {
+      "bytes": 6409,
+      "sha256": "f62e93737579449072122147f83b511f9359c4f657041e83a28f7c8386004051"
+    },
+    "docs/optimizations/2026-10-02/saved-work-object-audit-command.txt": {
+      "bytes": 26256,
+      "sha256": "537cc21e2d0a04c624ab6723dd2f6a9129f298c21830bc81bc143573acd5db90"
+    }
+  },
+  "localPostgres": {
+    "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "containerId": "c704b3afa71ddd9638be28b83bd83540b4a7289d822020a66693049d4e7683c9",
+    "removed": true
+  },
+  "databaseWritesOnServer": 0,
+  "objectWritesOnServer": 0,
+  "servicesRestarted": 0,
+  "paidAiCalls": 0,
+  "serverImageBuilds": 0,
+  "mobileBuilds": 0,
+  "uiChanged": false,
+  "officialReference": "https://www.alibabacloud.com/help/en/oss/developer-reference/getbucketlifecycle"
+}
