@@ -1,0 +1,463 @@
+sudo -n python3 -I -B - <<'IDO_SAVED_WORK_AUDIT_V2'
+"""Fixed candidate private-object audit. No restart, restore, migration or model call."""
+import hashlib
+import json
+import os
+import re
+import socket
+import stat
+import subprocess
+import types
+from pathlib import Path
+
+"""Fixed candidate flow evidence. Read only; no restart, dispatch or migration."""
+import hashlib
+import json
+import os
+import re
+import socket
+import stat
+import subprocess
+from pathlib import Path
+
+ID = "34bcd68236c945dcaa6c181b1d505867"
+ROOT = Path("/srv/ido-mobile-candidate-v1/workspace-draft-race-20261002-v1")
+MANIFEST = "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650"
+IMAGES = {
+    "api": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+    "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+    "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+}
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C", "LC_ALL": "C"}
+FORMAT = ('{"id":{{json .Id}},"image":{{json .Image}},'
+          '"running":{{json .State.Running}},"started":{{json .State.StartedAt}},'
+          '"restarts":{{json .RestartCount}},'
+          '"deployment":{{json (index .Config.Labels "io.ido.mobile-candidate-deployment")}},'
+          '"role":{{json (index .Config.Labels "io.ido.mobile-candidate-role")}}}')
+SQL = "__FLOW_SQL__"
+IDENTITY_SQL = """
+select jsonb_build_object(
+ 'database',current_database(),
+ 'systemIdentifier',(select system_identifier::text from pg_control_system()),
+ 'databaseOid',(select oid::text from pg_database where datname=current_database()),
+ 'schemaHead',(select max(id) from public.app_schema_migrations),
+ 'workspace',(select jsonb_agg(to_jsonb(v)) from designer_workspace.schema_version v),
+ 'generation',(select jsonb_agg(to_jsonb(v)) from designer_generation.schema_version v)
+);
+"""
+EXPECTED_IDENTITY = {
+    "database": "ido_mobile_candidate_" + ID,
+    "systemIdentifier": "7683155203019587622", "databaseOid": "16384",
+    "schemaHead": "0138_designer_order_intents",
+    "workspace": [{"version": 1, "checksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3"}],
+    "generation": [{"version": 1, "checksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd"}],
+}
+
+
+def require(condition, code):
+    if not condition:
+        raise ValueError(code)
+
+
+def run(args, data=None):
+    result = subprocess.run(
+        ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock", *args],
+        input=data, text=True, encoding="utf-8", capture_output=True,
+        timeout=20, env=ENV, check=False,
+    )
+    if result.returncode:
+        match = re.search(r"(?:ERROR|FATAL):\s+([A-Z0-9]{5})(?:\s|:|$)", result.stderr)
+        raise ValueError("COMMAND_FAILED" + ("_SQLSTATE_" + match[1] if match else ""))
+    require(len(result.stdout.encode("utf-8")) <= 65536, "OUTPUT_LIMIT")
+    return result.stdout
+
+
+def manifest():
+    path = ROOT / "ai-deployment-manifest.json"
+    require(not any(p.is_symlink() for p in [path, *path.parents]), "MANIFEST_LINK")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= 131072, "MANIFEST_METADATA")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            data = stream.read(131073)
+        require(hashlib.sha256(data).hexdigest() == MANIFEST, "MANIFEST_CHANGED")
+    finally:
+        os.close(fd)
+
+
+def inspect():
+    result = {}
+    for role, expected in IMAGES.items():
+        value = json.loads(run(["inspect", "--type", "container", "--format", FORMAT,
+                                "ido-mobile-candidate-v1-" + ID + "-" + role]))
+        require(value.get("deployment") == ID and value.get("role") == role
+                and value.get("running") is True and value.get("image") == expected
+                and re.fullmatch("[a-f0-9]{64}", value.get("id", "")), "RUNTIME_CHANGED")
+        result[role] = value
+    return result
+
+
+def query(container, sql):
+    transaction = (
+        "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+        "SET LOCAL statement_timeout='8s'; SET LOCAL lock_timeout='2s';\n"
+        "SET LOCAL idle_in_transaction_session_timeout='10s';\n"
+        "SET LOCAL search_path=pg_catalog,public; SET LOCAL timezone='UTC';\n"
+        + sql + "\nROLLBACK;\n"
+    )
+    return json.loads(run(["exec", "-i", "--user", "postgres", container,
+                          "psql", "-X", "--no-password", "-h", "/var/run/postgresql",
+                          "-U", "postgres", "-d", "ido_mobile_candidate_" + ID, "-qAt",
+                          "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"], transaction))
+
+
+base = types.SimpleNamespace(**globals())
+SQL = (
+    '-- Private input for the in-memory OSS audit, NEVER print this result.\n'
+    'with confirmed as materialized (\n'
+    ' select generation_id,user_id,min(confirmed_at) first_confirmed_at,count(*) confirmations\n'
+    ' from public.ai_design_confirmations group by generation_id,user_id\n'
+    '), selected as (\n'
+    ' select c.generation_id,c.user_id,c.first_confirmed_at,c.confirmations,\n'
+    ' r.state,r.object_key,r.storage_identity,r.sha256,r.byte_length,r.content_type,r.expires_at,r.expires_at<=transaction_timestamp() expired,\n'
+    ' x.state cleanup_state,x.updated_at cleanup_updated_at,\n'
+    ' exists(select 1 from public.ai_private_cleanup_sources z\n'
+    '   where z.generation_id=c.generation_id and z.eligible_at<=transaction_timestamp()) cleanup_eligible,\n'
+    " coalesce(p.account_status='active' and j.status='completed' and a.agent='creative'\n"
+    '   and s.asset_sha256=r.sha256 and j.storage_path=r.object_key\n'
+    "   and j.image_url='/api/ai/private-results/'||j.id::text||'/content',false) binding_valid\n"
+    ' from confirmed c\n'
+    ' left join public.ai_private_results r on r.generation_id=c.generation_id and r.user_id=c.user_id\n'
+    ' left join public.ai_generation_jobs j on j.id=c.generation_id and j.user_id=c.user_id\n'
+    ' left join public.ai_agent_app_tasks a on a.generation_id=c.generation_id and a.user_id=c.user_id\n'
+    ' left join public.ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id\n'
+    ' left join public.profiles p on p.id=c.user_id\n'
+    ' left join public.ai_private_cleanup_jobs x on x.generation_id=c.generation_id\n'
+    ' order by c.generation_id,c.user_id limit 21\n'
+    ')\n'
+    "select jsonb_build_object('transactionReadOnly',current_setting('transaction_read_only'),\n"
+    " 'checkedAt',transaction_timestamp(),'count',(select count(*) from confirmed),\n"
+    " 'rows',coalesce((select jsonb_agg(to_jsonb(s) order by generation_id,user_id) from selected s),'[]'::jsonb)) report;\n"
+)
+NODE_SOURCE = (
+    '/** Operator-only evidence. No mutation, model dispatch, recovery or access grants. */\n'
+    'import { createHash } from "node:crypto";\n'
+    'import { lstatSync, readFileSync } from "node:fs";\n'
+    'import { dirname } from "node:path";\n'
+    'const sha = bytes => createHash("sha256").update(bytes).digest("hex");\n'
+    'const requireCheck = (ok, code) => { if (!ok) throw Error(code); };\n'
+    'export const MAX_WORKS = 20;\n'
+    'export const TARGET = Object.freeze({\n'
+    '  provider: "aliyun-oss", region: "cn-shenzhen", internal: true,\n'
+    '  bucket: "ido-ai-private-staging-34bcd682", expectedBucketOwner: "1124450751804435",\n'
+    '  timeoutMs: 12000,\n'
+    '});\n'
+    'export const IDENTITY = "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606";\n'
+    'const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u;\n'
+    'const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };\n'
+    '\n'
+    'export function readOnlyFetcher(config, keys, fetcher = fetch) {\n'
+    '  const origin = `https://${config.bucket}.oss-${config.region}${config.internal ? "-internal" : ""}.aliyuncs.com`;\n'
+    '  const allowed = new Set(keys.map(key => "/" + key));\n'
+    '  return (address, init) => {\n'
+    '    const url = new URL(String(address));\n'
+    '    requireCheck(url.origin === origin && !url.username && !url.password && !url.hash &&\n'
+    '      init?.method === "GET" && init.redirect === "error" && !init.body &&\n'
+    '      (url.pathname === "/" ? ["?bucketInfo", "?policyStatus", "?versioning", "?lifecycle"].includes(url.search) :\n'
+    '        allowed.has(url.pathname) && ["", "?acl"].includes(url.search)), "AUDIT_READ_SCOPE");\n'
+    '    return fetcher(address, init);\n'
+    '  };\n'
+    '}\n'
+    'export function lifecycleEvidence(response, ossXml) {\n'
+    '  const digest = sha(response.bytes);\n'
+    '  try {\n'
+    '    const doc = ossXml(response.bytes);\n'
+    '    if (response.status === 404 && doc.Error?.Code === "NoSuchLifecycle")\n'
+    '      return { status: "none_configured", digest: sha("none_configured"), enabledRules: 0 };\n'
+    '    if (response.status === 403 && doc.Error?.Code === "AccessDenied")\n'
+    '      return { status: "permission_denied", digest };\n'
+    '    requireCheck(response.status === 200 && doc.LifecycleConfiguration !== undefined, "LIFECYCLE_UNKNOWN");\n'
+    '    const root = doc.LifecycleConfiguration;\n'
+    '    requireCheck(root === "" || root && typeof root === "object" && !Array.isArray(root), "LIFECYCLE_UNKNOWN");\n'
+    '    const value = root === "" ? [] : root.Rule === undefined ? [] : Array.isArray(root.Rule) ? root.Rule : [root.Rule];\n'
+    '    requireCheck(value.length <= 1000 && value.every(rule => rule && !Array.isArray(rule) &&\n'
+    '      ["Enabled", "Disabled"].includes(rule.Status)), "LIFECYCLE_UNKNOWN");\n'
+    '    requireCheck(root === "" || Object.keys(root).every(key => ["xmlns", "Rule", "AtimeBase"].includes(key)), "LIFECYCLE_UNKNOWN");\n'
+    '    const enabled = value.filter(rule => rule.Status === "Enabled");\n'
+    '    // Any enabled rule requires review, even if prefix/tag applicability is uncertain.\n'
+    '    return { status: enabled.length ? "enabled_rules_require_review" : "no_enabled_rules", digest: sha(JSON.stringify(root)),\n'
+    '      enabledRules: enabled.length,\n'
+    '      expirationRules: enabled.filter(rule => rule.Expiration !== undefined || rule.NoncurrentVersionExpiration !== undefined).length,\n'
+    '      transitionRules: enabled.filter(rule => rule.Transition !== undefined || rule.NoncurrentVersionTransition !== undefined).length };\n'
+    '  } catch { return { status: "unknown", digest }; }\n'
+    '}\n'
+    'function rowKey(row, identity) {\n'
+    '  if (!uuid.test(row.user_id) || !uuid.test(row.generation_id) || !/^[a-f0-9]{64}$/u.test(row.sha256) ||\n'
+    '      !Object.hasOwn(extensions, row.content_type) || !Number.isSafeInteger(row.byte_length) ||\n'
+    '      row.byte_length < 1 || row.byte_length > 8 * 1024 * 1024 || row.storage_identity !== identity) return null;\n'
+    '  const key = `ai-private-results/${row.user_id}/${row.generation_id}/${row.sha256}.${extensions[row.content_type]}`;\n'
+    '  return row.object_key === key ? key : null;\n'
+    '}\n'
+    'export async function auditObjects(rows, config, deps, fetcher = fetch, signal = AbortSignal.timeout(100000)) {\n'
+    '  requireCheck(Array.isArray(rows) && rows.length <= MAX_WORKS, "AUDIT_WORK_LIMIT");\n'
+    '  const identity = deps.ossPrivateStorageIdentity(config);\n'
+    '  const keys = rows.map(row => rowKey(row, identity)).filter(Boolean);\n'
+    '  const safeFetch = readOnlyFetcher(config, keys, fetcher);\n'
+    '  const store = deps.createOssPrivateResultStorage(config, safeFetch);\n'
+    '  const request = deps.createOssTransport(config, safeFetch);\n'
+    '  const lifecycle = async () => {\n'
+    '    try { return lifecycleEvidence(await request({ method: "GET", query: "lifecycle", maxBytes: 65536, signal }), deps.ossXml); }\n'
+    '    catch { return { status: "unknown" }; }\n'
+    '  };\n'
+    '  try {\n'
+    '    await store.preflight(signal);\n'
+    '    const first = await lifecycle(), results = [];\n'
+    '    for (const row of rows) {\n'
+    '      signal.throwIfAborted();\n'
+    '      const ref = createHash("md5").update(row.generation_id).digest("hex").slice(0, 12);\n'
+    '      const entry = { ref, object: "not_checked", state: ["active", "revoked"].includes(row.state) ? row.state : "missing",\n'
+    '        expired: row.expired === true, bindingValid: row.binding_valid === true, cleanupState: ["leased", "retry", "absence_observed"].includes(row.cleanup_state) ? row.cleanup_state : "none",\n'
+    '        cleanupEligible: row.cleanup_eligible === true, recoveryCandidate: false };\n'
+    '      const key = rowKey(row, identity);\n'
+    "      // Never retrieve a revoked/deleted owner's bytes or a record with broken provenance.\n"
+    '      if (!key || !entry.bindingValid) entry.object = "metadata_invalid";\n'
+    '      else if (row.state !== "active") entry.object = "revoked_not_read";\n'
+    '      else {\n'
+    '        try {\n'
+    '          const acl = await request({ method: "GET", key, query: "acl", maxBytes: 65536, signal });\n'
+    '          if (acl.status === 404 && deps.ossXml(acl.bytes).Error?.Code === "NoSuchKey") entry.object = "missing";\n'
+    '          else if (acl.status === 403) entry.object = "permission_denied";\n'
+    '          else if (acl.status !== 200) entry.object = "unverified";\n'
+    '          else {\n'
+    '            const bytes = await store.read(key, { maxBytes: row.byte_length, storageIdentity: identity, signal });\n'
+    '            requireCheck(bytes.length === row.byte_length && sha(bytes) === row.sha256, "AUDIT_CONTENT_MISMATCH");\n'
+    '            entry.object = "verified_present";\n'
+    '            entry.recoveryCandidate = row.cleanup_state === null;\n'
+    '          }\n'
+    '        } catch { entry.object = "unverified"; }\n'
+    '      }\n'
+    '      results.push(entry);\n'
+    '    }\n'
+    '    const last = await lifecycle();\n'
+    '    await store.preflight(signal);\n'
+    '    const safeLifecycle = ["none_configured", "no_enabled_rules"].includes(first.status) &&\n'
+    '      first.status === last.status && first.digest === last.digest;\n'
+    '    const summary = { total: results.length, verifiedPresent: 0, missing: 0, unverified: 0, recoveryCandidates: 0 };\n'
+    '    for (const row of results) {\n'
+    '      if (row.object === "verified_present") summary.verifiedPresent++;\n'
+    '      else if (row.object === "missing") summary.missing++;\n'
+    '      else summary.unverified++;\n'
+    '      if (row.recoveryCandidate) summary.recoveryCandidates++;\n'
+    '    }\n'
+    '    return { status: "saved_work_object_audit", lifecycle: first, lifecycleAfter: last,\n'
+    '      lifecycleStable: first.digest !== undefined && first.digest === last.digest && first.status === last.status,\n'
+    '      lifecycleReadyForRetention: safeLifecycle, summary, works: results };\n'
+    '  } finally { store.close(); }\n'
+    '}\n'
+    'export function verifySourcePins(pins, root = "/app") {\n'
+    '  const entries = Object.entries(pins);\n'
+    '  requireCheck(entries.length > 0 && entries.length <= 64, "AUDIT_SOURCE_CHANGED");\n'
+    '  for (const [name, pin] of entries) {\n'
+    '    requireCheck(/^server\\/(?:[a-zA-Z0-9_-]+\\/)*[a-zA-Z0-9_-]+\\.(?:ts|mjs)$/u.test(name) &&\n'
+    '      Number.isSafeInteger(pin?.bytes) && pin.bytes > 0 && pin.bytes <= 2097152 &&\n'
+    '      /^[a-f0-9]{64}$/u.test(pin?.sha256), "AUDIT_SOURCE_CHANGED");\n'
+    '    const path = root + "/" + name;\n'
+    '    for (let current = path; ; current = dirname(current)) {\n'
+    '      requireCheck(!lstatSync(current).isSymbolicLink(), "AUDIT_SOURCE_LINK");\n'
+    '      if (dirname(current) === current) break;\n'
+    '    }\n'
+    '    const info = lstatSync(path);\n'
+    '    requireCheck(info.isFile() && info.size === pin.bytes &&\n'
+    '      sha(readFileSync(path)) === pin.sha256, "AUDIT_SOURCE_CHANGED");\n'
+    '  }\n'
+    '  return { status: "saved_work_audit_sources_verified", files: entries.length };\n'
+    '}\n'
+    'export async function main(pins) {\n'
+    '  let stage = "source";\n'
+    '  try {\n'
+    '    verifySourcePins(pins);\n'
+    '    stage = "input";\n'
+    '    const raw = [];\n'
+    '    let length = 0;\n'
+    '    for await (const chunk of process.stdin) {\n'
+    '      length += chunk.length; requireCheck(length <= 65536, "AUDIT_INPUT_LIMIT"); raw.push(chunk);\n'
+    '    }\n'
+    '    const joined = Buffer.concat(raw);\n'
+    '    let input;\n'
+    '    try { input = JSON.parse(joined.toString("utf8")); } finally { joined.fill(0); raw.forEach(part => part.fill(0)); }\n'
+    '    requireCheck(input.count === input.rows.length && input.count <= MAX_WORKS && input.transactionReadOnly === "on", "AUDIT_INPUT_INVALID");\n'
+    '    stage = "configuration";\n'
+    '    for (const [name, expected] of Object.entries({ AGENT_APP_STORAGE_PROVIDER: TARGET.provider,\n'
+    '      AGENT_APP_OSS_REGION: TARGET.region, AGENT_APP_OSS_BUCKET: TARGET.bucket,\n'
+    '      AGENT_APP_OSS_EXPECTED_OWNER: TARGET.expectedBucketOwner, AGENT_APP_OSS_INTERNAL: "true",\n'
+    '      AGENT_APP_STORAGE_IDENTITY: IDENTITY })) requireCheck(process.env[name] === expected, "AUDIT_TARGET_CHANGED");\n'
+    '    const deps = { ...await import("/app/server/engines/oss-private-result-storage.ts"),\n'
+    '      ...await import("/app/server/engines/oss-private-transport.ts"),\n'
+    '      ...await import("/app/server/context/ai-private-storage-identity.ts") };\n'
+    '    requireCheck(deps.ossPrivateStorageIdentity(TARGET) === IDENTITY, "AUDIT_STORAGE_CHANGED");\n'
+    '    stage = "storage";\n'
+    '    const report = await auditObjects(input.rows, { ...TARGET, credentials: input.credentials }, deps);\n'
+    '    delete input.credentials;\n'
+    '    process.stdout.write(JSON.stringify(report));\n'
+    '  } catch (error) {\n'
+    "    // Only this module's fixed failure codes can cross the process boundary.\n"
+    '    const known = ["AUDIT_SOURCE_LINK", "AUDIT_SOURCE_CHANGED", "AUDIT_INPUT_LIMIT", "AUDIT_INPUT_INVALID",\n'
+    '      "AUDIT_TARGET_CHANGED", "AUDIT_STORAGE_CHANGED", "AUDIT_WORK_LIMIT", "AUDIT_READ_SCOPE"];\n'
+    '    const code = known.includes(error?.message) ? error.message : "AUDIT_UNVERIFIED";\n'
+    '    process.stdout.write(JSON.stringify({ status: "saved_work_object_audit_failed", stage, code }));\n'
+    '    process.exitCode = 1;\n'
+    '  }\n'
+    '}\n'
+)
+SOURCE_PINS = {'server/context/account.ts': {'bytes': 8954,
+                               'sha256': '0134a7b2bfbe469fbb7e4c3247b685d7a3723903a985731c53f3fb4fe11d9536'},
+ 'server/context/agent-company-asset.ts': {'bytes': 2596,
+                                           'sha256': '9744d83d7c9f239ebc7c1969aa35d9d9e4d393a1eb80b10a7fb1eaaa4347014d'},
+ 'server/context/agent-safety-review.ts': {'bytes': 1398,
+                                           'sha256': '5f0b165eba7cd6731033253ba62a78506b29b50630f6131b20099348e081c31a'},
+ 'server/context/ai-generation-safety-text.ts': {'bytes': 5580,
+                                                 'sha256': 'b8250a4dd92a10aa778e631a592c039fea7b439e44d8d60343d8c24c7554447d'},
+ 'server/context/ai-generation.ts': {'bytes': 44506,
+                                     'sha256': '1b167b0843786c5348eb52a1d75dc8d07f8590284e63da4f8348646b92a2c870'},
+ 'server/context/ai-guide.ts': {'bytes': 9265,
+                                'sha256': 'de568a320ee9afa173a5d4756c203f64661db903ff16abd06d58fad2f3abe68a'},
+ 'server/context/ai-private-cleanup.ts': {'bytes': 1781,
+                                          'sha256': '515cc1db80ad70908f5991df8552961546938e657c91a6a2e329d2f84a3a0102'},
+ 'server/context/ai-private-result.ts': {'bytes': 3544,
+                                         'sha256': 'c9100fee8302d616d576352a490cdc00832dc49b9ddc6dbb17172eaf9e276ca2'},
+ 'server/context/ai-private-storage-identity.ts': {'bytes': 2588,
+                                                   'sha256': '8ad57b55a6edc45640cecbadfb6cad47fba31e36f060f1e3a3e0c9afe40347ab'},
+ 'server/context/designer-delivery-copy.ts': {'bytes': 2331,
+                                              'sha256': '64ed8aec86490c4779552a492e4e8f14d6b0597ec3819cbb43657224f017ad2d'},
+ 'server/context/try-on-person-media.ts': {'bytes': 11517,
+                                           'sha256': '52ad816a8c8ec1b278015be0734c4bc818c824a163dcd50b73b179c965cb880e'},
+ 'server/engines/oss-private-result-storage.ts': {'bytes': 9691,
+                                                  'sha256': 'ff875992535d1129813b1f81617620bf4e982bf69cf8a82946c30f1a3501db0b'},
+ 'server/engines/oss-private-transport.ts': {'bytes': 7960,
+                                             'sha256': 'dc6dd97cedef72632de365d907e7d7462c1e5d023a0aa205ccf8b5644a39559c'}}
+require = base.require
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "AUDIT_DUPLICATE_KEY")
+        result[key] = value
+    return result
+
+
+def file_identity(item):
+    return (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid, item.st_nlink,
+            item.st_size, item.st_mtime_ns, item.st_ctime_ns)
+
+
+def storage_credentials():
+    # Same encrypted deployment credential used by the live API. Only its OSS
+    # pair is forwarded over stdin; no database password or AI key is forwarded.
+    path = Path("/etc/ido-mobile-candidate-v1/ai.cred")
+    require(not any(p.is_symlink() for p in [path, *path.parents]), "AUDIT_CREDENTIAL_LINK")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+                and stat.S_IMODE(info.st_mode) == 0o400 and 0 < info.st_size <= 16384,
+                "AUDIT_CREDENTIAL_METADATA")
+        encrypted = os.read(fd, 16385)
+        require(len(encrypted) == info.st_size and file_identity(os.fstat(fd)) == file_identity(info)
+                == file_identity(os.stat(path, follow_symlinks=False)), "AUDIT_CREDENTIAL_CHANGED")
+    finally:
+        os.close(fd)
+    result = subprocess.run(["/usr/bin/systemd-creds", "decrypt", "--name=ai", "--newline=no", "-", "-"],
+                            input=encrypted, capture_output=True, check=False, timeout=20, env=base.ENV)
+    require(result.returncode == 0 and 0 < len(result.stdout) <= 4096, "AUDIT_CREDENTIAL_UNAVAILABLE")
+    raw = bytearray(result.stdout)
+    result.stdout = b""
+    try:
+        value = json.loads(raw, object_pairs_hook=unique)
+        require(value["executionId"] == base.ID and value["format"] == "ido-ai-credentials-v1", "AUDIT_CREDENTIAL_BINDING")
+        source = value["secrets"]
+        access, secret = source["ALIYUN_ACCESS_KEY_ID"], source["ALIYUN_SECRET_ACCESS_KEY"]
+        require(isinstance(access, str) and re.fullmatch(r"LTAI[A-Za-z0-9]{4,124}", access)
+                and isinstance(secret, str) and re.fullmatch(r"[A-Za-z0-9]{16,256}", secret), "AUDIT_CREDENTIAL_INVALID")
+        return {"accessKeyId": access, "secretAccessKey": secret}
+    finally:
+        raw[:] = b"\0" * len(raw)
+
+
+def object_audit(container, snapshot):
+    credentials = storage_credentials()
+    data = json.dumps({**snapshot, "credentials": credentials}, separators=(",", ":"))
+    try:
+        # Source and pins are public. Private rows and credential values only go to stdin.
+        source = NODE_SOURCE + "\nawait main(" + json.dumps(SOURCE_PINS) + ");\n"
+        result = subprocess.run(
+            ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock", "exec", "-i", container,
+             "node", "--experimental-strip-types", "--input-type=module", "-e", source],
+            input=data, text=True, encoding="utf-8", capture_output=True, check=False, timeout=115, env=base.ENV)
+        require(len(result.stdout.encode("utf-8")) <= 32768, "AUDIT_OBJECT_READ_UNVERIFIED")
+        if result.returncode:
+            try:
+                failure = json.loads(result.stdout)
+                known = {"AUDIT_SOURCE_LINK", "AUDIT_SOURCE_CHANGED", "AUDIT_INPUT_LIMIT", "AUDIT_INPUT_INVALID",
+                         "AUDIT_TARGET_CHANGED", "AUDIT_STORAGE_CHANGED", "AUDIT_WORK_LIMIT", "AUDIT_READ_SCOPE",
+                         "AUDIT_UNVERIFIED"}
+                if failure.get("status") == "saved_work_object_audit_failed" and failure.get("code") in known:
+                    raise ValueError(failure["code"])
+            except json.JSONDecodeError:
+                pass
+            raise ValueError("AUDIT_OBJECT_READ_UNVERIFIED")
+        report = json.loads(result.stdout)
+        require(report.get("status") == "saved_work_object_audit", "AUDIT_REPORT_INVALID")
+        return report
+    finally:
+        credentials.clear()
+        data = ""
+
+
+def main():
+    stage = "host"
+    try:
+        require(os.geteuid() == 0 and socket.gethostname().split(".")[0] == "ido-staging-app-01", "WRONG_HOST")
+        stage = "runtime"
+        base.manifest()
+        before = base.inspect()
+        container = before["app-db"]["id"]
+        stage = "identity"
+        require(base.query(container, base.IDENTITY_SQL) == base.EXPECTED_IDENTITY, "DATABASE_IDENTITY_CHANGED")
+        stage = "records"
+        snapshot = base.query(container, SQL)
+        require(snapshot["transactionReadOnly"] == "on" and type(snapshot["count"]) is int
+                and 0 <= snapshot["count"] <= 20 and len(snapshot["rows"]) == snapshot["count"], "AUDIT_WORK_LIMIT")
+        # This progress line contains no records or secrets.
+        print("IDO_SAVED_WORK_AUDIT_READING count=" + str(snapshot["count"]), flush=True)
+        stage = "objects"
+        report = object_audit(before["api"]["id"], snapshot)
+        stage = "recheck"
+        again = base.query(container, SQL)
+        require(again["transactionReadOnly"] == "on" and again["count"] == snapshot["count"]
+                and again["rows"] == snapshot["rows"], "AUDIT_RECORDS_CHANGED")
+        require(base.query(container, base.IDENTITY_SQL) == base.EXPECTED_IDENTITY, "DATABASE_IDENTITY_CHANGED")
+        require(base.inspect() == before, "RUNTIME_CHANGED")
+        base.manifest()
+        require(len(report["works"]) == snapshot["count"], "AUDIT_REPORT_COUNT")
+        refs = [hashlib.md5(row["generation_id"].encode("ascii")).hexdigest()[:12] for row in snapshot["rows"]]
+        require([row["ref"] for row in report["works"]] == refs, "AUDIT_REPORT_BINDING")
+        print("IDO_SAVED_WORK_AUDIT_OK")
+        print(json.dumps({"checkedAt": snapshot["checkedAt"], "recheckedAt": again["checkedAt"],
+                          "summary": report["summary"], "lifecycle": report["lifecycle"],
+                          "lifecycleAfter": report["lifecycleAfter"], "lifecycleStable": report["lifecycleStable"],
+                          "lifecycleReadyForRetention": report["lifecycleReadyForRetention"]}, separators=(",", ":")))
+        for row in report["works"]:
+            print("WORK " + json.dumps(row, separators=(",", ":")))
+        print("databaseWrites=0 objectWrites=0 servicesRestarted=0 paidAiCalls=0 mobileBuilds=0")
+        return 0
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        code = str(error) if isinstance(error, ValueError) and re.fullmatch("[A-Z0-9_]{1,96}", str(error)) else type(error).__name__
+        print(json.dumps({"status": "IDO_SAVED_WORK_AUDIT_FAILED", "stage": stage, "code": code}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+IDO_SAVED_WORK_AUDIT_V2

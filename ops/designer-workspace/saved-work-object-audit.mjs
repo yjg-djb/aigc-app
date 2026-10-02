@@ -112,20 +112,28 @@ export async function auditObjects(rows, config, deps, fetcher = fetch, signal =
       lifecycleReadyForRetention: safeLifecycle, summary, works: results };
   } finally { store.close(); }
 }
+export function verifySourcePins(pins, root = "/app") {
+  const entries = Object.entries(pins);
+  requireCheck(entries.length > 0 && entries.length <= 64, "AUDIT_SOURCE_CHANGED");
+  for (const [name, pin] of entries) {
+    requireCheck(/^server\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:ts|mjs)$/u.test(name) &&
+      Number.isSafeInteger(pin?.bytes) && pin.bytes > 0 && pin.bytes <= 2097152 &&
+      /^[a-f0-9]{64}$/u.test(pin?.sha256), "AUDIT_SOURCE_CHANGED");
+    const path = root + "/" + name;
+    for (let current = path; ; current = dirname(current)) {
+      requireCheck(!lstatSync(current).isSymbolicLink(), "AUDIT_SOURCE_LINK");
+      if (dirname(current) === current) break;
+    }
+    const info = lstatSync(path);
+    requireCheck(info.isFile() && info.size === pin.bytes &&
+      sha(readFileSync(path)) === pin.sha256, "AUDIT_SOURCE_CHANGED");
+  }
+  return { status: "saved_work_audit_sources_verified", files: entries.length };
+}
 export async function main(pins) {
   let stage = "source";
   try {
-    // Pin every repository module reachable from these three storage modules before import.
-    for (const [name, digest] of Object.entries(pins)) {
-      const path = "/app/" + name;
-      for (let current = path; ; current = dirname(current)) {
-        requireCheck(!lstatSync(current).isSymbolicLink(), "AUDIT_SOURCE_LINK");
-        if (dirname(current) === current) break;
-      }
-      const info = lstatSync(path);
-      requireCheck(info.isFile() && info.size > 0 && info.size <= 2097152 &&
-        sha(readFileSync(path)) === digest, "AUDIT_SOURCE_CHANGED");
-    }
+    verifySourcePins(pins);
     stage = "input";
     const raw = [];
     let length = 0;
