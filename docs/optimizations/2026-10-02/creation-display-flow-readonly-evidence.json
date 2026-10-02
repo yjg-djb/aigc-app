@@ -1,0 +1,51 @@
+{
+  "recordedAt": "2026-10-02T05:24:41.401512+00:00",
+  "sourceCommit": "00562d6fef47032f00ec0b935575b8a92f92af67",
+  "status": "prepared-not-executed-on-server",
+  "command": {
+    "bytes": 14453,
+    "sha256": "ea4a23dec9e33d3fb6b3ed795f6d749fc81247e93fc9834567d03c0fd70b0bb8"
+  },
+  "postgres": {
+    "tests": 5,
+    "passed": 5,
+    "failed": 0,
+    "pending": 0,
+    "checks": [
+      {
+        "name": "reports empty data as empty evidence, not a successful user flow",
+        "status": "passed"
+      },
+      {
+        "name": "database rejects a write inside the same read-only transaction",
+        "status": "passed"
+      },
+      {
+        "name": "distinguishes generated, explicitly saved, correct display source and later source revocation",
+        "status": "passed"
+      },
+      {
+        "name": "reports unadmitted draft text and a pending turn without leaking composer text",
+        "status": "passed"
+      },
+      {
+        "name": "reports pinned work snapshots for queued try-on without dispatching a model",
+        "status": "passed"
+      }
+    ]
+  },
+  "python": {
+    "passed": 8,
+    "transport": "mocked-host-docker-boundaries"
+  },
+  "staticChecks": [
+    "TypeScript noEmit",
+    "ESLint",
+    "Ruff",
+    "embedded-source-sql-equality"
+  ],
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "serverWrites": 0,
+  "deviceAccepted": false
+}

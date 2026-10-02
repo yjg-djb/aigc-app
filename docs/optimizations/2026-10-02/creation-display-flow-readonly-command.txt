@@ -1,0 +1,251 @@
+sudo -n python3 -I -B - <<'IDO_FLOW_READONLY'
+"""Fixed candidate flow evidence. Read only; no restart, dispatch or migration."""
+import hashlib
+import json
+import os
+import re
+import socket
+import stat
+import subprocess
+from pathlib import Path
+
+ID = "34bcd68236c945dcaa6c181b1d505867"
+ROOT = Path("/srv/ido-mobile-candidate-v1/workspace-draft-race-20261002-v1")
+MANIFEST = "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650"
+IMAGES = {
+    "api": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+    "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+    "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+}
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C", "LC_ALL": "C"}
+FORMAT = ('{"id":{{json .Id}},"image":{{json .Image}},'
+          '"running":{{json .State.Running}},"started":{{json .State.StartedAt}},'
+          '"restarts":{{json .RestartCount}},'
+          '"deployment":{{json (index .Config.Labels "io.ido.mobile-candidate-deployment")}},'
+          '"role":{{json (index .Config.Labels "io.ido.mobile-candidate-role")}}}')
+SQL = r"""-- Fixed, bounded record evidence. No prompt, asset URL, raw identity or user ID output.
+with recent_jobs as materialized (
+ select j.*,a.agent from public.ai_generation_jobs j
+ join public.ai_agent_app_tasks a on a.generation_id=j.id
+ order by j.created_at desc,j.id desc limit 16
+), sources as (
+ select s.*,j.status job_status,
+ exists(select 1 from public.ai_design_confirmations c
+   where c.generation_id=s.generation_id and c.user_id=s.user_id) confirmed,
+ coalesce(r.state='active' and r.expires_at>transaction_timestamp()
+   and r.sha256=s.asset_sha256 and j.storage_path=r.object_key
+   and j.image_url='/api/ai/private-results/'||j.id::text||'/content',false) usable_now
+ from public.ai_confirmed_design_sources s
+ join public.ai_generation_jobs j on j.id=s.generation_id and j.user_id=s.user_id
+ left join public.ai_private_results r on r.generation_id=s.generation_id and r.user_id=s.user_id
+), job_rows as (
+ select j.created_at,j.id,jsonb_build_object(
+ 'ref',left(md5(j.id::text),12),'agent',j.agent,'createdAt',j.created_at,
+ 'status',j.status,'failureCode',case when j.error_code ~ '^[A-Za-z0-9_.:-]{1,96}$'
+   then j.error_code when j.error_code is not null then 'NONSTANDARD_CODE_REDACTED' end,
+ 'attempts',j.attempt_count,
+ 'firstStartDelaySeconds',round(extract(epoch from j.started_at-j.created_at)::numeric,3),
+ 'startToTerminalSeconds',round(extract(epoch from j.completed_at-j.started_at)::numeric,3),
+ 'unfinishedAgeSeconds',case when j.status in('queued','processing','cancel_requested')
+   then round(extract(epoch from transaction_timestamp()-j.created_at)::numeric,3) end,
+ 'sessionRef',left(md5(g.session_id::text),12),'sessionVersion',g.session_version,
+ 'explicitlyConfirmed',case when j.agent='creative' then coalesce(s.confirmed,false) end,
+ 'sourceImageUsableNow',case when j.agent='creative' then coalesce(s.usable_now,false) end,
+ 'displayMode',case when j.agent='display' then
+   case when j.input->'display_agent'->>'mode'='try_on' then 'try_on' else 'confirmed_design' end end,
+ 'engineRef',left(md5(coalesce(ds.task_id,cs.task_id)::text),12),
+ 'dispatchState',coalesce(ds.state,cs.state),
+ 'selectedSource',case when j.agent='display' and j.input->'display_agent'->>'mode' is distinct from 'try_on'
+   then jsonb_build_object(
+    'ref',left(md5(c.generation_id::text),12),
+    'confirmationFound',c.id is not null,
+    'versionMatches',coalesce(j.input->'display_agent'->'selection'->>'sourceTaskVersion'=ss.task_version::text,false),
+    'taskMatches',coalesce(j.input->'display_agent'->'selection'->>'sourceTaskId'=ss.task_id::text,false),
+    'identityMatches',coalesce(j.input->'display_agent'->'selection'->>'identityFingerprintSha256'=ss.identity_sha256,false),
+    'sourceUsableNow',coalesce(ss.usable_now,false),
+    'dispatchBriefMatches',case when ds.generation_id is not null
+      then coalesce(ds.request_body::jsonb->'design_brief'=ss.brief_json::jsonb,false) end) end,
+ 'tryOnItems',case when j.agent='display' and j.input->'display_agent'->>'mode'='try_on'
+   then coalesce((select jsonb_agg(jsonb_build_object(
+    'position',i.position,'source',i.source,'ref',left(md5(i.source_id::text),12),'slot',i.slot,
+    'workConfirmed',case when i.source='work' then coalesce(w.confirmed,false) end,
+    'workImageMatchesSnapshot',case when i.source='work'
+      then coalesce(i.snapshot_json::jsonb->'asset'->'record'->>'sha256'=w.asset_sha256,false) end,
+    'workSourceUsableNow',case when i.source='work' then coalesce(w.usable_now,false) end
+   ) order by i.position) from public.ai_try_on_items i
+     left join sources w on i.source='work' and w.generation_id=i.source_id and w.user_id=i.user_id
+     where i.generation_id=j.id and i.user_id=j.user_id),'[]'::jsonb) end,
+ 'publicationState',p.state,
+ 'publishedAssets',(select count(*) from public.ai_display_publication_objects o
+   where o.generation_id=j.id and o.user_id=j.user_id and o.state='published'),
+ 'unexpiredPublishedAssets',(select count(*) from public.ai_display_publication_objects o
+   where o.generation_id=j.id and o.user_id=j.user_id and o.state='published'
+     and o.expires_at>transaction_timestamp())
+ ) value from recent_jobs j
+ left join public.ai_designer_generations g on g.id=j.id and g.user_id=j.user_id
+ left join sources s on s.generation_id=j.id and s.user_id=j.user_id
+ left join public.ai_agent_submissions cs on cs.generation_id=j.id and cs.user_id=j.user_id
+ left join public.ai_display_agent_submissions ds on ds.generation_id=j.id and ds.user_id=j.user_id
+ left join public.ai_design_confirmations c
+   on c.id::text=j.input->'display_agent'->'selection'->>'confirmationId' and c.user_id=j.user_id
+ left join sources ss on ss.generation_id=c.generation_id and ss.user_id=j.user_id and ss.project_id=j.project_id
+ left join public.ai_display_publications p on p.generation_id=j.id and p.user_id=j.user_id
+), session_rows as (
+ select s.updated_at,s.id,jsonb_build_object(
+ 'ref',left(md5(s.id::text),12),'version',s.version,'updatedAt',s.updated_at,
+ 'storedDraftRow',d.session_id is not null,'draftRevision',d.revision,
+ 'hasNonblankText',coalesce(d.text ~ '[^[:space:]　]',false),
+ 'pendingMarkerPresent',d.pending_turn_id is not null,
+ 'pendingMarkerAdmitted',case when d.pending_turn_id is not null then exists(
+   select 1 from public.ai_designer_turns mt where mt.id=d.pending_turn_id
+    and mt.session_id=s.id and mt.user_id=s.user_id) end,
+ 'latestTurn',case when t.id is not null then jsonb_build_object(
+   'ref',left(md5(t.id::text),12),'expectedVersion',t.expected_version,'state',t.state,
+   'failureCode',case when t.failure_code ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.failure_code
+     when t.failure_code is not null then 'NONSTANDARD_CODE_REDACTED' end,
+   'createdAt',t.created_at,
+   'startToTerminalSeconds',round(extract(epoch from t.finished_at-t.started_at)::numeric,3)) end,
+ 'latestGeneration',case when g.id is not null then jsonb_build_object(
+   'ref',left(md5(g.id::text),12),'sessionVersion',g.session_version,'status',g.status,
+   'explicitlyConfirmed',coalesce(g.confirmed,false)) end
+ ) value
+ from (select * from public.ai_designer_sessions order by updated_at desc,id desc limit 8) s
+ left join designer_workspace.drafts d on d.session_id=s.id and d.user_id=s.user_id
+ left join lateral (select * from public.ai_designer_turns where session_id=s.id and user_id=s.user_id
+   order by created_at desc,id desc limit 1) t on true
+ left join lateral (select g.id,g.session_version,j.status,ss.confirmed
+   from public.ai_designer_generations g join public.ai_generation_jobs j on j.id=g.id and j.user_id=g.user_id
+   left join sources ss on ss.generation_id=g.id and ss.user_id=g.user_id
+   where g.session_id=s.id and g.user_id=s.user_id order by g.session_version desc,g.created_at desc,g.id desc limit 1) g on true
+)
+select jsonb_build_object(
+ 'checkedAt',transaction_timestamp(),'transactionReadOnly',current_setting('transaction_read_only'),
+ 'counts',jsonb_build_object(
+   'sessions',(select count(*) from public.ai_designer_sessions),
+   'storedDraftRows',(select count(*) from designer_workspace.drafts),
+   'confirmedDistinctWorks',(select count(*) from sources where confirmed),
+   'confirmedUsableImagesNow',(select count(*) from sources where confirmed and usable_now and job_status='completed'),
+   'completedUnconfirmedCreatives',(select count(*) from public.ai_generation_jobs j
+      join public.ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
+      where j.status='completed' and not exists(select 1 from public.ai_design_confirmations c
+        where c.generation_id=j.id and c.user_id=j.user_id))),
+ 'taskStates',coalesce((select jsonb_agg(to_jsonb(q) order by agent,status) from
+   (select a.agent,j.status,count(*) amount from public.ai_generation_jobs j
+    join public.ai_agent_app_tasks a on a.generation_id=j.id group by a.agent,j.status) q),'[]'::jsonb),
+ 'recentSessions',coalesce((select jsonb_agg(value order by updated_at desc,id desc) from session_rows),'[]'::jsonb),
+ 'recentTasks',coalesce((select jsonb_agg(value order by created_at desc,id desc) from job_rows),'[]'::jsonb)
+) report;
+"""
+IDENTITY_SQL = """
+select jsonb_build_object(
+ 'database',current_database(),
+ 'systemIdentifier',(select system_identifier::text from pg_control_system()),
+ 'databaseOid',(select oid::text from pg_database where datname=current_database()),
+ 'schemaHead',(select max(id) from public.app_schema_migrations),
+ 'workspace',(select jsonb_agg(to_jsonb(v)) from designer_workspace.schema_version v),
+ 'generation',(select jsonb_agg(to_jsonb(v)) from designer_generation.schema_version v)
+);
+"""
+EXPECTED_IDENTITY = {
+    "database": "ido_mobile_candidate_" + ID,
+    "systemIdentifier": "7683155203019587622", "databaseOid": "16384",
+    "schemaHead": "0138_designer_order_intents",
+    "workspace": [{"version": 1, "checksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3"}],
+    "generation": [{"version": 1, "checksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd"}],
+}
+
+
+def require(condition, code):
+    if not condition:
+        raise ValueError(code)
+
+
+def run(args, data=None):
+    result = subprocess.run(
+        ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock", *args],
+        input=data, text=True, encoding="utf-8", capture_output=True,
+        timeout=20, env=ENV, check=False,
+    )
+    if result.returncode:
+        match = re.search(r"(?:ERROR|FATAL):\s+([A-Z0-9]{5})(?:\s|:|$)", result.stderr)
+        raise ValueError("COMMAND_FAILED" + ("_SQLSTATE_" + match[1] if match else ""))
+    require(len(result.stdout.encode("utf-8")) <= 65536, "OUTPUT_LIMIT")
+    return result.stdout
+
+
+def manifest():
+    path = ROOT / "ai-deployment-manifest.json"
+    require(not any(p.is_symlink() for p in [path, *path.parents]), "MANIFEST_LINK")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= 131072, "MANIFEST_METADATA")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            data = stream.read(131073)
+        require(hashlib.sha256(data).hexdigest() == MANIFEST, "MANIFEST_CHANGED")
+    finally:
+        os.close(fd)
+
+
+def inspect():
+    result = {}
+    for role, expected in IMAGES.items():
+        value = json.loads(run(["inspect", "--type", "container", "--format", FORMAT,
+                                "ido-mobile-candidate-v1-" + ID + "-" + role]))
+        require(value.get("deployment") == ID and value.get("role") == role
+                and value.get("running") is True and value.get("image") == expected
+                and re.fullmatch("[a-f0-9]{64}", value.get("id", "")), "RUNTIME_CHANGED")
+        result[role] = value
+    return result
+
+
+def query(container, sql):
+    transaction = (
+        "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+        "SET LOCAL statement_timeout='8s'; SET LOCAL lock_timeout='2s';\n"
+        "SET LOCAL idle_in_transaction_session_timeout='10s';\n"
+        "SET LOCAL search_path=pg_catalog,public; SET LOCAL timezone='UTC';\n"
+        + sql + "\nROLLBACK;\n"
+    )
+    return json.loads(run(["exec", "-i", "--user", "postgres", container,
+                          "psql", "-X", "--no-password", "-h", "/var/run/postgresql",
+                          "-U", "postgres", "-d", "ido_mobile_candidate_" + ID, "-qAt",
+                          "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"], transaction))
+
+
+def main():
+    stage = "host"
+    try:
+        require(os.geteuid() == 0 and socket.gethostname().split(".")[0] == "ido-staging-app-01", "WRONG_HOST")
+        stage = "runtime"
+        manifest()
+        before = inspect()
+        stage = "database-identity"
+        container = before["app-db"]["id"]
+        require(query(container, IDENTITY_SQL) == EXPECTED_IDENTITY, "DATABASE_IDENTITY_CHANGED")
+        stage = "flow-records"
+        report = query(container, SQL)
+        require(isinstance(report, dict) and report.get("transactionReadOnly") == "on", "READONLY_REQUIRED")
+        stage = "recheck"
+        require(query(container, IDENTITY_SQL) == EXPECTED_IDENTITY, "DATABASE_IDENTITY_CHANGED")
+        require(inspect() == before, "RUNTIME_CHANGED")
+        manifest()
+        print("IDO_FLOW_READONLY_OK")
+        print(json.dumps({"scope": "latest-16-tasks-and-8-sessions", "images": IMAGES}))
+        print(json.dumps({"checkedAt": report["checkedAt"], "counts": report["counts"],
+                          "taskStates": report["taskStates"]}))
+        for item in report["recentSessions"]:
+            print("SESSION " + json.dumps(item, separators=(",", ":")))
+        for item in report["recentTasks"]:
+            print("TASK " + json.dumps(item, separators=(",", ":")))
+        print("databaseWrites=0 servicesRestarted=0 paidCalls=0 mobileBuilds=0")
+        return 0
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        code = str(error) if isinstance(error, ValueError) and re.fullmatch("[A-Z0-9_]{1,96}", str(error)) else type(error).__name__
+        print(json.dumps({"status": "IDO_FLOW_READONLY_FAILED", "stage": stage, "code": code}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+IDO_FLOW_READONLY
