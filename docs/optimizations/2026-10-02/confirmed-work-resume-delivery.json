@@ -1,5 +1,5 @@
 {
-  "status": "attempted-stopped-before-controller-source-metadata",
+  "status": "group-write-permission-cause-confirmed-repair-and-resume-prepared",
   "toolCommit": "2c7a3babbe1efbd7248d9431b83cae04839f484a",
   "checkpoint": "checkpoint/confirmed-resume-before-20261002-7259e2857",
   "sourceCommit": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
@@ -59,7 +59,7 @@
     "phase": "read-original-before-inputs-and-controller",
     "stopOrSwitchReached": false,
     "newOperationIntentReached": false,
-    "exactMetadataMismatchKnown": false,
+    "exactMetadataMismatchKnown": true,
     "diagnosticCommand": "confirmed-work-source-metadata-readonly.txt",
     "commandSha256": "826d1b5f726d0e4d288bde86c3e89175531fde48df1790f397023909e559c28a"
   },
@@ -68,5 +68,30 @@
     "passed": 11,
     "startedAt": "2026-10-02T03:29:44.355Z"
   },
-  "next": "Read exact uploaded source metadata and SHA-256; resolve only observed mismatch without weakening pinned source checks. Do not blindly replay the update."
+  "next": "Execute combined single-file permission repair and unchanged continuation once; verify actual result before marking API delivered. Original consumed all/apply and TLS recovery commands remain excluded.",
+  "sourceMetadataEvidence": {
+    "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-645bd720-4281-4aca-8ea5-4d00a7bbf5a1.png",
+    "mode": "0664",
+    "uid": 1000,
+    "gid": 1000,
+    "links": 1,
+    "bytes": 80828,
+    "sha256": "1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93",
+    "failedChecks": [
+      "notGroupOrWorldWritable"
+    ],
+    "filesChanged": 0,
+    "servicesRestarted": 0
+  },
+  "permissionRepair": {
+    "command": "confirmed-work-resume-after-mode-fix-command.txt",
+    "commandSha256": "757d8c7b824b911c27ed691963c3f354f53dba76ac8b6cc7a837df34d41cd49e",
+    "operation": "Remove group-write bit from the single fixed uploaded script, then run unchanged sealed continuation only on chmod success.",
+    "expectedMode": "0644",
+    "uploadedContentChanged": false,
+    "validationRelaxed": false,
+    "repairExecuted": false,
+    "inheritedCommandUnchanged": true,
+    "updateAttemptHadNoIntentOrStartClaim": true
+  }
 }

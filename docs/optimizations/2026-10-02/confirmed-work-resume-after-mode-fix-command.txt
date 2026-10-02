@@ -1,0 +1,343 @@
+if sudo -n chmod g-w -- /home/ecs-user/ido-workspace-confirmed-update-20261001.py; then
+sudo -n python3 -I -B - <<'IDO_CONFIRMED_RESUME'
+"""Resume one verified API delivery after receipt-bound TLS recovery; never rebuild."""
+import base64
+import ctypes
+import hashlib
+import json
+import os
+import pwd
+import re
+import resource
+import signal
+import socket
+import ssl
+import stat
+import sys
+import types
+import zlib
+from pathlib import Path
+
+GUARD = {'bytes': 11610, 'sha256': '2805ccb409a73c4ae7e30f7f4decc934f4c45b0c5152083e09a694282e087cd8', "data": (
+'c-p;MYj@g6(*Dk`=*gZlk}@E!zL6n&2$mh*!Qcflvso`kM@Ws)YawZMvCTUE?^{(Z2?>NVv%6<A6QXW)S65fp<*91Dd-twyS?tLR'
+'9zx$RIWyPXd<a?Ov1rX%$PI^ERptl$(e~od*)smj1Je$<#g>No5c~D;$&So*J>aJI$b&6&>=ie+ro+{D@7`7Hjqe2!`~T2$)8~L!'
+'Dp#Y)Z>-10p35tr`ZG<R4JNl*+Eb}me8o)9UD@|>z~z<WJt^G^gFp9<w=^7v^Q&w(lit}Y>SuPyTrVP0ViNud3}Bl5YB(|1g1`%8'
+'>9@)Bm)UK9py{LGl{WY~7-@QcG}Zc-U-iLcd^NoOGSx06g-Gl#2&^JkRr*y!)AKovqvq9Qbg4~Yh?EJoCd5>0HCm_5Mx$AKY)ZQc'
+'G#|zbI%50uEL%LVA9<B+3>V}YMpYK^jqex{PXq#+&T$1>|97@M)&BBjxZ7;Nqd0Kc%lr2`(r<B6Ws<!y?)l7%1CxhRmx;mZ@TPwa'
+'^Cw@X18r8#n360bGL}ZjhZc7uJKDmG7b)C^Kv8t9Y#u<Tbar~)Zl0X98tq2&;^h47wAGTTyZIB_!cooB_IXEo%`I@xT^<;b?YT41'
+'=#4QTwT?GC)~>a&Hto-clQHb?vv$)5vLTH{iWU#;dmy1_2PoyJryIWwyd}rshU>Z84H!rb&0w?PuEi~QHmur`ue^Z6Gn}TIClW?R'
+'5XJu7L3v3_FIv}v7`DFQG?52kIya0wA9uZ*G36l-9{CIwb1j_TJa05!L2+)UlTWCdV0!Q>jM&Ps9car6>wRP|VAO&4#11rJuHD>@'
+'`g2YHto29p&-zt=I6`gsz+OL81fc+^7*B=`BsnOuEUlx+@7C+h)|uLX|C-(Nv-7jM;oEh?uBY;=hdd176vBEcv+&Ow&*HtDoKPq)'
+'INWf${Uvya89l2g3NMaiFqcL{sRrD#VOG?YII=IjDjzELN)A*IOB9Dc^m?sEgMItPehAdH5TJU`BUv&HIMy2MA__c5QvR&kuIa?U'
+'p)9!`3OC@AqM)E;CEcyLj@^f_cenV!93HXd78vg}K2+d55-G^Jfy`U6KwWy)Rsk8);GcT*M#aX6yZ6!h1DL8z?>;sgo%55k({#;b'
+'HPw&9wfrewt$3iW0&gQzzk;Wbu=Uvczu9E0`bH4)bR@hnjYy0Q6*cl^QDD3GvLfX3Lq7<Nt!jt#ul%Uma1x>N?OXDsI>g=2&HbK_'
+'t;V-+KY)z*b2Ny95Jb*wmp$%81;R+AfJy~2NQvXJcM{lURRZgFz;+}*@T}O3=35_IB=oVd!Dk8^Ujj#3s2l@`{LuRt!7!Am_jLEL'
+'==FLq0rw>R_@n459+wBP#_{fDl8qQ?ueS1wP>gQQ31><uY!jA4PXl}s-`%1Bs=i@c1H*B`ZsQfDiSevb`4gMQZiu2VShxmttvTRN'
+'AV`7_s9EvGH<k_u);&}X+p#_{&xN?@$4kdHA(DEqF^3zE9B4!;kOSvzgG1vCBE*`ZBVdLZ#SrCu+jSw(1{}tN7f;+ml?ergZBmd1'
+'t#&XLC-2qDY~G*FzufBc(M$)2a6Rqcfbj;oaBQN0fza9r*N(jeiqsE}Y8=^4mEv`kc`zj4_%|faUS%j!_>Gsa5AgKx9=tY00x;DI'
+'sx0%32q`86*)23Hx5M!a7<eJyCpoqoKi47$^d0@a)HY4tI&Yt>E{x{+>eS>N>wMWhKWjDkg?V<`u})4J%g$NLFqY>hrxzEUvx~N2'
+'cHrrxV>R0C#HS{7O>h$!K#Yujv(;I4R_2M>K5JU$3Z`2f^X%fH-8tzjxpB5?x6Ut?20uA%8dlqCU-0t_vtyl|@ssx1DM$LRmBH}#'
+'GevaVkSx`~1=elLt8Kic?SOMJT#L>S!g?LIhHOAEooX{}`YSqQbkHKM2mBu~I5OFLr~<^Xa&a6%i}%nyjM+3Soo!e$3b_hEYhy>f'
+')030-X+i_N6Zi($KdL8=QbjY|0Rr1ydBBh8R~<Z1S=qsbggNY1XZmn<Ih@Kk1?);k$E`5fDocA}+hV;QYfvY$pC8J8WDT#;YVBfP'
+'7W+^$Q!RxRw84Bb{i=T%&-zzdf<ab585B^(u$gQaS`&SGIT??>vTvd_o&eTD%$K#tpGK3xFKK%)nrMI327+W1Y<F@Hu~n?GA}Oq_'
+'H{>wYu4OT$D2ZKPK^D7i7xeN0Uo;QIkP59xHx(PbZm^$ouS5Hvoc-JrCtod!@d_e#QGx>gJ;4?+>KNqycW<7+H*s)8t_)+8jB2;Q'
+'<<jxMuaJyL@mApGHnuBw8W*RD0<xc2lhrapic%nuXf@I4vLz6CD7=R$D#RDS0Wyu*%_cwqFcgo-F*ZxfV9#A9KcgHh{#a%7WV>GS'
+'gtAE<H|UOZH%yvl(mXufZ1-?Hds0T>XDlQqPvdr-dBsr<4!1CrOfj)FrR?AapZnwM41eb^IIt(o!3Id=<n$L-HysaP0IDsy2HOpN'
+'z(+EM9t;v0kgj4NNnAv_bqoMvq=HF<V?z|jJ(Ea8H|#(tAuKG$`!p6JEOnDB^c8>>y0L^H97h~rCix(AKY~hSU*SQ<tJrZi27$;s'
+'qqb_)E*3BC)~l4~S$S*lX$J@6ruJm{X*j+dj;|9jrv4IQrmXBFha6IPPMIv~Jic}TnpBx(-$R~*!!UvgY>+3kuTDucRl~K>Iysfe'
+'Vn|51io)tlN&vnD&$xu508)Jx%g7{f@qFkpOFgH^tM+s!+c33E+h22p?!=6UVoIgV!`)0SwPZl5sXI>xB9I$ir_rc_Z#qRZUgSi~'
+'(~(BXMycZ|cwj&ku@hm|o52Yc1SH={^*9XbOWUoBl+dE69#Z1R&0y<C_*ko<2zwB1lNNshSIc{@M{V)5D2mc{{W$6gp+NLCe6&s-'
+'k__yg2Qe2=209>_sET4p?+UO4FVf-eWA8<}?ax0W!XS1-;J2GH-c6eDgM5tOfN<b|8UwvQ8j0rXp-&Q0QHA+q;HRLH$oo<oOuydF'
+'v;6E}HpUAwVL>H~EZ7Tq_jU_%>4eO1eEVe%>Hp1e{zj}Q(#VEc+)0iuw>pBo5N6*k3T9?Qe)n9>tc|<z2GjD?^At^~sJU4jAmo`M'
+'uYF6Z7tmyJA~-{sRz$Wc_UedK^%cZF9byhu3FI`n)`65RK~MuPClmXi>w<?OUoh^FI#^2#REa*WB;${Az!qdHgw**nFeB#3Ku@WZ'
+'c@^B-&2X%bwEmSo)o%L3F}OI?iZk|}ou86b7Oe4hG8zuPmc$hN1HKfp9s`R4Nck~IK5*X{3lHN)ao2eRE*?J+Olhm4=cuC;ukRrJ'
+'j`}N@qWPY=mKFdb@JuQ32Y2{Ua9FbUpI8E{f2X5NM(e*pc$oYqDMxk?s)p|)6nS~z+iuc%2hR&qW_SQ4E?rTUAVXWt$nT?#8*v1g'
+'p&e~^UB$gBuSF&f!u$SlCBeSTUl8kejRmSi+G;MU`y%LHf``5w&idC=O}o*?bE%BjE=nM|)Kiu@`!dL~Z@_6GQ4*;*I=#fs&}4J@'
+'H<QFtiM+aOFP4h8g>YGtRwPaV*GWK-1ZdUX#G5JK81UrY?@DHQ>wzRgR0|IZYeyCB{rjEdU&|pHnA2T%fj(9GdqaZdQoJef8gi7v'
+'iM_y>gyt=HHOGiR`8IeOBE^*m8F^IP;*fL*;IQulrjyBhzpR@CU2<k>$fJM&yqtASDI(~D$yBRCyoXq?9IA*Y9jJrL(MZNpv!eQe'
+'898#NiaaF$m$Gy_oeZ=Yl_chn@eL>A9A8xXpj=O?BN(WM+*#F4K;2kUL1ztifO_%-KO6%i9A-~4LesV-0E;18b=gXN0;A)y)cCtA'
+'mBW3MsS(^i5{I2V4*S#VFK8LFqQC@7N#Qk?M#zDO88I+7g(@MU)mr2l?S-JlpH1#ZOrw85(~xB<WbV#gM0<)n^k&CIl13Haa3IOR'
+'`?mp{FR(o9j}-l`U;7&XWPS0{tX?z_BZ~q<N_p=%w5!qZ`g4XR4!3;FZn5~5SS=8i1btxySvd>0h~ofYh0K674z?AWh_@_2xyHTg'
+'g^_KBDx0r4ATh@Qn7WCvmMBh(rOtr~9#kUl2ez9W0qRAVfD{bTL8OC+4hhC7crO!&Ytg7wKz_Q8a8cLEkaQi5PuGEUVTDO;56yDz'
+'Vb16nVJPDjLzSf$AN(25A1i&Cy8sW9UPS;4|8Np(PHHecx;0Y&BZ3tH<8e0o41{DsI|rSRXOh)c&tVuD?Pm{QVV6p!#C?o~FA^F6'
+'?`$f=7KZ>5K-I*7v1>!9?0=bmo=k`HuZ3Z>;mm*G=%gq~kwv*Xh>R4qfcTyz!oPEEFP+QO6J0xE&EzKMlXgWOD{1zx=Gt_zUu8&{'
+'AE<cm03I}-X82oR%5781Fr?p4^lQRzNip>>7~~a_kZs1z@RCr}VwYI78)@kdt0;R?rs{By<$Mgqi@lNx4HK6eiGh+kE3?r<M3MM{'
+'91Sw!Lr_#WOUnOEkqqui0RN^#I*QuF26xxD2O#ElGMz*E@@s!Iyez|U<(1PnG!zU91wr!5+}%DLspg=?8<?U5ksJdSK;;i2#@EvF'
+'Au)fK^1V3Ff(&8hM`wExkP#L3E#k*aHb3T=NEU@W<*ikYNs1^?^}KBIt~5nd9u~*d^Pqf`pOGruQO%?Tfa)Lzs*yX$k~$#rk>hYb'
+'=Ml9P2x{~tfe|TxMCJb%-WDRRhXo|?6h;Kd1eby7`B<aV)<6`52aj_oNF|>rFsu^_+KDsTW9kNYnt~TOlE>0^54p%Zo9X%6vM^T`'
+'|B^I?CRPf86|boSE7`QD3O=HD*^8`*&){WZex6^0fNgI|obR6q?$|CU5CBz+zWxBdBGg&W*J&Db(~ThoG8U~tV1mH}0~P7@neg<;'
+'DweD8N-z+28{(UTP<+V~*^YxB7@&1B&jDBkR%Qe0KcJb)F^>xJ$l_4P!x)TLR@6jV$8tR3Y0D(PM<6fg;&~u8(Nly}hH+>T)f5HA'
+';)LSjX}4-yPC~4VIU-qPBfUq~*W7TT^--{O9~&qS$PDdpy|2I#-uWhCF4%2RwX$*yr3Nqu9C(tkfp@%<@WTdhx{w_~!|-isQF%Lx'
+'=ZoyW*IDk(N!{h1JV7!`F9vK?QY6m~Mxd}Xo650YSmkXrLd5Q*p(Q+8PDZ$s^eujpBnIR^N1ByMDetY5=`)ly%5*A>1}MSKF`+0O'
+'HJRM}0w%^SF^-DH-&<lpU%27yk+I|s9H#(ewg)QdsRx(K7WW-*yMfILz?Wgn|Mo(G=kNqmqO8gaW;@dW330Oc0i1m#Evg5ync-V*'
+'^`kwhXLqoP)*J`zmS;YIJ>N-KGL?!&N(iZdU+E5j>iad+@}4NGQaAq6hf#~_+sG3OF}d>pe}d9~C(NWfC49)fHTeTT@B81i<frad'
+'pxKS@A{D`#z()X3=zSBf5{mD!2c`8pJ}3Jl;Ds(w$wktAx=@haMJ=q?za6HS<t>bm2Bo9l{-kkfFYr?_N(BA~zC8^1SPmuwK{Qtq'
+'>S^))K=GaEM{DA0MP?|lmj#*J6`CL+Mjp@ZkH>LAied|nnLFXHsf4hEiGHti{7xhD3h4s`aqRnbRP&861R7=gPHvG3TQz*&*(PF7'
+'(Ca_>_jWBN?S_Ak(fuyGuW*2EIs5LjhQN&O5O;f$l<#dK>B2fq<zHi6jaL'
+)}  # Replaced by the assembler with committed restart-guard bytes.
+ID = '34bcd68236c945dcaa6c181b1d505867'
+PIN = '646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946'
+OLD_PIN = '9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6'
+ORIGINAL = Path('/home/ecs-user/ido-workspace-confirmed-update-20261001.py')
+ORIGINAL_SHA = '1e5aebd2aa5ff5b9739c047cdf2c04dfdc3245b0eddb0081c1ca06120b92dc93'
+API = 'sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40'
+SOURCE = '2973b4a52b3dea32933df93b2e985b5130a0ecee'
+BEFORE_MANIFEST = 'b4a05739284d8b68bc256b920bbdc7f7d18acd9b4d247a88840915ba1625c47f'
+AFTER_MANIFEST = '25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb'
+AFTER_TEMPLATE = '1abd3abf70331dbdb338d020a56474e9fa48decb264b223592ad0c4c59bf5946'
+OPERATION = 'workspace-confirmed-resume-20261002-v1'
+PRIVATE = Path('/var/lib/ido-ai-deployment-' + ID)
+STAGE = PRIVATE / 'tls-renewal-20261002-v1'
+STAGE_SHA = 'c7b442f431341b98d48c3d20c7d6cdc0a56fa468011b98c9e0bb531dc0d83414'
+COMPLETE = PRIVATE / 'tls-recovery-20261002-v1/complete.json'
+RECOVERY = {'status': 'tls-renewal-old-runtime-live', 'admissionOpen': True,
+            'authorityPin': PIN, 'runtimeManifest': BEFORE_MANIFEST, 'databaseRestored': False}
+CIPHER = Path('/etc/ido-mobile-candidate-v1/tls.cred')
+CA = Path('/etc/nginx/ido-mobile-candidate/authority.pem')
+PIN_MODULES = {'session-review-unit-switch.py', 'session-review-host.py', 'session-review-database.py'}
+TRANSITION = 'designer-orders/maintenance-state-transition.py'
+
+
+def require(ok, code='CONFIRMED_RESUME_REFUSED'):
+    if ok is not True:
+        raise ValueError(code)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode('ascii')
+
+
+def module(raw, name):
+    value = types.ModuleType(name)
+    value.__file__ = '/verified-memory/' + name
+    exec(compile(raw, value.__file__, 'exec'), value.__dict__)  # noqa: S102 - exact sealed source only
+    return value
+
+
+def read_original():
+    require(ORIGINAL.exists(), 'RESUME_ORIGINAL_TOOL_MISSING')
+    owner = pwd.getpwnam('ecs-user')
+    require(owner.pw_uid > 0 and owner.pw_dir == '/home/ecs-user', 'RESUME_SOURCE_ACCOUNT')
+    for p in ORIGINAL.parents:
+        info = p.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, owner.pw_uid)
+                and not info.st_mode & 0o022, 'RESUME_SOURCE_DIRECTORY')
+    fd = os.open(ORIGINAL, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == 80828
+                and before.st_uid in (0, owner.pw_uid) and not before.st_mode & 0o022, 'RESUME_SOURCE_METADATA')
+        with os.fdopen(fd, 'rb', closefd=False) as stream:
+            raw = stream.read(80829)
+        identity = lambda x: (x.st_dev, x.st_ino, x.st_mode, x.st_uid, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+        require(identity(before) == identity(os.fstat(fd)) == identity(ORIGINAL.lstat())
+                and len(raw) == 80828 and sha(raw) == ORIGINAL_SHA, 'RESUME_SOURCE_DIGEST')
+        return raw
+    finally:
+        os.close(fd)
+
+
+def inputs(raw):
+    require(len(raw) == 80828 and sha(raw) == ORIGINAL_SHA, 'RESUME_SOURCE_DIGEST')
+    previous = module(raw, 'confirmed_original')  # __main__ and its consumed all/apply are never invoked.
+    parts = previous.unpack()
+    guard = zlib.decompress(base64.b85decode(GUARD['data']))
+    require(len(guard) == GUARD['bytes'] and sha(guard) == GUARD['sha256'], 'RESUME_GUARD_DIGEST')
+    parts['runtime/rollout-switch.py'] = guard
+    require(previous.SOURCE == SOURCE and previous.MANIFEST == BEFORE_MANIFEST
+            and previous.OPERATION == 'workspace-confirmed-switch-20261001-v1', 'RESUME_PARENT_BINDING')
+    return previous, parts
+
+
+def verify_trust(common):
+    # The installation receipt retains its original historical pin. The later,
+    # immutable recovery receipt is the authority for this single continuation.
+    require(common.read(COMPLETE, mode=0o400) == canonical(RECOVERY) + b'\n', 'RESUME_RECOVERY_INCOMPLETE')
+    raw = common.read(STAGE / 'receipt.json', mode=0o400)
+    require(sha(raw) == STAGE_SHA, 'RESUME_RENEWAL_RECEIPT_CHANGED')
+    receipt = json.loads(raw)
+    require(receipt['executionId'] == ID and receipt['authorityPin'] == PIN
+            and receipt['previousAuthority'] == OLD_PIN and receipt['runtimeManifest'] == BEFORE_MANIFEST
+            and receipt['tlsReport']['notAfterEpoch'] == 1798679384, 'RESUME_RENEWAL_BINDING')
+    cipher = common.read(CIPHER)
+    require({'bytes': len(cipher), 'sha256': sha(cipher)} == receipt['files']['tls.cred']
+            and common.read(STAGE / 'tls.cred', mode=0o400) == cipher, 'RESUME_ACTIVE_CIPHER_CHANGED')
+    ca = common.read(CA)
+    require(ca == common.read(STAGE / 'authority.pem', mode=0o400)
+            and sha(ssl.PEM_cert_to_DER_cert(ca.decode('ascii'))) == PIN, 'RESUME_ACTIVE_AUTHORITY_CHANGED')
+    require(common.read(COMPLETE, mode=0o400) == canonical(RECOVERY) + b'\n'
+            and common.read(STAGE / 'receipt.json', mode=0o400) == raw, 'RESUME_RECEIPT_DRIFT')
+    return receipt
+
+
+def bind_pin(value):
+    require(value.AUTHORITY == OLD_PIN, 'RESUME_ADAPTER_PIN_CHANGED')
+    value.AUTHORITY = PIN
+
+
+def configure_entry(entry):
+    original_module, original_context = entry.module, entry.context
+    def load(name, raw, path):
+        result = original_module(name, raw, path)
+        if path.name in PIN_MODULES:
+            bind_pin(result)
+        return result
+    def context(*args):
+        ctx, loaded, sources = original_context(*args)
+        # prepare() checks historical file/image inventories, without reading
+        # live state. The active health reader is rebound before host creation.
+        bind_pin(ctx['modules']['health'])
+        return ctx, loaded, sources
+    entry.module, entry.context = load, context
+
+
+def configure_worker(base):
+    original = base.Switch.worker_sources
+    def worker_sources(self, reverse):
+        # Pin the child process too. Setting the parent's Python global alone
+        # would leave the UID worker validating stopped state against old TLS.
+        sources = self.sources
+        before = ('AUTHORITY = ' + repr(OLD_PIN)).encode('ascii')
+        after = ('AUTHORITY = ' + repr(PIN)).encode('ascii')
+        require(sources[TRANSITION].count(before) == 1, 'RESUME_TRANSITION_BINDING')
+        self.sources = {**sources, TRANSITION: sources[TRANSITION].replace(before, after)}
+        try:
+            return original(self, reverse)
+        finally:
+            self.sources = sources
+    base.Switch.worker_sources = worker_sources
+
+
+def verify_images(common, previous, control, derive):
+    for role, image in derive.IMAGES.items():
+        parent = common.inspect('image', previous.IMAGES[role])
+        built = common.inspect('image', image)
+        require(parent['Id'] == previous.IMAGES[role] and built['Id'] == image, 'RESUME_IMAGE_ID')
+        layers = parent['RootFS']['Layers']
+        require(built['RootFS']['Layers'][:len(layers)] == layers, 'RESUME_IMAGE_PARENT')
+        for key in ('Entrypoint', 'Cmd', 'Env', 'User', 'WorkingDir', 'Healthcheck', 'ExposedPorts', 'Volumes'):
+            require(built['Config'].get(key) == parent['Config'].get(key), 'RESUME_IMAGE_CONFIG')
+        executable = 'node' if role == 'api' else 'python'
+        command = ['/app/verify-api.mjs'] if role == 'api' else ['-B', '/app/verify-agent.py']
+        proof = json.loads(common.transient(['run', '--rm', '--pull=never', '--network=none', '--read-only',
+            '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=128',
+            '--label', 'io.ido.ai-maintenance-execution=' + ID, '--entrypoint', executable,
+            image, *command], image, timeout=60, limit=4096))
+        control.verify_image_proof(derive, role, proof)
+        require(role != 'api' or proof.get('databaseWrites') == 0, 'RESUME_IMAGE_PROOF_WRITES')
+
+
+def controller(previous, parts):
+    control = previous.control(parts, API)
+    original_module = control.module
+    def load(name, raw, path):
+        result = original_module(name, raw, path)
+        if path.name == 'maintenance-host-entry.py':
+            configure_entry(result)
+        elif path.name == 'switch-management-login-runtime.py':
+            configure_worker(result)
+        elif path.name == 'rollout-switch.py':
+            configure, scope, host_class = result.configure, result.scope, result.host_class
+            def configure_flow(flow):
+                configure(flow)
+                flow.FOLDER = OPERATION
+            def scope_with_recovery(*args):
+                return {**scope(*args), 'authorityPin': PIN, 'tlsRecoveryReceipt': sha(canonical(RECOVERY) + b'\n'),
+                        'tlsStageReceipt': STAGE_SHA, 'reuseBuiltImages': True}
+            def bound_host(base, derive, *args):
+                parent = host_class(base, derive, *args)
+                class Host(parent):
+                    def verify_delivery(self):
+                        verified = super().verify_delivery()
+                        verify_trust(self.C)
+                        return verified
+                    def verify_startup_tls(self):
+                        proof = super().verify_startup_tls()
+                        receipt = verify_trust(self.C)
+                        require(proof['cipherSha256'] == receipt['files']['tls.cred']['sha256']
+                                and proof['leafSha256'] == receipt['tlsReport']['leafSha256']
+                                and proof['notAfterEpoch'] == receipt['tlsReport']['notAfterEpoch'],
+                                'RESUME_STARTUP_TLS_CHANGED')
+                        return proof
+                    def check(self):
+                        checked = super().check()
+                        require(previous.read_image(parts) == API, 'RESUME_BUILT_IMAGE_CHANGED')
+                        verify_images(self.C, previous, control, derive)
+                        self.lease()
+                        self.verify_delivery()
+                        checked['cachedImagesVerified'] = True
+                        return checked
+                return Host
+            result.configure, result.scope, result.host_class = configure_flow, scope_with_recovery, bound_host
+        return result
+    control.module = load
+    return control
+
+
+def validate_plan(plan, previous):
+    require(plan == {**plan, 'operation': OPERATION, 'beforeManifest': BEFORE_MANIFEST,
+        'afterManifest': AFTER_MANIFEST, 'afterTemplate': AFTER_TEMPLATE, 'sourceCommit': SOURCE,
+        'images': {**previous.IMAGES, 'api': API}, 'authorityPin': PIN,
+        'tlsStageReceipt': STAGE_SHA, 'tlsRecoveryReceipt': sha(canonical(RECOVERY) + b'\n'),
+        'reuseBuiltImages': True, 'startupTls': 'both-runtime-readers-before-stop',
+        'startupTlsReserveSeconds': 1800, 'schemaChanged': False, 'additiveSchema': False,
+        'updatedRoles': ['api'], 'databaseBackup': True, 'automaticDatabaseRestore': False,
+        'newStarts': 1, 'recoveryStarts': 1, 'windowSeconds': 1800, 'mobileBuilds': 0, 'paidCalls': 0},
+        'RESUME_SCOPE_CHANGED')
+
+
+def run(mode):
+    require(mode in ('check', 'apply'), 'RESUME_MODE_INVALID')
+    previous, parts = inputs(read_original())
+    control = controller(previous, parts)
+    checked = control.run('check', None)
+    require(checked['restartTlsVerified'] is True and checked['cachedImagesVerified'] is True,
+            'RESUME_PREFLIGHT_INCOMPLETE')
+    validate_plan(checked['scope'], previous)
+    print(json.dumps(checked, sort_keys=True), flush=True)
+    if mode == 'check':
+        return {**checked, 'status': 'workspace-confirmed-resume-checked', 'servicesRestarted': 0}
+    # A fresh operation gets its own immutable intent/start claims and backup.
+    # apply repeats check under the existing exclusive deployment lease.
+    result = controller(previous, parts).run('apply', sha(canonical(checked['scope'])))
+    print(json.dumps(result, sort_keys=True), flush=True)
+    require(result['status'] == 'workspace-live', 'RESUME_NOT_LIVE_PRESERVE_RECEIPTS')
+    return {**result, 'status': 'workspace-confirmed-resume-live', 'operation': OPERATION,
+            'sourceCommit': SOURCE, 'authorityPin': PIN, 'runtimeManifest': AFTER_MANIFEST,
+            'schemaChanged': False, 'serverImageBuilds': 0}
+
+
+def main(mode='apply'):
+    try:
+        require(sys.platform == 'linux' and os.geteuid() == 0
+                and socket.gethostname().split('.')[0] == 'ido-staging-app-01', 'RESUME_WRONG_HOST')
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        require(ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) == 0, 'RESUME_PROCESS_PROTECTION')
+        with open('/proc/self/coredump_filter', 'w', encoding='ascii') as stream:
+            stream.write('0\n')
+        def interrupted(_number, _frame):
+            raise InterruptedError('RESUME_INTERRUPTED')
+        for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(number, interrupted)
+        print(json.dumps(run(mode), sort_keys=True), flush=True)
+        return 0
+    except BaseException as error:  # noqa: BLE001 - redact host details, retain fixed failure code
+        code = str(error)
+        if not re.fullmatch('[A-Z_0-9]{1,100}', code):
+            code = type(error).__name__
+        print(json.dumps({'status': 'workspace-confirmed-resume-not-completed', 'code': code,
+                          'automaticRetry': False, 'preserveEvidence': True}), flush=True)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+IDO_CONFIRMED_RESUME
+else
+    printf '%s\n' 'SOURCE_MODE_FIX_FAILED; update not started.' >&2
+    false
+fi
