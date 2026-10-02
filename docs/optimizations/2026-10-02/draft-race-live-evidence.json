@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-02",
+  "status": "remote-receipt-and-external-https-verified",
+  "hostEvidence": {
+    "kind": "user-provided terminal screenshot",
+    "path": "C:\\Users\\pp\\AppData\\Local\\Temp\\codex-clipboard-687d27e6-f124-48ad-a0f9-6286da4981c9.png",
+    "bytes": 892957,
+    "sha256": "e36617f15a34ee5a7b6467a24c9bebe1afbd1b650f6df031f4241fb7ce270345",
+    "receipt": {
+      "status": "workspace-draft-race-live",
+      "operation": "workspace-draft-race-switch-20261002-v1",
+      "admissionOpen": true,
+      "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+      "images": {
+        "api": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+        "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c"
+      },
+      "sourceCommit": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+      "runtimeManifest": "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650",
+      "schemaChanged": false,
+      "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+      "serverImageBuilds": 1,
+      "mobileBuilds": 0,
+      "paidCalls": 0,
+      "deviceAccepted": false
+    },
+    "templateSha256": "b48e3a9a2f50cd78f89f1dfc6bbf03b3a2fe90378453a6149e3cdf92eb5efa39",
+    "cachedImagesVerified": true,
+    "restartTlsVerified": true,
+    "independentHostAccessUsed": false
+  },
+  "localReceiptCrossCheck": {
+    "sealedArtifactSha256": "6228d21e174448f80e4ca464ff6d787c02dfe0c17988d024275aa07acb3c9c14",
+    "derivedFiles": 90,
+    "derivedManifestMatchesReceipt": true,
+    "derivedTemplateMatchesReceipt": true,
+    "runtimeMirror": ".tmp/workspace-draft-race-live-20261002/host-runtime"
+  },
+  "externalCheck": {
+    "path": "draft-race-live-https.json",
+    "count": 11,
+    "startedAt": "2026-10-02T04:52:20.184Z",
+    "finishedAt": "2026-10-02T04:52:20.529Z",
+    "status": "workspace-live-https-readonly-passed",
+    "sha256": "0acd9c8e3f8f564814b633e253496f1d002df08454d440422b8b6b3bcf50a674",
+    "inheritedReleaseLabelIsNotImageProof": true
+  },
+  "boundaries": {
+    "authenticatedDraftRoundtripTested": false,
+    "generatedImageQualityAccepted": false,
+    "deviceAccepted": false,
+    "thisTurnBusinessWrites": 0,
+    "thisTurnPaidCalls": 0,
+    "thisTurnMobileBuilds": 0
+  },
+  "next": "Authenticated drafts to confirmed works to same-revision display; original mountain/same-model P0; then actual generation timing and image consistency. No new UI or mobile build without user instruction."
+}

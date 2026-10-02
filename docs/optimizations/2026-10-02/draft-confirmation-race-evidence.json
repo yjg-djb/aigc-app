@@ -1,6 +1,6 @@
 {
   "date": "2026-10-02",
-  "status": "source-fixed-delivery-prepared-not-deployed",
+  "status": "source-fixed-deployed-external-https-verified-device-pending",
   "planItems": [
     "C05",
     "C06",
@@ -339,7 +339,7 @@
     "syntheticCredentialsOnly": true
   },
   "limits": {
-    "remoteApplied": false,
+    "remoteApplied": true,
     "productionDatabaseWrites": 0,
     "paidCalls": 0,
     "uiChanges": false,
@@ -349,13 +349,14 @@
     "deviceAccepted": false,
     "generatedImageQualityAccepted": false
   },
-  "currentRemoteApiImage": "sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40",
-  "next": "Execute the newly sealed draft-race update once from the existing confirmed-work runtime, then verify the actual receipt and external endpoints; continue authenticated draft-confirm-work-display acceptance, original mountain/same-model P0, and actual timing/quality. Do not replay prior operations or build a mobile package without instruction.",
+  "currentRemoteApiImage": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+  "next": "The one-file fix is live based on the user receipt, reconstructed manifest/template and 11 external HTTPS checks. Do not replay the consumed command. Continue authenticated draft-confirm-work-display acceptance, original mountain/same-model P0, then actual timing/quality. Mobile package remains unbuilt.",
   "rollback": "Review a revert of b01fd674f8d74110cd941208b6fc8c4076d0e35f; source rollback does not alter server, schema or data.",
   "delivery": {
     "toolCommit": "8bb8ab79de07057475d1665c6fa35e125b1f1bc6",
     "record": "draft-race-update-delivery.json",
     "command": "draft-race-update-command.txt",
-    "remoteApplied": false
+    "remoteApplied": true,
+    "liveEvidence": "draft-race-live-evidence.json"
   }
 }

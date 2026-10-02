@@ -1,0 +1,112 @@
+{
+  "status": "workspace-live-https-readonly-passed",
+  "startedAt": "2026-10-02T04:52:20.184Z",
+  "finishedAt": "2026-10-02T04:52:20.529Z",
+  "origin": "https://staging.fcztcx.com",
+  "checks": [
+    {
+      "check": "/api/agent-runtime/api/v1/health/ready",
+      "status": 200,
+      "elapsedMs": 137,
+      "bytes": 80,
+      "sha256": "762eb0d3fd215e9d718855e5a64286d8c85f6982dbe22c4aec51aa3929151941",
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "/api/ai/designer/sessions/templates?mode=recommended",
+      "status": 200,
+      "elapsedMs": 151,
+      "bytes": 4368,
+      "sha256": "4757cd023bbc25fd3d3357e6b643607782761e2cd530967a50262a1e84c4e1f7",
+      "cacheControl": "no-store",
+      "count": 20,
+      "hasNextPage": true
+    },
+    {
+      "check": "/api/health/ready",
+      "status": 200,
+      "elapsedMs": 192,
+      "bytes": 1069,
+      "sha256": "eafcb5f6957808d49124a70b99a875021e8a764dab064f136852123821eca2e7",
+      "cacheControl": "no-store",
+      "schemaCompatible": true,
+      "databaseSchemaVersion": "0138_designer_order_intents",
+      "reportedReleaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+      "note": "Inherited release label; image identity comes from host receipt."
+    },
+    {
+      "check": "recommended-search",
+      "status": 200,
+      "elapsedMs": 40,
+      "bytes": 241,
+      "sha256": "736287e3413e0a65a61899ffc35266b8eed901ea1d955d881e7b6df00ef05f64",
+      "cacheControl": "no-store",
+      "count": 1,
+      "resultMatchesQuery": true
+    },
+    {
+      "check": "recommended-next-page",
+      "status": 200,
+      "elapsedMs": 46,
+      "bytes": 2415,
+      "sha256": "1632b7cc4db9b4fcbb216222c274e6ace74842db17d2cfe1d75fa36f761ffff5",
+      "cacheControl": "no-store",
+      "count": 11,
+      "overlapsFirstPage": false
+    },
+    {
+      "check": "invalid-token-not-anonymous",
+      "status": 401,
+      "elapsedMs": 71,
+      "bytes": 144,
+      "sha256": "d0aa9bc27d832ec2ca46961c9ee635fd37f2c0f3d507d1ee7bb5a2fa77f076b0",
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "anonymous-denied:credits",
+      "status": 401,
+      "elapsedMs": 102,
+      "bytes": 126,
+      "sha256": "ef4470ca591f15885043405e0fadf805a5c787655d6f0cbf0491eb06cec607fe",
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "anonymous-denied:templates?mode=following",
+      "status": 401,
+      "elapsedMs": 104,
+      "bytes": 126,
+      "sha256": "a9de4d79f573505e37ac4edf2be81cbae5dbd786852c659e8de8a6476341d4f0",
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "anonymous-denied:drafts",
+      "status": 401,
+      "elapsedMs": 108,
+      "bytes": 126,
+      "sha256": "b196ff941c6c7b26c1137892be286c236c7980a01a55770546445b48deb278c6",
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "anonymous-denied:templates?mode=saved",
+      "status": 401,
+      "elapsedMs": 112,
+      "bytes": 126,
+      "sha256": "340cb4e75357dac25015f8174c75124b78edcda33b86d6f15f9865b4cee4bd7c",
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "first-template-public-cover-head",
+      "status": 200,
+      "elapsedMs": 36,
+      "contentType": "image/png",
+      "contentLength": 1627646
+    }
+  ],
+  "count": 11,
+  "modelCalls": 0,
+  "businessWrites": 0,
+  "mobileBuilds": 0,
+  "authenticatedDraftRoundtripTested": false,
+  "generatedImageQualityAccepted": false,
+  "deviceAccepted": false
+}

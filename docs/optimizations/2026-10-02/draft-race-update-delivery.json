@@ -20,7 +20,7 @@
   },
   "databaseBackup": true,
   "mobileBuilds": 0,
-  "newApiImage": null,
+  "newApiImage": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
   "paidCalls": 0,
   "parts": {
     "build/api/Dockerfile": {
@@ -92,11 +92,11 @@
       "sha256": "4f73a2bc461e92e80779961f6384c243b7e4e91b7840bbe163a2ae970fee6d97"
     }
   },
-  "remoteApplied": false,
+  "remoteApplied": true,
   "schemaChanged": false,
   "sha256": "6228d21e174448f80e4ca464ff6d787c02dfe0c17988d024275aa07acb3c9c14",
   "sourceCommit": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
-  "status": "sealed-draft-race-update-ready-not-executed",
+  "status": "workspace-draft-race-live-receipt-and-https-verified",
   "toolCommit": "8bb8ab79de07057475d1665c6fa35e125b1f1bc6",
   "updatedRoles": [
     "api"
@@ -127,11 +127,13 @@
       "HTTP",
       "encrypted credential transport"
     ],
-    "remoteApplyVerified": false,
+    "remoteApplyVerified": true,
     "deviceAccepted": false,
     "realModelCalls": 0,
     "mobileBuilds": 0,
-    "shellSyntax": "passed (sh -n; command not executed)"
+    "shellSyntax": "passed (sh -n; command not executed)",
+    "remoteApplyEvidence": "User terminal receipt; derived manifest/template match; independent external HTTPS. No independent SSH inspection.",
+    "externalHttpsChecks": 11
   },
   "tlsAuthority": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
   "parentOperation": "workspace-confirmed-resume-20261002-v1",
@@ -144,5 +146,25 @@
     "maximumRecoveryStarts": 1,
     "automaticDatabaseRestore": false,
     "automaticRetry": false
-  }
+  },
+  "liveReceipt": {
+    "status": "workspace-draft-race-live",
+    "operation": "workspace-draft-race-switch-20261002-v1",
+    "admissionOpen": true,
+    "authorityPin": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+    "images": {
+      "api": "sha256:ab7572bc75d3a87b5b67c251e0527c66b8807010b30e216bd492e960906ce9da",
+      "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c"
+    },
+    "sourceCommit": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+    "runtimeManifest": "782cc7b5a193b784a136979fd6ea88dde3dea621067115a6234e2ecb7b5dc650",
+    "schemaChanged": false,
+    "schemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3",
+    "serverImageBuilds": 1,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deviceAccepted": false
+  },
+  "liveEvidence": "draft-race-live-evidence.json",
+  "commandConsumed": true
 }
