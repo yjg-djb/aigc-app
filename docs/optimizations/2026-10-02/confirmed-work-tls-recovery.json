@@ -127,5 +127,11 @@
     "deviceAccepted": false
   },
   "confirmedWorkUpdateLive": false,
-  "next": "Add strict next-start TLS validation before stopping the working service, then prepare a fresh confirmed-work API operation bound to the actual new trust and recovery receipt. Preserve the consumed failed operation; verify existing image/source before reuse. Continue C05/D05 and the original mountain-design display acceptance; do not build a mobile package without a new explicit instruction."
+  "next": "Startup TLS preflight source is implemented and 113 Linux checks passed (16 new guard cases). Next prepare a fresh sealed confirmed-work API operation using this source, actual new trust and recovery receipt, and the already-built exact image. Preserve consumed operations. C05/D05, original mountain-design display and device acceptance remain pending; no mobile build without explicit instruction.",
+  "startupTlsGuard": {
+    "record": "confirmed-work-startup-tls-guard.json",
+    "sourceCommit": "9e816a16f1b084efd7679dd3e1715705a21e3f33",
+    "localTests": 113,
+    "remoteApplied": false
+  }
 }

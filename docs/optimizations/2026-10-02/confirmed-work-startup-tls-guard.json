@@ -1,0 +1,54 @@
+{
+  "status": "startup-tls-guard-source-verified-not-deployed",
+  "sourceCommit": "9e816a16f1b084efd7679dd3e1715705a21e3f33",
+  "checkpoint": "checkpoint/startup-tls-guard-before-20261002-786d6c51e",
+  "files": {
+    "ops/designer-workspace/rollout-switch.py": {
+      "bytes": 11838,
+      "sha256": "60a53a6d91484084421ed01395e326a11d3e0d274fd187b7ee4fffa56ee3191d"
+    },
+    "ops/designer-workspace/test_startup_tls_guard.py": {
+      "bytes": 14235,
+      "sha256": "baffbbee1e3bcde72c513b1b1079f39c909a4b5cc6c9fd44bd70943e5ed2236c"
+    }
+  },
+  "behavior": {
+    "preflightBeforeGateClose": true,
+    "recheckAfterBackupBeforeStopClaim": true,
+    "newAndRollbackTlsReadersVerified": true,
+    "minimumRemainingDays": 7,
+    "operationReserveSeconds": 1800,
+    "materialDriftRejected": true,
+    "failureBeforeStopKeepsOldServiceRunning": true,
+    "originalTlsCodesPreserved": true
+  },
+  "validation": {
+    "tests": 113,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "newGuardTests": 16,
+    "existingRolloutDraftAndConfirmedTests": 97,
+    "seconds": 12.582,
+    "timestamp": "2026-10-02T02:13:48.877846+00:00",
+    "junit": ".tmp\\startup-tls-guard-20261002\\linux-tests.xml",
+    "junitSha256": "915ada02b8aa8c8af805b032f11949bcf5f68458bde8203fcb1f0e47d9ceaf87",
+    "linuxImage": "sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254",
+    "actualTlsValidatorAndSyntheticPki": true,
+    "systemdDecryptionTransportMocked": true,
+    "serviceLifecycleTransportsMocked": true,
+    "releaseValidationAsUid1000": true,
+    "network": false,
+    "hostDockerSocket": false,
+    "ruff": "passed",
+    "initialWindowsRun": "26 platform failures (pwd/geteuid); rerun complete suite on Linux, no skips"
+  },
+  "remoteApplied": false,
+  "remoteServiceChanges": 0,
+  "businessWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "uiChanged": false,
+  "deviceAccepted": false,
+  "next": "Seal a fresh confirmed-work update using this guard, verified new authority/recovery receipt and consumed-operation isolation; old sealed all/apply commands remain unusable."
+}
