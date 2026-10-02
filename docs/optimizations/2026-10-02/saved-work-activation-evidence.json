@@ -1,0 +1,61 @@
+{
+  "status": "saved-work-activation-ready-not-executed",
+  "toolCommit": "250c449547f28597e4ae3bcc2d193e62344bbf88",
+  "script": {
+    "bytes": 131057,
+    "sha256": "533c8d50e45808ed450da3466ed897076c7f63a6ab444acb20c3c52d551f5840"
+  },
+  "command": {
+    "bytes": 131133,
+    "sha256": "baf42ecaaa954ecab377defba0aca040f694c9d83bb6b2e3450a0ee52066560d"
+  },
+  "parts": {
+    "preparation.py": {
+      "bytes": 119717,
+      "sha256": "bbd992211dccbd588a53b1e6c01446c1d3f739c6218b7e0abe14202e9bc4f714"
+    },
+    "activation.py": {
+      "bytes": 10570,
+      "sha256": "b272d0988e3f268ed47123c5139de1e09441c21a98fa9bc1712ddf86606cd810"
+    },
+    "storage-review.json": {
+      "bytes": 966,
+      "sha256": "ee6a5f88e18550b0e21cb731fcfd03222b3e3cc02b793ae60ac8ad8efd938c92"
+    }
+  },
+  "storageEvidenceReceived": true,
+  "remoteApplied": false,
+  "serverImageBuilds": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "historicalImagesRecovered": 0,
+  "recordedAt": "2026-10-02T15:22:04.219166+00:00",
+  "baseline": "32ea3ee2b",
+  "checkpoint": "checkpoint/saved-work-activation-before-20261002-32ea3ee2b",
+  "businessSourceCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+  "storageReview": {
+    "path": "docs/optimizations/2026-10-02/saved-work-storage-review.json",
+    "sha256": "ee6a5f88e18550b0e21cb731fcfd03222b3e3cc02b793ae60ac8ad8efd938c92",
+    "source": "user-confirmed-oss-console-screenshot",
+    "automaticLifecycleReadVerified": false,
+    "attachment": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-f2053149-9a72-4a4c-99ea-184b866194e0.png"
+  },
+  "validation": {
+    "passed": 120,
+    "failed": 0,
+    "skipped": 0,
+    "notRepeatedExistingNodeCases": 7,
+    "suites": {
+      "ops.designer-workspace.test_saved_work_activation": 60,
+      "ops.designer-workspace.test_saved_work_delivery": 40,
+      "ops.designer-workspace.test_saved_work_rollout": 20
+    },
+    "report": ".tmp\\saved-work-activation-linux-20261002\\final.xml",
+    "reportSha256": "eb0368555153137d8f900fa82f43e33cfdad82faf2eb920e4bede012ffd5f42e",
+    "transport": "synthetic host/database/service I/O; real sealed modules and controller composition",
+    "ruff": "passed",
+    "maxCommandLineBytes": 130
+  },
+  "retentionEnabled": false,
+  "deviceAccepted": false
+}
