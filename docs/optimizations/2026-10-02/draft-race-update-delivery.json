@@ -1,0 +1,148 @@
+{
+  "bindings": {
+    "AFTER": "/srv/ido-mobile-candidate-v1/workspace-draft-race-20261002-v1",
+    "BASE_SOURCE": "2973b4a52b3dea32933df93b2e985b5130a0ecee",
+    "BEFORE": "/srv/ido-mobile-candidate-v1/workspace-confirmed-20261001-v1",
+    "BUILD_ROOT": "/srv/ido-mobile-candidate-v1/workspace-draft-race-images-20261002-v1",
+    "IMAGES": {
+      "agent": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c",
+      "api": "sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40"
+    },
+    "MANIFEST": "25e427d8da9455d28bb58ceb017d1886a2a8be39edd9f1afbaf52dd90c7b3cdb",
+    "OPERATION": "workspace-draft-race-switch-20261002-v1",
+    "SOURCE": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+    "TEMPLATE": "1abd3abf70331dbdb338d020a56474e9fa48decb264b223592ad0c4c59bf5946"
+  },
+  "bytes": 76344,
+  "command": {
+    "bytes": 76416,
+    "sha256": "41200c24b35524eeefde39a2cbb62b89f1dc5bd257a43dfc927911e6aa0a07ca"
+  },
+  "databaseBackup": true,
+  "mobileBuilds": 0,
+  "newApiImage": null,
+  "paidCalls": 0,
+  "parts": {
+    "build/api/Dockerfile": {
+      "bytes": 559,
+      "sha256": "d5866e7b358cca750cb4b6e68fd714fb758e09a45f0b1ff4d07ab9527fd5a089"
+    },
+    "build/api/designer-flow-source.json": {
+      "bytes": 6217,
+      "sha256": "61cf89d1340ab9a68336eca6e56da54fb2494f3f38a88b6a03aacfc93754f86d"
+    },
+    "build/api/server/storage/postgres/designer-workspace-repository.ts": {
+      "bytes": 11109,
+      "sha256": "21a95bfd12611b07b7f82411c4e8736bc97cd3fa9705922f029a51c085e27799"
+    },
+    "build/delivery.json": {
+      "bytes": 805,
+      "sha256": "4397866660a77d52c5ddd31cc357c91221f45d4e145684031d75d1e157858c44"
+    },
+    "common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "control.py": {
+      "bytes": 9276,
+      "sha256": "ef06c328aaf2ef02276c664eed201c108bc7acb6da27245c277e063368e44b8c"
+    },
+    "offline-build.py": {
+      "bytes": 7978,
+      "sha256": "abbcc3108f675a0d238fa4d7020b84126b5147be7ba83b6641462e8571d766b4"
+    },
+    "runtime/derive-runtime.py": {
+      "bytes": 4939,
+      "sha256": "5b7972a51d8d3658d72cdf8355b5f2a067e4deebb31f760e8fd9e506cb41c9fc"
+    },
+    "runtime/legacy-database.py": {
+      "bytes": 4391,
+      "sha256": "086e63aeccbfb2c26ffd01f65a48571d33ada53629b5747da3720260a49fc8ce"
+    },
+    "runtime/legacy-flow.py": {
+      "bytes": 9180,
+      "sha256": "ad1e18e43230ff829b3096680bd55fb317ac833036ffb29a72f97e34d7b7347a"
+    },
+    "runtime/operations-support.py": {
+      "bytes": 11322,
+      "sha256": "6e93d6577a3e5d73a146a281a2e62e51b0f86d72414ec0bf53dd387252a7d74c"
+    },
+    "runtime/rollout-database.py": {
+      "bytes": 4016,
+      "sha256": "84cad9c93709ba198d98c085e264a1ab0dd10b0874cadb8778171757a4a39bae"
+    },
+    "runtime/rollout-switch.py": {
+      "bytes": 11610,
+      "sha256": "2805ccb409a73c4ae7e30f7f4decc934f4c45b0c5152083e09a694282e087cd8"
+    },
+    "runtime/schema.sql": {
+      "bytes": 67,
+      "sha256": "1a019add58a8c080a9c6f2220db519729b86ae7545bf81f6e250db7eaa0b33fd"
+    },
+    "runtime/stage-support.py": {
+      "bytes": 9653,
+      "sha256": "07a72a8400f00d88a26e9bf92f34fefe0fe38f3191a28d3cb00bf65f65a61192"
+    },
+    "trust.py": {
+      "bytes": 14040,
+      "sha256": "539959adb99576cb2aa5176cfcdc54bf8199c22d6fbb7f683a8f8d30bef48287"
+    },
+    "update.py": {
+      "bytes": 10159,
+      "sha256": "4f73a2bc461e92e80779961f6384c243b7e4e91b7840bbe163a2ae970fee6d97"
+    }
+  },
+  "remoteApplied": false,
+  "schemaChanged": false,
+  "sha256": "6228d21e174448f80e4ca464ff6d787c02dfe0c17988d024275aa07acb3c9c14",
+  "sourceCommit": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+  "status": "sealed-draft-race-update-ready-not-executed",
+  "toolCommit": "8bb8ab79de07057475d1665c6fa35e125b1f1bc6",
+  "updatedRoles": [
+    "api"
+  ],
+  "artifactPath": ".tmp/workspace-draft-race-delivery-8bb8ab79de07/ido-workspace-draft-race-update-20261002.py",
+  "checkpoint": "checkpoint/draft-race-delivery-before-20261002-dc13e82d7",
+  "testedArtifactIdentical": true,
+  "validation": {
+    "isolatedLinuxTests": 61,
+    "failed": 0,
+    "skipped": 0,
+    "realServiceUid": 1000,
+    "runtimeFilesVerified": 90,
+    "apiSourceInventoryFiles": 522,
+    "apiSourceImports": "passed",
+    "ruff": "passed",
+    "diffCheck": "passed",
+    "pythonSyntax": "passed",
+    "commandMaxLineBytes": 162,
+    "testReport": {
+      "path": ".tmp/draft-race-delivery-test-20261002/final.xml",
+      "bytes": 9698,
+      "sha256": "485c670e9382b4cceb1ab1f37fbc2c7e8b3b0187ceb50f4506a5e3fe24551450"
+    },
+    "transportFixtures": [
+      "systemd service actions",
+      "Docker lifecycle",
+      "HTTP",
+      "encrypted credential transport"
+    ],
+    "remoteApplyVerified": false,
+    "deviceAccepted": false,
+    "realModelCalls": 0,
+    "mobileBuilds": 0,
+    "shellSyntax": "passed (sh -n; command not executed)"
+  },
+  "tlsAuthority": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+  "parentOperation": "workspace-confirmed-resume-20261002-v1",
+  "executionPolicy": {
+    "serverApiImagesToBuild": 1,
+    "pull": false,
+    "schemaChanges": false,
+    "databaseBackup": true,
+    "maximumNewStarts": 1,
+    "maximumRecoveryStarts": 1,
+    "automaticDatabaseRestore": false,
+    "automaticRetry": false
+  }
+}
