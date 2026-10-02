@@ -1,0 +1,355 @@
+{
+  "date": "2026-10-02",
+  "status": "source-fixed-not-deployed",
+  "planItems": [
+    "C05",
+    "C06",
+    "C07",
+    "D05"
+  ],
+  "baseline": "1543b24322bceab58b2d834f58a2b5e19a4e1ff8",
+  "checkpoint": "checkpoint/draft-confirm-race-before-20261002-1543b2432",
+  "sourceCommit": "b01fd674f8d74110cd941208b6fc8c4076d0e35f",
+  "problem": "Confirming or reconfirming an old generated work after a newer turn was admitted hid the whole session from drafts while the newer turn was queued, running, failed or outcome_unknown.",
+  "cause": "Draft membership compared turn created_at with confirmation confirmed_at; a later click or distinct-key confirmation made the old generation appear to cover new work.",
+  "fix": "Compare the admitted turn expected_version with the immutable generation session_version, scoped to the same user and session. Keep subsequent turns regardless of confirmation timing; confirming the newer generated version may then hide the draft.",
+  "changedProductionFiles": [
+    {
+      "path": "server/storage/postgres/designer-workspace-repository.ts",
+      "before": {
+        "bytes": 10864,
+        "sha256": "8067bd49a3ff7da4b385c76e169ad96bf75c7c9997338fe15876e881a38d5c4e"
+      },
+      "after": {
+        "bytes": 11109,
+        "sha256": "21a95bfd12611b07b7f82411c4e8736bc97cd3fa9705922f029a51c085e27799"
+      },
+      "beforeMatchesCurrentServerSource2973": true
+    }
+  ],
+  "reviewPatch": {
+    "path": ".tmp/draft-confirm-race-server-20261002.patch",
+    "bytes": 2535,
+    "sha256": "2da8db2f7b40cc6caabf17be755b9fa93d4722cd3dee562dff3f14aa9ed8c1f4",
+    "executableDeployment": false
+  },
+  "validation": {
+    "reports": [
+      {
+        "path": ".tmp/draft-confirm-race-red-20261002.json",
+        "bytes": 16173,
+        "sha256": "8a55b3ac219462631ee6c1c2d2022443ce47fa670d3ce6a578ad6f69ec3b5350",
+        "passed": 0,
+        "failed": 8,
+        "notSelected": 23,
+        "startTime": 1790913260241,
+        "cases": [
+          {
+            "title": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+            "status": "skipped"
+          },
+          {
+            "title": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+            "status": "skipped"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \" \"",
+            "status": "skipped"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\\t\\r\\n\"",
+            "status": "skipped"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"　 \"",
+            "status": "skipped"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\"",
+            "status": "skipped"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"  保留山形图案\\n只改颜色  \"",
+            "status": "skipped"
+          },
+          {
+            "title": "resolves a pending send against the original turn before returning its composer text",
+            "status": "skipped"
+          },
+          {
+            "title": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+            "status": "skipped"
+          },
+          {
+            "title": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+            "status": "skipped"
+          },
+          {
+            "title": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+            "status": "skipped"
+          },
+          {
+            "title": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+            "status": "skipped"
+          },
+          {
+            "title": "retains the newer queued turn when saving an older generation (already saved: false)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer running turn when saving an older generation (already saved: false)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer failed turn when saving an older generation (already saved: false)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer outcome_unknown turn when saving an older generation (already saved: false)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer queued turn when saving an older generation (already saved: true)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer running turn when saving an older generation (already saved: true)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer failed turn when saving an older generation (already saved: true)",
+            "status": "failed"
+          },
+          {
+            "title": "retains the newer outcome_unknown turn when saving an older generation (already saved: true)",
+            "status": "failed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: admitted",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: padded",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: new-text",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: new-attributes",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: unresolved-empty",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: foreign-turn",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: other-session",
+            "status": "skipped"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: no-marker",
+            "status": "skipped"
+          },
+          {
+            "title": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+            "status": "skipped"
+          },
+          {
+            "title": "paginates drafts and templates without losing entries that share timestamp precision",
+            "status": "skipped"
+          },
+          {
+            "title": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "path": ".tmp/draft-confirm-race-final-20261002.json",
+        "bytes": 13938,
+        "sha256": "5092d146ff3637368fc1ef89b6d2ec6f1e56bc1f3dd383a4ac99d5c95820b90f",
+        "passed": 32,
+        "failed": 0,
+        "notSelected": 0,
+        "startTime": 1790913554709,
+        "cases": [
+          {
+            "title": "fails visibly before installation and installs additively/idempotently without changing the historical ledger",
+            "status": "passed"
+          },
+          {
+            "title": "preserves separate drafts across service restart, rejects foreign owners and concurrent stale writes, and replays lost receipts",
+            "status": "passed"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \" \"",
+            "status": "passed"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\\t\\r\\n\"",
+            "status": "passed"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"　 \"",
+            "status": "passed"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"\"",
+            "status": "passed"
+          },
+          {
+            "title": "restores whitespace-bearing drafts through the mobile client without blocking other drafts: \"  保留山形图案\\n只改颜色  \"",
+            "status": "passed"
+          },
+          {
+            "title": "resolves a pending send against the original turn before returning its composer text",
+            "status": "passed"
+          },
+          {
+            "title": "removes only confirmed versions from drafts and retains a later unsubmitted edit",
+            "status": "passed"
+          },
+          {
+            "title": "keeps a confirmed work out of drafts after empty-flush without losing real later edits",
+            "status": "passed"
+          },
+          {
+            "title": "keeps a confirmed work out of drafts after cleared-text without losing real later edits",
+            "status": "passed"
+          },
+          {
+            "title": "keeps a confirmed work out of drafts after reverted-attributes without losing real later edits",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer queued turn when saving an older generation (already saved: false)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer running turn when saving an older generation (already saved: false)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer failed turn when saving an older generation (already saved: false)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer outcome_unknown turn when saving an older generation (already saved: false)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer queued turn when saving an older generation (already saved: true)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer running turn when saving an older generation (already saved: true)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer failed turn when saving an older generation (already saved: true)",
+            "status": "passed"
+          },
+          {
+            "title": "retains the newer outcome_unknown turn when saving an older generation (already saved: true)",
+            "status": "passed"
+          },
+          {
+            "title": "keeps an automatically continued revision recoverable after saving the prior work",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: admitted",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: padded",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: new-text",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: new-attributes",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: unresolved-empty",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: foreign-turn",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: other-session",
+            "status": "passed"
+          },
+          {
+            "title": "reconciles pending sends consistently after confirmation: no-marker",
+            "status": "passed"
+          },
+          {
+            "title": "filters live templates by store-owner follow, product favorite and literal search; expires credits honestly",
+            "status": "passed"
+          },
+          {
+            "title": "paginates drafts and templates without losing entries that share timestamp precision",
+            "status": "passed"
+          },
+          {
+            "title": "routes public recommendations anonymously while draft and personal tabs require authentication with no-store",
+            "status": "passed"
+          }
+        ]
+      }
+    ],
+    "newCases": 9,
+    "existingCases": 23,
+    "strictServerTypes": "passed",
+    "strictChangedTestTypes": "passed",
+    "eslintZeroWarnings": "passed",
+    "diffCheck": "passed",
+    "realPostgres": true,
+    "realHttpAndMobileWorkspaceDecoder": true,
+    "identityModelStorageTransport": "synthetic fixtures",
+    "mobileRenderingOrDeviceUsed": false,
+    "serviceRecreation": "Same database and stable allowance identity; no machine or app-process restart claim.",
+    "coverage": [
+      "first save and distinct-key repeat save of an older work",
+      "queued/running/failed/outcome_unknown later turn",
+      "pending-send composer reconciliation preserves conversation draft",
+      "service recreation and foreign-owner isolation",
+      "explicit second-version confirmation and newest-first work list",
+      "automatic generation continuation across service recreation",
+      "no duplicate synthetic model generation or credit settlement"
+    ]
+  },
+  "temporaryDatabase": {
+    "containerId": "1ba3b512a57aa37ff266d62daf989e884ddd7f07e64190aaf7457c33c760adbd",
+    "bind": "127.0.0.1:25437",
+    "image": "postgres:16-alpine",
+    "stopped": true,
+    "syntheticCredentialsOnly": true
+  },
+  "limits": {
+    "remoteApplied": false,
+    "productionDatabaseWrites": 0,
+    "paidCalls": 0,
+    "uiChanges": false,
+    "mobileBuilds": 0,
+    "schemaChanges": false,
+    "dependenciesChanged": false,
+    "deviceAccepted": false,
+    "generatedImageQualityAccepted": false
+  },
+  "currentRemoteApiImage": "sha256:2479ad753d5d2b08b59fe4923f5414d6465d77e6d41a1ad5f03b38cf49231d40",
+  "next": "Include this one-file source fix in the next reviewed API delivery based on the now-live confirmed-work image; do not replay consumed deployment commands. Continue authenticated draft-confirm-work-display acceptance and original mountain/same-model P0, then actual timing and quality. New client build requires explicit instruction.",
+  "rollback": "Review a revert of b01fd674f8d74110cd941208b6fc8c4076d0e35f; source rollback does not alter server, schema or data."
+}
