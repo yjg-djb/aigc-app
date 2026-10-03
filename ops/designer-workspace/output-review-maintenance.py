@@ -306,9 +306,10 @@ def _operate(operation):
     protect()
     require(operation in ('check', 'install'), 'arguments', 'OPERATION_REQUIRED')
     before = topology()
-    image = decoded(docker(['image', 'inspect', '--format', '{"id":{{json .Id}},"volumes":{{json .Config.Volumes}}}', IMAGE],
+    image = decoded(docker(['image', 'inspect', '--format', '{"id":{{json .Id}},"volumes":{{json (index .Config "Volumes")}}}', IMAGE],
                            stage='image').stdout, 'image')
-    require(image == {'id': IMAGE, 'volumes': None}, 'image', 'MAINTENANCE_IMAGE_CHANGED')
+    require(image.get('id') == IMAGE and set(image) == {'id', 'volumes'}
+        and image['volumes'] in (None, {}), 'image', 'MAINTENANCE_IMAGE_CHANGED')
     owner = secrets.token_hex(16)
     name = 'ido-output-review-' + owner
     reference, attempted = name, False

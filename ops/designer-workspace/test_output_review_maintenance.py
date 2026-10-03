@@ -49,11 +49,18 @@ def formatted_output(args, inspect_value):
         expression = match.group(1).strip()
         encoded = expression.startswith('json ')
         field = expression[5:] if encoded else expression
+        index = re.fullmatch(r'\(index (\.[A-Za-z][A-Za-z0-9_.]*) "([A-Za-z][A-Za-z0-9_]*)"\)', field)
+        if index:
+            field = index[1]
         if not re.fullmatch(r'\.[A-Za-z][A-Za-z0-9_.]*', field):
             raise AssertionError('unsupported Docker format expression')
         value = inspect_value
         for part in field[1:].split('.'):
             value = value[part]
+        if index:
+            if not isinstance(value, dict):
+                raise AssertionError('Docker index fixture requires a map')
+            value = value.get(index[2])
         return json.dumps(value) if encoded else str(value)
     rendered = re.sub(r'\{\{(.*?)\}\}', render, pattern)
     return SimpleNamespace(returncode=0, stdout=(rendered + '\n').encode(), stderr=b'')
@@ -67,7 +74,8 @@ def successful(operation='check', present=False):
 
 
 class DockerFixture:
-    def __init__(self, operation='check', proof=None, fault=None, image_labels=DB_IMAGE_LABELS):
+    def __init__(self, operation='check', proof=None, fault=None, image_labels=DB_IMAGE_LABELS, api_config=None):
+        self.api_config = copy.deepcopy({} if api_config is None else api_config)
         self.image_labels = copy.deepcopy(image_labels)
         self.operation, self.fault = operation, fault
         self.proof = successful(operation) if proof is None else proof
@@ -97,7 +105,9 @@ class DockerFixture:
                     # A malformed inspect receipt, separate from template rendering.
                     return output({'id': M.DB_IMAGE})
                 return formatted_output(args, value)
-            return formatted_output(args, {'Id': M.IMAGE, 'Config': {'Volumes': None}})
+            # Current Docker omits optional empty image configuration keys.
+            image = 'sha256:' + 'f' * 64 if self.fault == 'api-image' else M.IMAGE
+            return formatted_output(args, {'Id': image, 'Config': self.api_config})
         if args[:2] == ['inspect', '--type'] and args[-1].endswith('-app-db'):
             value = {'id': DBID, 'image': M.DB_IMAGE, 'running': True,
                 'started': 'fixed' if self.fault != 'db-restarted' or self.network_reads < 2 else 'changed',
@@ -137,7 +147,7 @@ class DockerFixture:
                 'State': {'Running': False, 'ExitCode': 0},
                 'HostConfig': {'ReadonlyRootfs': self.fault != 'sandbox-changed',
                     'NetworkMode': NETID if self.fault == 'direct-network' else 'container:' + ('f' * 64 if self.fault == 'foreign-namespace' else DBID)},
-                'Mounts': [], 'NetworkSettings': {'Networks': {M.NETWORK: {'NetworkID': NETID}} if self.fault == 'extra-network' else {}}})
+                'Mounts': [{'Type': 'volume'}] if self.fault == 'mounted-volume' else [], 'NetworkSettings': {'Networks': {M.NETWORK: {'NetworkID': NETID}} if self.fault == 'extra-network' else {}}})
         if args[0] == 'start':
             self.started = True
             if self.fault == 'start-timeout':
@@ -261,6 +271,30 @@ class TransportTests(unittest.TestCase):
         self.assertTrue(any(reference.endswith('-app-db') for _, reference, _ in rendered))
         self.assertTrue(any(reference == CID for _, reference, _ in rendered))
 
+    def test_optional_api_volumes_accept_missing_null_and_empty_map(self):
+        for config in ({}, {'Volumes': None}, {'Volumes': {}}):
+            with self.subTest(config=config), self.fixture(api_config=config) as value:
+                self.assertEqual(M.operate('check')['status'], 'output-review-schema-not-installed')
+                self.assertTrue(value.removed)
+        # A strict dot lookup must still reveal the original missing-key defect;
+        # only Go's explicit index operation treats a missing map key as null.
+        direct = ['image', 'inspect', '--format', '{"volumes":{{json .Config.Volumes}}}', M.IMAGE]
+        with self.assertRaises(KeyError):
+            formatted_output(direct, {'Id': M.IMAGE, 'Config': {}})
+
+    def test_api_volumes_and_wrong_image_are_rejected_before_credentials_and_create(self):
+        cases = [{'api_config': {'Volumes': value}} for value in
+                 ({'/private': {}}, [], '', False, 1)] + [{'fault': 'api-image'}]
+        for case in cases:
+            with self.subTest(case=case), self.fixture(**case) as value, \
+                 patch.object(M, 'password_frame') as credentials:
+                with self.assertRaisesRegex(M.Refused, 'MAINTENANCE_IMAGE_CHANGED') as caught:
+                    M.operate('check')
+                self.assertEqual(caught.exception.stage, 'image')
+                credentials.assert_not_called()
+                self.assertFalse(value.created)
+                self.assertFalse(value.started)
+
     def test_optional_image_labels_accept_null_or_empty_dictionary(self):
         for labels in (None, {}):
             with self.subTest(labels=labels), self.fixture(image_labels=labels) as value:
@@ -301,7 +335,7 @@ class TransportTests(unittest.TestCase):
             self.assertFalse(value.created)
 
     def test_changed_database_and_sandbox_stop_before_start_and_cleanup(self):
-        for fault in ('db-restarted', 'sandbox-changed', 'direct-network', 'foreign-namespace', 'extra-network'):
+        for fault in ('db-restarted', 'sandbox-changed', 'direct-network', 'foreign-namespace', 'extra-network', 'mounted-volume'):
             with self.subTest(fault=fault), self.fixture(fault=fault) as value:
                 with self.assertRaises(M.Refused):
                     M.operate('install')
