@@ -32,3 +32,5 @@ Git 检查点：checkpoint/restriction-image-inspect-20261003-1f25b088b。复用
 目标 manifest/template 仍为 aebfffd38ce2cfc9aa8605f7d8691b99657fbabab1a2b3a855d3807ae591c8b9 / 9588a33bfd6431a49fffbd73c7ea584e5f6672ef985b7670859af76aa34094e0。
 
 旧命令保留为证据，新命令另行封装。实际服务器预检查、切换和只读后验仍待用户执行回执；未调用模型、恢复历史任务或构建手机包。
+
+最终交付源码 38a2d6725c2d2a2941351321b1ed3327f633cc70；命令 88660 字节，SHA256 74e0922d52c2af43a20862dd8bc54e66cb9b28ceb6291b97d0e726ca16d99e2f。交付路径 .tmp/restriction-resume-38a2d6725c2d/RUN-RESTRICTION-RESUME.txt；19 份模块与上次交付相比只有维护源码变化。
