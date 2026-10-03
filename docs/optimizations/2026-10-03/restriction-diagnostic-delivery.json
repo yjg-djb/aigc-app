@@ -1,0 +1,91 @@
+{
+  "command": {
+    "bytes": 85107,
+    "sha256": "19ae2e56d29b1dc5ca7576006df80ad7ecbff985d1e11ac3facaaa2afec482ac"
+  },
+  "mode": "check-only",
+  "parts": {
+    "activation.py": {
+      "bytes": 12142,
+      "sha256": "20fc03a29907ac20d1e174b0b1a8f6ac556480f27fe52b3c6d7c0d2ced7c3156"
+    },
+    "common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "control.py": {
+      "bytes": 9276,
+      "sha256": "ef06c328aaf2ef02276c664eed201c108bc7acb6da27245c277e063368e44b8c"
+    },
+    "diagnostic-trace.py": {
+      "bytes": 10452,
+      "sha256": "f71817601c39c177cc60285ec04ab28797ba590a11df4c87982525fd751a670f"
+    },
+    "diagnostic.py": {
+      "bytes": 7200,
+      "sha256": "a4b8ec7be05520e6116973225c7953b7a262c65465bc6398d93f72448b96ea43"
+    },
+    "expected-proofs.py": {
+      "bytes": 1828,
+      "sha256": "0d00729c8d53c3ae399067c7aa12b94d826bd40acfe1a815c83d809ce236d2d0"
+    },
+    "image-inputs.json": {
+      "bytes": 7391,
+      "sha256": "5c6e591cd22f415833e2f0d21b845e8fb508c3a22115a2f430174314f001b565"
+    },
+    "output-review-maintenance.py": {
+      "bytes": 21059,
+      "sha256": "3156358eee687f818bbb6595715a60552fd668b60c43ab680c5d067578687f4f"
+    },
+    "restriction-rollout.py": {
+      "bytes": 9973,
+      "sha256": "969327cb3599641068c2f18b5d95a79ac914da184b53ffc960a29b91c7101a6e"
+    },
+    "runtime/derive-runtime.py": {
+      "bytes": 6004,
+      "sha256": "f126726e481fc127d43f0210808232a6236d3922ad1bb1ad8e8c4c54210224c3"
+    },
+    "runtime/legacy-database.py": {
+      "bytes": 4391,
+      "sha256": "086e63aeccbfb2c26ffd01f65a48571d33ada53629b5747da3720260a49fc8ce"
+    },
+    "runtime/legacy-flow.py": {
+      "bytes": 9180,
+      "sha256": "ad1e18e43230ff829b3096680bd55fb317ac833036ffb29a72f97e34d7b7347a"
+    },
+    "runtime/operations-support.py": {
+      "bytes": 11322,
+      "sha256": "6e93d6577a3e5d73a146a281a2e62e51b0f86d72414ec0bf53dd387252a7d74c"
+    },
+    "runtime/rollout-database.py": {
+      "bytes": 4016,
+      "sha256": "84cad9c93709ba198d98c085e264a1ab0dd10b0874cadb8778171757a4a39bae"
+    },
+    "runtime/rollout-switch.py": {
+      "bytes": 11610,
+      "sha256": "2805ccb409a73c4ae7e30f7f4decc934f4c45b0c5152083e09a694282e087cd8"
+    },
+    "runtime/schema.sql": {
+      "bytes": 67,
+      "sha256": "1a019add58a8c080a9c6f2220db519729b86ae7545bf81f6e250db7eaa0b33fd"
+    },
+    "runtime/stage-support.py": {
+      "bytes": 9653,
+      "sha256": "07a72a8400f00d88a26e9bf92f34fefe0fe38f3191a28d3cb00bf65f65a61192"
+    },
+    "trust.py": {
+      "bytes": 8246,
+      "sha256": "7a082651e886a4c8c3e90d12fe0e6df0c66a14771538c5a04ea65f13dfdf6629"
+    }
+  },
+  "previousDelivery": {
+    "bytes": 75986,
+    "sha256": "57075216bc7cf9bb0cdb20db8fb342cf908bd7b9460435ee78ee27032327bb80"
+  },
+  "script": {
+    "bytes": 85025,
+    "sha256": "871cb1fae3ca331a48ecb3eaff6fa8e4bd57325dd01a47d40a8d657d7dcead5f"
+  },
+  "serverExecuted": false,
+  "sourceCommit": "b5581a4ca157e567b6b9da8b9380a9850381be70"
+}

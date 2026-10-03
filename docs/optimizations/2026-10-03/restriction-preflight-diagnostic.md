@@ -11,3 +11,5 @@
 原脚本 SHA256: 57075216bc7cf9bb0cdb20db8fb342cf908bd7b9460435ee78ee27032327bb80
 截图 SHA256: 0c61679583f1d5960da4f49b8f04248f2ff5039e0c1b5d54cf33250ae4c01745
 基线检查点: checkpoint/restriction-diagnostic-20261003-cf1191384
+
+验证：跟踪回归 80 项、runner 回归 18 项通过，Ruff 与补丁检查通过；18 个封装模块往返校验和只调用 check 的入口确认通过。交付命令 85107 字节，SHA256 19ae2e56d29b1dc5ca7576006df80ad7ecbff985d1e11ac3facaaa2afec482ac。源码 b5581a4ca157e567b6b9da8b9380a9850381be70，尚未在服务器执行。
