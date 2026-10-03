@@ -1,0 +1,45 @@
+{
+  "acceptancePending": [
+    "user-initiated-ring-image-generation",
+    "confirm-and-read-saved-work",
+    "display-and-reopen-on-device"
+  ],
+  "deliveredFieldsMatchedLocally": true,
+  "deliverySourceCommit": "38a2d6725c2d2a2941351321b1ed3327f633cc70",
+  "evidenceSource": "user-provided-terminal-screenshot",
+  "independentRemoteRead": false,
+  "observed": {
+    "admissionOpen": true,
+    "automaticDatabaseRestore": false,
+    "deviceAccepted": false,
+    "historicalTasksRecovered": 0,
+    "images": {
+      "agent": "sha256:5cfda3f9908f6cae1206e21b7af1fa556091fab51be692ef8957588cb09d5304",
+      "api": "sha256:bedddee8eaeebc29679637c8c10bba99d122f7976b1d94105531f336291b7085"
+    },
+    "maintenanceSha256": "6f9126b3b7fdda7ef5e33784e0ca5c370fe0d8769e52eab301014c3e849cb8a7",
+    "mobileBuilds": 0,
+    "operation": "restriction-switch-20261003-v1",
+    "outputReviewEnabled": true,
+    "paidCalls": 0,
+    "policyVersion": "2026-10-03-v7",
+    "postcheck": {
+      "databaseWrites": 0,
+      "mobileBuilds": 0,
+      "outputReviewEnabled": true,
+      "paidCalls": 0,
+      "preservedSchemasVerified": true,
+      "schemaChecksum": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32",
+      "servicesRestarted": 0,
+      "status": "restriction-live-readonly-verified"
+    },
+    "runtimeManifest": "aebfffd38ce2cfc9aa8605f7d8691b99657fbabab1a2b3a855d3807ae591c8b9",
+    "savedWorkRetentionEnabled": true,
+    "schemaChecksum": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32",
+    "scopeSha256": "99f51de3da78dee6bf1636a46e50121f27f18480e6f450667abb8b1acc81c5da",
+    "serverImageBuilds": 0,
+    "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+    "status": "restriction-simplification-live"
+  },
+  "screenshotSha256": "ea06db3eaf989968e66ffe4f0547290d53fe4257fd45df1e78a5ce5bf5e9299f"
+}
