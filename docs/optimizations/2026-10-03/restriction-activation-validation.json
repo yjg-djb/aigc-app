@@ -1,0 +1,30 @@
+{
+  "status": "restriction-activation-local-validation-passed",
+  "baseline": "aafb81025",
+  "businessSource": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+  "pythonTests": {
+    "passed": 160,
+    "maintenance": 18,
+    "rollout": 44,
+    "derivation": 15,
+    "activation": 83
+  },
+  "realPostgresRollback": {
+    "passed": 5,
+    "oldSource": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+    "duplicateDispatch": false,
+    "duplicateRefund": false,
+    "historicalSchemaChecksPassed": true
+  },
+  "ruff": "passed",
+  "eslintRollbackFixtures": "passed",
+  "remoteApplied": false,
+  "nativeServerImagesLocallyRun": false,
+  "providerCalls": 0,
+  "serverImageBuilds": 0,
+  "mobileBuilds": 0,
+  "maintenance": {
+    "bytes": 21059,
+    "sha256": "3156358eee687f818bbb6595715a60552fd668b60c43ab680c5d067578687f4f"
+  }
+}

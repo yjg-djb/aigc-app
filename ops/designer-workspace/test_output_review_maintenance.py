@@ -1,0 +1,332 @@
+"""Synthetic transport checks. Never contacts Docker, production DB or credentials."""
+import contextlib
+import copy
+import hashlib
+import importlib.util
+import io
+import json
+import shutil
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('review_maintenance', HERE / 'output-review-maintenance.py')
+M = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(M)
+SECRET = b'a' * 64 + b'\n'
+OWNER = 'b' * 32
+CID, DBID, NETID = 'c' * 64, 'd' * 64, 'e' * 64
+
+
+def output(value, code=0, stderr=b''):
+    return SimpleNamespace(returncode=code, stdout=json.dumps(value).encode(), stderr=stderr)
+
+
+def successful(operation='check', present=False):
+    return {'status': 'output-review-schema-installed' if operation == 'install' else
+            'output-review-schema-verified' if present else 'output-review-schema-not-installed',
+        'alreadyPresent': present, 'schemaChecksum': M.CHECKSUM, 'preservedSchemasVerified': True,
+        'historicalMigrationsRewritten': False, 'runtimeSwitched': False, 'paidCalls': 0, 'mobileBuilds': 0}
+
+
+class DockerFixture:
+    def __init__(self, operation='check', proof=None, fault=None):
+        self.operation, self.fault = operation, fault
+        self.proof = successful(operation) if proof is None else proof
+        self.calls, self.created, self.started, self.removed = [], False, False, False
+        self.network_reads = 0
+
+    def docker(self, args, **kwargs):
+        self.calls.append((list(args), kwargs.copy()))
+        if args[:2] == ['network', 'inspect']:
+            self.network_reads += 1
+            value = {'id': NETID, 'name': M.NETWORK, 'driver': 'bridge', 'internal': True,
+                'labels': {M.BASE_LABEL + 'deployment': M.ID, M.BASE_LABEL + 'role': 'app-data',
+                           M.BASE_LABEL + 'runtime': 'linux-v1'},
+                'containers': {DBID: {'Name': 'ido-mobile-candidate-v1-' + M.ID + '-app-db',
+                                      'IPv4Address': '172.26.0.2/16'}}}
+            if self.fault == 'external-network':
+                value['internal'] = False
+            return output(value)
+        if args[:2] == ['image', 'inspect']:
+            return output({'id': M.IMAGE, 'volumes': None})
+        if args[:2] == ['inspect', '--type'] and args[-1].endswith('-app-db'):
+            return output({'id': DBID, 'image': M.DB_IMAGE, 'running': True,
+                'started': 'fixed' if self.fault != 'db-restarted' or self.network_reads < 2 else 'changed',
+                'restarts': 0,
+                'labels': {M.BASE_LABEL + 'deployment': M.ID, M.BASE_LABEL + 'role': 'app-db',
+                           M.BASE_LABEL + 'runtime': 'linux-v1'},
+                'networks': {M.NETWORK: {'NetworkID': NETID, 'IPAddress': '172.26.0.2'}}})
+        if args[0] == 'create':
+            self.created = True
+            if self.fault == 'create-timeout':
+                raise M.Refused('create', 'COMMAND_TIMEOUT')
+            return SimpleNamespace(returncode=0, stdout=(CID + '\n').encode(), stderr=b'')
+        if args[:2] == ['inspect', '--type']:
+            if not self.created:
+                raise AssertionError('inspection before create')
+            return output({'id': CID, 'name': '/ido-output-review-' + OWNER, 'image': M.IMAGE,
+                'labels': {M.OWNER_LABEL: 'foreign' if self.fault == 'foreign-owner' else OWNER,
+                           M.DEPLOY_LABEL: M.ID},
+                'running': False, 'exit': 0,
+                'readOnly': self.fault != 'sandbox-changed',
+                'network': NETID if self.fault == 'direct-network' else 'container:' + ('f' * 64 if self.fault == 'foreign-namespace' else DBID),
+                'mounts': [], 'networks': {M.NETWORK: {'NetworkID': NETID}} if self.fault == 'extra-network' else {}})
+        if args[0] == 'start':
+            self.started = True
+            if self.fault == 'start-timeout':
+                raise M.Refused('operator', 'COMMAND_TIMEOUT')
+            if self.fault == 'start-private-error':
+                return SimpleNamespace(returncode=1, stdout=b'invalid ' + SECRET, stderr=SECRET)
+            return output(self.proof, 1 if self.proof.get('status') == 'output-review-maintenance-refused' else 0)
+        if args[0] == 'rm':
+            self.assert_removal(args)
+            if self.fault == 'cleanup-failed':
+                raise M.Refused('cleanup', 'COMMAND_FAILED')
+            self.removed = True
+            return SimpleNamespace(returncode=0, stdout=(CID + '\n').encode(), stderr=b'')
+        if args[:2] == ['container', 'ls']:
+            return SimpleNamespace(returncode=0, stdout=b'', stderr=b'')
+        raise AssertionError('unexpected Docker action: ' + str(args[:2]))
+
+    def assert_removal(self, args):
+        if args != ['rm', '--force', CID] or not self.created:
+            raise AssertionError('out-of-scope deletion')
+
+
+class TransportTests(unittest.TestCase):
+    @contextlib.contextmanager
+    def fixture(self, **kwargs):
+        value = DockerFixture(**kwargs)
+        frame = bytearray(SECRET)
+        used = []
+        @contextlib.contextmanager
+        def password():
+            used.append(True)
+            try:
+                yield frame
+            finally:
+                frame[:] = b'\0' * len(frame)
+        with patch.object(M, 'protect'), patch.object(M, 'docker', side_effect=value.docker), \
+             patch.object(M, 'password_frame', password), patch.object(M.secrets, 'token_hex', return_value=OWNER):
+            yield value
+        if used:
+            self.assertEqual(frame, bytearray(len(SECRET)))
+
+    def test_readonly_check_and_explicit_install_have_exact_receipts(self):
+        for operation in ('check', 'install'):
+            for present in (False, True):
+                with self.subTest(operation=operation, present=present), self.fixture(operation=operation, proof=successful(operation, present)) as value:
+                    self.assertEqual(M.operate(operation), {**successful(operation, present), 'maintenanceContainerRemoved': True})
+                    self.assertTrue(value.removed)
+
+    def test_credentials_only_cross_stdin_of_own_attached_container(self):
+        with self.fixture() as value:
+            M.operate('check')
+        for args, kwargs in value.calls:
+            self.assertNotIn(SECRET.decode().strip(), json.dumps(args))
+            self.assertNotIn('DATABASE_URL=', json.dumps(args))
+            self.assertNotIn('--env', args)
+            if kwargs.get('data') is not None:
+                self.assertEqual(args, ['start', '--attach', '--interactive', CID])
+        creates = [args for args, _ in value.calls if args[0] == 'create']
+        self.assertEqual(len(creates), 1)
+        create = creates[0]
+        for flag in ('--pull=never', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges:true',
+                     '--restart=no', '--log-driver=none', '--user=1000:1000', '--pids-limit=64'):
+            self.assertIn(flag, create)
+        self.assertEqual(create[create.index('--network') + 1], 'container:' + DBID)
+        self.assertEqual(create.count('--network'), 1)
+        for flag in ('--hostname', '--dns', '--dns-search', '--dns-option', '--publish', '-p', '--publish-all', '-P', '--expose', '--add-host'):
+            self.assertFalse(any(arg == flag or arg.startswith(flag + '=') for arg in create))
+        self.assertIn('"address": "127.0.0.1"', create[-1])
+        self.assertFalse(any(arg.startswith(M.BASE_LABEL + key + '=') for arg in create for key in ('deployment', 'role', 'runtime')))
+        self.assertNotEqual(create[create.index('--name') + 1], 'ido-mobile-candidate-v1-' + M.ID + '-app-db')
+        self.assertEqual(create[create.index('--entrypoint=node') + 1], M.IMAGE)
+        self.assertNotIn('-v', create)
+
+    def test_foreign_or_external_network_refused_before_create(self):
+        with self.fixture(fault='external-network') as value:
+            with self.assertRaisesRegex(M.Refused, 'CANDIDATE_NETWORK_CHANGED'):
+                M.operate('check')
+            self.assertFalse(value.created)
+
+    def test_changed_database_and_sandbox_stop_before_start_and_cleanup(self):
+        for fault in ('db-restarted', 'sandbox-changed', 'direct-network', 'foreign-namespace', 'extra-network'):
+            with self.subTest(fault=fault), self.fixture(fault=fault) as value:
+                with self.assertRaises(M.Refused):
+                    M.operate('install')
+                self.assertFalse(value.started)
+                self.assertTrue(value.removed)
+
+    def test_timeouts_clean_only_this_created_container_without_retry(self):
+        for fault in ('create-timeout', 'start-timeout'):
+            with self.subTest(fault=fault), self.fixture(fault=fault) as value:
+                with self.assertRaisesRegex(M.Refused, 'COMMAND_TIMEOUT'):
+                    M.operate('install')
+                self.assertTrue(value.removed)
+                self.assertEqual(sum(args[0] == 'create' for args, _ in value.calls), 1)
+                self.assertLessEqual(sum(args[0] == 'start' for args, _ in value.calls), 1)
+
+    def test_unrelated_container_is_never_removed(self):
+        with self.fixture(fault='foreign-owner') as value:
+            with self.assertRaisesRegex(M.Refused, 'MAINTENANCE_CLEANUP_UNCONFIRMED'):
+                M.operate('check')
+            self.assertFalse(any(args[0] == 'rm' for args, _ in value.calls))
+            self.assertFalse(value.started)
+
+    def test_cleanup_failure_never_reports_success(self):
+        with self.fixture(fault='cleanup-failed') as value:
+            with self.assertRaisesRegex(M.Refused, 'MAINTENANCE_CLEANUP_UNCONFIRMED'):
+                M.operate('check')
+            self.assertTrue(value.started)
+            self.assertFalse(value.removed)
+
+    def test_wrong_or_private_receipts_refused_without_sensitive_errors(self):
+        bad_values = [dict(successful(), extra=SECRET.decode()), dict(successful(), paidCalls=1),
+                      dict(successful(), schemaChecksum='0' * 64), dict(successful(), alreadyPresent=True),
+                      dict(successful(), preservedSchemasVerified=False), dict(successful(), paidCalls=False)]
+        for value in bad_values:
+            with self.subTest(keys=list(value)), self.fixture(proof=value) as fixture:
+                with self.assertRaisesRegex(M.Refused, 'OPERATOR_RECEIPT_INVALID'):
+                    M.operate('check')
+                self.assertTrue(fixture.removed)
+        with self.fixture(fault='start-private-error'), patch.object(M.sys, 'argv', ['maintenance']), patch('sys.stdout', new_callable=io.StringIO) as out:
+            self.assertEqual(M.main(), 1)
+            self.assertNotIn(SECRET.decode().strip(), out.getvalue())
+            self.assertEqual(json.loads(out.getvalue())['code'], 'JSON_RECEIPT_INVALID')
+
+    def test_known_operator_failure_keeps_diagnostic_code(self):
+        proof = {'status': 'output-review-maintenance-refused', 'stage': 'operator', 'code': 'AI_OUTPUT_REVIEW_GUARD_BASELINE_REQUIRED'}
+        with self.fixture(proof=proof) as value:
+            with self.assertRaisesRegex(M.Refused, 'AI_OUTPUT_REVIEW_GUARD_BASELINE_REQUIRED'):
+                M.operate('install')
+            self.assertTrue(value.removed)
+
+    def test_recovery_and_extra_arguments_have_no_effect(self):
+        with self.fixture() as value:
+            with self.assertRaisesRegex(M.Refused, 'OPERATION_REQUIRED'):
+                M.operate('recover')
+            self.assertFalse(value.calls)
+        with patch.object(M.sys, 'argv', ['maintenance', 'install', 'extra']), patch('sys.stdout', new_callable=io.StringIO):
+            self.assertEqual(M.main(), 1)
+
+    def test_real_subprocess_timeout_is_bounded_and_redacted(self):
+        started = time.monotonic()
+        with self.assertRaisesRegex(M.Refused, 'COMMAND_TIMEOUT'):
+            M.execute([sys.executable, '-I', '-B', '-c', 'import time; time.sleep(5)'], stage='test', timeout=0.05)
+        self.assertLess(time.monotonic() - started, 3)
+        with self.assertRaisesRegex(M.Refused, 'COMMAND_FAILED') as caught:
+            M.execute([sys.executable, '-I', '-B', '-c', "import sys;sys.stderr.write('synthetic-private');sys.exit(1)"], stage='test')
+        self.assertNotIn('synthetic-private', str(caught.exception))
+
+    def test_output_limits_and_empty_success_are_not_accepted(self):
+        with self.assertRaisesRegex(M.Refused, 'COMMAND_OUTPUT_LIMIT'):
+            M.execute([sys.executable, '-I', '-B', '-c', "print('x'*100)"], stage='test', limit=64)
+        with self.assertRaises(M.Refused):
+            M.receipt(b'{}', 'check')
+
+    def test_node_program_uses_actual_0138_and_all_preserved_verifiers(self):
+        program = M.program('install', '127.0.0.1')
+        self.assertIn("readPostgresSchemaGate(tx,designerOrderIntentsMigrations,'0138_designer_order_intents')", program)
+        self.assertNotIn('verifyAgentAppSchema', program)
+        for verifier in ('verifyDesignerGenerationSchema(tx)', 'verifyDesignerWorkspaceSchema(tx)', 'verifySavedWorkRetentionSchema(tx)'):
+            self.assertIn(verifier, program)
+        self.assertIn("stage='baseline-before';await baseline()", program)
+        self.assertIn("stage='baseline-after';await baseline()", program)
+        self.assertIn("killSignal:'SIGKILL'", program)
+        self.assertIn("statement_timeout=20000", program)
+        self.assertNotIn("'recover'", program)
+
+
+    def test_credential_reader_is_pinned_and_frame_erased_on_failure(self):
+        source = b'''closed=False
+received=None
+class Material:
+ def frame(self,role):
+  assert role=='app-db'
+  return bytearray(b'a'*64+bytes([10]))
+ def close(self):
+  global closed
+  closed=True
+def parse_credentials(raw,identifier):
+ global received
+ received=raw
+ return Material()
+'''
+        modules = []
+        original_module = M.types.ModuleType
+        def module(name):
+            value = original_module(name)
+            modules.append(value)
+            return value
+        def read(path, limit):
+            return bytearray(source if path == M.READER else b'synthetic-encrypted-frame')
+        with patch.object(M, 'read', side_effect=read), patch.object(M, 'READER_SHA', hashlib.sha256(source).hexdigest()), \
+             patch.object(M.Path, 'lstat', return_value=SimpleNamespace(st_mode=0o400)), \
+             patch.object(M.types, 'ModuleType', side_effect=module), \
+             patch.object(M, 'execute', return_value=SimpleNamespace(stdout=b'synthetic-private-decrypted', returncode=0, stderr=b'')) as execute:
+            with self.assertRaisesRegex(RuntimeError, 'synthetic-consumer-failure'), M.password_frame() as frame:
+                self.assertEqual(frame, bytearray(SECRET))
+                raise RuntimeError('synthetic-consumer-failure')
+            self.assertEqual(frame, bytearray(65))
+            self.assertTrue(modules[0].closed)
+            self.assertFalse(any(modules[0].received))
+            self.assertNotIn('synthetic-private', json.dumps(execute.call_args.args))
+        with patch.object(M, 'read', side_effect=read), patch.object(M, 'READER_SHA', '0' * 64), patch.object(M, 'execute') as execute:
+            with self.assertRaisesRegex(M.Refused, 'CREDENTIAL_READER_CHANGED'), M.password_frame():
+                self.fail('must not reach password consumer')
+            execute.assert_not_called()
+
+    def test_embedded_node_program_parses_without_running_imports_or_database(self):
+        node = shutil.which('node')
+        self.assertIsNotNone(node)
+        result = subprocess.run([node, '--check', '--input-type=module'],
+            input=M.program('check', '127.0.0.1'), text=True, capture_output=True, timeout=10, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_existing_supervisor_accepts_shared_namespace_but_rejects_extra_endpoint(self):
+        spec = importlib.util.spec_from_file_location('original_docker_guard', HERE.parent / 'mobile-candidate' / 'linux-docker.py')
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        labels = {M.BASE_LABEL + 'deployment': M.ID, M.BASE_LABEL + 'role': 'app-data', M.BASE_LABEL + 'runtime': 'linux-v1'}
+        value = {'Id': NETID, 'Name': M.NETWORK, 'Driver': 'bridge', 'Scope': 'local',
+                 'Internal': True, 'EnableIPv6': False, 'Attachable': False, 'Ingress': False,
+                 'Labels': labels, 'IPAM': {'Driver': 'default', 'Options': {},
+                     'Config': [{'Subnet': '172.26.0.0/16', 'Gateway': '172.26.0.1'}]},
+                 'Containers': {DBID: {'Name': 'ido-mobile-candidate-v1-' + M.ID + '-app-db'}}}
+        network = {'name': M.NETWORK, 'internal': True, 'labels': labels}
+        members = {DBID: value['Containers'][DBID]['Name']}
+        # container:<db-id> shares its namespace and does not allocate another endpoint.
+        self.assertEqual(guard.verify_network(value, network, members), NETID)
+        broken = copy.deepcopy(value)
+        broken['Containers'][CID] = {'Name': 'ido-output-review-' + OWNER}
+        with self.assertRaisesRegex(guard.DockerError, 'DOCKER_FOREIGN_NETWORK_MEMBER'):
+            guard.verify_network(broken, network, members)
+
+    def test_original_recovery_only_matches_recorded_role_name_and_id(self):
+        spec = importlib.util.spec_from_file_location('original_recovery', HERE.parent / 'mobile-candidate' / 'linux-recovery.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        recovery = module.Recovery.__new__(module.Recovery)
+        db_name = 'ido-mobile-candidate-v1-' + M.ID + '-app-db'
+        rows = [{'ID': DBID, 'Names': db_name}, {'ID': CID, 'Names': 'ido-output-review-' + OWNER}]
+        recovery._call = lambda args: '\n'.join(json.dumps(row) for row in rows).encode()
+        self.assertEqual(recovery._present('container', db_name, DBID), DBID)
+        rows.pop(0)
+        self.assertIsNone(recovery._present('container', db_name, DBID))
+
+    def test_process_deadline_is_reset_after_preflight_failure(self):
+        with self.fixture(fault='external-network'):
+            before = M.DEADLINE
+            with self.assertRaises(M.Refused):
+                M.operate('check')
+            self.assertIs(M.DEADLINE, before)
+
+if __name__ == '__main__':
+    unittest.main()
