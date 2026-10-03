@@ -2,6 +2,7 @@ import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
+import ts from "typescript";
 import "./ai-task-controller.test.mjs";
 import "./profile-presentation.test.mjs";
 import "./payment-contracts.test.mjs";
@@ -93,6 +94,33 @@ import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntim
 import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
 import { createOwnedContentRepository } from "../src/shared/content/ownedContentRepository.ts";
 import { createMobileNotificationRepository } from "../src/shared/notifications/notificationRepository.ts";
+
+// Check bindings on the actual JSX target without depending on attribute order.
+function assertJsxBindings(source, component, expected) {
+  const parsed = ts.createSourceFile("App.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  assert.equal(parsed.parseDiagnostics.length, 0, "App.tsx must parse before checking bindings");
+  const targets = [];
+  function visit(node) {
+    if ((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+      node.tagName.getText(parsed) === component) targets.push(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(parsed);
+  assert.equal(targets.length, 1, "expected one " + component + " target");
+  const attributes = new Map();
+  for (const attribute of targets[0].attributes.properties) {
+    assert.ok(ts.isJsxAttribute(attribute), component + ": spread props could override bindings");
+    const name = attribute.name.getText(parsed);
+    assert.equal(attributes.has(name), false, component + ": duplicate " + name);
+    attributes.set(name, attribute.initializer);
+  }
+  for (const [name, expression] of Object.entries(expected)) {
+    const initializer = attributes.get(name);
+    assert.ok(initializer && ts.isJsxExpression(initializer) && initializer.expression,
+      component + "." + name + " must have an expression binding");
+    assert.equal(initializer.expression.getText(parsed), expression, component + "." + name);
+  }
+}
 
 // Verify the account boundary itself, independently of consumer-facing wording.
 async function assertRealAccountBoundary() {
@@ -1567,7 +1595,7 @@ test("decodes the public recommended feed through the typed optional-auth reposi
   assert.equal(page.items[0].kind, "video");
   assert.equal(page.items[0].coverUrl, "https://staging.fcztcx.com/content-assets/snowline.webp");
   assert.equal(page.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/zdy.webp");
-  assert.deepEqual(page.items[0].metrics, { likes: 1600, comments: 168, shares: 32 });
+  assert.deepEqual(page.items[0].metrics, { likes: 1600, saves: null, comments: 168, shares: 32 });
   assert.equal(page.nextCursor, "next-page");
   assert.equal(read.scope,"public-content-feed-recommend");
   assert.equal(read.auth,"optional");
@@ -2038,8 +2066,13 @@ test("opens real public products with explicit authoritative cart-add boundaries
 
   assert.match(routes, /"public-product-detail"/);
   assert.match(app, /setSelectedPublicProductId\(id\)/);
-  assert.match(app, /<PublicProductDetailScreen productId=\{selectedPublicProductId\}/);
-  assert.match(app, /onOpenCart=\{\(\) => pushRoute\("cart"\)\}/);
+  assertJsxBindings(app, "PublicProductDetailScreen", {
+    productId: "selectedPublicProductId",
+    onOpenProduct: "openProduct",
+    onBack: "popRoute",
+    onOpenAccount: "openAccount",
+    onOpenCart: '() => pushRoute("cart")',
+  });
   assert.match(market, /onOpenProduct=\{onOpenProduct\}/);
   assert.match(connected, /row\.products\.map\(product => <ProductCard/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
@@ -2105,7 +2138,13 @@ test("opens real public content from search with authenticated authoritative int
 
   assert.match(routes, /"public-content-detail"/);
   assert.match(app, /setSelectedPublicContentId\(id\)/);
-  assert.match(app, /<PublicContentDetailScreen contentId=\{selectedPublicContentId\}/);
+  assertJsxBindings(app, "PublicContentDetailScreen", {
+    contentId: "selectedPublicContentId",
+    onOpenContent: "openContent",
+    onBack: "popRoute",
+    onContentChange: "() => setContentFeedRevision((current) => current + 1)",
+    onOpenProduct: "openProduct",
+  });
   assert.match(search, /item\.contentId \?\? item\.target\.resourceId/);
   assert.match(search, /accessibilityLabel=\{`查看作品\$\{item\.title\}`\}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
