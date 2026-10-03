@@ -8,7 +8,7 @@ vi.mock("../src/shared/config/mobileRuntime",()=>({mobileApiConfiguration:{statu
 vi.mock("../src/shared/api/runtimeReadinessRepository",()=>({createRuntimeReadinessRepository:()=>({getSnapshots:async()=>[]}),assessRuntimeReadiness:()=>({status:"ready"})}));
 vi.mock("../src/shared/content/publicContentRepository",()=>({createPublicContentRepository:()=>({listRecommended:state.list,listFollowing:state.following})}));
 import { usePublicContentFeed } from "../src/features/content/usePublicContentFeed";
-const content=(id:number):PublicContent=>({id:String(id),kind:"scene",title:`作品${id}`,body:"",coverUrl:null,videoUrl:null,author:{id:"author-A",name:"作者",avatarUrl:null},relatedProductIds:[],publicationVersion:1,publishedAt:"2026-09-14T00:00:00Z",metrics:{likes:0,comments:0,shares:0},viewer:{liked:false,saved:false,followingAuthor:true}});
+const content=(id:number):PublicContent=>({id:String(id),kind:"scene",title:`作品${id}`,body:"",coverUrl:null,videoUrl:null,author:{id:"author-A",name:"作者",avatarUrl:null},relatedProductIds:[],publicationVersion:1,publishedAt:"2026-09-14T00:00:00Z",metrics:{saves: null, likes:0,comments:0,shares:0},viewer:{liked:false,saved:false,followingAuthor:true}});
 const read=(start:number,nextCursor:string|null)=>({value:{items:Array.from({length:20},(_,i)=>content(start+i)),nextCursor},auth:"optional",scope:"public-content-feed-recommend",clientRequestId:"client",requestId:`read-${start}`,traceId:null});
 beforeEach(()=>{state.active=true;state.revision=0;state.binding="synthetic-account-A";state.list.mockReset();state.following.mockReset();});
 afterEach(cleanup);

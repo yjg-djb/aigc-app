@@ -7,6 +7,30 @@ export type ContentResourceType="creation"|"comment";
 export interface ContentMutationResult{readonly status:200|201;readonly item:Readonly<Record<string,unknown>>;readonly replayed:boolean;}
 export interface OwnedCollectionCursor{readonly at:string;readonly id:string;}
 export interface OwnedCollectionPage{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null;}
+export type PublicContentEntityType = "creator" | "store";
+export type PublicContentEntityTab = "content" | "product";
+export interface PublicContentEntityQuery {
+  readonly tab: PublicContentEntityTab;
+  readonly limit: number;
+  readonly cursor: ContentKeysetCursor | null;
+}
+export interface PublicContentEntityProfile {
+  readonly type: PublicContentEntityType;
+  readonly id: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly image_url: string | null;
+  readonly badge: string;
+  readonly creator_id: string | null;
+  readonly store_id: string | null;
+  readonly counts: { readonly works: number; readonly followers: number | null; readonly products: number };
+  readonly viewer: { readonly following: boolean };
+}
+export interface PublicContentEntityPage {
+  readonly profile: PublicContentEntityProfile;
+  readonly items: readonly Readonly<Record<string, unknown>>[];
+  readonly next_cursor: string | null;
+}
 export interface ContentRepository extends NotificationOutboxDispatcher{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   listCreations(userId:string,cursor:OwnedCollectionCursor|null,limit:number):Promise<OwnedCollectionPage>;
@@ -16,6 +40,7 @@ export interface ContentRepository extends NotificationOutboxDispatcher{
   getProductFavorite(userId:string,productId:string):Promise<Readonly<Record<string,unknown>>>;
   setProductFavorite(userId:string,productId:string,active:boolean,key:string,fingerprint:string):Promise<ContentMutationResult>;
   listFeed(viewerId:string|null,cursor:{readonly at:string;readonly id:string}|null,limit:number,followingOnly?:boolean):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
+  getPublicEntity(viewerId:string|null,type:PublicContentEntityType,id:string,query:PublicContentEntityQuery):Promise<PublicContentEntityPage|null>;
   getPublicCreation(viewerId:string|null,id:string):Promise<Readonly<Record<string,unknown>>|null>;
   listPublications(userId:string,cursor:{readonly at:string;readonly id:string}|null,limit:number):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
   publish(userId:string,id:string,input:PublicationInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<ContentMutationResult>;

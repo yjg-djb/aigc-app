@@ -22,6 +22,7 @@ import { useProductFavorite } from "./useProductFavorite.ts";
 
 type Props = {
   readonly productId: string;
+  readonly onOpenProduct?: (productId: string) => void;
   readonly onBack: () => void;
   readonly onOpenAccount: () => void;
   readonly onOpenCart: () => void;
@@ -38,7 +39,7 @@ type ProductDetailRow =
   | { readonly type:"review-pagination" }
   | { readonly type:"boundary" };
 
-export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart, onCustomize }: Props) {
+export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart, onCustomize, onOpenProduct }: Props) {
   const detail = usePublicProductDetail(productId);
   const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
 
@@ -68,6 +69,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
                 onOpenAccount={onOpenAccount}
                 onOpenCart={onOpenCart}
                 onCustomize={onCustomize}
+                onOpenProduct={onOpenProduct}
                 onRefresh={detail.retry}
               />}
     </View>
@@ -93,7 +95,7 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
 
 function ProductDetailContent({
   detail,requestId,traceId,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
-  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,onBack,onCustomize,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,onBack,onCustomize,onOpenProduct,
 }: {
   readonly detail: PublicProductDetailPageView;
   readonly onBack: () => void;
@@ -111,6 +113,7 @@ function ProductDetailContent({
   readonly onOpenCart: () => void;
   readonly onCustomize: (product: PublicProduct) => void;
   readonly onRefresh: () => void;
+  readonly onOpenProduct?: (productId: string) => void;
 }) {
   const [specificationsOpen, setSpecificationsOpen] = useState(false);
   const [purchaseMode, setPurchaseMode] = useState(false);
@@ -156,7 +159,7 @@ function ProductDetailContent({
     <ShareSheet title={product.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
     <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.noticeBody}>{notice}</Text></ConsumerSheet>
     <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
-      {product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} relatedSearch={false} backLabel="返回商品" onBack={() => setStoreVisible(false)} /> : null}
+      {storeVisible && product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} backLabel="返回商品" onBack={() => setStoreVisible(false)} onOpenProduct={onOpenProduct ? id => { setStoreVisible(false); onOpenProduct(id); } : undefined} /> : null}
     </AppModal>
   </>;
 }

@@ -10,6 +10,7 @@ const boundary = vi.hoisted(() => {
     status: "signed-out", commentOutcome: "failure", authenticationOrder: [] as string[],
     recommendations: [] as PublicContent[], recommendationRetry: vi.fn(),
     detail: null as PublicContent | null, catalog: vi.fn(), authenticate: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(), accept: vi.fn(), createComment: vi.fn(), deleteComment: vi.fn(), retry: vi.fn(),
+    entityError: false, entityRequests: [] as { type: string; id: string; tab: string }[], entityRows: [] as PublicSearchResult[],
     searchResults: [] as PublicSearchResult[], queries: [] as { query: string; type: string }[], back: null as null | (() => boolean),
   };
 });
@@ -54,6 +55,15 @@ vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: 
   return { state: !query ? { status: "idle" } : { status: "content", data: { items, suggestions: [], nextCursor: null, capped: false } }, retry: boundary.retry, loadMore: boundary.retry, pageFailure: null, loadingMore: false, maxLoaded: 100 };
 } }));
 
+vi.mock("../src/features/content/usePublicEntity.ts", () => ({ usePublicEntity: (type: "creator" | "store", id: string, tab: string) => {
+  boundary.entityRequests.push({ type, id, tab });
+  const items = boundary.entityRows.filter(item => item.type === tab);
+  const summary = boundary.searchResults.find(item => item.type === type && item.id === id);
+  return { state: boundary.entityError ? { status: "error", error: Error("offline") } : { status: items.length ? "content" : "empty", data: {
+    profile: { type, id, title: summary?.title ?? "设计师甲", subtitle: "服务端简介", imageUrl: null, badge: "", creatorId: type === "creator" ? id : null, storeId: type === "store" ? id : null, counts: { works: 12, followers: 3, products: 1 }, viewer: { following: false } }, items, nextCursor: null, capped: false,
+  } }, retry: boundary.retry, loadMore: boundary.retry, pageFailure: null, loadingMore: false };
+} }));
+
 import { PublicContentDetailScreen } from "../src/features/content/PublicContentDetailScreen.tsx";
 import { PublicContentCommentsSheet } from "../src/features/content/PublicContentCommentsSheet.tsx";
 import { PublicSearchScreen } from "../src/features/content/PublicSearchScreen.tsx";
@@ -61,12 +71,12 @@ import { PublicStoryPage } from "../src/features/discover/PublicStoryPage.tsx";
 import { PublicDiscoverScreen } from "../src/features/discover/PublicDiscoverScreen.tsx";
 import { useContentRelatedProducts } from "../src/features/content/useContentRelatedProducts.ts";
 
-const content: PublicContent = { id: "content-A", title: "雪线跃迁", body: "两套雪服的运动细节", kind: "product", coverUrl: "https://assets.example/content.webp", videoUrl: null, author: { id: "author-A", name: "设计师甲", avatarUrl: "https://assets.example/avatar.webp" }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-09T00:00:00Z", metrics: { likes: 7, comments: 2, shares: 1 }, viewer: { liked: false, saved: false, followingAuthor: false } };
+const content: PublicContent = { id: "content-A", title: "雪线跃迁", body: "两套雪服的运动细节", kind: "product", coverUrl: "https://assets.example/content.webp", videoUrl: null, author: { id: "author-A", name: "设计师甲", avatarUrl: "https://assets.example/avatar.webp" }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-09T00:00:00Z", metrics: { saves: null, likes: 7, comments: 2, shares: 1 }, viewer: { liked: false, saved: false, followingAuthor: false } };
 const product = { id: "product-A", name: "熔岩雪脊滑雪服", coverUrl: "https://assets.example/product.webp", basePrice: 1280, currency: "CNY", category: "滑雪服", customizable: true };
 const result = (type: PublicSearchResult["type"], id: string, title: string): PublicSearchResult => ({ type, id, title, subtitle: "公开简介", imageUrl: `https://assets.example/${id}.webp`, badge: "", score: 1, target: { type, resourceId: id } });
 const openContent = vi.fn(), openProduct = vi.fn(), back = vi.fn();
 beforeEach(() => {
-  vi.clearAllMocks(); boundary.status = "signed-out"; boundary.detail = content; boundary.authenticationOrder = []; boundary.queries = []; boundary.searchResults = []; boundary.recommendations = [];
+  vi.clearAllMocks(); boundary.status = "signed-out"; boundary.detail = content; boundary.authenticationOrder = []; boundary.queries = []; boundary.searchResults = []; boundary.recommendations = []; boundary.entityError = false; boundary.entityRequests = []; boundary.entityRows = [];
   boundary.authenticate.mockImplementation(async () => { boundary.authenticationOrder.push("authenticate"); });
   boundary.createComment.mockImplementation(async () => boundary.commentOutcome);
   boundary.catalog.mockResolvedValue({ value: { product } }); boundary.commentOutcome = "failure";
@@ -102,14 +112,16 @@ it("closes the comments sheet before opening login and preserves a failed draft 
   fireEvent.click(view.getByRole("button", { name: "提交评论" })); await waitFor(() => expect((input as HTMLInputElement).value).toBe(""));
 });
 
-it("opens creator and store subpages, preserves search state on back, and keeps missing totals unknown", async () => {
+it("opens ID-bound creator and store subpages and preserves search state on back", async () => {
   boundary.searchResults = [result("creator", "creator-A", "创作者甲"), result("store", "store-A", "雪线店铺"), result("product", "product-A", "熔岩雪服")];
+  boundary.entityRows = [result("product", "product-A", "熔岩雪服")];
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
   let input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); fireEvent.change(input, { target: { value: "雪服" } }); fireEvent.keyDown(input, { key: "Enter" });
-  fireEvent.click(view.getByRole("button", { name: "查看创作者创作者甲" })); expect(view.getByText("相关作品搜索")).toBeDefined(); expect(view.getAllByText("—")).toHaveLength(3); expect(view.queryByText(/1.8万|42/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "查看创作者创作者甲" })); expect(view.getByText("12")).toBeDefined(); expect(view.getByText("3")).toBeDefined(); expect(view.queryByText("—")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "返回搜索" })); input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); expect((input as HTMLInputElement).value).toBe("雪服");
-  fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" })); expect(view.getByText("店铺介绍")).toBeDefined(); expect(view.getByText("相关商品搜索")).toBeDefined();
-  expect(boundary.queries.some((query) => query.query === "雪线店铺" && query.type === "product")).toBe(true);
+  fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" })); expect(view.getByText("店铺介绍")).toBeDefined(); expect(view.getByText("商品")).toBeDefined();
+  expect(boundary.entityRequests).toContainEqual({ type: "store", id: "store-A", tab: "product" });
+  expect(boundary.queries.some(query => query.query === "雪线店铺")).toBe(false);
   fireEvent.click(view.getByRole("button", { name: "查看商品熔岩雪服" })); expect(openProduct).toHaveBeenCalledWith("product-A");
   act(() => { expect(boundary.back?.()).toBe(true); }); expect(view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" })).toBeDefined();
 });
@@ -157,18 +169,18 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   expect(view.getByTestId("related-products-collapsed")).toBeDefined();
 });
 
-it("opens author summaries from feed and content without claiming search results belong to that author", async () => {
+it("opens authoritative author pages from feed and content without substituting name searches", async () => {
   const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} relatedProductsMode={null} onChangeRelatedMode={vi.fn()} onCloseRelatedProducts={vi.fn()} onOpenProduct={vi.fn()} onOpenAccount={boundary.authenticate} />);
   fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
-  expect(view.getByText(content.author.name)).toBeDefined(); expect(within(view.getByRole("dialog")).getAllByText("—")).toHaveLength(3);
-  expect(view.queryByText("相关作品搜索")).toBeNull(); expect(view.getByText("作品信息暂不可用")).toBeDefined();
+  expect(view.getByText(content.author.name)).toBeDefined(); expect(within(view.getByRole("dialog")).getByText("12")).toBeDefined();
+  expect(view.queryByText("相关作品搜索")).toBeNull(); expect(view.getByText("暂无作品")).toBeDefined();
   expect(boundary.queries.every(query => query.query === "")).toBe(true); expect(boundary.follow).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "返回首页" })); expect(view.queryByRole("dialog")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: `打开${content.author.name}的主页` }));
   fireEvent.click(view.getByRole("button", { name: "返回首页" })); view.unmount();
   const detail = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
   fireEvent.click(detail.getByRole("button", { name: `查看创作者${content.author.name}` }));
-  expect(detail.getByText("作品信息暂不可用")).toBeDefined(); expect(back).not.toHaveBeenCalled();
+  expect(detail.getByText("暂无作品")).toBeDefined(); expect(back).not.toHaveBeenCalled();
   fireEvent.click(detail.getByRole("button", { name: "返回作品" })); expect(detail.getByText("作品说明")).toBeDefined();
   await detail.findByText(product.name); expect(boundary.queries.every(query => query.query === "")).toBe(true);
 });
@@ -267,4 +279,26 @@ it("closes the home related-products sheet when its source work disappears",asyn
   const view=render(page());fireEvent.click(view.getByRole("button",{name:"查看关联商品"}));await view.findByRole("button",{name:`查看商品${product.name}`});
   boundary.recommendations=[];view.rerender(page());
   await waitFor(()=>expect(view.queryByTestId("related-products-bounds")).toBeNull());expect(openProduct).not.toHaveBeenCalled();
+});
+
+
+it("keeps failed profile counts unknown and retries without fabricating an empty collection", () => {
+  boundary.entityError = true;
+  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} relatedProductsMode={null} onChangeRelatedMode={vi.fn()} onCloseRelatedProducts={vi.fn()} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
+  fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
+  const dialog = within(view.getByRole("dialog"));
+  expect(dialog.getAllByText("—")).toHaveLength(3); expect(dialog.queryByText("暂无作品")).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "重新加载" })); expect(boundary.retry).toHaveBeenCalledOnce();
+  fireEvent.click(dialog.getByRole("button", { name: "介绍" }));
+  fireEvent.click(dialog.getByRole("button", { name: "重新加载" })); expect(boundary.retry).toHaveBeenCalledTimes(2);
+});
+
+it("opens the exact owned work/product from the feed author sheet and closes the sheet", () => {
+  boundary.entityRows = [result("content", "owned-work", "作者作品"), result("product", "owned-product", "作者商品")];
+  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} relatedProductsMode={null} onChangeRelatedMode={vi.fn()} onCloseRelatedProducts={vi.fn()} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
+  fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
+  fireEvent.click(view.getByRole("button", { name: "查看作品作者作品" })); expect(openContent).toHaveBeenCalledExactlyOnceWith("owned-work"); expect(view.queryByRole("dialog")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
+  fireEvent.click(within(view.getByRole("dialog")).getByRole("button", { name: "商品" }));
+  fireEvent.click(view.getByRole("button", { name: "查看商品作者商品" })); expect(openProduct).toHaveBeenCalledExactlyOnceWith("owned-product"); expect(view.queryByRole("dialog")).toBeNull();
 });

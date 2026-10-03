@@ -16,7 +16,7 @@ vi.mock("../src/shared/ui/AppIcon",()=>({AppIcon:()=>null}));
 vi.mock("../src/shared/accessibility/useReducedMotion",()=>({useReducedMotion:()=>true}));
 import { PublicContentCommentsSheet } from "../src/features/content/PublicContentCommentsSheet";
 
-const content:PublicContent={id:"content-A",kind:"scene",title:"首页作品",body:"介绍",coverUrl:null,videoUrl:null,author:{id:"author-A",name:"作者",avatarUrl:null},relatedProductIds:[],publicationVersion:1,publishedAt:"2026-09-14T00:00:00Z",metrics:{likes:0,comments:0,shares:0},viewer:{liked:false,saved:false,followingAuthor:false}};
+const content:PublicContent={id:"content-A",kind:"scene",title:"首页作品",body:"介绍",coverUrl:null,videoUrl:null,author:{id:"author-A",name:"作者",avatarUrl:null},relatedProductIds:[],publicationVersion:1,publishedAt:"2026-09-14T00:00:00Z",metrics:{saves: null, likes:0,comments:0,shares:0},viewer:{liked:false,saved:false,followingAuthor:false}};
 const comment={id:"comment-A",creationId:content.id,parentId:null,author:content.author,body:"保留原评论",createdAt:"2026-09-14T00:00:00Z",presentationState:"active",viewerCanDelete:false};
 const read=(value:unknown,scope:string)=>({value,scope,auth:"optional",clientRequestId:"client-A",requestId:"read-A",traceId:null});
 const accept=vi.fn();

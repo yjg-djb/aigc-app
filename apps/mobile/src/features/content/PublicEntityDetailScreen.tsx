@@ -6,65 +6,68 @@ import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
-import { usePublicSearch } from "./usePublicSearch.ts";
+import { publicEntityCopy as copy } from "../../shared/messages/publicEntity.ts";
+import { usePublicEntity } from "./usePublicEntity.ts";
 
 type PublicEntitySummary = Pick<PublicSearchResult, "type" | "id" | "title" | "subtitle" | "imageUrl" | "badge">;
 export function contentAuthorSummary(author: PublicContent["author"]): PublicEntitySummary {
   return { type: "creator", id: author.id, title: author.name, subtitle: "", imageUrl: author.avatarUrl, badge: "" };
 }
 
-/** An author/search summary is not an ownership directory or follower-count response. */
-export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpenProduct, backLabel = "返回搜索", relatedSearch = true }: {
+/** Navigation summaries identify the entity; the endpoint supplies its current owned data. */
+export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpenProduct, backLabel = "返回搜索" }: {
   readonly entity: PublicEntitySummary;
   readonly onBack: () => void;
   readonly onOpenContent?: (id: string) => void;
   readonly onOpenProduct?: (id: string) => void;
   readonly backLabel?: string;
-  readonly relatedSearch?: boolean;
 }) {
   const creator = entity.type === "creator";
   const [tab, setTab] = useState<"content" | "product" | "about">(creator ? "content" : "product");
   const [shareVisible, setShareVisible] = useState(false);
-  const search = usePublicSearch(!relatedSearch || tab === "about" ? "" : entity.title, tab === "content" ? "content" : "product");
-  const page = search.state.status === "content" ? search.state.data : null;
+  const directory = usePublicEntity(creator ? "creator" : "store", entity.id, tab === "product" ? "product" : "content");
+  const page = directory.state.status === "content" || directory.state.status === "empty" ? directory.state.data : null;
+  const profile = page?.profile ?? entity;
+  const counts = page?.profile.counts;
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { if (shareVisible) setShareVisible(false); else onBack(); return true; });
     return () => subscription.remove();
   }, [onBack, shareVisible]);
+  const readStatus = directory.state.status === "loading" ? <ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} />
+    : directory.state.status === "error" ? <View style={styles.state}><Text style={styles.body}>{copy.unavailable}</Text><Pressable accessibilityRole="button" onPress={directory.retry} style={styles.retry}><Text style={styles.label}>{copy.retry}</Text></Pressable></View> : null;
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={[styles.hero, creator && styles.creatorHero]}>
-        {!creator && entity.imageUrl ? <Image accessibilityLabel={`${entity.title}店铺图片`} source={{ uri: entity.imageUrl }} resizeMode="cover" style={styles.heroImage} /> : null}
+        {!creator && profile.imageUrl ? <Image accessibilityLabel={`${profile.title}店铺图片`} source={{ uri: profile.imageUrl }} resizeMode="cover" style={styles.heroImage} /> : null}
         <View pointerEvents="none" style={styles.shade} />
         <Pressable accessibilityLabel={backLabel} accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={20} /></Pressable>
         <Pressable accessibilityLabel="分享" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={20} /></Pressable>
-        {!creator ? <View style={styles.heroCopy}>{entity.badge ? <Text style={styles.heroBadge}>{entity.badge}</Text> : null}<Text accessibilityRole="header" style={styles.heroTitle}>{entity.title}</Text>{entity.subtitle ? <Text style={styles.heroMeta}>{entity.subtitle}</Text> : null}</View> : null}
+        {!creator ? <View style={styles.heroCopy}>{profile.badge ? <Text style={styles.heroBadge}>{profile.badge}</Text> : null}<Text accessibilityRole="header" style={styles.heroTitle}>{profile.title}</Text>{profile.subtitle ? <Text style={styles.heroMeta}>{profile.subtitle}</Text> : null}</View> : null}
       </View>
       {creator ? <View style={styles.creatorSummary}>
         <View style={styles.creatorIdentity}>
-          {entity.imageUrl ? <Image accessibilityLabel={`${entity.title}头像`} source={{ uri: entity.imageUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.avatarLetter}>{entity.title.slice(0, 1)}</Text></View>}
-          <View style={styles.identityCopy}><Text accessibilityRole="header" style={styles.title}>{entity.title}</Text>{entity.badge ? <Text style={styles.meta}>{entity.badge}</Text> : null}</View>
+          {profile.imageUrl ? <Image accessibilityLabel={`${profile.title}头像`} source={{ uri: profile.imageUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.avatarLetter}>{profile.title.slice(0, 1)}</Text></View>}
+          <View style={styles.identityCopy}><Text accessibilityRole="header" style={styles.title}>{profile.title}</Text>{profile.badge ? <Text style={styles.meta}>{profile.badge}</Text> : null}</View>
         </View>
-        <Text style={styles.body}>{entity.subtitle || "创作者介绍暂不可用。"}</Text>
-        <View style={styles.stats}>{["作品", "粉丝", "商品"].map((label) => <View key={label} style={styles.stat}><Text style={styles.statValue}>—</Text><Text style={styles.meta}>{label}</Text></View>)}</View>
+        <Text style={styles.body}>{profile.subtitle || (page ? copy.creatorIntroductionMissing : copy.creatorIntroductionUnavailable)}</Text>
+        <View style={styles.stats}>{([{ label: "作品", value: counts?.works }, { label: "粉丝", value: counts?.followers }, { label: "商品", value: counts?.products }]).map(({ label, value }) => <View key={label} style={styles.stat}><Text style={styles.statValue}>{value == null ? "—" : value.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>{label}</Text></View>)}</View>
         <Pressable accessibilityRole="button" onPress={() => setShareVisible(true)} style={styles.shareProfile}><Text style={styles.inverseLabel}>分享主页</Text></Pressable>
         <View style={styles.tabs}>{([{ key: "content", label: "作品" }, { key: "product", label: "商品" }, { key: "about", label: "介绍" }] as const).map((item) => <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: tab === item.key }} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.activeTab]}><Text style={tab === item.key ? styles.label : styles.meta}>{item.label}</Text></Pressable>)}</View>
-      </View> : <View style={styles.about}><Text style={styles.heading}>店铺介绍</Text><Text style={styles.body}>{entity.subtitle || "店铺还未填写介绍。"}</Text></View>}
-      {tab === "about" ? <View style={styles.about}><Text style={styles.heading}>关于创作者</Text><Text style={styles.body}>{entity.subtitle || "创作者介绍暂不可用。"}</Text></View> : !relatedSearch ? <View style={styles.about}><Text style={styles.heading}>{tab === "content" ? "作品" : "商品"}</Text><Text style={styles.empty}>{tab === "content" ? "作品信息暂不可用" : "商品信息暂不可用"}</Text></View> : <View style={styles.results}>
-        <Text accessibilityRole="header" style={styles.heading}>{tab === "content" ? "相关作品搜索" : "相关商品搜索"}</Text>
-        {search.state.status === "loading" ? <ActivityIndicator accessibilityLabel="正在搜索" color={colors.ink} /> : null}
-        {search.state.status === "error" ? <View style={styles.state}><Text style={styles.body}>暂时无法加载</Text><Pressable accessibilityRole="button" onPress={search.retry} style={styles.retry}><Text style={styles.label}>重新加载</Text></Pressable></View> : null}
-        {search.state.status === "empty" ? <Text style={styles.empty}>暂无相关{tab === "content" ? "作品" : "商品"}</Text> : null}
+      </View> : <View style={styles.about}><Text style={styles.heading}>店铺介绍</Text><Text style={styles.body}>{profile.subtitle || "店铺还未填写介绍。"}</Text></View>}
+      {tab === "about" ? <View style={styles.about}><Text style={styles.heading}>关于创作者</Text>{readStatus ?? <Text style={styles.body}>{profile.subtitle || (page ? copy.creatorIntroductionMissing : copy.creatorIntroductionUnavailable)}</Text>}</View> : <View style={styles.results}>
+        <Text accessibilityRole="header" style={styles.heading}>{tab === "content" ? "作品" : "商品"}</Text>
+        {readStatus}
+        {directory.state.status === "empty" ? <Text style={styles.empty}>{tab === "content" ? copy.noWorks : copy.noProducts}</Text> : null}
         {page?.items.filter((item) => item.type === tab).map((item) => <Pressable key={`${item.type}:${item.id}`} accessibilityRole="button" accessibilityLabel={`查看${item.type === "content" ? "作品" : "商品"}${item.title}`} disabled={item.type === "content" ? !onOpenContent : !onOpenProduct} onPress={() => item.type === "content" ? onOpenContent?.(item.contentId ?? item.target.resourceId) : onOpenProduct?.(item.target.resourceId)} style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
           {item.imageUrl ? <Image accessibilityLabel={`${item.title}图片`} source={{ uri: item.imageUrl }} style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.meta}>IDO</Text></View>}
           <View style={styles.resultCopy}><Text style={styles.heading}>{item.title}</Text>{item.subtitle ? <Text style={styles.meta}>{item.subtitle}</Text> : null}{item.product ? <Text style={styles.heading}>{item.product.currency === "CNY" ? "¥" : `${item.product.currency} `}{item.product.basePrice.toLocaleString("zh-CN")}</Text> : null}</View>
           <AppIcon name="chevron-right" color={colors.muted} size={16} />
         </Pressable>)}
-        {search.pageFailure ? <Text accessibilityRole="alert" style={styles.meta}>更多结果加载失败，请重试。</Text> : null}
-        {page?.nextCursor && !page.capped ? <Pressable accessibilityRole="button" disabled={search.loadingMore} onPress={search.loadMore} style={styles.more}><Text style={styles.label}>{search.loadingMore ? "正在加载…" : "加载更多"}</Text></Pressable> : null}
+        {directory.pageFailure ? <Text accessibilityRole="alert" style={styles.meta}>更多结果加载失败，请重试。</Text> : null}
+        {page?.nextCursor && !page.capped ? <Pressable accessibilityRole="button" disabled={directory.loadingMore} onPress={directory.loadMore} style={styles.more}><Text style={styles.label}>{directory.loadingMore ? "正在加载…" : "加载更多"}</Text></Pressable> : null}
       </View>}
     </ScrollView>
-    <ShareSheet title={entity.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ShareSheet title={profile.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
   </View>;
 }
 

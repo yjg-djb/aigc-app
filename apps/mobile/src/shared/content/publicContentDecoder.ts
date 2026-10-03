@@ -79,6 +79,8 @@ export function decodePublicContent(value: unknown, path = "content"): PublicCon
     publishedAt: dateText(source.published_at, `${path}.published_at`),
     metrics: {
       likes: integer(source.like_count, `${path}.like_count`),
+      // Older servers omit this aggregate; unknown must never masquerade as zero.
+      saves: source.save_count === undefined ? null : integer(source.save_count, `${path}.save_count`),
       comments: integer(source.comment_count, `${path}.comment_count`),
       shares: integer(source.share_count, `${path}.share_count`),
     },

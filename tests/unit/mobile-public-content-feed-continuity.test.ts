@@ -21,7 +21,7 @@ function content(id: string): PublicContent {
     relatedProductIds: [],
     publicationVersion: 1,
     publishedAt: "2026-09-04T01:00:00.000Z",
-    metrics: { likes: 0, comments: 0, shares: 0 },
+    metrics: { saves: null, likes: 0, comments: 0, shares: 0 },
     viewer: { liked: false, saved: false, followingAuthor: false },
   };
 }

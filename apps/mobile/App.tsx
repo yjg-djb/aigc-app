@@ -427,10 +427,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")}
+        ? <PublicProductDetailScreen onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")}
             onCustomize={product => { setCreationReference({id:product.id,productId:product.id,category:"shop",title:product.name,productType:product.category,source:product.store?.name ?? "",sourceType:"商品",image:product.coverUrl ? {uri:product.coverUrl} : undefined}); navigateEntry("create"); }} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
-        ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
+        ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
       : commerceRoutes.includes(activeRoute)

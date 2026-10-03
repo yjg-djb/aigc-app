@@ -1,0 +1,93 @@
+import type { Database } from "../../core/database.ts";
+import { encodePublicContentEntityCursor, type PublicContentEntityPage, type PublicContentEntityProfile, type PublicContentEntityQuery, type PublicContentEntityType } from "../../context/public-content-entity.ts";
+import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+
+interface EntityRow {
+  readonly profile: PublicContentEntityProfile;
+  readonly items: readonly { readonly at: string; readonly item: Readonly<Record<string, unknown>> }[];
+}
+
+/** Store links come from ownership or the exact system-authored experience import,
+ * never from an editable draft payload, display-name search or related-product mention. */
+const entitySql = `
+with links as (
+  select store.owner_id creator_id,store.id store_id from stores store
+  where store.owner_id is not null and (($1='creator' and store.owner_id=$2::uuid) or ($1='store' and store.id=$2::uuid))
+  union
+  select creation.user_id,product.store_id
+  from content_publication_events event
+  join creation_projects creation on creation.id=event.creation_id
+  join products product on product.id=creation.product_id
+  join stores bound_store on bound_store.id=product.store_id
+  where (bound_store.owner_id is null or bound_store.owner_id=creation.user_id)
+    and event.actor_role='system' and event.actor_id is null and event.action='staging_fixture_import'
+    and event.source_event_key='experience-sharing-20260916-v1:'||creation.id::text
+    and event.metadata->>'source'='experience-sharing-20260916-v1'
+    and event.metadata->>'publisher_profile_id'=creation.user_id::text
+    and event.metadata->>'store_id'=product.store_id::text
+    and event.metadata->>'product_id'=product.id::text
+    and (($1='creator' and creation.user_id=$2::uuid) or ($1='store' and product.store_id=$2::uuid))
+), active_links as (
+  select links.* from links join stores store on store.id=links.store_id
+  where store.status='active' and store.qualification_expires_at>statement_timestamp()
+), creators as (
+  select id from profiles where $1='creator' and id=$2::uuid
+  union select creator_id from active_links where $1='store'
+), entity_stores as (
+  select id from stores where $1='store' and id=$2::uuid and status='active' and qualification_expires_at>statement_timestamp()
+  union select store_id from active_links where $1='creator'
+), works as (
+  select creation.id,creation.public_title,creation.title,creation.public_body,creation.cover_asset_ref,creation.content_kind,creation.published_at
+  from creation_projects creation
+  where creation.user_id in(select id from creators) and creation.publication_status='published'
+    and creation.moderation_status='active' and creation.visibility='public' and creation.published_at is not null
+    and ($1='creator' or exists(select 1 from products linked_product where linked_product.id=creation.product_id and linked_product.store_id=$2::uuid))
+), visible_products as (
+  select product.id,product.name,product.description,product.cover_url,product.category,product.base_price,product.currency,product.customizable,product.created_at
+  from products product join stores store on store.id=product.store_id
+  where product.store_id in(select id from entity_stores) and product.status='active'
+    and product.brand_rights_current and product.ip_rights_current and store.status='active'
+    and store.qualification_expires_at>statement_timestamp()
+    ${productPolicyAuthorityPredicate}
+), identity as (
+  select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
+  from profiles profile where $1='creator' and profile.id=$2::uuid
+    and (exists(select 1 from works) or exists(select 1 from entity_stores))
+  union all
+  select store.id,store.name,coalesce(store.description,''),store.logo_url,store.store_type
+  from stores store where $1='store' and store.id=$2::uuid and store.id in(select id from entity_stores)
+), follow_target as (
+  select case when count(*)=1 then min(id::text)::uuid else null end id from creators
+), results as (
+  select work.id,work.published_at at,jsonb_build_object('type','content','id',work.id,
+    'title',coalesce(nullif(work.public_title,''),nullif(work.title,''),'未命名作品'),'subtitle',coalesce(work.public_body,''),
+    'image_url',work.cover_asset_ref,'badge',work.content_kind,'score',0,'target',jsonb_build_object('type','content','resource_id',work.id)) item
+  from works work where $4='content'
+  union all
+  select product.id,product.created_at,jsonb_build_object('type','product','id',product.id,'title',product.name,
+    'subtitle',coalesce(product.description,''),'image_url',product.cover_url,'badge',product.category,'score',0,
+    'target',jsonb_build_object('type','product','resource_id',product.id),
+    'product',jsonb_build_object('category',product.category,'base_price',product.base_price,'currency',product.currency,'customizable',product.customizable))
+  from visible_products product where $4='product'
+), page as (
+  select * from results where $5::timestamptz is null or (at,id)<($5::timestamptz,$6::uuid)
+  order by at desc,id desc limit $7
+)
+select jsonb_build_object('type',$1::text,'id',identity.id,'title',identity.title,'subtitle',identity.subtitle,
+  'image_url',identity.image_url,'badge',identity.badge,'creator_id',follow_target.id,
+  'store_id',(select case when count(*)=1 then min(id::text)::uuid else null end from entity_stores),
+  'counts',jsonb_build_object('works',(select count(*) from works),'products',(select count(*) from visible_products),
+    'followers',case when follow_target.id is null then null else (select count(*) from content_follows where creator_id=follow_target.id) end),
+  'viewer',jsonb_build_object('following',exists(select 1 from content_follows where creator_id=follow_target.id and follower_id=$3::uuid))) profile,
+  coalesce((select jsonb_agg(jsonb_build_object('at',page.at::text,'item',page.item) order by page.at desc,page.id desc) from page),'[]'::jsonb) items
+from identity cross join follow_target
+`;
+
+export async function readPublicContentEntity(database: Database, viewerId: string | null, type: PublicContentEntityType, id: string, query: PublicContentEntityQuery): Promise<PublicContentEntityPage | null> {
+  // Counts and page contents share one PostgreSQL statement snapshot.
+  const row = (await database.query<EntityRow>(entitySql, [type, id, viewerId, query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1])).rows[0];
+  if (!row) return null;
+  const page = row.items.slice(0, query.limit), last = page.at(-1);
+  return { profile: row.profile, items: page.map(value => value.item), next_cursor: row.items.length > query.limit && last
+    ? encodePublicContentEntityCursor(last.at, String(last.item.id), viewerId, type, id, query.tab) : null };
+}

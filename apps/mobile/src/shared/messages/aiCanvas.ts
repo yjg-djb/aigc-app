@@ -12,6 +12,7 @@ export const aiCanvasCopy = {
   confirmingSubmission: "正在核对上次提交，请勿重复生成", refreshingStatus: "正在读取最新任务状态…",
   progressPaused: "状态更新暂时中断，请重新加载确认", dismissStatus: "收起任务状态",
   completed: "生成完成", needs_review: "作品审核中",
+  upstreamFailed: "这次生成未完成，请稍后重试",
   failed: "这次生成未完成，请调整后重新生成", cancelled: "生成已取消",
   referenceUnavailable: "原图素材已失效或暂时无法用于当前设计，请重新选择。",
   referenceUnavailableReleased: "原图素材已失效或暂时无法用于当前设计，请重新选择。本次未扣积分。",

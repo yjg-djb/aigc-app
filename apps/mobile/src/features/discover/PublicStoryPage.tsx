@@ -61,8 +61,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       </View>
       <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} value={formatCount(content.metrics.likes)} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
       <RailAction name="comment" label={copy.comment} value={formatCount(content.metrics.comments)} onPress={() => setCommentsVisible(true)} />
-      {/* The public contract exposes saved state, but no aggregate save count. */}
-      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value="—" selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
+      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value={content.metrics.saves === null ? "—" : formatCount(content.metrics.saves)} selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
       <RailAction name="share" label={copy.share} value={formatCount(content.metrics.shares)} onPress={() => setShareVisible(true)} />
     </ScrollView>
     <View style={styles.bottom} accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"}>
@@ -81,7 +80,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       onChangeMode={onChangeRelatedMode} onClose={onCloseRelatedProducts}
       onOpenProduct={onOpenProduct} /> : null}
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
-      {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></View> : null}
+      {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" onBack={() => setAuthorVisible(false)} onOpenContent={(id) => { setAuthorVisible(false); onOpenContent(id); }} onOpenProduct={(id) => { setAuthorVisible(false); onOpenProduct(id); }} /></View> : null}
     </Modal>
     <Modal transparent visible={feedbackVisible && actions.mutation.feedback.status === "failure"} animationType="none" onRequestClose={() => setFeedbackVisible(false)}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>

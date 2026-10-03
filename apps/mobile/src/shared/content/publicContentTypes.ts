@@ -17,6 +17,7 @@ export type PublicContent = {
   readonly publishedAt: string;
   readonly metrics: {
     readonly likes: number;
+    readonly saves: number | null;
     readonly comments: number;
     readonly shares: number;
   };

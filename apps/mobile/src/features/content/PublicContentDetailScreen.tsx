@@ -20,11 +20,12 @@ type Props = {
   readonly onBack: () => void;
   readonly onContentChange: () => void;
   readonly onOpenProduct: (productId: string) => void;
+  readonly onOpenContent?: (contentId: string) => void;
 };
 
-export function PublicContentDetailScreen({ contentId, onBack, onContentChange, onOpenProduct }: Props) {
+export function PublicContentDetailScreen({ contentId, onBack, onContentChange, onOpenProduct, onOpenContent }: Props) {
   const detail = usePublicContentDetail(contentId);
-  if (detail.state.status === "content") return <ContentDetailContent key={contentId} content={detail.state.data.content} onBack={onBack} onOpenProduct={onOpenProduct} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} />;
+  if (detail.state.status === "content") return <ContentDetailContent key={contentId} content={detail.state.data.content} onBack={onBack} onOpenProduct={onOpenProduct} onOpenContent={onOpenContent} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} />;
   return <View style={styles.screen}>
     <DetailHeader backLabel="返回" title="作品详情" onBack={onBack} />
     {detail.state.status === "loading" ? <ContentDetailState busy title="正在加载作品…" />
@@ -47,8 +48,9 @@ function ContentDetailState({ title, body, action, error, busy = false, onAction
   </View>;
 }
 
-function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct }: {
+function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct, onOpenContent }: {
   readonly content: PublicContent; readonly onBack: () => void;
+  readonly onOpenContent?: (contentId: string) => void;
   readonly onContentChange: (content: PublicContent) => void; readonly onOpenProduct: (productId: string) => void;
 }) {
   const [commentsVisible, setCommentsVisible] = useState(false);
@@ -65,7 +67,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct 
   const saveDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-save");
   const run = (operation: () => Promise<unknown>) => actions.sessionStatus === "authenticated" ? void operation() : void actions.authenticate();
 
-  if (authorVisible) return <PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回作品" relatedSearch={false} onBack={() => setAuthorVisible(false)} />;
+  if (authorVisible) return <PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回作品" onBack={() => setAuthorVisible(false)} onOpenContent={onOpenContent ? id => { setAuthorVisible(false); onOpenContent(id); } : undefined} onOpenProduct={id => { setAuthorVisible(false); onOpenProduct(id); }} />;
 
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

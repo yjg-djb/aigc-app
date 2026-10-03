@@ -32,7 +32,7 @@ import { usePublicContentActions } from "../src/features/content/usePublicConten
 
 const content: PublicContent = { id: "content-A", kind: "scene", title: "首页作品", body: "介绍", coverUrl: null, videoUrl: null,
   author: { id: "author-A", name: "作者", avatarUrl: null }, relatedProductIds: [], publicationVersion: 1,
-  publishedAt: "2026-09-14T00:00:00Z", metrics: { likes: 7, comments: 0, shares: 0 },
+  publishedAt: "2026-09-14T00:00:00Z", metrics: { saves: null, likes: 7, comments: 0, shares: 0 },
   viewer: { liked: false, saved: false, followingAuthor: false } };
 const receipt = { value: true, requestId: "write-A", traceId: null, replayed: false };
 const read = (value: PublicContent) => ({ value, scope: "content-detail", clientRequestId: "client-A", requestId: "read-A", traceId: null });
@@ -150,4 +150,19 @@ it("keeps the original desired state when a newer work read arrives before retry
   expect(boundary.reaction).toHaveBeenCalledTimes(2);
   expect(boundary.reaction.mock.calls[1]).toEqual(boundary.reaction.mock.calls[0]);
   expect(boundary.reaction.mock.calls[1]?.[2]).toBe(true);
+});
+
+
+it("displays the authoritative save aggregate after saving and cancellation, never local increments", async () => {
+  let finish!: (value: ReturnType<typeof read>) => void;
+  boundary.detail.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const view = render(<HomeWork />);
+  fireEvent.click(view.getByRole("button", { name: "收藏，—" }));
+  await waitFor(() => expect(boundary.detail).toHaveBeenCalledOnce());
+  expect(view.queryByRole("button", { name: "取消收藏，1" })).toBeNull();
+  await act(async () => finish(read({ ...content, metrics: { ...content.metrics, saves: 18 }, viewer: { ...content.viewer, saved: true } })));
+  boundary.reaction.mockResolvedValue({ ...receipt, value: false });
+  boundary.detail.mockResolvedValue(read({ ...content, metrics: { ...content.metrics, saves: 23 } }));
+  fireEvent.click(await view.findByRole("button", { name: "取消收藏，18" }));
+  await view.findByRole("button", { name: "收藏，23" });
 });

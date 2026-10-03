@@ -87,3 +87,12 @@ it("does not hide a new command's explicit rejection behind the previous failed 
   fireEvent.click(view.getByRole("button", { name: copy.retryRead }));
   expect(onReload).toHaveBeenCalledOnce(); expect(onTaskReload).not.toHaveBeenCalled();
 });
+
+
+it("does not ask users to change their design for a settled upstream failure or automatically regenerate", () => {
+  const task = designerTask("80000000-0000-4000-8000-000000000001"), onReload = vi.fn();
+  const view = render(<CanvasGenerationStatus loading={false} busy={false} uncertain={false} error={null}
+    task={{ ...task, state: "failed", reason: "AI_AGENT_UPSTREAM_FAILED", billing: { ...task.billing, state: "released" } }} onReload={onReload} />);
+  expect(view.getByText(copy.upstreamFailed)).toBeDefined(); expect(view.queryByText(/调整/)).toBeNull(); expect(onReload).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: copy.retryRead })); expect(onReload).toHaveBeenCalledOnce();
+});

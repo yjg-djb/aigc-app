@@ -224,7 +224,7 @@ export function decodePublicProductDetail(value: unknown): PublicProductDetail {
   };
 }
 
-function decodeSearchResult(value: unknown, path: string): PublicSearchResult {
+export function decodeSearchResult(value: unknown, path: string): PublicSearchResult {
   const source = record(value, path);
   const type = enumValue<PublicCatalogResourceType>(source.type, ["content", "product", "store", "creator"], `${path}.type`);
   const target = record(source.target, `${path}.target`);
