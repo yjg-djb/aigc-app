@@ -125,7 +125,6 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
               </View>
               <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={styles.featuredBottom}>
                 <Text style={styles.featuredTitle}>{index === 0 ? "雪线跃迁：极昼×熔岩" : "极昼冰川计划"}</Text>
-                <Text style={styles.featuredMeta}>使用同款模板继续创作</Text>
               </Pressable>
             </View>
           ))}

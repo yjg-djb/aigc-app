@@ -210,7 +210,7 @@ function ActionButtons({ dirty, disabled, locked, conflict, feedback, submitLabe
   return (
     <View style={styles.actionButtons}>
       <Pressable
-        accessibilityHint={retryingSameRequest ? "复用上次幂等键，避免重复写入" : "写入后重新读取服务端权威账号状态"}
+        accessibilityHint={retryingSameRequest ? "确认上次保存结果，避免重复提交" : "保存并更新账号资料"}
         accessibilityRole="button"
         accessibilityState={{ busy: feedback.status === "submitting", disabled: submitDisabled }}
         disabled={submitDisabled}
@@ -222,14 +222,14 @@ function ActionButtons({ dirty, disabled, locked, conflict, feedback, submitLabe
       </Pressable>
       {dirty ? (
         <Pressable
-          accessibilityHint="放弃当前未提交的修改，恢复最近一次服务端读取值"
+          accessibilityHint="放弃未提交的修改，恢复已保存的内容"
           accessibilityRole="button"
           accessibilityState={{ disabled: restoreDisabled }}
           disabled={restoreDisabled}
           onPress={onRestore}
           style={({ pressed }) => [styles.restoreButton, restoreDisabled && styles.controlDisabled, pressed && !restoreDisabled && styles.controlPressed]}
         >
-          <Text style={styles.restoreButtonText}>采用服务端值</Text>
+          <Text style={styles.restoreButtonText}>载入最新内容</Text>
         </Pressable>
       ) : null}
     </View>

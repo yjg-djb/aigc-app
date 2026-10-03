@@ -149,9 +149,9 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       {addresses.state.status === "loading"
         ? <CommerceReadStateView busy title="正在读取收货地址" body="请稍候。" />
         : addresses.state.status === "authentication-required"
-          ? <CommerceReadStateView title="需要安全登录" body={addresses.state.message} failure={addresses.state} actionLabel={session.status === "unverified" ? "重新验号" : "安全登录"} onAction={() => void authenticate()} />
+          ? <CommerceReadStateView title="需要重新登录" body={addresses.state.message} failure={addresses.state} actionLabel={session.status === "unverified" ? "重新验证" : "重新登录"} onAction={() => void authenticate()} />
           : addresses.state.status === "offline"
-            ? <CommerceReadStateView title="当前网络不可用" body={`${addresses.state.message} 地址不会被本地示例替代。`} failure={addresses.state} actionLabel="重新读取" onAction={addresses.retry} />
+            ? <CommerceReadStateView title="当前网络不可用" body={addresses.state.message} failure={addresses.state} actionLabel="重新读取" onAction={addresses.retry} />
             : addresses.state.status === "error"
               ? <CommerceReadStateView title="地址读取失败" body={addresses.state.message} failure={addresses.state} actionLabel={addresses.state.retryable ? "重新读取" : "返回"} onAction={addresses.state.retryable ? addresses.retry : onBack} />
               : (
@@ -176,7 +176,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
                     </Pressable>
                   )}
                   {addresses.state.status === "empty" ? (
-                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text><Text style={styles.emptyBody}>添加地址，下次购买更方便。</Text></View>
+                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text></View>
                   ) : addresses.state.data.map((address) => (
                     <View key={address.id} style={styles.addressCard}>
                       <View style={styles.addressHeader}><Text style={styles.addressName}>{address.recipient}</Text>{address.isDefault ? <Text style={styles.defaultBadge}>默认</Text> : null}</View>
@@ -243,9 +243,9 @@ function MutationFeedbackView({ feedback, onAuthenticate, onRetry }: { readonly 
   if (feedback.status === "idle" || feedback.status === "submitting") return null;
   if (feedback.status === "success") return <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.feedbackSuccess]}><Text style={styles.feedbackTitle}>{feedback.message}</Text></View>;
   const refreshFailure = feedback.authorityRefreshFailure;
-  const recovery = feedback.retryPolicy === "same-key" ? "结果尚未确认，请重试。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "已自动读取最新服务端状态，请重新发起操作。" : refreshFailure?.status === "authentication-required" ? "自动重读需要重新完成安全登录。" : "自动重读失败，请先手动刷新地址。") : feedback.retryPolicy === "sign-in" ? "请重新完成安全登录。" : "请修正问题后再试。";
+  const recovery = feedback.retryPolicy === "same-key" ? "结果尚未确认，请重试。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "地址已更新，请重新操作。" : refreshFailure?.status === "authentication-required" ? "请重新登录后刷新地址。" : "自动重读失败，请先手动刷新地址。") : feedback.retryPolicy === "sign-in" ? "请重新登录。" : "请修正问题后再试。";
   const requiresAuthentication = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";
-  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, styles.feedbackError]}><Text style={styles.feedbackTitle}>{feedback.message}</Text><Text style={styles.feedbackBody}>{recovery}</Text><Text selectable style={styles.feedbackMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>{refreshFailure ? <Text selectable style={styles.feedbackMeta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="复用上次幂等键并重新核对服务端状态" accessibilityRole="button" onPress={onRetry} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重试</Text></Pressable> : requiresAuthentication ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>安全登录</Text></Pressable> : null}</View>;
+  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, styles.feedbackError]}><Text style={styles.feedbackTitle}>{feedback.message}</Text><Text style={styles.feedbackBody}>{recovery}</Text><Text selectable style={styles.feedbackMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>{refreshFailure ? <Text selectable style={styles.feedbackMeta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="重试上次操作并核对地址" accessibilityRole="button" onPress={onRetry} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重试</Text></Pressable> : requiresAuthentication ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重新登录</Text></Pressable> : null}</View>;
 }
 
 const styles = StyleSheet.create({

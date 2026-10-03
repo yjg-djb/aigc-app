@@ -97,7 +97,7 @@ it.each([
   }));
   const view = render(<PublicContentDetailScreen contentId={content.id} onBack={vi.fn()} onOpenContent={vi.fn()} onOpenProduct={vi.fn()} onContentChange={vi.fn()} />);
   fireEvent.click(view.getByRole("button", { name: label }));
-  await view.findByText("操作结果还没确认，请重试确认后再继续。");
+  await view.findByText("操作结果待确认，请重试。");
   for (const other of ["点赞，7", "收藏作品", "关注创作者"].filter(value => value !== label)) {
     expect((view.getByRole("button", { name: other }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(view.getByRole("button", { name: other }));
@@ -107,8 +107,8 @@ it.each([
   expect((view.getByRole("button", { name: "查看评论，0" }) as HTMLButtonElement).disabled).toBe(false);
   expect(boundary.reaction.mock.calls.length + boundary.follow.mock.calls.length).toBe(1);
   // Cover both the original action and the existing explicit recovery button.
-  fireEvent.click(view.getByRole("button", { name: field === "saved" ? "重试并确认结果" : label }));
-  await waitFor(() => expect(view.queryByText("操作结果还没确认，请重试确认后再继续。")).toBeNull());
+  fireEvent.click(view.getByRole("button", { name: field === "saved" ? "重试" : label }));
+  await waitFor(() => expect(view.queryByText("操作结果待确认，请重试。")).toBeNull());
   expect(view.queryAllByText(success)).toHaveLength(field === "saved" ? 1 : 0);
   expect((view.getByRole("button", { name: confirmed }) as HTMLButtonElement).disabled).toBe(false);
   for (const other of ["点赞，7", "收藏作品", "关注创作者"].filter(value => value !== label)) {
@@ -116,7 +116,7 @@ it.each([
   }
   expect(boundary[service]).toHaveBeenCalledTimes(2);
   expect(boundary[service].mock.calls[1]).toEqual(boundary[service].mock.calls[0]);
-  expect(view.queryByText("操作结果还没确认，请重试确认后再继续。")).toBeNull();
+  expect(view.queryByText("操作结果待确认，请重试。")).toBeNull();
 });
 
 it("keeps the unresolved action even when another hook action is called directly", async () => {

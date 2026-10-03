@@ -93,14 +93,14 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
 }
 
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children?: React.ReactNode }) {
-  return <View style={styles.section}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionSubtitle}>{subtitle}</Text>{children ? <View style={styles.sectionBody}>{children}</View> : null}</View>;
+  return <View style={styles.section}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>{subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}{children ? <View style={styles.sectionBody}>{children}</View> : null}</View>;
 }
 
 function sessionStatusLabel(status: MobileSessionStatus): string {
   if (status === "booting") return "启动检查中";
   if (status === "signed-out") return "未登录";
-  if (status === "unverified") return "本机会话待验证";
-  if (status === "authenticated") return "真实账号已验证";
+  if (status === "unverified") return "登录待验证";
+  if (status === "authenticated") return "已登录";
   return "安全能力不可用";
 }
 
@@ -144,7 +144,7 @@ function AccountReadStatePanel({ state, sessionStatus, busy, onSignIn, onRetry }
         <Text selectable style={styles.readStateMeta}>错误代码：{state.code}{state.traceId ? ` · Trace ID：${state.traceId}` : ""}</Text>
       </View>
       <Pressable
-        accessibilityHint={authenticationRequired ? "使用系统浏览器完成安全登录" : "重新向账号服务读取权威状态"}
+        accessibilityHint={authenticationRequired ? "使用系统浏览器完成安全登录" : "重新验证账号信息"}
         accessibilityRole="button"
         accessibilityState={{ disabled: busy }}
         disabled={busy}

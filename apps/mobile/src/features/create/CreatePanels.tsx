@@ -106,8 +106,8 @@ function ColorSection({ label, options, selected, onSelect }: { label: string; o
 }
 
 export function ReferencePanel({ error, onError, onRetry, onUse }: { error: boolean; onError: () => void; onRetry: () => void; onUse: (name: string) => void }) {
-  if (error) return <StatePanel icon="!" title="无法读取相册" body="请检查照片权限后重试。当前不会使用占位图冒充已选择素材。" action="重试" onPress={onRetry} />;
-  return <SheetSurface style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图会参与生成；在自动读图能力完成验收前，请用文字补充希望保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>真实相册与相机将在批准的平台适配器接入后启用。</Text></SheetSurface>;
+  if (error) return <StatePanel icon="!" title="无法读取相册" body="请检查照片权限后重试。" action="重试" onPress={onRetry} />;
+  return <SheetSurface style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图演示，请用文字补充想保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>相册和拍照暂未开放。</Text></SheetSurface>;
 }
 
 export function VoicePanel({ state, onAllow, onStop, onRetry }: { state: "permission" | "listening" | "error"; onAllow: () => void; onStop: () => void; onRetry: () => void }) {

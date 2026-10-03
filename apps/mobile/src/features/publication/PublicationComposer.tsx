@@ -60,7 +60,7 @@ export function PublicationComposer({ selected, busy, payloadLocked, onClearSele
           <Text style={styles.fieldLabel}>公开内容类型</Text>
           <View accessibilityRole="tablist" style={styles.kindRow}>
             {(["product", "scene"] as const).map((value) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ disabled: payloadLocked, selected: kind === value }} disabled={payloadLocked} onPress={() => setKind(value)} style={({ pressed }) => [styles.kindButton, kind === value && styles.kindButtonActive, payloadLocked && styles.buttonDisabled, pressed && !payloadLocked && styles.pressed]}><Text style={[styles.kindText, kind === value && styles.kindTextActive]}>{value === "product" ? "作品" : "场景"}</Text></Pressable>)}
-            <Pressable accessibilityHint="视频素材链路尚未完成上线验收" accessibilityRole="tab" accessibilityState={{ disabled: true, selected: kind === "video" }} disabled style={[styles.kindButton, styles.kindButtonDisabled]}><Text style={styles.kindText}>视频未开放</Text></Pressable>
+            <Pressable accessibilityHint="暂不支持上传视频" accessibilityRole="tab" accessibilityState={{ disabled: true, selected: kind === "video" }} disabled style={[styles.kindButton, styles.kindButtonDisabled]}><Text style={styles.kindText}>视频未开放</Text></Pressable>
           </View>
         </View>
       ) : null}

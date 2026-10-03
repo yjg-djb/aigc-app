@@ -69,7 +69,7 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
   if (entity) return <PublicEntityDetailScreen entity={entity} onBack={() => setEntity(null)} onOpenContent={onOpenContent} onOpenProduct={onOpenProduct} />;
   return (
     <View style={[styles.screen, search.state.status === "idle" && styles.idleScreen]}>
-      {search.state.status !== "idle" ? <DetailHeader backLabel="首页" title="搜索" subtitle="查找作品、商品、店铺和创作者" onBack={onBack} /> : null}
+      {search.state.status !== "idle" ? <DetailHeader backLabel="首页" title="搜索" onBack={onBack} /> : null}
       <FlatList<PublicSearchResult>
         contentContainerStyle={styles.content}
         data={page?.items ?? []}
@@ -194,7 +194,7 @@ function SearchPagination({ nextCursor, capped, maxLoaded, loading, failure, onL
       <Text selectable style={styles.pageFailureMeta}>{errorMeta(failure)}</Text>
     </View> : null}
     {nextCursor ? <Pressable
-      accessibilityHint={restart ? "丢弃当前续页游标并重新执行搜索" : failure ? "使用同一个服务端游标重试下一页" : "读取当前搜索的下一页"}
+      accessibilityHint={restart ? "重新搜索" : failure ? "重试加载更多结果" : "读取当前搜索的下一页"}
       accessibilityLabel={loading ? "正在读取更多搜索结果" : restart ? "重新执行搜索" : failure ? "重试读取更多搜索结果" : "读取更多搜索结果"}
       accessibilityRole="button"
       accessibilityState={{ busy:loading,disabled:loading }}
@@ -218,7 +218,7 @@ function SearchState({ title, body, action, meta, alert = false, busy = false, o
     <View accessibilityLiveRegion={alert ? "assertive" : "polite"} accessibilityRole={alert ? "alert" : undefined} accessibilityState={{ busy }} style={styles.stateCard}>
       <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <SearchGlyph color={colors.inverse} />}</View>
       <Text style={styles.stateTitle}>{title}</Text>
-      <Text style={styles.stateBody}>{body}</Text>
+      {body ? <Text style={styles.stateBody}>{body}</Text> : null}
       {meta ? <Text selectable style={styles.stateMeta}>{meta}</Text> : null}
       {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.stateAction, pressed && styles.pressed]}><Text style={styles.stateActionText}>{action}</Text></Pressable> : null}
     </View>

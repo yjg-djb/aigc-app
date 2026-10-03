@@ -15,7 +15,7 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
     ? zhCN.contentRecovery.pending
     : feedback.retryPolicy === "refresh"
       ? (feedback.authorityRefreshed
-          ? "已采用最新服务端互动状态，请重新操作。"
+          ? "状态已更新，请重新操作。"
           : refreshFailure?.status === "authentication-required"
             ? "自动重读需要重新完成安全登录。"
             : "自动重读失败，请先恢复网络并重新读取作品。")

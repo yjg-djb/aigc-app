@@ -36,7 +36,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, 
     <View style={styles.card}>
       {purchaseMode ? <Text style={styles.body}>{copy.purchaseHint}</Text> : null}
       {product.variants.length === 0
-        ? <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text><Text style={styles.baseVariantBody}>该商品没有独立规格，按商品基础价格加入。</Text></View>
+        ? <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text></View>
         : null}
 
       <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation()} />
@@ -49,7 +49,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, 
         onPress={action.purchase ? () => void purchase() : action.onPress}
         style={({ pressed }) => [styles.action, action.secondary && styles.actionSecondary, action.disabled && styles.disabled, pressed && !action.disabled && styles.pressed]}
       >
-        {controller.mutation.busy ? <ActivityIndicator accessibilityLabel="正在加入购物车并重读" color={colors.inverse} /> : null}
+        {controller.mutation.busy ? <ActivityIndicator accessibilityLabel="正在加入购物车" color={colors.inverse} /> : null}
         <Text style={[styles.actionText, action.secondary && styles.actionTextSecondary]}>{action.label}</Text>
       </Pressable>
 
@@ -94,18 +94,18 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onOpen
   const state = controller.cart.state;
   if (state.status === "loading") return { label: "正在核对购物车…", status: "正在读取当前账号的权威购物车。", hint: "请等待服务端读取完成", disabled: true, secondary: false, onPress: noAction };
   if (state.status === "authentication-required") return { label: "登录并继续", status: state.message, hint: "完成登录后会重新读取购物车，不会自动提交商品", disabled: controller.sessionBusy, secondary: false, onPress: () => void controller.authenticate() };
-  if (state.status === "offline") return { label: "恢复网络后重新读取", status: `${state.message} 未使用本地购物车替代。`, hint: "重新读取服务端购物车", disabled: false, secondary: true, onPress: controller.cart.retry };
+  if (state.status === "offline") return { label: "恢复网络后重新读取", status: `${state.message}`, hint: "重新读取服务端购物车", disabled: false, secondary: true, onPress: controller.cart.retry };
   if (state.status === "error") return state.retryable
     ? { label: "重新读取购物车", status: state.message, hint: "重试服务端购物车读取", disabled: false, secondary: true, onPress: controller.cart.retry }
     : { label: "检查账号中心", status: state.message, hint: "打开账号中心检查安全会话", disabled: false, secondary: true, onPress: onOpenAccount };
   if (!controller.selectionReady) return { label: "请选择规格", status: "必须明确选择一个可售规格，才会开放写入。", hint: "先从上方规格列表选择", disabled: true, secondary: false, onPress: noAction };
-  if (controller.mutation.canRetrySameKey) return { label: "请先处理尚未确认的写入", status: "操作结果尚未确认，规格已锁定；请使用上方同键重试。", hint: "先处理上方失败恢复操作", disabled: true, secondary: false, onPress: noAction };
+  if (controller.mutation.canRetrySameKey) return { label: "请先确认加购结果", status: "加购结果待确认，请在上方重试。", hint: "先处理上方失败恢复操作", disabled: true, secondary: false, onPress: noAction };
   if (controller.customizationConflict) return { label: copy.customizationConflict, status: copy.customizationConflictHint, hint: copy.customizationConflictHint, disabled: true, secondary: false, onPress: noAction };
   if (controller.existingItem) return { label: purchaseMode ? copy.continuePurchase : "查看购物车", status: `该规格已在购物车，当前数量 ${controller.existingItem.quantity}；不会重复创建条目。`, hint: "打开购物车核对商品和数量", disabled: false, secondary: !purchaseMode, onPress: onOpenCart };
   if (controller.mutation.feedback.status === "failure" && controller.mutation.feedback.retryPolicy === "refresh") {
-    return { label: "重新读取商品详情", status: "购物车已重读；请再核对服务端规格、库存和价格后重新选择。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
+    return { label: "重新读取商品详情", status: "请重新核对规格、库存和价格。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
   }
-  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "当前购物车已完成服务端读取，可以安全发起一次新增。", hint: purchaseMode ? copy.purchaseHint : "写入后重新读取服务端购物车并核对结果", disabled: controller.mutation.busy, secondary: false, purchase: purchaseMode, onPress: () => void controller.add() };
+  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, purchase: purchaseMode, onPress: () => void controller.add() };
 }
 
 function formatAmount(amount: number, currency: string): string {

@@ -238,7 +238,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
         });
       }); return;
     }
-    showNotice("本地交互演示已完成，未保存到服务端");
+    showNotice("演示完成，未保存作品");
     scheduleTimeout("complete", onComplete, 160);
   };
 
@@ -260,7 +260,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
             : selectedTemplate.image && typeof selectedTemplate.image === "object" && "uri" in selectedTemplate.image && selectedTemplate.image.uri
               ? <RemoteImage canvas uri={selectedTemplate.image.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
               : <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}><Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text></Pressable>}
-          {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
+          {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>演示内容，不会生成作品</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>

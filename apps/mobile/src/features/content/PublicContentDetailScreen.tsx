@@ -87,10 +87,10 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct 
         </Pressable>
         <Pressable accessibilityLabel={content.viewer.followingAuthor ? "取消关注创作者" : "关注创作者"} accessibilityRole="button" accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={[styles.follow, content.viewer.followingAuthor && styles.following]}><Text style={content.viewer.followingAuthor ? styles.label : styles.inverseLabel}>{content.viewer.followingAuthor ? "已关注" : "关注"}</Text></Pressable>
       </View>
-      <View style={styles.storyCard}>
+      {content.body?.trim() ? <View style={styles.storyCard}>
         <Text accessibilityRole="header" style={styles.authorName}>作品说明</Text>
-        <Text style={styles.body}>{content.body || "创作者尚未补充作品说明。"}</Text>
-      </View>
+        <Text style={styles.body}>{content.body}</Text>
+      </View> : null}
       <View style={styles.metrics}>
         <Pressable accessibilityLabel={`${content.viewer.liked ? "取消点赞" : "点赞"}，${content.metrics.likes}`} accessibilityRole="button" accessibilityState={{ disabled: likeDisabled, selected: content.viewer.liked }} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} style={styles.metric}><AppIcon name="favorite" size={18} color={content.viewer.liked ? colors.rose : colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.likes)}</Text></Pressable>
         <Pressable accessibilityLabel={`查看评论，${content.metrics.comments}`} accessibilityRole="button" onPress={() => setCommentsVisible(true)} style={styles.metric}><AppIcon name="comment" size={18} color={colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.comments)}</Text></Pressable>

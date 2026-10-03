@@ -94,6 +94,23 @@ import { createPublicContentRepository } from "../src/shared/content/publicConte
 import { createOwnedContentRepository } from "../src/shared/content/ownedContentRepository.ts";
 import { createMobileNotificationRepository } from "../src/shared/notifications/notificationRepository.ts";
 
+// Verify the account boundary itself, independently of consumer-facing wording.
+async function assertRealAccountBoundary() {
+  const provider = await readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8");
+  assert.match(provider, /const initialState: MobileSessionState = \{[^}]*account: null/s);
+  assert.match(provider, /const verified = await scope\.repository\.verify\(\);\s*return \{\s*status: "authenticated",[\s\S]*?account: verified\.account/);
+  assert.match(provider, /setState\(\{\s*\.\.\.initialState,\s*status: retained\.present \? "unverified" : "signed-out"/);
+  assert.doesNotMatch(provider, /demoCatalog|demoAccount|演示用户/);
+  for (const [kind, code, expected] of [
+    ["authentication", "UNAUTHORIZED", "authentication-required"],
+    ["network", "NETWORK_UNAVAILABLE", "offline"],
+    ["timeout", "REQUEST_TIMEOUT", "offline"],
+    ["protocol", "ACCOUNT_RESPONSE_INVALID", "error"],
+  ]) {
+    assert.equal(classifyMobileAccountReadFailure(new MobileApiError({ kind, code, message: code })).status, expected);
+  }
+}
+
 const publicProductFixture = {
   id: "10000000-0000-4000-8000-000000000001",
   store_id: null,
@@ -874,10 +891,19 @@ test("recovers protected links and surfaces invalid links without consuming rese
   assert.match(notice, /accessibilityLiveRegion="assertive"/);
   assert.match(notice, /accessibilityRole="alert"/);
   assert.match(notice, /accessibilityLabel=\{zhCN\.navigation\.dismissNotice\}/);
-  assert.match(messages, /登录并验证真实账号后继续打开/);
-  assert.match(messages, /不会回退为演示账号/);
-  assert.match(messages, /此链接不在移动端允许的路由范围内/);
-  assert.match(messages, /登录续接暂不可用/);
+  const protectedUrl = "fcztcx:///order/50000000-0000-4000-8000-000000000001";
+  const pending = createPendingConsumerProtectedLink(protectedUrl, evaluateConsumerDeepLink(protectedUrl));
+  assert.ok(pending);
+  assert.equal(pending.requiresAuthoritativeRefresh, true);
+  for (const status of ["booting", "signed-out", "unverified", "error"]) {
+    assert.equal(resolveConsumerProtectedLinkContinuation(pending, status).status, "waiting-for-authentication");
+  }
+  assert.equal(resolveConsumerProtectedLinkContinuation(pending, "authenticated").status, "ready");
+  assert.match(messages, /pendingDestination: "登录后继续："/);
+  await assertRealAccountBoundary();
+  assert.match(messages, /登录信息已保留，请联网后重试/);
+  assert.match(messages, /链接无效或暂不支持，请从应用内打开/);
+  assert.match(messages, /暂时无法继续打开/);
 });
 
 test("unapproved native capabilities fail visibly instead of returning mock success", () => {
@@ -3602,8 +3628,8 @@ test("keeps consumer Agent copy within the verified reference and production cap
 
   assert.match(createScreen, /三个视觉概念方向/);
   assert.doesNotMatch(createScreen, /可生产的设计方向/);
-  assert.match(createPanels, /参考图会参与生成/);
-  assert.match(createPanels, /自动读图能力完成验收前/);
+  assert.match(createPanels, /参考图演示/);
+  assert.match(createPanels, /请用文字补充想保留的颜色、材质或氛围/);
   assert.doesNotMatch(copy, /帮助 AI 理解颜色、材质与氛围|已自动识别|已自动理解/);
   const creditRead = await readFile(new URL("../src/features/create/useCreationCredits.ts", import.meta.url), "utf8");
   const creditCopy = await readFile(new URL("../src/shared/messages/creationDrafts.ts", import.meta.url), "utf8");
@@ -3611,9 +3637,9 @@ test("keeps consumer Agent copy within the verified reference and production cap
   assert.match(creditRead, /client\.credits\(\)/);
   assert.match(creditCopy, /remaining \?\? "—"/);
   assert.match(createConversation, /creationDraftCopy\.points\(generationCredits, remainingCredits\)/);
-  assert.match(createPanels, /参考图会参与生成/);
+  assert.match(createPanels, /参考图演示/);
   assert.doesNotMatch(copy, /AI 额度已刷新，当前可用 12 次|当前可用 12 次/);
-  assert.match(createConversation, /交互演示 · 未连接真实 Agent/);
+  assert.match(createConversation, /创作演示 · 不会生成作品/);
   assert.match(studio, /未生成真实试穿结果/);
   assert.match(creationFlow, /生产适配（未验证）/);
   assert.match(creationFlow, /设计预览，未提交制作或订单/);
@@ -3837,7 +3863,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(app, /<OrderCenterScreen/);
   assert.match(app, /请从真实购物车发起结算/);
   assert.match(app, /当前购买入口属于本地设计预览/);
-  assert.match(commerce, /前往真实市场/);
+  assert.match(commerce, /去市场/);
   assert.match(app, /mobileApiConfiguration\.status === "configured" \? \[\] : \[\.\.\.initialCartProductIds\]/);
   assert.match(app, /badges=\{mobileApiConfiguration\.status === "configured" \? \{\} : \{ market: cartCount, profile: 3 \}\}/);
   assert.match(commerce, /<ConnectedCartScreen/);
@@ -4079,7 +4105,7 @@ test("bounds owned-publication continuation and fences concurrent authority upda
   assert.match(continuity,/OWNED_CONTENT_PAGE_CONTINUITY_INVALID/);
   assert.match(continuity,/page\.nextCursor===requestedCursor/);
   assert.match(screen,/mutations\.busy\|\|publications\.loadingMore/);
-  assert.match(list,/最多保留 \$\{maxLoaded\} 件/);
+  assert.match(list,/已显示 \$\{maxLoaded\} 件，重新进入可查看最新作品/);
 });
 
 test("connects real profile and preference writes while keeping sensitive account actions bounded", async () => {
@@ -4103,9 +4129,9 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(account, /label=\{zhCN\.signIn\.signOut\}/);
   assert.match(account, /onPress=\{\(\) => void session\.signOut\(\)\}/);
   assert.match(account, /Request ID/);
-  assert.match(writes, /写入后重新读取服务端权威账号状态/);
+  assert.match(writes, /保存并更新账号资料/);
   assert.match(writes, /使用同一请求重试/);
-  assert.match(writes, /采用服务端值/);
+  assert.match(writes, /载入最新内容/);
   assert.match(controller, /createAccountEditSession/);
   assert.match(controller, /session\.begin\("profile"/);
   assert.match(controller, /storedProfile\.sessionBinding !== input\.sessionBinding/);
@@ -4152,7 +4178,8 @@ test("renders explicit account loading, 401, offline, error, retry, and accessib
   assert.match(account, /\{session\.account \? \(/);
   assert.doesNotMatch(account, /useState\("演示用户"\)/);
   assert.match(messages, /当前无法连接账号服务/);
-  assert.match(messages, /不会回退为演示账号/);
+  await assertRealAccountBoundary();
+  assert.match(messages, /登录信息已保留，请联网后重试/);
 });
 
 test("routes approved OIDC and SecureStore only through the platform adapter and formal provider", async () => {
@@ -4678,7 +4705,7 @@ test("renders real notification pagination, session fencing, authority rereads, 
   assert.match(profile,/onOpenDestination\("messages"\)/);assert.match(destinations,/<ProfileNotifications controller=\{notifications\}/);assert.match(profile,/<NotificationPreferencesSwitches controller=\{notificationCenter\}/);assert.doesNotMatch(profile,/猫爪银戒已进入制作阶段|SF1234567890/);
   assert.match(controller,/session\.sessionBinding/);assert.match(controller,/scopeRef\.current/);assert.match(controller,/MAX_LOADED=100/);assert.match(controller,/notifications\.listPage/);assert.match(controller,/notifications\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
   assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
-  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试同一偏好意图/);
+  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试保存/);
 });
 
 test("binds notification mutation receipts to bounded authority and visible recovery evidence",async()=>{
@@ -4698,8 +4725,8 @@ test("binds notification mutation receipts to bounded authority and visible reco
   assert.match(authority,/NOTIFICATION_PREFERENCES_AUTHORITY_STALE/);
   assert.match(view,/mutation\.authorityFailure/);
   assert.match(view,/onPress=\{controller\.retryRead\}/);
-  assert.match(preferences,/权威重读失败/);
-  assert.match(preferences,/安全登录/);
+  assert.match(preferences,/状态更新失败/);
+  assert.match(preferences,/重新登录/);
 });
 
 test("isolates notification list and preference reads while rejecting unstable continuation",async()=>{
@@ -4716,7 +4743,7 @@ test("isolates notification list and preference reads while rejecting unstable c
   assert.match(controller,/retryPreferenceRead/);
   assert.match(controller,/mergeNotificationAuthorityPage/);
   assert.match(controller,/pageInFlight\.current\|\|readInFlight\.current/);
-  assert.match(preferences,/只重试通知偏好/);
+  assert.match(preferences,/重新加载/);
   assert.match(preferences,/accessibilityRole="alert"/);
   assert.match(repository,/NOTIFICATION_PAGE_LIMIT_EXCEEDED/);
   assert.match(decoder,/通知分页不能包含重复项目/);
@@ -4736,7 +4763,7 @@ test("keeps public comments paginated, bounded, session-fenced, and authority ve
   assert.match(controller,/assertPublicContentCommentRevision/);assert.match(controller,/mergePublicContentCommentPage/);
   assert.doesNotMatch(controller,/items\.map\([^)]*listCommentsAuthority/s);
   assert.match(continuity,/const maxPages = Math\.ceil\(maxLoaded \/ pageSize\)/);assert.match(continuity,/PUBLIC_CONTENT_COMMENT_CONTINUITY_INVALID/);
-  assert.match(view,/重试当前续页/);assert.match(view,/已显示 \{comments\.maxLoaded\} 条评论/);assert.match(view,/accessibilityLiveRegion="assertive"/);
+  assert.match(view,/重试加载更多/);assert.match(view,/已显示 \{comments\.maxLoaded\} 条评论/);assert.match(view,/accessibilityLiveRegion="assertive"/);
   // Authority metadata remains verified above; recovery stays accessible without displaying receipts.
   assert.match(feedback,/onPress=\{onRetry\}/);assert.match(feedback,/onPress=\{onAuthenticate\}/);
 });

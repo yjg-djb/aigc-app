@@ -199,16 +199,12 @@ function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail
 function VariantSectionHeader({ detail }: { readonly detail: PublicProductDetailPageView }) {
   return <View accessibilityLabel="商品规格选择" style={styles.variantSectionHeader}>
     <SectionHeading title="选择商品规格" action={detail.variants.total ? `${detail.variants.total} 个` : "基础规格"} />
-    <Text style={styles.sectionHint}>{detail.variants.total
-      ? "规格按服务端稳定顺序分批读取；选择后仍会在加购回执后权威重读。"
-      : "该商品没有独立规格，将按商品基础价格加入。"}</Text>
   </View>;
 }
 
 function ReviewSectionHeader({ detail }: { readonly detail: PublicProductDetailPageView }) {
   return <View style={styles.reviewSectionHeader}>
     <SectionHeading title="用户评价" action={detail.reviews.total ? `${detail.reviews.total} 条` : "暂无评价"} />
-    {detail.reviews.items.length === 0 ? <Text style={styles.emptyCopy}>该商品暂时没有公开评价。</Text> : null}
   </View>;
 }
 
@@ -237,14 +233,14 @@ function VariantPagination({ count, total, nextCursor, capped, maxLoaded, loadin
   return <View style={styles.variantPagination}>
     <Text accessibilityLiveRegion="polite" style={styles.paginationStatus}>{summary}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
-      <Text style={styles.paginationFailureTitle}>规格续页读取失败</Text>
+      <Text style={styles.paginationFailureTitle}>更多规格加载失败</Text>
       <Text style={styles.paginationFailureBody}>{failure.message}</Text>
       <Text selectable style={styles.paginationFailureMeta}>错误码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="重试当前规格页" accessibilityHint="只重新读取当前服务端规格游标，不会提交写入" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前规格页</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="重试当前规格页" accessibilityHint="重新加载更多规格，不会下单" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前规格页</Text></Pressable>
     </View> : nextCursor ? <Pressable
       accessibilityRole="button"
       accessibilityLabel="继续读取更多真实规格"
-      accessibilityHint="从当前服务端游标继续匿名只读获取规格"
+      accessibilityHint="加载更多商品规格"
       accessibilityState={{ busy:loading,disabled:loading }}
       disabled={loading}
       onPress={onLoadMore}
@@ -270,14 +266,14 @@ function ReviewPagination({ count, nextCursor, capped, maxLoaded, loading, failu
   return <View style={styles.reviewPagination}>
     <Text accessibilityLiveRegion="polite" style={styles.paginationStatus}>{summary}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
-      <Text style={styles.paginationFailureTitle}>评价续页读取失败</Text>
+      <Text style={styles.paginationFailureTitle}>更多评价加载失败</Text>
       <Text style={styles.paginationFailureBody}>{failure.message}</Text>
       <Text selectable style={styles.paginationFailureMeta}>错误码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="重试当前评价页" accessibilityHint="只重新读取当前服务端评价游标，不会提交写入" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前评价页</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="重试当前评价页" accessibilityHint="重新加载更多评价" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前评价页</Text></Pressable>
     </View> : nextCursor ? <Pressable
       accessibilityRole="button"
       accessibilityLabel="继续读取更多真实评价"
-      accessibilityHint="从当前服务端游标继续匿名只读获取评价"
+      accessibilityHint="加载更多用户评价"
       accessibilityState={{ busy:loading,disabled:loading }}
       disabled={loading}
       onPress={onLoadMore}

@@ -56,7 +56,7 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
     return (
       <View style={styles.screen}>
         <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
-        <CommerceReadStateView title="结算依据状态异常" body="地址或购物车没有进入可确认状态，已停止结算。" actionLabel="重新读取" onAction={refreshAuthority} />
+        <CommerceReadStateView title="暂时无法结算" body="请刷新收货地址和购物车后重试。" actionLabel="重新读取" onAction={refreshAuthority} />
       </View>
     );
   }
@@ -105,7 +105,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
     const requestId = success.orderReceipt.requestId ?? success.orderReceipt.clientRequestId;
     return (
       <View style={styles.screen}>
-        <DetailHeader backLabel="返回购物车" title={zhCN.checkoutConfirmation.title} subtitle={zhCN.checkoutConfirmation.subtitle} onBack={onBack} />
+        <DetailHeader backLabel="返回购物车" title={zhCN.checkoutConfirmation.title} onBack={onBack} />
         <ScrollView contentContainerStyle={styles.successContent} showsVerticalScrollIndicator={false} style={styles.scroll}>
           <CheckoutSuccessSection order={success.order} requestId={requestId} replayed={success.orderReceipt.replayed} onOpenOrder={() => onOpenOrder(success.order.id)} />
         </ScrollView>

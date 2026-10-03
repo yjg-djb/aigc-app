@@ -29,7 +29,7 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly
       {cart.state.status === "loading"
         ? <CommerceReadStateView busy title="正在读取购物车" body="请稍候。" />
         : cart.state.status === "authentication-required"
-          ? <CommerceReadStateView title="需要安全登录" body={cart.state.message} failure={cart.state} actionLabel={session.status === "unverified" ? "重新验号" : "安全登录"} onAction={() => void authenticate()} />
+          ? <CommerceReadStateView title="需要重新登录" body={cart.state.message} failure={cart.state} actionLabel={session.status === "unverified" ? "重新验证" : "重新登录"} onAction={() => void authenticate()} />
           : cart.state.status === "offline"
             ? <CommerceReadStateView title="当前网络不可用" body={`${cart.state.message}`} failure={cart.state} actionLabel="重新读取" onAction={cart.retry} />
             : cart.state.status === "error"

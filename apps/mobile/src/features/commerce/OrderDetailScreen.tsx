@@ -25,7 +25,7 @@ export function OrderDetailScreen({ orderId, onAfterSales, onBack }: Props) {
   const session = useMobileSession();
   const order = useCommerceOrder(orderId);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
-  const subtitle = order.state.status === "content" ? order.state.data.number : "服务端权威读取";
+  const subtitle = order.state.status === "content" ? order.state.data.number : undefined;
 
   return (
     <View style={styles.screen}>
@@ -33,7 +33,7 @@ export function OrderDetailScreen({ orderId, onAfterSales, onBack }: Props) {
       {order.state.status === "loading"
         ? <CommerceReadStateView busy title="正在读取订单" body="请稍候。" />
         : order.state.status === "authentication-required"
-          ? <CommerceReadStateView title="需要安全登录" body={order.state.message} failure={order.state} actionLabel={session.status === "unverified" ? "重新验号" : "安全登录"} onAction={() => void authenticate()} />
+          ? <CommerceReadStateView title="需要重新登录" body={order.state.message} failure={order.state} actionLabel={session.status === "unverified" ? "重新验证" : "重新登录"} onAction={() => void authenticate()} />
           : order.state.status === "offline"
             ? <CommerceReadStateView title="当前网络不可用" body={order.state.message} failure={order.state} actionLabel="重新读取" onAction={order.retry} />
             : order.state.status === "error"

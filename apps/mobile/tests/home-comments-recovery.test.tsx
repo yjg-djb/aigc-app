@@ -43,7 +43,7 @@ it("does not show or retry a previous work's mutation after the work changes in 
 });
 afterEach(cleanup);
 
-it.each(["重试发送评论","重试并确认结果"])("recovers through %s after reopening without duplicating or retaining the sent draft",async(label)=>{
+it.each(["重试发送评论","重试"])("recovers through %s after reopening without duplicating or retaining the sent draft",async(label)=>{
   const view=render(sheet());await view.findByText("还没有评论");
   const input=view.getByRole("textbox",{name:"评论内容"}) as HTMLInputElement;
   fireEvent.change(input,{target:{value:"保留原评论"}});fireEvent.click(view.getByRole("button",{name:"提交评论"}));

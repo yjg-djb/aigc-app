@@ -20,7 +20,7 @@ function SceneWork({ client, task, selected, disabled, onSelect, onManageWork }:
     {image.preview ? <Image accessibilityLabel={label} source={{ uri: image.preview.dataUri }} onError={image.onImageError} style={styles.image} resizeMode="contain" />
       : image.loading ? <ActivityIndicator /> : image.error ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${label}`}
         onPress={event => { event.stopPropagation(); image.retry(); }} style={styles.action}><Text style={styles.body}>{copy.retryImage}</Text></Pressable> : <Text style={styles.body}>{copy.imageLoading}</Text>}
-    <Text style={styles.body}>{label}</Text><Text style={styles.body}>{selected ? copy.selected : copy.sceneChoose}</Text>
+    <Text style={styles.body}>{label}</Text>{selected ? <Text style={styles.body}>{copy.selected}</Text> : null}
   </Pressable>;
 }
 /** Uses completed design tasks, not garment-slot metadata: a ring can be a scene source. */

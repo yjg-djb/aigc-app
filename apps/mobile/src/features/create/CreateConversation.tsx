@@ -161,7 +161,7 @@ export function CreateConversation({
         style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
           <Text style={styles.assistantRole}>{designerRole}{creationDraftCopy.points(generationCredits, remainingCredits)}</Text>
-          <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage ?? shopTemplateCopy.ready}</Text>
+          {serviceMessage && serviceMessage !== shopTemplateCopy.ready ? <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage}</Text> : null}
           <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>
           {quickStarts.slice(0, moreSuggestions ? 3 : 1).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreSuggestions }} onPress={() => setMoreSuggestions(value => !value)} style={styles.moreSuggestions}><Text style={styles.guideStatus}>{moreSuggestions ? shopTemplateCopy.fewerSuggestions : shopTemplateCopy.moreSuggestions}</Text></Pressable>
@@ -171,12 +171,12 @@ export function CreateConversation({
             <View style={styles.assistantBody}>
               <View style={styles.assistantHeading}>
                 <Text style={styles.assistantName}>{designerName}<Text style={styles.assistantRole}> · {designerRole}{!localPreview ? creationDraftCopy.points(generationCredits, remainingCredits) : ""}</Text></Text>
-                <Text style={styles.guideStatus}>交互演示 · 未连接真实 Agent</Text>
+                <Text style={styles.guideStatus}>创作演示 · 不会生成作品</Text>
               </View>
-              <Text style={styles.guideQuestion}>我会先理解你的故事和使用场景。告诉我：你为什么想做这件作品，或者希望它让人感受到什么？</Text>
+              <Text style={styles.guideQuestion}>告诉我作品背后的故事，或你希望表达的感觉。</Text>
               {!prompt.trim() ? (
                 <View style={styles.quickStartBlock}>
-                  <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
+                  <Text style={styles.quickStartTitle}>试着这样说</Text>
                   {quickStarts.slice(0, 3).map((line) => (
                     <Pressable key={line} accessibilityRole="button" accessibilityState={{ disabled: generating }} disabled={generating} onPress={() => onSubmit(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}>
                       <Text style={styles.quickStartText}>{line}</Text>

@@ -73,7 +73,7 @@ function PublicationReadState({ state, busy, onRetry, onSignIn }: {
   readonly onSignIn: () => void;
 }) {
   if (state.status === "content" || state.status === "empty") return <></>;
-  if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={[styles.readPanel, styles.readLoading]}><ActivityIndicator accessibilityLabel="正在读取个人作品" color={colors.info} /><View style={styles.readCopy}><Text accessibilityRole="header" style={styles.readTitle}>正在读取个人作品</Text><Text style={styles.readBody}>正在加载作品…</Text></View></View>;
+  if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={[styles.readPanel, styles.readLoading]}><ActivityIndicator accessibilityLabel="正在读取个人作品" color={colors.info} /><View style={styles.readCopy}><Text accessibilityRole="header" style={styles.readTitle}>正在读取个人作品</Text></View></View>;
   const signIn = state.status === "authentication-required";
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.readPanel, state.status === "offline" ? styles.readOffline : styles.readError]}>

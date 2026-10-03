@@ -178,7 +178,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
             <View style={styles.sheetHandle} />
             <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}><AppIcon color={colors.ink} name="close" /></CircleButton></View>
             <View style={styles.costCard}>{([["商品金额", `¥${selectedVariant.price.toLocaleString("zh-CN")}`], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
-            <Pressable accessibilityHint="当前商品属于本地设计预览，将前往真实市场选择可加入服务端购物车的商品" accessibilityRole="button" onPress={onCheckout} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>前往真实市场</Text></Pressable>
+            <Pressable accessibilityHint="此商品为演示内容，前往市场选择可购买的商品" accessibilityRole="button" onPress={onCheckout} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>去市场</Text></Pressable>
           </SheetSurface>
         </View>
       </Modal>

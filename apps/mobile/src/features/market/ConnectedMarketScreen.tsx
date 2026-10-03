@@ -56,7 +56,7 @@ class MarketFeatureBoundary extends Component<{
 
   render(): ReactNode {
     return this.state.failed
-      ? <ScrollView contentContainerStyle={styles.content}><MarketStateCard alert title="市场页面暂时无法显示" body="页面渲染遇到异常，请重新加载真实市场数据。" action="重新加载" onAction={this.reset} /></ScrollView>
+      ? <ScrollView contentContainerStyle={styles.content}><MarketStateCard alert title="市场页面暂时无法显示" body="请重新加载市场。" action="重新加载" onAction={this.reset} /></ScrollView>
       : this.props.children;
   }
 }
@@ -180,14 +180,14 @@ function ExperiencePagination({ count, nextCursor, capped, maxLoaded, loading, f
   const [details, setDetails] = useState(false);
   return <View style={styles.pagination}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable>
-    {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 个市场栏目；刷新可获取最新发布排序。` : nextCursor ? `已加载 ${count} 个市场栏目，服务端仍有更多记录。` : `已读取全部 ${count} 个服务端市场栏目。`}</Text> : null}
+    {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 个市场栏目；刷新可获取最新发布排序。` : nextCursor ? `已加载 ${count} 个市场栏目，还有更多` : `共 ${count} 个市场栏目`}</Text> : null}
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
       <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多市场栏目读取失败</Text>
       <Text style={styles.pageFailureBody}>{messages.errorBody}</Text>
       {details ? <Text selectable style={styles.pageFailureMeta}>错误代码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text> : null}
     </View> : null}
     {nextCursor ? <Pressable
-      accessibilityHint={restart ? "丢弃当前版本游标并重新读取市场" : failure ? "使用同一个版本游标重试下一页" : "读取市场精选的下一页"}
+      accessibilityHint={restart ? "刷新市场" : failure ? "重试加载更多栏目" : "读取市场精选的下一页"}
       accessibilityLabel={loading ? "正在读取更多市场栏目" : restart ? "重新读取市场" : failure ? "重试读取更多市场栏目" : "读取更多市场栏目"}
       accessibilityRole="button"
       accessibilityState={{ busy:loading,disabled:loading }}
@@ -212,14 +212,14 @@ function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loadin
   const [details, setDetails] = useState(false);
   return <View style={styles.pagination}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable>
-    {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 件商品；刷新可获取最新目录排序。` : nextCursor ? `已加载 ${productCount} 件商品，服务端仍有更多记录。` : `已读取全部 ${productCount} 件服务端商品。`}</Text> : null}
+    {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 件商品；刷新可获取最新目录排序。` : nextCursor ? `已加载 ${productCount} 件商品，还有更多` : `共 ${productCount} 件商品`}</Text> : null}
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
       <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多商品读取失败</Text>
       <Text style={styles.pageFailureBody}>{messages.errorBody}</Text>
       {details ? <Text selectable style={styles.pageFailureMeta}>错误代码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text> : null}
     </View> : null}
     {nextCursor ? <Pressable
-      accessibilityHint={restart ? "丢弃当前续页游标并重新读取商品目录" : failure ? "使用同一个服务端游标重试下一页" : "读取商品目录的下一页"}
+      accessibilityHint={restart ? "刷新商品列表" : failure ? "重试加载更多商品" : "读取商品目录的下一页"}
       accessibilityLabel={loading ? "正在读取更多商品" : restart ? "重新读取商品目录" : failure ? "重试读取更多商品" : "读取更多商品"}
       accessibilityRole="button"
       accessibilityState={{ busy:loading,disabled:loading }}

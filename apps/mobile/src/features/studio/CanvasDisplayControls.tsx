@@ -44,7 +44,7 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
       {!unavailable || selected ? <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View> : null}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text><Text style={styles.workAction}>{detail.error ?? (unavailable ? unavailableLabel : selected ? copy.selected : copy.selectDesign)}</Text></View>
+    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text>{detail.error || unavailable || selected ? <Text style={styles.workAction}>{detail.error ?? (unavailable ? unavailableLabel : copy.selected)}</Text> : null}</View>
   </Pressable>;
 }
 

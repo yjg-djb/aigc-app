@@ -71,7 +71,6 @@ export function CheckoutCartVersionSection({ items, selectedIds, cartVersionSele
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>确认商品</Text>
-      <Text style={styles.sectionBody}>请选择本次购买的商品，并确认当前数量与价格。</Text>
       <Pressable
         accessibilityHint="确认使用当前商品数量和价格"
         accessibilityLabel="确认当前购物车"
