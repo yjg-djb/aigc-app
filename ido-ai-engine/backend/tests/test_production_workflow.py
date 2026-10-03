@@ -26,6 +26,7 @@ from app.workflows.creative_workflow import (
     VALIDATION_AGENT,
 )
 from app.workflows.engine import WorkflowEngine
+from tests.test_presentation_capture import reference_capture
 
 
 class ProductionImageProvider(ModelProvider):
@@ -50,7 +51,10 @@ class ProductionImageProvider(ModelProvider):
             output={
                 "images": [
                     {
-                        "url": f"https://assets.example/{kind}.png",
+                        "url": (
+                            f"https://assets.example/{request.parameters.get('width', 1024)}"
+                            f"x{request.parameters.get('height', 1024)}/{kind}.png"
+                        ),
                         "width": request.parameters.get("width", 1024),
                         "height": request.parameters.get("height", 1024),
                     }
@@ -114,7 +118,7 @@ def build_production_engine() -> tuple[WorkflowEngine, ProductionImageProvider]:
     manager = AgentManager()
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway))
-    manager.register(ImageAgent(gateway))
+    manager.register(ImageAgent(gateway, asset_capture=reference_capture()))
     manager.register(PresentationAgent(gateway))
     manager.register(DesignValidationAgent(gateway))
     return WorkflowEngine(manager), provider
@@ -125,7 +129,7 @@ def build_unconfigured_production_engine() -> WorkflowEngine:
     manager = AgentManager()
     manager.register(FrameworkAgent(INTENT_AGENT, "intent", gateway))
     manager.register(CreativeAgent(gateway))
-    manager.register(ImageAgent(gateway))
+    manager.register(ImageAgent(gateway, asset_capture=reference_capture()))
     manager.register(PresentationAgent(gateway))
     manager.register(FrameworkAgent(VALIDATION_AGENT, "validation", gateway))
     return WorkflowEngine(manager)
@@ -142,7 +146,7 @@ def build_rejected_production_engine() -> WorkflowEngine:
     manager = AgentManager()
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway))
-    manager.register(ImageAgent(gateway))
+    manager.register(ImageAgent(gateway, asset_capture=reference_capture()))
     manager.register(PresentationAgent(gateway))
     manager.register(DesignValidationAgent(gateway))
     return WorkflowEngine(manager)
@@ -159,7 +163,7 @@ def build_source_rejected_engine() -> tuple[WorkflowEngine, ProductionImageProvi
     manager = AgentManager()
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway))
-    manager.register(ImageAgent(gateway))
+    manager.register(ImageAgent(gateway, asset_capture=reference_capture()))
     manager.register(PresentationAgent(gateway))
     manager.register(DesignValidationAgent(gateway))
     return WorkflowEngine(manager), image
@@ -309,7 +313,7 @@ def test_revision_api_inherits_previous_design_and_changes_only_requested_aspect
     )
     revision_image_call = provider.calls[-1]
     assert revision_image_call.parameters["reference_images"] == [
-        "https://assets.example/design.png"
+        "https://assets.example/768x768/design.png"
     ]
 
 

@@ -90,9 +90,10 @@ def provider(fixture: ArkFixture) -> tuple[ArkModelProvider, AsyncMock]:
     ), journal
 
 
-@pytest.mark.parametrize("kind", ["image", "presentation"])
+@pytest.mark.parametrize("kind", ["image", "image-refine", "presentation"])
 async def test_agents_download_each_generated_image_once_and_keep_receipts_small(kind: str) -> None:
     fixture = DownloadTrackingFixture()
+    fixture.fail_reviews = 1 if kind == "image-refine" else 0
     api, journal = provider(fixture)
     gateway = ModelGateway(
         {api.provider_id: api}, {cap: api.provider_id for cap in api.capabilities}
@@ -100,7 +101,7 @@ async def test_agents_download_each_generated_image_once_and_keep_receipts_small
     capture = ImageAssetCapture(
         ["https://assets.example"], transport=httpx.MockTransport(fixture.handle)
     )
-    if kind == "image":
+    if kind.startswith("image"):
         ctx = AgentContext(
             task_id=uuid4(),
             project_id=uuid4(),
@@ -111,7 +112,7 @@ async def test_agents_download_each_generated_image_once_and_keep_receipts_small
                     title="Ski", user_request="Blue ski apparel"
                 ).model_dump(mode="json"),
                 "count": 1,
-                "max_auto_refine": 0,
+                "max_auto_refine": 1 if kind == "image-refine" else 0,
             },
         )
         result = ImageAgentOutput.model_validate(
@@ -130,7 +131,15 @@ async def test_agents_download_each_generated_image_once_and_keep_receipts_small
         assets, reviews = output.generated_assets, output.reviews
         assert all(review.passed for review in reviews)
     counts = Counter(fixture.downloads)
-    assert len(fixture.images) == len(fixture.visions) == len(assets)
+    assert len(fixture.images) == len(fixture.visions)
+    assert len(fixture.images) == len(assets) + (1 if kind == "image-refine" else 0)
+    if kind == "image-refine":
+        assert result.auto_refine_count == 1
+        previous_pixels = json.loads(fixture.visions[0].content)["messages"][1]["content"][1]
+        repair_body = json.loads(fixture.images[1].content)
+        assert repair_body["image"][-1] == previous_pixels["image_url"]["url"]
+        assert len(fixture.downloads) == 2 and all(value == 1 for value in counts.values())
+        assert "data:image/" not in result.model_dump_json()
     assert all(counts[asset.url] == 1 for asset in assets)
     for asset, review in zip(assets, reviews, strict=True):
         assert asset.url.startswith("https://")

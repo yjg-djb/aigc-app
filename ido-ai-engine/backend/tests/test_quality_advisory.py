@@ -119,7 +119,10 @@ class QualityProvider(ModelProvider):
             self.images.append(request)
             output = {
                 "images": [
-                    {"url": "https://assets.example/candidate.png", "width": 1024, "height": 1024}
+                    {
+                        "url": "https://assets.example/1024x1024/candidate.png",
+                        "width": 1024, "height": 1024,
+                    }
                 ]
             }
         else:
@@ -159,7 +162,7 @@ async def generate_image(reviews: list[dict], request: dict | None = None):
     gateway, provider = gateway_for(reviews)
     output = ImageAgentOutput.model_validate(
         (
-            await ImageAgent(gateway).execute(
+            await ImageAgent(gateway, asset_capture=reference_capture()).execute(
                 context(
                     "image_generation",
                     {

@@ -8,12 +8,22 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
+from app.agents.image_refinement import (
+    original_references,
+    refinement_request,
+    require_refinement_source,
+)
 from app.agents.visual_review import (
     REVIEW_DECISION_POLICY,
     require_review_evidence,
     review_rationale,
 )
-from app.models.gateway import ModelGateway, ModelGatewayError, model_failure_details
+from app.models.gateway import (
+    ModelGateway,
+    ModelGatewayError,
+    ModelInvocationError,
+    model_failure_details,
+)
 from app.models.stage_progress import measure_asset_stage
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.prompts.manager import PromptManager
@@ -30,7 +40,7 @@ from app.skills.base import SkillContext
 from app.skills.image_generation import PromptSkill, QualityEvaluationInput, QualityEvaluator
 
 if TYPE_CHECKING:
-    from app.image_generation.capture import ImageAssetCapture
+    from app.image_generation.capture import CapturedImage, ImageAssetCapture
 
 IMAGE_AGENT_NAME = "image_agent"
 
@@ -133,25 +143,26 @@ class ImageAgent(BaseAgent):
         agent_input: ImageAgentInput,
         prompt: ImagePrompt,
         generation_variant: str,
+        refinement_source: CapturedImage | None = None,
+        asset_index: int = 0,
     ) -> list[ImageAsset]:
+        request_prompt = prompt.prompt
+        references = original_references(agent_input)
+        if refinement_source is not None:
+            request_prompt, references = await refinement_request(
+                agent_input, prompt, refinement_source
+            )
         response = await self.invoke_model(
             ModelRequest(
                 capability=ModelCapability.IMAGE,
-                prompt=prompt.prompt,
+                prompt=request_prompt,
                 provider=agent_input.provider,
                 model=agent_input.model,
                 parameters={
                     **prompt.parameters,
                     "negative_prompt": prompt.negative_prompt,
-                    "reference_images": list(
-                        dict.fromkeys(
-                            [
-                                *[str(url) for url in agent_input.design_brief.reference_urls],
-                                *agent_input.reference_images,
-                            ]
-                        )
-                    ),
-                    "count": agent_input.count,
+                    "reference_images": references,
+                    "count": 1 if refinement_source is not None else agent_input.count,
                     "width": agent_input.width,
                     "height": agent_input.height,
                 },
@@ -160,7 +171,7 @@ class ImageAgent(BaseAgent):
                     "user_id": str(context.user_id),
                     "project_id": str(context.project_id),
                     "asset_kind": "design",
-                    "asset_index": "0",
+                    "asset_index": str(asset_index),
                     "title": agent_input.design_brief.title,
                     "product_type": agent_input.design_brief.product_type or "creative product",
                     "generation_variant": generation_variant,
@@ -644,77 +655,104 @@ class ImageAgent(BaseAgent):
             generation_variant="initial",
         )
 
-        async def review_assets(variant: str) -> list[ImageAssetReview]:
-            if len(images) > agent_input.count:
-                raise ValueError("image provider returned an invalid asset count")
-            reviews = []
-            for index, asset in enumerate(images):
-                review_image = asset
-                if self._asset_capture is not None:
-                    async with measure_asset_stage(
-                        context.task_id,
-                        "review_capture",
-                        asset_kind="design",
-                        generation_variant=variant,
-                        asset_index=index,
-                    ):
-                        captured = await self._asset_capture.capture(asset)
-                    review_image = captured.review_image
-                    asset = asset.model_copy(
-                        update={
-                            "content_sha256": captured.content_sha256,
-                            "byte_length": captured.byte_length,
-                            "width": captured.review_image.width,
-                            "height": captured.review_image.height,
-                        }
-                    )
-                    images[index] = asset
-                visual = await self._review(
-                    image=review_image,
-                    agent_input=agent_input,
-                    context=context,
+        if len(images) > agent_input.count:
+            raise ValueError("image provider returned an invalid asset count")
+        # Per-execution and per-output: neither a shared URL nor another task can
+        # supply the candidate for this repair. Keep captured pixels after review.
+        captured_candidates: dict[int, CapturedImage] = {}
+        asset_prompts = [prompt for _ in images]
+
+        async def review_asset(index: int, variant: str) -> ImageAssetReview:
+            from app.image_generation.capture import ImageAssetCapture
+
+            asset = images[index]
+            review_image = asset
+            captured_candidates.pop(index, None)
+            capture = self._asset_capture
+            if capture is None and asset.url.startswith("data:"):
+                capture = ImageAssetCapture([])
+            if capture is not None:
+                async with measure_asset_stage(
+                    context.task_id,
+                    "review_capture",
+                    asset_kind="design",
                     generation_variant=variant,
                     asset_index=index,
+                ):
+                    captured = await capture.capture(asset)
+                captured_candidates[index] = captured
+                review_image = captured.review_image
+                asset = asset.model_copy(
+                    update={
+                        "content_sha256": captured.content_sha256,
+                        "byte_length": captured.byte_length,
+                        "width": captured.review_image.width,
+                        "height": captured.review_image.height,
+                    }
                 )
-                quality = await self._quality.execute(
-                    QualityEvaluationInput([asset], agent_input.design_brief, prompt),
-                    skill_context,
-                )
-                reviews.append(
-                    ImageAssetReview(
-                        asset_id=asset.asset_id,
-                        reference_sha256=sha256(asset.url.encode("utf-8")).hexdigest(),
-                        content_sha256=asset.content_sha256,
-                        generation_variant=variant,
-                        quality=quality,
-                        visual_review=visual,
-                    )
-                )
-            return reviews
+                images[index] = asset
+            visual = await self._review(
+                image=review_image,
+                agent_input=agent_input,
+                context=context,
+                generation_variant=variant,
+                asset_index=index,
+            )
+            quality = await self._quality.execute(
+                QualityEvaluationInput([asset], agent_input.design_brief, asset_prompts[index]),
+                skill_context,
+            )
+            return ImageAssetReview(
+                asset_id=asset.asset_id,
+                reference_sha256=sha256(asset.url.encode("utf-8")).hexdigest(),
+                content_sha256=asset.content_sha256,
+                generation_variant=variant,
+                quality=quality,
+                visual_review=visual,
+            )
 
-        asset_reviews = await review_assets("initial")
+        asset_reviews = [await review_asset(index, "initial") for index in range(len(images))]
         auto_refine_count = 0
         while (
-            any(
-                item.visual_review.reviewed and not item.visual_review.passed
-                for item in asset_reviews
-            )
+            asset_reviews
+            and all(item.visual_review.reviewed for item in asset_reviews)
+            and any(not item.visual_review.passed for item in asset_reviews)
             and auto_refine_count < agent_input.max_auto_refine
         ):
+            failed_indices = [
+                index for index, item in enumerate(asset_reviews) if not item.visual_review.passed
+            ]
+            # Preflight the whole repair round before making any additional call.
+            sources = {
+                index: require_refinement_source(agent_input, captured_candidates.get(index))
+                for index in failed_indices
+            }
             auto_refine_count += 1
-            failed = next(
-                item.visual_review
-                for item in asset_reviews
-                if item.visual_review.reviewed and not item.visual_review.passed
-            )
-            prompt = self._refined_prompt(prompt, failed, agent_input)
-            images = await self._generate(
-                context=context,
-                agent_input=agent_input,
-                prompt=prompt,
-                generation_variant=f"refine-{auto_refine_count}",
-            )
-            asset_reviews = await review_assets(f"refine-{auto_refine_count}")
+            variant = f"refine-{auto_refine_count}"
+            for index in failed_indices:
+                asset_prompts[index] = self._refined_prompt(
+                    asset_prompts[index], asset_reviews[index].visual_review, agent_input
+                )
+                repaired = await self._generate(
+                    context=context,
+                    agent_input=agent_input,
+                    prompt=asset_prompts[index],
+                    generation_variant=variant,
+                    refinement_source=sources[index],
+                    asset_index=index,
+                )
+                if len(repaired) != 1:
+                    raise ModelInvocationError(
+                        "Refinement returned an invalid asset count", code="MODEL_RESPONSE_INVALID"
+                    )
+                images[index] = repaired[0]
+                asset_reviews[index] = await review_asset(index, variant)
+                if not asset_reviews[index].visual_review.reviewed:
+                    # An unknown check is not a reason to spend another image call.
+                    break
+        # The legacy prompt/visual fields describe the first output. Each other
+        # output keeps its own prompt evaluation, review identity and variant.
+        prompt = asset_prompts[0] if asset_prompts else prompt
         quality = await self._quality.execute(
             QualityEvaluationInput(images, agent_input.design_brief, prompt), skill_context
         )

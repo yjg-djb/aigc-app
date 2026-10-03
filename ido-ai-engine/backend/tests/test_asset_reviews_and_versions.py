@@ -2,11 +2,13 @@ import asyncio
 from hashlib import sha256
 from uuid import uuid4
 
+import httpx
 import pytest
 from pydantic import ValidationError
 
 from app.agents.context import AgentContext
 from app.agents.image import ImageAgent
+from app.image_generation.capture import CapturedImage, ImageAssetCapture
 from app.models.gateway import ModelGateway
 from app.schemas.creative import DesignBrief
 from app.schemas.image_generation import (
@@ -19,11 +21,21 @@ from app.schemas.image_generation import (
 from app.schemas.tasks import TaskResponse, TaskStatus
 from app.tasks.store import InMemoryTaskStore, TaskVersionConflictError
 from app.workflows.creative_workflow import ProductionWorkflowError, ensure_image_output_deliverable
+from tests.image_fixtures import generated_png_bytes
 
 
 class ReviewedBatchAgent(ImageAgent):
     def __init__(self, *, refine: bool = False) -> None:
-        super().__init__(ModelGateway())
+        capture = ImageAssetCapture(
+            ["https://synthetic.invalid"],
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200, content=generated_png_bytes(str(request.url)),
+                    headers={"content-type": "image/png"},
+                )
+            ),
+        )
+        super().__init__(ModelGateway(), asset_capture=capture)
         self.visited: list[str] = []
         self.batch = 0
         self.refine = refine
@@ -35,17 +47,19 @@ class ReviewedBatchAgent(ImageAgent):
         agent_input: ImageAgentInput,
         prompt: ImagePrompt,
         generation_variant: str,
+        refinement_source: CapturedImage | None = None,
+        asset_index: int = 0,
     ) -> list[ImageAsset]:
         self.batch += 1
         return [
             ImageAsset(
-                url=f"https://synthetic.invalid/{self.batch}/{i}.png",
+                url=f"https://synthetic.invalid/1024x1024/{self.batch}/{i}.png",
                 width=1024,
                 height=1024,
                 provider="synthetic",
                 model="offline",
             )
-            for i in range(2)
+            for i in range(1 if refinement_source is not None else 2)
         ]
 
     async def _review(
@@ -59,7 +73,7 @@ class ReviewedBatchAgent(ImageAgent):
     ) -> VisualDesignReview:
         assert image is not None
         self.visited.append(image.url)
-        passed = image.url.endswith("/0.png") or self.refine and self.batch > 1
+        passed = asset_index == 0 or self.refine and generation_variant != "initial"
         return VisualDesignReview(
             reviewed=True,
             passed=passed,
@@ -104,12 +118,18 @@ async def test_second_image_cannot_borrow_first_image_review() -> None:
 
 
 @pytest.mark.asyncio
-async def test_refined_batch_gets_new_reviews_for_every_new_asset() -> None:
+async def test_refinement_keeps_passed_asset_and_its_original_review() -> None:
     agent = ReviewedBatchAgent(refine=True)
     output = await render(agent, 1)
-    assert len(agent.visited) == 4
+    assert len(agent.visited) == 3
     assert output.auto_refine_count == 1
-    assert all(item.generation_variant == "refine-1" for item in output.asset_reviews)
+    assert [item.generation_variant for item in output.asset_reviews] == ["initial", "refine-1"]
+    assert output.images[0].url == "https://synthetic.invalid/1024x1024/1/0.png"
+    assert output.images[1].url == "https://synthetic.invalid/1024x1024/2/0.png"
+    assert all(
+        image.asset_id == review.asset_id
+        for image, review in zip(output.images, output.asset_reviews, strict=True)
+    )
     ensure_image_output_deliverable(output)
 
 

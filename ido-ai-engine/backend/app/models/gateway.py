@@ -30,6 +30,8 @@ class ModelInvocationError(ModelGatewayError):
             "IMAGE_DOWNLOAD_TIMEOUT",
             "IMAGE_DOWNLOAD_FAILED",
             "IMAGE_CONTENT_INVALID",
+            "IMAGE_REFINEMENT_SOURCE_UNAVAILABLE",
+            "IMAGE_REFINEMENT_REFERENCE_LIMIT",
         ] = "MODEL_PROVIDER_FAILED",
         http_status: int | None = None,
     ) -> None:
@@ -54,6 +56,8 @@ def safe_review_failure_code(value: str | None) -> str | None:
             "IMAGE_DOWNLOAD_TIMEOUT",
             "IMAGE_DOWNLOAD_FAILED",
             "IMAGE_CONTENT_INVALID",
+            "IMAGE_REFINEMENT_SOURCE_UNAVAILABLE",
+            "IMAGE_REFINEMENT_REFERENCE_LIMIT",
         }
         else None
     )

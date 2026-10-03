@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 import httpx
 import pytest
@@ -204,3 +204,32 @@ def test_app_image_provider_detects_inline_image_mime_type() -> None:
 
     assert provider._mime_type("data:image/jpeg;base64,abc") == "image/jpeg"
     assert provider._mime_type("data:image/webp;base64,abc") == "image/webp"
+
+
+@pytest.mark.asyncio
+async def test_multiasset_refinements_have_distinct_stable_keys_and_keep_zero_identity() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "generationId": GENERATION_ID,
+                "status": "completed",
+                "imageUrl": "https://assets.example/design.png",
+            },
+        )
+
+    provider = build_provider(handler)
+    for index in ("0", "1", "2", "1"):
+        await provider.generate(ModelRequest(
+            capability=ModelCapability.IMAGE,
+            prompt="Repair this exact candidate",
+            metadata={"task_id": "task-1", "asset_kind": "design",
+                      "generation_variant": "refine-1", "asset_index": index},
+        ))
+    keys = [request.headers["idempotency-key"] for request in requests]
+    assert keys[0] == str(uuid5(NAMESPACE_URL, "task-1:design:refine-1"))
+    assert len(set(keys[:3])) == 3
+    assert keys[1] == keys[3]

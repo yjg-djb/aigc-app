@@ -97,6 +97,13 @@ class AppImageProvider(ModelProvider):
                 request.metadata.get("generation_variant", "initial"),
             )
         )
+        asset_index = request.metadata.get("asset_index", "0")
+        if asset_index not in {"0", "1", "2", "3"}:
+            raise AppImageProviderError("invalid image asset index")
+        # Keep the existing first-output identity, but separate repairs of other
+        # outputs within the same task/variant.
+        if asset_index != "0":
+            seed += ":asset-" + asset_index
         idempotency_key = str(uuid5(NAMESPACE_URL, seed))
         endpoint = "/api/ai/scenes" if request.metadata.get("asset_kind") else "/api/ai/generations"
         deadline = monotonic() + self._poll_timeout_seconds

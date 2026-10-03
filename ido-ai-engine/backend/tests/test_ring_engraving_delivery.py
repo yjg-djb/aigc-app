@@ -16,6 +16,7 @@ from app.workflows.creative_workflow import (
     ProductionWorkflowError,
     ensure_image_output_deliverable,
 )
+from tests.test_presentation_capture import reference_capture
 from tests.test_quality_advisory import QualityProvider, context, evidence, gateway_for
 
 OPEN_RING = ("交叠开口戒指", "https://catalog.example/overlap-ring.png")
@@ -57,7 +58,7 @@ async def ring_output(
         }
     )
     output = ImageAgentOutput.model_validate(
-        (await ImageAgent(gateway).execute(image_context)).output
+        (await ImageAgent(gateway, asset_capture=reference_capture()).execute(image_context)).output
     )
     return creative, output, image_context
 
@@ -128,9 +129,14 @@ async def test_missing_or_reversed_engraving_stays_blocked_after_bounded_repair(
     assert len(provider.images) == len(provider.vision) == 2
     assert problem in provider.images[1].prompt
     assert all("pp&zz一生一世" in request.prompt for request in provider.images)
+    assert provider.images[0].parameters["reference_images"] == [CLOSED_RING[1]]
+    repaired_references = provider.images[1].parameters["reference_images"]
+    assert repaired_references[0] == CLOSED_RING[1]
+    assert len(repaired_references) == 2
+    assert repaired_references[1].startswith("data:image/png;base64,")
     assert all(
-        request.parameters["reference_images"] == [CLOSED_RING[1]]
-        for request in provider.images
+        request.parameters["requirements"]["reference_image_url"] == CLOSED_RING[1]
+        for request in provider.vision
     )
     with pytest.raises(ProductionWorkflowError) as caught:
         ensure_image_output_deliverable(output)

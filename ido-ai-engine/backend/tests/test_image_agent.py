@@ -33,7 +33,7 @@ class FakeImageProvider(ModelProvider):
             output={
                 "images": [
                     {
-                        "url": "https://assets.example/design.png",
+                        "url": f"https://assets.example/{request.parameters['width']}x{request.parameters['height']}/design.png",
                         "width": request.parameters["width"],
                         "height": request.parameters["height"],
                         "seed": 42,
@@ -434,7 +434,9 @@ async def test_image_agent_auto_refines_once_after_visual_critic_failure() -> No
     gateway.register(vision_provider)
     gateway.route(ModelCapability.IMAGE, image_provider.provider_id)
     gateway.route(ModelCapability.VISION, vision_provider.provider_id)
-    agent = ImageAgent(gateway)
+    from tests.test_presentation_capture import reference_capture
+
+    agent = ImageAgent(gateway, asset_capture=reference_capture())
     brief = DesignBrief.model_validate(
         {
             "title": "Tiger ski jacket",
