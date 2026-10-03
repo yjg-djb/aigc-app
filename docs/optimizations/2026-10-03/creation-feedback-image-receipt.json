@@ -1,0 +1,26 @@
+{
+  "evidenceKind": "user-returned-server-build-screenshot",
+  "receivedDate": "2026-10-03",
+  "screenshotFileName": "codex-clipboard-a75ee610-c28a-42cd-9bd0-97f2fe607da5.png",
+  "screenshotSha256": "c291b9e2a4fbb54e03ba537304d685a503dd1d13ddda114cbac9350fdc28f99b",
+  "independentRemoteVerification": false,
+  "status": "creation-feedback-image-ready-not-deployed",
+  "apiImage": "sha256:d9a993548fee29814248d4c6b95ca4f4fb6ae80fa94e398fd123ebc298b576a3",
+  "parentImage": "sha256:85bb7786d2f0ceef91a26af85efee1a121f097099a88a7f584ac9976b35beb12",
+  "sourceCommit": "bac2f98317feb5c4c6e7eaed4d5e0acda4ca35a5",
+  "buildRoot": "/srv/ido-mobile-candidate-v1/creation-feedback-images-20261003-v1",
+  "runtimeManifest": "0d0bf7067bbddd5f0e5bc25aeecdcf2d3f09e2221bcc3931afa7b28baf769d39",
+  "verification": {
+    "files": 523,
+    "creationAdmissionVerified": true,
+    "savedWorkOperatorVerified": true,
+    "workspaceOperatorVerified": true
+  },
+  "runtimeSwitched": false,
+  "schemaChanged": false,
+  "servicesRestarted": 0,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "limitation": "Image build only. No live API switch, Agent prompt update, real generation or device acceptance is proved."
+}
