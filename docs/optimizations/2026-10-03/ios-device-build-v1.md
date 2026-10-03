@@ -23,7 +23,21 @@
 
 ## 构建状态
 
-待启动本次唯一云任务。创建后记录构建 ID、版本、下载地址、安装包摘要和静态核验结果。
+已创建唯一任务 9d636869-3557-4e89-9f51-6a9773b99fe3，创建时间 2026-10-03T02:33:53.353Z；iOS 0.1.0（17），internal-release / INTERNAL。云构建已完成，IPA 已下载并通过下述静态核验，待用户真机安装。
+
+- 已核验既有 AD_HOC 凭据与 1 台登记设备；未登录 Apple 门户修改凭据。
+- 上传范围与封存清单一致。可选 fingerprint 附件被既有上传类型守卫拒绝，EAS 已正常创建任务；没有放宽守卫或另建任务。
+
+## 最终产物
+
+- 构建完成时间：2026-10-03T02:37:58.834Z。版本 0.1.0（17），只创建一个云任务。
+- [iPhone 安装入口](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/9d636869-3557-4e89-9f51-6a9773b99fe3)。
+- [IPA 下载](https://expo.dev/artifacts/eas/Flxomh8ZnZlA0bv6Q0rPfnd_2E0h7gyZ8UrNTFaT7iE.ipa)。本地文件 .tmp/ios-device-build-20261003-v1/ido-0.1.0-17.ipa。
+- IPA 16,816,543 字节；SHA256 29454c805fe68c7bbbf8b88673a8a267b1d4c94c36817081f5bf83ceef222796。
+- 已核对 Bundle ID、版本、图标、回调、测试 API/OIDC、Hermes、最低 iOS 16.4，未发现过期支付宝原生模块。
+- 内嵌签名描述文件与之前验证过的文件字节相同，覆盖 1 台登记设备；CMS 数学签名、证书和期限检查通过。没有读取私钥。
+- Windows 静态核验不等同于完整 macOS 签名信任链和真机安装/体验验收。静态核验记录 SHA256 d50991a50bca8d5b323e5d93340668a86c7c48f55728a3d6293e0f5516c713d9。
+- 既有 lint 和 Expo Doctor 限制保持，不因构建成功而改记通过。
 
 ## 验收与回退
 
