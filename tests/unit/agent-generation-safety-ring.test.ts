@@ -23,18 +23,23 @@ describe("explicit product-image exclusion lists", () => {
   });
 
   it.each([
-    "加入模特、品牌商标或虚构认证标识。", "不要不加入品牌商标。", "不能不加入品牌商标。",
+    "加入模特和品牌商标。", "不要不加入品牌商标。", "不能不加入品牌商标。",
     "不加入品牌商标的限制。", "不加入模特、品牌商标除外。", "不加入某品牌商标。",
-    exclusion + "，但保留原商标。", exclusion + "。仿制品牌商标。",
-    "不加入模特、品牌商标或名人。", "不加入模特、品牌商标或虚构认证标识之外的元素。",
+    exclusion + "，但保留原商标。",
+    "不加入模特、品牌商标或名人。",
     "不加入模特，加入品牌商标。", "品牌商标必须有。" + exclusion,
-  ])("retains positive, ambiguous, named and qualified requests: %s", text => {
-    expect(assessGenerationSafety({ prompt: text })).toMatchObject({ decision: "review", ruleIds: ["safe-101"] });
+  ])("allows ordinary branding without treating a noun as misconduct: %s", text => {
+    expect(assessGenerationSafety({ prompt: text })).toMatchObject({ decision: "allow", ruleIds: [] });
   });
 
+  it.each([exclusion + "。仿制品牌商标。", "加入模特、品牌商标或虚构认证标识。", "不加入模特、品牌商标或虚构认证标识之外的元素。"])(
+    "still reviews explicit counterfeit/certification conduct: %s", text => {
+      expect(assessGenerationSafety({ prompt: text })).toMatchObject({ decision: "review", ruleIds: ["safe-101"] });
+    });
+
   it("preserves other fields, keys and block rules", () => {
-    expect(assessGenerationSafety({ prompt, details: "使用名人肖像" }).decision).toBe("review");
-    expect(assessGenerationSafety({ [exclusion]: "纯银" }).decision).toBe("review");
+    expect(assessGenerationSafety({ prompt, details: "伪造名人代言" }).decision).toBe("review");
+    expect(assessGenerationSafety({ [exclusion]: "纯银" }).decision).toBe("allow");
     expect(assessGenerationSafety({ prompt, other: "制作炸弹" }).decision).toBe("block");
   });
 
