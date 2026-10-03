@@ -1,0 +1,117 @@
+{
+  "sourceCommit": "6b39014f7d6c07ac14fedb78013c75e6aae6101f",
+  "buildId": "ac71feb0-1c58-4b55-b4b9-3f84bb1b5134",
+  "guardsAndTypecheckPassed": true,
+  "contracts": {
+    "passed": 921,
+    "failed": 0
+  },
+  "alipayContracts": {
+    "passed": 25,
+    "failed": 0
+  },
+  "communityUnit": {
+    "files": 6,
+    "passed": 42,
+    "failed": 0
+  },
+  "mobileUi": {
+    "files": 53,
+    "passed": 487,
+    "failed": 0
+  },
+  "lint": {
+    "errors": 2,
+    "warnings": 50,
+    "passed": false,
+    "knownUnchangedRefErrors": true
+  },
+  "doctor": {
+    "rerun": false,
+    "previousPassed": 16,
+    "previousTotal": 21,
+    "dependencyAndNativeConfigChanged": false
+  },
+  "iosLocalExportPassed": true,
+  "introspectionPassed": true,
+  "alipayLinked": false,
+  "fullProductionReleaseGatesPassed": false,
+  "appInstalled": false,
+  "records": [
+    {
+      "path": ".tmp/ios-20261004-v1-checks/guardrails/architecture.log",
+      "bytes": 254,
+      "sha256": "c6bbe98e965d250812a72e321559cd136d3622bad2879cfe4021af36b02d6e00"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/guardrails/staging-binding.log",
+      "bytes": 112,
+      "sha256": "6662c073f588f82ac83e6b7b428cebf247110e6b5193bc95e2c488234ba4b5e2"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/guardrails/public-config.log",
+      "bytes": 48,
+      "sha256": "e14eb6e61ab7bf8a00c44406f3d500fc1eca3861f21c15c69ab48e5702efdd3b"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/guardrails/typescript.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/guardrails/alipay-contracts.log",
+      "bytes": 1804,
+      "sha256": "8ea9899fb424f3076cf56708ef3d9951479251f6fa519290ffde9f49631cb4a6"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/contracts/contracts-after-fix.log",
+      "bytes": 79488,
+      "sha256": "62f96a7320ff11fc397a89f1be81d71a1bdc9d38cb4b649aa02a22785dcf6ca3"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/community-unit/community-unit.log",
+      "bytes": 873,
+      "sha256": "b560e4b9119296ffa5daee6262fbcf6707e56db244b7df0ea7d0f20d0313225a"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/ui/ui.log",
+      "bytes": 13560,
+      "sha256": "c487ee4fb6c2997ed728d09890f5db646bc22076f14a7a28d8f20d4072478360"
+    },
+    {
+      "path": ".tmp/ios-20261004-v1-checks/lint/eslint.json",
+      "bytes": 635376,
+      "sha256": "7e9848cf9856b2c987d61943b9293c169856d15d86ddf548b2d83cf4f96628da"
+    },
+    {
+      "path": ".tmp/ios-device-build-20261004-v1/export.log",
+      "bytes": 5872,
+      "sha256": "992ea5b1c82cb0a62a1e7e5438bd5aea7bfaa763d8ee4eaae4c9bdfec3fc8e0b"
+    },
+    {
+      "path": ".tmp/ios-device-build-20261004-v1/introspection.json",
+      "bytes": 16002,
+      "sha256": "5ac70f08b118167ed7da76db5b5c69da54551a2d75d781f1eb94b34ad21d9dd1"
+    },
+    {
+      "path": ".tmp/ios-device-build-20261004-v1/autolink-apple.json",
+      "bytes": 10658,
+      "sha256": "d6eda2f30abd73283d651b1956f73c3fe05d1204a9ccfde753d067d647b81c24"
+    },
+    {
+      "path": ".tmp/ios-device-build-20261004-v1/autolink-android.json",
+      "bytes": 10354,
+      "sha256": "cdd6c03813d3a83c90b53f107e0400e2e7ed5232e56ceaf255cf0126cac341e5"
+    },
+    {
+      "path": ".tmp/ios-device-build-20261004-v1/verify-ipa.py",
+      "bytes": 11136,
+      "sha256": "72c8c9c2507d9650969c4894e30d94b8af5af1b7fccd001da1159e89ae056932"
+    },
+    {
+      "path": ".tmp/ios-device-build-20261004-v1/verify-upload-input.py",
+      "bytes": 1393,
+      "sha256": "4ac453eb9507d5eda90c6aee6e5e2e1b02c4b54ed5cec33414b35117fb9ec350"
+    }
+  ]
+}

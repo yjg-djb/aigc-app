@@ -23,7 +23,19 @@
 
 ## 构建状态
 
-准备完成；尚未创建云任务。执行时先记录唯一 attempt，再保存返回的 receipt。任务号、远端构建号和最终 IPA 以回执为准，不自动重试。
+唯一云任务 `ac71feb0-1c58-4b55-b4b9-3f84bb1b5134` 已创建，时间 `2026-10-03T18:17:37.656Z`；远端版本 `0.1.0（18）`，internal-release / INTERNAL，已于 `2026-10-03T18:21:35.614Z` 完成，状态 `FINISHED`。源码已上传，沿用既有 AD_HOC 签名；未另建或重试任务。
+
+可选 fingerprint 附件被既有上传类型守卫拒绝，EAS 已正常创建并运行任务；未放宽上传范围。
+
+## 最终产物
+
+- 版本 `0.1.0（18）`，仅一个云任务，IPA 已下载并静态核验通过。
+- [iPhone 安装入口](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/ac71feb0-1c58-4b55-b4b9-3f84bb1b5134)；[IPA 下载](https://expo.dev/artifacts/eas/NHUzfWt0UFkpJvuANT-Ceq_FyxRm9l2Uu3OFGYd78IA.ipa)。
+- 本地文件 `.tmp/ios-device-build-20261004-v1/ido-0.1.0-18.ipa`，17761097 字节。
+- IPA SHA256：`d035af80749c73c7529a621924a3e8bb3c22bcc3157317db936e448af4f2007e`。
+- 已核对 Bundle ID、版本、图标、回调、staging API/OIDC、Hermes 与最低 iOS 16.4；过期支付宝原生模块未包含。
+- 内嵌描述文件与上一包完全相同，覆盖 1 台登记设备；CMS 数学签名、既有证书及有效期检查通过。未读取私钥，未更换签名。
+- 静态核验报告 SHA256：`6501ba745929d2f2de775310dee0183690705b6e6b7729d634fb0936e7712870`。未宣称完整 Apple 签名信任链或真机运行验收；原有 lint/Doctor 限制不因云构建成功而改记通过。
 
 ## 真机验收与回退
 
