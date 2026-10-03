@@ -804,11 +804,18 @@ async def test_unavailable_review_does_not_spend_a_second_image_call() -> None:
     vision.generate = unavailable_review
     agent = PresentationAgent(gateway)
     context = AgentContext(
-        task_id=uuid4(), project_id=uuid4(), user_id=uuid4(), category="presentation",
+        task_id=uuid4(),
+        project_id=uuid4(),
+        user_id=uuid4(),
+        category="presentation",
         input={
             "design_asset": {"url": "https://assets.example/source.png"},
-            "options": {"auto_select_outputs": False, "generate_model_display": False,
-                        "generate_scene": True, "generate_poster": False},
+            "options": {
+                "auto_select_outputs": False,
+                "generate_model_display": False,
+                "generate_scene": True,
+                "generate_poster": False,
+            },
         },
     )
     with pytest.raises(AgentExecutionError) as failure:
@@ -1075,4 +1082,5 @@ async def test_presentation_gate_rejects_a_pretty_source_copy_without_scene_chan
     quality_error = exc_info.value.__cause__
     assert isinstance(quality_error, PresentationQualityError)
     assert quality_error.rejected_reviews[0].presentation_intent_satisfied is False
-    assert quality_error.rejected_reviews[0].score <= 0.69
+    assert quality_error.rejected_reviews[0].passed is False
+    assert quality_error.rejected_reviews[0].score == pytest.approx(0.95)

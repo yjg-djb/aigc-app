@@ -77,7 +77,8 @@ export function createDisplayAgentArtifactAdapter(options:{readonly allowedOrigi
    if(!outputs.includes(asset.kind as DisplayOutputKind)||review.kind!==asset.kind||review.reviewed!==true||review.passed!==true
      ||review.core_design_preserved!==true||review.product_structure_valid!==true||review.presentation_intent_satisfied!==true
      ||review.content_sha256!==asset.content_sha256||review.reference_sha256!==createHash("sha256").update(String(asset.url)).digest("hex")
-     ||!["score","aesthetic_coherence","scene_compliance_score","product_fidelity_score"].every(key=>typeof review[key]==="number"&&review[key]>=0.8&&review[key]<=1)
+     ||!["score","aesthetic_coherence"].every(key=>typeof review[key]==="number"&&Number.isFinite(review[key])&&review[key]>=0&&review[key]<=1)
+     ||!["scene_compliance_score","product_fidelity_score"].every(key=>typeof review[key]==="number"&&Number.isFinite(review[key])&&review[key]>=0.8&&review[key]<=1)
      ||!Array.isArray(review.missing_requirements)||review.missing_requirements.length||!Array.isArray(review.violations)||review.violations.length)throw displayResultError();
    return {assetId,kind:asset.kind as DisplayOutputKind,qualityReviewId:privateResultId(review.review_id),url:parsed.toString(),
     ...validatePrivateResult({userId:submission.userId,generationId:submission.generationId,sha256:String(asset.content_sha256),byteLength:Number(asset.byte_length),

@@ -8,6 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
+from app.agents.visual_review import (
+    REVIEW_DECISION_POLICY,
+    require_review_evidence,
+    review_rationale,
+)
 from app.models.gateway import ModelGateway, ModelGatewayError, model_failure_details
 from app.models.stage_progress import measure_asset_stage
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
@@ -266,6 +271,7 @@ class ImageAgent(BaseAgent):
             )
         requirements: dict[str, Any] = {
             "output_stage": "creative_design_source",
+            "review_decision_policy": REVIEW_DECISION_POLICY,
             "stage_policy": (
                 "Review this design source image. Category presentation_preferences and "
                 "professional_contract.presentation describe later presentation outputs, not "
@@ -366,7 +372,37 @@ class ImageAgent(BaseAgent):
             if not isinstance(response.output, dict):
                 raise ValueError("vision provider returned a non-object response")
             raw = response.output
-            reviewed = bool(raw.get("reviewed", True))
+            require_review_evidence(
+                raw,
+                flags=(
+                    "core_intent_preserved",
+                    "product_structure_valid",
+                    "hard_constraints_satisfied",
+                    "concept_translation_valid",
+                    "manufacturing_plausible",
+                    *(("semantic_evidence_visible",) if high_concept else ()),
+                    *(
+                        ("creative_mechanism_visible", "interaction_states_valid")
+                        if inventive
+                        else ()
+                    ),
+                ),
+                scores=(
+                    "user_intent_score",
+                    "category_fit_score",
+                    *(
+                        ("literal_resemblance_score",)
+                        if translation and translation.strategy == "abstract_required"
+                        else ()
+                    ),
+                    *(
+                        ("product_native_integration_score", "novelty_coherence_score")
+                        if inventive
+                        else ()
+                    ),
+                ),
+            )
+            reviewed = raw["reviewed"]
             core = raw.get("core_intent_preserved") is True
             structure = raw.get("product_structure_valid") is True
             hard_constraints = raw.get("hard_constraints_satisfied") is True
@@ -394,14 +430,9 @@ class ImageAgent(BaseAgent):
             violations = [str(value) for value in raw.get("violations", [])]
             passed = (
                 reviewed
-                and raw.get("passed") is True
                 and core
-                and (structure or not category_review or not category_review.structure_must_pass)
-                and (
-                    hard_constraints
-                    or not category_review
-                    or not category_review.hard_constraints_must_pass
-                )
+                and structure
+                and hard_constraints
                 and translation_valid
                 and (
                     translation is None
@@ -412,29 +443,27 @@ class ImageAgent(BaseAgent):
                 and semantic_evidence_visible
                 and creative_mechanism_visible
                 and product_native_integration >= 0.80
-                and novelty_coherence >= 0.80
                 and interaction_states_valid
-                and raw_score >= min_creative_score
                 and intent_score >= min_intent_score
                 and category_fit >= self._min_category_fit_score
-                and aesthetic >= min_aesthetic_score
                 and not missing
                 and not violations
             )
-            score = min(
-                raw_score,
-                intent_score,
-                category_fit,
-                aesthetic,
-                product_native_integration,
-                novelty_coherence,
-            )
-            if not passed:
-                score = min(score, 0.69)
+            recommendations = [str(value) for value in raw.get("recommendations", [])]
+            if raw_score < min_creative_score or aesthetic < min_aesthetic_score:
+                recommendations.append(
+                    "Optional polish: improve overall visual coherence without changing "
+                    "the product or any explicit user requirement."
+                )
+            if inventive and novelty_coherence < 0.80:
+                recommendations.append(
+                    "Optional polish: simplify competing creative ideas while keeping "
+                    "every required mechanism and interaction."
+                )
             return VisualDesignReview(
                 reviewed=reviewed,
                 passed=passed,
-                score=score,
+                score=raw_score,
                 core_intent_preserved=core,
                 product_structure_valid=structure,
                 aesthetic_coherence=aesthetic,
@@ -453,8 +482,8 @@ class ImageAgent(BaseAgent):
                 unverified_details=[str(value) for value in raw.get("unverified_details", [])],
                 violations=violations,
                 strengths=[str(value) for value in raw.get("strengths", [])],
-                recommendations=[str(value) for value in raw.get("recommendations", [])],
-                rationale=str(raw.get("rationale", "")),
+                recommendations=list(dict.fromkeys(recommendations))[:20],
+                rationale=review_rationale(raw),
                 provider=response.provider,
                 model=response.model,
                 unavailable_reason=(
@@ -523,10 +552,6 @@ class ImageAgent(BaseAgent):
                 "rebuild novelty through the product's own form, material, opening or use path; "
                 "remove pasted props and disconnected decoration"
             )
-        if inventive and review.novelty_coherence_score < 0.80:
-            corrections.append(
-                "reduce competing ideas and make one coherent creative mechanism dominate"
-            )
         if inventive and not review.interaction_states_valid:
             corrections.append(
                 "show the required before, after, open, closed or operating states as one exact "
@@ -555,7 +580,7 @@ class ImageAgent(BaseAgent):
             else ""
         )
         correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
-            "strengthen the core intent, product structure and aesthetic coherence"
+            "restore the core intent, product structure and explicit user requirements"
         )
         return prompt.model_copy(
             update={
@@ -627,8 +652,11 @@ class ImageAgent(BaseAgent):
                 review_image = asset
                 if self._asset_capture is not None:
                     async with measure_asset_stage(
-                        context.task_id, "review_capture", asset_kind="design",
-                        generation_variant=variant, asset_index=index,
+                        context.task_id,
+                        "review_capture",
+                        asset_kind="design",
+                        generation_variant=variant,
+                        asset_index=index,
                     ):
                         captured = await self._asset_capture.capture(asset)
                     review_image = captured.review_image

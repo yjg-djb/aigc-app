@@ -14,6 +14,11 @@ from app.agents.try_on import (
     try_on_quality,
     try_on_violations,
 )
+from app.agents.visual_review import (
+    REVIEW_DECISION_POLICY,
+    require_review_evidence,
+    review_rationale,
+)
 from app.image_generation.capture import (
     ImageAssetCapture,
     ImageCaptureError,
@@ -204,6 +209,7 @@ class PresentationAgent(BaseAgent):
             outfit = agent_input.try_on
             return {
                 "review_mode": "try_on_fidelity",
+                "review_decision_policy": REVIEW_DECISION_POLICY,
                 "contract_version": outfit.contract_version,
                 "framing_policy": (
                     "The complete head and both feet must be inside the image. Report "
@@ -305,6 +311,7 @@ class PresentationAgent(BaseAgent):
             **({"person_reference_url": person_reference} if person_reference else {}),
             "output_stage": "approved_product_presentation",
             "stage_policy": PRESENTATION_STAGE_POLICY,
+            "review_decision_policy": REVIEW_DECISION_POLICY,
             "review_mode": "presentation_fidelity",
             "presentation_kind": kind.value,
             "presentation_intent": output_intent,
@@ -456,6 +463,24 @@ class PresentationAgent(BaseAgent):
             if not isinstance(response.output, dict):
                 raise ValueError("vision provider returned a non-object response")
             raw = response.output
+            selected_person = (
+                asset.kind == PresentationAssetKind.MODEL_DISPLAY
+                and bool(agent_input.options.model_reference_url)
+                and agent_input.try_on is None
+            )
+            require_review_evidence(
+                raw,
+                flags=(
+                    "core_intent_preserved",
+                    "product_structure_valid",
+                    "presentation_intent_satisfied",
+                )
+                + (("same_person", "person_reference_sufficient") if selected_person else ()),
+                scores=("scene_compliance_score", "product_fidelity_score")
+                + (("person_consistency_score",) if selected_person else ()),
+            )
+            if selected_person and type(raw.get("person_count")) is not int:
+                raise ValueError("visual review person count evidence is missing or invalid")
             capability = (
                 agent_input.source_brief.category_capability if agent_input.source_brief else None
             )
@@ -473,7 +498,7 @@ class PresentationAgent(BaseAgent):
                 self._min_aesthetic_score,
                 category_review.min_aesthetic_score if category_review else 0,
             )
-            reviewed = bool(raw.get("reviewed", True))
+            reviewed = raw["reviewed"]
             if agent_input.try_on is not None:
                 min_product_fidelity, min_aesthetic, _ = try_on_quality(
                     agent_input.try_on,
@@ -486,16 +511,12 @@ class PresentationAgent(BaseAgent):
             structure = raw.get("product_structure_valid") is True
             presentation_intent = raw.get("presentation_intent_satisfied") is True
             scene_compliance = float(raw.get("scene_compliance_score", 0))
-            product_fidelity = float(raw.get("product_fidelity_score", score))
+            product_fidelity = float(raw["product_fidelity_score"])
             missing = [str(value) for value in raw.get("missing_requirements", [])]
             violations = [str(value) for value in raw.get("violations", [])]
             recommendations = [str(value) for value in raw.get("recommendations", [])]
-            if (
-                asset.kind == PresentationAssetKind.MODEL_DISPLAY
-                and agent_input.options.model_reference_url
-                and agent_input.try_on is None
-            ):
-                person_score = float(raw.get("person_consistency_score", 0))
+            if selected_person:
+                person_score = float(raw["person_consistency_score"])
                 if (
                     raw.get("same_person") is not True
                     or raw.get("person_reference_sufficient") is not True
@@ -521,8 +542,9 @@ class PresentationAgent(BaseAgent):
                 )
             if score < min_overall_score:
                 recommendations.append(
-                    "raise the overall presentation review score from "
-                    f"{score:.2f} to the required {min_overall_score:.2f}"
+                    "Optional polish: overall presentation score "
+                    f"{score:.2f} is below the suggested {min_overall_score:.2f}; "
+                    "preserve every product and presentation requirement."
                 )
             if product_fidelity < min_product_fidelity:
                 recommendations.append(
@@ -532,16 +554,13 @@ class PresentationAgent(BaseAgent):
                 )
             if aesthetic < min_aesthetic:
                 recommendations.append(
-                    "improve presentation coherence without changing the product; "
-                    f"aesthetic score {aesthetic:.2f} is below the required "
+                    "Optional polish: improve presentation coherence without changing the product; "
+                    f"aesthetic score {aesthetic:.2f} is below the suggested "
                     f"{min_aesthetic:.2f}"
                 )
             passed = (
                 reviewed
-                and raw.get("passed") is True
-                and score >= min_overall_score
                 and product_fidelity >= min_product_fidelity
-                and aesthetic >= min_aesthetic
                 and presentation_intent
                 and scene_compliance >= self._min_presentation_intent_score
                 and core
@@ -549,15 +568,12 @@ class PresentationAgent(BaseAgent):
                 and not missing
                 and not violations
             )
-            effective_score = min(score, aesthetic, scene_compliance, product_fidelity)
-            if not passed:
-                effective_score = min(effective_score, 0.69)
             return PresentationAssetReview(
                 asset_id=asset.asset_id,
                 kind=asset.kind,
                 reviewed=reviewed,
                 passed=passed,
-                score=effective_score,
+                score=score,
                 core_design_preserved=core,
                 product_structure_valid=structure,
                 aesthetic_coherence=aesthetic,
@@ -567,7 +583,7 @@ class PresentationAgent(BaseAgent):
                 missing_requirements=missing,
                 violations=violations,
                 recommendations=list(dict.fromkeys(recommendations))[:20],
-                rationale=str(raw.get("rationale", "")),
+                rationale=review_rationale(raw),
                 provider=response.provider,
                 model=response.model,
                 unavailable_reason=(
@@ -624,7 +640,6 @@ class PresentationAgent(BaseAgent):
         corrections = [
             *[f"restore from source: {item}" for item in review.missing_requirements],
             *[f"remove or correct: {item}" for item in review.violations],
-            *review.recommendations,
         ]
         if not review.presentation_intent_satisfied:
             corrections.append(f"visibly complete the requested {review.kind.value} transformation")
@@ -632,7 +647,7 @@ class PresentationAgent(BaseAgent):
             corrections.append(
                 "match the requested environment, use context, lighting and composition"
             )
-        # score is an aggregate capped after ANY failed gate, including person or scene.
+        # The overall score is advisory; only hard evidence drives automatic correction.
         # Only product-specific evidence can justify a product correction.
         if not review.core_design_preserved:
             corrections.append(
@@ -647,8 +662,6 @@ class PresentationAgent(BaseAgent):
                 "restore exact product fidelity from the source image and reach the locked "
                 f"minimum fidelity score of {min_product_fidelity:.2f}"
             )
-        if review.aesthetic_coherence < min_aesthetic:
-            corrections.append("improve scene coherence while keeping the source product immutable")
         correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
             "complete the requested presentation while preserving the source product "
             "and correctly rendered details"
@@ -700,7 +713,9 @@ class PresentationAgent(BaseAgent):
             review_url = asset.url
             if self._asset_capture is not None:
                 async with measure_asset_stage(
-                    context.task_id, "review_capture", asset_kind=asset.kind.value,
+                    context.task_id,
+                    "review_capture",
+                    asset_kind=asset.kind.value,
                     generation_variant="initial" if refine_count == 0 else f"refine-{refine_count}",
                 ):
                     captured = await self._asset_capture.capture(
@@ -935,7 +950,7 @@ class PresentationAgent(BaseAgent):
                     PresentationAssetFailure(
                         kind=prompt.kind,
                         stage="review",
-                        reason="fidelity_or_aesthetic_threshold_not_met",
+                        reason="product_or_presentation_requirements_not_met",
                         attempts=review.auto_refine_count + 1,
                     )
                 )

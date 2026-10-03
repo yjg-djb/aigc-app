@@ -254,7 +254,7 @@ async def test_inventive_image_gate_rejects_pasted_novelty() -> None:
     assert requirements["creative_mechanism_plan"]["enabled"] is True
     assert output.visual_review.passed is False
     assert output.visual_review.product_native_integration_score == 0.42
-    assert output.visual_review.score <= 0.69
+    assert output.visual_review.score == pytest.approx(0.94)
 
 
 @pytest.mark.asyncio
@@ -476,7 +476,7 @@ async def test_image_agent_auto_refines_once_after_visual_critic_failure() -> No
 
 
 @pytest.mark.asyncio
-async def test_image_agent_enforces_specialist_creative_score_threshold() -> None:
+async def test_image_agent_keeps_specialist_creative_score_as_advice() -> None:
     brief = await _creative_brief(
         "为指定手机型号设计一个深灰色极简保护壳，不要文字",
         "手机壳",
@@ -502,8 +502,9 @@ async def test_image_agent_enforces_specialist_creative_score_threshold() -> Non
     output = ImageAgentOutput.model_validate(execution.output)
     assert brief.category_capability is not None
     assert brief.category_capability.professional_contract.review.min_creative_score == 0.90
-    assert output.visual_review.passed is False
-    assert output.visual_review.score <= 0.69
+    assert output.visual_review.passed is True
+    assert output.visual_review.score == pytest.approx(0.84)
+    assert any("Optional polish" in value for value in output.visual_review.recommendations)
 
 
 class OptimisticButLiteralVisionProvider(ModelProvider):
@@ -530,6 +531,11 @@ class OptimisticButLiteralVisionProvider(ModelProvider):
                 "hard_constraints_satisfied": False,
                 "concept_translation_valid": False,
                 "literal_resemblance_score": 0.92,
+                "semantic_evidence_visible": True,
+                "creative_mechanism_visible": True,
+                "product_native_integration_score": 0.95,
+                "novelty_coherence_score": 0.95,
+                "interaction_states_valid": True,
                 "manufacturing_plausible": True,
                 "user_intent_score": 0.9,
                 "category_fit_score": 0.9,
@@ -588,7 +594,8 @@ async def test_image_gate_rejects_a_pretty_result_that_breaks_semantic_distance(
     assert output.visual_review.passed is False
     assert output.visual_review.concept_translation_valid is False
     assert output.visual_review.literal_resemblance_score > 0.35
-    assert output.visual_review.score <= 0.69
+    assert output.visual_review.reviewed is True
+    assert output.visual_review.score == pytest.approx(0.94)
 
 
 @pytest.mark.asyncio

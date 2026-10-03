@@ -108,7 +108,8 @@ class DesignValidationAgent(BaseAgent):
                         "visual_score_threshold",
                         (review.reviewed and review.score >= self._min_visual_score)
                         or visual_not_required,
-                        f"视觉一致性评分必须达到 {self._min_visual_score:.0%}",
+                        f"整体视觉评分低于建议值 {self._min_visual_score:.0%}，可继续润色",
+                        severity="warning",
                     ),
                     self._check(
                         "aesthetic_score_threshold",
@@ -117,7 +118,8 @@ class DesignValidationAgent(BaseAgent):
                             and review.aesthetic_coherence >= self._min_aesthetic_score
                         )
                         or visual_not_required,
-                        f"审美协调度必须达到 {self._min_aesthetic_score:.0%}",
+                        f"审美协调度低于建议值 {self._min_aesthetic_score:.0%}，可继续润色",
+                        severity="warning",
                     ),
                     self._check(
                         "visual_core_intent_preserved",

@@ -98,8 +98,6 @@ async def test_visual_review_unavailable_blocks_delivery() -> None:
 @pytest.mark.parametrize(
     ("image", "failed_key"),
     [
-        (image_output(score=0.79), "visual_score_threshold"),
-        (image_output(aesthetic=0.79), "aesthetic_score_threshold"),
         (image_output(core=False), "visual_core_intent_preserved"),
         (image_output(structure=False), "visual_product_structure_valid"),
         (image_output(missing=["老虎刺绣"]), "visual_requirements_complete"),
@@ -121,3 +119,23 @@ async def test_visual_scores_at_threshold_pass_delivery() -> None:
 
     assert report.passed is True
     assert report.outcome == "design_gate_passed"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("image", "warning_key"),
+    [
+        (image_output(score=0.2), "visual_score_threshold"),
+        (image_output(aesthetic=0.2), "aesthetic_score_threshold"),
+    ],
+)
+async def test_optional_scores_warn_without_blocking_delivery(
+    image: ImageAgentOutput, warning_key: str
+) -> None:
+    report = await validate(image)
+    assert report.passed is True
+    assert not report.blockers
+    assert report.warnings
+    check = next(check for check in report.checks if check.key == warning_key)
+    assert check.passed is False
+    assert check.severity == "warning"

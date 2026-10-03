@@ -18,6 +18,17 @@ describe("display output set and reviewed bytes",()=>{
   expect(result.assets.map(a=>a.kind)).toEqual(["model_display","scene"]);
   expect(h.fetcher.mock.calls.every(([,o])=>o?.redirect==="error"&&o.credentials==="omit"&&!new Headers(o.headers).has("Authorization"))).toBe(true);
  });
+ it("delivers complete and correct outputs even when aesthetic and overall scores are low",async()=>{
+  const h=fixture();
+  for(const review of h.result.reviews){review.score=0.2;review.aesthetic_coherence=0.1;}
+  const result=await h.read();
+  expect(result.assets).toHaveLength(2);
+  expect(h.result.reviews.map(review=>[review.score,review.aesthetic_coherence])).toEqual([[0.2,0.1],[0.2,0.1]]);
+ });
+ it.each([-0.1,1.1,Number.NaN,Number.POSITIVE_INFINITY])("rejects invalid advisory score %s before downloading",async score=>{
+  const h=fixture();h.result.reviews[0]!.aesthetic_coherence=score;
+  await expect(h.read()).rejects.toThrow();expect(h.fetcher).not.toHaveBeenCalled();
+ });
  it.each(["partial","missing-output","duplicate-output","missing-review","failed-review","unbound-content","wrong-reference","wrong-owner-task","wrong-primary","expired","future","unsafe-origin","unsafe-url","low-score","failed-output"])("rejects %s before image IO",async fault=>{
   const h=fixture();
   if(fault==="partial")h.result.completion_state="partial";
