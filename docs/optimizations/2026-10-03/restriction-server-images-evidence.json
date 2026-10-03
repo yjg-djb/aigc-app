@@ -1,0 +1,117 @@
+{
+  "status": "restriction-server-image-delivery-ready-not-executed",
+  "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+  "toolCommit": "a0819a1b0a061f3fc78d8142eeb09ef55cd0d38b",
+  "script": {
+    "bytes": 237520,
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\restriction-images-a0819a1b0a06\\ido-restriction-images-20261003.py",
+    "sha256": "91410a231c49868e66bb71157c2f5be396307fb689e0a383dca6083d42ae90c1"
+  },
+  "command": {
+    "bytes": 237594,
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\restriction-images-a0819a1b0a06\\copy-server-images-command.txt",
+    "sha256": "a6ecbc00c1d93f70e3ffcc31c3c22a747d7e84394fded6cece64a8c3ad20e74b"
+  },
+  "bindings": {
+    "buildRoot": "/srv/ido-mobile-candidate-v1/restriction-images-20261003-v1",
+    "deployment": "34bcd68236c945dcaa6c181b1d505867",
+    "generationChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+    "outputReviewChecksum": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32",
+    "roles": {
+      "agent": {
+        "baselineCommit": "10905c01259115560bdbbef504c2ee669dee1717",
+        "newFiles": 148,
+        "parentFiles": 143,
+        "parentImage": "sha256:c6217b934d09149eead18b3f8e35fc668a27888db07fcb4ca4e7fce667097d2c"
+      },
+      "api": {
+        "baselineCommit": "e382c2f7df88f05ac2df09741f7b5e6f9d98eccb",
+        "newFiles": 527,
+        "parentFiles": 523,
+        "parentImage": "sha256:85bb7786d2f0ceef91a26af85efee1a121f097099a88a7f584ac9976b35beb12"
+      }
+    },
+    "runtimeManifest": "0d0bf7067bbddd5f0e5bc25aeecdcf2d3f09e2221bcc3931afa7b28baf769d39",
+    "runtimeRoot": "/srv/ido-mobile-candidate-v1/saved-work-20261002-v1",
+    "savedWorkChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+    "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+    "workspaceChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3"
+  },
+  "localRehearsal": {
+    "databaseWrites": 0,
+    "mobileBuilds": 0,
+    "mode": "local-source-with-synthetic-responses",
+    "nativeDockerImagesVerified": false,
+    "paidCalls": 0,
+    "proofs": {
+      "agent": {
+        "files": 148,
+        "legacyDtoCompatible": true,
+        "paidCalls": 0,
+        "qualityAdvisoryDeliveryVerified": true,
+        "qualityAdvisoryVerified": true,
+        "qualityHardEvidenceVerified": true,
+        "qualityLegacyDtoVerified": true,
+        "qualitySelectedPersonStrictVerified": true,
+        "qualityVerificationDatabaseWrites": 0,
+        "qualityVerificationMode": "offline-synthetic-responses",
+        "qualityVerificationPaidCalls": 0,
+        "qualityVerificationRuntimeStarted": false,
+        "restrictionQualityCases": 31,
+        "restrictionQualityVerified": true,
+        "restrictionSimplificationVerified": true,
+        "role": "agent",
+        "runtimeStarted": false,
+        "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+        "status": "offline-image-verified"
+      },
+      "api": {
+        "admissionCases": 28,
+        "databaseWrites": 0,
+        "diagnosticPrivacyVerified": true,
+        "files": 527,
+        "inputIntegrityVerified": true,
+        "inputPolicyVersion": "2026-10-03-v7",
+        "ordinaryCases": 17,
+        "outputReviewDefaultDisabledVerified": true,
+        "outputReviewOperatorVerified": true,
+        "outputReviewOptInVerified": true,
+        "outputReviewSchemaChecksum": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32",
+        "outputReviewSchemaImported": true,
+        "paidCalls": 0,
+        "policyVersion": "2026-10-03-v7",
+        "restrictionApiStatus": "restriction-api-offline-verified",
+        "restrictionSimplificationVerified": true,
+        "retainedRiskCases": 11,
+        "role": "api",
+        "runtimeStarted": false,
+        "savedWorkOperatorVerified": true,
+        "savedWorkSchemaChecksum": "56cae040c33925a6144e8472c990c21f1c67f799c40a5fa3737aaa487118fe57",
+        "schemaChecksum": "cf1962c17feaec19a34ceafc3179986c0f688b385e4f173d34fe5da777ca29dd",
+        "schemaInstalled": false,
+        "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+        "status": "offline-image-verified",
+        "workspaceOperatorVerified": true,
+        "workspaceSchemaChecksum": "1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3"
+      }
+    },
+    "remoteBuilt": false,
+    "sealedSha256": "91410a231c49868e66bb71157c2f5be396307fb689e0a383dca6083d42ae90c1",
+    "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+    "status": "restriction-source-rehearsal-passed"
+  },
+  "checks": {
+    "deliveryUnitTests": 13,
+    "apiVerifierTests": 8,
+    "agentVerifierTests": 7,
+    "ruff": "passed",
+    "eslint": "passed",
+    "copyCommand": "verified"
+  },
+  "remoteApplied": false,
+  "serverImageBuilds": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "databaseWrites": 0,
+  "servicesRestarted": 0
+}
