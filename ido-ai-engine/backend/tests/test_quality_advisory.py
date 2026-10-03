@@ -1,7 +1,7 @@
 """Actual Agent delivery paths distinguish optional polish from hard review evidence."""
 
-import subprocess
 import sys
+from hashlib import sha256
 from pathlib import Path
 from types import ModuleType
 from uuid import uuid4
@@ -32,24 +32,24 @@ from tests.test_presentation_capture import reference_capture
 @pytest.fixture(scope="module")
 def previous_schemas():
     """Use committed pre-change DTO source, not the working-tree schema classes."""
-    baseline = "42054527ad752fcf826ee68c6ef4e8da533f9c50"
+    # Frozen source from 42054527ad752fcf826ee68c6ef4e8da533f9c50; works in shallow CI
+    # checkouts and source archives without requiring an executable Git or its history.
+    fixtures = Path(__file__).parent / "fixtures" / "quality_dto_42054527a"
+    hashes = {
+        "image_generation": "0b69c50f7f988588130ea7fbc72a51d7ef29509d911b3b55c2a8a21873aafc6a",
+        "presentation": "bea45f7ac107d164f15f3df660ff5b77271109b67f767c239102b5bd7cca7d87",
+    }
     modules = {}
     try:
-        for name in ("image_generation", "presentation"):
-            path = f"ido-ai-engine/backend/app/schemas/{name}.py"
-            source = subprocess.run(
-                ["git", "show", f"{baseline}:{path}"],
-                cwd=Path(__file__).resolve().parents[3],
-                check=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=10,
-            ).stdout
+        for name, expected_sha256 in hashes.items():
+            path = fixtures / f"{name}.py.txt"
+            # read_text normalizes checkout CRLF to the original LF source for hashing.
+            source = path.read_text(encoding="utf-8")
+            assert sha256(source.encode("utf-8")).hexdigest() == expected_sha256
             module = ModuleType(f"_previous_quality_dto_{name}")
             sys.modules[module.__name__] = module
             modules[name] = module
-            exec(compile(source, f"{baseline}:{path}", "exec"), module.__dict__)
+            exec(compile(source, str(path), "exec"), module.__dict__)
         assert "model_passed" not in modules["image_generation"].VisualDesignReview.model_fields
         assert "model_passed" not in modules["presentation"].PresentationAssetReview.model_fields
         yield modules
