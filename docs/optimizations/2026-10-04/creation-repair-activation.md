@@ -1,12 +1,20 @@
 # 创作与社区修复：已构建镜像的服务切换
 
-## 当前证据
+## 最新执行结果（2026-10-04）
+
+用户回传终态 `creation-repair-live`，后置只读检查 `creation-repair-live-readonly-verified`。新两镜像、源码 `277bd84b02adfa2719cbadf9a448665c9f24b8bd`、manifest、scope 摘要均与本次交付一致；入口已重新开放，四套已有 schema 校验通过，作品长期保存及现有审核保持启用。
+
+截图 SHA-256：`dcc5547ec4a55962a660ad96098c3e31c4ef7f250a9f2c7ba7446e41bb42c149`；可见回执转录在 [上线观察记录](creation-repair-live-observation.json)。本轮仅核对用户截图，没有独立连接主机。postcheck 的 `servicesRestarted=0` 仅指只读检查阶段，不能据此声称整个切换没有重启服务。
+
+本次 `creation-repair-switch-20261004-v1` 已完成并消费，下面的命令和步骤仅保留作追溯，不再次执行。没有恢复旧失败任务或构建新移动包；`deviceAccepted=false`，真实出图效果和新客户端的收藏/主页数据仍待真机验收。
+
+## 原构建证据
 
 用户于 2026-10-04 提交了 `creation-repair-images-ready-not-deployed` 截图，两个角色的离线验证均通过。截图 SHA-256：`2a5b36fafd890b31b06391ee39fe0399f7a013079738af31ca2df44283d0bd8a`。这是用户提供的服务器结果；本地尚未独立连接主机验收。服务器激活命令会重新核对完整收据、构建输入、镜像 ID 和离线验证结果。
 
 业务来源：`277bd84b02adfa2719cbadf9a448665c9f24b8bd`。
 
-| 角色 | 当前镜像 | 待上线镜像 |
+| 角色 | 切换前镜像 | 本次已上线镜像 |
 | --- | --- | --- |
 | API | `sha256:bedddee8eaeebc29679637c8c10bba99d122f7976b1d94105531f336291b7085` | `sha256:105463b29ffd9ac87a4f7da77946a353d71eda2b6fb50dbbfcfe9755f351cd43` |
 | Agent | `sha256:5cfda3f9908f6cae1206e21b7af1fa556091fab51be692ef8957588cb09d5304` | `sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1` |
@@ -17,7 +25,7 @@ API 修复包括真实收藏数、创作者主页数据和 guide 构图约束；
 
 - 主机：`ido-staging-app-01`；deployment：`34bcd68236c945dcaa6c181b1d505867`。
 - 新操作：`creation-repair-switch-20261004-v1`。旧 `restriction-switch-20261003-v1` 已消费，不重放。
-- 当前目录：`/srv/ido-mobile-candidate-v1/restriction-20261003-v1`。
+- 切换前目录：`/srv/ido-mobile-candidate-v1/restriction-20261003-v1`。
 - 新目录：`/srv/ido-mobile-candidate-v1/creation-repair-20261004-v1`。
 - 父 manifest：`aebfffd38ce2cfc9aa8605f7d8691b99657fbabab1a2b3a855d3807ae591c8b9`。
 - 派生 manifest：`6a8197ee5ffe86b9a425dbceee22da1bc205086dca739f948fb1c2906245f817`。
@@ -51,6 +59,6 @@ API 修复包括真实收藏数、创作者主页数据和 guide 构图约束；
 - 脚本：84,403 字节，SHA-256 `246aa5065a138a1e0280eeb85dd9665aa4f7cf04d5a9b837b04cbf4acf96a8db`。
 - 完整执行命令：84,489 字节，SHA-256 `acd29b665dd376d3fd1b0b2ca40ea84d842ec93947bb37cb68377051d0a5552c`。
 
-提交后运行 `ops/designer-workspace/prepare-creation-repair-activation.py`，输出 `.tmp/creation-repair-activation-<工具commit>/RUN-CREATION-REPAIR-ACTIVATE.txt`。完整复制到上述 ECS 主机终端执行一次，返回最后的 JSON 收据。prepare 本身只创建本地交付文件，不连接服务器。
+提交后运行 `ops/designer-workspace/prepare-creation-repair-activation.py`，输出 `.tmp/creation-repair-activation-<工具commit>/RUN-CREATION-REPAIR-ACTIVATE.txt`。本次已执行成功，该文件不再重放。prepare 本身只创建本地交付文件，不连接服务器。
 
 当前旧移动安装包中的硬编码收藏/主页横杠，需要之后经用户授权的新安装包。此服务端操作不表示客户端升级或真机验收完成。

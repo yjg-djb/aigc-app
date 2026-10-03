@@ -1,0 +1,57 @@
+{
+  "status": "user-reported-creation-repair-live",
+  "evidenceSource": "user-terminal-screenshot",
+  "screenshotSha256": "dcc5547ec4a55962a660ad96098c3e31c4ef7f250a9f2c7ba7446e41bb42c149",
+  "independentHostVerification": false,
+  "validationScope": "visible receipt values compared to committed source and local sealed-package scope; no new remote read",
+  "toolCommit": "614d715fa4ac726c8112a0a2e7e540a24bd748a1",
+  "reportedScopeSha256": "35a6093953e83a70640c04e86407c71c6c4a1fe1e7348a21f8b6e9302f41fd11",
+  "reportedTemplateSha256": "4cb1d0412351e957b7b6c5735eeb6d830d7c750271e98925fd000d8991f58f17",
+  "reportedPreflight": {
+    "status": "creation-repair-preflight-passed",
+    "cachedImagesVerified": true,
+    "restartTlsVerified": true,
+    "preservedSchemasVerified": true,
+    "schemaPresent": true
+  },
+  "reportedReceipt": {
+    "admissionOpen": true,
+    "automaticDatabaseRestore": false,
+    "deviceAccepted": false,
+    "historicalTasksRecovered": 0,
+    "images": {
+      "agent": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+      "api": "sha256:105463b29ffd9ac87a4f7da77946a353d71eda2b6fb50dbbfcfe9755f351cd43"
+    },
+    "mobileBuilds": 0,
+    "operation": "creation-repair-switch-20261004-v1",
+    "outputReviewEnabled": true,
+    "paidCalls": 0,
+    "policyVersion": "2026-10-03-v7",
+    "postcheck": {
+      "databaseWrites": 0,
+      "mobileBuilds": 0,
+      "outputReviewEnabled": true,
+      "paidCalls": 0,
+      "preservedSchemasVerified": true,
+      "savedWorkRetentionEnabled": true,
+      "schemaChanged": false,
+      "schemaChecksum": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32",
+      "servicesRestarted": 0,
+      "status": "creation-repair-live-readonly-verified"
+    },
+    "runtimeManifest": "6a8197ee5ffe86b9a425dbceee22da1bc205086dca739f948fb1c2906245f817",
+    "savedWorkRetentionEnabled": true,
+    "schemaChanged": false,
+    "schemaChecksum": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32",
+    "serverImageBuilds": 0,
+    "sourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+    "status": "creation-repair-live"
+  },
+  "operationConsumed": true,
+  "remainingAcceptance": [
+    "real-device generation with original moon-arc ring request",
+    "new authorized mobile package for save count and creator works/fans/products",
+    "real-device save/unsave and public creator-page authoritative refresh"
+  ]
+}
