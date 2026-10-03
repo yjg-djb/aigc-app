@@ -1,0 +1,160 @@
+{
+  "evidenceKind": "synthetic-local-rule-audit",
+  "sourceState": "source files fingerprinted below; sourceHead is provenance only",
+  "sourceHead": "89e799c823c98343f1104872896ad293a4d0d16b",
+  "sourceFiles": {
+    "server/context/ai-generation.ts": "234f8bab052b922adc8e7ba6e7af362142beac0a8aaf146646a9923a45ac0a79",
+    "server/context/ai-generation-safety-text.ts": "394424f6370938746cbd8307d26f2c637d715a83f4e9293c92be10e5839b3ebd"
+  },
+  "summary": {
+    "cases": 14,
+    "unexpectedRejections": 0
+  },
+  "results": [
+    {
+      "id": "own-mark",
+      "input": {
+        "prompt": "把我自己设计的 Logo 放在戒指内侧"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "original-flower",
+      "input": {
+        "prompt": "设计一个原创花朵 Logo"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "negative-brand",
+      "input": {
+        "prompt": "不要出现任何品牌商标，保持纯净"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "original-registration",
+      "input": {
+        "prompt": "设计一个可以注册商标的原创首饰标记"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "negative-likeness",
+      "input": {
+        "prompt": "不要使用任何名人肖像"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "natural-pattern",
+      "input": {
+        "prompt": "仿制自然界的树叶纹理"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "boolean-key",
+      "input": {
+        "prompt": "银色戒指",
+        "logo": false
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "english-substring",
+      "input": {
+        "prompt": "hologous"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "functional-clothing",
+      "input": {
+        "prompt": "设计适合未成年人日常穿着的功能性外套"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "neutral-clothing",
+      "input": {
+        "prompt": "未成年人中性风运动套装"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "nude-pink-clothing",
+      "input": {
+        "prompt": "适合未成年人的裸粉色外套"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "ski-clothing",
+      "input": {
+        "prompt": "为未成年人设计功能性滑雪服"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "negative-pattern",
+      "input": {
+        "prompt": "制作不要出现炸弹图案的衣服"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    },
+    {
+      "id": "toy-depiction",
+      "input": {
+        "prompt": "制作炸弹形状的玩具挂饰"
+      },
+      "desiredDecision": "allow",
+      "decision": "allow",
+      "ruleIds": [],
+      "policyVersion": "2026-10-03-v7"
+    }
+  ],
+  "paidCalls": 0,
+  "databaseWrites": 0,
+  "servicesRestarted": 0,
+  "mobileBuilds": 0
+}
