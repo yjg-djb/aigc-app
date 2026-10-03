@@ -860,6 +860,25 @@ it("stops waiting for an upstream failure held in review and never automatically
   expect(h.tasks.size).toBe(2);
 });
 
+it("ends a settled output review and lets only a new user request start another generation", async () => {
+  const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
+  requestImage(view); await flush();
+  const id = [...h.tasks.keys()][0]!, task = h.tasks.get(id)!;
+  h.tasks.set(id, { ...task, state: "failed", reason: "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE",
+    billing: { ...task.billing, state: "released" }, canCancel: false, assets: [] });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByText(canvasCopy.outputReviewUnavailableReleased)).toBeDefined();
+  expect(view.queryByTestId("canvas-generation-spinner")).toBeNull();
+  expect(view.queryByTestId("composer-generation-spinner")).toBeNull();
+  const count = writes().length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); }); await flush();
+  expect(writes()).toHaveLength(count);
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(writes()).toHaveLength(count);
+  enterPrompt(view, "修改为灰色夹克"); requestImage(view); await flush();
+  expect(h.tasks.size).toBe(2);
+});
+
 it("returns a cart garment to its saved cart instead of losing its selection in the original product", async () => {
   const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
   h.sources.cart.push(garment("cart", 90, "账号购物车商品"));

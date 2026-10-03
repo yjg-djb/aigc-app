@@ -7,6 +7,7 @@ import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts
 
 export interface AgentAppHostConfiguration {
   readonly managementEnabled: boolean;
+  readonly outputReviewResolutionEnabled: boolean;
   readonly tryOnV2Enabled: boolean;
   readonly heldAdjudicationEnabled: boolean;
   readonly host: "127.0.0.1" | "::1";
@@ -35,6 +36,8 @@ export function loadAgentAppHostConfiguration(environment: Readonly<Record<strin
     const profile = selectDesignerOrderHostProfile(environment);
     const workerOptIn = environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED;
     if (profile ? workerOptIn !== "local-acceptance-only" : workerOptIn !== undefined && workerOptIn !== "false") throw invalid();
+    const outputReviewResolutionEnabled = environment.AGENT_APP_OUTPUT_REVIEW_RESOLUTION_ENABLED === "true";
+    if (environment.AGENT_APP_OUTPUT_REVIEW_RESOLUTION_ENABLED !== undefined && !["true", "false"].includes(environment.AGENT_APP_OUTPUT_REVIEW_RESOLUTION_ENABLED)) throw invalid();
     const designerEnabled=environment.AGENT_APP_DESIGNER_ENABLED==="true";
     const tryOnEnabled = environment.AGENT_APP_TRY_ON_ENABLED === "true";
     const heldAdjudicationEnabled = environment.AGENT_APP_HELD_ADJUDICATION_ENABLED === "true";
@@ -69,7 +72,7 @@ export function loadAgentAppHostConfiguration(environment: Readonly<Record<strin
     const raw: unknown = JSON.parse(environment.AGENT_APP_POLICIES ?? "");
     if (!raw || typeof raw !== "object" || Array.isArray(raw) || Object.keys(raw).sort().join(",") !== "creative,display") throw invalid();
     const policies = raw as { creative: AgentAppPolicy; display: AgentAppPolicy };
-    return Object.freeze({ host, managementEnabled, heldAdjudicationEnabled, tryOnV2Enabled, port: integer("API_PORT", 0, 65535), appOrigin: origin.origin, workerId, pollIntervalMs, workerStaleMs,
+    return Object.freeze({ host, outputReviewResolutionEnabled, managementEnabled, heldAdjudicationEnabled, tryOnV2Enabled, port: integer("API_PORT", 0, 65535), appOrigin: origin.origin, workerId, pollIntervalMs, workerStaleMs,
       shutdownTimeoutMs: integer("API_SHUTDOWN_TIMEOUT_MS", 100, 30000), storageIdentity: requirePrivateStorageIdentity(environment.AGENT_APP_STORAGE_IDENTITY), designerEnabled, tryOnEnabled,
       policies: Object.freeze({ creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) }),
     });

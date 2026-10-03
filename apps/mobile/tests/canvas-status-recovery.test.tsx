@@ -49,6 +49,17 @@ it.each(["reserved", "released", "charged"] as const)("reports unavailable refer
   if (billingState !== "released") expect(view.queryByText(/本次未扣积分/u)).toBeNull();
 });
 
+it.each(["reserved", "released", "charged"] as const)("reports output review resolution without inventing a refund when billing is %s", billingState => {
+  const task = designerTask("80000000-0000-4000-8000-000000000001"), onReload = vi.fn();
+  const view = render(<CanvasGenerationStatus loading={false} busy={false} uncertain={false} error={null}
+    task={{ ...task, state: "failed", reason: "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE", billing: { ...task.billing, state: billingState } }}
+    onReload={onReload} />);
+  expect(view.getByText(billingState === "released" ? copy.outputReviewUnavailableReleased : copy.outputReviewUnavailable)).toBeDefined();
+  if (billingState !== "released") expect(view.queryByText(/积分已退回/u)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: copy.retryRead }));
+  expect(onReload).toHaveBeenCalledOnce();
+});
+
 it.each(["failed", "cancelled", "unavailable"] as const)("prioritizes authoritative %s over a broken image and reloads the task", state => {
   const onReload = vi.fn(), onTaskReload = vi.fn();
   const view = render(<CanvasGenerationStatus loading={false} busy={false} uncertain={false}

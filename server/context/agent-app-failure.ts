@@ -8,7 +8,7 @@ import { requireAgentScope, type AgentSubmission } from "./creative-agent-submis
 import { displayIntentOutputs, validateDisplaySubmission, type DisplaySubmission } from "./display-agent-submission.ts";
 import type { DisplayResultSnapshot } from "./display-agent-result.ts";
 
-export type AgentFailureReason = "upstream_failed" | "partial_result" | "content_rejected";
+export type AgentFailureReason = "upstream_failed" | "partial_result" | "content_rejected" | "review_unavailable";
 export interface AgentFailureEvidence {
   readonly taskId: string; readonly taskVersion: number; readonly scopeHash: string; readonly requestFingerprint: string;
   readonly reason: AgentFailureReason; readonly proofJson: string;
@@ -16,7 +16,7 @@ export interface AgentFailureEvidence {
 export type AgentFailureSink = (fence: GenerationAttemptFence, evidence: AgentFailureEvidence) => Promise<void>;
 export function captureAgentFailure(value: AgentFailureEvidence): AgentFailureEvidence {
   requireJsonTree(value);
-  if (!value || !Number.isSafeInteger(value.taskVersion) || value.taskVersion < 1 || !["upstream_failed", "partial_result", "content_rejected"].includes(value.reason)
+  if (!value || !Number.isSafeInteger(value.taskVersion) || value.taskVersion < 1 || !["upstream_failed", "partial_result", "content_rejected", "review_unavailable"].includes(value.reason)
     || typeof value.proofJson !== "string" || Buffer.byteLength(value.proofJson) > 16384) throw agentAppError("AI_AGENT_FAILURE_EVIDENCE_INVALID", 502);
   const proof: unknown = JSON.parse(value.proofJson); requireJsonTree(proof);
   return Object.freeze({ taskId: privateResultId(value.taskId), taskVersion: value.taskVersion, scopeHash: requireAgentScope(value.scopeHash),

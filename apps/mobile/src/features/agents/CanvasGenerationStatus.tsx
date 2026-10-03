@@ -20,9 +20,11 @@ export function CanvasGenerationStatus({ busy, error, primaryError, task, uncert
   const taskFailure = heldFailure || !primaryError && terminal;
   const referenceFailure = task?.reason === "AI_DESIGNER_REFERENCE_UNAVAILABLE"
     ? task.billing.state === "released" ? copy.referenceUnavailableReleased : copy.referenceUnavailable : null;
+  const reviewFailure = task?.reason === "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE"
+    ? task.billing.state === "released" ? copy.outputReviewUnavailableReleased : copy.outputReviewUnavailable : null;
   // A new command's explicit rejection must not be hidden by an older task.
   // Unrelated preview errors, in contrast, never mask the task's terminal state.
-  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
+  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? reviewFailure ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
   const canReload = taskFailure || (primaryError ? primaryErrorCanReload : !!error || uncertain && !busy);
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;

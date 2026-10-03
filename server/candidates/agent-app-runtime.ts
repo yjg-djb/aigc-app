@@ -14,6 +14,7 @@ import { agentAppError } from "../context/agent-app-task.ts";
 import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
 import { createPostgresAgentAppTerminationRepository } from "../storage/postgres/agent-app-termination-repository.ts";
 import { rejectUndispatchedDesignerInput } from "../storage/postgres/designer-input-termination-repository.ts";
+import { createPostgresOutputReviewRepository } from "../storage/postgres/agent-output-review-repository.ts";
 import { createPostgresAgentAppFailureRepository } from "../storage/postgres/agent-app-failure-repository.ts";
 import { failedAgentTask } from "../context/agent-app-failure.ts";
 import { createPostgresAiGenerationRepository } from "../storage/postgres/ai-generation-repository.ts";
@@ -71,6 +72,7 @@ export interface AgentAppRuntimeOptions {
   readonly confirmationTimingSink?: AgentConfirmationTimingSink;
   readonly progress?: AgentProgressLanes;
   readonly operationsEnabled?: boolean;
+  readonly outputReviewResolutionEnabled?: boolean;
   readonly tryOnV2Enabled?: boolean;
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
   readonly creative: AgentSubmissionPort & AgentSubmissionLookupPort; readonly creativeArtifacts: AgentPrivateArtifactPort;
@@ -128,6 +130,9 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const repository = createPostgresAgentAppTaskRepository(database,options.operationsEnabled===true), termination = createPostgresAgentAppTerminationRepository(database);
   const progress = createAgentAppProgressService(repository, options.progress);
   const failures = createPostgresAgentAppFailureRepository(database);
+  if (options.outputReviewResolutionEnabled && Object.values(options.policies).some(p => p.undeliveredPolicy !== "release_undelivered_v1"))
+    throw agentAppError("AI_OUTPUT_REVIEW_RELEASE_POLICY_REQUIRED", 500);
+  const onReviewUnavailable = options.outputReviewResolutionEnabled ? createPostgresOutputReviewRepository(database).record : undefined;
   const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
   const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);
   const reconcile = createCreativeAgentSubmissionReconciliationService(creativeRepository, options.creative);
@@ -136,7 +141,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     prepare: (...args) => timing.measure("publication_prepare", () => originalPublications.prepare(...args)),
     complete: (...args) => timing.measure("publication_commit", () => originalPublications.complete(...args)),
   }, results = createPostgresPrivateResultRepository(database);
-  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage), onFailure: failures.record });
+  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage), onFailure: failures.record, onReviewUnavailable });
   const designs = createPostgresConfirmedDesignRepository(database);
   const ingestion = createCreativeAgentDesignIngestionService({ submissions: creativeRepository, receipts, agent: options.creative, designs });
   async function ingest(userId: string, id: string, signal: AbortSignal) {
@@ -151,7 +156,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   };
   const tryOn = options.tryOn ? createTryOnPreparationService(options.tryOn.sources, options.tryOn.media, options.tryOnV2Enabled) : undefined;
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
-  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record });
+  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record, onReviewUnavailable });
   const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess,
     ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, options.designer) : undefined;

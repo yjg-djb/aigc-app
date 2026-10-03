@@ -1,4 +1,5 @@
 import { isUint8Array } from "node:util/types";
+import { outputReviewIdentity } from "../context/agent-output-review.ts";
 import { captureCompanyAsset, companyAssetSnapshot, type CompanyAssetDescriptor } from "../context/agent-company-asset.ts";
 import { captureAgentPrivateReceipt, type AgentPrivateReviewPort } from "../context/creative-agent-private-result.ts";
 import { privateResultId, type PrivateResultDescriptor } from "../context/ai-private-result.ts";
@@ -28,12 +29,9 @@ export function createAgentSafetyReviewService(journal: SafetyReviewJournal, pro
   const review: AgentPrivateReviewPort["review"] = async (metadata, received, signal) => {
     const captured = captureAgentPrivateReceipt({ ...metadata, reviewId: "pending", reviewPolicy: "pending" }), bytes = validate(received, captured);
     // Retention is not part of audit identity: re-downloading the same original image may have a new local expiry.
-    const binding = { userId: captured.userId, generationId: captured.generationId, projectId: captured.projectId, taskId: captured.taskId,
-      scopeHash: captured.scopeHash, idempotencyKey: captured.idempotencyKey, requestFingerprint: captured.requestFingerprint,
-      artifactId: captured.artifactId, providerRequestId: captured.providerRequestId, sha256: captured.sha256, byteLength: captured.byteLength, contentType: captured.contentType };
+    const identity = outputReviewIdentity(captured, scopeHash);
     await journal.assertAcceptance(acceptanceId, scopeHash); signal.throwIfAborted();
-    const dataId = safetyHash(JSON.stringify({ scopeHash, generationId: binding.generationId, artifactId: binding.artifactId }));
-    return run({ dataId, scopeHash, inputSha256: safetyHash(JSON.stringify(binding)), purpose: "asset", sha256: captured.sha256, policyVersion }, bytes, signal);
+    return run({ dataId: identity.dataId, scopeHash, inputSha256: identity.inputSha256, purpose: "asset", sha256: captured.sha256, policyVersion }, bytes, signal);
   };
   return {
     review,

@@ -7,6 +7,7 @@ import { captureAgentRecoverySubmission, requireAgentScope, restoreAgentSubmissi
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import type { createCreativeAgentSubmissionService } from "./creative-agent-submission-service.ts";
 import type { createPrivatePublicationService } from "./ai-private-publication-service.ts";
+import type { OutputReviewSink } from "../context/agent-output-review.ts";
 import { rejectedAgentContent, type AgentFailureSink } from "../context/agent-app-failure.ts";
 
 /** Queries the original bound task only. No task creation, generic retry, URL fetching or default artifact adapter. */
@@ -15,6 +16,7 @@ export function createCreativeAgentPrivateResultService(dependencies: {
   readonly artifacts: AgentPrivateArtifactPort; readonly review: AgentPrivateReviewPort;
   readonly receipts: AgentPrivateReceiptRepository; readonly publication: ReturnType<typeof createPrivatePublicationService>;
   readonly onFailure?: AgentFailureSink;
+  readonly onReviewUnavailable?: OutputReviewSink;
 }, timeoutMs = 60000) {
   const scope = requireAgentScope(dependencies.artifacts.scopeHash);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000) throw agentPrivateResultError();
@@ -47,6 +49,9 @@ export function createCreativeAgentPrivateResultService(dependencies: {
             expiresAt: captured.expiresAt, artifactId: captured.artifactId, providerRequestId: captured.providerRequestId };
           await dependencies.publication.assertAttempt(fence); signal.throwIfAborted();
           const reviewed = await dependencies.review.review(metadata, Buffer.from(bytes), signal); signal.throwIfAborted();
+          if (reviewed.decision === "review" && reviewed.sha256 === hash && dependencies.onReviewUnavailable) {
+            await dependencies.onReviewUnavailable(fence, metadata, reviewed, task.taskVersion ?? 0);
+          }
           if (dependencies.onFailure) {
             const failure = rejectedAgentContent(binding, task.taskVersion, metadata.artifactId, hash, reviewed);
             if (failure) await dependencies.onFailure(fence, failure);

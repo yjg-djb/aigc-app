@@ -8,6 +8,7 @@ import type { AgentPrivateReviewPort } from "../context/creative-agent-private-r
 import { displayIntentOutputs, validateDisplaySubmission, type DisplaySubmissionRepository } from "../context/display-agent-submission.ts";
 import { captureDisplayManifest,assertDisplayResultBinding,displayResultError,type DisplayAgentResultPort,type DisplayResultArtifactPort,type DisplayResultManifest,type DisplayResultRepository } from "../context/display-agent-result.ts";
 import { partialDisplayFailure, rejectedAgentContent, type AgentFailureSink } from "../context/agent-app-failure.ts";
+import type { OutputReviewSink } from "../context/agent-output-review.ts";
 import { captureAgentPrivateBinding } from "../context/creative-agent-private-result.ts";
 
 const sha=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
@@ -16,6 +17,7 @@ export function createDisplayAgentResultService(dependencies:{
  readonly artifacts:DisplayResultArtifactPort;readonly review:AgentPrivateReviewPort;
  readonly repository:DisplayResultRepository;readonly storage:PrivateResultStore;
  readonly onFailure?:AgentFailureSink;
+ readonly onReviewUnavailable?:OutputReviewSink;
 }){
  const {repository,storage}=dependencies,storageIdentity=requirePrivateStorageIdentity(storage.storageIdentity);
  async function bounded<T>(operation:(signal:AbortSignal)=>Promise<T>,external?:AbortSignal):Promise<T>{
@@ -64,10 +66,14 @@ export function createDisplayAgentResultService(dependencies:{
      await repository.assertAttempt(fence);signal.throwIfAborted();
      const metadata={assetId:asset.assetId,kind:asset.kind,qualityReviewId:asset.qualityReviewId,userId:asset.userId,generationId:asset.generationId,
       sha256:asset.sha256,byteLength:asset.byteLength,contentType:asset.contentType,expiresAt:asset.expiresAt};
-     const checked=await dependencies.review.review({...metadata,userId:fence.userId,generationId:fence.generationId,
+     const reviewMetadata={...metadata,userId:fence.userId,generationId:fence.generationId,
       projectId:submission.projectId,taskId:submission.taskId!,scopeHash:submission.scopeHash,idempotencyKey:submission.idempotencyKey,
-      requestFingerprint:submission.requestFingerprint,artifactId:asset.assetId,providerRequestId:snapshot.taskId},Buffer.from(bytes),signal);
+      requestFingerprint:submission.requestFingerprint,artifactId:asset.assetId,providerRequestId:snapshot.taskId};
+     const checked=await dependencies.review.review(reviewMetadata,Buffer.from(bytes),signal);
      signal.throwIfAborted();
+     if(checked.decision==="review"&&checked.sha256===asset.sha256&&dependencies.onReviewUnavailable){
+      await dependencies.onReviewUnavailable(fence,reviewMetadata,checked,snapshot.taskVersion);recordedFailure=true;
+     }
      if(dependencies.onFailure){
       const failure=rejectedAgentContent(captureAgentPrivateBinding(submission),snapshot.taskVersion,asset.assetId,asset.sha256,checked);
       if(failure){await dependencies.onFailure(fence,failure);recordedFailure=true;}

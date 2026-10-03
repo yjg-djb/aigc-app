@@ -44,6 +44,7 @@ function publicView(row: Row): AgentAppTaskView {
   if (row.failure_reason) {
     state = row.status === "failed" ? "failed" : "needs_review";
     reason = row.failure_reason === "upstream_failed" ? "AI_AGENT_UPSTREAM_FAILED" : row.failure_reason === "partial_result" ? "AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"
+      : row.failure_reason === "review_unavailable" ? "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE"
       : row.agent === "creative" ? "AI_AGENT_CONTENT_REVIEW_REQUIRED" : "AI_DISPLAY_CONTENT_REVIEW_REQUIRED";
   }
   if (state === "completed") reason = null;

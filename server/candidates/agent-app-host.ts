@@ -12,6 +12,7 @@ import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHE
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { designerDeploymentEnabled } from "./designer-deployment-profile.mjs";
 import { aiOperationsEnabled } from "./ai-operations-configuration.ts";
+import { verifyOutputReviewSchema } from "../storage/postgres/agent-output-review-schema.ts";
 import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
 
 type Runtime = ReturnType<typeof createAgentAppRuntime>;
@@ -92,9 +93,12 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
       || (resources.designer && (resources.designer.operationsEnabled===true)!==aiOperationsEnabled(environment)))throw agentAppError("AI_OPERATIONS_CONFIGURATION_INVALID",500);
     assertPrivateStorageIdentity(configuration.storageIdentity, resources.storage.storageIdentity);
     const candidateSchema = createDesignerOrderHostSchemaVerifier({ environment, database });
-    const verifySchema = () => candidateSchema ? candidateSchema.verify()
-      : verifyAgentAppSchema(database, designerEnabled, tryOnEnabled, configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
-    const runtime = createAgentAppRuntime({ ...resources, timingSink: event => logger.info("agent_delivery_stage", { ...event }),
+    const verifySchema = async () => {
+      if (candidateSchema) await candidateSchema.verify();
+      else await verifyAgentAppSchema(database, designerEnabled, tryOnEnabled, configuration.heldAdjudicationEnabled, configuration.tryOnV2Enabled, configuration.managementEnabled);
+      if (configuration.outputReviewResolutionEnabled) await verifyOutputReviewSchema(database);
+    };
+    const runtime = createAgentAppRuntime({ ...resources, outputReviewResolutionEnabled: configuration.outputReviewResolutionEnabled, timingSink: event => logger.info("agent_delivery_stage", { ...event }),
       confirmationTimingSink: event => logger.info("agent_confirmation_stage", { ...event }), database, tryOnV2Enabled: configuration.tryOnV2Enabled, workerId: configuration.workerId, policies: configuration.policies,
       async authenticate(request) {
         if (typeof request.headers.authorization !== "string" || !/^Bearer\s+[^\s]+$/iu.test(request.headers.authorization)) {

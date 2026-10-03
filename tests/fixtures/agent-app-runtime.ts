@@ -68,7 +68,7 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
     const data = [...displayTasks.values()].map(row => row.data.get(String(address))).find(Boolean)!;
     return new Response(new Uint8Array(data), { headers: { "Content-Type": "image/png" } });
   }) });
-  const review = { review: vi.fn(async (meta: { sha256: string }): Promise<Awaited<ReturnType<AgentPrivateReviewPort["review"]>>> => ({ decision: controls.block ? "block" : "allow", sha256: meta.sha256, reviewId: randomUUID(), policyVersion: "synthetic-only" })) };
+  const review = { review: vi.fn<AgentPrivateReviewPort["review"]>(async meta => ({ decision: controls.block ? "block" : "allow", sha256: meta.sha256, reviewId: randomUUID(), policyVersion: "synthetic-only" })) };
   const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds, undeliveredPolicy }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1", dispatchTtlSeconds, undeliveredPolicy } };
   let progress: AgentAppRuntimeOptions["progress"];
   const timingEvents: AgentDeliveryTimingEvent[] = [];
