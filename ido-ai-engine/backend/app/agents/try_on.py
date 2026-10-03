@@ -14,7 +14,12 @@ from app.schemas.presentation import (
     TryOnInput,
 )
 from app.schemas.try_on_review import TryOnVisualReview
-from app.skills.presentation import PresentationSkillInput, _fidelity_context
+from app.skills.presentation import (
+    PRESENTATION_COPY_EXCLUSIONS,
+    PRODUCT_LETTERING_POLICY,
+    PresentationSkillInput,
+    _fidelity_context,
+)
 
 # Reserve space for an 8 MiB candidate plus JSON within the existing 48 MB vision wire limit.
 MAX_TRY_ON_REFERENCE_BYTES = 24 * 1024 * 1024
@@ -93,6 +98,7 @@ def try_on_prompt(value: PresentationAgentInput, plan: PresentationPlan) -> Pres
         "Show enough of EVERY selected garment to verify its design; include the legs when "
         "bottoms or a one-piece are selected. Natural occlusion may hide minor details but "
         "cannot hide an entire selected garment. Do not create a collage or comparison board.",
+        PRODUCT_LETTERING_POLICY,
         f"Scene: {value.options.scene_description}",
     ]
     if outfit.contract_version == "try_on_v2":
@@ -125,7 +131,7 @@ def try_on_prompt(value: PresentationAgentInput, plan: PresentationPlan) -> Pres
         prompt="\n".join(sections),
         negative_prompt="different person, multiple people, missing garment, duplicate garment, "
         "swapped patterns, redesigned clothes, cropped-out selected garment, broken anatomy, "
-        "collage, contact sheet, text, watermark",
+        f"collage, contact sheet, {PRESENTATION_COPY_EXCLUSIONS}",
         reference_urls=references,
         width=1024,
         height=1536,

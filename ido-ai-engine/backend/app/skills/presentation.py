@@ -14,6 +14,18 @@ from app.schemas.presentation import (
 )
 from app.skills.base import BaseSkill, SkillContext
 
+# Presentation copy must not erase lettering already approved as product design.
+PRODUCT_LETTERING_POLICY = (
+    "Preserve the source product's existing engraving, lettering and graphics exactly, "
+    "including their wording and placement. Do not add captions, headlines, overlaid text "
+    "or unrequested marks outside the product. Provider-generated provenance labels are "
+    "separate from product design and presentation copy. "
+)
+PRESENTATION_COPY_EXCLUSIONS = (
+    "unrequested overlaid text, added captions, added headlines, invented marks, "
+    "added decorative watermarks"
+)
+
 
 @dataclass(frozen=True, slots=True)
 class PresentationPlanningInput:
@@ -804,14 +816,15 @@ class SceneSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
                 "Do not output a grid, collage, contact sheet, split frame, inset, comparison "
                 "board or multi-panel composition. Choose the one camera view that best proves "
                 "the product's primary use and critical visible structure. "
-                f"{source_handling} "
+                f"{source_handling} {PRODUCT_LETTERING_POLICY}"
                 f"Scene preference: {skill_input.options.scene_description}. "
                 f"Category direction: {skill_input.plan.scene_direction}\n"
                 f"{_fidelity_context(skill_input)}"
             ),
             negative_prompt=(
                 "changed design, changed proportions, changed motif, changed placement, "
-                "changed colors, duplicate product, extra product, watermark, logo, text,"
+                "changed colors, duplicate product, extra product, "
+                f"{PRESENTATION_COPY_EXCLUSIONS},"
                 " grid, collage, contact sheet, design board, split screen, multi-panel, inset,"
                 f"{category_negative}"
             ),
@@ -868,17 +881,18 @@ class PosterPromptSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
         return PresentationPrompt(
             kind=PresentationAssetKind.POSTER,
             prompt=(
-                "Create a premium text-free commercial campaign key visual around the exact "
-                "supplied product. Reserve clean negative space for deterministic APP typography. "
+                "Create a premium commercial campaign key visual around the exact supplied "
+                "product. Reserve clean negative space for later APP captions and headlines. "
+                f"{PRODUCT_LETTERING_POLICY}"
                 f"{vehicle_wrap_rule}"
                 f"Campaign concept: {skill_input.options.headline}. "
                 f"{skill_input.plan.poster_direction}\n{_fidelity_context(skill_input)}"
             ),
             negative_prompt=(
                 "changed product, changed silhouette, changed motif, changed placement, "
-                f"{vehicle_wrap_negative}changed colors, clutter, watermark, letters, words, "
-                "typography, caption, "
-                "misspelled text, duplicate product"
+                f"{vehicle_wrap_negative}changed colors, clutter, "
+                f"{PRESENTATION_COPY_EXCLUSIONS}, "
+                "altered product lettering, duplicate product"
             ),
             reference_urls=[skill_input.design_asset.url],
             width=1024,

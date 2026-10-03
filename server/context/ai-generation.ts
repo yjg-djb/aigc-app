@@ -208,7 +208,13 @@ export function normalizeDisplaySessionInput(value:unknown):DisplaySessionCreate
 }
 export function buildGenerationPrompt(input:Readonly<Record<string,unknown>>,kind:GenerationKind):string{
   const title=String(input.title),productType=String(input.productType),prompt=String(input.prompt);
-  return kind==="scene"?`Create a realistic presentation scene for ${title} (${productType}). Preserve the exact product design. ${prompt}. No text, logo or watermark.`:`Create a production-feasible product design for ${title} (${productType}). Preserve its category and functional structure. ${prompt}. No text, logo or watermark.`;
+  const productTextPolicy = kind === "scene"
+    ? "Preserve existing on-product lettering, engraving and graphics from the supplied design."
+    : "Honor requested on-product lettering, engraving and original graphics.";
+  const overlayPolicy = "Do not add unrequested captions, labels or graphic marks outside the product.";
+  return kind === "scene"
+    ? `Create a realistic presentation scene for ${title} (${productType}). Preserve the exact product design. ${prompt}. ${productTextPolicy} ${overlayPolicy}`
+    : `Create a production-feasible product design for ${title} (${productType}). Preserve its category and functional structure. ${prompt}. ${productTextPolicy} ${overlayPolicy}`;
 }
 export function assessGenerationSafety(input:Readonly<Record<string,unknown>>):SafetyAssessment{
   const text=JSON.stringify(input).toLowerCase();const categories:string[]=[],ruleIds:string[]=[];
