@@ -21,6 +21,13 @@ spec.loader.exec_module(M)
 SECRET = b'a' * 64 + b'\n'
 OWNER = 'b' * 32
 CID, DBID, NETID = 'c' * 64, 'd' * 64, 'e' * 64
+# Read-only evidence from the exact DB_IMAGE on 2026-10-03, not an unlabelled
+# upstream Postgres fixture: the deployed image adds the pgvector package.
+DB_IMAGE_LABELS = {
+    'io.ido.ai.pgvector-package-sha256': '9aea9c1617bc99991d3730cfbf5878a0e9dc377e0d3d5ca2e41488a2309319bc',
+    'io.ido.ai.pgvector-version': '0.8.6-1.pgdg13+1',
+    'io.ido.ai.postgres-base': 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94',
+}
 
 
 def output(value, code=0, stderr=b''):
@@ -35,7 +42,8 @@ def successful(operation='check', present=False):
 
 
 class DockerFixture:
-    def __init__(self, operation='check', proof=None, fault=None):
+    def __init__(self, operation='check', proof=None, fault=None, image_labels=DB_IMAGE_LABELS):
+        self.image_labels = copy.deepcopy(image_labels)
         self.operation, self.fault = operation, fault
         self.proof = successful(operation) if proof is None else proof
         self.calls, self.created, self.started, self.removed = [], False, False, False
@@ -54,14 +62,36 @@ class DockerFixture:
                 value['internal'] = False
             return output(value)
         if args[:2] == ['image', 'inspect']:
+            if args[-1] == M.DB_IMAGE:
+                value = {'id': M.DB_IMAGE, 'labels': self.image_labels}
+                if self.fault == 'db-image-id':
+                    value['id'] = 'sha256:' + 'f' * 64
+                if self.fault == 'db-image-labels-missing':
+                    del value['labels']
+                return output(value)
             return output({'id': M.IMAGE, 'volumes': None})
         if args[:2] == ['inspect', '--type'] and args[-1].endswith('-app-db'):
-            return output({'id': DBID, 'image': M.DB_IMAGE, 'running': True,
+            value = {'id': DBID, 'image': M.DB_IMAGE, 'running': True,
                 'started': 'fixed' if self.fault != 'db-restarted' or self.network_reads < 2 else 'changed',
                 'restarts': 0,
-                'labels': {M.BASE_LABEL + 'deployment': M.ID, M.BASE_LABEL + 'role': 'app-db',
-                           M.BASE_LABEL + 'runtime': 'linux-v1'},
-                'networks': {M.NETWORK: {'NetworkID': NETID, 'IPAddress': '172.26.0.2'}}})
+                'labels': {**(self.image_labels or {}), M.BASE_LABEL + 'deployment': M.ID,
+                           M.BASE_LABEL + 'role': 'app-db', M.BASE_LABEL + 'runtime': 'linux-v1'},
+                'networks': {M.NETWORK: {'NetworkID': NETID, 'IPAddress': '172.26.0.2'}}}
+            if self.fault == 'db-label-extra':
+                value['labels']['foreign.label'] = 'not-from-image'
+            if self.fault == 'db-label-required-missing':
+                del value['labels'][M.BASE_LABEL + 'deployment']
+            if self.fault == 'db-label-required-changed':
+                value['labels'][M.BASE_LABEL + 'role'] = 'identity-db'
+            if self.fault == 'db-label-inherited-missing':
+                del value['labels']['io.ido.ai.pgvector-version']
+            if self.fault == 'db-label-inherited-changed':
+                value['labels']['io.ido.ai.pgvector-version'] = 'foreign-version'
+            if self.fault == 'db-image':
+                value['image'] = 'sha256:' + 'f' * 64
+            if self.fault == 'db-extra-network':
+                value['networks']['foreign-network'] = {'NetworkID': 'f' * 64, 'IPAddress': '10.0.0.2'}
+            return output(value)
         if args[0] == 'create':
             self.created = True
             if self.fault == 'create-timeout':
@@ -149,6 +179,50 @@ class TransportTests(unittest.TestCase):
         self.assertNotEqual(create[create.index('--name') + 1], 'ido-mobile-candidate-v1-' + M.ID + '-app-db')
         self.assertEqual(create[create.index('--entrypoint=node') + 1], M.IMAGE)
         self.assertNotIn('-v', create)
+
+    def test_exact_inherited_image_labels_are_accepted_without_weakening_container_match(self):
+        with self.fixture() as value:
+            self.assertEqual(M.operate('check')['status'], 'output-review-schema-not-installed')
+            db_inspect = next(args for args, _ in value.calls if args[:2] == ['image', 'inspect'])
+            self.assertEqual(db_inspect[-1], M.DB_IMAGE)
+            self.assertEqual(value.image_labels, DB_IMAGE_LABELS)
+            row = json.loads(value.docker(['inspect', '--type', 'container', 'fixture-app-db']).stdout)
+            self.assertEqual(len(row['labels']), 6)
+            self.assertEqual(row['labels'], {**DB_IMAGE_LABELS, M.BASE_LABEL + 'deployment': M.ID,
+                M.BASE_LABEL + 'role': 'app-db', M.BASE_LABEL + 'runtime': 'linux-v1'})
+
+    def test_optional_image_labels_accept_null_or_empty_dictionary(self):
+        for labels in (None, {}):
+            with self.subTest(labels=labels), self.fixture(image_labels=labels) as value:
+                self.assertEqual(M.operate('check')['status'], 'output-review-schema-not-installed')
+                self.assertTrue(value.removed)
+
+    def test_missing_or_changed_image_identity_and_invalid_labels_fail_before_credentials(self):
+        cases = [{'fault': 'db-image-id'}, {'fault': 'db-image-labels-missing'},
+                 {'image_labels': []}, {'image_labels': 'invalid'}, {'image_labels': {'label': False}}]
+        for case in cases:
+            with self.subTest(case=case), self.fixture(**case) as value:
+                with self.assertRaisesRegex(M.Refused, 'CANDIDATE_DATABASE_IMAGE_CHANGED'):
+                    M.operate('check')
+                self.assertFalse(value.created)
+                self.assertFalse(value.started)
+
+    def test_extra_missing_or_changed_database_labels_are_rejected(self):
+        for fault in ('db-label-extra', 'db-label-required-missing', 'db-label-required-changed',
+                      'db-label-inherited-missing', 'db-label-inherited-changed'):
+            with self.subTest(fault=fault), self.fixture(fault=fault) as value:
+                with self.assertRaisesRegex(M.Refused, 'CANDIDATE_DATABASE_CHANGED'):
+                    M.operate('check')
+                self.assertFalse(value.created)
+                self.assertFalse(value.started)
+
+    def test_wrong_database_image_and_multiple_networks_still_fail(self):
+        for fault in ('db-image', 'db-extra-network'):
+            with self.subTest(fault=fault), self.fixture(fault=fault) as value:
+                with self.assertRaisesRegex(M.Refused, 'CANDIDATE_DATABASE_CHANGED'):
+                    M.operate('check')
+                self.assertFalse(value.created)
+                self.assertFalse(value.started)
 
     def test_foreign_or_external_network_refused_before_create(self):
         with self.fixture(fault='external-network') as value:

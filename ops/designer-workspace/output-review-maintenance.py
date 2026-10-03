@@ -150,14 +150,24 @@ def topology():
         and network.get('name') == NETWORK and network.get('driver') == 'bridge' and network.get('internal') is True
         and network.get('labels') == {BASE_LABEL + 'deployment': ID, BASE_LABEL + 'role': 'app-data',
                                     BASE_LABEL + 'runtime': 'linux-v1'}, 'network', 'CANDIDATE_NETWORK_CHANGED')
+    image_format = '{"id":{{json .Id}},"labels":{{json .Config.Labels}}'
+    db_image = decoded(docker(['image', 'inspect', '--format', image_format, DB_IMAGE],
+                             stage='database').stdout, 'database')
+    image_labels = db_image.get('labels')
+    require(db_image.get('id') == DB_IMAGE and 'labels' in db_image
+        and (image_labels is None or (type(image_labels) is dict
+            and all(type(key) is str and type(value) is str for key, value in image_labels.items()))),
+        'database', 'CANDIDATE_DATABASE_IMAGE_CHANGED')
+    # Docker inherits image labels; match the existing runtime's full merge.
+    expected_labels = {**(image_labels or {}), BASE_LABEL + 'deployment': ID,
+                       BASE_LABEL + 'role': 'app-db', BASE_LABEL + 'runtime': 'linux-v1'}
     db_format = ('{"id":{{json .Id}},"image":{{json .Image}},"running":{{json .State.Running}},'
         '"started":{{json .State.StartedAt}},"restarts":{{json .RestartCount}},'
         '"labels":{{json .Config.Labels}},"networks":{{json .NetworkSettings.Networks}}}')
     db = decoded(docker(['inspect', '--type', 'container', '--format', db_format,
                          'ido-mobile-candidate-v1-' + ID + '-app-db'], stage='database').stdout, 'database')
     require(re.fullmatch('[a-f0-9]{64}', db.get('id', '')) is not None and db.get('image') == DB_IMAGE
-        and db.get('running') is True and db.get('labels') == {BASE_LABEL + 'deployment': ID,
-            BASE_LABEL + 'role': 'app-db', BASE_LABEL + 'runtime': 'linux-v1'}
+        and db.get('running') is True and db.get('labels') == expected_labels
         and set(db.get('networks', {})) == {NETWORK}, 'database', 'CANDIDATE_DATABASE_CHANGED')
     endpoint = db['networks'][NETWORK]
     member = network.get('containers', {}).get(db['id'], {})
