@@ -8,6 +8,8 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CompactChip } from "../../shared/ui/CompactChip";
 import { zhCN } from "../../shared/messages/zh-CN";
+import type { BasicAttributes, AttributeGroup } from "./productAttributes.ts";
+import { productAttributeCopy as attributeCopy } from "../../shared/messages/productAttributes.ts";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 
 export type TemplateCategory = "recommended" | "shop" | "mine" | "saved";
@@ -69,40 +71,30 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
   );
 }
 
-export type AttributeState = { material: string; tone: string; accent: string; size: string; engraving: string; position: string };
-
-export function AttributePanel({ value, title, onChange, onClose }: { value: AttributeState; title: string; onChange: (next: AttributeState) => void; onClose: () => void }) {
+export type AttributeState = BasicAttributes;
+export function AttributePanel({ value, title, groups = [], status, onRetry, onChange, onClose }: {
+  value: BasicAttributes; title: string; groups?: readonly AttributeGroup[]; status?: string;
+  onRetry?: () => void; onChange: (key: string, option: string) => void; onClose: () => void;
+}) {
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
-  const set = <K extends keyof AttributeState>(key: K, next: AttributeState[K]) => onChange({ ...value, [key]: next });
-  return (
-    <SheetSurface style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
-      <View style={styles.handle} />
-      <View style={styles.sheetHeader}>
-        <View style={styles.sheetTitleRow}><Text accessibilityRole="header" style={[styles.sheetTitle, styles.headerCopy]}>属性设置</Text><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={24} /></Pressable></View>
-        <Text style={styles.sheetSubtitle}>{title}</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text>
-      </View>
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
-        <ChoiceSection label="材质" options={["防水尼龙", "再生聚酯", "轻量棉"]} selected={value.material} onSelect={(next) => set("material", next)} />
-        <ColorSection label="主色" options={[["黑 / 白", "#111827"], ["熔岩红", "#B4232C"], ["冰川蓝", "#9ED8E5"], ["雾灰", "#9CA3AF"]]} selected={value.tone} onSelect={(next) => set("tone", next)} />
-        <ColorSection label="辅色" options={[["冷白", "#F8FAFC"], ["银灰", "#CBD5E1"], ["冷青", "#22D3EE"], ["炭黑", "#1F2937"]]} selected={value.accent} onSelect={(next) => set("accent", next)} />
-        <View style={[styles.splitRow, layoutPolicy.isLargeText && styles.splitRowLarge]}>
-          <View style={styles.splitBlock}><ChoiceSection compact label="尺码" options={["S", "M", "L", "XL"]} selected={value.size} onSelect={(next) => set("size", next)} /></View>
-          <View style={styles.splitBlock}><Text style={styles.sectionLabel}>刻字 <Text style={styles.sectionValue}>{value.engraving.length}/16</Text></Text><TextInput accessibilityLabel="刻字内容" maxLength={16} value={value.engraving} onChangeText={(next) => set("engraving", next)} placeholder="名字 / 日期 / 暗号" placeholderTextColor={colors.quiet} style={styles.engravingInput} /></View>
-        </View>
-        <ChoiceSection label="图案位置" options={["胸前", "袖口", "后背", "侧缝"]} selected={value.position} onSelect={(next) => set("position", next)} />
-        <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>应用属性</Text></Pressable>
-      </ScrollView>
-    </SheetSurface>
-  );
-}
-
-function ChoiceSection({ label, options, selected, onSelect, compact = false }: { label: string; options: readonly string[]; selected: string; onSelect: (value: string) => void; compact?: boolean }) {
-  return <View style={[styles.choiceSection, compact && styles.choiceSectionCompact]}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.choiceRow}>{options.map((item) => <CompactChip key={item} label={item} selected={selected === item} onPress={() => onSelect(item)} />)}</View></View>;
-}
-
-function ColorSection({ label, options, selected, onSelect }: { label: string; options: readonly (readonly [string, string])[]; selected: string; onSelect: (value: string) => void }) {
-  const { isLargeText } = resolveMobileLayoutPolicy(useWindowDimensions());
-  return <View style={styles.choiceSection}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.colorRow}>{options.map(([name, color]) => <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: selected === name }} onPress={() => onSelect(name)} style={({ pressed }) => [styles.colorChoice, isLargeText && styles.colorChoiceLarge, selected === name && styles.colorChoiceActive, pressed && styles.pressed]}><View style={[styles.swatch, { backgroundColor: color }]} /><Text style={styles.colorName}>{name}</Text>{selected === name ? <View style={styles.colorCheck}><AppIcon color={colors.inverse} name="check" size={8} /></View> : null}</Pressable>)}</View></View>;
+  const summary = groups.map(group => value[group.key]).filter(Boolean).join(" · ");
+  return <SheetSurface style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+    <View style={styles.handle} />
+    <View style={styles.sheetHeader}>
+      <View style={styles.sheetTitleRow}><Text accessibilityRole="header" style={[styles.sheetTitle, styles.headerCopy]}>{attributeCopy.title}</Text><Pressable accessibilityLabel={attributeCopy.close} accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={24} /></Pressable></View>
+      <Text style={styles.sheetSubtitle}>{title}</Text>
+      {summary ? <Text style={styles.attributeSummary}>{summary}</Text> : null}
+    </View>
+    <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
+      {status || groups.length === 0 ? <Text accessibilityLiveRegion="polite" style={styles.sheetSubtitle}>{status ?? attributeCopy.empty}</Text> : null}
+      {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{attributeCopy.retry}</Text></Pressable> : null}
+      {groups.map(group => <View key={group.key} style={styles.choiceSection}>
+        <Text style={styles.sectionLabel}>{group.label} <Text style={styles.sectionValue}>{value[group.key] ?? ""}</Text></Text>
+        <View style={styles.choiceRow}>{group.options.map(option => <CompactChip key={option} label={option} selected={value[group.key] === option} onPress={() => onChange(group.key, option)} />)}</View>
+      </View>)}
+      {groups.length ? <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{attributeCopy.apply}</Text></Pressable> : null}
+    </ScrollView>
+  </SheetSurface>;
 }
 
 export function ReferencePanel({ error, onError, onRetry, onUse }: { error: boolean; onError: () => void; onRetry: () => void; onUse: (name: string) => void }) {
@@ -184,23 +176,11 @@ const styles = StyleSheet.create({
   attributeSummary: { ...typography.utility, color: colors.teal, fontWeight: "800", marginTop: 3 },
   attributeScroll: { flexShrink: 1 },
   choiceSection: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginBottom: 9 },
-  choiceSectionCompact: { marginBottom: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   sectionLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   sectionValue: { ...typography.utility, color: colors.muted, fontWeight: "700" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  colorRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  colorChoiceLarge: { flexBasis: "45%" },
-  colorChoice: { flex: 1, minWidth: 0, borderRadius: 14, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 7 },
-  colorChoiceActive: { borderWidth: 2, borderColor: colors.ink },
-  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.surface },
-  colorName: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900", marginTop: 5 },
-  colorCheck: { position: "absolute", right: 5, top: 5, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   selectAction: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   pressed: { opacity: 0.68 },
-  splitRow: { flexDirection: "row", gap: 9, marginBottom: 9 },
-  splitRowLarge: { flexDirection: "column" },
-  splitBlock: { flex: 1, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11 },
-  engravingInput: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 10, marginTop: 8, ...typography.small, color: colors.ink },
   primaryButton: { minHeight: touchTargets.minimum, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 7, marginBottom: 8 },
   primaryButtonText: { ...typography.body, color: colors.inverse, fontWeight: "900" },
   utilityPanel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 30 },

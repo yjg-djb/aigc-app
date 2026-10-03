@@ -1,0 +1,74 @@
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { PublicProductDetail, PublicProductVariant, PublicCatalogPresentationRead } from "../src/shared/catalog/publicCatalogTypes";
+import { productAttributes, selectProductAttribute, visibleBasicAttributes } from "../src/features/create/productAttributes";
+import { readProductAttributes } from "../src/features/create/useProductAttributes";
+import { ProductAttributePanel } from "../src/features/create/ProductAttributePanel";
+
+const transport = vi.hoisted(() => ({ getProductDetail: vi.fn() }));
+vi.mock("../src/shared/catalog/publicCatalogRepository", () => ({ createPublicCatalogRepository: () => transport }));
+vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { requestWithMetadata: vi.fn() } }));
+const variant = (id: string, productId: string, attributes: Record<string, string>): PublicProductVariant =>
+  ({ id, productId, attributes, name: id, imageUrl: null, stock: 5, price: 100, priceVersion: "v1" });
+const ring = [variant("r1", "ring", { 材质: "925银", 颜色: "银色", 戒围: "12号", 刻字: "不能出现在面板", 图案位置: "内侧" }),
+  variant("r2", "ring", { 材质: "18K金", 颜色: "金色", 戒围: "14号" })];
+function page(id: string, rows: PublicProductVariant[], cursor: string | null = null, version = "v1"): PublicCatalogPresentationRead<PublicProductDetail, "none"> {
+  const shipping = { method: "快递", fee: 0 }, deliveryDays = { minimum: 2, maximum: 3 };
+  return { auth: "none", scope: "public-product-detail", clientRequestId: "test", requestId: "test", traceId: null, value: {
+    product: { id, name: id, storeId: null, category: "product", resourceType: "product", description: null, coverUrl: null,
+      gallery: [], basePrice: 100, currency: "CNY", deliveryDays, afterSalesSummary: "", shipping, priceVersion: version,
+      priceUpdatedAt: "2026-10-03T00:00:00Z", customizable: true, metadata: {}, store: null },
+    variants: { total: rows.length, items: rows, nextCursor: cursor },
+    commerce: { checkedAt: "2026-10-03T00:00:00Z", deliveryDays, afterSalesSummary: "", shipping, priceVersion: version, priceUpdatedAt: "2026-10-03T00:00:00Z" },
+    reviews: { average: 0, total: 0, items: [], nextCursor: null },
+  } };
+}
+const flush = async () => { await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); }); };
+afterEach(() => { cleanup(); transport.getProductDetail.mockReset(); });
+
+it("uses only the selected merchant product's physical specs, without artwork controls or clothing defaults", () => {
+  const model = productAttributes([...ring, variant("shirt", "shirt", { material: "防水尼龙", size: "M" })], "ring");
+  expect(model.groups.map(g => g.key)).toEqual(["material", "tone", "size"]);
+  expect(visibleBasicAttributes(model, { material: "防水尼龙", size: "M", engraving: "old", position: "胸前" })).toEqual({});
+  expect(model.groups.flatMap(g => g.options)).not.toContain("防水尼龙");
+  const selected = selectProductAttribute(model, { material: "925银", tone: "银色", size: "12号" }, "tone", "金色");
+  expect(selected).toEqual({ material: "18K金", tone: "金色", size: "14号" });
+  expect(model.variants).toContainEqual(selected);
+  expect(selectProductAttribute(model, {}, "tone", "蓝色")).toEqual({});
+});
+
+it("reads all variant pages and refuses a mixed product, changing price snapshot or repeated cursor", async () => {
+  const read = vi.fn().mockResolvedValueOnce(page("ring", ring.slice(0,1), "next")).mockResolvedValueOnce(page("ring", ring.slice(1)));
+  expect((await readProductAttributes({ getProductDetail: read }, "ring")).groups.find(g => g.key === "size")?.options).toEqual(["12号", "14号"]);
+  expect(read.mock.calls[1]?.[1]).toMatchObject({ variantCursor: "next" });
+  for (const bad of [page("shirt", []), page("ring", [variant("bad", "shirt", { size: "M" })])]) {
+    await expect(readProductAttributes({ getProductDetail: vi.fn().mockResolvedValue(bad) }, "ring")).rejects.toThrow("PRODUCT_CHANGED");
+  }
+  await expect(readProductAttributes({ getProductDetail: vi.fn().mockResolvedValueOnce(page("ring", ring.slice(0,1), "next")).mockResolvedValueOnce(page("ring", ring.slice(1), null, "v2")) }, "ring")).rejects.toThrow("PRODUCT_CHANGED");
+  await expect(readProductAttributes({ getProductDetail: vi.fn().mockResolvedValueOnce(page("ring", ring.slice(0,1), "next")).mockResolvedValueOnce(page("ring", [], "next")) }, "ring")).rejects.toThrow("VARIANT_CURSOR_REPEATED");
+});
+
+it("drops a late old-template response and only submits specs from the current template", async () => {
+  let release!: (value: PublicCatalogPresentationRead<PublicProductDetail, "none">) => void;
+  transport.getProductDetail.mockImplementation((id: string) => id === "old"
+    ? new Promise(resolve => { release = resolve; }) : Promise.resolve(page("ring", ring)));
+  const change = vi.fn(), close = vi.fn();
+  const view = render(<ProductAttributePanel productId="old" title="旧模板" value={{}} onChange={change} onClose={close} />);
+  view.rerender(<ProductAttributePanel productId="ring" title="戒指" value={{}} onChange={change} onClose={close} />); await flush();
+  expect(view.queryByText("图案位置")).toBeNull(); expect(view.queryByLabelText("刻字内容")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "金色" }));
+  expect(change).toHaveBeenCalledExactlyOnceWith({ material: "18K金", tone: "金色", size: "14号" });
+  await act(async () => { release(page("old", [variant("old", "old", { material: "防水尼龙", size: "M" })])); });
+  expect(view.queryByRole("button", { name: "M" })).toBeNull();
+  expect(view.getByRole("button", { name: "925银" })).toBeDefined();
+});
+
+it("offers a retry after a catalog failure without inventing defaults or writing attributes", async () => {
+  transport.getProductDetail.mockRejectedValueOnce(Error("offline")).mockResolvedValueOnce(page("ring", []));
+  const change = vi.fn(), view = render(<ProductAttributePanel productId="ring" title="戒指" value={{}} onChange={change} onClose={() => {}} />);
+  await flush(); expect(view.getByText("商品属性未能加载")).toBeDefined();
+  expect(view.queryByText("防水尼龙")).toBeNull(); expect(change).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "重试" })); await flush();
+  expect(view.getByText("商家暂未提供基础属性")).toBeDefined();
+  expect(view.queryByRole("button", { name: "应用属性" })).toBeNull();
+});

@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   shell: { flex: 1, minHeight: 0, overflow: "hidden", borderBottomLeftRadius: 26, borderBottomRightRadius: 26, backgroundColor: colors.surface },
   composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
   conversationHidden: { display: "none" },
-  header: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingHorizontal: 12 },
+  header: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingLeft: 12, paddingRight: spacing.xs },
   identityGroup: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   identityButton: { flexShrink: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },

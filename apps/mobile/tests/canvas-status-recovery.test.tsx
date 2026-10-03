@@ -7,6 +7,25 @@ import { aiCanvasCopy as copy } from "../src/shared/messages/aiCanvas";
 vi.mock("../src/shared/ui/OutlineIcon", () => ({ OutlineIcon: () => null }));
 afterEach(cleanup);
 
+
+it("keeps a settled content rejection dismissible without offering an ineffective reload", () => {
+  const onReload = vi.fn(), onTaskReload = vi.fn();
+  const props = { loading: false, busy: false, uncertain: false, error: copy.imageError,
+    primaryError: "出图请求未通过内容检查，请修改描述后重试。", primaryErrorCanReload: false,
+    onReload, onTaskReload };
+  const view = render(<CanvasGenerationStatus {...props} task={null} />);
+  expect(view.queryByRole("button", { name: copy.retryRead })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: copy.dismissError }));
+  expect(view.queryByText(props.primaryError)).toBeNull();
+  expect(onReload).not.toHaveBeenCalled();
+  const task = designerTask("80000000-0000-4000-8000-000000000001");
+  view.rerender(<CanvasGenerationStatus {...props} task={{ ...task, state: "failed", reason: "AI_AGENT_UPSTREAM_FAILED", billing: { ...task.billing, state: "reserved" } }} />);
+  expect(view.getByText(copy.failureHeld)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: copy.retryRead }));
+  expect(onTaskReload).toHaveBeenCalledOnce();
+});
+
+
 it("does not report the previous settled failure while a new designer turn is waiting for its task", () => {
   const task = { ...designerTask("80000000-0000-4000-8000-000000000001"), state: "failed" as const,
     billing: { ...designerTask("80000000-0000-4000-8000-000000000001").billing, state: "released" as const } };

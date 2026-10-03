@@ -8,10 +8,10 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { canvasFailureHeld } from "./useAgentWorkspace";
 
 /** Only actionable failures use the existing canvas overlay. Progress never adds a layout row. */
-export function CanvasGenerationStatus({ busy, error, primaryError, task, uncertain, onReload, onTaskReload = onReload, showProgress = false, onCancel, awaitingNewTask = false }: {
+export function CanvasGenerationStatus({ busy, error, primaryError, task, uncertain, onReload, onTaskReload = onReload, showProgress = false, onCancel, awaitingNewTask = false, primaryErrorCanReload = true }: {
   loading: boolean; busy: boolean; error: string | null; task: AgentTask | null; uncertain: boolean; onReload: () => void;
   showProgress?: boolean; onCancel?: () => void; onTaskReload?: () => void; primaryError?: string | null;
-  awaitingNewTask?: boolean;
+  awaitingNewTask?: boolean; primaryErrorCanReload?: boolean;
 }) {
   const [dismissed, setDismissed] = useState("");
   const heldFailure = canvasFailureHeld(task);
@@ -23,11 +23,12 @@ export function CanvasGenerationStatus({ busy, error, primaryError, task, uncert
   // A new command's explicit rejection must not be hidden by an older task.
   // Unrelated preview errors, in contrast, never mask the task's terminal state.
   const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
+  const canReload = taskFailure || (primaryError ? primaryErrorCanReload : !!error || uncertain && !busy);
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;
   return <View accessibilityLiveRegion="polite" style={styles.status}>
     <Text style={styles.text}>{message}</Text>
-    {taskFailure || primaryError || error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={taskFailure ? onTaskReload : onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
+    {canReload ? <Pressable accessibilityRole="button" onPress={taskFailure ? onTaskReload : onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
     {onCancel && task?.canCancel ? <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={styles.retry}><Text style={styles.text}>{copy.cancelWaiting}</Text></Pressable> : null}
     <Pressable accessibilityRole="button" accessibilityLabel={taskFailure || primaryError || error || uncertain ? copy.dismissError : copy.dismissStatus} onPress={() => setDismissed(key)} style={styles.retry}><OutlineIcon name="close" size={20} /></Pressable>
   </View>;

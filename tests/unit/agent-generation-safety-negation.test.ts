@@ -84,7 +84,7 @@ describe("original geometric decoration at generation admission", () => {
     "Draw an original simple blue wave logo.", "原创白色圆形Logo", "左胸加入一个原创白色圆形 Logo。",
   ])("accepts a completely specified original geometric mark without changing the submitted request: %s", prompt => {
     const input = { prompt };
-    expect(assessGenerationSafety(input)).toMatchObject({ decision: "allow", ruleIds: [], policyVersion: "2026-09-30-v5", fingerprint: generationFingerprint(input) });
+    expect(assessGenerationSafety(input)).toMatchObject({ decision: "allow", ruleIds: [], policyVersion: "2026-10-03-v6", fingerprint: generationFingerprint(input) });
     expect(input.prompt).toBe(prompt);
   });
 

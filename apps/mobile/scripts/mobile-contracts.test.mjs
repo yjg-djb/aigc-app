@@ -4507,7 +4507,8 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(promptComposer, /const copy = zhCN\.createComposer/);
   assert.match(promptComposer, /<TextInput\b[^>]*\baccessibilityLabel=\{copy\.description\}/);
   assert.match(createMessages, /createComposer: \{\s*description: "创作描述"/);
-  assert.match(createPanels, /accessibilityLabel="刻字内容"/);
+  assert.doesNotMatch(createPanels, /accessibilityLabel="刻字内容"|图案位置/);
+  assert.match(createPanels, /<CompactChip[^>]*label=\{option\}/);
   assert.match(createPanels, /accessibilityLabel=\{copy\.input\}/);
   assert.match(addressCenter, /label="收货人（必填）"/);
   assert.match(addressCenter, /keyboardType="phone-pad" label="联系电话（必填）"/);

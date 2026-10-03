@@ -1,6 +1,9 @@
 export const aiCanvasCopy = {
   confirmDesign: "确认设计",
   designSaved: "已保存到我的作品",
+  savingDesign: "正在保存作品", noGeneratedDesign: "还没有生成图片，暂时无法保存作品",
+  saveAfterGeneration: "图片生成后即可保存", saveUnconfirmed: "保存结果待确认，请重试核对",
+  draftSaveFailed: "草稿尚未保存，请重试",
   generate: "生成", regenerate: "重新生成", resume: "继续生成", retryRead: "重新加载",
   loading: "正在读取作品…", submitting: "正在提交生成…", queued: "正在排队，离开页面后仍会继续",
   processing: "正在生成并检查图片…", delivering: "正在保存生成结果…",

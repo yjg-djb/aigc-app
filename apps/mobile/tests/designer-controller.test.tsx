@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DesignerClient, DesignerSession } from "../src/shared/ai/designerClient/types";
 import { createDesignerSessionController } from "../src/features/create/designerSessionController";
 import { designerSession, designerTask, designerTemplate, readyDesign } from "./designer-fixtures";
+import { designerSessionCopy } from "../src/shared/messages/designerSession.zh-CN";
 
 const controllers: ReturnType<typeof createDesignerSessionController>[] = [];
 const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
@@ -129,7 +130,7 @@ it.each([
   const run = send(h, "胸前加一个圆形"); await flush(); h.complete(); await vi.advanceTimersByTimeAsync(2000); await run;
   expect(h.controller.snapshot()).toMatchObject({ uncertain: false, generationTaskId: null, busy: false });
   expect(h.controller.snapshot().error).not.toContain("尚未确认");
-  if (code === "AI_AGENT_INPUT_REVIEW_REQUIRED") expect(h.controller.snapshot().error).toContain("本次出图未受理");
+  if (code === "AI_AGENT_INPUT_REVIEW_REQUIRED") expect(h.controller.snapshot().error).toBe(designerSessionCopy.inputReviewRequired);
   await vi.advanceTimersByTimeAsync(180000); await h.controller.refresh();
   expect(h.client.generation).not.toHaveBeenCalled(); expect(h.client.generate).toHaveBeenCalledTimes(1);
 });
@@ -174,7 +175,7 @@ it.each(["rejected", "needs_clarification"] as const)("shows the server's %s con
   h.client.get.mockResolvedValue({ ...h.current()!, generationIntent: { id, state, taskId: null, failureCode: state === "rejected" ? "AI_AGENT_INPUT_REVIEW_REQUIRED" : null } });
   await vi.advanceTimersByTimeAsync(2000);
   expect(h.controller.snapshot()).toMatchObject({ uncertain: false, generationTaskId: null });
-  if (state === "rejected") expect(h.controller.snapshot().error).toContain("本次出图未受理");
+  if (state === "rejected") expect(h.controller.snapshot().error).toBe(designerSessionCopy.inputReviewRequired);
   else expect(h.controller.snapshot().error).toBeNull();
   const reads = h.client.get.mock.calls.length; await vi.advanceTimersByTimeAsync(180000);
   expect(h.client.get).toHaveBeenCalledTimes(reads); expect(h.client.generate).not.toHaveBeenCalled();
@@ -228,7 +229,7 @@ it("returns the draft after an explicit input-review refusal of a server-owned t
   await send(h, "胸前加一个原创山峰图案");
   expect(h.controller.snapshot()).toMatchObject({ uncertain: false, draft: "胸前加一个原创山峰图案",
     outgoingMessage: { delivery: "failed" } });
-  expect(h.controller.snapshot().error).toContain("本次出图未受理");
+  expect(h.controller.snapshot().error).toBe(designerSessionCopy.inputReviewRequired);
   await vi.advanceTimersByTimeAsync(180000);
   expect(h.client.get).not.toHaveBeenCalled(); expect(h.client.turn).toHaveBeenCalledOnce();
 });

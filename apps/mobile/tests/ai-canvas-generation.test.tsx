@@ -585,6 +585,9 @@ it("saves in place only after authoritative confirmation and recovers a lost con
   await finishCreative(h);
   fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
   expect(onDisplay).not.toHaveBeenCalled(); expect(onComplete).not.toHaveBeenCalled();
+  expect(view.queryByTestId("creation-saved-ring")).toBeNull();
+  expect(view.queryByText(canvasCopy.designSaved)).toBeNull();
+  expect(view.getByText(canvasCopy.saveUnconfirmed)).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
   const confirms = writes().filter(call => call[0].endsWith("/confirm"));
   expect(confirms).toHaveLength(2);
@@ -593,6 +596,39 @@ it("saves in place only after authoritative confirmation and recovers a lost con
   expect(view.getByText(canvasCopy.designSaved)).toBeDefined();
   expect(onComplete).not.toHaveBeenCalled();
   expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
+});
+
+
+
+it("explains why a template cannot be saved as a generated work", async () => {
+  setup(); const view = render(creation()); await flush();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(view.getByText(canvasCopy.noGeneratedDesign)).toBeDefined();
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
+});
+
+it("waits for the save receipt, ignores repeated taps and retains text typed during saving", async () => {
+  const h = setup(), handler = harness.request.getMockImplementation()!;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    const response = await handler(path, options);
+    if (path.endsWith("/confirm")) await held;
+    return response;
+  });
+  const view = render(creation()); await flush(); enterPrompt(view); sendPrompt(view); await flush(); await finishCreative(h);
+  const save = view.getByRole("button", { name: canvasCopy.confirmDesign });
+  fireEvent.click(save); fireEvent.click(save); await flush();
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(1);
+  expect(view.getByTestId("creation-saving-ring")).toBeDefined();
+  expect(view.queryByTestId("creation-saved-ring")).toBeNull();
+  enterPrompt(view, "保存过程中补充的想法");
+  sendPrompt(view); await flush();
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
+  release(); await flush();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("保存过程中补充的想法");
+  expect(view.getByText(canvasCopy.designSaved)).toBeDefined();
+  expect(view.getByAltText(canvasCopy.design)).toBeDefined();
 });
 
 it("switches templates without leaking another product's conversation or image and restores its draft", async () => {

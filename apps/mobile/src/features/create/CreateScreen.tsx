@@ -1,6 +1,9 @@
+import { ProductAttributePanel } from "./ProductAttributePanel.tsx";
+import { CreationSaveButton, type CreationSaveState } from "./CreationSaveButton.tsx";
+import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN.ts";
 import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -138,13 +141,22 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   const [referenceName, setReferenceName] = useState("");
   const [referenceError, setReferenceError] = useState(false);
   const [voiceState, setVoiceState] = useState<"permission" | "listening" | "error">("permission");
-  const designerAvatar = require("../../../assets/ido-auth-original.png");
-  const [localAttributes, setLocalAttributes] = useState<AttributeState>({ material: "防水尼龙", tone: "黑 / 白", accent: "冷白", size: "M", engraving: "", position: "胸前" });
-  const attributes = localPreview ? localAttributes : { ...localAttributes, ...designer.attributes };
-  const setAttributes = (next: AttributeState) => {
-    if (localPreview) { setLocalAttributes(next); return; }
-    const changes = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== attributes[key as keyof AttributeState]));
-    designer.setAttributes({ ...designer.attributes, ...changes });
+  const designerAvatar = require("../../../assets/ido-creation-logo.png");
+  const [localAttributes, setLocalAttributes] = useState<AttributeState>({});
+  const attributes = localPreview ? localAttributes : designer.attributes;
+  const setAttributes = localPreview ? setLocalAttributes : designer.setAttributes;
+  const [saveState, setSaveState] = useState<CreationSaveState>("idle");
+  const saveOwner = useRef<object | null>(null);
+  const savedAction = useRef<(() => void) | null>(null);
+  if (!screenActive && saveState !== "idle") setSaveState("idle");
+  useEffect(() => {
+    if (!screenActive) { saveOwner.current = null; savedAction.current = null; }
+    return () => { saveOwner.current = null; savedAction.current = null; };
+  }, [screenActive]);
+  const finishSaveAnimation = () => {
+    const action = savedAction.current;
+    savedAction.current = null; saveOwner.current = null; setSaveState("idle");
+    if (screenActive) action?.();
   };
   const heroHeight = layoutPolicy.createHeroHeight;
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width - 16, height: heroHeight });
@@ -169,6 +181,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   const submitPrompt = (override?: string) => {
     const text = (override ?? prompt).trim();
     if (!text || generating) return;
+    if (saveOwner.current) { showNotice(aiCopy.savingDesign); return; }
     if (!localPreview) {
         if (session.status !== "authenticated") { onOpenAccount(); return; }
         if (boundary.status !== "ready") { showNotice(boundary.body); return; }
@@ -226,17 +239,32 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     if (!localPreview && canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
     if (!localPreview) {
       if (boundary.status !== "ready") { showNotice(boundary.body); return; }
-      if (liveBusy) return;
-      if (live.task?.state !== "completed" || !result.preview) return;
-      void workspace.flush().then(saved => {
-        if (!saved && workspace.hasContent()) return;
-        void live.confirm(() => {
-          const latest = workspace.controller.snapshot();
-          const unsent = latest.draft.trim() || Object.keys({ ...latest.attributes, ...latest.session?.attributes }).some(key => latest.attributes[key] !== latest.session?.attributes[key]);
-          if (unsent) { showNotice(aiCopy.designSaved); return; }
-          registry.confirm(workspace.id); onChoose(selectedTemplate, undefined, aiCopy.designSaved);
-        });
-      }); return;
+      if (saveOwner.current) return;
+      if (liveBusy) { showNotice(aiCopy.saveAfterGeneration); return; }
+      if (live.task?.state !== "completed") { showNotice(aiCopy.noGeneratedDesign); return; }
+      if (!result.preview) { showNotice(aiCopy.imageError); result.retry(); return; }
+      const owner = {}; saveOwner.current = owner; setSaveState("saving");
+      void (async () => {
+        let confirmed = false;
+        try {
+          const saved = await workspace.flush();
+          if (saveOwner.current !== owner) return;
+          if (!saved && workspace.hasContent()) { showNotice(aiCopy.draftSaveFailed); return; }
+          await live.confirm(() => {
+            if (saveOwner.current !== owner) return;
+            confirmed = true;
+            savedAction.current = () => {
+              const latest = workspace.controller.snapshot();
+              const unsent = latest.draft.trim() || Object.keys({ ...latest.attributes, ...latest.session?.attributes }).some(key => latest.attributes[key] !== latest.session?.attributes[key]);
+              if (unsent) { showNotice(aiCopy.designSaved); return; }
+              registry.confirm(workspace.id); onChoose(selectedTemplate, undefined, aiCopy.designSaved);
+            };
+            setSaveState("saved");
+          });
+          if (!confirmed && saveOwner.current === owner) showNotice(aiCopy.saveUnconfirmed);
+        } catch { if (saveOwner.current === owner) showNotice(aiCopy.saveUnconfirmed); }
+        finally { if (!confirmed && saveOwner.current === owner) { saveOwner.current = null; setSaveState("idle"); } }
+      })(); return;
     }
     showNotice("演示完成，未保存作品");
     scheduleTimeout("complete", onComplete, 160);
@@ -251,7 +279,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   return (
     <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss}
       onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>
-      {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
+      {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}>{draftNotice === aiCopy.designSaved ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}<Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
@@ -265,7 +293,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CanvasActionButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} disabled={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
+            <CreationSaveButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} state={saveState} onPress={completeCreation} onAnimationComplete={finishSaveAnimation} />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
@@ -276,6 +304,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           </View>
           {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
             awaitingNewTask={designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending")}
+            primaryErrorCanReload={!!designer.draftError || designer.error !== designerSessionCopy.inputReviewRequired}
             primaryError={designer.draftError ?? designer.error ?? live.error} error={result.error ?? null} task={live.task} uncertain={designer.uncertain} onTaskReload={live.refresh}
             onReload={designer.draftError || designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
@@ -335,7 +364,9 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
       <Modal animationType={reducedMotion ? "none" : panel === "designer" ? "fade" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={screenActive && panel !== null}>
         <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
-          {panel === "attributes" ? <AttributePanel title={selectedTemplate.title} value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice(localPreview ? "属性已应用" : canvasCopy.attributesSaved); }} /> : null}
+          {panel === "attributes" ? selectedTemplate.productId && !localPreview
+            ? <ProductAttributePanel key={selectedTemplate.productId} productId={selectedTemplate.productId} value={attributes} title={selectedTemplate.title} onChange={setAttributes} onClose={() => setPanel(null)} />
+            : <AttributePanel value={attributes} title={selectedTemplate.title} onChange={(key, value) => setAttributes({ ...attributes, [key]: value })} onClose={() => setPanel(null)} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
           {panel === "voice" ? <VoicePanel state={voiceState} onAllow={() => setVoiceState("listening")} onStop={() => setVoiceState("error")} onRetry={() => setVoiceState("permission")} /> : null}
           {panel === "designer" ? <DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /> : null}
