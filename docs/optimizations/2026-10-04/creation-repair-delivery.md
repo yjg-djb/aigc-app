@@ -20,7 +20,9 @@ prepare-creation-repair-images.py 从固定 Git 提交取业务文件、以 SHA-
 
 此演练是本地来源与离线行为验证，不是 Linux Docker 镜像构建成功，更不是线上模型验收。未产生付费调用、数据库修改、服务重启或移动构建。
 
-## 下一步
+## 原镜像构建步骤（已收到成功回执）
+
+2026-10-04 已收到用户提供的两角色构建成功截图，实际镜像 ID 已固定。以下保留原构建步骤作追溯，当前无需重复构建。下一步见 [无 schema 服务切换](creation-repair-activation.md)。
 
 运行 prepare 后 `.tmp/creation-repair-images-<工具commit>/copy-server-images-command.txt` 是完整服务器命令。仅在指定 staging host 上运行一次：先核实当前两角色容器和父镜像，隔离网络离线构建并校验，不切换在线容器、不执行 DDL、不重新生成失败任务。成功终态为 `creation-repair-images-ready-not-deployed`，返回两个实际镜像 ID。
 
