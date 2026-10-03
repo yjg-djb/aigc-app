@@ -1,0 +1,30 @@
+{
+  "status": "restriction-activation-delivered-not-executed",
+  "toolCommit": "a4d2cb3a381ece39b76b45e8be85a490575c842a",
+  "sourceCommit": "5ca861241885e376ac192a7c23bd1f51d44963b3",
+  "script": {
+    "bytes": 75986,
+    "sha256": "57075216bc7cf9bb0cdb20db8fb342cf908bd7b9460435ee78ee27032327bb80"
+  },
+  "command": {
+    "bytes": 76064,
+    "sha256": "82a6b555bf600a781b5cdf235554471915458531fe0b82db636e197153f6e99f"
+  },
+  "remoteApplied": false,
+  "serverImageBuilds": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "envelopeVerified": true,
+  "allModulesCompile": true,
+  "partsCount": 16,
+  "commandLines": 647,
+  "maxLineBytes": 141,
+  "derivedFiles": 90,
+  "runtimeManifest": "aebfffd38ce2cfc9aa8605f7d8691b99657fbabab1a2b3a855d3807ae591c8b9",
+  "runtimeTemplate": "9588a33bfd6431a49fffbd73c7ea584e5f6672ef985b7670859af76aa34094e0",
+  "scopeSha256": "dc832904b48cbd0c905efdaf905750c36a2b0a050886f7093e7342ea277af723",
+  "maintenanceSha256": "3156358eee687f818bbb6595715a60552fd668b60c43ab680c5d067578687f4f",
+  "pythonTests": 160,
+  "realPostgresRollbackTests": 5,
+  "commandFile": ".tmp\\restriction-activation-a4d2cb3a381e\\RUN-RESTRICTION-ACTIVATE.txt"
+}
