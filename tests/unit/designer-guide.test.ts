@@ -21,6 +21,27 @@ describe("designer text integration",()=>{
     expect(body.text.format.schema.properties.brief.additionalProperties).toBe(false);
     expect(body.text.format.schema.properties.concepts.items.required).toContain("generationPrompt");
   });
+  it.each([
+    ["template engraving", "给这对戒指内侧刻上 A&B，其余保持不变"],
+    ["explicit views", "保留这两枚戒指，给我正面、侧面和内侧三视图"],
+    ["changed composition", "不要之前的展示板，只要能看清内侧刻字的特写"],
+  ])("sends bounded composition guidance without rewriting the %s request or provider design",async(_label,prompt)=>{
+    // Synthetic transport evidence checks instructions and data separation, not live model quality.
+    const guide={...designerGuide(),generationPrompt:prompt},input={prompt,history:[]};
+    const transport=vi.fn<typeof fetch>(async()=>new Response(JSON.stringify(designerResponse(JSON.stringify(guide)))));
+    const result=await loadDesignerRuntimeOptions(configuration,transport)!.engine.guide(input);
+    const body=JSON.parse(String(transport.mock.calls[0]![1]?.body));
+    const instruction=body.input[0].content[0].text;
+    expect(instruction).toContain("默认只交付一张清晰成图");
+    expect(instruction).toContain("成对商品和套装不能被减少");
+    expect(instruction).toContain("除非用户明确要求，不擅自增加多视图展示板");
+    expect(instruction).toContain("用户明确要求的多视图、特写、佩戴或展示板应如实保留");
+    expect(instruction).toContain("generationPrompt 是对累计设计要求的整理，不是用户原话");
+    expect(JSON.parse(body.input[1].content[0].text)).toEqual(input);
+    expect(result).toMatchObject({generationPrompt:prompt});
+    expect(transport).toHaveBeenCalledOnce();
+    expect(body).not.toHaveProperty("tools");
+  });
   it("does not enable a model, image generation or allowance by defaults",()=>{
     const fetcher=vi.fn<typeof fetch>();expect(loadDesignerRuntimeOptions({},fetcher)).toBeUndefined();expect(fetcher).not.toHaveBeenCalled();
     expect(()=>loadDesignerRuntimeOptions({...configuration,AGENT_APP_DESIGNER_MAX_CALLS:undefined},fetcher)).toThrow();

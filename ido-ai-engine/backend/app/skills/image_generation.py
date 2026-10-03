@@ -3,6 +3,10 @@ from dataclasses import dataclass
 from app.schemas.creative import DesignBrief, InterpretationMode
 from app.schemas.image_generation import ImageAsset, ImagePrompt, ImageQualityReport
 from app.skills.base import BaseSkill, SkillContext
+from app.skills.source_composition import (
+    TEMPLATE_EDIT_SOURCE_COMPOSITION,
+    is_template_source_edit,
+)
 
 
 def _sanitized_requirements(values: list[str], private_concepts: list[str]) -> list[str]:
@@ -57,6 +61,7 @@ class PromptSkill(BaseSkill[DesignBrief, ImagePrompt]):
     async def execute(self, skill_input: DesignBrief, context: SkillContext) -> ImagePrompt:
         del context
         spec = skill_input.design_spec
+        template_source_edit = is_template_source_edit(skill_input)
         direction = skill_input.selected_direction
         translation = skill_input.concept_translation
         capability = skill_input.category_capability
@@ -324,7 +329,9 @@ class PromptSkill(BaseSkill[DesignBrief, ImagePrompt]):
                 for placement in direction.placements
                 for marker in ("后", "back", "rear")
             )
-            if capability and capability.subcategory == "earbud_case":
+            if template_source_edit:
+                view_requirement = TEMPLATE_EDIT_SOURCE_COMPOSITION
+            elif capability and capability.subcategory == "earbud_case":
                 view_requirement = (
                     "VIEW REQUIREMENT: one clean four-panel 2x2 verification board of one "
                     "identical AirPods Pro 2 USB-C protective case only: panel 1 closed front "
@@ -413,6 +420,8 @@ class PromptSkill(BaseSkill[DesignBrief, ImagePrompt]):
                     view_requirement,
                 ]
             )
+        if template_source_edit and direction is None:
+            prompt_parts.append(TEMPLATE_EDIT_SOURCE_COMPOSITION)
         if capability is not None:
             prompt_parts.extend(
                 [

@@ -38,6 +38,11 @@ from app.schemas.image_generation import (
 from app.schemas.prompts import RenderPromptRequest
 from app.skills.base import SkillContext
 from app.skills.image_generation import PromptSkill, QualityEvaluationInput, QualityEvaluator
+from app.skills.source_composition import (
+    TEMPLATE_EDIT_SOURCE_COMPOSITION,
+    is_template_source_edit,
+    source_review_context,
+)
 
 if TYPE_CHECKING:
     from app.image_generation.capture import CapturedImage, ImageAssetCapture
@@ -337,7 +342,6 @@ class ImageAgent(BaseAgent):
                 brief.selected_direction.model_dump(mode="json") if brief.selected_direction else {}
             ),
             "concept_translation": (translation.model_dump(mode="json") if translation else {}),
-            "category_capability": (capability.model_dump(mode="json") if capability else {}),
             "interpretation_policy": (
                 interpretation.model_dump(mode="json") if interpretation else {}
             ),
@@ -351,7 +355,7 @@ class ImageAgent(BaseAgent):
             "semantic_mapping": (
                 semantic_mapping.model_dump(mode="json") if semantic_mapping else {}
             ),
-            "identity_fingerprint": (fingerprint.model_dump(mode="json") if fingerprint else {}),
+            **source_review_context(brief),
             "semantic_evidence_map": (
                 [
                     item.model_dump(mode="json")
@@ -644,7 +648,11 @@ class ImageAgent(BaseAgent):
                 ),
             )
             prompt = ImagePrompt(
-                prompt=rendered.content,
+                prompt=(
+                    rendered.content + "\n" + TEMPLATE_EDIT_SOURCE_COMPOSITION
+                    if is_template_source_edit(brief)
+                    else rendered.content
+                ),
                 negative_prompt=prompt.negative_prompt,
                 parameters=prompt.parameters,
             )

@@ -38,7 +38,7 @@
 
 默认诊断现为紧凑输出，先显示本次任务错误、积分和失败节点，明确事件窗口仍为最近 24 条，没有改原查询范围。新增 `--review-details` 仅读取同账号、同 generation/engine、同 project 的两条 design/index0 视觉回执。initial/refine-1 用完整 InvocationIdentity 重算 SHA 定位，不按时间猜轮次；重复、未完成或形状不符的回执不能冒充有效。评语每项最多 220 字、缺项/偏差各最多 3 条，清除控制字符并隐去网址、手机号和原始身份。供应商评语仅是模型判断，不作为执行指令或已核实事实。
 
-已核对线上固定提交 `5ca861` 的 `0005_model_invocation_allowances.sql` 与 Ark/journal 实现，确认回执表和先持久化再返回的路径确实存在。新命令仅位于忽略目录 `.tmp/ring-generation-20261003/RUN-RING-REVIEW-DETAILS.txt`，尚待服务器回传。
+已核对线上固定提交 `5ca861` 的 `0005_model_invocation_allowances.sql` 与 Ark/journal 实现，确认回执表和先持久化再返回的路径确实存在。新命令仅位于忽略目录 `.tmp/ring-generation-20261003/RUN-RING-REVIEW-DETAILS.txt`，已经收到服务器回传；评语表明刻字已被识别，拒绝原因是多视图产品比例不一致，详见次日 source-composition.md。
 
 SQL 已在独立本机临时 PostgreSQL 库执行并验证：能读取失败/积分释放、拒绝跨账号任务、过滤供应商任意文本。测试库已删除。`sourceUsableNow` 仅是数据库元数据有效性，不表示实际读取 OSS 对象。
 
@@ -49,7 +49,7 @@ SQL 已在独立本机临时 PostgreSQL 库执行并验证：能读取失败/积
 - 社区真实 PostgreSQL 集成：8 项通过，包含真实 HTTP→移动 typed decoder；社区单位/现有接口回归：19 项通过。
 - 移动单位回归：6文件41项通过；组件/生命周期回归：8文件85项通过（合计14文件126项，不叠加复验）。移动与server类型检查、ESLint、移动guardrails等价脚本通过；既有lint警告没有被禁用。
 - 本机 pnpm 11.19.0 与仓库固定11.9.0不同，使用已有 node_modules 的 Node CLI及guardrail原脚本，没有安装或升级依赖；未声称 pnpm 命令成功。
-- 合成戒指测试不能证明真实模型已修复本次失败。两份真实诊断已返回，已定位为精修后视觉检查失败；具体评语仍待核实。
+- 合成戒指测试不能证明真实模型已修复本次失败。两份真实诊断已返回，已定位为精修后视觉检查失败；具体评语已返回，指出多视图宽厚、比例不一致；这仍是模型判断而非独立像素检查。
 - 本轮源代码尚未部署、没有新安装包和真机验收。当前旧安装包硬编码的横杠需要包含本轮移动修改的后续授权构建才能改变。
 
 ## 回退
