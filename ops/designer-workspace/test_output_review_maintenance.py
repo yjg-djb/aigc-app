@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,30 @@ def output(value, code=0, stderr=b''):
     return SimpleNamespace(returncode=code, stdout=json.dumps(value).encode(), stderr=stderr)
 
 
+def formatted_output(args, inspect_value):
+    """Render the json/field Go template subset used by actual inspect calls.
+
+    Keep the caller's JSON punctuation intact so a malformed production format
+    produces malformed stdout, just as Docker does, instead of hiding it.
+    """
+    pattern = args[args.index('--format') + 1]
+    expressions = re.findall(r'\{\{(.*?)\}\}', pattern)
+    if not expressions:
+        raise AssertionError('inspect fixture requires the actual --format')
+    def render(match):
+        expression = match.group(1).strip()
+        encoded = expression.startswith('json ')
+        field = expression[5:] if encoded else expression
+        if not re.fullmatch(r'\.[A-Za-z][A-Za-z0-9_.]*', field):
+            raise AssertionError('unsupported Docker format expression')
+        value = inspect_value
+        for part in field[1:].split('.'):
+            value = value[part]
+        return json.dumps(value) if encoded else str(value)
+    rendered = re.sub(r'\{\{(.*?)\}\}', render, pattern)
+    return SimpleNamespace(returncode=0, stdout=(rendered + '\n').encode(), stderr=b'')
+
+
 def successful(operation='check', present=False):
     return {'status': 'output-review-schema-installed' if operation == 'install' else
             'output-review-schema-verified' if present else 'output-review-schema-not-installed',
@@ -60,16 +85,19 @@ class DockerFixture:
                                       'IPv4Address': '172.26.0.2/16'}}}
             if self.fault == 'external-network':
                 value['internal'] = False
-            return output(value)
+            return formatted_output(args, {'Id': value['id'], 'Name': value['name'],
+                'Driver': value['driver'], 'Internal': value['internal'], 'Labels': value['labels'],
+                'Containers': value['containers']})
         if args[:2] == ['image', 'inspect']:
             if args[-1] == M.DB_IMAGE:
-                value = {'id': M.DB_IMAGE, 'labels': self.image_labels}
+                value = {'Id': M.DB_IMAGE, 'Config': {'Labels': self.image_labels}}
                 if self.fault == 'db-image-id':
-                    value['id'] = 'sha256:' + 'f' * 64
+                    value['Id'] = 'sha256:' + 'f' * 64
                 if self.fault == 'db-image-labels-missing':
-                    del value['labels']
-                return output(value)
-            return output({'id': M.IMAGE, 'volumes': None})
+                    # A malformed inspect receipt, separate from template rendering.
+                    return output({'id': M.DB_IMAGE})
+                return formatted_output(args, value)
+            return formatted_output(args, {'Id': M.IMAGE, 'Config': {'Volumes': None}})
         if args[:2] == ['inspect', '--type'] and args[-1].endswith('-app-db'):
             value = {'id': DBID, 'image': M.DB_IMAGE, 'running': True,
                 'started': 'fixed' if self.fault != 'db-restarted' or self.network_reads < 2 else 'changed',
@@ -91,7 +119,10 @@ class DockerFixture:
                 value['image'] = 'sha256:' + 'f' * 64
             if self.fault == 'db-extra-network':
                 value['networks']['foreign-network'] = {'NetworkID': 'f' * 64, 'IPAddress': '10.0.0.2'}
-            return output(value)
+            return formatted_output(args, {'Id': value['id'], 'Image': value['image'],
+                'State': {'Running': value['running'], 'StartedAt': value['started']},
+                'RestartCount': value['restarts'], 'Config': {'Labels': value['labels']},
+                'NetworkSettings': {'Networks': value['networks']}})
         if args[0] == 'create':
             self.created = True
             if self.fault == 'create-timeout':
@@ -100,13 +131,13 @@ class DockerFixture:
         if args[:2] == ['inspect', '--type']:
             if not self.created:
                 raise AssertionError('inspection before create')
-            return output({'id': CID, 'name': '/ido-output-review-' + OWNER, 'image': M.IMAGE,
-                'labels': {M.OWNER_LABEL: 'foreign' if self.fault == 'foreign-owner' else OWNER,
-                           M.DEPLOY_LABEL: M.ID},
-                'running': False, 'exit': 0,
-                'readOnly': self.fault != 'sandbox-changed',
-                'network': NETID if self.fault == 'direct-network' else 'container:' + ('f' * 64 if self.fault == 'foreign-namespace' else DBID),
-                'mounts': [], 'networks': {M.NETWORK: {'NetworkID': NETID}} if self.fault == 'extra-network' else {}})
+            return formatted_output(args, {'Id': CID, 'Name': '/ido-output-review-' + OWNER, 'Image': M.IMAGE,
+                'Config': {'Labels': {M.OWNER_LABEL: 'foreign' if self.fault == 'foreign-owner' else OWNER,
+                                     M.DEPLOY_LABEL: M.ID}},
+                'State': {'Running': False, 'ExitCode': 0},
+                'HostConfig': {'ReadonlyRootfs': self.fault != 'sandbox-changed',
+                    'NetworkMode': NETID if self.fault == 'direct-network' else 'container:' + ('f' * 64 if self.fault == 'foreign-namespace' else DBID)},
+                'Mounts': [], 'NetworkSettings': {'Networks': {M.NETWORK: {'NetworkID': NETID}} if self.fault == 'extra-network' else {}}})
         if args[0] == 'start':
             self.started = True
             if self.fault == 'start-timeout':
@@ -186,10 +217,49 @@ class TransportTests(unittest.TestCase):
             db_inspect = next(args for args, _ in value.calls if args[:2] == ['image', 'inspect'])
             self.assertEqual(db_inspect[-1], M.DB_IMAGE)
             self.assertEqual(value.image_labels, DB_IMAGE_LABELS)
-            row = json.loads(value.docker(['inspect', '--type', 'container', 'fixture-app-db']).stdout)
+            row = json.loads(value.docker(['inspect', '--type', 'container', '--format', '{"labels":{{json .Config.Labels}}}', 'fixture-app-db']).stdout)
             self.assertEqual(len(row['labels']), 6)
             self.assertEqual(row['labels'], {**DB_IMAGE_LABELS, M.BASE_LABEL + 'deployment': M.ID,
                 M.BASE_LABEL + 'role': 'app-db', M.BASE_LABEL + 'runtime': 'linux-v1'})
+
+    def test_missing_json_object_brace_in_actual_database_format_is_not_hidden(self):
+        with self.fixture() as value:
+            original = value.docker
+            def malformed_format(args, **kwargs):
+                changed = list(args)
+                if changed[:2] == ['image', 'inspect'] and changed[-1] == M.DB_IMAGE:
+                    index = changed.index('--format') + 1
+                    self.assertTrue(changed[index].endswith('}}}'))
+                    changed[index] = changed[index][:-1]
+                return original(changed, **kwargs)
+            with patch.object(M, 'docker', side_effect=malformed_format), \
+                 patch.object(M, 'password_frame') as credentials:
+                with self.assertRaisesRegex(M.Refused, 'JSON_RECEIPT_INVALID') as caught:
+                    M.operate('check')
+                self.assertEqual(caught.exception.stage, 'database')
+                credentials.assert_not_called()
+            self.assertFalse(value.created)
+            self.assertFalse(value.started)
+
+    def test_every_production_inspect_format_is_rendered_and_decoded(self):
+        rendered = []
+        original = formatted_output
+        def recording(args, inspect_value):
+            result = original(args, inspect_value)
+            row = json.loads(result.stdout)
+            self.assertIsInstance(row, dict)
+            rendered.append((tuple(args[:2]), args[-1], args[args.index('--format') + 1]))
+            return result
+        with self.fixture() as value, patch(__name__ + '.formatted_output', side_effect=recording):
+            M.operate('check')
+            self.assertTrue(value.removed)
+        self.assertEqual(len({pattern for _, _, pattern in rendered}), 5)
+        self.assertTrue(any(kind == ('network', 'inspect') for kind, _, _ in rendered))
+        for image in (M.DB_IMAGE, M.IMAGE):
+            self.assertTrue(any(kind == ('image', 'inspect') and reference == image
+                                for kind, reference, _ in rendered))
+        self.assertTrue(any(reference.endswith('-app-db') for _, reference, _ in rendered))
+        self.assertTrue(any(reference == CID for _, reference, _ in rendered))
 
     def test_optional_image_labels_accept_null_or_empty_dictionary(self):
         for labels in (None, {}):

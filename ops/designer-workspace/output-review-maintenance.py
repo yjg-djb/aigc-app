@@ -150,7 +150,7 @@ def topology():
         and network.get('name') == NETWORK and network.get('driver') == 'bridge' and network.get('internal') is True
         and network.get('labels') == {BASE_LABEL + 'deployment': ID, BASE_LABEL + 'role': 'app-data',
                                     BASE_LABEL + 'runtime': 'linux-v1'}, 'network', 'CANDIDATE_NETWORK_CHANGED')
-    image_format = '{"id":{{json .Id}},"labels":{{json .Config.Labels}}'
+    image_format = '{"id":{{json .Id}},"labels":{{json .Config.Labels}}}'
     db_image = decoded(docker(['image', 'inspect', '--format', image_format, DB_IMAGE],
                              stage='database').stdout, 'database')
     image_labels = db_image.get('labels')
