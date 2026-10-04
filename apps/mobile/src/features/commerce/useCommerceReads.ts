@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
@@ -8,9 +8,10 @@ import { classifyCommerceReadFailure, type CommerceReadState } from "../../share
 import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { createSessionBoundCommerceReadRepository, type CommerceReadRepository } from "../../shared/commerce/commerceSessionRepository.ts";
 import type { CommerceAddress, CommerceCartSnapshot, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAuthorityReceiver, CommerceMutationAuthorities, CommerceMutationResource } from "../../shared/commerce/commerceMutationReceiver.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 
-type ReadScope<T> = { readonly repository: CommerceReadRepository; readonly active: () => boolean; readonly ready: () => boolean; readonly accept: (value: T) => void };
+type ReadScope<T> = { readonly repository: CommerceReadRepository; readonly active: () => boolean; readonly ready: () => boolean; readonly accept: (value: T) => boolean };
 type BoundRead<T> = { readonly key: string; readonly identity: string; readonly scope: ReadScope<T> | null; readonly value: CommerceReadState<T> };
 const publicAssetOrigin = mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined;
 type ReadActivity = Pick<ReturnType<typeof useScreenRequestGate>, "active" | "revision" | "client" | "isActive">;
@@ -41,13 +42,16 @@ function useCommerceRead<T>(read: (repository: CommerceReadRepository) => Promis
   useLayoutEffect(() => {
     if (!binding || !screenActive) return undefined;
     let active = true, revision = 0, loaded = false;
-    const current = () => active && isActive();
+    const current = () => active && isActive() && liveKey.current === key;
     const repository = createSessionBoundCommerceReadRepository(client, binding, () => current() ? binding : null, { publicAssetOrigin });
     const content = (data: T): CommerceReadState<T> => isEmpty(data) ? { status: "empty" } : { status: "content", data };
     const scope: ReadScope<T> = { repository, active: current, ready: () => current() && loaded, accept(data) {
-      if (!current()) return;
+      if (!current()) return false;
       revision++; loaded = true;
-      setBound(current => current.scope === scope ? { ...current, value: content(data) } : current);
+      // Admission is synchronous and scoped; never acknowledge a conditional
+      // state updater that might silently discard this authority later.
+      setBound({ key, identity, scope, value: content(data) });
+      return true;
     } };
     setBound(previous => ({ key, identity, scope, value: previous.identity === identity ? previous.value : { status: "loading" } }));
     void read(repository).then(data => {
@@ -65,9 +69,9 @@ function useCommerceRead<T>(read: (repository: CommerceReadRepository) => Promis
     setAttempt(value => value + 1);
   }, [key, isActive, boundary.verifyOnRetry, verify]);
   const scope = bound.key === key && binding && screenActive ? bound.scope : null;
-  const acceptAuthoritative = useCallback((data: T) => { scope?.accept(data); }, [scope]);
+  const acceptAuthoritative = useCallback((data: T) => scope?.accept(data) ?? false, [scope]);
   const state: CommerceReadState<T> = boundary.state ?? (bound.key === key ? bound.value : { status: "loading" });
-  return { state, retry, acceptAuthoritative, scope };
+  return { state, retry, acceptAuthoritative, scope, binding };
 }
 
 const readAddresses = (repository: CommerceReadRepository) => repository.listAddresses();
@@ -78,13 +82,20 @@ const cartEmpty = (value: CommerceCartSnapshot) => value.items.length === 0;
 const ordersEmpty = (value: CommerceOrderPage) => value.items.length === 0;
 const neverEmpty = () => false;
 
+function useMutationReceiver<Resource extends CommerceMutationResource>(resource: Resource, binding: string | null,
+  scope: ReadScope<CommerceMutationAuthorities[Resource]> | null,
+  accept: (value: CommerceMutationAuthorities[Resource]) => boolean): CommerceAuthorityReceiver<Resource> {
+  return useMemo(() => ({ resource, sessionBinding: binding, scope, isCurrent: () => scope?.active() ?? false, accept }), [resource, binding, scope, accept]);
+}
 export function useCommerceAddresses() {
-  const { state, retry, acceptAuthoritative } = useCommerceRead(readAddresses, "addresses", addressesEmpty);
-  return { state, retry, acceptAuthoritative };
+  const { state, retry, acceptAuthoritative, scope, binding } = useCommerceRead(readAddresses, "addresses", addressesEmpty);
+  const authorityReceiver = useMutationReceiver("addresses", binding, scope, acceptAuthoritative);
+  return { state, retry, acceptAuthoritative, authorityReceiver };
 }
 export function useCommerceCart() {
-  const { state, retry, acceptAuthoritative } = useCommerceRead(readCart, "cart", cartEmpty);
-  return { state, retry, acceptAuthoritative };
+  const { state, retry, acceptAuthoritative, scope, binding } = useCommerceRead(readCart, "cart", cartEmpty);
+  const authorityReceiver = useMutationReceiver("cart", binding, scope, acceptAuthoritative);
+  return { state, retry, acceptAuthoritative, authorityReceiver };
 }
 export function useCommerceOrder(orderId: string) {
   const activity = useScreenRequestGate();

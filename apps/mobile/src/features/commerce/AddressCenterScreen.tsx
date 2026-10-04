@@ -2,7 +2,6 @@ import { useRef, useState, type ComponentProps, type Ref, type RefObject } from 
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { assertAddressDeletionAuthority, assertAddressMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceAddress, CommerceAddressInput } from "../../shared/commerce/commerceTypes.ts";
@@ -64,7 +63,7 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
 export function AddressCenterScreen({ onBack }: { readonly onBack: () => void }) {
   const session = useMobileSession();
   const addresses = useCommerceAddresses();
-  const mutation = useCommerceMutationController(resolveCommerceReadSession(session).binding);
+  const mutation = useCommerceMutationController(session.sessionBinding, addresses.authorityReceiver);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [errors, setErrors] = useState<Readonly<Partial<Record<AddressField, string>>>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -123,7 +122,6 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
           : await commerceRepository.createAddress(input, key);
       },
       readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
-      acceptAuthority: addresses.acceptAuthoritative,
       verifyAuthority: (items) => assertAddressMutationAuthority(input, written, items, base ? "update" : "create"),
     });
     if (outcome === "success" || outcome === "conflict-refreshed") setEditor(null);
@@ -137,7 +135,6 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       successMessage: "收货地址已删除。",
       mutate: (key, commerceRepository) => commerceRepository.deleteAddress(address.id, address.updatedAt, key),
       readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
-      acceptAuthority: addresses.acceptAuthoritative,
       verifyAuthority: (items) => assertAddressDeletionAuthority(address.id, items),
     });
     if (outcome !== "failure") setConfirmDeleteId(null);

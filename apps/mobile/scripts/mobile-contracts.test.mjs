@@ -4006,9 +4006,17 @@ test("wires versioned address and cart writes through receipts and authoritative
   assert.match(repository, /COMMERCE_IDEMPOTENCY_RECEIPT_INVALID/);
   assert.match(repository, /expectedUpdatedAt/);
   assert.match(controller, /createSessionBoundFingerprintIdempotencyKey/);
-  assert.match(controller, /retryCommand/);
-  assert.match(controller, /inFlight\.current/);
-  assert.match(controller, /command\.readAuthority\(repository\)/);
+  assert.match(controller, /previous\.command !== command/);
+  assert.match(controller, /owner\.flight \|\| previous && \(!retrying/);
+  assert.match(controller, /execute\(lease, pending\.command, true\)/);
+  assert.match(controller, /if \(!pending\.acknowledged\) \{\s*await pending\.command\.mutate\(pending\.idempotencyKey, repository\);/);
+  assert.match(controller, /const receiving = captureReceiver\(\);\s*const authoritative = await pending\.command\.readAuthority\(repository\);/);
+  assert.match(controller, /receiver === captured && captured\.value\.resource === resource && captured\.value\.sessionBinding === binding/);
+  assert.match(controller, /!receiverCurrent\(captured\) \|\| !captured\.value\.accept\(authority\)/);
+  assert.match(controller, /sessionBinding !== null && receiver\.sessionBinding === sessionBinding && receiver\.scope !== null/);
+  assert.match(controller, /store\.observe\(visible && authorized\)/);
+  assert.match(addresses, /useCommerceMutationController\(session\.sessionBinding, addresses\.authorityReceiver\)/);
+  assert.match(cart, /useCommerceMutationController\(session\.sessionBinding, cart\.authorityReceiver\)/);
   assert.match(controller, /createSessionBoundCommerceMutationRepository/);
   assert.doesNotMatch(`${addresses}\n${cart}`, /import \{ commerceRepository \}/);
   assert.match(controller, /failure\.retryPolicy === "refresh"/);
@@ -4033,7 +4041,10 @@ test("surfaces failed commerce conflict rereads without losing the write error",
     readFile(new URL("../src/features/commerce/useCommerceMutationController.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/shared/commerce/commerceMutationRecovery.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(controller, /refreshCommerceMutationAuthority\(\(\) => command\.readAuthority\(repository\)\)/);
+  assert.match(controller, /if \(failure\.retryPolicy === "refresh"\) \{\s*try \{\s*const receiving = captureReceiver\(\);\s*const authoritative = await pending\.command\.readAuthority\(repository\);/);
+  assert.match(controller, /accept\(receiving, authoritative\); authorityRefreshed = true;/);
+  assert.match(controller, /authorityRefreshFailure = classifyCommerceReadFailure\(refreshError\);/);
+  assert.match(controller, /owner\.feedback = \{ status: "failure", operation: command\.operation, targetId, authorityRefreshed, authorityRefreshFailure, \.\.\.failure \};/);
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyCommerceReadFailure\(error\)/);
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);

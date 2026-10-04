@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { assertCartDeletionAuthority, assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
@@ -12,7 +11,7 @@ import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { CartMutationFeedbackView } from "./CartMutationFeedback.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceCart } from "./useCommerceReads.ts";
-import { useCommerceMutationController } from "./useCommerceMutationController.ts";
+import { useCommerceMutationController, type CommerceMutationController } from "./useCommerceMutationController.ts";
 import { DesignerCartPanel } from "./DesignerCartPanel.tsx";
 import type { DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
 import { confirmedProductCopy } from "../../shared/messages/confirmedProduct.ts";
@@ -21,7 +20,7 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenDesign
   const session = useMobileSession();
   const [designer, setDesigner] = useState(initialDesigner);
   const cart = useCommerceCart();
-  const mutation = useCommerceMutationController(resolveCommerceReadSession(session).binding);
+  const mutation = useCommerceMutationController(session.sessionBinding, cart.authorityReceiver);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
 
   return (
@@ -50,9 +49,10 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenDesign
   );
 }
 
-function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }: {
+function CartContent({ items, mutation, onCheckout, onRefresh }: {
   readonly items: readonly CommerceCartItem[];
-  readonly mutation: ReturnType<typeof useCommerceMutationController>;
+  readonly mutation: CommerceMutationController<"cart">;
+  // Retained for the unchanged presentation props; controller owns delivery.
   readonly onAuthoritative: (snapshot: CommerceCartSnapshot) => void;
   readonly onCheckout: () => void;
   readonly onRefresh: () => void;
@@ -70,7 +70,6 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       successMessage: `数量已更新为 ${quantity}。`,
       mutate: async (key, commerceRepository) => { written = await commerceRepository.updateCartItem(item.id, { quantity, customization: item.customization }, item.updatedAt, key); },
       readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
-      acceptAuthority: onAuthoritative,
       verifyAuthority: (authoritative) => assertCartMutationAuthority({
         productId: item.productId,
         variantId: item.variantId,
@@ -88,7 +87,6 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       successMessage: "商品已移出购物车。",
       mutate: (key, commerceRepository) => commerceRepository.removeCartItem(item.id, item.updatedAt, key),
       readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
-      acceptAuthority: onAuthoritative,
       verifyAuthority: (authoritative) => assertCartDeletionAuthority(item.id, authoritative),
     });
     if (outcome !== "failure") setConfirmDeleteId(null);
