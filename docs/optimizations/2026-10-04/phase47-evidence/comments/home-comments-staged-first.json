@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\staged.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "staged",
+  "startedAt": "2026-10-04T21:48:02.504106+00:00",
+  "finishedAt": "2026-10-04T21:48:08.689565+00:00",
+  "exitCode": 1,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\home-comments-staged-first.log",
+  "sha256": "d9c13f7d11cd5266f03f161a2820cfb7805749160393c52f352c0f8d61426263",
+  "baselineTestSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+}

@@ -1,0 +1,1323 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stderr | apps/mobile/tests/ai-canvas-generation.test.tsx > does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible
+Warning: validateDOMNesting(...): <button> cannot appear as a descendant of <button>.
+    at button
+    at Pressable (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:21:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at button
+    at Pressable (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:21:17)
+    at DesignChoice (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/CanvasDisplayControls.tsx:17:25)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at div
+    at FlatList (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:90:21)
+    at CanvasDisplayControls (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/CanvasDisplayControls.tsx:123:34)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at StudioCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/StudioScreen.tsx:65:25)
+    at StudioScreen (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/StudioScreen.tsx:57:24)
+
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible 151ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > restores the exact single-work source, person and scene on cold start instead of the newest work/default model 41ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not display an unbound historical image or generate a replacement when source recovery fails 18ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps a new scene choice when the historical source read finishes late 18ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > displays a non-garment work from catalog and submits its real design with the selected model 31ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > displays a non-garment work from direct and submits its real design with the selected model 23ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > displays a non-garment work from outside-history and submits its real design with the selected model 25ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > restores a non-garment model display after lost save receipt without another paid intent 25ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > restores a non-garment model display after lost submit receipt without another paid intent 21ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > retains the selected work when changing between scene-only and model display 50ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > generates a scene from a completed non-garment work, shows authoritative output and hides it after editing 28ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps the scene result visible after an edited scene resumes its lost save receipt in place 24ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > cancels queued scene from the canvas and only shows the server cancellation receipt 16ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains AI_CREDITS_EXPIRED and permits a new selection only after definite admission refusal 14ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains AI_DAILY_QUOTA_EXCEEDED and permits a new selection only after definite admission refusal 16ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains AI_ACTIVE_LIMIT_EXCEEDED and permits a new selection only after definite admission refusal 16ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains AI_OPERATIONS_MONTHLY_LIMIT and permits a new selection only after definite admission refusal 13ms
+stderr | apps/mobile/tests/ai-canvas-generation.test.tsx > saves the unsent draft on blur, returns to a clean canvas and resumes only from drafts
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at RetainedEntry (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/RetainedEntry.tsx:6:26)
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at RetainedEntry (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/RetainedEntry.tsx:6:26)
+
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains AI_OPERATIONS_PAUSED and permits a new selection only after definite admission refusal 13ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > recovers a scene after lost save receipt without confirming or charging a second request 18ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > recovers a scene after lost submit receipt without confirming or charging a second request 15ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > scene saved-source: hides unfinished saves without making a confirmation write 5ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > scene saved-source: refuses a direct unsaved task even when another saved work exists 7ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > scene saved-source: stops before draft submission when confirmation becomes revoked 12ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > scene saved-source: stops before draft submission when confirmation becomes network 9ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > scene saved-source: generates from an existing confirmation without silently saving again 8ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > saves the unsent draft on blur, returns to a clean canvas and resumes only from drafts 54ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps the favorite tab and changed outfit on focus return instead of restoring the older generated outfit 36ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps model-mode tabs while the first model list is unread instead of showing scene-only instructions 6ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > shows submitted text and hides guidance before the /sessions receipt arrives 12ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > shows submitted text and hides guidance before the /turns receipt arrives 13ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > a submitted description lets the ready AI response start one image; the corner button only confirms it 27ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > saves in place only after authoritative confirmation and recovers a lost confirmation with the same key 28ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > opens the exact confirmed product after saving completes without automatically publishing 16ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains why a template cannot be saved as a generated work 7ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > waits for the save receipt, ignores repeated taps and retains text typed during saving 26ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > switches templates without leaking another product's conversation or image and restores its draft 41ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > passes real product identity to the server without treating bundled labels as commerce ownership 9ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > drops late replies after switching templates and only restores the owned server conversation on return 34ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > generates from the original creation canvas, prevents a double submit and automatically displays the result without navigation 40ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps observing a work awaiting review and displays its approved result without another submission 15ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps the last authorized design visible while a revision runs without saving the old task as the revision 21ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not postpone task observation when the canvas repeatedly re-renders 14ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > restores an explicitly saved design in studio and queues try-on without saving again, then shows its model result in place 57ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > recovers a lost save receipt through the designer session without replaying it after remount 24ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > recovers a lost submit receipt through the designer session without replaying it after remount 25ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > clears private pixels on background and account replacement; late image receipts cannot reappear 19ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not replace a new design intent with an older completed work after a lost save receipt 21ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not replace a new design intent with an older completed work after a lost submit receipt 25ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > recovers a rejected private-image read without submitting or charging another generation 26ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > stops waiting for an upstream failure held in review and never automatically retries the paid command 27ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > ends a settled output review and lets only a new user request start another generation 20ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > returns a cart garment to its saved cart instead of losing its selection in the original product 17ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps a valid cart garment selectable when its preview fails and makes retry an independent action 27ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > refuses a vanished work without falling back to an original product (null) 12ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > refuses a vanished work without falling back to an original product (80000000-0000-4000-8000-000000002201) 14ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > opens quotation only for the explicitly confirmed design and returns without ordinary checkout 17ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > reads the selected saved work before quotation (scene=false) 34ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > reads the selected saved work before quotation (scene=true) 31ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > still opens an available favorite product 44ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > explains a missing product route instead of silently swallowing the action 39ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps one outfit across all existing tabs, replaces matching slots, and generates one model image without navigation 100ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps a no-model choice and requires a real completed scene source rather than a garment placeholder 52ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > clears studio result/source pixels on background and discards another account's late reads 48ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > shows catalog failure through existing retry UI instead of inventing an empty successful list 14ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > restores a lost try-on save receipt without another command or a charge on remount 42ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > restores a lost try-on submit receipt without another command or a charge on remount 39ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not let an older finished outfit override an explicit new creation source 44ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps a new model choice when an old outfit restoration finishes late 65ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps the first default model across a server list reorder on focus return 39ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > unlocks a definitively rejected outfit, ignores that draft on refresh and submits the newly selected garment 62ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not unlock an unknown transport error merely because it contains a source-rejection code 37ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps the original outfit after a lost submit then an admission rejection (remount=false) 49ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps the original outfit after a lost submit then an admission rejection (remount=true) 62ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > shows server stage changes in creation without submitting again while polling 36ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > long-press manages only own works without selecting or deleting, and cancel preserves selection 54ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > confirms once, sends the generation ID, clears selection and ignores a stale catalog after deletion 54ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > removes a selected scene work without selecting another work or keeping its image 48ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > removes a selected non-garment work without selecting another work or keeping its image 51ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > keeps an unrelated selected garment when deleting another work and offers an accessibility action 48ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not pretend a failed deletion succeeded; closing refreshes and clears the uncertain selection 58ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > retries a lost deletion reply only on an explicit tap using the same ID 59ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > holds the result as unknown on blur and never applies a late deletion to a different account 61ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not offer deletion while an outfit is being generated 30ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > hides a delivered scene when its selected source is deleted without dispatching a replacement 61ms
+ ✓ apps/mobile/tests/ai-canvas-generation.test.tsx > does not resurrect a removed scene source when its image arrives after deletion 38ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > confirms one original add after its exact cart authority 87ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost 76ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED 82ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED 73ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add 83ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again 153ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry 80ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook 237ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > allows explicit price refresh after a first exact AI_DESIGNER_CART_QUOTE_CHANGED rejection 156ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > allows explicit price refresh after a first exact AI_DESIGNER_CART_SCHEMA_REQUIRED rejection 157ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not discard an unknown original add after a later generic 403 refusal 82ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not discard an unknown original add after a later generic 409 refusal 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not discard an unknown original add after a later generic 503 refusal 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not treat a mismatched status and recognized rejection code as proof of absence 79ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a malformed mutation response unacknowledged and retries the original key 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after absent authority without issuing another add 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after wrong-design authority without issuing another add 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after wrong-variant authority without issuing another add 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after wrong-quantity authority without issuing another add 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after duplicate authority without issuing another add 80ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > serializes same-frame repeated add callbacks and keeps controls locked until authority 154ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an acknowledged operation across background without automatically replaying the write 156ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > isolates pending intent and callbacks across account A to B to A 237ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > isolates a confirmation change and cannot restore the old confirmation's callback 236ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps the credential binding fence when the provider changes before the screen commits 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not accept a late old-account read or let its finally unlock the new account's request 310ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > supports StrictMode replay and invalidates a ready callback after a same-identity remount 155ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains the original receipt through same-owner Suspense hide and reveal while invalidating the previous visit 90ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains the original unknown through same-owner Suspense hide and reveal while invalidating the previous visit 87ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an uncommitted confirmation render adopt the committed owner's pending operation 88ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps the original key when focus closes before a late explicit write rejection can be accepted 233ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads paid/paid from the server when returning to the foreground 168ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads paid/refunding from the server when returning to the foreground 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads refunded/refunded from the server when returning to the foreground 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads shipped/paid from the server when returning to the foreground 158ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads completed/paid from the server when returning to the foreground 152ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads cancelled/unpaid from the server when returning to the foreground 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > defers first read while background and starts once on becoming visible 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > defers first read while unfocused and starts once on becoming visible 79ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > cancels and rejects a late detail receipt after background 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > cancels and rejects a late detail receipt after unfocused 79ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > fences old responses and retry callbacks after changing account 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > fences old responses and retry callbacks after changing order 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > closes the read on unmount and ignores its delayed response 2ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic offline) 138ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic session) 158ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic missing) 153ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > resets list pagination on foreground recovery and discards the previous page in flight 232ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > stops reads after logout and verifies the account before retrying an account read failure 79ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > waits for the refreshed first page before allowing pagination with its new cursor 158ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > keeps the payment confirmation owner mounted while refreshing the same order after backgrounding 66ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > preserves checkout address authority across activity changes and fences it after an account change 75ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > keeps the checkout cart snapshot stable across focus changes 79ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > removes a confirmed item only after a typed receipt and an authoritative list 124ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > reads once after removal and renders that same verified authority 41ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > only lists after a verified removal receipt when the original card is used to retry 64ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control resolves an acknowledged invisible item and permits deleting another 75ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control explicitly recovers an unknown removal with its original exact command 49ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first exact version refusal refreshes authority and permits a new explicitly selected deletion 61ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 403 response 95ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 409 response 82ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 503 response 102ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a normal focus refresh cannot prove an unknown deletion even when its item disappears 102ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps an acknowledged deletion through authority 403 failures and only reads on explicit retry 54ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps an acknowledged deletion through authority 503 failures and only reads on explicit retry 47ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first version refusal whose refresh fails retains only read recovery across focus 92ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a mismatched status with the version-conflict code never releases unknown ownership 62ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a malformed removal response does not become an acknowledgement 61ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an acknowledged deletion remains pending if the authority still contains that item 46ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > serializes same-frame confirmation and retry without a second write or list 126ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > closes effective confirmation, selection and open callbacks after a focus visit ends 57ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a cancelled confirmation cannot be executed later from its retained callback 40ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps the original item primitives after an unknown request even if an exposed item object changes 58ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > account A to B to A never revives the original effective remove callback 43ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > background aborts a receipt authority request and foreground never repeats the remove automatically 144ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a late old-account authority cannot render or release the new account operation 220ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > StrictMode preserves explicit confirmation and closes callbacks on a genuine unmount 61ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed id receipt before querying authority 2ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed revision receipt before querying authority 0ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed key receipt before querying authority 0ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > same-owner Suspense retains acknowledged recovery without reactivating an old confirmation 51ms
+ ✓ apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an uncommitted account change does not dispose the currently displayed cart 24ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > recovers an acknowledged cleanup by the existing inspect action using only another cart list 102ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > recovers an unknown cleanup with the same exact remove key before accepting absence 62ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not repeat a completed automatic cleanup on subsequent inspections 59ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not clean up before the order is authoritatively resolved 47ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not automatically remove a cart choice that was not the prepared quote 63ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains an unknown cleanup across a later schema refusal and repeats only the original command 62ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not recover cleanup after a crossed order-key response 63ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not retarget cleanup when the same-key inspection returns a different order id 63ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not automatically repeat remove when equivalent cart props are recreated 47ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains the originally ordered cart id and revision if later props change while cleanup is uncertain 77ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > keeps the originally captured cart primitives if the caller mutates them before commit 111ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > keeps an acknowledged cleanup pending while authority still contains its item 59ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not treat malformed removed false as a receipt 64ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not treat malformed removed true as a receipt 63ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains a valid receipt when its authority read returns 403 80ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains a valid receipt when its authority read returns 503 46ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not use missing order authority as permission to retry cleanup 79ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > same-mounted focus recovery retains receipt and waits for explicit order inspection 80ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > same-mounted focus recovery retains unknown and waits for explicit order inspection 61ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not allow an old authority finally to finish a newer visible recovery 111ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not adopt a removal response that arrives after the visible visit closes 75ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > StrictMode does not duplicate automatic cleanup and a real unmount cannot finish its read 95ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > same-mounted Suspense retains a receipt for explicit recovery without repeating remove 76ms
+ ✓ apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not reuse another account's credential to inspect or recover the original cleanup 93ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_QUOTE_CHANGED (409) 156ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_STOCK_SHORTAGE (409) 61ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE (409) 65ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_VARIANT_UNAVAILABLE (409) 63ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_VARIANT_REQUIRED (409) 43ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE (409) 63ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection ADDRESS_INPUT_INVALID (400) 61ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > reloads price and addresses and requires a new explicit prepare before a new-key order 94ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_PURCHASE_QUOTE_CHANGED' 503 80ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT' 409 77ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'UNRECOGNIZED_REJECTION' 409 96ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'ADDRESS_INPUT_INVALID' 409 45ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_PURCHASE_QUOTE_CHANGED' 409 93ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_PURCHASE_QUOTE_CHANGED' 401 67ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure undefined undefined 91ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > does not abandon an earlier unknown prepare after absence and a later definitive rejection 109ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > retains a prepared request after a definitive commit rejection and only retries its original key 108ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from prepare 46ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from inspect 73ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from commit 61ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from review 35ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > does not use an expired receipt with a crossed key as permission to restart 51ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > discards a late definitive rejection after focus loss and preserves its pending key 77ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > reads and decodes notifications and preferences for matching credentials 88ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > does not send initial GETs with B credentials while the committed page still belongs to A 59ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > rejects B returned by an in-flight first credential read before any HTTP dispatch 15ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > does not accept B notifications on an explicit A-page reload 156ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > does not send an A preference intent as B even when their preference versions match 159ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > does not send A notification identifiers to the read endpoint using B credentials 155ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > keeps a renewed token with the same binding valid for PATCH then authority GET 156ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > retains the existing guard against a credential change after a PATCH has been sent 156ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > creates a newly bound notification repository once B is committed 234ms
+ ✓ apps/mobile/tests/notification-credential-binding.test.tsx > does not read notification data for an unverified or signed-out visible session 4ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed filter change 163ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed search change 91ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained retry and shuffle callbacks from previous filters 156ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let an old failed page or finally unlock a new scope's in-flight page 160ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while background 152ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while disabled 157ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > drops private templates immediately on visitor replacement without reading private filters 82ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive old local or network callbacks after the same account becomes active again 154ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > keeps only the live StrictMode effect owner and accepts its later pages 6ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive callbacks captured by the first StrictMode consumer layout effect 3ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let a suspended, uncommitted filter replace the visible request owner 35ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > hides the closed owner's snapshot while Suspense reconnects the same query 36ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > retains actual product/store identity and excludes non-customizable, unowned or inactive stock 2ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > choosing a shop item returns its product binding, with no style-reference or fake personal tabs 96ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > shows fetch failures, retries only on demand and does not fetch when hidden 163ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > discarded focus cannot accept a late product-page response 4ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > switches personal filters against the actual server, resets pagination and rejects a late previous result 149ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > searches the full server catalogue after debounce and does not request personal data for visitors 471ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > renders linked product images and prices from the repository and opens the exact product ID 122ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > routes protected detail actions to login without replaying writes or inventing counts 24ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > closes the comments sheet before opening login and preserves a failed draft until confirmed success 32ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > opens ID-bound creator and store subpages and preserves search state on back 39ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > records only searches made in this screen and clears their history independently 26ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > ignores a related-product read that completes after the content changes 153ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > shows actual linked products in both feed sheet sizes without repeating reads when resizing 89ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > opens authoritative author pages from feed and content without substituting name searches 43ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > preserves a typed search while opening and closing each search input overlay 19ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > keeps unavailable voice and image search honest without recording or attaching a fake result 30ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > keeps search and browsing history separate and records only content actually opened 41ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > rotates recommendation words with feedback and opens real feed cards without fake browsing entries 23ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > shows the actual static cover above comments without claiming video playback 4ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > closes the home related-products sheet when its source work disappears 30ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > keeps failed profile counts unknown and retries without fabricating an empty collection 16ms
+ ✓ apps/mobile/tests/content-subpages-presentation.test.tsx > opens the exact owned work/product from the feed author sheet and closes the sheet 26ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > requires an exact terminal receipt after prepared commit rejection AI_DESIGNER_PURCHASE_QUOTE_CHANGED 125ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > requires an exact terminal receipt after prepared commit rejection AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE 32ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > closes an invalid historical prepared intent only after the user explicitly reviews it 23ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > keeps a lost invalidation receipt locked and recovers its terminal state with the original-key GET 27ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > shows the original order when the server finds it during invalidation instead of opening a replacement 22ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > decodes invalidated history and recovers an already-closed key without any invalidation or order POST 15ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > preserves a still-valid prepared intent and keeps subsequent inspection read-only 20ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > retains the original key when the server refuses invalidation 17ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not invalidate or reset on a non-authorizing commit error AI_DESIGNER_ORDER_INTENT_REVIEW_CHANGED (409) 18ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not invalidate or reset on a non-authorizing commit error UNRECOGNIZED_REJECTION (409) 13ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not invalidate or reset on a non-authorizing commit error AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT (409) 13ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not invalidate or reset on a non-authorizing commit error AI_DESIGNER_PURCHASE_QUOTE_CHANGED (503) 14ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not invalidate or reset on a non-authorizing commit error ADDRESS_INPUT_INVALID (409) 13ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not invalidate or reset on a non-authorizing commit error AI_DESIGNER_PURCHASE_QUOTE_CHANGED (401) 13ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not treat a lost commit response as authorization to invalidate or create another order 16ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not promote a failed result-inspection GET into an invalidation POST 18ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > asks the server to revalidate an assembly rejection AI_DESIGNER_ORDER_ADDRESS_UNAVAILABLE without trusting the error as closure 14ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > asks the server to revalidate an assembly rejection AI_DESIGNER_ORDER_STOCK_SHORTAGE without trusting the error as closure 16ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > rejects a crossed-key terminal receipt and waits for an exact original-key GET 21ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not infer closure from a missing GET after a lost invalidation receipt 23ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not let a delayed invalidation receipt reset the screen after focus loss 21ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > does not send invalidation when a late commit rejection arrives after focus loss 17ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > keeps the old terminal response inert across an account remount 27ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > locks same-frame double commit while invalidation is outstanding 17ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > requires new explicit selection and submission after refreshing price and address 26ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > recovers a historical invalidation lost receipt through review GET without a repeated POST 16ms
+ ✓ apps/mobile/tests/designer-order-invalidation.test.tsx > validates invalidation protocol, original key, never-replay policy and session fence 4ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > retries 点赞，7 through its original button and unlocks other interactions only after authority 136ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > retries 收藏，— through its original button and unlocks other interactions only after authority 33ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > retries 关注 through its original button and unlocks other interactions only after authority 30ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > recovers from the inline notice and allows a subsequent cancellation with a new key 62ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 点赞，7 recoverable and blocks the other two actions 35ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 收藏作品 recoverable and blocks the other two actions 25ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 关注创作者 recoverable and blocks the other two actions 37ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the unresolved action even when another hook action is called directly 4ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > does not show or execute the previous work's retry after its ID changes 2ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the original desired state when a newer work read arrives before retry 2ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > displays the authoritative save aggregate after saving and cancellation, never local increments 108ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account 198ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft 66ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft 60ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission 106ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试发送评论 with the same original command 51ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试 with the same original command 46ms
+ ✓ apps/mobile/tests/home-feed-return.test.tsx > returns to a later work using fresh pages and never fetches while hidden 181ms
+ ✓ apps/mobile/tests/home-feed-return.test.tsx > bounds a missing or removed return target to five reads and 100 current works 77ms
+ ✓ apps/mobile/tests/home-feed-return.test.tsx > accepts follow changes for all current author rows and fences an old scope callback 153ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > distinguishes a read failure or removed source from an uncertain paid write 1ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > removes expired or deleted works but retains unsupported shop items with their explanation 0ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > accepts opaque work cursors with filtered rows, but rejects stationary, duplicate and cross-source pages 1ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > preserves the server's completion order without sorting work UUIDs in either direction 1ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > requires a full work page cursor to match its final scanned row 1ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > retains UUID ordering and exact full-page cursors for favorite 1ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > retains UUID ordering and exact full-page cursors for cart 1ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > keeps one outfit across the three tabs and a focus return, then clears it for a different session 171ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > does not replace a fresh user selection with a late task-recovery response 77ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > drops source-list responses from a disposed account lease even when the transport ignores abort 6ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > discards private preview bytes after leaving the canvas and never accepts its late reply 6ms
+ ✓ apps/mobile/tests/try-on-catalog-lifecycle.test.tsx > loads recent works through filtered continuation pages while retaining the exact selection 79ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > keeps the immersive shell and retry instead of demo stories when the API fails 28ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > opens the sign-in panel for a protected following feed without starting browser login 3ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > opens sign-in for anonymous interactions and never resumes a write automatically after login 96ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > wires the real DiscoverScreen account route for retained-session verification 78ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > closes interaction feedback before navigating to sign-in 23ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > dispatches authenticated actions without locally incrementing counts and opens exact related IDs 28ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > keeps search and retry on failure and makes subsidiary collections reachable through the stores sheet 9ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > filters real product rows by category and routes exact IDs to detail 17ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > does not classify an ordinary product or topic as a template or a store 1ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > normalizes query text and combines category and capability filters without mutating data 1ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > opens the standalone public search page from the market search entry 7ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > keeps submitting and confirmed interactions inline instead of covering the feed 14ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > stops automatic pagination after failure and lets the reader explicitly retry or refresh at the end 21ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > anchors an opened home work and resets to the latest list on explicit refresh 15ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > opens publishing from the actual home entry without submitting or starting login itself 4ms
+ ✓ apps/mobile/tests/discover-market-presentation.test.tsx > uses authoritative store names instead of product descriptions without changing product navigation 8ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for profile and preserves strict authority verification 6ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for preferences and preserves strict authority verification 1ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for verify and preserves strict authority verification 0ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile before HTTP when summary belongs to A but actual credentials already belong to B 0ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences before HTTP when summary belongs to A but actual credentials already belong to B 0ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify before HTTP when summary belongs to A but actual credentials already belong to B 0ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile when its delayed initial credential snapshot resolves as B 64ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences when its delayed initial credential snapshot resolves as B 61ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify when its delayed initial credential snapshot resolves as B 63ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A profile PATCH 2ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A preferences PATCH 1ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > discards a delayed profile PATCH response after credentials change, with no authority GET 60ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > discards a delayed preferences PATCH response after credentials change, with no authority GET 63ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > allows token renewal for the same binding between profile receipt and GET 2ms
+ ✓ apps/mobile/tests/account-write-credential-binding.test.tsx > allows token renewal for the same binding between preferences receipt and GET 1ms
+ ✓ apps/mobile/tests/confirmed-works.test.tsx > reads confirmed private creations, opens the selected generation and paginates past display results 94ms
+ ✓ apps/mobile/tests/confirmed-works.test.tsx > discards the old account's delayed list and rereads on focus return 106ms
+ ✓ apps/mobile/tests/confirmed-works.test.tsx > resolves the owned confirmation before rendering a product and blocks stale detail responses 94ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > restores saved canvas attributes without substituting current canvas choices or posting again 114ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > runs creation, design confirmation, independent display generation and history recovery through the actual screens and SDK 90ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > recovers a lost save receipt from the server without automatically generating 18ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > recovers a lost submit receipt from the server without automatically generating 18ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > clears private images on expiry, background and account replacement, and never replays a mutation on foreground 23ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > cancels only on explicit user request and displays authoritative released credits 14ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > allows revising a request after the server explicitly rejects admission: AI_AGENT_APP_PRICE_CHANGED 11ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > allows revising a request after the server explicitly rejects admission: AI_AGENT_DRAFT_UNAVAILABLE 13ms
+ ✓ apps/mobile/tests/connected-create-focus.test.tsx > allows revising a request after the server explicitly rejects admission: AI_CREDITS_INSUFFICIENT 11ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > prepares once, requires explicit commit, and recovers a lost commit response with GET only 82ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > loads addresses on direct purchase, removes only the ordered cart revision and opens the authoritative order 46ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > retries an unacknowledged prepare with the identical payload and key after querying absence 62ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > blocks a fresh order when server history contains an unfinished request and never auto-commits it 16ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > discards late prepared receipts after losing focus, leaving only explicit recovery 17ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects mismatched keys, malformed state/order relationships and late account receipts 1ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > restores server review after remount and commits only the reviewed original key on explicit confirmation 44ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > requires a new review after a recovered commit is rejected, without replacing the original key 61ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects crossed review identities and inconsistent line totals 1ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > routes favorite taps to the server-backed controller and renders its authoritative saved state 109ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > shows the six Figma footer actions and routes the shared share sheet/back 29ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > passes the exact customizable product and explains an unavailable capability 16ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > does not submit or navigate before explicit specification selection 17ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > continues purchase only after a successful authority-checked add, once 20ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > keeps a failed write on the specification sheet 33ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > does not duplicate an existing cart line or submit after a login redirect 22ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > ignores a late successful add after unmount changes 13ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > ignores a late successful add after account changes 16ms
+ ✓ apps/mobile/tests/product-detail-actions.test.tsx > ignores a late successful add after product changes 20ms
+stderr | apps/mobile/tests/create-canvas.test.tsx > keeps all four selected viewpoints without replacing the front image or issuing a render
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+stderr | apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+ ✓ apps/mobile/tests/create-canvas.test.tsx > keeps all four selected viewpoints without replacing the front image or issuing a render 142ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > saves a designer display note only on save, and discards a cancelled edit 52ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > keeps the canvas browsable and redirects a signed-out save action to login 12ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > asks for login before a visitor writes a draft so authentication cannot discard typed text 9ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails 22ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > never opens task tools and clears canvas input on account change 16ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > shows shop templates with their source and no fake owned-work inventory 15ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > moves canvas text into an existing draft only explicitly and respects an unresolved save (false) 7ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > moves canvas text into an existing draft only explicitly and respects an unresolved save (true) 4ms
+ ✓ apps/mobile/tests/studio-overlays.test.tsx > lists every selected product in the side card and preserves selection when closing it 115ms
+ ✓ apps/mobile/tests/studio-overlays.test.tsx > opens a separate photo consent sheet, refuses acquisition until consent, and never invents a selected photo 75ms
+ ✓ apps/mobile/tests/studio-overlays.test.tsx > shows the selected product mini card before explicit product actions and keeps dismissals side-effect free 43ms
+ ✓ apps/mobile/tests/studio-overlays.test.tsx > reports an unavailable live service on the studio canvas without navigating or generating 24ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > binds requests to the confirmed source and rejects crossed or malformed prices 5ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > automatically obtains a server price and requotes immediately on quantity changes without ordering 121ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > discards a late quote after focus loss and requotes on return 26ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > never substitutes another SKU for an unavailable saved cart selection 18ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > unlocks price refresh after a definitive price rejection but preserves the key for an uncertain add 72ms
+ ✓ apps/mobile/tests/connected-phone-sign-in.test.tsx > hands the final code to the existing session owner and waits for account verification 182ms
+ ✓ apps/mobile/tests/connected-phone-sign-in.test.tsx > requires the second factor before returning an authorization code 31ms
+ ✓ apps/mobile/tests/alipay-main-payment.test.tsx > existing order button requires consent, launches once, and cancellation re-reads without fabricating paid 134ms
+ ✓ apps/mobile/tests/alipay-main-payment.test.tsx > privacy failure is visible and account replacement clears consent without any payment 47ms
+ ✓ apps/mobile/tests/consumer-destinations.test.tsx > selects the exact address and dismisses the sheet without leaving checkout 92ms
+ ✓ apps/mobile/tests/consumer-destinations.test.tsx > closes address selection before managing addresses and cancels without selecting an address 30ms
+ ✓ apps/mobile/tests/consumer-destinations.test.tsx > dispatches all six profile feature destinations as a normal page with a back control 13ms
+ ✓ apps/mobile/tests/consumer-destinations.test.tsx > opens the wallet and message pages, keeps missing balances unknown, and closes back to profile 25ms
+ ✓ apps/mobile/tests/consumer-destinations.test.tsx > edits an after-sales draft but cannot submit or invent a refund while the service is unavailable 25ms
+ ✓ apps/mobile/tests/consumer-destinations.test.tsx > returns from either after-sales back control and leaves an absent order unsubmitted 5ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > shows a usable sign-in entry without treating first-time signed-out state as an error 81ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > disables the action during provider login instead of starting duplicate browser requests 6ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > verifies a retained session while keeping change-account and return navigation explicit 17ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > keeps a failed login on screen with retry and user-requested diagnostic details 10ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > surfaces a server-rejected retained login instead of confusing it with a first-time visitor 9ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > keeps protected navigation on the login page and opens authorization only on an explicit tap 9ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > does not launch a browser when boot or an outstanding operation completes 3ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > asks for credentials only in the hosted login form instead of collecting the identifier twice 5ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > treats cancelled login as a neutral outcome with error classification 5ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > treats cancelled login as a neutral outcome with authentication-required classification 5ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > keeps verification in the app after a cancelled account switch 3ms
+ ✓ apps/mobile/tests/sign-in-panel.test.tsx > returns from registration to login before leaving the protected destination 24ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified profile receipt using only GET after an authority failure 7ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified preferences receipt using only GET after an authority failure 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed profile payload under the acknowledged original key without another PATCH 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed preferences payload under the acknowledged original key without another PATCH 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending profile proof with another key 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending preferences proof with another key 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not reuse a profile proof for a preferences operation with the same key 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > keeps normalized equivalent profile input bound to the original receipt 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > uses the existing immutable edit-session command to recover an acknowledged write without another PATCH 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache profile proof without the mutation Request ID 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache preferences proof without the mutation Request ID 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong status 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong key 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with missing replay metadata 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong bound field 0ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong version 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with incomplete decoded receipt 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a preferences receipt with wrong input 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a preferences receipt with malformed field 0ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > still repeats the original PATCH when no validated receipt was received 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > retains the verified original receipt after a later authority GET returns 403 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > retains the verified original receipt after a later authority GET returns 409 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > keeps an acknowledged receipt when GET metadata is invalid and recovers with only another GET 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > rejects stale profile authority but preserves proof for a current GET 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > rejects stale preferences authority but preserves proof for a current GET 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > preserves existing authority semantics for current profile version 2 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > preserves existing authority semantics for current profile version 3 0ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > releases its single receipt after verified GET so a later explicit operation can proceed 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > serializes another mutation while the acknowledged authority read is still pending 57ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > aborts disposal during GET and never accepts its late response or revives the disposed repository 63ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > does not transfer a cached receipt into a new write scope after the old scope is disposed 1ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real profile editor command retryable after every acknowledged read failure 13ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real preferences editor command retryable after every acknowledged read failure 5ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > leaves a first PATCH 403 refusal and its original classification unchanged 0ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > leaves a first PATCH 409 refusal and its original classification unchanged 0ms
+ ✓ apps/mobile/tests/account-receipt-recovery.test.tsx > keeps authentication failure on the sign-in path after a valid receipt 1ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > keeps only voice/input/plus in the row and opens only image and IP tools without a keyboard or generation 93ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > voice dismisses the keyboard and calls the existing entry without focusing text or submitting 11ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > 添加参考图 keeps its own action and collapses tools 10ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > IP 元素 keeps its own action and collapses tools 9ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > text focus restores the previous keyboard flow; the keyboard send action rejects blank and busy submissions 11ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > hardware back closes only the expanded panel and retains text and attachment removal actions 11ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > wrapped native text grows through four lines, scrolls beyond the cap and shrinks after deletion at fontScale=1 5ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > wrapped native text grows through four lines, scrolls beyond the cap and shrinks after deletion at fontScale=2 4ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > a tap anywhere in the input field focuses the native input without dismissing its keyboard or remounting the draft 4ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > the signed-out field still opens login without creating or focusing a text input 4ms
+ ✓ apps/mobile/tests/create-prompt-composer.test.tsx > does not reopen the keyboard after a drag across the field 3ms
+ ✓ apps/mobile/tests/phone-registration-form.test.tsx > native form verifies agreement and reports registration without creating a session 135ms
+ ✓ apps/mobile/tests/phone-registration-form.test.tsx > backgrounding clears password/code and cancels the pending challenge 15ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > restores untouched fields without producing a save or paid command 4ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > preserves a local text edit made during a pending read while restoring untouched attributes 2ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > keeps only changed local attribute keys and adopts untouched server fields 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > retains an explicit text clear after typing before restoration finishes 0ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > retains actual attribute removal and empty-value edits without removing untouched keys 0ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > does not treat no-op setter calls as local changes 0ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > saves edits after an authoritative null draft with revision zero without creating another session 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > keeps edits made before initialization starts and after a failed read across explicit retry 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > coalesces initialization reads and treats remote hydration as no local mutation 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > preserves local display edits while an authoritative pending turn still blocks initialization and writes 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > uses fresh retry authority for untouched fields instead of treating prior hydration as user input 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > starts the existing 450 ms autosave only after restoration completes 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > allows cleanup flush to retain edited input after a suspended view's restoration completes 1ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > isolates field patches and server revisions between separately owned workspaces 0ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > preserves current disabled-view attribute edits when networking later enables restoration 9ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > keeps session attribute restoration available after a null draft with text editing false 0ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > keeps session attribute restoration available after a null draft with text editing true 0ms
+ ✓ apps/mobile/tests/designer-draft-initialization.test.tsx > keeps an actual product-attribute selection made while the selected draft's read is still pending 82ms
+ ✓ apps/mobile/tests/phone-sign-in-form.test.tsx > does not submit or send SMS on entry; unavailable SMS stays disabled 89ms
+ ✓ apps/mobile/tests/phone-sign-in-form.test.tsx > validates phone before any SMS request 6ms
+ ✓ apps/mobile/tests/phone-sign-in-form.test.tsx > submits password exactly once and clears the password field 18ms
+ ✓ apps/mobile/tests/phone-sign-in-form.test.tsx > OTP is tied to the requested phone and cannot survive a phone change 24ms
+ ✓ apps/mobile/tests/phone-sign-in-form.test.tsx > backgrounding cancels a pending request and clears visible credentials 8ms
+ ✓ apps/mobile/tests/phone-sign-in-form.test.tsx > provider error text is never rendered 19ms
+ ✓ apps/mobile/tests/session-foreground.test.tsx > recovers an offline startup on foreground using retained credentials, without browser login 99ms
+ ✓ apps/mobile/tests/session-foreground.test.tsx > retries a temporarily locked credential store after returning to the app 15ms
+ ✓ apps/mobile/tests/session-foreground.test.tsx > does not reopen login or verify absent credentials on foreground 16ms
+ ✓ apps/mobile/tests/session-foreground.test.tsx > does not start a second identity operation while logout is pending or after it completes 25ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > rereads works independently of the explicit sign-in action for an existing session 92ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > opens public shared designs even without a cover and keeps private works in management 4ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > shows the published public cover while private references remain ordinary work cards 13ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (https://user:password@example.test/cloth.webp) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (https://[invalid/cloth.webp) or break the neighboring public work 3ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (http://127.0.0.1/cloth.webp) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (http://example.test/cloth.webp) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (file:///private/cloth.webp) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (data:image/png;base64,AAAA) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (javascript:alert(1)) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (//example.test/cloth.webp) or break the neighboring public work 1ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (/private/cloth.webp) or break the neighboring public work 1ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (asset-unknown) or break the neighboring public work 1ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > does not load an unsafe or private reference (null) or break the neighboring public work 2ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > removes the thumbnail when the current authority makes a work private, then clears the list on sign-in-required 5ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > keeps the six-card preview and forwards both full-list forms to publishing management 9ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > keeps server errors and retry without showing old or substitute cover images 4ms
+ ✓ apps/mobile/tests/profile-owned-works.test.tsx > leaves an empty account empty and opens the existing new-work flow 2ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > reserves the actual Android status height 24 in a separate modal window 28ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > reserves the actual Android status height 32 in a separate modal window 2ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > reserves the actual Android status height 44 in a separate modal window 2ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > keeps one inset per root and modal, leaves iOS insets to its native safe-area view 2ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > colors only the measured bottom inset, retaining top color and content across resize and keyboard changes 10ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > routes every feature/shared modal through the inset boundary 15ms
+ ✓ apps/mobile/tests/modal-safe-area.test.tsx > reports the content's window position independently of local layout and never pads or remounts its children 48ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps the complete square product centered inside portrait and landscape frames 1ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps the complete portrait model centered inside portrait and landscape frames 0ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps the complete landscape scene centered inside portrait and landscape frames 0ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps the complete very narrow image centered inside portrait and landscape frames 0ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps the complete very wide image centered inside portrait and landscape frames 0ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps the full foreground above the transition during keyboard and orientation layout changes 94ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > drops old geometry and refuses old decode callbacks after switching the image 6ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > propagates main decode errors while removing all decoration and resets a different bundled asset 4ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > does not invent geometry for missing or invalid native dimensions or swallow load callbacks 3ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > reserves reload for the main image and never passes it to decorative copies (array source: false) 9ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > reserves reload for the main image and never passes it to decorative copies (array source: true) 5ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > isolates decoration failures without invalidating or retrying the visible main image 8ms
+ ✓ apps/mobile/tests/canvas-image.test.tsx > keeps all decoration out of touch handling and exposes only one accessible original image 7ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > retains opened creation/display workspaces across tabs, pauses their focus and clears both on account change 23ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps the compact composer above the iOS keyboard using measured window coordinates: 59/346 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps the compact composer above the iOS keyboard using measured window coordinates: 62/301 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps the compact composer above the iOS keyboard using measured window coordinates: 20/260 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps the compact composer above the iOS keyboard using measured window coordinates: +0/210 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > leaves Android's existing height avoidance in charge without adding the iOS offset 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > hides navigation for the native keyboard and restores it after back-dismiss without changing the current page 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps the bottom safe area white with the navigation across all five main pages 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > opens the existing studio with the confirmed work and clears its source on account replacement 5ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > opens confirmed product details from creation and My, retains the exact cart selection, and clears it on account replacement 4ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > opens login for My and returns to My only after a verified account 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > uses the history navigation stack for wallet and features, including nested returns and the selected profile tab 6ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > returns to the same public product without replaying add-to-cart after login 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > cancels a pending return with system back and keeps failed login on the login route 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > redirects an expired same-account protected route before accepting more private actions 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > clears A's root route and order selection at logout start, then B cannot inherit them 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > replaces local draft/navigation state on direct A to B and preserves same-session refresh 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > resumes an anonymous protected link after login even when secure storage finishes late 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > resumes the once-claimed anonymous cold-start link through secure continuation storage 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > rejects an A-bound continuation after switching to B 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > discards a secure continuation receipt that resolves after A has been replaced by B 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > does not replay an already handled initial URL across logout/login 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > continues the actual pending SecureStore consume through refresh 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > continues the actual pending SecureStore consume through update-profile 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps the main screen mounted but unfocused and inaccessible under detail, then restores focus on back 4ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > restores content A after the author opens content B, using button back 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > restores each product and content ID through mixed nested details using button back 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > restores content A after the author opens content B, using system back 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > restores each product and content ID through mixed nested details using system back 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > restores the complete public detail stack after login without replaying private actions 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > retains a demo product's selection below cart and checkout without making it transaction state 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > keeps order selections within their own stack entries and carries only the current order into after-sales 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > drops private order and after-sales selections on reauthentication while retaining the public return path 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > rejects A's pending return and late public/detail callbacks after a direct switch to B 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > replaces the public stack for an incoming public link and returns through later nested details 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > preserves the source store urban through product navigation and a login return 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > preserves the source store zdy through product navigation and a login return 5ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > replaces an in-flight login return with an accepted product link 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > replaces an in-flight login return with an accepted content link 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > replaces an in-flight login return with an accepted entry link 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > preserves a pending login return when an invalid or duplicate link is received 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > lets a new protected continuation supersede the old public login return 3ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > discards a delayed protected-link store after a newer public link and does not restore it on login 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > invalidates an old subtree's pending store when the replacement account tree accepts a public link 2ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > does not let a delayed initial secure read replace a newer public link 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > does not surface a superseded protected-store failure over a newer public page 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > does not revive a cancelled protected link across account-tree remount when secure deletion fails 4ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > ignores a delayed initial URL after a newer public link even when secure storage is empty 1ms
+ ✓ apps/mobile/tests/navigation-session.test.tsx > does not re-adopt a cancelled record when both deletion and its replacement store fail before remount 2ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > keeps a settled content rejection dismissible without offering an ineffective reload 84ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > does not report the previous settled failure while a new designer turn is waiting for its task 3ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > reports unavailable reference without inventing a refund when billing is reserved 1ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > reports unavailable reference without inventing a refund when billing is released 1ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > reports unavailable reference without inventing a refund when billing is charged 1ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > reports output review resolution without inventing a refund when billing is reserved 5ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > reports output review resolution without inventing a refund when billing is released 3ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > reports output review resolution without inventing a refund when billing is charged 3ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > prioritizes authoritative failed over a broken image and reloads the task 3ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > prioritizes authoritative cancelled over a broken image and reloads the task 3ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > prioritizes authoritative unavailable over a broken image and reloads the task 4ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > retries only the image issue when no task failure overrides it 5ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > does not hide a new command's explicit rejection behind the previous failed task 5ms
+ ✓ apps/mobile/tests/canvas-status-recovery.test.tsx > does not ask users to change their design for a settled upstream failure or automatically regenerate 3ms
+ ✓ apps/mobile/tests/create-keyboard-dismiss.test.tsx > tapping above the composer restores the canvas and conversation without clearing the draft 111ms
+ ✓ apps/mobile/tests/create-keyboard-dismiss.test.tsx > dismisses on a downward app gesture without stealing taps, small movements, text selection or multiple touches 10ms
+ ✓ apps/mobile/tests/profile-product-favorites.test.tsx > reads server collection pages, opens the exact product, and never writes when viewing 92ms
+ ✓ apps/mobile/tests/profile-product-favorites.test.tsx > does not expose an old account's late collection after switching accounts 14ms
+ ✓ apps/mobile/tests/profile-product-favorites.test.tsx > requires login without sending private reads for a signed-out visitor 3ms
+ ✓ apps/mobile/tests/order-center-presentation.test.tsx > keeps status destinations available for an empty order list 95ms
+ ✓ apps/mobile/tests/order-center-presentation.test.tsx > never labels completed orders as awaiting review when review eligibility is unavailable 24ms
+ ✓ apps/mobile/tests/display-favorite-preview.test.tsx > shows the real favorite title and cover without pretending an unsupported product can be tried on 103ms
+ ✓ apps/mobile/tests/display-favorite-preview.test.tsx > uses a public thumbnail for an eligible favorite and preserves its authoritative selection 27ms
+stderr | apps/mobile/tests/remote-image.test.tsx > uses measured native pixel bounds, exposes failed loads and resets for another product
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > ignores callbacks from the failed request after retry and reloads the native cache
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > falls back once to the original if the thumbnail is missing, without changing the product URI
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'thumbnail' }
+public_image_load_failed { width: 390, height: 720, attempt: 1, usage: 'thumbnail' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > offers retry for a stalled image without starting an automatic retry loop
+public_image_timeout { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+ ✓ apps/mobile/tests/remote-image.test.tsx > uses measured native pixel bounds, exposes failed loads and resets for another product 84ms
+ ✓ apps/mobile/tests/remote-image.test.tsx > ignores callbacks from the failed request after retry and reloads the native cache 8ms
+ ✓ apps/mobile/tests/remote-image.test.tsx > falls back once to the original if the thumbnail is missing, without changing the product URI 3ms
+ ✓ apps/mobile/tests/remote-image.test.tsx > returns to the original on a larger display and ignores stale thumbnail callbacks 3ms
+stderr | apps/mobile/tests/remote-image.test.tsx > keeps public canvas load, decode failure and cache reload on the same recovery path
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+ ✓ apps/mobile/tests/remote-image.test.tsx > offers retry for a stalled image without starting an automatic retry loop 4ms
+ ✓ apps/mobile/tests/remote-image.test.tsx > keeps public canvas load, decode failure and cache reload on the same recovery path 6ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > confirms current preferences only after their exact receipt and authority GET 16ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated preferences receipt and retries a failed authority read without another PATCH 4ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated read receipt and retries a failed authority read without another PATCH 3ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains an unknown original preference through same-account unverified and verified status 4ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the preference acknowledgement across foreground focus return without rewriting 3ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains unknown preferences across committed Suspense hide and reconnect 5ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an effective A callback operate the new A owner after A-B-A 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a pre-mutation preference reread overwrite confirmed authority 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps unknown intent locked after a later version conflict and successful GET 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not dispatch mutation while the same raw account is undergoing verification 1ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > recovers an original definite version refusal using only GET after its failed refresh (retry) 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > recovers an original definite version refusal using only GET after its failed refresh (focus) 3ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the existing retry control usable after a definite refusal and forbidden authority failure 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the existing retry control usable after a definite refusal and protocol authority failure 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a later 403 release an unknown read intent or accept replacement identifiers 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a later 409 release an unknown read intent or accept replacement identifiers 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > copies preference input so an unknown retry keeps the original payload 1ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > reports advanced preferences only with an exact original receipt and a newer current GET 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains the original receipt after stale preference authority, without another PATCH 1ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains the original receipt after mismatch preference authority, without another PATCH 1ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not treat a wrong preference receipt as valid even if the following GET could match 1ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not accept unread target authority after a valid read receipt and retries using GET only 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not clear the original read intent when a refreshed visible page is already read 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > ignores a late failed preference reread after mutation authority is confirmed 1ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > lets matching read authority supersede an older list reload still in flight 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > aborts a pending preference authority request on background and ignores its late completion 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not revive effective callbacks after unmount 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > supports StrictMode with one explicit preference write and verified authority 3ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not regress a newer accepted preference GET when mutation authority arrives later 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps pagination loading owned by its current visit when an old page settles 8ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > refuses a repeated page without changing the already loaded notification list 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps a refused intent read-only if its authority refresh is interrupted by verification 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an old write completion clear the new same-account recovery flight 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > pauses the retained preference intent while the account is offline 2ms
+ ✓ apps/mobile/tests/notification-recovery-lifecycle.test.tsx > pauses the retained preference intent while the account is deleted 1ms
+ ✓ apps/mobile/tests/product-attributes.test.tsx > uses only the selected merchant product's physical specs, without artwork controls or clothing defaults 2ms
+ ✓ apps/mobile/tests/product-attributes.test.tsx > reads all variant pages and refuses a mixed product, changing price snapshot or repeated cursor 2ms
+ ✓ apps/mobile/tests/product-attributes.test.tsx > drops a late old-template response and only submits specs from the current template 94ms
+ ✓ apps/mobile/tests/product-attributes.test.tsx > offers a retry after a catalog failure without inventing defaults or writing attributes 8ms
+ ✓ apps/mobile/tests/related-products-motion.test.tsx > moves the same bar and list upward on the native driver, without moving a backdrop 86ms
+ ✓ apps/mobile/tests/related-products-motion.test.tsx > retains the bar after closing and cancels a stale collapse when reopened quickly 6ms
+ ✓ apps/mobile/tests/related-products-motion.test.tsx > honors reduced motion and keeps the outside close target usable 2ms
+ ✓ apps/mobile/tests/related-products-motion.test.tsx > caps measured rows against the containing page and resizes for larger text 3ms
+ ✓ apps/mobile/tests/related-products-motion.test.tsx > responds to vertical drags on the bar without taking horizontal taps or the product list scroll 2ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > binds address and cart receivers and commands to distinct authority types 1ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > updates the actual address read hook only after receipt and matching authority 21ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not claim success when its exact GET receiver was replaced during the read 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the unknown original operation 9ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the received original operation 4ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let a delayed empty first read replace newly accepted mutation authority 4ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through focus without automatic write or old callbacks 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through background without automatic write or old callbacks 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > publishes a definite refusal before its optional refresh so leaving cannot strand busy state 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from receipt 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from authority 2ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps a committed unknown command through an uncommitted Suspense transition 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not revive a formerly effective command after the account changes A-B-A 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the unknown original command while the same account temporarily verifies 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the received original command while the same account temporarily verifies 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a unknown original add 9ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a received original add 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account update-profile 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account verify 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account refresh 2ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account offline 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not use raw owner identity as authorization when deleted 2ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not use raw owner identity as authorization when signed-out 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > aborts authority during temporary verification and its old completion cannot clear the resumed read 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let an uncommitted blocked render dispose or borrow the committed authorized lease 2ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not confirm a new project task through a retained valid old confirm 19ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not cancel a new task through an old taskRevision callback 4ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > keeps a valid old account callback inert after account A-B-A 5ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > an old idle newRequest cannot change the later unknown command 4ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > an old idle openDraft cannot change the later unknown command 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > an old idle refresh cannot change the later unknown command 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not let old confirmation select another task opened within the same lease 2ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not let a suspended uncommitted project render refresh the committed project 4ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > renews on focus return without allowing the valid old lease to mutate 6ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > renews on foreground return without allowing the valid old lease to mutate 5ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not revive the first setup's callbacks after StrictMode replay 2ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > keeps valid callbacks from an unmounted identical workspace inert 2ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > committed polling survives a suspended same-project taskRevision without reading its task 2ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > locks same-frame generation and local clear before React publishes busy state 2ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > preserves the exact lost-save command across focus recovery and explicit resume 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > focus recovery observes a lost submit receipt without automatically submitting again 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > a later definitive retry rejection does not discard an earlier unknown admission 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > ignores a late confirmation receipt and callback after a project switch 6ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not let a late old finally unlock a new workspace's pending write 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > ignores an old pagination response after account A-B-A and does not reuse its cursor callback 8ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > rejects a previous-page callback after pagination advances within the same lease 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > allows a current connection error to refresh without allowing an older error callback to clear it 3ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not re-expose a disposed client while a hidden Suspense tree reconnects 5ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > permits explicit recovery after the first connection fails without automatic writes 6ms
+ ✓ apps/mobile/tests/agent-workspace-lifecycle.test.tsx > dismissing an absent error does not postpone an already scheduled task poll 2ms
+ ✓ apps/mobile/tests/local-preview-notice.test.tsx > keeps the full light explanation hidden until opened and hides it again 81ms
+ ✓ apps/mobile/tests/local-preview-notice.test.tsx > keeps the full dark explanation hidden until opened and hides it again 8ms
+ ✓ apps/mobile/tests/local-preview-notice.test.tsx > shows the current complete message when the caller updates an open explanation 5ms
+ ✓ apps/mobile/tests/create-conversation-scroll.test.tsx > reveals the submitted text after the keyboard closes and follows the final answer even after generation stops 15ms
+ ✓ apps/mobile/tests/create-conversation-scroll.test.tsx > leaves a reader at their history position until they return to the bottom or send a new message 3ms
+ ✓ apps/mobile/tests/create-conversation-scroll.test.tsx > places the simple cost and zero balance after the latest designer role and opens drafts from its icon 76ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":{"schema":"merchant-design-v1","creationId":"work-A"}} as the original or overwrites it 11ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":{"schema":"merchant-design-v2","deliveryId":"delivery-A"}} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":null} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"instructions":"保留已有制作说明"} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > finds the exact original even if a custom line precedes it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > does not confuse another product or another SKU with this selection 9ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > clears a design conflict when selecting a different available SKU 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > allows an original add after an authoritative refresh removes the conflicting line 3ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > explains the conflicting design in the existing purchase panel without advancing 86ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > confirms an interaction only after matching typed receipt and authority 22ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > uses only GET after a verified write receipt and failed authority read 3ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 403 and blocks replacing it 3ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 409 and blocks replacing it 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 403 and never rewrites on retry 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 409 and never rewrites on retry 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 403 refusal recoverable without claiming success 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 409 refusal recoverable without claiming success 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not release an unknown comment when another create request is offered 3ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > recovers a comment receipt using its exact comment ID and only authoritative GETs 4ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves pending through focus loss but never revives old or hidden callbacks 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not submit through a hidden comment drawer callback after reopening 1ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not send after credentials change before the matching React account commit 1ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > rejects retained effective account callbacks after A-B-A 1ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not read authority after an old account receipt arrives 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > requires the exact retained command rather than a caller-supplied matching fingerprint 1ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a pending command across committed Suspense hide/reveal without reviving the old scope 4ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves a committed scope usable when an account transition never commits 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read success 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read failure 4ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > reports a known interaction's changed current authority without a second read or false desired success 3ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not adopt a transport error named AUTHORITY_MISMATCH as a successful authority read 1ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves no submitting feedback when a first conflict refresh is interrupted by focus loss 3ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves configured-origin relative cover and avatar URLs in read-only receipt recovery 3ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > freezes the original interaction target and desired value when retrying the captured command 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unverified wrong key receipt and retries the original write key 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unverified missing request metadata receipt and retries the original write key 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unverified wrong desired value receipt and retries the original write key 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains a valid receipt when authority has wrong target and retries only GET 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains a valid receipt when authority has missing metadata and retries only GET 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains a comment receipt whose exact ID is absent from the bounded authority list 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > permits only one same-frame command and never automatically writes after background recovery 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > rejects an old effective execute callback after a successful scope is hidden and revealed 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not let an old finally clear the next account's active command 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > never follows an unmounted write with an authoritative request 1ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps an unknown command after authentication refusal while exposing sign-in feedback 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves a verified receipt across focus loss and explicitly resumes only its authority GET 2ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > restores same-key recovery after the comment login action's close-and-reopen visibility boundary 5ms
+ ✓ apps/mobile/tests/public-content-mutation-recovery.test.tsx > discards an old unauthorized pending command when successful sign-in installs a new binding 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal 16ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback 4ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version 7ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a proved withdrawal that finishes before the older first list response 4ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > merges a proved new private draft while the first list is still loading 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not hide first-list failure behind a successful mutation and preserves its authority during explicit read retry 5ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > locks pagination synchronously and preserves the previous page on transport failure 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let an old page response or finally unlock returned-account pagination 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > invalidates a current page when current authoritative withdrawal arrives without losing that authority 1ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > ignores stale hidden callbacks after returning and refreshes only the current visible first page 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a ready account-A owner through an uncommitted Suspense account change 4ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > accepts the server's same-version pending_review review or appeal progression 1ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > accepts the server's same-version rejected review or appeal progression 1ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > accepts later platform moderation and refuses a same-time contradictory state 1ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps the existing cursor continuity refusal instead of replacing overlapping pages 1ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > stops pagination at the existing 100-work cap and bounds accepted additions 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > allows explicit retry from an empty state without adopting callbacks from a replaced ready lease 1ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > invalidates a valid ready lease across same-account Suspense hide/reveal 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > uses verified mutation memory only for versions, preserving first and next page membership on retry 22ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > uses the server queued state without a simulated progress clock 2ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > uses the server processing state without a simulated progress clock 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > uses the server delivering state without a simulated progress clock 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > uses the server needs_review state without a simulated progress clock 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > does not turn failed into active generation 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > does not turn cancelled into active generation 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > does not turn unavailable into active generation 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > does not turn completed into active generation 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > does not describe a held upstream failure as generation or pending review 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > uses the current designer turn instead of the previous visible image task 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > keeps lost receipts and failed observation distinct from processing 0ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > does not show an old task's progress while awaiting its replacement 12ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > shows receipt reconciliation during a read instead of claiming generation is active 6ms
+ ✓ apps/mobile/tests/generation-progress.test.tsx > separates collapsing status from dismissing errors and restores changed stages 69ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let a loaded old account callback load the current account's different result 19ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let an old confirmed remove delete a currently confirmed different result 3ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let old askRemoval replace a different result's loaded preview 3ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let old cancelRemoval dismiss the current result's confirmation 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let an old Image onError clear another result's loaded bytes 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let a previous Image onError clear a reloaded preview of the same result 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > fences a real confirmed old scope after account A-B-A 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > fences a real confirmed old scope after result A-B-A 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps old callbacks inert after unmount and remount of the identical account/result 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > clears preview bytes on blur and requires an explicit reload without reviving confirmation 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > clears preview bytes on background and requires an explicit reload without reviving confirmation 3ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > checks native foreground before a delayed AppState notification can update the visible ref 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > discards a late private-read resolve after the result changes 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > discards a late private-read reject after the result changes 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > cancels a pending private read on unmount and ignores its response 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > expires a preview within min(server lifetime 10000, 60 seconds) without automatic loading 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > expires a preview within min(server lifetime 120000, 60 seconds) without automatic loading 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let the old result expiry timer clear the newer result 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > accepts only the current preview's Image error while a plain rerender preserves its callback 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > requires confirmation and never automatically deletes after returning from the background 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps a network deletion unknown until an explicit same-target retry receives 204 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps a unauthorized deletion unknown until an explicit same-target retry receives 204 2ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps a unconfirmed deletion unknown until an explicit same-target retry receives 204 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not apply an old deletion completion to a new result 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps StrictMode's initial null-scope callbacks inert while the actual committed controller remains usable 1ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let a suspended uncommitted result operate the still-visible result 14ms
+ ✓ apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps callbacks from uncommitted and hidden focus snapshots inactive after return 13ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > rejects an old recommendation page after recommend-following-recommend with the same cursor 15ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > keeps the current pagination lock and busy state when an obsolete page settles 3ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > does not revive old authoritative callbacks after returning to the same mode 2ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > fences an old retry callback after the original visit ends 2ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > cancels old readiness before it can send a request for the previous mode 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > does not accept account A's previous page after A-B-A in the mounted hook 3ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > cancels StrictMode's first readiness and keeps first-setup callbacks permanently inactive 3ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > keeps the committed feed live through a suspended mode transition and never activates its uncommitted callbacks 26ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > preserves authority over an in-flight page and permits an explicit current-page retry 2ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > does not send pagination from a rendered snapshot predating accepted authority 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > does not roll back authority when a page settles in the same React batch 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > lets empty and failed first pages retry without reviving obsolete callbacks 2ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > invalidates pagination and authority synchronously when retry is selected 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > aborts pagination on blur and fences late results and callbacks after return 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > aborts pagination on background and fences late results and callbacks after return 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > does not begin the feed read after readiness resolves for an unmounted hook 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > retries a failed current page with its original cursor and retains first-page evidence 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > masks old results during an authority refresh and fences its previous page 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > cancels the old resume walk when its anchor changes 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > retains the five-read and 100-work resume bound through the actual repository 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > keeps following authentication errors retryable without issuing an anonymous feed GET 1ms
+ ✓ apps/mobile/tests/content-feed-lifecycle.test.tsx > removes every unfollowed author row and binds the resulting empty feed to a usable retry 1ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > saves a visible product only after its typed receipt and current GET 17ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > retries only the authority GET after the exact write receipt was accepted 3ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 403 refusal 3ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 409 refusal 3ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account verify without automatic writes 5ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account refresh without automatic writes 6ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > keeps acknowledged recovery across offline authorization and then uses GET only 3ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across focus reconnect 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across suspense reconnect 4ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > does not revive A callbacks after product A to B to A 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > allows a new explicit intent after a first definite refusal, without claiming success 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > keeps a malformed receipt unconfirmed and retries the same original key 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > retains an accepted receipt when a subsequent authority GET is forbidden 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > a reconnect GET refusal cannot erase the earlier unknown operation 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > preserves the existing current-GET semantics when another device removes an acknowledged favorite 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > aborts an acknowledged authority read in background and recovers by GET without an automatic write 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > preserves the original in-flight write through temporary authorization loss and ignores its late result 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > discards the old pending operation after a real sign-out rather than retaining it through null ownership 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > isolates actual account A to B to A and never lets the old effective callback use new credentials 1ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > keeps StrictMode explicit writes single-flight and rejects an effective prior lease callback 3ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > an uncommitted Suspense product change does not close the current product lease 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > does not dispatch requests from a controller after unmount 1ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > keeps pending memory but blocks both reads and writes for a deleted account 2ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > does not send A product intent using B credentials that are discovered before dispatch 1ms
+ ✓ apps/mobile/tests/product-favorite-recovery.test.tsx > a delayed credential read for a closed lease cannot dispatch or release the next lease flight 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > accepts synchronous local input before initial activation completes 13ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > allows current visible local edits while networking is disabled without enabling submit or refresh 4ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives focus 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives foreground 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives enabled 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives workspace 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives unmount 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setDraft across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setAttributes across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective submit across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective refresh across a workspace A-B-A visit while preserving A's draft 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after focus while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after foreground while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after enabled while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after unmount while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps a disabled render's callbacks inert after the same workspace becomes enabled 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > preserves debounce, cleanup flush and same-workspace remount without reviving the old view's callbacks 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > retains initialize errors and retries through the current view without a paid command 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not flush or overwrite a new visit when an older authority refresh completes late 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps unresolved pending-turn drafts blocked and flushes only already initialized drafts 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > lets only the current view submit once with its retained draft and attributes 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense workspace render edit the active workspace 9ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense enabled render edit the active workspace 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > confirms a valid withdrawal only after a matching authoritative GET 21ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry 3ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=false) 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=true) 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not follow a previous account's valid write receipt with a GET using the new account credential 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not follow an old visit's valid receipt with a GET after the account returns A-B-A 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not issue a receipt follow-up GET after the submitting controller unmounts 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not let a previous account's pending request block or clear the current account's uncertainty 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > retries the immutable original withdrawal payload when the caller mutates its input object 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > retains a verified receipt and retries only GET when authority was temporarily unavailable 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not discard a previously uncertain command after a later 403 rejection 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not discard a previously uncertain command after a later 409 rejection 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > admits only one synchronous withdrawal and preserves its key 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > allows a fresh operation after a definite first refusal while keeping the refusal visible 3ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > refreshes an initial version conflict through the same typed account without claiming write success 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > releases the proved operation for verified 'higher publication version' with refreshed failure feedback 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > releases the proved operation for verified 'later moderation' with refreshed failure feedback 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > accepts a same-version platform review reaching published after a proved pending publication 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > accepts a same-version platform review reaching rejected after a proved pending publication 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'older version' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'same-version changed content' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'same-version resurrection' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'same timestamp conflicting moderation' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not treat an ADVANCED error code without a valid receipt as authority proof 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects a cross-key receipt and explicitly retries the unchanged original key 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > retains the original uncertain intent across focus loss, never auto-writes, and rejects old visibility callbacks 4ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > aborts observation on background while preserving the original intent for explicit foreground retry 3ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > preserves the pending operation across same-account Suspense hide/reveal without reviving the hidden lease 4ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not adopt callbacks from an uncommitted account transition 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate focus return 12ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate foreground return 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate visible return 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows explicit resume to interrupt the observation timer without waiting for the poll promise 3ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows resume during an old poll GET and retains the new initial read after the old poll finally 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after an account A-B-A replacement 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after an account A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after an account A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after an account A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > invalidates effective callbacks on clear and keeps a late old task response out of its replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second blur change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second account change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second task change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second unmount change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > recovers an interrupted automatic GET on the next return and ignores its late result 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit pause issued while the return recovery is still waiting 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit clear issued while the return recovery is still waiting 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > keeps the six-poll limit and never writes or restarts merely because observation pauses 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not restart the six-poll budget after an explicit resume supersedes a waiting focus return 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects hidden actions and does not adopt callbacks rendered while visibility was false 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > mounts StrictMode without reads and isolates callbacks of a genuinely observed scope after remount 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense account render operate the committed task 8ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense visibility render operate the committed task 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second create is blocked before a fast focus return 13ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second restore is blocked before a fast focus return 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second intent is blocked before a fast focus return 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second refresh is blocked before a fast focus return 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second retry is blocked before a fast focus return 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second lookup is blocked before a fast focus return 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > waits for the real pending write across an immediate background/foreground pair 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > rereads a restored session after a blocked operation and immediate focus return 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > rereads authority after an interrupted intent without automatically replaying the intent 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > continues waiting when a valid explicit read starts as the old operation settles 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > cancels the old resume wait after a second blur 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > cancels the old resume wait after a second account 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > cancels the old resume wait after a second unmount 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > restarts an interrupted automatic lookup on the next return without replaying a POST 3ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > keeps an unverified creation pending and retries only on explicit action with the original key 3ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > does not mount-write under StrictMode and keeps initial unbound callbacks inert 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > does not let a completed controller's callbacks affect a same-account remount's pending creation 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > does not let a suspended account replacement disturb the current draft's authority 15ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > does not present a saved unavailable record as an openable work 15ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > filters unavailable records from later pages while preserving confirmed available works in order 4ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > keeps the server cursor across consecutive pages whose records are all filtered 4ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > keeps a fully filtered terminal page empty without treating it as a request failure 2ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > keeps only confirmed creations and retains the server's permanent saved-work expiry 2ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > does not show other non-completed creative states as saved work cards 2ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > rejects an available work repeated across pages instead of duplicating or discarding prior works 3ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > retains the usable first page and its cursor on a page failure, then allows the same page to retry 3ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > removes a now-unavailable confirmed work after returning from its detail without deleting history 3ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > rejects an invalid completed record with missing assets at the typed boundary 1ms
+ ✓ apps/mobile/tests/confirmed-works-availability.test.tsx > rejects an invalid completed record with missing design at the typed boundary 1ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > requires a new explicit read after account A-B-A even when A had already listed 13ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not let an old account refresh enable automatic reads in the new unopened account 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > treats disabled binding-null and reenabling as a new explicitly opened list 1ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not remember refresh invoked while an unopened list is hidden 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not let an invalid binding refresh start the next valid account 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > keeps a never-opened list idle across focus and foreground changes 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > keeps StrictMode's initial setup callbacks inert and lets the committed scope explicitly read once 3ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > refreshes the first page after blur only for the same explicitly opened scope 4ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > refreshes the first page after background only for the same explicitly opened scope 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > discards a paused pagination resolve without clearing the current refresh lock 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > discards a paused pagination reject without clearing the current refresh lock 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > rejects A's old page and callbacks after A-B-A while the new A explicitly reads 2ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > keeps a failed next page on the current page and retries that cursor without appending 1ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > cancels pending pagination on unmount and rejects retained operations 1ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not accept a malformed authoritative page and allows the current scope to retry 1ms
+ ✓ apps/mobile/tests/ai-design-list-lifecycle.test.tsx > keeps the committed account live when another account render suspends without granting listing to either replacement 13ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > aborts in-flight reads, fences late results and reopens a fresh lease on return 10ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > pauses actual AI polling under a detail and returns by GET only 5ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > rereads after an immediate detail round trip while the initial AI read is still pending 1ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > drops private preview bytes on blur/background and rejects a late image without auto-reloading 3ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retains the original draft command on blur and only looks it up on return 4ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > disposes A's actual draft hook and does not accept its delayed authority for B 1ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > hides profile private reads, aborts them, and rereads authority without a write on return 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retries a rejected owned-works read with the existing session and retains server request evidence 3ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > content feed cancels hidden reads and restarts only authoritative reads on return 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > market cancels hidden reads and restarts only authoritative reads on return 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > owned publications cancels hidden reads and restarts only authoritative reads on return 1ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retains a pending notification preference's key while focus changes and never retries it automatically 3ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority 15ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only 3ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403 3ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409 2ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites 2ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites 1ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account 1ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session 0ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session 0ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session 0ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden 1ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal 5ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after owner changes 11ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after key changes 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after blur changes 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > an old owner callback stays expired after A to B to A 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > an old key callback stays expired after A to B to A 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > a late image error cannot revoke a renewed grant even when its data URI is identical 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > the previous retry callback cannot restart the replacement request while it retains the same frame 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > callbacks retained during a disabled preview cannot clear or restart a later active preview 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > uncommitted replacement callbacks cannot affect the committed preview or its renewal 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > current callbacks remain effective under StrictMode and disposed callbacks cannot affect a remount 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > rejects old onImageError after a renewal resolves but before React commits its new frame 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > rejects old retry after a renewal resolves but before React commits its new frame 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > a save-triggered retry while the first image is loading waits for that request 1ms
+ ✓ apps/mobile/tests/modal-sheet-motion.test.tsx > moves only the measured sheet inside a stationary transparent native window 23ms
+ ✓ apps/mobile/tests/modal-sheet-motion.test.tsx > keeps the draft during exit, ignores stale completions after reopening, and finally dismisses 6ms
+ ✓ apps/mobile/tests/modal-sheet-motion.test.tsx > retains keyboard avoidance and remeasures the sheet without replaying entry 2ms
+ ✓ apps/mobile/tests/modal-sheet-motion.test.tsx > does not animate or retain the sheet when reduced motion is requested 2ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > does not start searches with an empty query or while the screen is hidden 10ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > cancels the previous keyword before a delayed readiness read can send its search 3ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > does not append an old continuation after switching keywords and returning to the same query 2ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > clearing and resubmitting the same query starts a fresh read instead of exposing the old page 2ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > cancels pending pagination on blur and only rereads on return 2ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > cancels pending pagination on background and only rereads on return 1ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > does not append A's old page after switching accounts A to B to A 1ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > keeps loaded results when pagination fails and retries the same cursor once 2ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > reports overlapping pagination as a retryable page failure without crashing the screen 1ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > does not send a search after unmounting during readiness 1ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > can search and paginate after StrictMode effect replay 1ms
+ ✓ apps/mobile/tests/public-search-lifecycle.test.tsx > keeps a replayed search loading while its new readiness read is pending 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > restore reads the same order after an exact missing intent and retains the uncertain original key 7ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > load reads the same order after an exact missing intent and retains the uncertain original key 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > resume reads the same order after an exact missing intent and retains the uncertain original key 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority refunded/refunded without inferring the missing intent's identity 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority cancelled/unpaid without inferring the missing intent's identity 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority shipped/paid without inferring the missing intent's identity 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not treat a missing intent plus unpaid order as proof of payment or permission for automatic creation 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not infer an unknown intent from another listed payment attempt 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > preserves an already confirmed creation marker when its exact key becomes unavailable 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not retry an authority 404 carrying the same code after the exact intent was found 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > retains uncertainty when the fallback authority fails with 404/ORDER_NOT_FOUND 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > retains uncertainty when the fallback authority fails with 503/PAYMENT_READ_UNAVAILABLE 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > rejects fallback authority with wrong-order at the typed repository boundary 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > rejects fallback authority with invalid-money at the typed repository boundary 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not adopt a terminal order that omits an already verified attempt from its complete history 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > can later verify the same original key normally instead of permanently replacing it with an order-only read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not mask a later authority regression after order-only recovery established refunded state 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not read authority after the original-key response arrives for a replaced account 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > discards a late fallback authority across observed account A to B to A 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not publish a fallback response after pause and only resumes on a fresh explicit read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not start the fallback GET while backgrounded and foreground return only reads the retained original reference 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > keeps a disposed controller's delayed order response out of a replacement controller for the same account and order 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > locks simultaneous recovery actions across both GETs without duplicating the fallback read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 404/ORDER_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 403/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 500/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 409/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > renews valid private pixels without blanking the frame or restarting on unrelated renders 11ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > clears the image at its original deadline when renewal hangs 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > does not repeatedly renew a fixed-expiry image in its last seconds 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > clears pixels immediately after a rejected refresh and lets the user retry 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > keeps a valid frame during a brief network loss but never beyond its authorization deadline 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > discards old owner bytes and late renewals on blur or account replacement 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > keeps the still-authorized image during manual retry and atomically replaces it 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > manual retries cannot extend retained bytes beyond their original authorization 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > a rejected manual retry revokes the previously valid frame immediately 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > uses the latest committed reader for renewal without restarting a valid frame 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > does not publish a suspended render's reader to the committed image renewal 2ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > rejects a late previous renewal after changing the owner 1ms
+ ✓ apps/mobile/tests/private-preview-renewal.test.tsx > rejects a late previous renewal after changing the key 1ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > survives StrictMode replay and confirms one write only after authority verification 12ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed mutation completion on unmount 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed authority completion on unmount 1ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not revive old callbacks or authority after A to B to A 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > an old finally cannot clear the next account's in-flight ticket 1ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > the real repository from an obsolete scope cannot send after returning to the same account 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > retains the original command and key after an unknown result and blocks replacement writes 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not publish success when the authoritative GET fails after a verified write 1ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > reads by ID rather than name and resets on tab changes 14ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > cancels stale identity and A-B-A account reads before publishing results 2ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > rereads counts after blur and rejects an old pagination completion 2ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > rereads counts after background and rejects an old pagination completion 2ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > does not fabricate empty profile counts on failure and preserves loaded rows on pagination errors 2ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > does not request a profile after closing during readiness and supports StrictMode 2ms
+ ✓ apps/mobile/tests/public-entity-lifecycle.test.tsx > does not let an old creator/tab response replace a different selected owner 1ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > lets the new account act while the old success response cannot clear or unblock its request 11ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > lets the new account act while the old network response cannot clear or unblock its request 2ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > lets the new account act while the old conflict response cannot clear or unblock its request 1ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > rejects an old A response and stale callbacks after switching A to B and back to A 2ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > preserves the same retry key when other commands or reset try to replace an uncertain operation 2ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > does not read or publish after unmount and a duplicate tap sends only once 1ms
+ ✓ apps/mobile/tests/content-mutation-lifecycle.test.tsx > releases a resolved conflict after refreshing authority so the next deliberate action can proceed 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > keeps input and stops paid continuation when the server rejects expired or exhausted allowance 4ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > one submitted turn follows the AI decision, clarification=false 3ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > one submitted turn follows the AI decision, clarification=true 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > reconciles a lost turn receipt before continuing its one image intent 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > recovers uncertain image admission using its persisted turn key without another POST 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > leaving during preparation stops the local continuation; restoring alone does not spend 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > new text while waiting prevents generation of an outdated design 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > sends cleared attributes to the AI and generates only the returned revision 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > bounds unresolved reads without guessing that an unacknowledged turn succeeded 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > an unrelated newer version cannot consume the pending turn's image intent 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not retry or claim admission for AI_DESIGNER_GENERATION_DISABLED 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not retry or claim admission for AI_DESIGNER_PRODUCT_CHANGED 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not retry or claim admission for AI_DESIGNER_REVISION_TOO_LARGE 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not spend when restore fails or the price is missing 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > preserves new typing while a submitted turn is awaiting admission 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_AGENT_INPUT_REVIEW_REQUIRED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_CREDITS_EXPIRED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_DAILY_QUOTA_EXCEEDED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_ACTIVE_LIMIT_EXCEEDED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > retains uncertainty when a rejection code lacks a matching admission status (undefined) 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > retains uncertainty when a rejection code lacks a matching admission status (500) 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > hands one explicit generation intent to a capable server and resumes it without another paid POST 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > keeps server continuation after leaving and restores pending work using reads only 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > shows the server's rejected continuation outcome without indefinite unknown state 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > shows the server's needs_clarification continuation outcome without indefinite unknown state 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > shows a confirmed invalid designer response as failed, without polling or resubmitting 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > never downgrades a lost server-owned turn receipt into a legacy generation request 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > treats a capable server omitting the matching intent as an uncertain receipt without fallback 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases the definitely refused server turn AI_DESIGNER_GENERATION_PENDING without phantom recovery 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases the definitely refused server turn AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE without phantom recovery 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > returns the draft after an explicit input-review refusal of a server-owned turn 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not mistake an unverified review response for a refused server-owned turn 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not treat an unverified continuation refusal as proof that no turn was admitted 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > recovers its lost receipt after another device has finished it and admitted a newer turn 0ms
+ ✓ apps/mobile/tests/creation-save-button.test.tsx > does not announce success while saving and completes one native circle only after server-confirmed state 17ms
+ ✓ apps/mobile/tests/creation-save-button.test.tsx > shows a static confirmed state without animation when reduced motion is enabled 2ms
+ ✓ apps/mobile/tests/designer-logo-loading.test.tsx > runs a non-blocking native animation and stops it on unmount 11ms
+ ✓ apps/mobile/tests/designer-logo-loading.test.tsx > does not animate with reduced motion and stops when that preference changes 4ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > starts clean for the same template, persists separate entries on blur, and restores only the selected draft 7ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > serializes a newer input behind an in-flight save and never overwrites it with an old receipt 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > replays the same failed save key before advancing to a changed input 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > retains the creation key after a lost create response and does not start paid work 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > reports multi-device conflict without overwriting the remote revision or discarding local input 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > does not submit from a restored draft whose original send is still uncertain 1ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > reads a fully refunded order through the real consumer decoders and platform GET without reopening fulfillment 4ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > keeps partial refund payment collected while the remaining store can finish its shipped fulfillment 1ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > preserves the existing platform refunded filter and the original amounts in a GET-only page 1ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > does not launch or retry payment after a full refund even with a retained unknown intent 1ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > does not launch or retry payment after a partial refund even with a retained unknown intent 0ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > accepts paid-to-refunded authority, requests a stale detail refresh and rejects a later paid regression 1ms
+ ✓ apps/mobile/tests/refund-order-client-contracts.test.tsx > refund order snapshots stay compatible with existing consumer, merchant and platform clients > does not substitute a payment-attempt partial status for the existing order payment contract 1ms
+ ✓ apps/mobile/tests/designer-client.test.tsx > uses required auth, non-replaying commands and the stable generation UUID/project/price 4ms
+ ✓ apps/mobile/tests/designer-client.test.tsx > decodes actual assistant message identifiers and rejects demo responses, crossed templates, invalid source and task binding 2ms
+ ✓ apps/mobile/tests/designer-client.test.tsx > fences late account receipts and uses only GET for restoration 1ms
+ ✓ apps/mobile/tests/designer-client.test.tsx > preserves explicit empty attribute deletion markers in the request and restored response 0ms
+ ✓ apps/mobile/tests/designer-client.test.tsx > sends a continuation only with explicit capability and binds its task to the admitted turn 1ms
+ ✓ apps/mobile/tests/try-on-outfit.test.tsx > confirmed two-piece studio selection > accepts the server outfit without changing its source identity 1ms
+ ✓ apps/mobile/tests/try-on-outfit.test.tsx > confirmed two-piece studio selection > rejects an outfit layered with a second pair of trousers 1ms
+ ✓ apps/mobile/tests/try-on-outfit.test.tsx > confirmed two-piece studio selection > replaces overlapping garments while retaining a compatible inner top 0ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > adds, reads, lists and removes a favorite with correct replay receipts and session binding 3ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > lost write receipt stays uncertain, and an explicit retry reuses its original key before authoritative read 1ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > duplicate taps cannot create two writes and a departed account cannot receive a late response 0ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > a save on another device cannot turn a tap on the visible save button into removal 0ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > rejects a mismatched product, missing receipt and inactive item in the private collection 1ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > only acknowledges add after reading back the same design version, selection and revision 2ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"designVersionId":"80000000-0000-4000-8000-000000000010"} 1ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"revision":"80000000-0000-4000-8000-000000000011"} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"quantity":3} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > does not acknowledge removal while its exact item is still present 0ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > gates private destinations while leaving public browsing available 1ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > only returns a destination after server verification and consumes it once 1ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > does not restore an old account's destination for a different account 0ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > cancels returns on back/logout and expires abandoned login attempts 0ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > never carries private order selections or stacks another login on return 0ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > snapshots every public selection independently and strips unrelated private fields 0ms
+ ✓ apps/mobile/tests/login-navigation.test.tsx > supersedes only a pending return while retaining its account binding and original expiry 0ms
+ ✓ apps/mobile/tests/create-preview-layout.test.tsx > creation preview while composing > keeps media proportional and reserves the complete composer: 500 1ms
+ ✓ apps/mobile/tests/create-preview-layout.test.tsx > creation preview while composing > keeps media proportional and reserves the complete composer: 335 0ms
+ ✓ apps/mobile/tests/create-preview-layout.test.tsx > creation preview while composing > keeps media proportional and reserves the complete composer: 570 0ms
+ ✓ apps/mobile/tests/create-preview-layout.test.tsx > creation preview while composing > keeps media proportional and reserves the complete composer: 190 0ms
+ ✓ apps/mobile/tests/create-preview-layout.test.tsx > creation preview while composing > gives new attachments space without enlarging media and restores the full canvas on dismissal 0ms
+ ✓ apps/mobile/tests/create-preview-layout.test.tsx > creation preview while composing > reserves space for typing when a keyboard leaves no room for media 0ms
+
+ Test Files  85 passed (85)
+      Tests  1190 passed (1190)
+   Start at  05:54:00
+   Duration  107.39s (transform 6.15s, setup 0ms, import 15.93s, tests 28.56s, environment 49.59s)
+

@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > retries 点赞，7 through its original button and unlocks other interactions only after authority 164ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > retries 收藏，— through its original button and unlocks other interactions only after authority 53ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > retries 关注 through its original button and unlocks other interactions only after authority 55ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > recovers from the inline notice and allows a subsequent cancellation with a new key 64ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 点赞，7 recoverable and blocks the other two actions 47ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 收藏作品 recoverable and blocks the other two actions 31ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 关注创作者 recoverable and blocks the other two actions 35ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the unresolved action even when another hook action is called directly 5ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > does not show or execute the previous work's retry after its ID changes 2ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the original desired state when a newer work read arrives before retry 3ms
+ ✓ apps/mobile/tests/home-reaction-recovery.test.tsx > displays the authoritative save aggregate after saving and cancellation, never local increments 110ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account 208ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft 68ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft 59ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission 102ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试发送评论 with the same original command 55ms
+ ✓ apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试 with the same original command 47ms
+
+ Test Files  2 passed (2)
+      Tests  17 passed (17)
+   Start at  05:51:38
+   Duration  3.80s (transform 556ms, setup 0ms, import 917ms, tests 1.11s, environment 1.40s)
+

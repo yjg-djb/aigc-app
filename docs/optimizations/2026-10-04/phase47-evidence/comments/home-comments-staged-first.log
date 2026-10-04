@@ -1,0 +1,540 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account 207ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft 1065ms
+   → expected '保留原评论' to be '' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33mrole[39m=[32m"dialog"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"关闭评论面板"[39m
+              [36m/>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m首页作品[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<div />[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m评论 [0m
+                      [0m0[0m
+                    [36m</span>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"关闭"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m公开作品服务返回的数据格式无效。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m操作结果待确认，请重试。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m错误代码：[0m
+                      [0mINVALID_PUBLIC_CONTENT_RESPONSE[0m
+                    [36m</span>[39m
+                    [36m<button>[39m
+                      [36m<span>[39m
+                        [0m重试[0m
+                      [36m</span>[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<div>[39m
+                      [36m<span>[39m
+                        [0m还没有评论[0m
+                      [36m</span>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<input[39m
+                      [33maria-label[39m=[32m"评论内容"[39m
+                      [33mdisabled[39m=[32m""[39m
+                      [33mvalue[39m=[32m"保留原评论"[39m
+                    [36m/>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"重试发送评论"[39m
+                    [36m>[39m
+                      [36m<div />[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft 1062ms
+   → expected '保留原评论' to be '' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33mrole[39m=[32m"dialog"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"关闭评论面板"[39m
+              [36m/>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m首页作品[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<div />[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m评论 [0m
+                      [0m0[0m
+                    [36m</span>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"关闭"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m公开作品服务返回的数据格式无效。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m操作结果待确认，请重试。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m错误代码：[0m
+                      [0mINVALID_PUBLIC_CONTENT_RESPONSE[0m
+                    [36m</span>[39m
+                    [36m<button>[39m
+                      [36m<span>[39m
+                        [0m重试[0m
+                      [36m</span>[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<div>[39m
+                      [36m<span>[39m
+                        [0m还没有评论[0m
+                      [36m</span>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<input[39m
+                      [33maria-label[39m=[32m"评论内容"[39m
+                      [33mdisabled[39m=[32m""[39m
+                      [33mvalue[39m=[32m"保留原评论"[39m
+                    [36m/>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"重试发送评论"[39m
+                    [36m>[39m
+                      [36m<div />[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission 133ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试发送评论 with the same original command 1083ms
+   → expected '保留原评论' to be '' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33mrole[39m=[32m"dialog"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"关闭评论面板"[39m
+              [36m/>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m首页作品[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<div />[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m评论 [0m
+                      [0m0[0m
+                    [36m</span>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"关闭"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m公开作品服务返回的数据格式无效。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m操作结果待确认，请重试。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m错误代码：[0m
+                      [0mINVALID_PUBLIC_CONTENT_RESPONSE[0m
+                    [36m</span>[39m
+                    [36m<button>[39m
+                      [36m<span>[39m
+                        [0m重试[0m
+                      [36m</span>[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<div>[39m
+                      [36m<span>[39m
+                        [0m还没有评论[0m
+                      [36m</span>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<input[39m
+                      [33maria-label[39m=[32m"评论内容"[39m
+                      [33mdisabled[39m=[32m""[39m
+                      [33mvalue[39m=[32m"保留原评论"[39m
+                    [36m/>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"重试发送评论"[39m
+                    [36m>[39m
+                      [36m<div />[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试 with the same original command 1055ms
+   → expected '保留原评论' to be '' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33mrole[39m=[32m"dialog"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"关闭评论面板"[39m
+              [36m/>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m首页作品[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<div />[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m评论 [0m
+                      [0m0[0m
+                    [36m</span>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"关闭"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m公开作品服务返回的数据格式无效。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m操作结果待确认，请重试。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m错误代码：[0m
+                      [0mINVALID_PUBLIC_CONTENT_RESPONSE[0m
+                    [36m</span>[39m
+                    [36m<button>[39m
+                      [36m<span>[39m
+                        [0m重试[0m
+                      [36m</span>[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<div>[39m
+                      [36m<span>[39m
+                        [0m还没有评论[0m
+                      [36m</span>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<input[39m
+                      [33maria-label[39m=[32m"评论内容"[39m
+                      [33mdisabled[39m=[32m""[39m
+                      [33mvalue[39m=[32m"保留原评论"[39m
+                    [36m/>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"重试发送评论"[39m
+                    [36m>[39m
+                      [36m<div />[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft
+AssertionError: expected '保留原评论' to be '' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33mrole[39m=[32m"dialog"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"关闭评论面板"[39m
+              [36m/>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m首页作品[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<div />[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m评论 [0m
+                      [0m0[0m
+                    [36m</span>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"关闭"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m公开作品服务返回的数据格式无效。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m操作结果待确认，请重试。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m错误代码：[0m
+                      [0mINVALID_PUBLIC_CONTENT_RESPONSE[0m
+                    [36m</span>[39m
+                    [36m<button>[39m
+                      [36m<span>[39m
+                        [0m重试[0m
+                      [36m</span>[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<div>[39m
+                      [36m<span>[39m
+                        [0m还没有评论[0m
+                      [36m</span>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<input[39m
+                      [33maria-label[39m=[32m"评论内容"[39m
+                      [33mdisabled[39m=[32m""[39m
+                      [33mvalue[39m=[32m"保留原评论"[39m
+                    [36m/>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"重试发送评论"[39m
+                    [36m>[39m
+                      [36m<div />[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected
++ Received
+
++ 保留原评论
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx:99:103
+     97|   view.rerender(sheet(false)); view.rerender(sheet()); await view.find…
+     98|   fireEvent.click(view.getByRole("button", { name: label }));
+     99|   await waitFor(() => expect((view.getByRole("textbox", { name: "评论内容"…
+       |                                                                                                       ^
+    100|   expect(boundary.create).toHaveBeenCalledTimes(1); expect(original.sl…
+    101|   expect(original[3]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试发送评论 with the same original command
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试 with the same original command
+AssertionError: expected '保留原评论' to be '' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33mrole[39m=[32m"dialog"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"关闭评论面板"[39m
+              [36m/>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m首页作品[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div>[39m
+                  [36m<div />[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m评论 [0m
+                      [0m0[0m
+                    [36m</span>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"关闭"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m公开作品服务返回的数据格式无效。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m操作结果待确认，请重试。[0m
+                    [36m</span>[39m
+                    [36m<span>[39m
+                      [0m错误代码：[0m
+                      [0mINVALID_PUBLIC_CONTENT_RESPONSE[0m
+                    [36m</span>[39m
+                    [36m<button>[39m
+                      [36m<span>[39m
+                        [0m重试[0m
+                      [36m</span>[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<div>[39m
+                      [36m<span>[39m
+                        [0m还没有评论[0m
+                      [36m</span>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div>[39m
+                    [36m<input[39m
+                      [33maria-label[39m=[32m"评论内容"[39m
+                      [33mdisabled[39m=[32m""[39m
+                      [33mvalue[39m=[32m"保留原评论"[39m
+                    [36m/>[39m
+                    [36m<button[39m
+                      [33maria-label[39m=[32m"重试发送评论"[39m
+                    [36m>[39m
+                      [36m<div />[39m
+                    [36m</button>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected
++ Received
+
++ 保留原评论
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx:132:103
+    130|   const original = firstWrite(); view.rerender(sheet(false)); view.rer…
+    131|   fireEvent.click(view.getByRole("button", { name: label }));
+    132|   await waitFor(() => expect((view.getByRole("textbox", { name: "评论内容"…
+       |                                                                                                       ^
+    133|   expect(boundary.create).toHaveBeenCalledTimes(2); expect(boundary.cr…
+    134|   expect(boundary.create.mock.calls[1]?.slice(0, 3)).toEqual([content.…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 2 passed (6)
+   Start at  05:48:02
+   Duration  5.72s (transform 235ms, setup 0ms, import 383ms, tests 4.61s, environment 576ms)
+

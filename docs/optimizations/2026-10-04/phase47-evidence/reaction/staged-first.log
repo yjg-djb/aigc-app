@@ -1,0 +1,20 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > retries 点赞，7 through its original button and unlocks other interactions only after authority 160ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > retries 收藏，— through its original button and unlocks other interactions only after authority 41ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > retries 关注 through its original button and unlocks other interactions only after authority 36ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > recovers from the inline notice and allows a subsequent cancellation with a new key 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 点赞，7 recoverable and blocks the other two actions 33ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 收藏作品 recoverable and blocks the other two actions 28ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 关注创作者 recoverable and blocks the other two actions 37ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the unresolved action even when another hook action is called directly 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > does not show or execute the previous work's retry after its ID changes 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the original desired state when a newer work read arrives before retry 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/reaction/apps/mobile/tests/home-reaction-recovery.test.tsx > displays the authoritative save aggregate after saving and cancellation, never local increments 105ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  05:44:01
+   Duration  1.82s (transform 277ms, setup 0ms, import 437ms, tests 510ms, environment 682ms)
+

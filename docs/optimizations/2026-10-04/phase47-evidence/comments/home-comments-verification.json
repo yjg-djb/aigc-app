@@ -1,0 +1,165 @@
+{
+  "kind": "recorded_execution_metadata",
+  "phase": 47,
+  "part": "comments",
+  "recordedAt": "2026-10-04T21:50:49.313311+00:00",
+  "status": "staged_frozen_test_only",
+  "head": "684b4d3da7898dbab4a9384915f9178ad26cb9db",
+  "files": [
+    {
+      "path": "apps/mobile/tests/home-comments-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\apps\\mobile\\tests\\home-comments-recovery.test.tsx",
+      "originalSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7",
+      "stagedSha256": "870401fb14ee7ec3a7934dd5b6bbeb261dc475cca8e77d07a6dba6f99b5b004b",
+      "bytes": 13472
+    }
+  ],
+  "productionChanges": [],
+  "rootFullRun": "../../nightly-close/mobile-suite-first.txt: four failures in this original test file; separate reaction eleven failures belong to the other owner.",
+  "baseline": {
+    "metadata": "home-comments-baseline-first.json",
+    "failed": 4,
+    "passed": 0,
+    "actualOriginalFixtureByteIdentical": true
+  },
+  "cause": [
+    "Old content-A/author-A identifiers were rejected by the now-strict request UUID validation before a write could dispatch.",
+    "The old singleton publicContent create/detail/comments mocks no longer owned mutation traffic: Phase33 uses a fresh session-bound scoped repository. Therefore the old finish resolver was never registered.",
+    "Two old known-receipt recovery assertions expected a repeated create, contradicting Phase33 GET-only recovery after a verified receipt."
+  ],
+  "fixtureChanges": [
+    "Keep the initial presentation list deliberately empty/stale as before. All mutations and authority reads now run through real typed MobileApiClient, scoped repository, UUID normalization and strict 201/key/replayed/Request-ID receipt decoding, using synthetic HTTP.",
+    "Wait for the real POST to dispatch before replacing work or account, then release a valid original-key response. Original draft-clear/preserve and no-old-accept/no-old-retry assertions remain, with zero follow-up authority assertions added.",
+    "Original two reopening button cases retain draft clearing, one visible comment, bounded loading and parent metric acceptance. They now require one POST and two authority-read rounds after a known receipt.",
+    "Add two genuinely unknown-first-write cases, one per original retry button. They preserve the original two identical create calls, exact key/body/parent/target, one current comment and draft clearing after authority. Same-key guarantees were relocated to the correct unknown scenario, not deleted."
+  ],
+  "final": {
+    "metadata": "home-comments-staged-final.json",
+    "passed": 6,
+    "failed": 0,
+    "originalCasesRetained": 4,
+    "newUnknownControls": 2
+  },
+  "checks": {
+    "strictNoUncheckedIndexedAccess": {
+      "metadata": "home-comments-strict-final.json",
+      "exitCode": 0
+    },
+    "targetLint": {
+      "metadata": "home-comments-lint-final.json",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "intermediate": {
+    "metadata": "home-comments-staged-first.json",
+    "passed": 2,
+    "failed": 4,
+    "cause": "New synthetic wire fixture supplied save_count:null. The existing decoder accepts omitted aggregate as unknown, not explicit null. Fixture corrected to omit it; production unchanged."
+  },
+  "independentReview": {
+    "reviewer": "creation_display_audit",
+    "result": "Final source hash 870401fb14ee7ec3a7934dd5b6bbeb261dc475cca8e77d07a6dba6f99b5b004b reviewed against original four cases. Original lifecycle/draft/count/authority guarantees retained; two unknown controls preserve original key/body assertions. No remaining blocker. Reviewer read final6/6 and strict/lint0 metadata without repeating execution."
+  },
+  "boundaries": [
+    "Only this test file staged; actual repository unchanged by this agent. No JSX/style/control or production behavior edited.",
+    "Synthetic HTTP and DOM lifecycle evidence only, not device/online service acceptance. No real API, SDK, package build, install or deployment.",
+    "Original raw failures remain intact. Counts are test cases, not number of production bugs; repeated runs and this subset must not be added again to the final full mobile suite."
+  ],
+  "executions": [
+    {
+      "metadata": "home-comments-baseline-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "baseline",
+      "startedAt": "2026-10-04T21:42:30.481836+00:00",
+      "finishedAt": "2026-10-04T21:42:34.343003+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\home-comments-baseline-first.log",
+      "sha256": "24aa55bdd39e6ab95d4d3e2cb16cbae2ad63f041c8e1ee445542c81fb349e5a5",
+      "baselineTestSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+    },
+    {
+      "metadata": "home-comments-lint-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "lint",
+      "startedAt": "2026-10-04T21:49:20.262300+00:00",
+      "finishedAt": "2026-10-04T21:49:21.275207+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\home-comments-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineTestSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+    },
+    {
+      "metadata": "home-comments-staged-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:48:38.362357+00:00",
+      "finishedAt": "2026-10-04T21:48:40.564886+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\home-comments-staged-final.log",
+      "sha256": "141c0a862d0013ca1b23c3a54f516c450b9cfbeef7e92b31d5382919891c5b63",
+      "baselineTestSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+    },
+    {
+      "metadata": "home-comments-staged-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:48:02.504106+00:00",
+      "finishedAt": "2026-10-04T21:48:08.689565+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\home-comments-staged-first.log",
+      "sha256": "d9c13f7d11cd5266f03f161a2820cfb7805749160393c52f352c0f8d61426263",
+      "baselineTestSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+    },
+    {
+      "metadata": "home-comments-strict-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "strict",
+      "startedAt": "2026-10-04T21:49:20.353417+00:00",
+      "finishedAt": "2026-10-04T21:49:22.017978+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\home-comments-strict-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineTestSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+    }
+  ]
+}

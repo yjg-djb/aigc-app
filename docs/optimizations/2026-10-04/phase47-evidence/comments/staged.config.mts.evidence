@@ -1,0 +1,15 @@
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const stage = 'C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments';
+export default {
+  root: actual,
+  resolve: { alias: [
+    { find: /^\.\.\/src\//, replacement: `${actual}/apps/mobile/src/` },
+    { find: './native-test-boundary', replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: 'react-native', replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: 'react', replacement: `${actual}/node_modules/react` },
+    { find: 'react-dom', replacement: `${actual}/node_modules/react-dom` },
+    { find: '@testing-library/react', replacement: `${actual}/node_modules/@testing-library/react` },
+  ] }, esbuild: { jsx: 'automatic' },
+  test: { environment: 'jsdom', fileParallelism: false,
+    include: [`${stage}/${process.env.PHASE47_COMMENTS === 'baseline' ? 'baseline/' : ''}apps/mobile/tests/home-comments-recovery.test.tsx`] },
+};

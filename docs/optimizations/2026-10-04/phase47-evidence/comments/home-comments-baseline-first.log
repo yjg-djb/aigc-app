@@ -1,0 +1,493 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account
+Warning: The current testing environment is not configured to support act(...)
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account 108ms
+   → finish is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft 1027ms
+   → Unable to find an element with the text: 结果确认暂时失败. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mrole[39m=[32m"dialog"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关闭评论面板"[39m
+            [36m/>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m首页作品[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<div />[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m评论 [0m
+                    [0m0[0m
+                  [36m</span>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"关闭"[39m
+                  [36m/>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m作品标识无效。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m请修正问题后再试。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m错误代码：[0m
+                    [0mINVALID_CONTENT_ID[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m还没有评论[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"评论内容"[39m
+                    [33mvalue[39m=[32m"保留原评论"[39m
+                  [36m/>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"提交评论"[39m
+                  [36m>[39m
+                    [36m<div />[39m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mrole[39m=[32m"dialog"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关闭评论面板"[39m
+            [36m/>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m首页作品[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<div />[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m评论 [0m
+                    [0m0[0m
+                  [36m</span>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"关闭"[39m
+                  [36m/>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m作品标识无效。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m请修正问题后再试。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m错误代码：[0m
+                    [0mINVALID_CONTENT_ID[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m还没有评论[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"评论内容"[39m
+                    [33mvalue[39m=[32m"保留原评论"[39m
+                  [36m/>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"提交评论"[39m
+                  [36m>[39m
+                    [36m<div />[39m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission
+Warning: The current testing environment is not configured to support act(...)
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft 1034ms
+   → Unable to find an element with the text: 结果确认暂时失败. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mrole[39m=[32m"dialog"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关闭评论面板"[39m
+            [36m/>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m首页作品[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<div />[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m评论 [0m
+                    [0m0[0m
+                  [36m</span>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"关闭"[39m
+                  [36m/>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m作品标识无效。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m请修正问题后再试。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m错误代码：[0m
+                    [0mINVALID_CONTENT_ID[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m还没有评论[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"评论内容"[39m
+                    [33mvalue[39m=[32m"保留原评论"[39m
+                  [36m/>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"提交评论"[39m
+                  [36m>[39m
+                    [36m<div />[39m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mrole[39m=[32m"dialog"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关闭评论面板"[39m
+            [36m/>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m首页作品[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<div />[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m评论 [0m
+                    [0m0[0m
+                  [36m</span>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"关闭"[39m
+                  [36m/>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m作品标识无效。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m请修正问题后再试。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m错误代码：[0m
+                    [0mINVALID_CONTENT_ID[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m还没有评论[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"评论内容"[39m
+                    [33mvalue[39m=[32m"保留原评论"[39m
+                  [36m/>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"提交评论"[39m
+                  [36m>[39m
+                    [36m<div />[39m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission 58ms
+   → finish is not a function
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account
+TypeError: finish is not a function
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx:40:23
+     38|   view.rerender(sheet(true,{...content,id:"content-B"}));
+     39|   fireEvent.change(view.getByRole("textbox",{name:"评论内容"}),{target:{va…
+     40|   await act(async()=>{finish({value:comment,requestId:"old-write",trac…
+       |                       ^
+     41|   expect((view.getByRole("textbox",{name:"评论内容"}) as HTMLInputElement)…
+     42|   expect(view.queryByRole("button",{name:"重试发送评论"})).toBeNull();expect…
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/act-compat.js:47:24
+ ❯ act ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:2512:16
+ ❯ Proxy.<anonymous> ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx:40:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft
+TestingLibraryElementError: Unable to find an element with the text: 结果确认暂时失败. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mrole[39m=[32m"dialog"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关闭评论面板"[39m
+            [36m/>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m首页作品[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<div />[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m评论 [0m
+                    [0m0[0m
+                  [36m</span>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"关闭"[39m
+                  [36m/>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m作品标识无效。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m请修正问题后再试。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m错误代码：[0m
+                    [0mINVALID_CONTENT_ID[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m还没有评论[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"评论内容"[39m
+                    [33mvalue[39m=[32m"保留原评论"[39m
+                  [36m/>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"提交评论"[39m
+                  [36m>[39m
+                    [36m<div />[39m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mrole[39m=[32m"dialog"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关闭评论面板"[39m
+            [36m/>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m首页作品[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<div>[39m
+                [36m<div />[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m评论 [0m
+                    [0m0[0m
+                  [36m</span>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"关闭"[39m
+                  [36m/>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<span>[39m
+                    [0m作品标识无效。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m请修正问题后再试。[0m
+                  [36m</span>[39m
+                  [36m<span>[39m
+                    [0m错误代码：[0m
+                    [0mINVALID_CONTENT_ID[0m
+                  [36m</span>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<div>[39m
+                    [36m<span>[39m
+                      [0m还没有评论[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"评论内容"[39m
+                    [33mvalue[39m=[32m"保留原评论"[39m
+                  [36m/>[39m
+                  [36m<button[39m
+                    [33maria-label[39m=[32m"提交评论"[39m
+                  [36m>[39m
+                    [36m<div />[39m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx:50:14
+     48|   const input=view.getByRole("textbox",{name:"评论内容"}) as HTMLInputElem…
+     49|   fireEvent.change(input,{target:{value:"保留原评论"}});fireEvent.click(vie…
+     50|   await view.findByText("结果确认暂时失败");expect(input.value).toBe("保留原评论");
+       |              ^
+     51|   view.rerender(sheet(false));view.rerender(sheet());await view.findBy…
+     52|   fireEvent.click(view.getByRole("button",{name:label}));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission
+TypeError: finish is not a function
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx:67:23
+     65|   expect((view.getByRole("textbox",{name:"评论内容"}) as HTMLInputElement)…
+     66|   fireEvent.change(view.getByRole("textbox",{name:"评论内容"}),{target:{va…
+     67|   await act(async()=>{finish({value:comment,requestId:"old-write",trac…
+       |                       ^
+     68|   expect((view.getByRole("textbox",{name:"评论内容"}) as HTMLInputElement)…
+     69|   view.rerender(sheet(true,{...content,id:"content-B"}));
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/act-compat.js:47:24
+ ❯ act ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:2512:16
+ ❯ Proxy.<anonymous> ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/baseline/apps/mobile/tests/home-comments-recovery.test.tsx:67:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  05:42:30
+   Duration  3.38s (transform 253ms, setup 0ms, import 414ms, tests 2.23s, environment 578ms)
+

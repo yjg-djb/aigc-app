@@ -1,0 +1,23 @@
+{
+  "kind": "actual_combined_mobile_dom_suite",
+  "sourceCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "rawLog": "mobile-suite-first.txt",
+  "rawBytes": 292850,
+  "sha256": "99e2d496d515d656fad2e70bfacc510c28d78cf94bde015a1e7e13a45c916923",
+  "elapsedSeconds": 121.07,
+  "limitations": [
+    "Real hooks/TSX against synthetic native and HTTP boundaries; not phone/native/payment/video/voice acceptance",
+    "Config excludes physical-commerce-mobile-postgres.test.tsx, registered separately through the PostgreSQL project",
+    "Includes already-run phase cases; do not add its total to phase totals"
+  ]
+}

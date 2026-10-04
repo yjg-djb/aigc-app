@@ -1,0 +1,2777 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > retries 点赞，7 through its original button and unlocks other interactions only after authority 1097ms
+   → Unable to find an element with the text: 点赞结果待确认，点此重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > retries 收藏，— through its original button and unlocks other interactions only after authority 1017ms
+   → Unable to find an element with the text: 收藏结果待确认，点此重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > retries 关注 through its original button and unlocks other interactions only after authority 1044ms
+   → Unable to find an element with the text: 关注结果待确认，点此重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > recovers from the inline notice and allows a subsequent cancellation with a new key 1038ms
+   → Unable to find role="button" and name "点赞结果待确认，点此重试"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 点赞，7 recoverable and blocks the other two actions 1045ms
+   → Unable to find an element with the text: 操作结果待确认，请重试。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 收藏作品 recoverable and blocks the other two actions 1023ms
+   → Unable to find an element with the text: 操作结果待确认，请重试。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 关注创作者 recoverable and blocks the other two actions 1029ms
+   → Unable to find an element with the text: 操作结果待确认，请重试。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the unresolved action even when another hook action is called directly 8ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > does not show or execute the previous work's retry after its ID changes 5ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the original desired state when a newer work read arrives before retry 3ms
+   → expected "vi.fn()" to be called 2 times, but got 0 times
+ × apps/mobile/tests/home-reaction-recovery.test.tsx > displays the authoritative save aggregate after saving and cancellation, never local increments 1034ms
+   → expected "vi.fn()" to be called once, but got 0 times
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m暂无作品封面[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div />[39m
+        [36m<div[39m
+          [33mdata-accessibility[39m=[32m"auto"[39m
+          [33mdata-hidden[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"查看创作者作者"[39m
+            [36m>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m作[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</button>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关注"[39m
+            [36m>[39m
+              [36m<div />[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏，—"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m—[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mdata-accessibility[39m=[32m"auto"[39m
+          [33mdata-hidden[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"打开作者的主页"[39m
+            [36m>[39m
+              [36m<span>[39m
+                [0m@[0m
+                [0m作者[0m
+              [36m</span>[39m
+            [36m</button>[39m
+            [36m<button>[39m
+              [36m<span>[39m
+                [0m首页作品[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m介绍[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m查看操作结果[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > retries 点赞，7 through its original button and unlocks other interactions only after authority
+TestingLibraryElementError: Unable to find an element with the text: 点赞结果待确认，点此重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:61:14
+     59|   const view = render(<HomeWork />);
+     60|   fireEvent.click(view.getByRole("button", { name: label }));
+     61|   await view.findByText(pending);
+       |              ^
+     62|   expect(view.queryByRole("dialog")).toBeNull();
+     63|   for (const other of ["点赞，7", "收藏，—", "关注"].filter(value => value !==…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > retries 收藏，— through its original button and unlocks other interactions only after authority
+TestingLibraryElementError: Unable to find an element with the text: 收藏结果待确认，点此重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:61:14
+     59|   const view = render(<HomeWork />);
+     60|   fireEvent.click(view.getByRole("button", { name: label }));
+     61|   await view.findByText(pending);
+       |              ^
+     62|   expect(view.queryByRole("dialog")).toBeNull();
+     63|   for (const other of ["点赞，7", "收藏，—", "关注"].filter(value => value !==…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > retries 关注 through its original button and unlocks other interactions only after authority
+TestingLibraryElementError: Unable to find an element with the text: 关注结果待确认，点此重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:61:14
+     59|   const view = render(<HomeWork />);
+     60|   fireEvent.click(view.getByRole("button", { name: label }));
+     61|   await view.findByText(pending);
+       |              ^
+     62|   expect(view.queryByRole("dialog")).toBeNull();
+     63|   for (const other of ["点赞，7", "收藏，—", "关注"].filter(value => value !==…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > recovers from the inline notice and allows a subsequent cancellation with a new key
+TestingLibraryElementError: Unable to find role="button" and name "点赞结果待确认，点此重试"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m暂无作品封面[0m
+        [36m</span>[39m
+      [36m</div>[39m
+      [36m<div />[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注"[39m
+          [36m>[39m
+            [36m<div />[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"点赞，7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m7[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"评论，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"收藏，—"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m—[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"分享，0"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m0[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-accessibility[39m=[32m"auto"[39m
+        [33mdata-hidden[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"打开作者的主页"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m@[0m
+              [0m作者[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m介绍[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查看操作结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:81:30
+     79|   const view = render(<HomeWork />);
+     80|   fireEvent.click(view.getByRole("button", { name: "点赞，7" }));
+     81|   fireEvent.click(await view.findByRole("button", { name: "点赞结果待确认，点此重…
+       |                              ^
+     82|   fireEvent.click(await view.findByRole("button", { name: "取消点赞，8" }));
+     83|   await view.findByRole("button", { name: "点赞，7" });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 点赞，7 recoverable and blocks the other two actions
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 收藏作品 recoverable and blocks the other two actions
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > keeps pending detail 关注创作者 recoverable and blocks the other two actions
+TestingLibraryElementError: Unable to find an element with the text: 操作结果待确认，请重试。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0mIDO[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div />[39m
+          [36m<div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m场景作品[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<span>[39m
+              [0m首页作品[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m作者[0m
+              [0m · [0m
+              [0m2026/9/14[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"返回"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享作品"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看创作者作者"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<span>[39m
+                [0m作者[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m创作者[0m
+              [36m</span>[39m
+            [36m</div>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"关注创作者"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m关注[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m作品说明[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m介绍[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"查看评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏作品"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m收藏[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<span>[39m
+              [0m作品标识无效。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m请修正问题后再试。[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0m错误代码：[0m
+              [0mINVALID_CONTENT_ID[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m说点什么…[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m分享[0m
+          [36m</span>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:100:14
+     98|   const view = render(<PublicContentDetailScreen contentId={content.id…
+     99|   fireEvent.click(view.getByRole("button", { name: label }));
+    100|   await view.findByText("操作结果待确认，请重试。");
+       |              ^
+    101|   for (const other of ["点赞，7", "收藏作品", "关注创作者"].filter(value => value …
+    102|     expect((view.getByRole("button", { name: other }) as HTMLButtonEle…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the unresolved action even when another hook action is called directly
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:127:29
+    125|   await act(async () => { await result.current.toggleLike(); });
+    126|   await act(async () => { await result.current.toggleSave(); await res…
+    127|   expect(boundary.reaction).toHaveBeenCalledTimes(1); expect(boundary.…
+       |                             ^
+    128|   await act(async () => { await result.current.toggleLike(); });
+    129|   expect(boundary.reaction.mock.calls[1]).toEqual(boundary.reaction.mo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > does not show or execute the previous work's retry after its ID changes
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:140:29
+    138|   expect(result.current.mutation.feedback.status).toBe("idle");
+    139|   await act(async () => { await oldRetry(); await result.current.mutat…
+    140|   expect(boundary.reaction).toHaveBeenCalledTimes(1);
+       |                             ^
+    141| });
+    142|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > keeps the original desired state when a newer work read arrives before retry
+AssertionError: expected "vi.fn()" to be called 2 times, but got 0 times
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:150:29
+    148|   rerender({ target: liked });
+    149|   await act(async () => { await result.current.toggleLike(); });
+    150|   expect(boundary.reaction).toHaveBeenCalledTimes(2);
+       |                             ^
+    151|   expect(boundary.reaction.mock.calls[1]).toEqual(boundary.reaction.mo…
+    152|   expect(boundary.reaction.mock.calls[1]?.[2]).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  apps/mobile/tests/home-reaction-recovery.test.tsx > displays the authoritative save aggregate after saving and cancellation, never local increments
+AssertionError: expected "vi.fn()" to be called once, but got 0 times
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<span>[39m
+            [0m暂无作品封面[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div />[39m
+        [36m<div[39m
+          [33mdata-accessibility[39m=[32m"auto"[39m
+          [33mdata-hidden[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"查看创作者作者"[39m
+            [36m>[39m
+              [36m<div>[39m
+                [36m<span>[39m
+                  [0m作[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</button>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"关注"[39m
+            [36m>[39m
+              [36m<div />[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"点赞，7"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m7[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"评论，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"收藏，—"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m—[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"分享，0"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mdata-accessibility[39m=[32m"auto"[39m
+          [33mdata-hidden[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"打开作者的主页"[39m
+            [36m>[39m
+              [36m<span>[39m
+                [0m@[0m
+                [0m作者[0m
+              [36m</span>[39m
+            [36m</button>[39m
+            [36m<button>[39m
+              [36m<span>[39m
+                [0m首页作品[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0m介绍[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button>[39m
+            [36m<span>[39m
+              [0m查看操作结果[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ ❯ apps/mobile/tests/home-reaction-recovery.test.tsx:161:47
+    159|   const view = render(<HomeWork />);
+    160|   fireEvent.click(view.getByRole("button", { name: "收藏，—" }));
+    161|   await waitFor(() => expect(boundary.detail).toHaveBeenCalledOnce());
+       |                                               ^
+    162|   expect(view.queryByRole("button", { name: "取消收藏，1" })).toBeNull();
+    163|   await act(async () => finish(read({ ...content, metrics: { ...conten…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  11 failed (11)
+   Start at  05:42:00
+   Duration  9.52s (transform 298ms, setup 0ms, import 449ms, tests 8.34s, environment 568ms)
+

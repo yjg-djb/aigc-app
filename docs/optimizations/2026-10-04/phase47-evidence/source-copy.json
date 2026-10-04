@@ -1,0 +1,18 @@
+{
+  "baseline": "684b4d3da7898dbab4a9384915f9178ad26cb9db",
+  "checkpoint": "checkpoint/uiux-42-phase47-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/tests/home-reaction-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\reaction\\apps\\mobile\\tests\\home-reaction-recovery.test.tsx",
+      "stageSha256": "3845bd56f8fc7d477ddb541c20c51bf492daf09696c922bed0eef752db5f630e",
+      "actualSha256": "d0f6a18f00410552dad1f9ec8a8e55372dfcb3cf12bcc645527e71fe3fd8f338"
+    },
+    {
+      "path": "apps/mobile/tests/home-comments-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\comments\\apps\\mobile\\tests\\home-comments-recovery.test.tsx",
+      "stageSha256": "870401fb14ee7ec3a7934dd5b6bbeb261dc475cca8e77d07a6dba6f99b5b004b",
+      "actualSha256": "f86232dd7976bf24c61b61bafb6456dc64bbb5ae4d8affe93cbc0f949dfd21a7"
+    }
+  ]
+}

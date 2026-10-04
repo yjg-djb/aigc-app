@@ -1,0 +1,20 @@
+{
+  "name": "recovery-fixtures",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/home-reaction-recovery.test.tsx",
+    "apps/mobile/tests/home-comments-recovery.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "684b4d3da7898dbab4a9384915f9178ad26cb9db",
+  "elapsedSeconds": 4.47,
+  "rawLog": "recovery-fixtures.txt",
+  "rawBytes": 2773,
+  "sha256": "a09d13ba266683dc6f65cff710e21857a584ea1592dc4afecf86e8b1bd446321"
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "actual_execution",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase47\\reaction\\staged.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 2.07,
+  "rawLog": "staged-final.log",
+  "sha256": "920890facf33613537e15238a7227b02a7242585d38c7088d231205d3895cfe4"
+}

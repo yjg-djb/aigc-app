@@ -1,0 +1,37 @@
+[
+  {
+    "file": "run-root-check.py",
+    "exactExecutedOriginal": "run-root-check.py.original-raw.txt",
+    "originalSha256": "83f51759c6be93de83d96f524668d2a9116bea010fda8c4345aa7e26f2741fbb",
+    "normalizedSha256": "b9e285b9d2b9a8260509d0707622360e7c5ea4dea396552112f963ed7e16d796",
+    "change": "Trailing empty lines only in archived helper; exact executed original preserved."
+  },
+  {
+    "file": "reaction/check-staged-lint.cjs.evidence",
+    "exactExecutedOriginal": "reaction/check-staged-lint.cjs.evidence.original-raw.txt",
+    "originalSha256": "b18e0a4c5b396b181fd34e0608215e2be00bc34d701752877d3236dbb440b2ad",
+    "normalizedSha256": "af4cabf9e3cafbe5faaa069e358862abd5c7e59d874823dd4e42f5cfe5ee4bc2",
+    "change": "Trailing empty lines only in archived helper; exact executed original preserved."
+  },
+  {
+    "file": "reaction/check-staged-types.cjs.evidence",
+    "exactExecutedOriginal": "reaction/check-staged-types.cjs.evidence.original-raw.txt",
+    "originalSha256": "16eafc23d38dfa42fcaecdce50164bbe205051eeaeb4ee1600456c67adb87e27",
+    "normalizedSha256": "05f471fe09af5396aa263f2f5e24c5d996035b3f1f71e9ac7a0641d78b46d36b",
+    "change": "Trailing empty lines only in archived helper; exact executed original preserved."
+  },
+  {
+    "file": "comments/check-staged-lint.cjs.evidence",
+    "exactExecutedOriginal": "comments/check-staged-lint.cjs.evidence.original-raw.txt",
+    "originalSha256": "b18e0a4c5b396b181fd34e0608215e2be00bc34d701752877d3236dbb440b2ad",
+    "normalizedSha256": "af4cabf9e3cafbe5faaa069e358862abd5c7e59d874823dd4e42f5cfe5ee4bc2",
+    "change": "Trailing empty lines only in archived helper; exact executed original preserved."
+  },
+  {
+    "file": "comments/check-staged-types.cjs.evidence",
+    "exactExecutedOriginal": "comments/check-staged-types.cjs.evidence.original-raw.txt",
+    "originalSha256": "16eafc23d38dfa42fcaecdce50164bbe205051eeaeb4ee1600456c67adb87e27",
+    "normalizedSha256": "05f471fe09af5396aa263f2f5e24c5d996035b3f1f71e9ac7a0641d78b46d36b",
+    "change": "Trailing empty lines only in archived helper; exact executed original preserved."
+  }
+]

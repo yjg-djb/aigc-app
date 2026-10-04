@@ -1,0 +1,31 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const ts = require(`${actual}/node_modules/typescript`);
+const stage = __dirname;
+const normalize = name => path.resolve(name).replaceAll('\\', '/').toLowerCase();
+const entries = fs.readdirSync(path.join(stage, 'apps'), { recursive: true }).filter(name => /\.tsx?$/u.test(name)).map(name => `apps/${name.replaceAll('\\', '/')}`);
+const overrides = new Map(entries.map(name => [normalize(path.join(actual, name)), path.join(stage, name)]));
+let options = { noEmit: true, strict: true, noUncheckedIndexedAccess: true, target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
+  lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], allowImportingTsExtensions: true,
+  resolveJsonModule: true, skipLibCheck: true, esModuleInterop: true, types: ['node', 'vite/client', 'vitest/globals'] };
+let roots = entries.map(name => path.join(actual, name));
+if (process.argv[2] === 'mobiletypes') {
+  const config = ts.readConfigFile(`${actual}/apps/mobile/tsconfig.json`, ts.sys.readFile);
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, `${actual}/apps/mobile`);
+  if (config.error || parsed.errors.length) throw Error('Mobile configuration read failed');
+  options = { ...parsed.options, noEmit: true }; roots = parsed.fileNames;
+}
+const host = ts.createCompilerHost(options), read = host.readFile.bind(host), exists = host.fileExists.bind(host);
+host.readFile = name => read(overrides.get(normalize(name)) ?? name);
+host.fileExists = name => overrides.has(normalize(name)) || exists(name);
+host.getSourceFile = (name, languageVersion, onError) => {
+  const contents = host.readFile(name); if (contents === undefined) { onError?.(`Cannot read ${name}`); return undefined; }
+  return ts.createSourceFile(name, contents, languageVersion, true);
+};
+const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram(roots, options, host));
+if (diagnostics.length) process.stdout.write(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+  getCanonicalFileName: name => name, getCurrentDirectory: () => actual, getNewLine: () => '\n',
+}));
+process.exitCode = diagnostics.length ? 1 : 0;

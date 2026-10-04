@@ -1,0 +1,15 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > does not show or retry a previous work's mutation after the work changes in the same account 191ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试发送评论 after reopening without duplicating or retaining the sent draft 64ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers through 重试 after reopening without duplicating or retaining the sent draft 46ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > clears a draft on account or work replacement and ignores an old successful submission 104ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试发送评论 with the same original command 55ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase47/comments/apps/mobile/tests/home-comments-recovery.test.tsx > recovers a genuinely unknown comment through 重试 with the same original command 46ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  05:48:38
+   Duration  1.67s (transform 235ms, setup 0ms, import 381ms, tests 508ms, environment 607ms)
+

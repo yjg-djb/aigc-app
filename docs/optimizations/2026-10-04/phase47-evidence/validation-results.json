@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "6e465d1e9fc2ee62dfe8e2cdccf103bde1d5914d",
+  "fullMobileDomSuite": {
+    "files": 85,
+    "passed": 1190,
+    "failed": 0
+  },
+  "firstFullMobileDomSuite": {
+    "files": 85,
+    "passed": 1173,
+    "failed": 15,
+    "total": 1188
+  },
+  "targetedSubset": {
+    "passed": 17,
+    "originalCases": 15,
+    "newUnknownCommentControls": 2
+  },
+  "deduplication": "17 are included in 1190. Baseline/stage/actual runs repeat the same cases. No sum across phases. 15 fixture failures are not 15 new production bugs.",
+  "productionChanges": [],
+  "lint": {
+    "files": 2283,
+    "errors": 0,
+    "warnings": 99
+  },
+  "types": "Root/mobile and staged strict/noUnchecked passed",
+  "unchangedProductionValidation": "Phase46 mobile Node contracts 940, mobile guardrails, binding and architecture remain applicable because this commit changes only two tests.",
+  "limits": [
+    "Synthetic DOM/HTTP/native boundaries, not phone or current service acceptance",
+    "Physical commerce PostgreSQL suite is separately registered and excluded from this DOM config",
+    "Original red logs and one invalid synthetic save_count:null fixture correction are preserved"
+  ]
+}
