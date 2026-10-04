@@ -125,7 +125,7 @@ test("profile wires authoritative presentation and segregates samples without ex
   assert.match(screen, /activeTab === 2 && allowLocalPreview/u);
   assert.match(screen, /activeTab === 2 && !allowLocalPreview && savedFilter === "creation" \? <ProfileProductFavorites/u);
   assert.match(screen, /activeTab === 2 && savedFilter === "sharing"/u);
-  assert.match(screen, /identityReady \? <ProfileOwnedWorks/u);
+  assert.match(screen, /identityReady \? workFilter === "creation" && onOpenConfirmedProduct && ownedWorks\.session\.sessionBinding\s+\? <ProfileConfirmedWorks[^\n]+\s+: <ProfileOwnedWorks sessionAuthenticated[^\n]+\s+: <View[^\n]+accountCopy\.protectedBody/u);
   const destinations = await readFile(new URL("../src/features/profile/ProfileDestinations.tsx", import.meta.url), "utf8");
   assert.match(screen, /onOpenDestination\("messages"\)/u);
   assert.match(destinations, /<ProfileNotifications controller=\{notifications\}/u);

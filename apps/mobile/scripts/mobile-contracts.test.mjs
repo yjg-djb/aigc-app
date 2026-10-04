@@ -1918,9 +1918,10 @@ test("bounds public-content feed continuation and fences stale pages after autho
   const continuity = await readFile(new URL("../src/shared/content/publicContentFeedContinuity.ts", import.meta.url), "utf8");
   const screen = await readFile(new URL("../src/features/discover/PublicDiscoverScreen.tsx", import.meta.url), "utf8");
   assert.match(hook, /const MAX_LOADED = 100/);
-  assert.match(hook, /assertPublicContentFeedRevision\(requestedAuthorityRevision, acceptedAuthorityRevision\.current\)/);
+  assert.match(hook, /assertPublicContentFeedRevision\(requestedAuthorityRevision, lifetime\.getAuthorityRevision\(\)\)/);
   assert.match(hook, /mergePublicContentFeedPage\(state\.data\.items, cursor, read\.value, MAX_LOADED\)/);
-  assert.match(hook, /acceptedAuthorityRevision\.current \+= 1/);
+  assert.match(hook, /const nextAuthorityRevision = lifetime\.advanceAuthorityRevision\(\)/);
+  assert.match(hook, /advanceAuthorityRevision: \(\) => \+\+authorityRevision/);
   assert.match(continuity, /PUBLIC_CONTENT_FEED_CONTINUITY_INVALID/);
   assert.match(continuity, /PUBLIC_CONTENT_FEED_PAGE_SUPERSEDED/);
   assert.doesNotMatch(hook, /page\.items\.filter\(\(item\) => !known\.has\(item\.id\)\)/);
@@ -4086,7 +4087,8 @@ test("keeps after-sales local while publishing uses authoritative typed services
   assert.match(list, /确认撤回当前版本/);
   assert.match(list, /reasonTouched/);
   assert.match(profileWorks, /filteredItems\.slice\(0, 6\)/);
-  assert.match(profileWorks, /accessibilityHint=\{copy\.openPublishing\}/);
+  assert.match(profileWorks, /accessibilityHint=\{openShared \? confirmedProductCopy\.shared : copy\.openPublishing\}/);
+  assert.match(profileWorks, /onOpenSharedWork && work\.publicationStatus === "published" && work\.visibility === "public" && work\.moderationStatus === "active" && work\.policyDecision === "allow"/);
   assert.match(repository, /requestWithMetadata/);
   assert.match(repository, /OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID/);
   assert.match(controller, /ownedContent\.getPublication/);
@@ -4101,7 +4103,10 @@ test("keeps owned-publication conflict recovery exact, session-fenced, and obser
     readFile(new URL("../src/features/publication/PublicationMutationFeedback.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(controller, /command\.operation === "content-draft-create"/);
-  assert.match(controller, /mounted\.current && binding\.current === expectedBinding/);
+  assert.match(controller, /account === lease\.account && lease\.account\.lease === lease/);
+  assert.match(controller, /expectedSessionBinding: binding \?\? ""/);
+  assert.match(controller, /if \(!currentFlight\(\)\) return;/);
+  assert.match(controller, /owner\.flight === ticket/);
   assert.match(controller, /collectionRefreshRequested = true/);
   assert.match(controller, /refreshContentMutationAuthority\(\(\) => ownedContent\.getPublication\(command\.input\.creationId\)\)/);
   assert.match(controller, /authorityRefreshFailure = refresh\.failure/);
@@ -4140,7 +4145,8 @@ test("bounds owned-publication continuation and fences concurrent authority upda
     readFile(new URL("../src/features/publication/OwnedPublicationList.tsx",import.meta.url),"utf8"),
   ]);
   assert.match(controller,/MAX_LOADED=100/);
-  assert.match(controller,/authorityRevision\.current!==requestedRevision/);
+  assert.match(controller,/lifetime\.authorityRevision !== requestedRevision/);
+  assert.match(controller,/!isCurrent\(lifetime\) \|\| lifetime\.pagination !== ticket/);
   assert.match(controller,/OWNED_CONTENT_PAGE_SUPERSEDED/);
   assert.match(controller,/mergeOwnedContentAuthorityPage/);
   assert.doesNotMatch(controller,/for \(const item of page\.items\) byId\.set/);
