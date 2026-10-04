@@ -1,3 +1,4 @@
+import { createPostgresPlatformGovernanceRepository } from "../storage/postgres/platform-governance-repository.ts";
 import type { Database } from "../core/database.ts";
 import type { AlipayPaymentCandidateOptions } from "../orchestration/alipay-payment-candidate.ts";
 import { createAlipayPaymentCandidate } from "../orchestration/alipay-payment-candidate.ts";
@@ -34,7 +35,7 @@ export function createAlipayServerRuntime(options: Options) {
   const payments = createAlipayPaymentCandidate(repository, createPostgresAlipayOrderRepository(options.database), {
     ...options.merchant, describeOrder: () => "服装商品订单",
   }, options.maintenance);
-  const refunds = createAlipayRefundCandidate({ commands: createPostgresAlipayRefundCommandRepository(options.database),
+  const refunds = createAlipayRefundCandidate({ platform: createPostgresPlatformGovernanceRepository(options.database), commands: createPostgresAlipayRefundCommandRepository(options.database),
     business: createPostgresAlipayRefundBusinessRepository(options.database), operations: createPostgresAlipayRefundOperationsRepository(options.database),
   }, { ...options.merchant, reason: "实物商品售后退款", workerId: options.workerId });
   const scheduler = createPhysicalCommerceCandidateScheduler({ payments: { alipay: payments }, refunds: { alipay: refunds },

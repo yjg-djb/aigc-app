@@ -16,7 +16,7 @@ export function registerWechatpayRefundCandidateContracts(...args: Parameters<ty
     const merchantId = `19${BigInt(`0x${randomUUID().replaceAll("-", "").slice(0, 16)}`)}`;
     const s = await setup("refund_only", 50, true, merchantId), f = createWechatpayRefundNotificationFixture(s.options.now!(), merchantId, "PUB_KEY_ID_3000000002");
     const operations = createPostgresWechatpayRefundOperationsRepository(s.database);
-    const candidate = () => createWechatpayRefundCandidate({ business: s.business, commands: createPostgresWechatpayRefundCommandRepository(s.database), notifications: createPostgresWechatpayRefundNotificationRepository(s.database), operations },
+    const candidate = () => createWechatpayRefundCandidate({ platform: s.platform, business: s.business, commands: createPostgresWechatpayRefundCommandRepository(s.database), notifications: createPostgresWechatpayRefundNotificationRepository(s.database), operations },
       { ...s.options, trustedKeys: [...s.options.trustedKeys, ...f.options.trustedKeys], apiV3Key: f.options.apiV3Key, reason: "Synthetic refund", workerId: "synthetic-worker" });
     async function api(path: string, method: string, body: unknown = {}, key?: string, raw?: ReturnType<typeof f.request>) {
       const req = Object.assign(Readable.from([raw?.rawBody ?? Buffer.from(JSON.stringify(body))]), { method, headers: raw?.headers ?? (key ? { "idempotency-key": key } : {}) }) as IncomingMessage;

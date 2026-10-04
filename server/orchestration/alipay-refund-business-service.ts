@@ -1,15 +1,18 @@
+import { createRefundFinanceAuthorizer, type RefundFinanceRepository } from "./refund-finance-authorizer.ts";
 import { requirePlatformAdmin, type IdentityPrincipal } from "../context/account.ts";
 import { requireAfterSaleUuid } from "../context/after-sales.ts";
 import type { AlipayRefundBusinessRepository, AlipayRefundRunner } from "../context/alipay-refund-business.ts";
 import { captureAlipayRefundPolicy, type AlipayRefundPolicyOptions } from "./alipay-refund-policy.ts";
 
 /** Candidate composition, deliberately absent from bootstrap and default refund gateway. */
-export function createAlipayRefundBusinessService(repository: AlipayRefundBusinessRepository, runner: AlipayRefundRunner, options: AlipayRefundPolicyOptions, reason: string) {
+export function createAlipayRefundBusinessService(repository: AlipayRefundBusinessRepository, runner: AlipayRefundRunner, options: AlipayRefundPolicyOptions, reason: string, platform?: RefundFinanceRepository) {
+  const authorizeFinance = createRefundFinanceAuthorizer(platform);
   const policy = captureAlipayRefundPolicy(options, reason);
   return Object.freeze({
     prepare(principal: IdentityPrincipal, afterSaleId: string, idempotencyKey: string) {
       requirePlatformAdmin(principal);
-      return repository.authorize(requireAfterSaleUuid(principal.accountId, "管理员"), requireAfterSaleUuid(afterSaleId, "售后单"), requireAfterSaleUuid(idempotencyKey, "幂等键"), policy);
+      const actorId = requireAfterSaleUuid(principal.accountId, "管理员"), id = requireAfterSaleUuid(afterSaleId, "售后单"), key = requireAfterSaleUuid(idempotencyKey, "幂等键");
+      return authorizeFinance(principal, "manage").then(() => repository.authorize(actorId, id, key, policy));
     },
     async reconcile(refundId: string, signal?: AbortSignal) {
       const id = requireAfterSaleUuid(refundId, "退款单");

@@ -21,7 +21,7 @@ export function registerAlipayRefundCandidateContracts(...args: Parameters<typeo
     // Only this synthetic fixture advances the DB scheduler clock; production has no injectable clock or shortened policy.
     const scheduledDatabase: typeof s.database = { ...s.database, run: operation => s.database.run(tx => operation({ query: ((sql: string, values?: readonly unknown[]) => tx.query(sql.replaceAll("clock_timestamp()", `(clock_timestamp()+interval '${elapsed} seconds')`), values)) as typeof tx.query })) };
     const operations = createPostgresAlipayRefundOperationsRepository(scheduledDatabase);
-    const candidate = () => createAlipayRefundCandidate({ business: s.business, commands: createPostgresAlipayRefundCommandRepository(s.database), operations },
+    const candidate = () => createAlipayRefundCandidate({ platform: s.platform, business: s.business, commands: createPostgresAlipayRefundCommandRepository(s.database), operations },
       { ...s.options, reason: "Synthetic refund", workerId: "synthetic-worker" });
     async function api(path: string, method: string, body: unknown = {}, key?: string) {
       const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]), { method, headers: (key ? { "idempotency-key": key } : {}) }) as IncomingMessage;

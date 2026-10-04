@@ -1,3 +1,4 @@
+import { createRefundFinanceAuthorizer, type RefundFinanceRepository } from "./refund-finance-authorizer.ts";
 import { requirePlatformAdmin, type IdentityPrincipal } from "../context/account.ts";
 import { normalizePaymentIntent, paymentError, requirePaymentUuid, type PaymentGateway, type PaymentRepository } from "../context/payment.ts";
 import { createWechatpayQueryClient } from "../integrations/wechatpay-order-query-http.ts";
@@ -16,6 +17,7 @@ export function physicalPaymentProvider(value: unknown): PhysicalPaymentProvider
   return value;
 }
 export interface PhysicalCommerceRepositories {
+  readonly platform?: RefundFinanceRepository;
   readonly claimOriginalQueryJob: (workerId: string, leaseSeconds: number, providers: readonly string[], scope: { readonly wechatpayMerchantId: string; readonly alipayAppId: string; readonly alipaySellerId: string }) => ReturnType<PaymentRepository["claimQueryJob"]>;
   readonly refundRouting: { resolve(actorId: string, kind: "after_sale" | "refund", id: string): Promise<string> };
   readonly payments: PaymentRepository & { reserveOriginalIntent: PaymentRepository["reserveIntent"] };
@@ -45,8 +47,8 @@ export function createPhysicalCommerceCandidate(repositories: PhysicalCommerceRe
   const alipay = createAlipayPaymentCandidate(repository, repositories.alipay.payments, ali, maintenance);
   const payments = Object.freeze({ wechatpay, alipay });
   const refunds = Object.freeze({
-    wechatpay: createWechatpayRefundCandidate(repositories.wechatpay.refunds, { ...wx, notifyUrl: wx.refundNotifyUrl }),
-    alipay: createAlipayRefundCandidate(repositories.alipay.refunds, ali),
+    wechatpay: createWechatpayRefundCandidate({ ...repositories.wechatpay.refunds, platform: repositories.platform }, { ...wx, notifyUrl: wx.refundNotifyUrl }),
+    alipay: createAlipayRefundCandidate({ ...repositories.alipay.refunds, platform: repositories.platform }, ali),
   });
   const queries = { wechatpay: createWechatpayQueryClient(wx), alipay: createAlipayQueryClient(ali) };
   const notifications = { wechatpay: createWechatpayPaymentFactVerifier(wx), alipay: createAlipayPaymentNotificationVerifier(ali) };
@@ -95,6 +97,7 @@ export function createPhysicalCommerceCandidate(repositories: PhysicalCommerceRe
   const refundAdmin = Object.freeze({
     async provider(principalInput: IdentityPrincipal, kind: "after_sale" | "refund", id: string) {
       const principal = capture(principalInput); requirePlatformAdmin(principal);
+      await createRefundFinanceAuthorizer(repositories.platform)(principal, "read");
       return physicalPaymentProvider(await repositories.refundRouting.resolve(principal.accountId, kind, requirePaymentUuid(id)));
     },
   });

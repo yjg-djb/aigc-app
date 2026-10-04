@@ -29,13 +29,13 @@ export async function createRefundReviewCandidate(provider: RefundProvider, args
     if (provider === "alipay") {
       const seller = `2088${(BigInt(`0x${randomUUID().replaceAll("-", "").slice(0, 12)}`) % 1000000000000n).toString().padStart(12, "0")}`;
       const s = await createAlipayRefundBusinessFixture(...args)("cancel_refund", 100, true, seller);
-      const fresh = () => createAlipayRefundCandidate({ business: s.business, commands: createPostgresAlipayRefundCommandRepository(s.database), operations: createPostgresAlipayRefundOperationsRepository(scheduled(s.database)) }, { ...s.options, reason: "Synthetic review", workerId: "synthetic-review-worker" });
+      const fresh = () => createAlipayRefundCandidate({ platform: s.platform, business: s.business, commands: createPostgresAlipayRefundCommandRepository(s.database), operations: createPostgresAlipayRefundOperationsRepository(scheduled(s.database)) }, { ...s.options, reason: "Synthetic review", workerId: "synthetic-review-worker" });
       return { ...s, run: () => fresh().scheduler.runOnce(), route: (authenticate: () => Promise<typeof s.principal>) => createAlipayRefundCandidateRoutes({ candidate: fresh(), authenticate, readJsonBody, send }) };
     }
     const merchant = `19${BigInt(`0x${randomUUID().replaceAll("-", "").slice(0, 16)}`)}`;
     const s = await createWechatpayRefundBusinessFixture(...args)("cancel_refund", 100, true, merchant);
     const notification = createWechatpayRefundNotificationFixture(s.options.now!(), merchant, "PUB_KEY_ID_3000000002");
-    const fresh = () => createWechatpayRefundCandidate({ business: s.business, commands: createPostgresWechatpayRefundCommandRepository(s.database), notifications: createPostgresWechatpayRefundNotificationRepository(s.database), operations: createPostgresWechatpayRefundOperationsRepository(scheduled(s.database)) }, { ...s.options, trustedKeys: [...s.options.trustedKeys, ...notification.options.trustedKeys], apiV3Key: notification.options.apiV3Key, reason: "Synthetic review", workerId: "synthetic-review-worker" });
+    const fresh = () => createWechatpayRefundCandidate({ platform: s.platform, business: s.business, commands: createPostgresWechatpayRefundCommandRepository(s.database), notifications: createPostgresWechatpayRefundNotificationRepository(s.database), operations: createPostgresWechatpayRefundOperationsRepository(scheduled(s.database)) }, { ...s.options, trustedKeys: [...s.options.trustedKeys, ...notification.options.trustedKeys], apiV3Key: notification.options.apiV3Key, reason: "Synthetic review", workerId: "synthetic-review-worker" });
     return { ...s, run: () => fresh().scheduler.runOnce(), route: (authenticate: () => Promise<typeof s.principal>) => createWechatpayRefundCandidateRoutes({ candidate: fresh(), authenticate, readJsonBody, send }) };
   };
   const s = await create();

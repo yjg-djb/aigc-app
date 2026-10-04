@@ -1,3 +1,4 @@
+import { createPostgresPlatformGovernanceRepository } from "../../server/storage/postgres/platform-governance-repository.ts";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresPhysicalCommercePaymentRepository } from "../../server/storage/postgres/physical-commerce-candidate-payment-repository.ts";
 import { createPostgresWechatpayPrepayRepository } from "../../server/storage/postgres/wechatpay-prepay-repository.ts";
@@ -15,6 +16,7 @@ import { createPostgresPhysicalCommerceQueryClaim } from "../../server/storage/p
 
 export function physicalCommerceRepositories(database: Database): PhysicalCommerceRepositories {
   return {
+    platform: createPostgresPlatformGovernanceRepository(database),
     claimOriginalQueryJob: createPostgresPhysicalCommerceQueryClaim(database),
     payments: createPostgresPhysicalCommercePaymentRepository(database, { deploymentScope: "synthetic-physical-d", providerCode: "unconfigured" }),
     refundRouting: createPostgresPhysicalCommerceCandidateRepository(database),

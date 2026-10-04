@@ -139,6 +139,10 @@ suite.sequential("physical commerce isolated PG and loopback HTTP (synthetic pro
     expect((await call(`/api/admin/after-sales/${fixture.saleId}/physical-refund`, "POST", {}, fixture.intent, "admin")).data).toMatchObject({ refundId, replayed: true });
     expect((await call(`/api/admin/physical-refunds/${refundId}`, "GET", undefined, undefined, "admin")).status).toBe(200);
     expect((await call(`/api/admin/${wrong}-refunds/${refundId}`, "GET", undefined, undefined, "admin")).status).toBeGreaterThanOrEqual(400);
+    await database.query("update platform_admin_role_assignments set status='revoked',revoked_at=now() where user_id=$1", [admin.accountId]);
+    expect((await call(`/api/admin/physical-refunds/${refundId}`, "GET", undefined, undefined, "admin")).data).toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
+    expect((await call(`/api/admin/after-sales/${fixture.saleId}/physical-refund`, "POST", {}, fixture.intent, "admin")).data).toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
+    await database.query("update platform_admin_role_assignments set status='active',revoked_at=null where user_id=$1", [admin.accountId]);
     await database.query("update account_roles set active=false where user_id=$1::uuid", [admin.accountId]);
     expect((await call(`/api/admin/physical-refunds/${refundId}`, "GET", undefined, undefined, "admin")).status).toBe(403);
     expect(fixture.calls).toEqual([]);

@@ -14,6 +14,7 @@ import { alipayAppKeys, alipayPlatformKeys } from "./alipay-app.ts";
 import { alipayNotification, alipayNotificationFields } from "./alipay-notification.ts";
 import { createAlipayRefundBusinessFixture } from "./alipay-refund-business-contracts.ts";
 import { isolatedProcessEnvironment } from "../../scripts/postgres-verification-policy.ts";
+import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
 
 type Context = { database: Database; databaseUrl: string; principal: IdentityPrincipal; other: IdentityPrincipal; repository: PaymentRepository; storeId: string };
 const seller = () => `2088${Date.now().toString().slice(-8)}${Math.floor(Math.random() * 10000).toString().padStart(4, "0")}`;
@@ -91,20 +92,22 @@ export function registerAlipayServerRuntimeContracts(context: () => Context, ord
     } finally { await h.close(); }
   });
 
-  it("actual API bootstrap loads external files, starts Alipay workers and rejects unsigned callbacks", async () => {
+  it("actual API bootstrap loads public material, fails readiness without its isolated signer and rejects unsigned callbacks", async () => {
     const c = context(), directory = await mkdtemp(join(tmpdir(), "ido-alipay-bootstrap-"));
-    const files = ["private.txt", "platform.pem", "app-public.pem", "config.json"].map(name => join(directory, name));
+    const files = ["platform.pem", "app-public.pem", "config.json"].map(name => join(directory, name));
     let child: ReturnType<typeof spawn> | undefined;
     let stopped: Promise<number | null> | undefined;
     try {
-      await writeFile(files[0]!, alipayAppKeys.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64"));
-      await writeFile(files[1]!, alipayPlatformKeys.publicKey.export({ type: "spki", format: "pem" }));
-      await writeFile(files[2]!, alipayAppKeys.publicKey.export({ type: "spki", format: "pem" }));
-      await writeFile(files[3]!, JSON.stringify({ appId: "2021000000000001", sellerId: seller(), keyMode: "public_key", notifyUrl: "https://candidate.example.test/api/payments/provider-events/alipay", appPrivateKeyPath: files[0], alipayPublicKeyPath: files[1], registeredAppPublicKeyPath: files[2] }));
+      await writeFile(files[0]!, alipayPlatformKeys.publicKey.export({ type: "spki", format: "pem" }));
+      await writeFile(files[1]!, alipayAppKeys.publicKey.export({ type: "spki", format: "pem" }));
+      // Deliberately absent: do not inject a successful signer probe or load private keys into the API.
+      const signerSocketPath = `/run/ido-test-${randomUUID()}/signer.sock`;
+      await writeFile(files[2]!, JSON.stringify({ appId: "2021000000000001", sellerId: seller(), keyMode: "public_key", notifyUrl: "https://candidate.example.test/api/payments/provider-events/alipay", signerSocketPath, alipayPublicKeyPath: files[0], registeredAppPublicKeyPath: files[1] }));
       child = spawn(process.execPath, ["--input-type=module", "-e", `globalThis.fetch=async()=>{throw new Error('SYNTHETIC_NETWORK_DISABLED');}; try { const {startAppApi}=await import('./server/api/app-api.mjs'); const server=await startAppApi(); process.on('message',()=>{process.disconnect();process.emit('SIGTERM','SIGTERM');}); process.send({port:server.address().port}); } catch(error) { process.send({failure:{type:error.name,code:/^[A-Z0-9_]{1,80}$/.test(error.code)?error.code:'UNKNOWN',frames:String(error.stack).split('\\n').slice(1,3)}});process.disconnect();process.exitCode=1; }`], {
         cwd: process.cwd(), windowsHide: true, stdio: ["ignore", "ignore", "ignore", "ipc"],
         env: { ...isolatedProcessEnvironment(process.env), NODE_ENV: "test", SKIP_LOCAL_ENV_FILE: "true", APP_RUNTIME_MODE: "staging", APP_ENV: "staging", API_HOST: "127.0.0.1", API_PORT: "0", DATABASE_URL: c.databaseUrl,
-          OIDC_ISSUER_URL: "https://synthetic.example.test/issuer", OIDC_AUDIENCE: "ido-app-api", AI_ENGINE_ENABLED: "false", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false", AI_INLINE_WORKER: "false", OBSERVABILITY_INLINE_WORKER: "false", REQUIRE_ALERT_DELIVERY: "false", ALIPAY_SERVER_CONFIG_PATH: files[3] },
+          APP_SCHEMA_VERSION: postgresSchemaMigrations.at(-1)!.id,
+          OIDC_ISSUER_URL: "https://synthetic.example.test/issuer", OIDC_AUDIENCE: "ido-app-api", AI_ENGINE_ENABLED: "false", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false", AI_INLINE_WORKER: "false", OBSERVABILITY_INLINE_WORKER: "false", REQUIRE_ALERT_DELIVERY: "false", ALIPAY_SERVER_CONFIG_PATH: files[2] },
       });
       const processRef = child;
       stopped = new Promise(resolve => processRef.once("exit", resolve));
@@ -114,9 +117,11 @@ export function registerAlipayServerRuntimeContracts(context: () => Context, ord
         processRef.once("exit", () => { clearTimeout(timer); reject(new Error("SYNTHETIC_BOOTSTRAP_EXIT")); });
       });
       const origin = `http://127.0.0.1:${port}`;
-      await waitFor(async () => (await fetch(origin + "/api/health/ready")).status === 200);
+      const ready = await fetch(origin + "/api/health/ready"); expect(ready.status).toBe(503); await ready.body?.cancel();
       const health = await (await fetch(origin + "/api/health")).json();
-      expect(health).toMatchObject({ paymentConfigured: true, refundConfigured: true, alipay: { provider: "alipay", workerReady: true } });
+      expect(health).toMatchObject({ paymentConfigured: true, refundConfigured: true, alipay: { provider: "alipay", workerReady: false } });
+      const blocked = await fetch(origin + `/api/admin/after-sales/${randomUUID()}/alipay-refund`, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": randomUUID() }, body: "{}" });
+      expect(blocked.status).toBe(503); await blocked.body?.cancel();
       const notification = await fetch(origin + "/api/payments/provider-events/alipay", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "trade_status=TRADE_SUCCESS" });
       expect(notification.status).toBeGreaterThanOrEqual(400); expect(await notification.text()).not.toBe("success");
       const unauth = await fetch(origin + `/api/orders/${randomUUID()}/payment-intents/by-idempotency/${randomUUID()}/alipay-app-action`);

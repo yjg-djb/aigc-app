@@ -1,16 +1,19 @@
+import { createRefundFinanceAuthorizer, type RefundFinanceRepository } from "./refund-finance-authorizer.ts";
 import { requirePlatformAdmin, type IdentityPrincipal } from "../context/account.ts";
 import { requireAfterSaleUuid } from "../context/after-sales.ts";
 import type { WechatpayRefundBusinessRepository, WechatpayRefundRunner } from "../context/wechatpay-refund-business.ts";
 import { createWechatpayRefundSigner, validateWechatpayRefundReason, type WechatpayRefundSignerOptions } from "../integrations/wechatpay-refund.ts";
 
 /** Candidate composition, deliberately absent from bootstrap and default refund gateway. */
-export function createWechatpayRefundBusinessService(repository: WechatpayRefundBusinessRepository, runner: WechatpayRefundRunner, options: WechatpayRefundSignerOptions, reason: string) {
+export function createWechatpayRefundBusinessService(repository: WechatpayRefundBusinessRepository, runner: WechatpayRefundRunner, options: WechatpayRefundSignerOptions, reason: string, platform?: RefundFinanceRepository) {
+  const authorizeFinance = createRefundFinanceAuthorizer(platform);
   createWechatpayRefundSigner(options);
   const policy = Object.freeze({ merchantId: options.merchantId, notifyUrl: options.notifyUrl, reason: validateWechatpayRefundReason(reason) });
   return Object.freeze({
     prepare(principal: IdentityPrincipal, afterSaleId: string, idempotencyKey: string) {
       requirePlatformAdmin(principal);
-      return repository.authorize(requireAfterSaleUuid(principal.accountId, "管理员"), requireAfterSaleUuid(afterSaleId, "售后单"), requireAfterSaleUuid(idempotencyKey, "幂等键"), policy);
+      const actorId = requireAfterSaleUuid(principal.accountId, "管理员"), id = requireAfterSaleUuid(afterSaleId, "售后单"), key = requireAfterSaleUuid(idempotencyKey, "幂等键");
+      return authorizeFinance(principal, "manage").then(() => repository.authorize(actorId, id, key, policy));
     },
     async reconcile(refundId: string, signal?: AbortSignal) {
       const id = requireAfterSaleUuid(refundId, "退款单");

@@ -1,3 +1,4 @@
+import { createPostgresPlatformGovernanceRepository } from "../../server/storage/postgres/platform-governance-repository.ts";
 import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
@@ -29,6 +30,8 @@ export function createWechatpayRefundBusinessFixture(context: () => { database: 
       values($1::uuid,$2,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7,'approved_pending_refund','synthetic','Synthetic approved refund',$8,$8,case when $7='return_refund' then now() end,case when $7='return_refund' then now() end)`,
     [saleId, `WXBS-${saleId}`, target.orderId, target.fulfillmentId, userId, storeId, type, amount]);
     const principal: IdentityPrincipal = { accountId: adminId, subject: adminId, issuer: "synthetic-refund-business", email: null, displayName: "Synthetic admin", avatarUrl: null, role: "admin", assuranceLevel: "aal2", authenticationMethods: [] };
+    const platform = createPostgresPlatformGovernanceRepository(database);
+    await database.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1,'finance_operator','active',$1,'Synthetic finance permission')", [adminId]);
     const calls: string[] = []; let status = "PROCESSING", channel = "ORIGINAL", lost = false, outRefundNo = "";
     const options = { ...f.options, notifyUrl: "https://merchant.example.test/refunds", timeoutMs: 5000,
       async fetcher(url: string, init: RequestInit) {
@@ -42,10 +45,10 @@ export function createWechatpayRefundBusinessFixture(context: () => { database: 
         const response = new Response(new Uint8Array(signed.rawBody), { status: 200, headers: signed.headers }); Object.defineProperty(response, "url", { value: url }); return response;
       } };
     const business = createPostgresWechatpayRefundBusinessRepository(database), runner = () => createWechatpayRefundCommandService(createPostgresWechatpayRefundCommandRepository(database), options, "Synthetic refund");
-    const service = () => createWechatpayRefundBusinessService(business, runner(), options, "Synthetic refund");
+    const service = () => createWechatpayRefundBusinessService(business, runner(), options, "Synthetic refund", platform);
     const intent = randomUUID(), prepare = () => service().prepare(principal, saleId, intent);
     const stock = async () => Number((await database.query("select stock from product_variants where id=$1::uuid", [variantId])).rows[0]!.stock);
-    return { database, business, runner, service, prepare, options, principal, intent, saleId, adminId, variantId, itemId, paymentId: reserved.attempt.id, ...target, calls, stock,
+    return { database, platform, business, runner, service, prepare, options, principal, intent, saleId, adminId, variantId, itemId, paymentId: reserved.attempt.id, ...target, calls, stock,
       state: (value: string) => { status = value; }, channel: (value: string) => { channel = value; }, lose: () => { lost = true; } };
   }
   return setup;

@@ -1,3 +1,4 @@
+import { createRefundFinanceAuthorizer, type RefundFinanceRepository } from "./refund-finance-authorizer.ts";
 import { requirePlatformAdmin, type IdentityPrincipal } from "../context/account.ts";
 import { requireAfterSaleUuid } from "../context/after-sales.ts";
 import type { AlipayRefundOperationsRepository, AlipayRefundWorkOutcome } from "../context/alipay-refund-operations.ts";
@@ -7,22 +8,24 @@ import type { AlipayRefundClientOptions } from "../integrations/alipay-refund-ht
 import { createAlipayRefundCommandService } from "./alipay-refund-command-service.ts";
 import { createAlipayRefundBusinessService } from "./alipay-refund-business-service.ts";
 
-interface Repositories { readonly commands: AlipayRefundCommandRepository; readonly business: AlipayRefundBusinessRepository; readonly operations: AlipayRefundOperationsRepository; }
+interface Repositories { readonly platform?: RefundFinanceRepository; readonly commands: AlipayRefundCommandRepository; readonly business: AlipayRefundBusinessRepository; readonly operations: AlipayRefundOperationsRepository; }
 export function createAlipayRefundCandidate(repositories: Repositories, options: AlipayRefundClientOptions & { readonly reason: string; readonly workerId: string; readonly leaseSeconds?: number }) {
   const merchantKey = `${options.appId}:${options.sellerId}`, workerId = options.workerId, leaseSeconds = options.leaseSeconds ?? 30, operations = repositories.operations;
   if (!/^[A-Za-z0-9_-]{1,64}$/u.test(workerId) || !Number.isInteger(leaseSeconds) || leaseSeconds < 10 || leaseSeconds > 120) throw new Error("Invalid refund candidate worker policy");
   const commands = createAlipayRefundCommandService(repositories.commands, options, options.reason);
-  const business = createAlipayRefundBusinessService(repositories.business, commands, options, options.reason);
+  const business = createAlipayRefundBusinessService(repositories.business, commands, options, options.reason, repositories.platform);
+  const authorizeFinance = createRefundFinanceAuthorizer(repositories.platform);
   const actor = (principal: IdentityPrincipal) => { requirePlatformAdmin(principal); return requireAfterSaleUuid(principal.accountId, "管理员"); };
   return Object.freeze({
     admin: Object.freeze({
       prepare: business.prepare,
-      list(principal: IdentityPrincipal, limit = 20) { return operations.list(actor(principal), merchantKey, limit); },
-      read(principal: IdentityPrincipal, id: string) { return operations.read(actor(principal), merchantKey, requireAfterSaleUuid(id, "退款单")); },
+      list(principal: IdentityPrincipal, limit = 20) { const actorId = actor(principal); return authorizeFinance(principal, "read").then(() => operations.list(actorId, merchantKey, limit)); },
+      read(principal: IdentityPrincipal, id: string) { const actorId = actor(principal), refundId = requireAfterSaleUuid(id, "退款单"); return authorizeFinance(principal, "read").then(() => operations.read(actorId, merchantKey, refundId)); },
       recheck(principal: IdentityPrincipal, id: string, key: string, note: string) {
         const actorId = actor(principal);
         if (typeof note !== "string" || note.trim().length < 8 || note.length > 500 || [...note].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) throw Object.assign(new Error("请填写8至500字的退款核对说明"), { statusCode: 400, code: "ALIPAY_REFUND_RECHECK_NOTE_INVALID", expose: true });
-        return operations.recheck(actorId, merchantKey, requireAfterSaleUuid(id, "退款单"), requireAfterSaleUuid(key, "幂等键"), note.trim());
+        const refundId = requireAfterSaleUuid(id, "退款单"), intent = requireAfterSaleUuid(key, "幂等键"), reason = note.trim();
+        return authorizeFinance(principal, "manage").then(() => operations.recheck(actorId, merchantKey, refundId, intent, reason));
       },
     }),
     scheduler: Object.freeze({ async runOnce(signal?: AbortSignal) {

@@ -10,7 +10,7 @@ function setup() {
   const options = alipayVerifierOptions();
   const repository: AlipayRefundBusinessRepository = { authorize: vi.fn(async () => ({ refundId: id, afterSaleId: id, replayed: false })), applyLatest: vi.fn(async () => ({ refundId: id, status: "succeeded" as const, replayed: true, inventoryDecision: "inventory_restored" })) };
   const runner: AlipayRefundRunner = { run: vi.fn(async () => { throw new Error("Unexpected dispatch"); }) };
-  return { repository, runner, options, service: createAlipayRefundBusinessService(repository, runner, options, "Synthetic refund") };
+  return { repository, runner, options, service: createAlipayRefundBusinessService(repository, runner, options, "Synthetic refund", { access: async userId => ({ userId, roles: ["finance_operator"], permissions: ["platform.finance.manage"], source: "postgres" }) }) };
 }
 it.each([{ role: "consumer" as const }, { assuranceLevel: "aal1" as const }])("requires both platform role and AAL2 before persistence: %j", overrides => {
   const s = setup(); expect(() => s.service.prepare({ ...principal, ...overrides }, id, id)).toThrow(); expect(s.repository.authorize).not.toHaveBeenCalled();
