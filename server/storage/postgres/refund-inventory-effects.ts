@@ -1,6 +1,7 @@
 import { afterSaleError,decideRefundInventoryPolicy,REFUND_INVENTORY_MAX_ITEMS,type AfterSaleRequest,type RefundInventoryAction,type RefundInventoryAuthorityEvidenceItem } from "../../context/after-sales.ts";
 import type { QueryExecutor } from "../../core/database.ts";
 import { refundInventoryAuthorityFingerprint,refundInventoryAuthorityItem } from "./refund-inventory-authority.ts";
+import { assertRefundFulfillmentAmount } from "./refund-fulfillment-amount.ts";
 type Row=Record<string,unknown>;
 function first<T extends object>(value:{readonly rows:readonly T[]}):T|null{return value.rows[0]??null;}
 function number(value:unknown):number{return Number(value??0);}
@@ -18,8 +19,7 @@ export async function loadRefundInventoryAuthority(tx:QueryExecutor,current:Row,
   return{action:refund.inventory_action as RefundInventoryAction,scopeKind,orderItemId:refund.inventory_scope_order_item_id?String(refund.inventory_scope_order_item_id):null,scopeAmount:number(refund.inventory_scope_amount),expectedItemCount,reason:String(refund.inventory_decision_reason),fulfillmentRefundComplete:refund.fulfillment_refund_complete===true,fingerprint,items};
 }
 export async function bindRefundInventoryAuthority(tx:QueryExecutor,current:Row,amount:number):Promise<RefundInventoryAuthority>{
-  const fulfillment=first(await tx.query<Row>("select id,status,subtotal,shipped_at from order_fulfillments where id=$1::uuid and order_id=$2::uuid for update",[current.fulfillment_id,current.order_id]));
-  if(!fulfillment)throw afterSaleError("退款关联履约单不存在",409,"REFUND_FULFILLMENT_NOT_FOUND");
+  const fulfillment=await assertRefundFulfillmentAmount(tx,current,amount);
   const orderItemId=current.order_item_id?String(current.order_item_id):null,rows=(await tx.query<Row>(`select id,fulfillment_id,store_id,product_id,variant_id,quantity,line_total,inventory_restored_at from order_items where fulfillment_id=$1::uuid and ($2::uuid is null or id=$2::uuid) order by id limit ${REFUND_INVENTORY_MAX_ITEMS+1} for update`,[current.fulfillment_id,orderItemId])).rows,items=rows.map((row,index)=>refundInventoryAuthorityItem(row,index+1));
   const scopeKind=orderItemId?"order_item":"fulfillment",scopeAmount=number(orderItemId?rows[0]?.line_total:fulfillment.subtotal),policy=decideRefundInventoryPolicy({requestType:current.request_type as AfterSaleRequest["request_type"],amount,scopeAmount,scopeKind,itemCount:items.length,fulfillmentStatus:String(fulfillment.status),fulfillmentShipped:Boolean(fulfillment.shipped_at),returnReceived:Boolean(current.return_received_at),inspected:Boolean(current.inspected_at)});
   return{...policy,scopeKind,orderItemId,scopeAmount,expectedItemCount:items.length,fingerprint:refundInventoryAuthorityFingerprint(items),items};

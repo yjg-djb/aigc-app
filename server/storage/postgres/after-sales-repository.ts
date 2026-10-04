@@ -8,6 +8,7 @@ import type { IdentityPrincipal } from "../../context/account.ts";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { refundInventoryAuthorityFingerprint,refundInventoryAuthorityItem } from "./refund-inventory-authority.ts";
 import { createPostgresRefundInventoryCompensationRepository,REFUND_INVENTORY_COMPENSATABLE_REASONS,refundInventoryCompensations,refundInventoryCompensationsJson } from "./refund-inventory-compensation-repository.ts";
+import { assertRefundFulfillmentAmount } from "./refund-fulfillment-amount.ts";
 
 type Row=Record<string,unknown>;
 function first<T extends object>(value:{readonly rows:readonly T[]}):T|null{return value.rows[0]??null;}
@@ -83,6 +84,7 @@ const compensationRepository=createPostgresRefundInventoryCompensationRepository
     if(existing&&(String(existing.payment_id)!==String(payment.id)||String(existing.provider)!==String(payment.provider)||number(existing.amount)!==amount||String(existing.currency)!==String(payment.currency)))throw afterSaleError("退款重试与原支付、金额或币种不一致",409,"REFUND_RETRY_BINDING_CONFLICT");
     const reserved=number(first(await tx.query<Row>("select coalesce(sum(amount),0) as amount from payment_refunds where payment_id=$1::uuid and status in('pending','processing','succeeded') and ($2::uuid is null or id<>$2::uuid)",[payment.id,existing?.id??null]))?.amount);
     if(reserved+amount>number(payment.amount))throw afterSaleError("退款金额超过该支付流水的剩余可退金额",409,"REFUND_AMOUNT_EXCEEDS_AVAILABLE");
+    if(existing)await assertRefundFulfillmentAmount(tx,current,amount);
     const inventory=existing?await loadRefundInventoryAuthority(tx,current,existing):await bindRefundInventoryAuthority(tx,current,amount);
     const updated=first(await tx.query<Row>("update after_sale_requests set status=$2,platform_decision=$3,refund_requested_at=now(),refund_due_at=now()+interval '24 hours',version=version+1,updated_at=now() where id=$1::uuid and status=$4 returning *",[requestId,to,input.note,from]));
     if(!updated)throw afterSaleError("售后退款状态已变化，请刷新权威状态后重试",409,"REFUND_STATE_CONFLICT");
