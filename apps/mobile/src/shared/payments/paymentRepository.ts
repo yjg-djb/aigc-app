@@ -10,6 +10,14 @@ export interface PaymentRepository {
   refresh(orderId: string): Promise<PaymentAuthorityRead>;
 }
 
+/** Only the original-key GET may produce this marker; creation still requires a complete attempt receipt. */
+export class PaymentIntentLookupNotFoundError extends MobileApiError {
+  constructor(source: MobileApiError) {
+    super({ kind: source.kind, status: source.status, code: source.code, message: source.message,
+      traceId: source.traceId, requestId: source.requestId, retryable: source.retryable, details: source.details, cause: source });
+  }
+}
+
 function protocol(code: string, traceId: string | null = null): never {
   throw new MobileApiError({ kind: "protocol", code, message: "支付结果尚未确认，请保留原支付意图并重新读取订单。", traceId });
 }
@@ -63,7 +71,16 @@ export function createPaymentRepository(
     return authority;
   }
   async function recover(reference: PaymentIntentReference): Promise<RecoveredPaymentIntent> {
-    const attempt = decodePaymentAttempt(await read(`/api/orders/${reference.orderId}/payment-intents/by-idempotency/${reference.idempotencyKey}`));
+    let original: unknown;
+    try {
+      original = await read(`/api/orders/${reference.orderId}/payment-intents/by-idempotency/${reference.idempotencyKey}`);
+    } catch (error) {
+      if (error instanceof MobileApiError && error.kind === "server" && error.status === 404 && error.code === "PAYMENT_INTENT_NOT_FOUND") {
+        throw new PaymentIntentLookupNotFoundError(error);
+      }
+      throw error;
+    }
+    const attempt = decodePaymentAttempt(original);
     if (attempt.orderId !== reference.orderId || attempt.provider !== reference.provider) protocol("PAYMENT_INTENT_TARGET_MISMATCH");
     const authority = await getAuthority(reference.orderId);
     bindAttempt(attempt, authority);

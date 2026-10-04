@@ -339,3 +339,96 @@ test("invalid native return timeout is rejected before any work", () => {
     assert.throws(() => createPaymentConfirmationController({ client: {}, orderId, sessionBinding: binding, currentSessionBinding: () => binding, nativeReturnTimeoutMs }), /等待配置/u);
   }
 });
+
+const missingOriginalIntent = () => new MobileApiError({ kind: "server", status: 404, code: "PAYMENT_INTENT_NOT_FOUND", message: "Original intent missing", traceId: "missing-original-trace" });
+for (const method of ["load", "resume", "restore"]) {
+  test(`missing intent ${method} preserves authority anomaly attention and blocks retry`, async () => {
+    const h = harness({ write: async () => { throw error("timeout"); }, read: async (path, _options, current) => {
+      if (path.includes("by-idempotency")) throw missingOriginalIntent();
+      return clone(current.server);
+    } });
+    if (method !== "restore") await h.controller.begin(provider);
+    const reference = method === "restore" ? { sessionBinding: binding, intent: { orderId, provider, idempotencyKey: attemptId }, creationUnconfirmed: true } : h.controller.getRecoveryReference();
+    h.setPaid(); h.server.order.paymentAnomaly = "provider-conflict";
+    const before = h.reads.length;
+    assert.equal(method === "restore" ? await h.controller.restore(reference) : await h.controller[method](), "paused");
+    assert.equal(h.reads.length - before, 2);
+    assert.equal(h.controller.getState().pauseReason, "attention-required");
+    assert.equal(h.controller.getState().authority.order.paymentAnomaly, "provider-conflict");
+    assert.equal(h.controller.getState().failure, null);
+    assert.deepEqual(h.controller.getRecoveryReference(), reference);
+    assert.equal(h.controller.getState().attempt, null);
+    assert.equal(await h.controller.retryUnconfirmed(), "blocked");
+    assert.equal(h.writes.length, method === "restore" ? 0 : 1); assert.equal(h.launches.length, 0);
+  });
+}
+for (const method of ["load", "resume", "restore"]) {
+  for (const terminal of ["paid", "refunded", "cancelled"]) {
+    test(`exact original intent 404 can ${method} a ${terminal} order without confirming the creation`, async () => {
+      const h = harness({ write: async () => { throw error("timeout"); }, read: async (path, _options, current) => {
+        if (path.includes("by-idempotency")) throw missingOriginalIntent();
+        return clone(current.server);
+      } });
+      if (method !== "restore") await h.controller.begin(provider);
+      const reference = method === "restore" ? { sessionBinding: binding, intent: { orderId, provider, idempotencyKey: attemptId }, creationUnconfirmed: true } : h.controller.getRecoveryReference();
+      if (terminal === "cancelled") h.server.order.status = "cancelled";
+      else { h.setPaid(); if (terminal === "refunded") { h.server.order.status = "refunded"; h.server.order.paymentStatus = "refunded"; h.server.attempts[0].status = "refunded"; } }
+      const before = h.reads.length;
+      const outcome = method === "restore" ? await h.controller.restore(reference) : await h.controller[method]();
+      assert.equal(outcome, "settled"); assert.equal(h.controller.getState().attempt, null);
+      assert.deepEqual(h.controller.getRecoveryReference(), reference);
+      assert.equal(h.controller.getState().creationUnconfirmed, true);
+      assert.deepEqual(h.reads.slice(before).map(call => call.path), [`/api/orders/${orderId}/payment-intents/by-idempotency/${reference.intent.idempotencyKey}`, `/api/orders/${orderId}/payment`]);
+      assert.ok(h.reads.slice(before).every(call => call.options.method === undefined));
+      assert.equal(h.writes.length, method === "restore" ? 0 : 1); assert.equal(h.launches.length, 0);
+      assert.equal(await h.controller.retryUnconfirmed(), "blocked");
+    });
+  }
+}
+test("exact missing intent plus unpaid authority keeps the original 404 and retry intent", async () => {
+  const h = harness({ write: async () => { throw error("timeout"); }, read: async (path, _options, current) => {
+    if (path.includes("by-idempotency")) throw missingOriginalIntent();
+    return clone(current.server);
+  } });
+  await h.controller.begin(provider); const reference = h.controller.getRecoveryReference(), before = h.reads.length;
+  assert.equal(await h.controller.resume(), "paused");
+  assert.equal(h.reads.length - before, 2); assert.deepEqual(h.controller.getRecoveryReference(), reference);
+  assert.equal(h.controller.getState().failure.code, "PAYMENT_INTENT_NOT_FOUND");
+  assert.equal(h.controller.getState().failure.traceId, "missing-original-trace");
+  assert.equal(h.controller.getState().failure.recovery, "read");
+  assert.equal(h.controller.getState().canRetryUnconfirmed, true);
+  assert.equal(h.writes.length, 1); assert.equal(h.launches.length, 0);
+});
+for (const lookupError of [
+  { kind: "server", status: 404, code: "ORDER_NOT_FOUND" },
+  { kind: "server", status: 503, code: "PAYMENT_INTENT_NOT_FOUND" },
+  { kind: "protocol", status: 404, code: "PAYMENT_INTENT_NOT_FOUND" },
+  { kind: "authentication", status: 404, code: "PAYMENT_INTENT_NOT_FOUND" },
+]) {
+  test(`unrelated lookup failure never starts fallback authority GET: ${JSON.stringify(lookupError)}`, async () => {
+    const h = harness({ read: async () => { throw new MobileApiError({ ...lookupError, message: "Synthetic unrelated error" }); } });
+    await h.controller.restore({ sessionBinding: binding, intent: { orderId, provider, idempotencyKey: attemptId }, creationUnconfirmed: true });
+    assert.equal(h.reads.length, 1); assert.equal(h.writes.length, 0); assert.equal(h.launches.length, 0);
+  });
+}
+test("a known attempt disappearing from complete authority still fails its original binding", async () => {
+  let missing = false;
+  const h = harness({ read: async (path, _options, current) => {
+    if (path.includes("by-idempotency")) { if (missing) throw missingOriginalIntent(); return clone(current.server.attempts[0]); }
+    return clone(current.server);
+  } });
+  await h.controller.begin(provider); const before = h.reads.length, reference = h.controller.getRecoveryReference();
+  missing = true; h.setPaid(); h.server.attempts = [];
+  assert.equal(await h.controller.resume(), "paused"); assert.equal(h.reads.length - before, 2);
+  assert.equal(h.controller.getState().failure.code, "PAYMENT_INTENT_MISSING_FROM_AUTHORITY");
+  assert.equal(h.controller.getState().attempt.id, attemptId); assert.deepEqual(h.controller.getRecoveryReference(), reference);
+  assert.equal(h.writes.length, 1); assert.equal(h.launches.length, 1);
+});
+test("pausing the original lookup prevents a subsequent fallback read", async () => {
+  const lookup = deferred();
+  const h = harness({ read: async () => { await lookup.promise; throw missingOriginalIntent(); } });
+  const pending = h.controller.restore({ sessionBinding: binding, intent: { orderId, provider, idempotencyKey: attemptId }, creationUnconfirmed: true });
+  await new Promise(resolve => setImmediate(resolve)); h.controller.pause(); lookup.resolve();
+  assert.equal(await pending, "discarded"); assert.equal(h.reads.length, 1);
+  assert.equal(h.controller.getState().pauseReason, "client-stopped"); assert.equal(h.writes.length, 0);
+});

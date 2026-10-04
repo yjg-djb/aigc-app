@@ -2,7 +2,7 @@ import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decodePaymentAttempt, decodePaymentAuthorityRead } from "../src/shared/payments/paymentDecoder.ts";
-import { createPaymentRepository } from "../src/shared/payments/paymentRepository.ts";
+import { createPaymentRepository, PaymentIntentLookupNotFoundError } from "../src/shared/payments/paymentRepository.ts";
 import { physicalPaymentAdapter } from "../src/platform/payments/physicalPaymentAdapter.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
 import { MobileApiError } from "../src/platform/network/apiError.ts";
@@ -120,10 +120,18 @@ test("payment recovery is read-only and accepts a newer authoritative paid fact"
 });
 
 test("payment recovery does not create a new intent on 404", async () => {
-  const failure = new MobileApiError({ kind: "server", code: "PAYMENT_INTENT_NOT_FOUND", status: 404, message: "synthetic" });
+  const failure = new MobileApiError({ kind: "server", code: "PAYMENT_INTENT_NOT_FOUND", status: 404, message: "synthetic",
+    traceId: "synthetic-missing-trace", requestId: "synthetic-missing-request", retryable: false, details: { synthetic: true } });
   const h = harness({ onRead: () => { throw failure; } });
-  await assert.rejects(h.repository.recoverIntent(reference), error => error === failure);
+  await assert.rejects(h.repository.recoverIntent(reference), error => {
+    assert.ok(error instanceof MobileApiError && error instanceof PaymentIntentLookupNotFoundError);
+    assert.equal(error.cause, failure);
+    for (const field of ["kind", "status", "code", "message", "traceId", "requestId", "retryable", "details"]) assert.equal(error[field], failure[field]);
+    return true;
+  });
   assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].path, `/api/orders/${orderId}/payment-intents/by-idempotency/${key}`);
+  assert.equal(h.calls[0].options.method, undefined);
 });
 
 test("payment recovery retains an exact-key attempt beyond the bounded latest twenty", async () => {

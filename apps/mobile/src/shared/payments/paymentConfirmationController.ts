@@ -2,7 +2,7 @@ import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { physicalPaymentAdapter, type PhysicalPaymentAdapter } from "../../platform/payments/physicalPaymentAdapter.ts";
-import { createPaymentRepository } from "./paymentRepository.ts";
+import { createPaymentRepository, PaymentIntentLookupNotFoundError } from "./paymentRepository.ts";
 import { assertPaymentAttemptProgress, assertPaymentAuthorityProgress, initialPaymentConfirmationState, paymentConfirmationFailure, paymentIsSettled, type PaymentConfirmationState, type PaymentReturnObservation } from "./paymentConfirmationState.ts";
 import type { PaymentAuthorityRead, PaymentIntentReference, RecoveredPaymentIntent } from "./paymentTypes.ts";
 import { createWechatpayActionRepository } from "./wechatpayActionRepository.ts";
@@ -216,16 +216,35 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       publish({ ...state, phase: "reading" });
       if (!current(ticket)) return "discarded";
       if (state.reference) {
-        const recovered = await repository.recoverIntent(state.reference);
+        const read = await recoverForRead(state.reference, ticket);
+        if (!read || !current(ticket)) return "discarded";
+        accept(read.authority, read.recovered);
         if (!current(ticket)) return "discarded";
-        accept(recovered.authority, recovered);
-        if (!current(ticket)) return "discarded";
-        return observe(recovered.authority, ticket, signal);
+        if (read.missing) {
+          if (read.authority.order.paymentAnomaly) return pause("attention-required");
+          if (state.phase === "settled") return "settled";
+          throw read.missing;
+        }
+        return observe(read.authority, ticket, signal);
       }
       const authority = await repository.getAuthority(options.orderId);
       if (!current(ticket)) return "discarded";
       return observe(authority, ticket, signal);
     });
+  }
+
+  async function recoverForRead(reference: PaymentIntentReference, ticket: number): Promise<{
+    readonly authority: PaymentAuthorityRead; readonly recovered?: RecoveredPaymentIntent; readonly missing?: MobileApiError;
+  } | null> {
+    try {
+      const recovered = await repository.recoverIntent(reference);
+      return { authority: recovered.authority, recovered };
+    } catch (error) {
+      // A missing lookup is not an absent creation receipt. Only this read path can fall back to order facts.
+      if (!(error instanceof PaymentIntentLookupNotFoundError) || error.kind !== "server" || error.status !== 404 || error.code !== "PAYMENT_INTENT_NOT_FOUND") throw error;
+      if (!current(ticket)) return null;
+      return { authority: await repository.getAuthority(options.orderId), missing: error };
+    }
   }
 
   function checkProvider(): Promise<PaymentConfirmationOutcome> {
@@ -241,11 +260,14 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     return run(async ticket => {
       publish({ ...state, phase: "reading" });
       if (!current(ticket)) return "discarded";
-      const recovered = state.reference ? await repository.recoverIntent(state.reference) : null;
-      const authority = recovered?.authority ?? await repository.getAuthority(options.orderId);
+      const read = state.reference ? await recoverForRead(state.reference, ticket) : null;
       if (!current(ticket)) return "discarded";
-      accept(authority, recovered ?? undefined);
+      const authority = read?.authority ?? await repository.getAuthority(options.orderId);
       if (!current(ticket)) return "discarded";
+      accept(authority, read?.recovered);
+      if (!current(ticket)) return "discarded";
+      if (authority.order.paymentAnomaly) return pause("attention-required");
+      if (read?.missing && state.phase !== "settled") throw read.missing;
       return state.phase === "settled" ? "settled" : pause(authority.order.paymentAnomaly ? "attention-required" : null);
     });
   }
