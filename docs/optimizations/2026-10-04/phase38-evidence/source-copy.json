@@ -1,0 +1,16 @@
+{
+  "baseline": "9856a58abc7f4705191ca788de3eeb97d124b361",
+  "checkpoint": "checkpoint/uiux-42-phase38-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "stageSha256": "99069112ce311a0d0367ff23d902c133f4dabf21f9029c710ea0b4100bf4a152",
+      "actualSha256": "577027dea6a6afd290a73d85a4e20cb7bc9d30817a9a84eee8822dc55600dd7f"
+    },
+    {
+      "path": "apps/mobile/tests/notification-credential-binding.test.tsx",
+      "stageSha256": "3919acf863eeabec3e22fdf37c00f3b5b6704bc257cc0ca09cc978426715fea2",
+      "actualSha256": null
+    }
+  ]
+}

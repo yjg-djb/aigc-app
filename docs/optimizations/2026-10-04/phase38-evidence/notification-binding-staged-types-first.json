@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase38\\check-staged-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 1.375,
+  "rawLog": "notification-binding-staged-types-first.log",
+  "sha256": "736d5e613207916d4261cd41da80f22964c9e6587d171a08944b994c41d2e10f"
+}

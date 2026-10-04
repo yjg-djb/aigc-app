@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "49422b06d47d35cf39e067983fc183f3b369173a",
+  "baselineCommit": "9856a58abc7f4705191ca788de3eeb97d124b361",
+  "checkpoint": "checkpoint/uiux-42-phase38-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "sha256": "99069112ce311a0d0367ff23d902c133f4dabf21f9029c710ea0b4100bf4a152",
+      "gitBlob": "95401d3f4b2d1c4662314ca338e8466d8f367447"
+    },
+    {
+      "path": "apps/mobile/tests/notification-credential-binding.test.tsx",
+      "sha256": "3919acf863eeabec3e22fdf37c00f3b5b6704bc257cc0ca09cc978426715fea2",
+      "gitBlob": "1ba90f4098f229a9bd2c8be39c45191e7b4bb48c"
+    }
+  ],
+  "notPerformed": [
+    "notification intent recovery changes",
+    "global auth/client changes",
+    "consumer UI",
+    "schema",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real account changes",
+    "automation"
+  ]
+}

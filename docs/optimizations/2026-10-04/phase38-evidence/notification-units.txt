@@ -1,0 +1,21 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > accepts only changed read IDs that belong to the caller intent 2ms
+ ✓ |ordinary| tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > performs a bounded paginated authority reread instead of trusting local rows 2ms
+ ✓ |ordinary| tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > fails visibly when a bounded reread misses or does not confirm a target 0ms
+ ✓ |ordinary| tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > rejects duplicate rows across authority pages 0ms
+ ✓ |ordinary| tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > binds a preference receipt to exact fields and the next version 0ms
+ ✓ |ordinary| tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > separates exact preference confirmation, later authority, and stale reads 0ms
+ ✓ |ordinary| tests/unit/mobile-notification-page-continuity.test.ts > mobile notification page continuity > appends one disjoint page and preserves its continuation authority 10ms
+ ✓ |ordinary| tests/unit/mobile-notification-page-continuity.test.ts > mobile notification page continuity > rejects cross-page duplicates and a non-advancing cursor 1ms
+ ✓ |ordinary| tests/unit/mobile-notification-page-continuity.test.ts > mobile notification page continuity > caps the retained set without exposing a cursor that would exceed memory 1ms
+ ✓ |ordinary| tests/unit/mobile-notification-repository.test.ts > mobile notification repository > decodes a bounded authoritative page and rejects inconsistent continuation state 6ms
+ ✓ |ordinary| tests/unit/mobile-notification-repository.test.ts > mobile notification repository > sends exact ids and validates the idempotency receipt 2ms
+ ✓ |ordinary| tests/unit/mobile-notification-repository.test.ts > mobile notification repository > requires expected version and returns versioned preferences only with a receipt 1ms
+
+ Test Files  3 passed (3)
+      Tests  12 passed (12)
+   Start at  04:26:42
+   Duration  1.56s (transform 153ms, setup 730ms, import 129ms, tests 30ms, environment 2.91s)
+

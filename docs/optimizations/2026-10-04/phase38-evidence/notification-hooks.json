@@ -1,0 +1,20 @@
+{
+  "name": "notification-hooks",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/notification-credential-binding.test.tsx",
+    "apps/mobile/tests/screen-focus.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "9856a58abc7f4705191ca788de3eeb97d124b361",
+  "elapsedSeconds": 5.47,
+  "rawLog": "notification-hooks.txt",
+  "rawBytes": 3358,
+  "sha256": "869271f1a758766cae841a793f08f6b5336d52ea88b02813ba918418adfaee9e"
+}

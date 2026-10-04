@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "49422b06d47d35cf39e067983fc183f3b369173a",
+  "uniquePassingChecks": 974,
+  "newChecksIncluded": 10,
+  "breakdown": {
+    "nodeContracts": 940,
+    "notificationAndFocusHooks2Files": 22,
+    "notificationUnits3Files": 12
+  },
+  "deduplication": "940 + 22 + 12 = 974. The 34 stage tests are these same 22 and 12, not additional checks.",
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2272,
+    "errors": 0,
+    "warnings": 100
+  },
+  "limitations": [
+    "Synthetic credentials and HTTP boundary, no live notification or device acceptance",
+    "Same-binding token renewal is not a real refresh-handshake test",
+    "Pending intent/receipt lifecycle recovery belongs to phase39"
+  ]
+}

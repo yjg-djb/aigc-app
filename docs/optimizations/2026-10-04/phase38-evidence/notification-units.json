@@ -1,0 +1,19 @@
+{
+  "name": "notification-units",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/mobile-notification-repository.test.ts",
+    "tests/unit/mobile-notification-mutation-authority.test.ts",
+    "tests/unit/mobile-notification-page-continuity.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "9856a58abc7f4705191ca788de3eeb97d124b361",
+  "elapsedSeconds": 2.38,
+  "rawLog": "notification-units.txt",
+  "rawBytes": 2429,
+  "sha256": "6f3fcf2290c7e4b63fc5ba8a429ad0259064d16fc0c81b02316133836f8e6bbf"
+}

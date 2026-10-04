@@ -1,0 +1,22 @@
+node:fs:622
+  return binding.open(
+                 ^
+
+Error: EPERM: operation not permitted, open 'C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\vitest@4.1.10_@types+node@2_8f52fadf8d83c526cc2704a166399271\node_modules\vitest\vitest.mjs'
+    at Object.openSync (node:fs:622:18)
+    at Object.readFileSync (node:fs:488:35)
+    at getSourceSync (node:internal/modules/esm/load:41:17)
+    at defaultLoadSync (node:internal/modules/esm/load:156:34)
+    at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:802:12)
+    at #loadSync (node:internal/modules/esm/loader:834:53)
+    at ModuleLoader.load (node:internal/modules/esm/loader:783:26)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:494:31)
+    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:560:36)
+    at afterResolve (node:internal/modules/esm/loader:607:52) {
+  errno: -4048,
+  code: 'EPERM',
+  syscall: 'open',
+  path: 'C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\node_modules\\.pnpm\\vitest@4.1.10_@types+node@2_8f52fadf8d83c526cc2704a166399271\\node_modules\\vitest\\vitest.mjs'
+}
+
+Node.js v24.19.0

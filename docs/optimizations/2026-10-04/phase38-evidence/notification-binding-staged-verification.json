@@ -1,0 +1,197 @@
+{
+  "phase": 38,
+  "status": "stage-only source/tests frozen; actual source untouched; waiting parent checkpoint",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase38",
+  "actualRepository": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "baseline": {
+    "head": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+    "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+    "sha256": "577027dea6a6afd290a73d85a4e20cb7bc9d30817a9a84eee8822dc55600dd7f"
+  },
+  "manifest": [
+    {
+      "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "stageSha256": "99069112ce311a0d0367ff23d902c133f4dabf21f9029c710ea0b4100bf4a152",
+      "actualSha256": "577027dea6a6afd290a73d85a4e20cb7bc9d30817a9a84eee8822dc55600dd7f"
+    },
+    {
+      "path": "apps/mobile/tests/notification-credential-binding.test.tsx",
+      "stageSha256": "3919acf863eeabec3e22fdf37c00f3b5b6704bc257cc0ca09cc978426715fea2",
+      "actualSha256": null
+    }
+  ],
+  "counts": {
+    "newHookCases": 10,
+    "existingHookCases": 12,
+    "existingUnitCases": 12,
+    "distinctPassed": 34,
+    "finalFiles": 5,
+    "baselineFailed": 5,
+    "baselinePassed": 5
+  },
+  "validation": [
+    {
+      "kind": "baseline",
+      "log": "notification-binding-baseline-valid.log",
+      "metadata": "notification-binding-baseline-valid.json",
+      "behaviorRed": 5,
+      "passed": 5
+    },
+    {
+      "kind": "final",
+      "log": "notification-binding-staged-final.log",
+      "metadata": "notification-binding-staged-final.json",
+      "cases": 34,
+      "files": [
+        {
+          "path": "apps/mobile/tests/notification-credential-binding.test.tsx",
+          "passed": 10
+        },
+        {
+          "path": "apps/mobile/tests/screen-focus.test.tsx",
+          "passed": 12
+        },
+        {
+          "path": "tests/unit/mobile-notification-repository.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "tests/unit/mobile-notification-mutation-authority.test.ts",
+          "passed": 6
+        },
+        {
+          "path": "tests/unit/mobile-notification-page-continuity.test.ts",
+          "passed": 3
+        }
+      ]
+    },
+    {
+      "kind": "strict/noUncheckedIndexedAccess",
+      "log": "notification-binding-staged-types-first.log",
+      "metadata": "notification-binding-staged-types-first.json",
+      "diagnostics": 0
+    },
+    {
+      "kind": "lint",
+      "log": "notification-binding-staged-lint-first.log",
+      "metadata": "notification-binding-staged-lint-first.json",
+      "errors": 0,
+      "warnings": 1,
+      "testWarnings": 0,
+      "newWarnings": 0,
+      "baselineLog": "notification-binding-baseline-lint.log",
+      "baselineRule": "react-hooks/set-state-in-effect",
+      "baselineSeverity": 1
+    }
+  ],
+  "changes": {
+    "productionFiles": 1,
+    "newTestFiles": 1,
+    "schema": false,
+    "dependencyOrSdk": false,
+    "uiOrLayout": false,
+    "build": false,
+    "liveHttp": false,
+    "testBoundary": "Real hook + ScreenFocus + notification repository + centralized API client; synthetic credentials/session snapshot/HTTP and existing native DOM boundary only."
+  },
+  "independentReview": {
+    "agent": "creation_display_audit",
+    "blockingFindings": 0,
+    "noAdditionalTestsRunByReviewer": true
+  },
+  "intermediateLimitations": [
+    {
+      "log": "notification-binding-baseline.log",
+      "kind": "runner permission error",
+      "detail": "Unescalated existing dependency read failed EPERM before collection; not a business red case."
+    },
+    {
+      "kind": "static runner invocation error",
+      "detail": "First type/lint invocations reversed kind/label; argument assertion stopped before tools ran. Correct invocations then passed; no source change caused by runner errors."
+    }
+  ],
+  "boundaries": [
+    "B credentials are rejected before dispatch for an A-bound notification repository.",
+    "Same-binding token renewal remains allowed.",
+    "Existing after-dispatch credential guards remain unchanged.",
+    "No claim to fix notification pending/receipt recovery or general hook ownership.",
+    "Account export/deletion controls remain unopened; existing designer/photo transport binding unchanged."
+  ],
+  "evidence": [
+    {
+      "path": "baseline-source.json",
+      "sha256": "7eae2725f5f99b6574ddc3f53d133138026fb0fdb20597a060d068041fd3df61",
+      "bytes": 213
+    },
+    {
+      "path": "notification-binding-baseline-lint.json",
+      "sha256": "f78c19e00ac0bb4f9e0ee577d361e6b8c81a4e939cd032ee963107dcf2fc2216",
+      "bytes": 543
+    },
+    {
+      "path": "notification-binding-baseline-lint.log",
+      "sha256": "9d6e3504039067f20932b769cbfb4159cd98fec88e2f980b13eea86d9da00981",
+      "bytes": 22340
+    },
+    {
+      "path": "notification-binding-baseline-valid.json",
+      "sha256": "7eaab145b846ed90f0a1ec60363f3e9bf0f17cc3262905b5696c02f1b7ada736",
+      "bytes": 613
+    },
+    {
+      "path": "notification-binding-baseline-valid.log",
+      "sha256": "9807c16538a9a9024245f8156e039cb5f7f0a55ff9d1d26abae1cc7a24736720",
+      "bytes": 13528
+    },
+    {
+      "path": "notification-binding-baseline.json",
+      "sha256": "62005cdbdfadf1c0337c052a78df92a5745cc40af15eaa528ae60312fd94e55b",
+      "bytes": 607
+    },
+    {
+      "path": "notification-binding-baseline.log",
+      "sha256": "de8d36aba58ebee9a8ad7b721946747d3111cd881f656c753fa6ce9043dc80c7",
+      "bytes": 1170
+    },
+    {
+      "path": "notification-binding-staged-final.json",
+      "sha256": "9999ac0107695190b3a2c2ef156a119deedb02a0960ffaa5849ed97b96d5c764",
+      "bytes": 639
+    },
+    {
+      "path": "notification-binding-staged-final.log",
+      "sha256": "21c5067d0153ded037421cd0296a0c48c9b1900905437115e8c35f153efe88e3",
+      "bytes": 6260
+    },
+    {
+      "path": "notification-binding-staged-first.json",
+      "sha256": "fee17e13bb4a639b0d802dc74cdb6356eba6181304c9005ab31907fa2d7ad9b7",
+      "bytes": 609
+    },
+    {
+      "path": "notification-binding-staged-first.log",
+      "sha256": "a81cb5d3beb093b20878c21fc6d90bb61df1f8d8cfd92c22fe7ae8931574b576",
+      "bytes": 2568
+    },
+    {
+      "path": "notification-binding-staged-lint-first.json",
+      "sha256": "8c4643a7909412434e1231bd1997f40bc1616b43e673d467ba66431960761395",
+      "bytes": 496
+    },
+    {
+      "path": "notification-binding-staged-lint-first.log",
+      "sha256": "87a39670d3992f434bb60b90ba59aac314d15d8f88b30982baf48596bd5b4d2c",
+      "bytes": 22904
+    },
+    {
+      "path": "notification-binding-staged-types-first.json",
+      "sha256": "f469cb2c16215fdca1e04d86096242109c99c6c241cca959b20a62ca60099e6d",
+      "bytes": 498
+    },
+    {
+      "path": "notification-binding-staged-types-first.log",
+      "sha256": "736d5e613207916d4261cd41da80f22964c9e6587d171a08944b994c41d2e10f",
+      "bytes": 197
+    }
+  ]
+}

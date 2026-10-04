@@ -1,0 +1,337 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > reads and decodes notifications and preferences for matching credentials 84ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not send initial GETs with B credentials while the committed page still belongs to A 78ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > rejects B returned by an in-flight first credential read before any HTTP dispatch 12ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not accept B notifications on an explicit A-page reload 155ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not send an A preference intent as B even when their preference versions match 158ms
+   → expected [ [ …(2) ] ] to have a length of +0 but got 1
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not send A notification identifiers to the read endpoint using B credentials 150ms
+   → expected [ [ …(2) ] ] to have a length of +0 but got 1
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > keeps a renewed token with the same binding valid for PATCH then authority GET 127ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > retains the existing guard against a credential change after a PATCH has been sent 154ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > creates a newly bound notification repository once B is committed 235ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not read notification data for an unverified or signed-out visible session 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not send initial GETs with B credentials while the committed page still belongs to A
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx:65:23
+     63|   changeCredential(); const hook = renderHook(() => useNotificationCen…
+     64|   await waitFor(() => expect(hook.result.current.state.status).not.toB…
+     65|   expect(fetcher).not.toHaveBeenCalled();
+       |                       ^
+     66|   expect(hook.result.current.state.status).toBe('authentication-requir…
+     67|   expect(JSON.stringify(hook.result.current.state)).not.toContain('B p…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > rejects B returned by an in-flight first credential read before any HTTP dispatch
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx:75:23
+     73|   await act(async () => { changeCredential(); waiting.resolve(credenti…
+     74|   await waitFor(() => expect(hook.result.current.state.status).not.toB…
+     75|   expect(fetcher).not.toHaveBeenCalled(); expect(hook.result.current.s…
+       |                       ^
+     76| });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not accept B notifications on an explicit A-page reload
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx:82:23
+     80|   act(() => hook.result.current.retry());
+     81|   await waitFor(() => expect(hook.result.current.state.status).not.toB…
+     82|   expect(fetcher).not.toHaveBeenCalled(); expect(JSON.stringify(hook.r…
+       |                       ^
+     83| });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not send an A preference intent as B even when their preference versions match
+AssertionError: expected [ [ …(2) ] ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx:89:24
+     87|   act(() => hook.result.current.updatePreferences(desired));
+     88|   await waitFor(() => expect(hook.result.current.preferenceMutation.st…
+     89|   expect(patchCalls()).toHaveLength(0); expect(preferences.version).to…
+       |                        ^
+     90|   expect(hook.result.current.preferenceMutation.status).toBe('error');
+     91| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx > does not send A notification identifiers to the read endpoint using B credentials
+AssertionError: expected [ [ …(2) ] ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38/apps/mobile/tests/notification-credential-binding.test.tsx:97:24
+     95|   act(() => hook.result.current.markLoadedUnread());
+     96|   await waitFor(() => expect(hook.result.current.readMutation.status).…
+     97|   expect(patchCalls()).toHaveLength(0); expect(hook.result.current.rea…
+       |                        ^
+     98| });
+     99|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 5 passed (10)
+   Start at  04:08:01
+   Duration  2.48s (transform 189ms, setup 0ms, import 335ms, tests 1.16s, environment 788ms)
+

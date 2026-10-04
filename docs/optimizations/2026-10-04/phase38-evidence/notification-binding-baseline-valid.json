@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase38\\staged.config.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "baseline",
+  "exitCode": 1,
+  "elapsedSeconds": 3.344,
+  "rawLog": "notification-binding-baseline-valid.log",
+  "sha256": "9807c16538a9a9024245f8156e039cb5f7f0a55ff9d1d26abae1cc7a24736720"
+}

@@ -1,0 +1,9 @@
+{
+  "baseline": "phase37-evidence/lint-results.json",
+  "comparison": "File/rule/severity multiplicities are identical; original useNotificationCenter warning line shifts with four added lines.",
+  "files": 2272,
+  "errors": 0,
+  "warnings": 100,
+  "added": [],
+  "removed": []
+}

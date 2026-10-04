@@ -1,0 +1,14 @@
+{
+  "name": "mobile-guardrails",
+  "command": [
+    "node",
+    "scripts/check-mobile-guardrails.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "9856a58abc7f4705191ca788de3eeb97d124b361",
+  "elapsedSeconds": 2.22,
+  "rawLog": "mobile-guardrails.txt",
+  "rawBytes": 319,
+  "sha256": "e73b7efc85c83750f5d75033fb072a29e2a316eb73176982887f9740c9c5db0c"
+}

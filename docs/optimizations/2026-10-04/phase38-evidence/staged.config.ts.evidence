@@ -1,0 +1,25 @@
+import { defineConfig } from "vitest/config";
+import { readFileSync } from "node:fs";
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const stage = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase38";
+export default defineConfig({
+  root: actual,
+  plugins: [{ name: "staged-phase38-sources", enforce: "pre", load(id) {
+    const relative = id.replaceAll("\\", "/").replace(`${actual}/`, "");
+    if (relative === "apps/mobile/src/features/profile/useNotificationCenter.ts") return readFileSync(`${stage}/${process.env.PHASE38_IMPL === "baseline" ? "baseline/" : ""}${relative}`, "utf8");
+  } }],
+  resolve: { alias: [
+    { find: /^\.\.\/src\//, replacement: `${actual}/apps/mobile/src/` },
+    { find: "./native-test-boundary", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: "react-native", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: "react", replacement: `${actual}/node_modules/react` },
+    { find: "react-dom", replacement: `${actual}/node_modules/react-dom` },
+    { find: "@testing-library/react", replacement: `${actual}/node_modules/@testing-library/react` },
+  ] },
+  esbuild: { jsx: "automatic" },
+  test: { environment: "jsdom", include: [`${stage}/apps/mobile/tests/*.test.tsx`,
+    ...(process.env.PHASE38_REGRESSION === "1" ? [`${actual}/apps/mobile/tests/screen-focus.test.tsx`,
+      `${actual}/tests/unit/mobile-notification-repository.test.ts`, `${actual}/tests/unit/mobile-notification-page-continuity.test.ts`,
+      `${actual}/tests/unit/mobile-notification-mutation-authority.test.ts`] : []),
+  ], fileParallelism: false },
+});
