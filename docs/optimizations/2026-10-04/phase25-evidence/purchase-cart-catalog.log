@@ -1,0 +1,21 @@
+[{"present":true}]
+[{"version":1,"checksum":"518ca559a8a32b5a2b1e8069e2a004bcf5df87e7a6e6d48e31ef8682d8c690de"}]
+[{"table_name":"items","name":"id","type":"uuid","required":true,"initial":null},{"table_name":"items","name":"user_id","type":"uuid","required":true,"initial":null},{"table_name":"items","name":"design_version_id","type":"uuid","required":true,"initial":null},{"table_name":"items","name":"variant_id","type":"uuid","required":false,"initial":null},{"table_name":"items","name":"quantity","type":"integer","required":true,"initial":null},{"table_name":"items","name":"revision","type":"uuid","required":true,"initial":null},{"table_name":"items","name":"created_at","type":"timestamp with time zone","required":true,"initial":"clock_timestamp()"},{"table_name":"receipts","name":"user_id","type":"uuid","required":true,"initial":null},{"table_name":"receipts","name":"idempotency_key","type":"uuid","required":true,"initial":null},{"table_name":"receipts","name":"fingerprint","type":"text","required":true,"initial":null},{"table_name":"receipts","name":"result","type":"jsonb","required":true,"initial":null},{"table_name":"schema_version","name":"version","type":"integer","required":true,"initial":null},{"table_name":"schema_version","name":"checksum","type":"text","required":true,"initial":null}]
+[{"name":"schema_version.schema_version_version_check","definition":"CHECK ((version = 1))","validated":true},{"name":"schema_version.schema_version_pkey","definition":"PRIMARY KEY (version)","validated":true},{"name":"items.items_quantity_check","definition":"CHECK (((quantity >= 1) AND (quantity <= 99)))","validated":true},{"name":"items.items_pkey","definition":"PRIMARY KEY (id)","validated":true},{"name":"items.items_user_id_fkey","definition":"FOREIGN KEY (user_id) REFERENCES profiles(id)","validated":true},{"name":"items.items_design_version_id_fkey","definition":"FOREIGN KEY (design_version_id) REFERENCES designer_purchase_versions(id)","validated":true},{"name":"items.items_variant_id_fkey","definition":"FOREIGN KEY (variant_id) REFERENCES product_variants(id)","validated":true},{"name":"receipts.receipts_fingerprint_check","definition":"CHECK ((fingerprint ~ '^[a-f0-9]{64}$'::text))","validated":true},{"name":"receipts.receipts_pkey","definition":"PRIMARY KEY (user_id, idempotency_key)","validated":true},{"name":"receipts.receipts_user_id_fkey","definition":"FOREIGN KEY (user_id) REFERENCES profiles(id)","validated":true}]
+file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/context/ai-generation.ts:134
+export function aiGenerationError(message       ,statusCode=400,code="AI_INPUT_INVALID")      {return Object.assign(new Error(message),{statusCode,code,expose:true});}
+                                                                                                                    ^
+
+Error: Agent 任务需要刷新后核对
+    at aiGenerationError (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/context/ai-generation.ts:134:117)
+    at agentAppError (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/context/agent-app-task.ts:12:85)
+    at designerError (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/context/designer-session.ts:32:62)
+    at verifyDesignerCartSchema (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/designer-cart-schema.ts:101:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase25/probe-cart.mjs:19:3 {
+  statusCode: 503,
+  code: 'AI_DESIGNER_CART_SCHEMA_REQUIRED',
+  expose: true
+}
+
+Node.js v24.19.0

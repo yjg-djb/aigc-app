@@ -1,0 +1,4 @@
+tests/unit/designer-purchase-schema-check.test.ts(71,5): error TS2322: Type 'Mock<(<Result>(operation: (transaction: QueryExecutor) => Promise<Result>) => Promise<Result>)>' is not assignable to type '<Result>(operation: (transaction: QueryExecutor) => Promise<Result>) => Promise<Result>'.
+  Type 'Promise<unknown>' is not assignable to type 'Promise<Result>'.
+    Type 'unknown' is not assignable to type 'Result'.
+      'Result' could be instantiated with an arbitrary type which could be unrelated to 'unknown'.

@@ -1,0 +1,66 @@
+{
+  "baseline": "ce03579e50307aa43cf95b9e85c6f50a5a9f0806",
+  "sourceCommit": "f958f054befd3fdf2e07dccb7821f69cacfa04ae",
+  "checkpoint": "checkpoint/uiux-42-phase25-20261004",
+  "workspace": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "files": [
+    {
+      "path": "scripts/check-designer-order-resources.mjs",
+      "sha256": "c17ba7d99632bbd35a9014708cf19b7d6521992b72bf4d3d36639fad559e4da9"
+    },
+    {
+      "path": "server/candidates/designer-order-resource-check.ts",
+      "sha256": "c00d5ce3758f1fbb58bcf44fd589e94c7e24354c55b52f0ad85446d0b45e1aa9"
+    },
+    {
+      "path": "server/candidates/designer-order-runtime.ts",
+      "sha256": "8ef01fc51b433cee163682fccf3004a1bda3fe1f3fa8b784f55d606537e616af"
+    },
+    {
+      "path": "server/candidates/designer-purchase-schema-check.ts",
+      "sha256": "91041fa3aac6fafc3ebe5aa196907bbc3ecd2e36a1fb30857a7fe9c1a34260c7"
+    },
+    {
+      "path": "server/storage/postgres/designer-cart-schema.ts",
+      "sha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "sha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be"
+    },
+    {
+      "path": "tests/unit/designer-order-resource-check.test.ts",
+      "sha256": "feeca057085a2834712f906589350496f0a8ee4029898b29a5805c4dd257b3ba"
+    },
+    {
+      "path": "tests/unit/designer-purchase-schema-check.test.ts",
+      "sha256": "a0e3312f92b7a134559d9b8128c019981760f4777e43752a49df8e17f1212fe5"
+    },
+    {
+      "path": "tests/integration/designer-purchase-source-postgres.test.ts",
+      "sha256": "a3ad178854958087acaa61db87d1d693ec0f12151e80d30e5a1f8970a5417fb0"
+    }
+  ],
+  "consumerMobileFilesChanged": false,
+  "dependencyOrNativeConfigurationChanged": false,
+  "historicalSqlInputs": [
+    {
+      "file": "server/storage/postgres/designer-cart-schema.ts",
+      "installerSqlAndChecksumInputsUnchanged": true,
+      "normalizedInputSha256": "518ca559a8a32b5a2b1e8069e2a004bcf5df87e7a6e6d48e31ef8682d8c690de"
+    },
+    {
+      "file": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "installerSqlAndChecksumInputsUnchanged": true,
+      "normalizedInputSha256": "d3fa7c9d42a6f4617e441314b411d43a0414fd5a1f3eef025cb623ac3945446f"
+    }
+  ],
+  "mobileBuilds": 0,
+  "deployments": 0,
+  "liveDatabaseWrites": 0,
+  "preservedUntrackedCaches": [
+    "ops/designer-workspace/__pycache__/",
+    "ops/display-repair/__pycache__/",
+    "scripts/experience-catalog/__pycache__/"
+  ]
+}

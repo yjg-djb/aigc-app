@@ -1,0 +1,23 @@
+{
+  "baseline": "ce03579e50307aa43cf95b9e85c6f50a5a9f0806",
+  "results": [
+    {
+      "file": "server/storage/postgres/designer-cart-schema.ts",
+      "comparison": "Exact original SQL template bytes",
+      "unchanged": true,
+      "sha256": "518ca559a8a32b5a2b1e8069e2a004bcf5df87e7a6e6d48e31ef8682d8c690de"
+    },
+    {
+      "file": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "comparison": "Exact original guard transformation, policy and checksum computation prefix",
+      "unchanged": true,
+      "sha256": "7659f2a11136668004caba44386449a1565e19834362c989f2293b1aba15077a"
+    }
+  ],
+  "standaloneTypeComparison": {
+    "identicalAfterFileAndImportLineNormalization": true,
+    "diagnostics": 2,
+    "newDiagnostics": 0,
+    "passed": false
+  }
+}

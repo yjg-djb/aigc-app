@@ -1,0 +1,27 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/designer-purchase-source-postgres.test.ts [ tests/integration/designer-purchase-source-postgres.test.ts ]
+Error: Cannot find module './designer-purchase-schema-check.ts' imported from C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/candidates/designer-order-runtime.ts
+ ❯ server/candidates/designer-order-runtime.ts:18:1
+     16| import { createDesignerDeliveryJobsService } from "./designer-delivery…
+     17|
+     18| import { inspectDesignerPurchaseSchema } from "./designer-purchase-sch…
+       | ^
+     19|
+     20| const schema="0138_designer_order_intents";
+ ❯ tests/integration/designer-purchase-source-postgres.test.ts:40:1
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  23:56:45
+   Duration  2.00s (transform 1.29s, setup 175ms, import 0ms, tests 0ms, environment 0ms)
+

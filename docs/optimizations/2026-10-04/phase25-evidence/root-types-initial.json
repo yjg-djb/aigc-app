@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "name": "root-types",
+  "command": [
+    "node",
+    "node_modules/typescript/bin/tsc",
+    "-b",
+    "--pretty",
+    "false"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 2,
+  "elapsedSeconds": 38.37,
+  "rawLog": "root-types-initial.txt",
+  "rawBytes": 520,
+  "sha256": "b45a7f7aef4b279ac970f0c106bd0aee812f2596d368e8db3e71294f6479b5a6",
+  "note": "Initial diagnostic retained separately; final run is in root-types.json."
+}

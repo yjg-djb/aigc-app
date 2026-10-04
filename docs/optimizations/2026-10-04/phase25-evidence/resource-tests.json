@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "name": "resource-tests",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/designer-order",
+    "tests/unit/designer-purchase-schema-check.test.ts",
+    "--reporter=dot"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 3.91,
+  "rawLog": "resource-tests.txt",
+  "rawBytes": 558,
+  "sha256": "c67877bc6eae6f36f65fcf5399bbf137d21d92b458549925a9d4562f1894bec9"
+}

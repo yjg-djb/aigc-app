@@ -1,0 +1,230 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "ce03579e50307aa43cf95b9e85c6f50a5a9f0806",
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "rawLogDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase25",
+  "ownedFiles": [
+    "server/storage/postgres/saved-work-purchase-schema.ts",
+    "server/storage/postgres/designer-cart-schema.ts",
+    "tests/integration/designer-purchase-source-postgres.test.ts"
+  ],
+  "boundaries": "No historical schema SQL/checksum changes, startup DDL, deployment, native/package changes, real transactions or user-data access. Strong cart verification is explicit maintenance diagnostics and installer postcheck; ordinary per-request lightweight verification is unchanged. Saved-purchase verification extracts its existing guard/policy-definition checks and adds explicit baseline/retention dependency verification; it is not a claim of exhaustive schema/ACL auditing for every extension.",
+  "tests": {
+    "new": 24,
+    "existing": 217,
+    "plannedFull": 241,
+    "counting": "Focused passes overlap the complete suite and must not be added to its total.",
+    "fullPassed": 241
+  },
+  "pgCommandPrefix": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/integration/designer-purchase-source-postgres.test.ts"
+  ],
+  "focusedCommandSuffix": [
+    "-t",
+    "purchase schema verification",
+    "--reporter=verbose"
+  ],
+  "runs": [
+    {
+      "rawLog": "purchase-schema-before.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 11.21,
+      "failed": 20,
+      "skipped": 217,
+      "note": "14 cases prove that the former cart installer accepts structural/public-permission drift despite its valid version receipt. The remaining 6 fail because the new verifier exports do not yet exist; not 20 prior business vulnerabilities."
+    },
+    {
+      "rawLog": "purchase-schema-after.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 2.0,
+      "executedTests": 0,
+      "note": "Collection failed while another owner's runtime import landed before the new aggregator file; ERR_MODULE_NOT_FOUND. No PostgreSQL cases ran."
+    },
+    {
+      "rawLog": "purchase-schema-focused.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 12.88,
+      "skipped": 240,
+      "note": "New verifier rejected canonical installation because aclexplode of an empty zero-dimensional ACL array raises 22023. beforeAll rolled back installation; no business red/green claims from this run."
+    },
+    {
+      "rawLog": "purchase-schema-focused-after-acl.log",
+      "exitCode": 0,
+      "vitestDurationSeconds": 15.42,
+      "passed": 23,
+      "skipped": 217,
+      "note": "Nullable column ACL is passed directly to aclexplode; canonical installation and drift rejection pass without weakening ACL checks."
+    },
+    {
+      "rawLog": "purchase-schema-focused-final.log",
+      "exitCode": 0,
+      "vitestDurationSeconds": 15.52,
+      "passed": 24,
+      "skipped": 217,
+      "note": "Final new case holds a real database inspection in flight, requests runtime.close, proves resource disposal waits and the cancelled result never reports ready."
+    }
+  ],
+  "checks": [
+    {
+      "rawLog": "purchase-schema-lint-final.log",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "server/storage/postgres/saved-work-purchase-schema.ts",
+        "server/storage/postgres/designer-cart-schema.ts",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "rawLog": "purchase-schema-types-final.log",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--skipLibCheck",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--esModuleInterop",
+        "--moduleResolution",
+        "bundler",
+        "--module",
+        "esnext",
+        "--target",
+        "es2023",
+        "--jsx",
+        "react-jsx",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--types",
+        "vite/client,vitest/globals,node",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "exitCode": 2,
+      "diagnostics": 2,
+      "newDiagnostics": 0,
+      "note": "Existing TS2322 startServer callback diagnostics at 1219/1244 remain. This standalone check is not counted as passed."
+    },
+    {
+      "rawLog": "purchase-schema-types-baseline.log",
+      "sameTypeFlagsAsFinal": true,
+      "target": "tests/integration/.phase25-designer-types-baseline.ts",
+      "exitCode": 2,
+      "diagnostics": 2,
+      "note": "Exact HEAD original test copied temporarily adjacent to its imports; same TS2322 at 1216/1241. File removed in finally. schema-source-proof.json confirms full diagnostic texts identical after filename and three-import line normalization."
+    },
+    {
+      "rawLog": "schema-source-proof.json",
+      "command": [
+        "node",
+        "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase25/schema-source-proof.mjs"
+      ],
+      "exitCode": 0,
+      "note": "Exact cart SQL template and saved-purchase guard transformation/policy/checksum prefix match the baseline bytes after CRLF normalization. Cart SQL checksum remains 518ca559a8a32b5a2b1e8069e2a004bcf5df87e7a6e6d48e31ef8682d8c690de."
+    }
+  ],
+  "integrationEvidence": [
+    "Pure verifiers accept a real READ ONLY transaction and every observed verifier statement starts with SELECT; ledger/catalog/business counts unchanged.",
+    "Cart column/default/PK/FK/quantity-check/selection-index/RLS/policy/WITH CHECK/extra-policy/table-column-schema PUBLIC grants/checksum drift is rejected and not repaired by reinstall.",
+    "Saved-purchase checksum, guard, policy and retention dependency drift rejected without repair.",
+    "Actual runtime preserves old readiness with four schemas hidden, reports exact absent components, and reports five verified checks after schemas are restored.",
+    "Actual PostgreSQL missing-table error is rolled back to the component savepoint and later invalidation structure still verifies.",
+    "Actual resource factory with synthetic identity/storage transports exercises opt-in capability report, closes resources and makes no business/object mutation.",
+    "Already-aborted, closed and in-flight closing runtime inspections never return ready."
+  ],
+  "database": {
+    "container": "ido-designer-flow-20260924",
+    "host": "127.0.0.1:56437",
+    "initialState": "Exited (0), observed in the original docker ps tool output before starting; no retrospective raw pre-start file was fabricated.",
+    "environment": "Fixture enforces the existing synthetic-only loopback URL. Each test suite creates and drops a UUID database; catalogue probes separately create/drop purchase_schema_probe_UUID databases.",
+    "catalogDiagnostics": [
+      "purchase-cart-catalog.log",
+      "purchase-cart-catalog-diagnostic.log"
+    ],
+    "cleanup": {
+      "rawLog": "purchase-schema-postgres-cleanup.log",
+      "exitCode": 0,
+      "remainingNonSystemDatabases": [
+        "agent_app"
+      ],
+      "containerState": "exited",
+      "containerRunning": false,
+      "containerExitCode": 0,
+      "restoredToInitialStoppedState": true,
+      "commands": [
+        [
+          "docker",
+          "exec",
+          "ido-designer-flow-20260924",
+          "psql",
+          "-U",
+          "agent_app_test",
+          "-d",
+          "agent_app",
+          "-Atc",
+          "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> 'postgres' ORDER BY datname;"
+        ],
+        [
+          "docker",
+          "stop",
+          "ido-designer-flow-20260924"
+        ],
+        [
+          "docker",
+          "inspect",
+          "--format",
+          "{{json .State}}",
+          "ido-designer-flow-20260924"
+        ]
+      ]
+    }
+  },
+  "fullRun": {
+    "kind": "execution_metadata",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/integration/designer-purchase-source-postgres.test.ts",
+      "--reporter=verbose"
+    ],
+    "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+    "exitCode": 0,
+    "elapsedSeconds": 343.224504,
+    "rawLog": "purchase-schema-postgres-full.log",
+    "vitestDurationSeconds": 342.57,
+    "tests": {
+      "passed": 241,
+      "failed": 0,
+      "skipped": 0,
+      "filesPassed": 1
+    },
+    "note": "One complete suite after final source/test freeze; 217 existing plus 24 new. Focused passes are already included."
+  },
+  "rawLogs": [
+    "purchase-schema-before.log",
+    "purchase-schema-after.log",
+    "purchase-schema-focused.log",
+    "purchase-cart-catalog.log",
+    "purchase-cart-catalog-diagnostic.log",
+    "purchase-schema-focused-after-acl.log",
+    "purchase-schema-focused-final.log",
+    "purchase-schema-lint.log",
+    "purchase-schema-lint-final.log",
+    "purchase-schema-types.log",
+    "purchase-schema-types-final.log",
+    "purchase-schema-types-baseline.log",
+    "schema-source-proof.json",
+    "purchase-schema-postgres-full.log",
+    "purchase-schema-postgres-full.json",
+    "purchase-schema-postgres-cleanup.log"
+  ],
+  "independentReview": "aftersales_lifecycle_review read the schema diffs and reported no new blocker; preserved SQL/checksum and limited saved-purchase verifier depth confirmed. Root read the final in-flight close test. No reviewer reran or shared PostgreSQL."
+}

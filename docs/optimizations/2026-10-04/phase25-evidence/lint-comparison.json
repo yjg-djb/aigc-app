@@ -1,0 +1,10 @@
+{
+  "baseline": "phase24-evidence/lint-results.json",
+  "baselineFiles": 2239,
+  "files": 2241,
+  "errors": 0,
+  "warnings": 102,
+  "sameDiagnosticsIgnoringLineMovement": true,
+  "added": [],
+  "removed": []
+}

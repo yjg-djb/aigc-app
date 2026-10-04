@@ -1,0 +1,92 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baseline": "ce03579e50307aa43cf95b9e85c6f50a5a9f0806",
+  "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "runs": [
+    {
+      "exitCode": 1,
+      "result": "Collection failed because new module did not yet exist; zero tests executed, not a behavioral red baseline",
+      "log": "purchase-schema-unit-before.log",
+      "command": "node node_modules/vitest/vitest.mjs run tests/unit/designer-purchase-schema-check.test.ts --reporter=verbose"
+    },
+    {
+      "exitCode": 0,
+      "testsPassed": 28,
+      "log": "purchase-schema-unit-after.log",
+      "command": "node node_modules/vitest/vitest.mjs run tests/unit/designer-purchase-schema-check.test.ts --reporter=verbose"
+    },
+    {
+      "exitCode": 1,
+      "result": "TS5112 requires --ignoreConfig for explicit file mode",
+      "log": "purchase-schema-test-strict.log",
+      "command": "node node_modules/typescript/bin/tsc --noEmit --strict --noUncheckedIndexedAccess --target ES2023 --lib ES2023 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node tests/unit/designer-purchase-schema-check.test.ts"
+    },
+    {
+      "exitCode": 2,
+      "result": "TS2322 generic vi.fn transaction; subsequently fixed to plain typed Database.run and independent spy. Root owns final combined strict run.",
+      "log": "purchase-schema-test-strict-final.log",
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2023 --lib ES2023 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node tests/unit/designer-purchase-schema-check.test.ts"
+    },
+    {
+      "exitCode": 0,
+      "testsPassed": 28,
+      "log": "purchase-schema-unit-final.log",
+      "result": "Final source and corrected typed test fixture",
+      "command": "node node_modules/vitest/vitest.mjs run tests/unit/designer-purchase-schema-check.test.ts --reporter=verbose"
+    }
+  ],
+  "scope": "New read-only aggregator and its unit test only",
+  "testNature": "Real schema ledger reader, synthetic transaction modeling PostgreSQL aborted state, overlay verifiers mocked; real PostgreSQL verification owned by backend agent",
+  "independentReview": "aftersales_lifecycle_review: no blocker; read-only source review, no test rerun",
+  "remainingEvidenceOwners": [
+    "root: final combined strict/server type/lint/resource CLI suites",
+    "aftersales_contract_audit: local real PostgreSQL verification"
+  ],
+  "noClaims": [
+    "No deployment",
+    "No device acceptance",
+    "No business-flow acceptance",
+    "No real purchase/confirmation/upload/delete/service write"
+  ],
+  "sourceCopies": [
+    {
+      "path": "server/candidates/designer-purchase-schema-check.ts",
+      "stagedSha256": "91041FA3AAC6FAFC3EBE5AA196907BBC3ECD2E36A1FB30857A7FE9C1A34260C7",
+      "actualSha256": "91041FA3AAC6FAFC3EBE5AA196907BBC3ECD2E36A1FB30857A7FE9C1A34260C7",
+      "exactCopy": true
+    },
+    {
+      "path": "tests/unit/designer-purchase-schema-check.test.ts",
+      "stagedSha256": "A0E3312F92B7A134559D9B8128C019981760F4777E43752A49DF8E17F1212FE5",
+      "actualSha256": "A0E3312F92B7A134559D9B8128C019981760F4777E43752A49DF8E17F1212FE5",
+      "exactCopy": true
+    }
+  ],
+  "logs": [
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase25\\purchase-schema-unit-before.log",
+      "sha256": "AF3D38DE369A48A7951AEFB1F7F63EE82AD90B23E7A0DE02E225391DA374DD18",
+      "bytes": 1330
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase25\\purchase-schema-unit-after.log",
+      "sha256": "E2D97A2262172518D005DA6B1477CA9FE36B507B09108B6DC017216A9AAA4CAA",
+      "bytes": 5331
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase25\\purchase-schema-unit-final.log",
+      "sha256": "0B2C75D0FAC9619C6CC8B2831C17173BDBE9B2D8BDDF486B633F2C5F353B17DF",
+      "bytes": 5331
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase25\\purchase-schema-test-strict.log",
+      "sha256": "2ACA6E97DF20568A3ECDD4C85C18EF3022DD6AD833C64EFCE5D723EA24846276",
+      "bytes": 143
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase25\\purchase-schema-test-strict-final.log",
+      "sha256": "B45A7F7AEF4B279AC970F0C106BD0AEE812F2596D368E8DB3E71294F6479B5A6",
+      "bytes": 520
+    }
+  ]
+}

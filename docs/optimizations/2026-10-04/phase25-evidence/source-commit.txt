@@ -1,0 +1,4 @@
+[codex/mobile-ux-3-20260919 f958f054b] fix(commerce): verify purchase schema prerequisites without writes
+ 9 files changed, 659 insertions(+), 12 deletions(-)
+ create mode 100644 server/candidates/designer-purchase-schema-check.ts
+ create mode 100644 tests/unit/designer-purchase-schema-check.test.ts

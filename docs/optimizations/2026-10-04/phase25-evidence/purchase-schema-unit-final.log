@@ -1,0 +1,37 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > provides an immutable unchecked report without opening resources 3ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > checks all five components in one committed read-only transaction without claiming business readiness 3ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > reports confirmed absence of 'saved_work' without running that verifier 1ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > reports confirmed absence of 'saved_work_purchase' without running that verifier 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > reports confirmed absence of 'designer_cart' without running that verifier 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > reports confirmed absence of 'designer_order_invalidation' without running that verifier 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > distinguishes a missing ledger from an incompatible ledger 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not call 'saved_work_retention' validation failure absence or expose its error 1ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not call 'saved_work_purchase' validation failure absence or expose its error 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not call 'designer_cart' validation failure absence or expose its error 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not call 'designer_order_invalidation' validation failure absence or expose its error 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not infer absence from malformed presence rows 0 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not infer absence from malformed presence rows 1 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not infer absence from malformed presence rows 2 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > recovers a SQL-aborted component before actually checking later components 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > recovers a SQL failure swallowed by the existing ledger reader 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not accept a verifier that swallowed a failed SQL statement 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > fails the whole observation if savepoint fails 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > fails the whole observation if rollback to savepoint fails 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > fails the whole observation if release savepoint fails 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not inspect without successful setup: set transaction read only 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not inspect without successful setup: set local statement_timeout='5s' 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not inspect without successful setup: set local lock_timeout='1s' 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not inspect without successful setup: set local search_path=public,pg_catalog 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > keeps acquisition/BEGIN failure unchecked and commit failure entirely unconfirmed 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not open a transaction for an already cancelled request 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > rejects a successful query arriving after cancellation and does not inspect later components 0ms
+ ✓ |ordinary| tests/unit/designer-purchase-schema-check.test.ts > designer purchase schema preflight > does not publish verified results if cancellation occurs during commit 0ms
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  23:59:55
+   Duration  972ms (transform 496ms, setup 199ms, import 578ms, tests 15ms, environment 0ms)
+

@@ -1,0 +1,272 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs creative work automatically on the explicit 0138 worker host and stops on ledger drift
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an incomplete ledger before any 0138 worker preflight or task execution
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects generic worker injection on the 0138 worker host and closes once
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > waits for an in-flight 0138 scheduler cleanup before closing resources
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains bound delivery copies when the real 0138 worker host cleans revoked originals
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > resolves persisted merchant origin and the exact confirmed asset without creating commerce state
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps two generations of one SKU distinct after the session advances
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains historical origin when mutable session labels change
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects another account and unconfirmed generations
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changed selection taskId
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changed selection taskVersion
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changed selection identitySha256
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not invent a merchant origin for local templates
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not reinterpret a non-Designer generation as a merchant creation
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects revoked results and inactive accounts
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > holds the private-result revocation lock for the caller's capture transaction
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent template evidence returned by the database boundary
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent version evidence returned by the database boundary
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent fingerprint evidence returned by the database boundary
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent brief evidence returned by the database boundary
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > persists one stable version across concurrent captures and reconnects
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps two confirmed versions of one SKU separate without overwriting the first
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects capture/read by another owner and version mismatch without writing rows
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back a capture with its caller transaction and can retry without a partial version
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > database guards prevent rewriting, deleting or forging version sources
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > persistent receipts cannot revive revoked sources on read or replay
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > stages one independent object per persisted version across concurrent attempts without commerce writes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > source revocation after-read prevents a staging receipt and any subsequent retry
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > source revocation after-write prevents a staging receipt and any subsequent retry
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > explicitly recovers an uncertain PUT with fresh PostgreSQL authorization
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > allows one active attempt per version under concurrency and preserves it across repository restart
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > reclaims an interrupted expired attempt and fences both late success and late failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > records an uncertain persisted PUT and safely retries with a new generation token
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > records a known pre-write failure separately from uncertain writes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps an actually copied object recoverable when database completion fails
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cannot complete or start a new attempt after revocation, but records the failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects receipt substitution, immutable task changes and deletion
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > hides another owner's task inventory from a non-bypass database role
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not downgrade a committed staged record when the completion response is lost
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > surfaces both the copy error and a failure to record it without claiming a terminal state
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fences an actual late object writer after a replacement attempt has completed
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > paginates task inventory with an explicit owner boundary and bounded validated cursors
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > audits an independent object after source revocation without changing task state or authorizing a retry
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > skips live writers and never treats a missing target after a known failure as deletable
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > discards a successful object observation when another attempt begins during the read
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > binds two confirmed versions of one SKU to distinct purchase selections without commerce writes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > requires a matching SKU when variants exist and rejects inadequate stock
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > validates quantity and captures input before asynchronous work
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cannot override historical origin through input fields or revive a revoked design
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set status='archived' where id=$1
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set customizable=false where id=$1
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set brand_rights_current=false where id=$1
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set ip_rights_current=false where id=$1
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update stores set status='disabled' where id=$1
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update stores set qualification_expires_at=clock_timestamp()-interval '1 second' where id=$1
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update product_categories set status='disabled' where id=(select category_id from products where id=$1)
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > holds product/store/category and selected stock locks through the caller transaction
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not let a concurrent new SKU invalidate a base-product selection inside its transaction
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks a qualification deadline after waiting for a selected SKU lock
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves authenticated purchase context and authoritative quotes through the gated runtime without commerce writes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > quotes the exact version and SKU from locked merchant rules using minor units without commerce writes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > changes quote identity with design version, quantity and merchant rules even without catalog price-version changes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > binds actual SKU price, catalog version, shipping and delivery terms in the quote fingerprint
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails closed when stored customization rules cannot authorize pricing: null
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails closed when stored customization rules cannot authorize pricing: {"version":1,"mode":"disabled","fee_minor":0,"scope":""}
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails closed when stored customization rules cannot authorize pricing: {"version":1,"mode":"area","fee_minor":1,"scope":"unsupported"}
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not return a quote for another user, revoked source or unsupported currency
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps different designs distinct but aggregates the same SKU inventory and line shipping
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > produces stable preparation for reversed line order under concurrent single and multi-line requests
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale rule quotes and exact quote substitution before any business write
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > bounds input and rejects duplicate design/SKU rows rather than changing shipping semantics
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains locks for a caller transaction and rechecks changed stock after it ends
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects another owner's versions and revoked sources before producing a bundle
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > handles different SKUs of one design independently without combining their stock
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects aggregate SKU quantities above 99 even when each design line is valid
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects bundle money overflow even when individual line amounts fit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > orders cross-product locks consistently for opposite selections by two accounts in one store
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > delivers only paid order copies to their independent store, including after original revocation
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > discards copied bytes when account authority is revoked during object IO
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > discards copied bytes when refund authority is revoked during object IO
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > denies another independently registered store and corrupt delivery bytes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves paid merchant design bytes through the gated runtime without exposing a storage URL
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > downloads through the actual web client and signed store JWT over HTTP, denying unpaid and refunded orders
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > leaves no intent after an initial price rejection and accepts a newly reviewed purchase
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > leaves no intent after an initial stock rejection and accepts a newly reviewed purchase
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > leaves no intent after an initial address rejection and accepts a newly reviewed purchase
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prepares missing production copies on HTTP commit and recovers the original intent after storage failure=false
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prepares missing production copies on HTTP commit and recovers the original intent after storage failure=true
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > reviews an owned saved intent through HTTP and fences address changes before recovered commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > revalidates merchant price after production-copy IO and leaves the original intent unresolved
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in DATABASE_URL and closes the supplied host
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in OIDC_ISSUER_URL and closes the supplied host
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in OIDC_AUDIENCE and closes the supplied host
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in OIDC_JWKS_URL and closes the supplied host
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes the supplied worker when combined 0138 API startup finds a missing ledger head
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > refuses unified order companion direct ordinary startup without changing its ledger
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects unified order companion missing ledger without automatic migration
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects unified order companion checksum ledger without automatic migration
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects unified order companion extra ledger without automatic migration
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts the independent order API host on exact0138 and serves prepare/commit with readiness and shutdown
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes order API host resources once when its listener cannot bind
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects order API host startup for missing ledger without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects order API host startup for checksum ledger without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects order API host startup for extra ledger without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > aborts an active commit on order API host shutdown before releasing resources
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the configured order API host with signed consumer JWT and private storage
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not open resources when runtime is disabled or configuration is invalid
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails runtime startup closed for missing-head without installing migrations
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails runtime startup closed for checksum without installing migrations
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails runtime startup closed for extra-head without installing migrations
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects runtime readiness after live ledger or storage identity drift without repairing either
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes partially opened runtime resources once on identity failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes partially opened runtime resources once on database failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes partially opened runtime resources once on preflight failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > composes isolated HTTP routes and rechecks readiness/admission after preflight drift and closure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > pins runtime database and reader through startup-preflight resource replacement
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > pins runtime database and reader through after-startup resource replacement
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves explicit configured runtime with real PostgreSQL and signed JWT using captured storage
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves environment configured runtime with real PostgreSQL and signed JWT using captured storage
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > probes runtime resources read-only without order, stock, ledger or object mutations
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves real HTTP prepare/list/inspect/commit with owner isolation and repeated commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects HTTP credential domains, body/query substitution, key mismatch, malformed and oversized JSON
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > recovers a committed order by original HTTP key after the response connection is lost
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > sanitizes unknown HTTP failures even when the database commit already succeeded
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels a timed-out HTTP response and preserves recovery with the original key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > maps real HTTP source revocation and missing/aggregate SKU validation to explicit business errors
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > aborts HTTP commit during private-copy verification, rolls back, then retries the original intent
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > enforces the real HTTP streaming limit on chunked bodies before business invocation
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > persists a normalized intent without buying and commits once across restarted services and repeated calls
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects intent key changes and cross-account/domain operations, returning no private request payload
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps an intent retryable on copy failure and rolls back intent resolution with the caller transaction
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > bounds recent intents and blocks direct mutation of identity, payload and resolution
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > expires unsubmitted payloads but finds an authoritative order before applying expiry
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks the intent deadline after waiting for catalog locks before creating an order
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > accepts only trusted consumer-domain submission identity and a strict request allowlist
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > requires a complete owned address for first submission but replays after address deletion
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > recovers only the current active account's committed receipt and returns no design or address payload
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a claimed consumer principal whose persisted domain is store
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a claimed consumer principal whose persisted domain is platform
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps recovery unresolved while submit is uncommitted and resolves the same key after commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > assembles one complete order and one aggregate stock movement under concurrent same-key retries
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changes to every fingerprint input and a legacy order key without repeating side effects
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > permits only one of different-key orders competing for the same insufficient SKU
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serializes different buyers competing for the final SKU stock, even with the same key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on copy failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on inventory failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on caller failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on address failure
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains existing expiry and inventory restoration behavior without replay extending the deadline
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > automatically expires a 0138 design order with unresolved payment while preserving delivery snapshots
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > assembles base-product designs from two stores with separate fulfillments and no fictitious SKU deduction
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects another account's real address and source, and preserves the captured address on replay
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > binds exact order items to independently verified design snapshots and replays without rewriting
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: amount
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: design
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: foreign-owner
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: non-pending
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > freezes bound financial and fulfillment facts while permitting payment transitions
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects moves into and out of bound orders and new fulfillments, preserving unbound assembly and nullable product references
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects independent fulfillment references and store mismatches with bound=false
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects independent fulfillment references and store mismatches with bound=true
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents moving a populated unbound fulfillment independently of its item identities
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects preexisting foreign-order items hidden under the target fulfillment
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > preserves ordinary unbound order/fulfillment cascades and actual product/variant SET NULL deletes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a mismatched fulfillment insert after waiting for binding
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a mismatched fulfillment update after waiting for binding
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 0 after waiting for a binding transaction to commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 1 after waiting for a binding transaction to commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 2 after waiting for a binding transaction to commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 3 after waiting for a binding transaction to commit
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 0 commits while binding waits
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 1 commits while binding waits
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 2 commits while binding waits
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 3 commits while binding waits
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not trust staged state when actual destination bytes are missing, and rolls back earlier snapshots
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > preserves immutable order snapshots and independent bytes after source removal and account deletion status
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back every binding with the caller transaction and exposes no table rows to a non-bypass reader
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > enforces owner and revocation policies for a database role without RLS bypass
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > designer cart requires its explicit schema and never installs it during a request
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > designer cart preserves distinct designs, replays adds, and does not reserve or order
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > designer cart rejects stale prices, foreign or revoked designs and fenced removals
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > saved purchase retains immutable versions and completes a private order after original expiry
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > requires the explicit overlay and rejects baseline drift without changing the historical ledger
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original price-invalid request and permits a newly reviewed key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original stock-invalid request and permits a newly reviewed key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original address-invalid request and permits a newly reviewed key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original address-input-invalid request and permits a newly reviewed key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > keeps valid, aborted and unrecognized failures prepared without granting a new key
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > returns the original authoritative order before considering a now-invalid price or address
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > prevents a commit already staging object IO from buying after invalidation
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > serializes a waiting invalidation behind a committing transaction and returns its order
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > serializes a waiting old commit behind the terminal transaction without reactivating the intent
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > blocks direct old assembly and identity updates even with restored valid selection
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects an obsolete repeatable-read transaction instead of letting its prepared snapshot create an order
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > checks current consumer ownership before missing and repeated invalidations
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects reverse stale-snapshot invalidation after another transaction creates the order
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects old empty snapshots that cannot see a subsequently inserted invalidated intent
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > keeps terminal evidence immutable and does not turn invalidated into expired as time passes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > refuses a mismatched stored payload fingerprint instead of discarding the request
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > recovers invalidation through the actual typed mobile client, runtime route and PostgreSQL
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects checksum drift on invalidation and reinstall without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects guard drift on invalidation and reinstall without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects trigger drift on invalidation and reinstall without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects constraint drift on invalidation and reinstall without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects columns drift on invalidation and reinstall without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > exposes read-only verifiers, rejects missing extensions and preserves every business row
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart column drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart default drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart primary key drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart foreign key drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart quantity check drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart unique index drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart unique expression drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart RLS drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart owner policy drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart with check drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart extra policy drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart table public grant drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart column public grant drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart schema public grant drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects cart checksum drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects saved purchase checksum drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects saved purchase guard drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects saved purchase policy drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > rejects saved purchase retention dependency drift without repairing it
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > reports missing extensions separately from unchanged runtime readiness and verifies restored schemas without writes
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > recovers an actual PostgreSQL failed check at its savepoint and still verifies later components
+ ↓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification > uses the opt-in resource probe with the actual resource factory and closes its resources without business calls
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > purchase schema verification
+Error: Agent 任务需要刷新后核对
+ ❯ aiGenerationError server/context/ai-generation.ts:134:117
+    132| }
+    133|
+    134| export function aiGenerationError(message:string,statusCode=400,code="…
+       |                                                                                                                     ^
+    135| export const AI_IMAGE_TIMEOUT_DEFAULT_MS=120_000;
+    136| export const AI_IMAGE_TIMEOUT_MIN_MS=1_000;
+ ❯ agentAppError server/context/agent-app-task.ts:12:85
+ ❯ designerError server/context/designer-session.ts:32:62
+ ❯ verifyDesignerCartSchema server/storage/postgres/designer-cart-schema.ts:101:11
+ ❯ server/storage/postgres/designer-cart-schema.ts:114:5
+ ❯ PostgresDatabase.run server/storage/postgres/database.ts:137:16
+ ❯ tests/integration/designer-purchase-source-postgres.test.ts:2743:104
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { statusCode: 503, code: 'AI_DESIGNER_CART_SCHEMA_REQUIRED', expose: true }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  240 skipped (240)
+   Start at  23:59:20
+   Duration  12.88s (transform 2.83s, setup 189ms, import 3.52s, tests 8.96s, environment 0ms)
+
