@@ -4,7 +4,7 @@ import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";
-import { publicContent } from "../../shared/content/publicContent.ts";
+import type { PublicContentRepository } from "../../shared/content/publicContentRepository.ts";
 import type {
   PublicContent,
   PublicContentAuthorityRead,
@@ -15,27 +15,29 @@ import { useContentMutationController, type ContentMutationOperation } from "./u
 type ViewerField = "liked" | "saved" | "followingAuthor";
 
 export function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {
+  const contentId = content.id, authorId = content.author.id;
+  const { liked, saved, followingAuthor } = content.viewer;
   const session = useMobileSession();
   const redirectToLogin = useLoginRedirect();
-  const mutation = useContentMutationController(session.sessionBinding, content.id);
+  const mutation = useContentMutationController(session.sessionBinding, contentId);
 
   const toggle = useCallback(async (
     operation: ContentMutationOperation,
     field: ViewerField,
     desired: boolean,
-    mutate: (idempotencyKey: string) => Promise<PublicContentMutationReceipt<boolean>>,
+    mutate: (idempotencyKey: string, repository: PublicContentRepository) => Promise<PublicContentMutationReceipt<boolean>>,
     successMessage: string,
   ) => {
     if (mutation.feedback.status === "failure" && mutation.feedback.retryPolicy === "same-key") {
       return mutation.feedback.operation === operation ? mutation.retry() : "failure";
     }
     return mutation.execute({
-    fingerprint: contentMutationFingerprint({ contentId: content.id, field, desired }),
+    fingerprint: contentMutationFingerprint({ contentId: contentId, field, desired }),
     operation,
-    targetId: content.id,
+    targetId: contentId,
     successMessage,
-    mutate: async (key) => {
-      const receipt = await mutate(key);
+    mutate: async (key, repository) => {
+      const receipt = await mutate(key, repository);
       if (receipt.value !== desired) {
         throw new MobileApiError({
           kind: "protocol",
@@ -47,7 +49,7 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
       }
       return receipt;
     },
-    readAuthority: () => publicContent.getContentAuthority(content.id),
+    readAuthority: (repository) => repository.getContentAuthority(contentId),
     authorityEvidence: ({ scope, clientRequestId, requestId, traceId }: PublicContentAuthorityRead<PublicContent>) => [{
       scope,
       clientRequestId,
@@ -67,31 +69,31 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
       }
     },
     });
-  }, [acceptAuthoritative, content.id, mutation]);
+  }, [acceptAuthoritative, contentId, mutation]);
 
   const toggleLike = useCallback(() => toggle(
     "content-like",
     "liked",
-    !content.viewer.liked,
-    (key) => publicContent.setReaction(content.id, "like", !content.viewer.liked, key),
-    content.viewer.liked ? "已取消点赞" : "已点赞",
-  ), [content.id, content.viewer.liked, toggle]);
+    !liked,
+    (key, repository) => repository.setReaction(contentId, "like", !liked, key),
+    liked ? "已取消点赞" : "已点赞",
+  ), [contentId, liked, toggle]);
 
   const toggleSave = useCallback(() => toggle(
     "content-save",
     "saved",
-    !content.viewer.saved,
-    (key) => publicContent.setReaction(content.id, "save", !content.viewer.saved, key),
-    content.viewer.saved ? "已取消收藏" : "已收藏",
-  ), [content.id, content.viewer.saved, toggle]);
+    !saved,
+    (key, repository) => repository.setReaction(contentId, "save", !saved, key),
+    saved ? "已取消收藏" : "已收藏",
+  ), [contentId, saved, toggle]);
 
   const toggleFollow = useCallback(() => toggle(
     "content-follow",
     "followingAuthor",
-    !content.viewer.followingAuthor,
-    (key) => publicContent.setFollow(content.author.id, !content.viewer.followingAuthor, key),
-    content.viewer.followingAuthor ? "已取消关注" : "已关注创作者",
-  ), [content.author.id, content.viewer.followingAuthor, toggle]);
+    !followingAuthor,
+    (key, repository) => repository.setFollow(authorId, !followingAuthor, key),
+    followingAuthor ? "已取消关注" : "已关注创作者",
+  ), [authorId, followingAuthor, toggle]);
 
   return {
     authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),

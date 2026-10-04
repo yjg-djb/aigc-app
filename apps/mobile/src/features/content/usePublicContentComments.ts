@@ -6,6 +6,7 @@ import { MobileApiError } from "../../platform/network/apiError.ts";
 import { classifyPublicReadFailure, publicReadLoading, settlePublicRead, type PublicReadState } from "../../shared/api/publicReadState.ts";
 import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";
 import { publicContent } from "../../shared/content/publicContent.ts";
+import type { PublicContentRepository } from "../../shared/content/publicContentRepository.ts";
 import {
   assertPublicContentCommentRevision,
   mergePublicContentCommentPage,
@@ -50,7 +51,7 @@ type PublicContentCommentListView = PublicContentCommentView & {
 export function usePublicContentComments(contentId: string, visible: boolean, acceptContent: (content: PublicContent) => void) {
   const session = useMobileSession();
   const redirectToLogin = useLoginRedirect();
-  const mutation = useContentMutationController(session.sessionBinding,contentId);
+  const mutation = useContentMutationController(session.sessionBinding, contentId, visible);
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${visible}:${contentId}:${session.status}:${session.sessionBinding ?? "anonymous"}:${attempt}`;
   const authorityOwner=`${contentId}:${session.status}:${session.sessionBinding??"anonymous"}`;
@@ -62,14 +63,14 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
   const [result, setResult] = useState<{ readonly key: string; readonly state: PublicReadState<PublicContentCommentListView> }>({ key:requestKey,state:publicReadLoading });
   const [pageActivity, setPageActivity] = useState<{ readonly key: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ key:requestKey,loading:false,error:null });
 
-  const readAuthority = useCallback(async (): Promise<CommentsAuthority> => {
+  const readAuthority = useCallback(async (repository: PublicContentRepository): Promise<CommentsAuthority> => {
     const [comments, content] = await Promise.all([
       readBoundedPublicContentCommentAuthority(
-        (cursor) => publicContent.listCommentsAuthority(contentId, { cursor, limit: PAGE_SIZE }),
+        (cursor) => repository.listCommentsAuthority(contentId, { cursor, limit: PAGE_SIZE }),
         PAGE_SIZE,
         MAX_LOADED,
       ),
-      publicContent.getContentAuthority(contentId),
+      repository.getContentAuthority(contentId),
     ]);
     return { comments, content };
   }, [contentId]);
@@ -93,6 +94,7 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
     });
     if (!visible) return undefined;
     let active = true;
+    const requestedRevision = acceptedAuthorityRevision.current;
     void settlePublicRead(
       async () => {
         const read = await publicContent.listComments(contentId, { limit: PAGE_SIZE });
@@ -100,7 +102,9 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
         return { ...read.value, capped: false, presentationEvidence: { auth, scope, clientRequestId, requestId, traceId } };
       },
       (page) => page.items.length === 0,
-    ).then((next) => { if (active) setResult({ key:requestKey,state:next }); });
+    ).then((next) => {
+      if (active && requestedRevision === acceptedAuthorityRevision.current) setResult({ key:requestKey,state:next });
+    });
     return () => { active = false; };
   }, [contentId, requestKey, visible]);
 
@@ -154,8 +158,8 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
       operation: "content-comment-create",
       targetId: contentId,
       successMessage: "评论已提交，并完成评论列表与作品统计的服务端权威重读。",
-      mutate: async (key) => {
-        const receipt = await publicContent.createComment(contentId, body, null, key);
+      mutate: async (key, repository) => {
+        const receipt = await repository.createComment(contentId, body, null, key);
         if (receipt.value.creationId !== contentId) {
           throw new MobileApiError({
             kind: "protocol",
@@ -192,7 +196,7 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
     operation: "content-comment-delete",
     targetId: commentId,
     successMessage: "评论已删除，并完成评论列表与作品统计的服务端权威重读。",
-    mutate: (key) => publicContent.deleteComment(commentId, key),
+    mutate: (key, repository) => repository.deleteComment(commentId, key),
     readAuthority,
     authorityEvidence,
     acceptAuthority,

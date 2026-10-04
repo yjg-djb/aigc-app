@@ -1891,11 +1891,16 @@ test("separates anonymous public-content presentation from authenticated authori
   const commentController = await readFile(new URL("../src/features/content/usePublicContentComments.ts", import.meta.url), "utf8");
   const mutationController = await readFile(new URL("../src/features/content/useContentMutationController.ts", import.meta.url), "utf8");
   const feedback = await readFile(new URL("../src/features/content/ContentMutationFeedbackView.tsx", import.meta.url), "utf8");
-  assert.match(actions, /publicContent\.getContentAuthority\(content\.id\)/);
-  assert.match(commentController, /publicContent\.listCommentsAuthority\(contentId, \{ cursor, limit: PAGE_SIZE \}\)/);
-  assert.match(commentController, /publicContent\.getContentAuthority\(contentId\)/);
+  assert.match(actions, /const contentId = content\.id, authorId = content\.author\.id;/);
+  assert.match(actions, /readAuthority: \(repository\) => repository\.getContentAuthority\(contentId\)/);
+  assert.match(commentController, /readAuthority = useCallback\(async \(repository: PublicContentRepository\)/);
+  assert.match(commentController, /repository\.listCommentsAuthority\(contentId, \{ cursor, limit: PAGE_SIZE \}\)/);
+  assert.match(commentController, /repository\.getContentAuthority\(contentId\)/);
   assert.match(commentController, /authorityEvidence/);
-  assert.match(mutationController, /authorityReads = command\.authorityEvidence\(authoritative\)/);
+  assert.match(mutationController, /expectedSessionBinding: binding \?\? "", assertSessionBinding: \(\) => \{/);
+  assert.match(mutationController, /lease\.gate\.client\.requestWithMetadata\(path, optionsFor\(options\)\)/);
+  assert.match(mutationController, /const value = await readAuthority\(repository\);\s*return \{ evidence: authorityEvidence\(value\), verify: \(\) => verifyAuthority\(value\), accept: \(\) => acceptAuthority\(value\) \};/);
+  assert.match(mutationController, /const authority = await command\.readAuthority\(repository\);\s*if \(!currentFlight\(\)\) return "failure";\s*authorityReads = authority\.evidence;/);
   assert.match(feedback, /feedback\.authorityRefreshFailure/);
   assert.match(feedback, /onPress=\{onRetry\}/);
   assert.match(feedback, /onPress=\{onAuthenticate\}/);
@@ -2185,7 +2190,7 @@ test("switches configured Discover to the real feed without silently falling bac
   assert.match(connected, /usePublicContentFeed\(mode, contentFeedRevision,\s*resumeContentId\)/);
   assert.match(feed, /publicContent\.listRecommended/);
   assert.match(feed, /publicContent\.listFollowing/);
-  assert.match(actions, /publicContent\.getContentAuthority\(content\.id\)/);
+  assert.match(actions, /readAuthority: \(repository\) => repository\.getContentAuthority\(contentId\)/);
   assert.match(comments, /Promise\.all/);
   assert.match(comments, /publicContent\.listComments/);
   assert.match(repository, /requestWithMetadata/);
@@ -2203,7 +2208,9 @@ test("refreshes overtaken content interactions and surfaces authority reread fai
     readFile(new URL("../src/shared/content/contentMutationState.ts", import.meta.url), "utf8"),
   ]);
   assert.match(mutationState, /\["CONTENT_AUTHORITY_MISMATCH"/);
-  assert.match(controller, /refreshContentMutationAuthority\(command\.readAuthority\)/);
+  assert.match(controller, /if \(!pending\.receipt\) \{\s*const receipt = await command\.mutate\(pending\.idempotencyKey, repository\);/);
+  assert.match(controller, /refreshContentMutationAuthority\(\(\) => command\.readAuthority\(repository\)\)/);
+  assert.match(controller, /if \(!pending\.uncertain\) currentOwner\.pending = null;/);
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyContentAuthorityRefreshFailure\(error\)/);
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);

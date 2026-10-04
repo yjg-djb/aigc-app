@@ -1,176 +1,232 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
+import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
+import { MobileApiError, isMobileApiError } from "../../platform/network/apiError.ts";
 import { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";
 import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";
 import { classifyContentMutationFailure, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";
+import { createPublicContentRepository, type PublicContentRepository } from "../../shared/content/publicContentRepository.ts";
 import type { PublicContentAuthorityEvidence } from "../../shared/content/publicContentTypes.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 
 export type ContentMutationOperation = Extract<MobileMutationOperation,
-  | "content-follow"
-  | "content-like"
-  | "content-save"
-  | "content-comment-create"
-  | "content-comment-delete"
+  | "content-follow" | "content-like" | "content-save" | "content-comment-create" | "content-comment-delete"
 >;
 
 export type ContentMutationFeedback =
   | { readonly status: "idle" }
   | { readonly status: "submitting"; readonly operation: ContentMutationOperation; readonly targetId: string }
   | {
-      readonly status: "success";
-      readonly message: string;
-      readonly operation: ContentMutationOperation;
-      readonly targetId: string;
-      readonly requestId: string;
-      readonly traceId: string | null;
-      readonly replayed: boolean;
-      readonly authorityReads: readonly PublicContentAuthorityEvidence[];
+      readonly status: "success"; readonly message: string; readonly operation: ContentMutationOperation;
+      readonly targetId: string; readonly requestId: string; readonly traceId: string | null;
+      readonly replayed: boolean; readonly authorityReads: readonly PublicContentAuthorityEvidence[];
     }
   | ({
-      readonly status: "failure";
-      readonly operation: ContentMutationOperation;
-      readonly targetId: string;
-      readonly authorityReads: readonly PublicContentAuthorityEvidence[];
-      readonly authorityRefreshed: boolean;
+      readonly status: "failure"; readonly operation: ContentMutationOperation; readonly targetId: string;
+      readonly authorityReads: readonly PublicContentAuthorityEvidence[]; readonly authorityRefreshed: boolean;
       readonly authorityRefreshReads: readonly PublicContentAuthorityEvidence[];
       readonly authorityRefreshFailure: ContentAuthorityRefreshFailure | null;
     } & ContentMutationFailure);
 
+type MutationReceipt = { readonly requestId: string; readonly traceId: string | null; readonly replayed: boolean };
 type MutationCommand<T> = {
   readonly fingerprint: string;
   readonly operation: ContentMutationOperation;
   readonly targetId: string;
   readonly successMessage: string;
-  mutate(idempotencyKey: string): Promise<{
-    readonly requestId: string;
-    readonly traceId: string | null;
-    readonly replayed: boolean;
-  }>;
-  readAuthority(): Promise<T>;
+  mutate(idempotencyKey: string, repository: PublicContentRepository): Promise<MutationReceipt>;
+  readAuthority(repository: PublicContentRepository): Promise<T>;
   authorityEvidence(value: T): readonly PublicContentAuthorityEvidence[];
   acceptAuthority(value: T): void;
   verifyAuthority(value: T): void;
 };
-
+type Authority = { readonly evidence: readonly PublicContentAuthorityEvidence[]; verify(): void; accept(): void };
+type CapturedCommand = Pick<MutationCommand<never>, "fingerprint" | "operation" | "targetId" | "successMessage" | "mutate"> & {
+  readAuthority(repository: PublicContentRepository): Promise<Authority>;
+};
 type PendingOperation = {
-  readonly command: MutationCommand<unknown>;
+  readonly source: object;
+  readonly command: CapturedCommand;
   readonly idempotencyKey: string;
+  receipt: MutationReceipt | null;
+  uncertain: boolean;
 };
-
-type BoundFeedback = {
-  readonly token: symbol;
-  readonly value: ContentMutationFeedback;
-};
-
-type MutationScope = {
-  readonly token: symbol;
-  active: boolean;
-  inFlight: boolean;
-  pending: PendingOperation | null;
-};
-
+type MutationOwner = { active: boolean; lease: MutationLease | null; pending: PendingOperation | null; flight: object | null; feedback: ContentMutationFeedback };
+type MutationLease = { readonly owner: MutationOwner; readonly gate: ReturnType<typeof createScreenRequestGate>; active: boolean };
+type MutationSnapshot = { readonly lease: MutationLease | null; readonly feedback: ContentMutationFeedback };
+const initialSnapshot: MutationSnapshot = { lease: null, feedback: { status: "idle" } };
 export type ContentMutationOutcome = "success" | "conflict-refreshed" | "failure";
 
-export function useContentMutationController(sessionBinding: string | null,targetScope="") {
-  const owner=JSON.stringify([sessionBinding,targetScope]);
-  // A new visit to the same account/target gets a new identity too (A → B → A).
-  const token = useMemo(() => Symbol(owner), [owner]);
-  const scopeRef = useRef<MutationScope | null>(null);
-  const [boundFeedback, setBoundFeedback] = useState<BoundFeedback>({ token, value: { status: "idle" } });
-  useLayoutEffect(() => {
-    const scope: MutationScope = { token, active: true, inFlight: false, pending: null };
-    scopeRef.current = scope;
-    return () => { scope.active = false; scope.pending = null; };
-  }, [token]);
+function captureCommand<T>(input: MutationCommand<T>): CapturedCommand {
+  const { fingerprint, operation, targetId, successMessage, mutate, readAuthority, authorityEvidence, acceptAuthority, verifyAuthority } = input;
+  return Object.freeze({ fingerprint, operation, targetId, successMessage, mutate,
+    async readAuthority(repository: PublicContentRepository) {
+      const value = await readAuthority(repository);
+      return { evidence: authorityEvidence(value), verify: () => verifyAuthority(value), accept: () => acceptAuthority(value) };
+    },
+  });
+}
 
-  const publish = useCallback((value: ContentMutationFeedback) => {
-    if (scopeRef.current?.active && scopeRef.current.token === token) setBoundFeedback({ token, value });
-  }, [token]);
+function failureFeedback(command: CapturedCommand, failure: ContentMutationFailure,
+  reads: readonly PublicContentAuthorityEvidence[] = [], refreshed = false,
+  refreshReads: readonly PublicContentAuthorityEvidence[] = [], refreshFailure: ContentAuthorityRefreshFailure | null = null): ContentMutationFeedback {
+  return { status: "failure", operation: command.operation, targetId: command.targetId, authorityReads: reads,
+    authorityRefreshed: refreshed, authorityRefreshReads: refreshReads, authorityRefreshFailure: refreshFailure, ...failure };
+}
+function interrupted(command: CapturedCommand): ContentMutationFeedback {
+  return failureFeedback(command, { kind: "error", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed,
+    retryPolicy: "same-key", traceId: null });
+}
 
-  const reset = useCallback(() => {
-    const scope = scopeRef.current;
-    if (!scope?.active || scope.token !== token || scope.inFlight || scope.pending) return;
-    publish({ status: "idle" });
-  }, [publish, token]);
-
-  const execute = useCallback(async <T,>(command: MutationCommand<T>, retry = false): Promise<ContentMutationOutcome> => {
-    const scope = scopeRef.current;
-    if (!scope?.active || scope.token !== token || scope.inFlight) return "failure";
-    const previous = scope.pending;
-    const reuse = retry && previous?.command.fingerprint === command.fingerprint
-      && previous.command.operation === command.operation && previous.command.targetId === command.targetId;
-    // An unresolved write must not be overwritten by another button or a stale callback.
-    if ((previous && !reuse) || (retry && !reuse)) return "failure";
-    scope.inFlight = true;
+/** Local to one hook/account/target. Only committed visibility leases can send. */
+function createMutationStore(binding: string | null, upstream: MobileApiClient) {
+  let owner: MutationOwner | null = null, snapshot = initialSnapshot, suspendedPending: PendingOperation | null = null;
+  const listeners = new Set<() => void>();
+  const notify = () => { for (const listener of listeners) listener(); };
+  const publish = (currentOwner: MutationOwner) => {
+    if (owner !== currentOwner || !currentOwner.active) return;
+    snapshot = { lease: currentOwner.lease, feedback: currentOwner.feedback }; notify();
+  };
+  const current = (lease: MutationLease | null): lease is MutationLease => lease !== null && lease.active
+    && lease.owner.active && lease.owner === owner && owner.lease === lease && lease.gate.isActive() && AppState.currentState === "active";
+  const repositoryFor = (lease: MutationLease) => {
+    const optionsFor = (options?: MobileApiRequestOptions): MobileApiRequestOptions => ({ ...options,
+      expectedSessionBinding: binding ?? "", assertSessionBinding: () => {
+        if (!current(lease)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.inactive });
+        options?.assertSessionBinding?.();
+      },
+    });
+    const client: MobileApiClient = {
+      request: (path, options) => lease.gate.client.request(path, optionsFor(options)),
+      requestWithMetadata: (path, options) => lease.gate.client.requestWithMetadata(path, optionsFor(options)),
+    };
+    return createPublicContentRepository(client, { publicAssetOrigin: mobileApiConfiguration.status === "configured"
+      ? new URL(mobileApiConfiguration.baseUrl).origin : undefined });
+  };
+  async function run(lease: MutationLease | null, pending: PendingOperation): Promise<ContentMutationOutcome> {
+    if (!current(lease) || lease.owner.flight) return "failure";
+    const currentOwner = lease.owner, command = pending.command, ticket = {};
+    currentOwner.pending = pending; currentOwner.flight = ticket;
+    currentOwner.feedback = { status: "submitting", operation: command.operation, targetId: command.targetId }; publish(currentOwner);
+    const currentFlight = () => current(lease) && currentOwner.flight === ticket;
+    const repository = repositoryFor(lease);
     let authorityReads: readonly PublicContentAuthorityEvidence[] = [];
     try {
-      const idempotencyKey = reuse
-        ? previous.idempotencyKey
-        : createSessionBoundIdempotencyKey(sessionBinding, command.operation);
-      scope.pending = { command: command as MutationCommand<unknown>, idempotencyKey };
-      publish({ status: "submitting", operation: command.operation, targetId: command.targetId });
-      const receipt = await command.mutate(idempotencyKey);
-      if (!scope.active) return "failure";
-      const authoritative = await command.readAuthority();
-      if (!scope.active) return "failure";
-      authorityReads = command.authorityEvidence(authoritative);
-      command.verifyAuthority(authoritative);
-      command.acceptAuthority(authoritative);
-      scope.pending = null;
-      publish({
-        status: "success",
-        message: command.successMessage,
-        operation: command.operation,
-        targetId: command.targetId,
-        requestId: receipt.requestId,
-        traceId: receipt.traceId,
-        replayed: receipt.replayed,
-        authorityReads,
-      });
-      return "success";
+      if (!pending.receipt) {
+        const receipt = await command.mutate(pending.idempotencyKey, repository);
+        if (!currentFlight()) return "failure";
+        pending.receipt = Object.freeze({ requestId: receipt.requestId, traceId: receipt.traceId, replayed: receipt.replayed });
+      }
+      if (!currentFlight()) return "failure";
+      const authority = await command.readAuthority(repository);
+      if (!currentFlight()) return "failure";
+      authorityReads = authority.evidence;
+      try { authority.verify(); }
+      catch (error) {
+        // This local verification follows a successful typed GET. A transport
+        // code alone never proves authority or releases an unknown operation.
+        if (!isMobileApiError(error) || error.code !== "CONTENT_AUTHORITY_MISMATCH"
+          || !["content-like", "content-save", "content-follow"].includes(command.operation)) throw error;
+        authority.accept();
+        if (!currentFlight()) return "failure";
+        currentOwner.pending = null;
+        currentOwner.feedback = failureFeedback(command, classifyContentMutationFailure(error), authorityReads, true, authorityReads);
+        publish(currentOwner); return "conflict-refreshed";
+      }
+      authority.accept();
+      if (!currentFlight()) return "failure";
+      currentOwner.pending = null;
+      currentOwner.feedback = { status: "success", message: command.successMessage, operation: command.operation,
+        targetId: command.targetId, ...pending.receipt, authorityReads };
+      publish(currentOwner); return "success";
     } catch (error) {
-      if (!scope.active) return "failure";
-      const failure = classifyContentMutationFailure(error);
-      if (failure.retryPolicy !== "same-key") scope.pending = null;
+      if (!currentFlight()) return "failure";
+      const classified = classifyContentMutationFailure(error);
+      pending.uncertain = pending.uncertain || pending.receipt !== null || classified.retryPolicy === "same-key"
+        || (isMobileApiError(error) && (error.kind === "protocol" || error.kind === "cancelled"));
+      const failure = pending.uncertain && classified.retryPolicy !== "sign-in" ? { ...classified, retryPolicy: "same-key" as const } : classified;
+      if (!pending.uncertain) currentOwner.pending = null;
+      // Settle the refusal before its optional read: losing focus cannot leave
+      // submitting feedback when there is no pending write left to recover.
+      currentOwner.feedback = failureFeedback(command, failure, authorityReads); publish(currentOwner);
       let authorityRefreshed = false;
       let authorityRefreshReads: readonly PublicContentAuthorityEvidence[] = [];
       let authorityRefreshFailure: ContentAuthorityRefreshFailure | null = null;
       if (failure.retryPolicy === "refresh") {
-        const refresh = await refreshContentMutationAuthority(command.readAuthority);
+        const refresh = await refreshContentMutationAuthority(() => command.readAuthority(repository));
+        if (!currentFlight()) return "failure";
         if (refresh.status === "success") {
-          if (scope.active) {
-            command.acceptAuthority(refresh.authority);
-            authorityRefreshReads = command.authorityEvidence(refresh.authority);
-            authorityRefreshed = true;
-          }
-        } else {
-          authorityRefreshFailure = refresh.failure;
-        }
+          refresh.authority.accept();
+          if (!currentFlight()) return "failure";
+          authorityRefreshReads = refresh.authority.evidence; authorityRefreshed = true;
+        } else authorityRefreshFailure = refresh.failure;
       }
-      if (scope.active) {
-        publish({
-          status: "failure",
-          operation: command.operation,
-          targetId: command.targetId,
-          authorityReads,
-          authorityRefreshed,
-          authorityRefreshReads,
-          authorityRefreshFailure,
-          ...failure,
-        });
-      }
-      return authorityRefreshed ? "conflict-refreshed" : "failure";
+      if (!currentFlight()) return "failure";
+      currentOwner.feedback = failureFeedback(command, failure, authorityReads, authorityRefreshed, authorityRefreshReads, authorityRefreshFailure);
+      publish(currentOwner); return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {
-      scope.inFlight = false;
+      if (current(lease) && currentOwner.flight === ticket) currentOwner.flight = null;
     }
-  }, [token, publish, sessionBinding]);
+  }
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    connect() {
+      const currentOwner: MutationOwner = { active: true, lease: null, pending: suspendedPending, flight: null,
+        feedback: suspendedPending ? interrupted(suspendedPending.command) : { status: "idle" } };
+      suspendedPending = null; owner = currentOwner; publish(currentOwner);
+      return () => {
+        currentOwner.active = false; currentOwner.lease?.gate.close();
+        if (owner === currentOwner) {
+          suspendedPending = currentOwner.pending;
+          if (suspendedPending && currentOwner.flight) suspendedPending.uncertain = true;
+          owner = null; snapshot = initialSnapshot; notify();
+        }
+      };
+    },
+    observe(active: boolean) {
+      const currentOwner = owner;
+      if (!currentOwner?.active || !active) return;
+      const lease: MutationLease = { owner: currentOwner, gate: createScreenRequestGate(upstream), active: true };
+      currentOwner.lease = lease; lease.gate.open(); publish(currentOwner);
+      return () => {
+        lease.active = false; lease.gate.close();
+        if (!currentOwner.active || currentOwner !== owner || currentOwner.lease !== lease) return;
+        currentOwner.lease = null; currentOwner.flight = null;
+        if (currentOwner.pending) { currentOwner.pending.uncertain = true; currentOwner.feedback = interrupted(currentOwner.pending.command); }
+        publish(currentOwner);
+      };
+    },
+    execute<T>(lease: MutationLease | null, command: MutationCommand<T>, retry: boolean): Promise<ContentMutationOutcome> {
+      if (!current(lease) || !binding || binding.length < 16 || lease.owner.flight) return Promise.resolve("failure");
+      const previous = lease.owner.pending;
+      if (previous || retry) return previous && retry && previous.source === command ? run(lease, previous) : Promise.resolve("failure");
+      return run(lease, { source: command, command: captureCommand(command),
+        idempotencyKey: createSessionBoundIdempotencyKey(binding, command.operation), receipt: null, uncertain: false });
+    },
+    retry(lease: MutationLease | null) {
+      return current(lease) && lease.owner.pending ? run(lease, lease.owner.pending) : Promise.resolve<ContentMutationOutcome>("failure");
+    },
+    reset(lease: MutationLease | null) {
+      if (!current(lease) || lease.owner.flight || lease.owner.pending) return;
+      lease.owner.feedback = { status: "idle" }; publish(lease.owner);
+    },
+  };
+}
 
-  const retry = useCallback((): Promise<ContentMutationOutcome> => {
-    const scope = scopeRef.current;
-    const current = scope?.active && scope.token === token ? scope.pending : null;
-    return current ? execute(current.command, true) : Promise.resolve("failure");
-  }, [execute, token]);
-
-  const feedback = boundFeedback.token === token ? boundFeedback.value : { status: "idle" } as const;
-  return { feedback, busy: feedback.status === "submitting", execute, reset, retry };
+export function useContentMutationController(sessionBinding: string | null, targetScope = "", visible = true) {
+  const activity = useScreenRequestGate(visible);
+  const identity = useMemo(() => ({ sessionBinding, targetScope }), [sessionBinding, targetScope]);
+  const store = useMemo(() => createMutationStore(identity.sessionBinding, activity.client), [activity.client, identity]);
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  useLayoutEffect(() => store.connect(), [store]);
+  useLayoutEffect(() => store.observe(activity.active), [activity.active, activity.revision, store]);
+  const lease = activity.active && snapshot.lease?.active && snapshot.lease.owner.active ? snapshot.lease : null;
+  return { feedback: snapshot.feedback, busy: snapshot.feedback.status === "submitting",
+    execute: <T,>(command: MutationCommand<T>, retry = false) => store.execute(lease, command, retry),
+    reset: () => store.reset(lease), retry: () => store.retry(lease) };
 }

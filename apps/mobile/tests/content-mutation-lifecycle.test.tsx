@@ -29,7 +29,7 @@ it.each(["success", "network", "conflict"] as const)("lets the new account act w
   expect(next.mutate).toHaveBeenCalledTimes(1); expect(result.current.busy).toBe(true);
   await act(async () => {
     if (outcome === "success") oldWrite.resolve(receipt);
-    else oldWrite.reject(new MobileApiError({ kind: outcome === "network" ? "network" : "http", code: "OLD", message: "old", status: outcome === "conflict" ? 409 : undefined }));
+    else oldWrite.reject(new MobileApiError({ kind: outcome === "network" ? "network" : "server", code: "OLD", message: "old", status: outcome === "conflict" ? 409 : undefined }));
     await oldTask;
   });
   expect(old.readAuthority).not.toHaveBeenCalled(); expect(old.acceptAuthority).not.toHaveBeenCalled();
@@ -65,7 +65,12 @@ it("preserves the same retry key when other commands or reset try to replace an 
   await act(async () => { result.current.reset(); await result.current.execute(other); await result.current.execute(other, true); });
   expect(other.mutate).not.toHaveBeenCalled(); expect(result.current.feedback.status).toBe("failure");
   await act(async () => { await result.current.retry(); });
-  expect(pending.mutate.mock.calls[1]).toEqual(pending.mutate.mock.calls[0]);
+  expect(pending.mutate).toHaveBeenCalledTimes(2);
+  const first = pending.mutate.mock.calls[0], retry = pending.mutate.mock.calls[1];
+  if (!first || !retry) throw new Error("Expected both original-command attempts");
+  expect(first[0]).toEqual(expect.any(String));
+  expect(retry[0]).toBe(first[0]);
+  expect(retry[1]).toEqual(expect.objectContaining({ setReaction: expect.any(Function), getContentAuthority: expect.any(Function) }));
   expect(pending.acceptAuthority).toHaveBeenCalledOnce();
 });
 
@@ -82,7 +87,7 @@ it("does not read or publish after unmount and a duplicate tap sends only once",
 
 it("releases a resolved conflict after refreshing authority so the next deliberate action can proceed", async () => {
   const conflict = command("conflict"), next = command("next");
-  conflict.mutate.mockRejectedValue(new MobileApiError({ kind: "http", code: "CONFLICT", message: "changed", status: 409 }));
+  conflict.mutate.mockRejectedValue(new MobileApiError({ kind: "server", code: "CONFLICT", message: "changed", status: 409 }));
   const { result } = renderHook(() => useContentMutationController("synthetic-account-A", "work"));
   await act(async () => { expect(await result.current.execute(conflict)).toBe("conflict-refreshed"); });
   expect(conflict.acceptAuthority).toHaveBeenCalledOnce();
