@@ -1,0 +1,31 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > denies merchant access and separates AI, moderation and account permissions
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > suspends access, preserves idempotency and rejects stale status changes
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > protects management identities and deletion workflow
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > adjusts only available credits with version checks and a replay-safe audit
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > serializes concurrent admissions under the edited limit without invoking a provider
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > denies expired budgets and suspended DB admissions
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > routes APP submissions into the manual queue and publishes only after versioned approval
+ ↓ tests/integration/platform-supervision-postgres.test.ts > platform supervision real database > applies an activated exact-match platform rule to APP publication fields
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/platform-supervision-postgres.test.ts > platform supervision real database
+error: password authentication failed for user "phase32_reg_6877ae0a07e344a28b24583e5bbf5c67_test"
+ ❯ parseErrorMessage ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:394:8
+ ❯ Parser.handlePacket ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:212:18
+ ❯ Parser.parse ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:105:29
+ ❯ Socket.<anonymous> ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/index.ts:7:47
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 145, severity: 'FATAL', code: '28P01', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'auth.c', routine: 'auth_failed' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 skipped (8)
+   Start at  03:04:04
+   Duration  637ms (transform 346ms, setup 0ms, import 460ms, tests 17ms, environment 0ms)
+

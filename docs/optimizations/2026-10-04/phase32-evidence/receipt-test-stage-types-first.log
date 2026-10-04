@@ -1,0 +1,30 @@
+[91merror[0m[90m TS5012: [0mCannot read file 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/vitest/globals.d.ts': Cannot read C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/vitest/globals.d.ts.
+  The file is in the program because:
+    Entry point of type library 'vitest/globals' specified in compilerOptions
+[91merror[0m[90m TS6053: [0mFile 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/vitest/globals.d.ts' not found.
+  The file is in the program because:
+    Entry point of type library 'vitest/globals' specified in compilerOptions
+[96mserver/storage/postgres/database.ts[0m:[93m3[0m:[93m77[0m - [91merror[0m[90m TS2307: [0mCannot find module 'pg' or its corresponding type declarations.
+
+[7m3[0m import { Pool, type PoolClient, type PoolConfig, type QueryResultRow } from "pg";
+[7m [0m [91m                                                                            ~~~~[0m
+[96mserver/storage/postgres/database.ts[0m:[93m3[0m:[93m77[0m - [91merror[0m[90m TS5012: [0mCannot read file 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/@types/pg/index.d.ts': Cannot read C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/@types/pg/index.d.ts.
+
+[7m3[0m import { Pool, type PoolClient, type PoolConfig, type QueryResultRow } from "pg";
+[7m [0m [91m                                                                            ~~~~[0m
+[96mserver/storage/postgres/database.ts[0m:[93m101[0m:[93m28[0m - [91merror[0m[90m TS7006: [0mParameter 'error' implicitly has an 'any' type.
+
+[7m101[0m     this.#pool.on("error", error => { observeConnectionFailure("POSTGRES_IDLE_CONNECTION_FAILED", error); });
+[7m   [0m [91m                           ~~~~~[0m
+[96mserver/storage/postgres/database.ts[0m:[93m108[0m:[93m27[0m - [91merror[0m[90m TS7006: [0mParameter 'error' implicitly has an 'any' type.
+
+[7m108[0m       this.#pool.connect((error, client) => {
+[7m   [0m [91m                          ~~~~~[0m
+[96mserver/storage/postgres/database.ts[0m:[93m108[0m:[93m34[0m - [91merror[0m[90m TS7006: [0mParameter 'client' implicitly has an 'any' type.
+
+[7m108[0m       this.#pool.connect((error, client) => {
+[7m   [0m [91m                                 ~~~~~~[0m
+[96mtests/integration/content-mutation-receipt-postgres.test.ts[0m:[93m4[0m:[93m59[0m - [91merror[0m[90m TS2307: [0mCannot find module 'vitest' or its corresponding type declarations.
+
+[7m4[0m import { afterAll, beforeAll, describe, expect, it } from "vitest";
+[7m [0m [91m                                                          ~~~~~~~~[0m

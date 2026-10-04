@@ -1,0 +1,28 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > persists the original descriptor before upload and only then commits completion 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > resumes by reading the original object without another PUT 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > rejects a mismatched stored write receipt: owner 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > rejects a mismatched stored write receipt: hash 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > rejects a mismatched stored write receipt: length 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > rejects a mismatched stored write receipt: expiry 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > rejects a publication intent belonging to another attempt before object IO 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > does not complete when storage outcome is unknown 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > keeps the original validated bytes even if the caller mutates its buffer during preparation 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > does not publish after cancellation during object IO 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > revalidates resumed bytes before completion (0) 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > revalidates resumed bytes before completion (1) 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > rejects resume identity substitution before storage access 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > connects the main claim/safety/invocation pipeline to private publication 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > does not fall back to generic fail/requeue after upload failure 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > bounds a provider hang and ignores its late output 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > refuses a stale fence before marking provider invocation 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > does not invoke the provider for a safety review decision 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts > leaves an empty queue alone 0ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  03:06:21
+   Duration  401ms (transform 129ms, setup 0ms, import 239ms, tests 16ms, environment 0ms)
+

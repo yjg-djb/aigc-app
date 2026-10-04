@@ -1,0 +1,24 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "docker",
+    "exec",
+    "ido-designer-flow-20260924",
+    "psql",
+    "-U",
+    "agent_app_test",
+    "-d",
+    "agent_app",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    "create database phase32_reg_cdd542b85e3f4815980422e2e03b6d78"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:04:13.178072+00:00",
+  "finishedAt": "2026-10-04T19:04:13.440249+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\notification-postgres-create.log",
+  "bytes": 16,
+  "sha256": "691e4b64d448c6cffd680247056c2f445e4fbf2dcbc9be821934064e906d1ce7"
+}

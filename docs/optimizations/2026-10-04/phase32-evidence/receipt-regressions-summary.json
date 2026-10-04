@@ -1,0 +1,54 @@
+{
+  "kind": "recorded_execution_metadata",
+  "runs": [
+    {
+      "suite": "content-community-postgres",
+      "exitCode": 1,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_91a1836cde81438e98ad314b96230472",
+      "raw": "content-community-postgres-phase32.log"
+    },
+    {
+      "suite": "management-app-joint-postgres",
+      "exitCode": 0,
+      "environmentVariable": "MANAGEMENT_APP_TEST_DATABASE_URL",
+      "database": "suite-owned unique UUID",
+      "raw": "management-app-joint-postgres-phase32.log"
+    },
+    {
+      "suite": "platform-supervision-postgres",
+      "exitCode": 1,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_6877ae0a07e344a28b24583e5bbf5c67",
+      "raw": "platform-supervision-postgres-phase32.log"
+    },
+    {
+      "suite": "public-content-entity-postgres",
+      "exitCode": 0,
+      "environmentVariable": "AGENT_APP_TEST_DATABASE_URL",
+      "database": "suite-owned unique UUID",
+      "raw": "public-content-entity-postgres-phase32.log"
+    },
+    {
+      "suite": "account-postgres",
+      "exitCode": 1,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_f91364f0735c4ba0969423455175a857",
+      "raw": "account-postgres-phase32.log"
+    },
+    {
+      "suite": "notification-postgres",
+      "exitCode": 1,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_cdd542b85e3f4815980422e2e03b6d78",
+      "raw": "notification-postgres-phase32.log"
+    },
+    {
+      "suite": "identity-profile-sync-postgres",
+      "exitCode": 0,
+      "environmentVariable": "IDENTITY_PROFILE_TEST_DATABASE_URL",
+      "database": "suite-owned unique UUID",
+      "raw": "identity-profile-sync-postgres-phase32.log"
+    }
+  ]
+}

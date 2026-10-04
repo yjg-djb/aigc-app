@@ -1,0 +1,82 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > persists the original descriptor before upload and only then commits completion 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > resumes by reading the original object without another PUT 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: owner 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: hash 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: length 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: expiry 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > rejects a publication intent belonging to another attempt before object IO 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > does not complete when storage outcome is unknown 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > keeps the original validated bytes even if the caller mutates its buffer during preparation 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > does not publish after cancellation during object IO 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > revalidates resumed bytes before completion (0) 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > revalidates resumed bytes before completion (1) 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > rejects resume identity substitution before storage access 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > connects the main claim/safety/invocation pipeline to private publication 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > does not fall back to generic fail/requeue after upload failure 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > bounds a provider hang and ignores its late output 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > refuses a stale fence before marking provider invocation 0ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > does not invoke the provider for a safety review decision 6ms
+   → promise resolved "{ …(29) }" instead of rejecting
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > leaves an empty queue alone 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts > does not invoke the provider for a safety review decision
+AssertionError: promise resolved "{ …(29) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "attempt_count": 1,
++   "available_at": "2027-01-01T00:00:00.000Z",
++   "billing_price_version": "synthetic",
++   "cancel_requested_at": null,
++   "completed_at": null,
++   "created_at": "2027-01-01T00:00:00.000Z",
++   "error_code": null,
++   "error_message": null,
++   "estimated_credits": 1,
++   "id": "8aea4117-d33c-4004-b062-b973c7e3350e",
++   "image_url": null,
++   "input": {},
++   "input_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "kind": "product",
++   "lease_owner": "private-worker",
++   "lease_until": "2027-01-01T00:00:00.000Z",
++   "max_attempts": 3,
++   "mode": "live",
++   "model": "synthetic",
++   "project_id": null,
++   "prompt": "synthetic",
++   "provider": "synthetic",
++   "provider_invoked": false,
++   "retryable": true,
++   "started_at": "2027-01-01T00:00:00.000Z",
++   "status": "processing",
++   "storage_path": null,
++   "updated_at": "2027-01-01T00:00:00.000Z",
++   "user_id": "8a6ec842-5ee4-4951-8d19-e1fbbb914836",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-baseline/tests/unit/ai-private-publication.test.ts:93:56
+     91| it("does not invoke the provider for a safety review decision", async …
+     92|   const s = workerSetup(); s.methods.claimNext.mockResolvedValue({ ...…
+     93|   await expect(s.worker.processNext(fence.workerId, 60)).rejects.toThr…
+       |                                                        ^
+     94| });
+     95| it("leaves an empty queue alone", async () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  03:06:20
+   Duration  416ms (transform 130ms, setup 0ms, import 245ms, tests 21ms, environment 0ms)
+

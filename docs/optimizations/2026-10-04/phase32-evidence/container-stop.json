@@ -1,0 +1,11 @@
+{
+  "command": [
+    "docker",
+    "stop",
+    "ido-designer-flow-20260924"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.46,
+  "rawLog": "container-stop.log",
+  "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+}

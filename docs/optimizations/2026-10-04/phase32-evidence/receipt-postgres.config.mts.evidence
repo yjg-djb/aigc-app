@@ -1,0 +1,4 @@
+export default {
+  esbuild: { target: "es2023", tsconfigRaw: { compilerOptions: { useDefineForClassFields: true, verbatimModuleSyntax: true } } },
+  test: { environment: "node", include: ["tests/integration/content-mutation-receipt-postgres.test.ts"], testTimeout: 30_000, hookTimeout: 60_000 },
+};

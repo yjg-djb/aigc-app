@@ -1,0 +1,22 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "docker",
+    "exec",
+    "ido-designer-flow-20260924",
+    "psql",
+    "-U",
+    "agent_app_test",
+    "-d",
+    "agent_app",
+    "-Atc",
+    "select datname from pg_database where not datistemplate and datname <> 'postgres' order by datname"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:06:08.551780+00:00",
+  "finishedAt": "2026-10-04T19:06:08.810092+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-databases-after.log",
+  "bytes": 10,
+  "sha256": "be544b0d5ca68c3f3282f0b0595168a1b74a1430c37d32184237a0129bf56758"
+}

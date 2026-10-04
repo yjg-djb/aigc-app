@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\baseline.config.ts",
+    "--reporter=verbose"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 5.13,
+  "rawLog": "publication-receipt-baseline.log",
+  "sha256": "f58f5df1abdbca19c66224be3e5ab07e33e80836410b336f59f2bc329111540b"
+}

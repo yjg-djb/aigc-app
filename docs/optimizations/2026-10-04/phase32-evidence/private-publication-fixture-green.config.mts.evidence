@@ -1,0 +1,1 @@
+export default {"root": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt", "test": {"environment": "node", "fileParallelism": false, "include": ["C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/private-publication-green.test.ts"]}};

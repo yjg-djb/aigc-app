@@ -1,0 +1,180 @@
+{
+  "scope": "schema smoke; not additional business cases",
+  "database": "phase32_smoke_cc4aeb3abd9e45e8b274d5875d50c824",
+  "passed": true,
+  "stagedSchemaSha256": "ddd49b42d01910ba55e7ce09e5050c251c24e5ff7d9d5d08c4fc974b97058475",
+  "checksum": "6f1efcea97949bc1e886bf66cd4470cd57aaab1654457518e9bb8b2ba489fedc",
+  "baseManifest": {
+    "count": 93,
+    "last": "0093_ai_generation_job_state_authority"
+  },
+  "steps": [
+    "actual base migrations applied",
+    "absent overlay rejected",
+    "explicit installer accepted",
+    "read-only transaction verification accepted",
+    "idempotent installer accepted with unchanged ledger"
+  ],
+  "cleanup": {
+    "databaseDropped": true
+  },
+  "catalog": {
+    "constraints": [
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipt_action_check",
+        "definition": "CHECK ((action = ANY (ARRAY['create'::text, 'publish'::text, 'withdraw'::text])))",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipt_event_check",
+        "definition": "CHECK ((((action = 'create'::text) AND (creation_event_id IS NOT NULL) AND (publication_event_id IS NULL) AND (response_status = 201)) OR ((action = ANY (ARRAY['publish'::text, 'withdraw'::text])) AND (creation_event_id IS NULL) AND (publication_event_id IS NOT NULL) AND (response_status = 200))))",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipt_event_snapshot_check",
+        "definition": "CHECK (((jsonb_typeof(event_snapshot) = 'object'::text) AND (octet_length((event_snapshot)::text) <= 131072)))",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipt_fingerprint_check",
+        "definition": "CHECK (((request_fingerprint ~ '^[a-f0-9]{64}$'::text) AND (event_fingerprint ~ '^[a-f0-9]{64}$'::text)))",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipt_intent_check",
+        "definition": "CHECK (((jsonb_typeof(request_intent) = 'object'::text) AND (octet_length((request_intent)::text) <= 131072)))",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipt_response_check",
+        "definition": "CHECK (((jsonb_typeof(response_item) = 'object'::text) AND (octet_length((response_item)::text) <= 262144)))",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_creation_event_id_fkey",
+        "definition": "FOREIGN KEY (creation_event_id) REFERENCES content_creation_events(id) ON DELETE CASCADE",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_creation_event_id_key",
+        "definition": "UNIQUE (creation_event_id)",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_creation_id_fkey",
+        "definition": "FOREIGN KEY (creation_id) REFERENCES creation_projects(id) ON DELETE CASCADE",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_owner_id_fkey",
+        "definition": "FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_pkey",
+        "definition": "PRIMARY KEY (source_event_key)",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_publication_event_id_fkey",
+        "definition": "FOREIGN KEY (publication_event_id) REFERENCES content_publication_events(id) ON DELETE CASCADE",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.receipts",
+        "conname": "receipts_publication_event_id_key",
+        "definition": "UNIQUE (publication_event_id)",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.schema_version",
+        "conname": "schema_version_pkey",
+        "definition": "PRIMARY KEY (version)",
+        "convalidated": true,
+        "condeferrable": false
+      },
+      {
+        "relation": "content_mutation_receipts.schema_version",
+        "conname": "schema_version_version_check",
+        "definition": "CHECK ((version = 1))",
+        "convalidated": true,
+        "condeferrable": false
+      }
+    ],
+    "functions": [
+      {
+        "proname": "guard_receipt",
+        "proconfig": [
+          "search_path=pg_catalog, public",
+          "row_security=off"
+        ],
+        "prosecdef": true,
+        "owner": "agent_app_test"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "content_mutation_receipts.receipts_creation_event_id_key",
+        "indisvalid": true,
+        "indisready": true,
+        "indislive": true,
+        "indisunique": true
+      },
+      {
+        "name": "content_mutation_receipts.receipts_pkey",
+        "indisvalid": true,
+        "indisready": true,
+        "indislive": true,
+        "indisunique": true
+      },
+      {
+        "name": "content_mutation_receipts.receipts_publication_event_id_key",
+        "indisvalid": true,
+        "indisready": true,
+        "indislive": true,
+        "indisunique": true
+      },
+      {
+        "name": "content_mutation_receipts.schema_version_pkey",
+        "indisvalid": true,
+        "indisready": true,
+        "indislive": true,
+        "indisunique": true
+      }
+    ],
+    "policies": [
+      {
+        "polname": "receipt_owner",
+        "polroles": [
+          0
+        ],
+        "expression": "(owner_id = (NULLIF(current_setting('app.account_id'::text, true), ''::text))::uuid)"
+      }
+    ]
+  }
+}

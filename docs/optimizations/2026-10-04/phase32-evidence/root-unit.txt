@@ -1,0 +1,138 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > returns structured 400 responses for invalid account versions over real loopback HTTP without mutating authority 156ms
+ ✓ tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > verifies account profile/preferences receipts then authoritative GET, including replay and stale versions 139ms
+ ✓ tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > crosses address/cart serializers, checkout intent, pending-order replay and authority recovery 358ms
+ ✓ tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > uses real PostgreSQL content serializers for draft 201 replay, publication 200 and authoritative public/owned GET 165ms
+ ✓ tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > fails closed on mismatched intent headers, legacy checkout shape and wrong submission scope through real routes 49ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > preserves PostgreSQL sub-millisecond precision in content cursors 3ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > forwards private collection pages and rejects loose page limits 2ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > forwards owned-publication cursor pages and rejects invalid page sizes 2ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > returns the validated idempotency key and replay state as response headers 1ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > returns idempotency receipts for draft creation and publication writes 0ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > binds public feed and comment cursors to the optional-auth query scope and rejects loose limits 1ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > reissues repository keysets as scoped public cursors before returning a page 1ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > returns idempotency receipts for favorite set-state and serves exact authority 0ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > fails before writing when the request header and body keys differ 0ms
+ ✓ tests/unit/content-community-routes.test.ts > content community idempotency receipts > fails draft creation before writing when request keys differ 0ms
+ × tests/unit/content-community-routes.test.ts > content community idempotency receipts > keeps publication creation callable without an object this binding 3ms
+   → repository.publishRequest is not a function
+ ✓ tests/unit/ai-private-publication.test.ts > persists the original descriptor before upload and only then commits completion 5ms
+ ✓ tests/unit/ai-private-publication.test.ts > resumes by reading the original object without another PUT 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: owner 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: hash 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: length 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > rejects a mismatched stored write receipt: expiry 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > rejects a publication intent belonging to another attempt before object IO 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > does not complete when storage outcome is unknown 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > keeps the original validated bytes even if the caller mutates its buffer during preparation 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > does not publish after cancellation during object IO 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > revalidates resumed bytes before completion (0) 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > revalidates resumed bytes before completion (1) 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > rejects resume identity substitution before storage access 0ms
+ ✓ tests/unit/ai-private-publication.test.ts > connects the main claim/safety/invocation pipeline to private publication 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > does not fall back to generic fail/requeue after upload failure 1ms
+ ✓ tests/unit/ai-private-publication.test.ts > bounds a provider hang and ignores its late output 4ms
+ ✓ tests/unit/ai-private-publication.test.ts > refuses a stale fence before marking provider invocation 0ms
+ × tests/unit/ai-private-publication.test.ts > does not invoke the provider for a safety review decision 6ms
+   → promise resolved "{ …(29) }" instead of rejecting
+ ✓ tests/unit/ai-private-publication.test.ts > leaves an empty queue alone 0ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > decodes bounded creation and favorite continuation pages 2ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > requires a matching creation receipt before exact authoritative reread 1ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > rejects creation pages and writes without exact HTTP or Request-ID evidence 0ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > rejects a creation authority payload that differs from the caller intent 0ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > requires favorite receipt equality and exact authoritative reread 0ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > rejects missing favorite HTTP and Request-ID evidence before authority 0ms
+ ✓ tests/unit/owned-collections-web-api.test.ts > Web private collection API authority > requires HTTP 200 plus exact authority when removing a favorite 0ms
+ ✓ tests/unit/content-safety-authorization.test.ts > content safety platform authorization > uses database permissions instead of the broad identity role 3ms
+ ✓ tests/unit/content-safety-authorization.test.ts > content safety platform authorization > requires AAL2 and exact header/body keys before moderation 7ms
+ ✓ tests/unit/content-safety-authorization.test.ts > content safety platform authorization > forwards platform content idempotency headers through the routes 1ms
+ ✓ tests/unit/content-safety-pagination.test.ts > content safety pagination > preserves microseconds and binds case and event cursors to administrator scope 2ms
+ ✓ tests/unit/content-safety-pagination.test.ts > content safety pagination > strictly validates queue, type and 1-50 page sizes 1ms
+ ✓ tests/unit/content-safety-pagination.test.ts > content safety pagination > forwards normalized pages through the service 2ms
+ ✓ tests/unit/content-safety-pagination.test.ts > content safety pagination > forwards cursor query parameters through both routes 1ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > keeps omitted defaults unresolved and separate from explicit null and values 3ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > takes a deep frozen copy instead of retaining the caller's changing input 6ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > ignores transport and unused fields but preserves all supplied business fields 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > does not apply current defaults until the caller deliberately normalizes 1ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > retains invalid business input so replay capture cannot silently replace it with defaults 1ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: NaN 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: Infinity 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: () => "value" 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: Mon Oct 05 2026 08:00:00 GMT+0800 (中国标准时间) 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > rejects cycles and oversized JSON before retaining an intent 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > preserves the existing 64 KiB draft payload allowance inside its larger envelope 0ms
+ ✓ tests/unit/content-publication-request.test.ts > publication request intent capture > still rejects draft payload one byte above the existing 64 KiB limit 0ms
+ ✓ tests/unit/content-community.test.ts > content community context > classifies allowed, review and blocked policy inputs 2ms
+ ✓ tests/unit/content-community.test.ts > content community context > normalizes private creation payloads without deriving production types from fixtures 1ms
+ ✓ tests/unit/content-community.test.ts > content community context > normalizes publication versions while preserving only authoritative asset fields 1ms
+ ✓ tests/unit/content-community.test.ts > content community context > accepts GitHub report categories and validates comment input 0ms
+ ✓ tests/unit/content-community.test.ts > content community context > round-trips stable cursors and canonical fingerprints 12ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/ai-private-publication.test.ts > does not invoke the provider for a safety review decision
+AssertionError: promise resolved "{ …(29) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "attempt_count": 1,
++   "available_at": "2027-01-01T00:00:00.000Z",
++   "billing_price_version": "synthetic",
++   "cancel_requested_at": null,
++   "completed_at": null,
++   "created_at": "2027-01-01T00:00:00.000Z",
++   "error_code": null,
++   "error_message": null,
++   "estimated_credits": 1,
++   "id": "4d90425f-2048-4804-910f-d119f25ed71a",
++   "image_url": null,
++   "input": {},
++   "input_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "kind": "product",
++   "lease_owner": "private-worker",
++   "lease_until": "2027-01-01T00:00:00.000Z",
++   "max_attempts": 3,
++   "mode": "live",
++   "model": "synthetic",
++   "project_id": null,
++   "prompt": "synthetic",
++   "provider": "synthetic",
++   "provider_invoked": false,
++   "retryable": true,
++   "started_at": "2027-01-01T00:00:00.000Z",
++   "status": "processing",
++   "storage_path": null,
++   "updated_at": "2027-01-01T00:00:00.000Z",
++   "user_id": "7649f495-ac4b-497c-8029-df152d6be9e0",
+  }
+
+ ❯ tests/unit/ai-private-publication.test.ts:93:56
+     91| it("does not invoke the provider for a safety review decision", async …
+     92|   const s = workerSetup(); s.methods.claimNext.mockResolvedValue({ ...…
+     93|   await expect(s.worker.processNext(fence.workerId, 60)).rejects.toThr…
+       |                                                        ^
+     94| });
+     95| it("leaves an empty queue alone", async () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/content-community-routes.test.ts > content community idempotency receipts > keeps publication creation callable without an object this binding
+TypeError: repository.publishRequest is not a function
+ ❯ publish server/orchestration/content-community-service.ts:17:280
+
+ ❯ tests/unit/content-community-routes.test.ts:156:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 6 passed (8)
+      Tests  2 failed | 64 passed (66)
+   Start at  03:02:00
+   Duration  3.57s (transform 782ms, setup 0ms, import 1.12s, tests 966ms, environment 1ms)
+

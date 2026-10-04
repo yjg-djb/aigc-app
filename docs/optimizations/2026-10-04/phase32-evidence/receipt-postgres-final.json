@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres.config.mts",
+    "tests/integration/content-mutation-receipt-postgres.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:00:54.311521+00:00",
+  "finishedAt": "2026-10-04T19:01:01.991973+00:00",
+  "exitCode": 1,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-final.log",
+  "bytes": 12197,
+  "sha256": "3d85a46ebd326d5a6d39bc45697a2e5f9dfbfc228e191fde27e51a0edb953a83"
+}

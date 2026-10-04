@@ -1,0 +1,9 @@
+{
+  "baseline": "phase31-evidence/lint-results.json",
+  "files": 2264,
+  "errors": 0,
+  "warnings": 101,
+  "added": [],
+  "removed": [],
+  "note": "Full run and final 13-file target lint. Later changes were test fixtures only; final strict checks and relevant PG reruns passed."
+}

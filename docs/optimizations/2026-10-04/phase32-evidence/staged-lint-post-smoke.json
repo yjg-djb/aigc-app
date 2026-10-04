@@ -1,0 +1,22 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\check-staged-lint.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 4.69,
+  "rawLog": "staged-lint-post-smoke.log",
+  "rawBytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "Staged files only; no actual source synchronization, no DB/provider/build or emit.",
+  "stagedSourceHashes": {
+    "server/context/content-community.ts": "8ca17ba583e97afa0d718787734c5870427cd46523d6d390053950633e29398b",
+    "server/orchestration/content-community-service.ts": "a6429f5c8a7c3d5132d6f1b17e1ca033fe814b7623a1844aebc6004c6f1de123",
+    "server/storage/postgres/content-community-repository.ts": "cd74f49f1ada24941cc08d1a8ce79d1757a8640aeff762a30b7ba53e1891478d",
+    "server/storage/postgres/content-mutation-receipt-schema.ts": "ddd49b42d01910ba55e7ce09e5050c251c24e5ff7d9d5d08c4fc974b97058475",
+    "tests/unit/content-publication-request.test.ts": "14d7ba8e4774eb89f955ee47aa72eb616f546ed3744c2b45dd1f0053da2093d5"
+  },
+  "coverageNote": "Hash inventory narrowed to the five runner entries. The separately owned mobile-current-api fixture was not checked by this command. Raw output, exit and command are unchanged."
+}

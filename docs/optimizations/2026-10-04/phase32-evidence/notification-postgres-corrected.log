@@ -1,0 +1,13 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > paginates minimal notifications at microsecond precision with constant queries and account-bound cursors 32ms
+ ✓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > keeps reads pure and versions exact idempotent read and preference writes 132ms
+ ✓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > claims transactional outbox pages concurrently in one statement and isolates a poison event 44ms
+ ✓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > applies content preferences in one statement and records suppression or dead-letter outcomes 18ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  03:05:36
+   Duration  4.20s (transform 232ms, setup 0ms, import 316ms, tests 3.73s, environment 0ms)
+

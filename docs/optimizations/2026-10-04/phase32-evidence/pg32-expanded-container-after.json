@@ -1,0 +1,17 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "docker",
+    "inspect",
+    "ido-designer-flow-20260924",
+    "--format",
+    "{{.Config.Image}} {{.State.Status}}"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:13:16.276538+00:00",
+  "finishedAt": "2026-10-04T19:13:16.447195+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-after.log",
+  "bytes": 19,
+  "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+}

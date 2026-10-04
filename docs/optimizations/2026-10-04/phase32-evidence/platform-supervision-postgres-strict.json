@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+    "tests/integration/platform-supervision-postgres.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:11:41.701923+00:00",
+  "finishedAt": "2026-10-04T19:11:47.012963+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-strict.log",
+  "bytes": 1644,
+  "sha256": "536c46eeab105a5e1cff043f103c92f671d0d4cf9dce85e789e7682a1d1dffd7"
+}

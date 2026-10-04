@@ -1,0 +1,153 @@
+{
+  "baseline": "dbe7b318369894035b4783a317ddf9698a9e3e58",
+  "dependencySources": [
+    {
+      "path": "tests/unit/ai-private-publication.test.ts",
+      "baselineSha256": "a5d8335055ce6313d312899d1bc8d6be52594de5207b0fa0114115de7dfe9919",
+      "actualSha256": "b32cbe69f799d1bdeab0ba07f162087e1101b81719d144dc9736d0fd98a62d22",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/orchestration/ai-private-generation-worker.ts",
+      "baselineSha256": "70a091974b629de44c395484424b1f06e187df50f0878ad003191a706aa24c75",
+      "actualSha256": "4d4829210af486a4ff79512234940fb91c282552c7942f339796b17ed83256ec",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/orchestration/ai-private-publication-service.ts",
+      "baselineSha256": "f2b69b75e26b285bc1a5e6785f29685e099be2967e7f237dc3830b99b62600ba",
+      "actualSha256": "185cf9c9db9b3f566802cd597be38bd0b731fae9e55edb5998e24ebd8ac2ff25",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-private-publication.ts",
+      "baselineSha256": "6ca08635d73fdbe75ccd3ebbee4c42d69742a50eb688f366b49e4382c070acd4",
+      "actualSha256": "dbb8d8331b804e47b224ffe5a0086659a8dd2f3ce01c487058d45aadec8533f8",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-private-result.ts",
+      "baselineSha256": "5ae4ebe91156b2858feaaea3b74232b6a0cf2433adf5d21465dca7247950fd21",
+      "actualSha256": "c9100fee8302d616d576352a490cdc00832dc49b9ddc6dbb17172eaf9e276ca2",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-generation.ts",
+      "baselineSha256": "20c6d53819b1ea0129985986f4ba5bf7bda55e608cec415b5cbdf551852d3f7e",
+      "actualSha256": "234f8bab052b922adc8e7ba6e7af362142beac0a8aaf146646a9923a45ac0a79",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-guide.ts",
+      "baselineSha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7",
+      "actualSha256": "de568a320ee9afa173a5d4756c203f64661db903ff16abd06d58fad2f3abe68a",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/account.ts",
+      "baselineSha256": "3af77918903d4e5929d99adc9b35819377c3be8f0feabfdf523c1a3c25f0685e",
+      "actualSha256": "0134a7b2bfbe469fbb7e4c3247b685d7a3723903a985731c53f3fb4fe11d9536",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-generation-safety-text.ts",
+      "baselineSha256": "394424f6370938746cbd8307d26f2c637d715a83f4e9293c92be10e5839b3ebd",
+      "actualSha256": "394424f6370938746cbd8307d26f2c637d715a83f4e9293c92be10e5839b3ebd",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-private-storage-identity.ts",
+      "baselineSha256": "b3d341a1bc023d2dcee687375b000bd8a5399d7f065c2b6fb467b9fb895d9582",
+      "actualSha256": "8ad57b55a6edc45640cecbadfb6cad47fba31e36f060f1e3a3e0c9afe40347ab",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "tests/fixtures/private-result-s3.ts",
+      "baselineSha256": "f0d91a20fbe62a440705b429fc1c2de0483d0e5f2746bbc1f8b909ff442b58da",
+      "actualSha256": "a8d9ff5842727556daa7754329c7a37f1ab496254670e7cc47fd4d84be753121",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/engines/ai-private-result-storage.ts",
+      "baselineSha256": "a6c6a9b6300a7e21c240dde8ff4a64daa8bc3e5a77185f2074e7496acc30bf2c",
+      "actualSha256": "f208ffd8303bfcbdd906e3db5f973feaaa24a404e03373dfd42eded308f98b7d",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/ai-private-cleanup.ts",
+      "baselineSha256": "16cc7e5e3a4fbdb967a42abc41f8517c681baa964e6bd017c94218d54bba276a",
+      "actualSha256": "f681af4cdff21cb40574d13f427de68753dc37d1703c90821f07f40444185db8",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/engines/private-storage-metadata.ts",
+      "baselineSha256": "b5a896c16358f5c20bdad32237c010e8d13c48b496cb444e19a5435359ea7afe",
+      "actualSha256": "03c092a2ae2a20b2e1288e352544341f3b94fea33213c9dc209a6d277d92912a",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/try-on-person-media.ts",
+      "baselineSha256": "e22da9e3e91bf1afbd462a7fc34a266e7574d9ec85693f34e9c1e6939d4d7943",
+      "actualSha256": "e7fcc3fc406d8cf97c03eb600e5aabfe92d29ddb1bde2f9fd9e313768abe03d1",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/agent-safety-review.ts",
+      "baselineSha256": "1270fe40325406a4285867a5c23546426e960fc0ae7e5f040b069243717e0c73",
+      "actualSha256": "5f0b165eba7cd6731033253ba62a78506b29b50630f6131b20099348e081c31a",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/agent-company-asset.ts",
+      "baselineSha256": "071b5f66b6308ee94563ec5716715487e1b9efaf0821eee8cc0097f44be64759",
+      "actualSha256": "3ead698f68b56f2c980734fa052f9020a1ea7293a35c174f1bf9375238308199",
+      "equalIgnoringCRLF": true
+    },
+    {
+      "path": "server/context/designer-delivery-copy.ts",
+      "baselineSha256": "5526f389d0525abbc924a0ac9bc8d1ec54d098f88a6950adbbf8adc55456bea5",
+      "actualSha256": "5526f389d0525abbc924a0ac9bc8d1ec54d098f88a6950adbbf8adc55456bea5",
+      "equalIgnoringCRLF": true
+    }
+  ],
+  "runs": [
+    {
+      "name": "private-publication-checkpoint-red",
+      "argv": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\vitest\\vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\private-publication-checkpoint-red.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 0.866,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\private-publication-checkpoint-red.log",
+      "rawSha256": "c6596f071c8f49798a099e2d2d8ed35f5e57a96441d288d5237a343f44a0da9c"
+    },
+    {
+      "name": "private-publication-fixture-green",
+      "argv": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\vitest\\vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\private-publication-fixture-green.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.857,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\private-publication-fixture-green.log",
+      "rawSha256": "5106997af54601b2a84c4540e1d5395d0fee85b1e5f7eba4825a5b1fe5fabb87"
+    }
+  ],
+  "testCount": 19,
+  "newTests": 0,
+  "actualFilesModified": [],
+  "stagedCorrection": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\tests\\unit\\ai-private-publication.test.ts",
+  "stagedCorrectionSha256": "a3c8658b3682144d6239493a782e0d647eb4e9c8027777e4889e204c24a98a4c",
+  "boundary": "The checkpoint runtime dependency closure is materialized from git. The corrected staged test runs actual unchanged production via absolute import substitutions only. No real provider or storage IO."
+}

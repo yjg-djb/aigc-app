@@ -1,0 +1,61 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import type { IdentityPrincipal } from "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/context/account.ts";
+import { contentFingerprint } from "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/context/content-community.ts";
+import { createPostgresContentRepository } from "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/content-community-repository.ts";
+import { createPostgresDatabase } from "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/database.ts";
+import { applyPostgresMigrations } from "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/migrations.ts";
+import { postgresSchemaMigrations } from "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/schema-migrations.ts";
+
+const databaseName = `phase32_${randomUUID().replaceAll("-", "")}`;
+const admin = createPostgresDatabase({ connectionString: "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app", applicationName: "phase32-baseline-admin" });
+const database = createPostgresDatabase({ connectionString: `postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/${databaseName}`, applicationName: "phase32-baseline" });
+const repository = createPostgresContentRepository(database);
+const owner: IdentityPrincipal = { accountId: randomUUID(), subject: randomUUID(), issuer: "synthetic", email: "publication@example.test", displayName: "Synthetic publication owner", avatarUrl: null, role: "consumer", assuranceLevel: "aal1", authenticationMethods: [] };
+let created = false;
+beforeAll(async () => {
+  await admin.query(`create database ${databaseName}`); created = true;
+  await applyPostgresMigrations(database, postgresSchemaMigrations);
+  await repository.ensurePrincipal(owner);
+}, 30_000);
+afterAll(async () => {
+  try { await database.close(); }
+  finally { try { if (created) await admin.query(`drop database ${databaseName} with (force)`); } finally { await admin.close(); } }
+});
+async function draft() {
+  const key = randomUUID(), input = { product_id: null, title: "Original draft", payload: { title: "Original draft", story: "Original story" } };
+  const fingerprint = contentFingerprint(input);
+  const receipt = await repository.saveCreation(owner.accountId, input, key, fingerprint);
+  return { key, input, fingerprint, receipt, id: String(receipt.item.id) };
+}
+async function publish(id: string, expectedVersion: number) {
+  const key = randomUUID(), input = { expectedVersion, contentKind: "product" as const, title: "Public title", body: "Public story", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
+  const fingerprint = contentFingerprint({ creationId: id, input });
+  const receipt = await repository.publish(owner.accountId, id, input, key, fingerprint, "allow");
+  return { key, input, fingerprint, receipt };
+}
+async function withdraw(id: string, version: number) {
+  const key = randomUUID(), reason = "The owner withdrew this work", fingerprint = contentFingerprint({ creationId: id, version, why: reason });
+  const receipt = await repository.withdraw(owner.accountId, id, version, reason, key, fingerprint);
+  return { key, version, reason, fingerprint, receipt };
+}
+it("recovers the original draft receipt after the work was published", async () => {
+  const d = await draft(); await publish(d.id, 0);
+  const replay = await repository.saveCreation(owner.accountId, d.input, d.key, d.fingerprint);
+  expect(replay.replayed).toBe(true); expect(replay.item).toEqual(d.receipt.item);
+});
+it("recovers the original publish receipt after a later withdrawal", async () => {
+  const d = await draft(), p = await publish(d.id, 0); await withdraw(d.id, 1);
+  const replay = await repository.publish(owner.accountId, d.id, p.input, p.key, p.fingerprint, "allow");
+  expect(replay.replayed).toBe(true); expect(replay.item).toEqual(p.receipt.item);
+});
+it("recovers the original withdrawal receipt after a later publication", async () => {
+  const d = await draft(); await publish(d.id, 0); const w = await withdraw(d.id, 1); await publish(d.id, 2);
+  const replay = await repository.withdraw(owner.accountId, d.id, w.version, w.reason, w.key, w.fingerprint);
+  expect(replay.replayed).toBe(true); expect(replay.item).toEqual(w.receipt.item);
+});
+it("keeps original-key conflicting requests rejected", async () => {
+  const d = await draft(), p = await publish(d.id, 0); await withdraw(d.id, 1);
+  const changed = { ...p.input, title: "Changed intent" };
+  await expect(repository.publish(owner.accountId, d.id, changed, p.key, contentFingerprint({ creationId: d.id, input: changed }), "allow")).rejects.toMatchObject({ code: "CONTENT_PUBLICATION_IDEMPOTENCY_CONFLICT" });
+});

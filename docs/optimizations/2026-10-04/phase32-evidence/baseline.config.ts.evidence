@@ -1,0 +1,6 @@
+import { defineConfig } from "vitest/config";
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+export default defineConfig({
+  root: actual,
+  test: { environment: "node", include: ["C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/publication-receipt-baseline.test.ts"], fileParallelism: false },
+});

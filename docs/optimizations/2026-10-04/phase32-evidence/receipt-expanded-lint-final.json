@@ -1,0 +1,18 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "tests/integration/content-mutation-receipt-postgres.test.ts",
+    "tests/integration/content-community-postgres.test.ts",
+    "tests/integration/platform-supervision-postgres.test.ts",
+    "tests/integration/management-app-joint-postgres.test.ts"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:11:17.454853+00:00",
+  "finishedAt": "2026-10-04T19:11:18.536893+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-expanded-lint-final.log",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

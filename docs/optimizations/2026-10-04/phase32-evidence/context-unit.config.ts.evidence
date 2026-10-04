@@ -1,0 +1,6 @@
+import { defineConfig } from "vitest/config";
+const stage = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32";
+export default defineConfig({
+  root: "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  test: { environment: "node", include: [`${stage}/tests/unit/content-publication-request.test.ts`], fileParallelism: false },
+});

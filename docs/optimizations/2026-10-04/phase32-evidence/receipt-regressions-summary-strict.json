@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "runs": [
+    {
+      "suite": "content-community-postgres",
+      "exitCode": 0,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_1d570f375ca64ec0806918434c80496f",
+      "raw": "content-community-postgres-strict.log"
+    },
+    {
+      "suite": "platform-supervision-postgres",
+      "exitCode": 0,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_24136d3814104183bfc23450bebfc379",
+      "raw": "platform-supervision-postgres-strict.log"
+    }
+  ]
+}

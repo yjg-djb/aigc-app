@@ -1,0 +1,36 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > mobile favorites traverse the real HTTP routes, receipts and PostgreSQL with account isolation
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > isolates private creations and keeps draft creation replay-safe
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates private collections with minimal one-query projections, microseconds and account-bound cursors
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates owned publications without duplicates and preserves account isolation
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > publishes and withdraws with version and idempotency protection
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > atomically audits publication review and appeal decisions
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > rejects client-injected publication assets and accepts an owned server asset
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > keeps likes and comments replay-safe and projects preference-aware notifications
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > keeps follow and save activation, removal, and replay bound to exact intents
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > supports report, atomic audited moderation, appeal and restoration
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > enforces database content roles before reading or moderating
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates public feed and comments without duplicates using viewer and target-bound microsecond cursors
+ ↓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates case and event evidence with one-query minimal projections and actor-bound microsecond cursors
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract
+error: password authentication failed for user "phase32_reg_91a1836cde81438e98ad314b96230472_test"
+ ❯ parseErrorMessage ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:394:8
+ ❯ Parser.handlePacket ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:212:18
+ ❯ Parser.parse ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:105:29
+ ❯ Socket.<anonymous> ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/index.ts:7:47
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 145, severity: 'FATAL', code: '28P01', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'auth.c', routine: 'auth_failed' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  13 skipped (13)
+   Start at  03:03:52
+   Duration  654ms (transform 348ms, setup 0ms, import 465ms, tests 22ms, environment 0ms)
+

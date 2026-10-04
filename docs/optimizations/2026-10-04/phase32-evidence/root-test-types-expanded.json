@@ -1,0 +1,13 @@
+{
+  "name": "root-test-types-expanded",
+  "command": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\root-test-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 3.0,
+  "rawLog": "root-test-types-expanded.txt",
+  "rawBytes": 4040,
+  "sha256": "5b6a132a1403960923cbd3a7330dc78bb37abcd9a76d584453fe2679450cd431"
+}

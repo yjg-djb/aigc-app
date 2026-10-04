@@ -1,0 +1,33 @@
+{
+  "kind": "recorded_execution_metadata",
+  "runs": [
+    {
+      "suite": "content-community-postgres",
+      "exitCode": 0,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_4802a8f7c13348ee9dc324d019b21093",
+      "raw": "content-community-postgres-corrected.log"
+    },
+    {
+      "suite": "platform-supervision-postgres",
+      "exitCode": 0,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_453cf0f851054ef687d40fa589a246b1",
+      "raw": "platform-supervision-postgres-corrected.log"
+    },
+    {
+      "suite": "account-postgres",
+      "exitCode": 0,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_9a57e1f636c54876b480555a42ee1457",
+      "raw": "account-postgres-corrected.log"
+    },
+    {
+      "suite": "notification-postgres",
+      "exitCode": 0,
+      "environmentVariable": "TEST_DATABASE_URL",
+      "database": "phase32_reg_69a91e8775d640618265eb8286c62f2a",
+      "raw": "notification-postgres-corrected.log"
+    }
+  ]
+}

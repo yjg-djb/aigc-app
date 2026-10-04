@@ -1,0 +1,24 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "docker",
+    "exec",
+    "ido-designer-flow-20260924",
+    "psql",
+    "-U",
+    "agent_app_test",
+    "-d",
+    "agent_app",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    "drop database if exists phase32_reg_4802a8f7c13348ee9dc324d019b21093 with (force)"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:05:21.273524+00:00",
+  "finishedAt": "2026-10-04T19:05:21.587326+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-drop-corrected.log",
+  "bytes": 14,
+  "sha256": "6e0504038d9284f24a4e629866b4a95050b3e6c28d03d72a3068b6023026ad30"
+}

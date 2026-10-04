@@ -1,0 +1,34 @@
+{
+  "kind": "recorded_execution_metadata",
+  "sourceOwner": "creation_display_audit",
+  "baseline": "dbe7b318369894035b4783a317ddf9698a9e3e58",
+  "checkpoint": "checkpoint/uiux-42-phase32-20261005",
+  "copyManifest": "source-copy.json",
+  "scope": "Four backend production files and one pure context unit file; copied exactly after root review and isolated schema smoke. No consumer UI, SDK, dependency, build, deployment or live write.",
+  "checks": {
+    "contextUnit": { "passed": 12, "exitCode": 0, "metadata": "context-unit.json", "rawLog": "context-unit.log" },
+    "stagedStrictNoUnchecked": { "diagnostics": 0, "exitCode": 0, "metadata": "staged-types-post-smoke.json", "rawLog": "staged-types-post-smoke.log" },
+    "stagedTargetLint": { "errors": 0, "warnings": 0, "exitCode": 0, "metadata": "staged-lint-post-smoke.json", "rawLog": "staged-lint-post-smoke.log" },
+    "independentSchemaSmoke": { "owner": "aftersales_contract_audit", "result": "Install, read-only verify and reinstall passed on the third isolated run; no repetition by this agent.", "metadata": "receipt-schema-smoke-third-verification.json", "rawLog": "receipt-schema-smoke-third-run.log" }
+  },
+  "runnerBoundary": "The TypeScript compiler host reads the five staged contents at their eventual actual paths with strict/noUnchecked and no emit. This is not root tsc -b or an actual whole-repository result. ESLint stdin uses the existing actual config. Hash coverage includes exactly those five entries, excluding the separately owned current-api SQL fixture.",
+  "retainedIntermediateEvidence": [
+    "staged-lint.log: one newly unused publicationReplay helper warning; the dead helper was removed, not disabled.",
+    "receipt-schema-smoke-first-run.log and second-run.log: genuine 42601 failures. Adding END's semicolon alone did not explain or fix the failure; the second run's position located an unparenthesized CASE inside PL/pgSQL IF. Parenthesizing CASE fixed parsing. Nullable column ACL expansion also replaced an empty ACL array before successful verification.",
+    "The pure context boundary tests demonstrate normalizeCreation's compact JSON 64 KiB allowance. PostgreSQL retains its pre-existing jsonb text size constraint, whose spaces can make its exact stored boundary differ. No old schema limit was weakened."
+  ],
+  "implementation": [
+    "Required publishRequest captures original JSON field presence; the original six-argument publish remains available. Both use the same original-event transaction lock before first-time default normalization, policy and reference validation.",
+    "Save, publish and withdraw verify the explicit overlay before business writes, lock the current active profile and owned target, and atomically persist the original event and immutable original DTO. Legacy missing receipts are explicitly unavailable and are never synthesized from current mutable rows.",
+    "Caller fingerprint alone is not a request proof. A separate internally computed frozen intent and complete original event snapshot are bound. Event timestamps use UTC microsecond strings so different session TimeZone settings do not invalidate genuine original evidence.",
+    "Receipt UPDATE/direct DELETE and parent-present event DELETE are rejected. Only true owner/creation cascades can remove receipts. Definer checks do not mistake RLS-hidden parents for absent parents.",
+    "An explicitly provisioned runtime role may receive schema USAGE, ledger SELECT, and receipt SELECT/INSERT. PUBLIC/column PUBLIC grants, grant options, other runtime write privileges and guard execution grants fail structural verification. No roles or privileges are automatically provisioned.",
+    "Date serialization directly uses Date.toISOString to preserve driver milliseconds. It does not establish ordering for two governance transitions in the same millisecond."
+  ],
+  "limitations": [
+    "The trusted repository's single privateCreation serializer owns all DTO fields. The DB guard independently verifies full original event evidence, ownership/action/version/core state/payload and exact DTO keys; it is not a second full DTO decoder or protection against arbitrary privileged runtime SQL.",
+    "An explicit independently versioned schema installation is required before the three consumer write paths can work. This agent did not install any database schema or run DB/provider calls; local smoke and business PG are separately owned.",
+    "No change to durable mobile pending-key storage, private AI to public publication bridge, consumer UI, native admission, deployment or real-device acceptance.",
+    "New context cases were not claimed to be baseline red. The original three real PG replay failures and one conflict control are root's separately preserved pre-implementation evidence. Final whole-repository and PG/HTTP results are coordinated by root."
+  ]
+}

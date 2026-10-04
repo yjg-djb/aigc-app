@@ -1,0 +1,12 @@
+export default {
+  esbuild: { target: "es2023", tsconfigRaw: { compilerOptions: { useDefineForClassFields: true, verbatimModuleSyntax: true } } },
+  test: { environment: "node", include: [
+    "tests/integration/content-community-postgres.test.ts",
+    "tests/integration/management-app-joint-postgres.test.ts",
+    "tests/integration/platform-supervision-postgres.test.ts",
+    "tests/integration/public-content-entity-postgres.test.ts",
+    "tests/integration/account-postgres.test.ts",
+    "tests/integration/notification-postgres.test.ts",
+    "tests/integration/identity-profile-sync-postgres.test.ts",
+  ], testTimeout: 30_000, hookTimeout: 60_000 },
+};

@@ -1,0 +1,21 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > keeps omitted defaults unresolved and separate from explicit null and values 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > takes a deep frozen copy instead of retaining the caller's changing input 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > ignores transport and unused fields but preserves all supplied business fields 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > does not apply current defaults until the caller deliberately normalizes 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > retains invalid business input so replay capture cannot silently replace it with defaults 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: NaN 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: Infinity 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: () => "value" 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: Mon Oct 05 2026 08:00:00 GMT+0800 (中国标准时间) 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > rejects cycles and oversized JSON before retaining an intent 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > preserves the existing 64 KiB draft payload allowance inside its larger envelope 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase32/tests/unit/content-publication-request.test.ts > publication request intent capture > still rejects draft payload one byte above the existing 64 KiB limit 0ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  02:49:47
+   Duration  215ms (transform 45ms, setup 0ms, import 61ms, tests 12ms, environment 0ms)
+

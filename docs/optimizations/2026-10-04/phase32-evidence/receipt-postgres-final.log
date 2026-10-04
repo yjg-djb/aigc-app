@@ -1,0 +1,81 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+Synthetic receipt database created: phase32_68b323c1bcb14e6fb5ddd7b7fc32f184
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > returns the original draft DTO after publication without changing current authority 102ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > returns the original publication DTO after withdrawal 86ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > returns the original withdrawal DTO after republication 100ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > returns the original pending-review DTO after same-version moderation 62ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > binds omitted raw defaults before later versions change the current title and version 103ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > distinguishes an omitted field from a newly explicit field on the same raw key 53ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > does not recompute old asset defaults or require a deleted reference during receipt replay 89ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > serializes concurrent identical raw publication commands to one event and receipt 58ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > serializes conflicting same-key commands without a second mutation 61ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > binds normalized payload and decision even when a caller reuses the old event fingerprint 92ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects changed draft and withdrawal intent without trusting caller fingerprints 124ms
+ × tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > preserves the existing PostgreSQL 64 KiB payload boundary and service oversized rejection 40ms
+   → new row for relation "creation_projects" violates check constraint "creation_projects_private_payload_bounds"
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > does not let one original publication key address another owned creation 96ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > keeps identical client keys independent between active owners 67ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rechecks current account status before both original replay and new write 49ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > does not disclose an original receipt after ownership changed 72ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > marks an old draft event without its original DTO as unrecoverable 24ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > reports missing legacy HTTP receipt before comparing its old normalized fingerprint format 50ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > reports a legacy withdrawal without a receipt instead of treating current state as proof 59ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > verifies installed schema with only SELECT and permits explicit idempotent installation 18ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > allows an explicitly granted least-privilege runtime role to verify the overlay 12ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for missing overlay before any consumer mutation 43ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for partial overlay before any consumer mutation 50ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for wrong ledger overlay before any consumer mutation 47ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for disabled guard overlay before any consumer mutation 53ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for missing RLS overlay before any consumer mutation 65ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for public grants overlay before any consumer mutation 67ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for public column grants overlay before any consumer mutation 75ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for ledger default drift overlay before any consumer mutation 60ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > fails closed for changed guard overlay before any consumer mutation 70ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > refuses to repair a partial installation implicitly or through its explicit installer 7ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rolls back the whole publication when content_publication_events insertion fails 42ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rolls back the whole publication when content_mutation_receipts.receipts insertion fails 38ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rolls back draft creation and its event when receipt persistence fails 14ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rolls back withdrawal when its original DTO cannot be persisted 57ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects direct receipt update or delete without forgetting the original key 51ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects deleting either original event while its real parent and owner remain 57ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects replay after original publication event reason was rewritten 71ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects replay after original publication event from_version was rewritten 68ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects replay after original publication event metadata was rewritten 77ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects replay after original publication event created_at was rewritten 68ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > rejects replay after the original draft event timestamp was rewritten 33ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > keeps true creation deletion cascades compatible 63ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > keeps true account deletion cascades compatible 65ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > does not mistake an RLS-hidden parent for a deleted parent during event cascade 47ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > replays the exact original event across UTC and Asia/Shanghai sessions 115ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > retains driver Date milliseconds when same-version authority advances 47ms
+ ✓ tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > recovers a lost HTTP receipt through the unchanged mobile typed client then reads advanced authority 197ms
+Synthetic receipt database dropped: phase32_68b323c1bcb14e6fb5ddd7b7fc32f184
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/content-mutation-receipt-postgres.test.ts > immutable consumer content receipts in real PostgreSQL > preserves the existing PostgreSQL 64 KiB payload boundary and service oversized rejection
+error: new row for relation "creation_projects" violates check constraint "creation_projects_private_payload_bounds"
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg@8.16.3/node_modules/pg/lib/client.js:545:17
+ ❯ Object.query server/storage/postgres/database.ts:69:24
+     67|       try {
+     68|         requireConnected(lease);
+     69|         const result = await lease.client.query<QueryResultRow>(statem…
+       |                        ^
+     70|         requireConnected(lease);
+     71|         return mapQueryResult<Row>(result);
+ ❯ server/storage/postgres/content-community-repository.ts:162:25
+ ❯ PostgresDatabase.run server/storage/postgres/database.ts:137:16
+ ❯ tests/integration/content-mutation-receipt-postgres.test.ts:180:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 614, severity: 'ERROR', code: '23514', detail: 'Failing row contains (6fb3ee2f-0978-4388-971c-3557a1126715, ce3bcb91-4cf1-41a4-913e-1c92fec19bfc, , , null, design, draft, active, private, null, 2026-10-04 19:00:59.744149+00, 2026-10-04 19:00:59.744149+00, null, Payload boundary, {"story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..., draft, 0, null, {}, allow, {}, null, null, null, null, null, 0, 0, 0).', hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: undefined, schema: 'public', table: 'creation_projects', dataType: undefined, constraint: 'creation_projects_private_payload_bounds', file: 'execMain.c', routine: 'ExecConstraints' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 47 passed (48)
+   Start at  03:00:54
+   Duration  7.22s (transform 289ms, setup 0ms, import 401ms, tests 6.67s, environment 0ms)
+

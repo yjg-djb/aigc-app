@@ -1,0 +1,14 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\check-receipt-test-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T18:54:00.004518+00:00",
+  "finishedAt": "2026-10-04T18:54:01.162414+00:00",
+  "exitCode": 1,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-types-first.log",
+  "bytes": 2651,
+  "sha256": "8dbf288b6a9b5457490e1ecf3d9c2e3e3c8bed4f1f8ea4572b3874428d2d797e"
+}

@@ -1,0 +1,23 @@
+{
+  "scope": "schema smoke; not additional business cases",
+  "database": "phase32_smoke_aeb9355aa1d7462098b4d651c911bff2",
+  "passed": false,
+  "stagedSchemaSha256": "202c761152ff8d523ef87bd898fdaf3053e76aa4cd0f70ed752162a386ad17f8",
+  "checksum": "7b5fbda63b7266bdd59d4233bcd96d49779555c0eb303e3b7fb138e9e21b9cce",
+  "baseManifest": {
+    "count": 93,
+    "last": "0093_ai_generation_job_state_authority"
+  },
+  "steps": [
+    "actual base migrations applied",
+    "absent overlay rejected"
+  ],
+  "cleanup": {
+    "databaseDropped": true
+  },
+  "error": {
+    "name": "error",
+    "code": "42601",
+    "message": "syntax error at end of input"
+  }
+}

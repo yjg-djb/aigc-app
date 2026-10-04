@@ -1,0 +1,30 @@
+[96mtests/integration/content-community-postgres.test.ts[0m:[93m51[0m:[93m14[0m - [91merror[0m[90m TS2532: [0mObject is possibly 'undefined'.
+
+[7m51[0m       expect((await database.query<{ n: string }>("select count(*) n from content_favorite_mutation_receipts where user_id=$1::uuid and idempotency_key=$2::uuid", [principal.accountId, key])).rows[0].n).toBe("1");
+[7m  [0m [91m             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mtests/integration/platform-supervision-postgres.test.ts[0m:[93m81[0m:[93m66[0m - [91merror[0m[90m TS2353: [0mObject literal may only specify known properties, and 'credit_delta' does not exist in type '{ action: string; expected_version: number; reason: string; idempotency_key: `${string}-${string}-${string}-${string}-${string}`; }'.
+
+[7m81[0m     await expect(change(operator, user.accountId, { ...quota(2), credit_delta: -100000 })).rejects.toMatchObject({ statusCode: 409 });
+[7m  [0m [91m                                                                 ~~~~~~~~~~~~[0m
+[96mtests/integration/platform-supervision-postgres.test.ts[0m:[93m89[0m:[93m59[0m - [91merror[0m[90m TS2353: [0mObject literal may only specify known properties, and 'active_limit' does not exist in type '{ action: string; expected_version: number; reason: string; idempotency_key: `${string}-${string}-${string}-${string}-${string}`; }'.
+
+[7m89[0m     await change(operator, user.accountId, { ...quota(2), active_limit: 0, credit_delta: 0 });
+[7m  [0m [91m                                                          ~~~~~~~~~~~~[0m
+[96mtests/integration/platform-supervision-postgres.test.ts[0m:[93m111[0m:[93m82[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ expectedVersion: number; contentKind: "design"; title: string; body: string; coverAssetRef: null; videoAssetRef: null; relatedProductIds: never[]; }' is not assignable to parameter of type 'PublicationInput'.
+  Types of property 'contentKind' are incompatible.
+    Type '"design"' is not assignable to type '"product" | "scene" | "video"'.
+
+[7m111[0m     await expect(oldRepository.publish(user.accountId, String(oldSaved.item.id), oldInput, randomUUID(), contentFingerprint(oldInput), "allow")).rejects.toThrow("CONTENT_GOVERNANCE_REQUIRES_REVIEW");
+[7m   [0m [91m                                                                                 ~~~~~~~~[0m
+[96mtests/integration/platform-supervision-postgres.test.ts[0m:[93m115[0m:[93m62[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ expectedVersion: number; contentKind: "design"; title: string; body: string; coverAssetRef: null; videoAssetRef: null; relatedProductIds: never[]; }' is not assignable to parameter of type 'PublicationInput'.
+  Types of property 'contentKind' are incompatible.
+    Type '"design"' is not assignable to type '"product" | "scene" | "video"'.
+
+[7m115[0m     const result = await content.publish(user.accountId, id, input, randomUUID(), contentFingerprint(input), "allow");
+[7m   [0m [91m                                                             ~~~~~[0m
+[96mtests/integration/platform-supervision-postgres.test.ts[0m:[93m132[0m:[93m73[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ expectedVersion: number; contentKind: "design"; title: string; body: string; coverAssetRef: null; videoAssetRef: null; relatedProductIds: never[]; }' is not assignable to parameter of type 'PublicationInput'.
+  Types of property 'contentKind' are incompatible.
+    Type '"design"' is not assignable to type '"product" | "scene" | "video"'.
+
+[7m132[0m     await expect(content.publish(user.accountId, String(saved.item.id), input, randomUUID(), contentFingerprint(input), "allow")).rejects.toMatchObject({ code: "SENSITIVE_POLICY_BLOCKED" });
+[7m   [0m [91m                                                                        ~~~~~[0m

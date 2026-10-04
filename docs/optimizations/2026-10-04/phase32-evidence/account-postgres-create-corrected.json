@@ -1,0 +1,24 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "docker",
+    "exec",
+    "ido-designer-flow-20260924",
+    "psql",
+    "-U",
+    "agent_app_test",
+    "-d",
+    "agent_app",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    "create database phase32_reg_9a57e1f636c54876b480555a42ee1457"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "startedAt": "2026-10-04T19:05:28.136697+00:00",
+  "finishedAt": "2026-10-04T19:05:28.424815+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\account-postgres-create-corrected.log",
+  "bytes": 16,
+  "sha256": "691e4b64d448c6cffd680247056c2f445e4fbf2dcbc9be821934064e906d1ce7"
+}

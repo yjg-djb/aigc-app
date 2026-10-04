@@ -1,0 +1,69 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps two real identities isolated and versioned
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > persists privacy preferences per account
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > exports only the owner snapshot and rejects cross-account downloads
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > schedules and cancels deletion during the seven-day cooling-off window
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'account' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'AI generation' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'commerce' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'after-sales' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'content' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'merchant catalog' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'product governance' synchronization preserves revoked admins and ordinary identity roles
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps C administrator reads forbidden after real GET /api/account until an explicit operator reauthorization
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > honors an administrator revocation that commits while identity synchronization waits for the role row
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new deletion and cancellation commands in deletion_executing even with a stale scheduled request
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new deletion and cancellation commands in deleted even with a stale scheduled request
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > fails closed when an active profile still has a scheduled deletion row
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not cancel a scheduled request unless the profile is also scheduled
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > serializes competing new deletion keys into one request and one explicit conflict
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > serializes competing cancellation keys without a second state change
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps historical deletion and cancellation replays separate from the current request
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps foreign cancellation requests isolated even if both accounts are scheduled
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects request deletion after a competing terminal transition wins the profile lock
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects cancel deletion after a competing terminal transition wins the profile lock
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > commits cancellation before a later conditional execution can claim the scheduled account
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps terminal identity data and roles unchanged during service access: deletion_executing
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps terminal identity data and roles unchanged during service access: deleted
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not recreate removed preferences from a terminal identity: deletion_executing
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not recreate removed preferences from a terminal identity: deleted
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves identity synchronization and roles for editable state active
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves identity synchronization and roles for editable state deletion_scheduled
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not synchronize identity after a competing terminal transition commits
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > holds the identity profile lock until preference and role synchronization commit
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new profile writes in deletion_executing without mutation or receipt
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new profile writes in deleted without mutation or receipt
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves profile edits during the deletion cooling-off period
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > replays a completed profile receipt after deletion without a fresh write
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects a profile write when the account row is missing
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > checks the committed terminal state when deletion wins the profile row lock
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps the lifecycle lock through the profile write and receipt
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new preferences writes in deletion_executing without mutation or receipt
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new preferences writes in deleted without mutation or receipt
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves preferences edits during the deletion cooling-off period
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > replays a completed preferences receipt after deletion without a fresh write
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects a preferences write when the account row is missing
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > checks the committed terminal state when deletion wins the preferences row lock
+ ↓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps the lifecycle lock through the preferences write and receipt
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/account-postgres.test.ts > account PostgreSQL contract
+error: password authentication failed for user "phase32_reg_f91364f0735c4ba0969423455175a857_test"
+ ❯ parseErrorMessage ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:394:8
+ ❯ Parser.handlePacket ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:212:18
+ ❯ Parser.parse ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:105:29
+ ❯ Socket.<anonymous> ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/index.ts:7:47
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 145, severity: 'FATAL', code: '28P01', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'auth.c', routine: 'auth_failed' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  46 skipped (46)
+   Start at  03:04:11
+   Duration  828ms (transform 499ms, setup 0ms, import 654ms, tests 13ms, environment 0ms)
+

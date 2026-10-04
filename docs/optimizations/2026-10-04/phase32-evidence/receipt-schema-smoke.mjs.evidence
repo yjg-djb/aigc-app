@@ -1,0 +1,86 @@
+// Isolated PostgreSQL schema smoke only; no business test count or live service.
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const stage = dirname(fileURLToPath(import.meta.url));
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const version = process.argv[2] ?? "first";
+assert(/^[a-z0-9-]+$/.test(version));
+const { createPostgresDatabase } = await import(pathToFileURL(`${actual}/server/storage/postgres/database.ts`).href);
+const { applyPostgresMigrations } = await import(pathToFileURL(`${actual}/server/storage/postgres/migrations.ts`).href);
+const { postgresSchemaMigrations } = await import(pathToFileURL(`${actual}/server/storage/postgres/schema-migrations.ts`).href);
+const schemaPath = join(stage, "server/storage/postgres/content-mutation-receipt-schema.ts");
+const { installContentMutationReceiptSchema: install, verifyContentMutationReceiptSchema: verify,
+  contentMutationReceiptChecksum: checksum } = await import(pathToFileURL(schemaPath).href);
+const name = `phase32_smoke_${randomUUID().replaceAll("-", "")}`;
+assert(/^phase32_smoke_[a-f0-9]{32}$/.test(name));
+const connectionString = "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app";
+const admin = createPostgresDatabase({ connectionString, applicationName: "phase32-schema-smoke-admin" });
+const database = createPostgresDatabase({ connectionString: connectionString.replace(/agent_app$/, name), applicationName: "phase32-schema-smoke" });
+const report = { scope: "schema smoke; not additional business cases", database: name, passed: false,
+  stagedSchemaSha256: createHash("sha256").update(await readFile(schemaPath)).digest("hex"), checksum,
+  baseManifest: { count: postgresSchemaMigrations.length, last: postgresSchemaMigrations.at(-1)?.id }, steps: [], cleanup: {} };
+let created = false;
+function tracing(tx) {
+  return { async query(statement, parameters) {
+    try {
+      const result = await tx.query(statement, parameters);
+      console.log(JSON.stringify({ query: statement, rows: result.rows, rowCount: result.rowCount }));
+      return result;
+    } catch (error) { console.log(JSON.stringify({ query: statement, error: { code: error.code, message: error.message,
+      position: error.position, internalPosition: error.internalPosition, internalQuery: error.internalQuery, where: error.where } })); throw error; }
+  } };
+}
+const traced = { ...database, run: operation => database.run(tx => operation(tracing(tx))) };
+try {
+  await admin.query(`create database ${name}`); created = true;
+  await applyPostgresMigrations(database, postgresSchemaMigrations);
+  report.steps.push("actual base migrations applied");
+  await assert.rejects(verify(database), { code: "CONTENT_MUTATION_RECEIPT_SCHEMA_REQUIRED", statusCode: 503 });
+  report.steps.push("absent overlay rejected");
+  await install(traced);
+  report.steps.push("explicit installer accepted");
+  const catalogFixture = [];
+  await database.run(async tx => {
+    await tx.query("set transaction read only");
+    await verify({ async query(statement, parameters = []) {
+      const result = await tracing(tx).query(statement, parameters);
+      catalogFixture.push({ statement, parameters, rows: result.rows, rowCount: result.rowCount });
+      return result;
+    } });
+  });
+  await writeFile(join(stage, "schema-catalog-fixture.json"), JSON.stringify({
+    scope: "Captured real PG read-only catalog responses for a storage-only unit fake; not independent schema acceptance",
+    schemaSha256: report.stagedSchemaSha256, checksum, source: "receipt-schema-smoke.mjs",
+    statements: catalogFixture,
+  }, null, 2) + "\n");
+  report.steps.push("read-only transaction verification accepted");
+  const before = (await database.query("select version,checksum from content_mutation_receipts.schema_version")).rows;
+  await install(traced);
+  assert.deepEqual((await database.query("select version,checksum from content_mutation_receipts.schema_version")).rows, before);
+  report.steps.push("idempotent installer accepted with unchanged ledger");
+  const catalog = {
+    constraints: (await database.query("select conrelid::regclass::text relation,conname,pg_get_constraintdef(oid) definition,convalidated,condeferrable from pg_constraint where connamespace='content_mutation_receipts'::regnamespace order by relation,conname")).rows,
+    functions: (await database.query("select proname,proconfig,prosecdef,proowner::regrole::text owner from pg_proc where pronamespace='content_mutation_receipts'::regnamespace")).rows,
+    indexes: (await database.query("select indexrelid::regclass::text name,indisvalid,indisready,indislive,indisunique from pg_index where indrelid in('content_mutation_receipts.schema_version'::regclass,'content_mutation_receipts.receipts'::regclass) order by name")).rows,
+    policies: (await database.query("select polname,polroles,pg_get_expr(polqual,polrelid) expression from pg_policy where polrelid='content_mutation_receipts.receipts'::regclass")).rows,
+  };
+  console.log(JSON.stringify({ catalog })); report.catalog = catalog; report.passed = true;
+} catch (error) {
+  report.error = { name: error.name, code: error.code, statusCode: error.statusCode, message: error.message };
+  console.error(JSON.stringify({ failure: report.error })); process.exitCode = 1;
+} finally {
+  await database.close();
+  try {
+    if (created) await admin.query(`drop database ${name} with (force)`);
+    report.cleanup.databaseDropped = (await admin.query("select datname from pg_database where datname=$1", [name])).rows.length === 0;
+    assert.equal(report.cleanup.databaseDropped, true);
+    console.log(JSON.stringify({ cleanup: report.cleanup, database: name }));
+  } finally {
+    await admin.close();
+    await writeFile(join(stage, `receipt-schema-smoke-${version}-result.json`), JSON.stringify(report, null, 2) + "\n");
+  }
+}

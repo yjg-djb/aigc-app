@@ -1,0 +1,17 @@
+{
+  "name": "root-unit",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\root-unit.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 4.44,
+  "rawLog": "root-unit.txt",
+  "rawBytes": 12922,
+  "sha256": "303915422e8c189dfba86e93beb184915de96d59d2119fbf5bed74d03427a3f6"
+}

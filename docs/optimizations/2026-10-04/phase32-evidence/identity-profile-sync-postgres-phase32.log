@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > commerce serializes simultaneous first synchronization without secondary unique violations 2910ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > serializes first synchronization across every repository 633ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > keeps a competing repository outside the profile insert until the first transaction finishes 16ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'account' preserves consumer/store/platform projections and rejects domain or identity rebinding 59ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'commerce' preserves consumer/store/platform projections and rejects domain or identity rebinding 60ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'generation' preserves consumer/store/platform projections and rejects domain or identity rebinding 54ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'after-sales' preserves consumer/store/platform projections and rejects domain or identity rebinding 53ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'content' preserves consumer/store/platform projections and rejects domain or identity rebinding 60ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'merchant' preserves consumer/store/platform projections and rejects domain or identity rebinding 52ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'product' preserves consumer/store/platform projections and rejects domain or identity rebinding 54ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'payment' preserves consumer/store/platform projections and rejects domain or identity rebinding 50ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'settlement' preserves consumer/store/platform projections and rejects domain or identity rebinding 48ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'platform' preserves consumer/store/platform projections and rejects domain or identity rebinding 48ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'account' does not create unprovisioned management identities as consumers 6ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'commerce' does not create unprovisioned management identities as consumers 7ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'generation' does not create unprovisioned management identities as consumers 6ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'after-sales' does not create unprovisioned management identities as consumers 6ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'content' does not create unprovisioned management identities as consumers 6ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'merchant' does not create unprovisioned management identities as consumers 5ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'product' does not create unprovisioned management identities as consumers 7ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'payment' does not create unprovisioned management identities as consumers 6ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'settlement' does not create unprovisioned management identities as consumers 6ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > 'platform' does not create unprovisioned management identities as consumers 5ms
+ ✓ tests/integration/identity-profile-sync-postgres.test.ts > identity profile synchronization over PostgreSQL > rejects two account IDs claiming one issuer/subject without merging either account 11ms
+
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+   Start at  03:04:15
+   Duration  9.52s (transform 649ms, setup 0ms, import 825ms, tests 8.54s, environment 0ms)
+

@@ -1,0 +1,7 @@
+{
+  "tests/integration/content-community-postgres.test.ts": "f3b9ed3e2759e673aad1293c039791da19189f59af5381fa4e17bf476a9ba8a3",
+  "tests/integration/management-app-joint-postgres.test.ts": "a3ff567b52cbab2aa32d2f5030e2bef2bcf2dd3ae707efe68b8536e76bdab6e9",
+  "tests/integration/platform-supervision-postgres.test.ts": "1ffa24f1da00c1b0c8ebe937c62e100849c27d2ed7b4af6b50122e2f09703da8",
+  "tests/unit/mobile-current-api-payloads.test.ts": "e74cd18fd1605be4506e7a5bd47084cb89ed7064afbcaf225326e4afb847a9bd",
+  "tests/fixtures/content-mutation-schema-catalog.ts": "21962e077ddbf0c3d5f4d90d44310f94cf37fcf15ddb3875c803781be3be5c2f"
+}

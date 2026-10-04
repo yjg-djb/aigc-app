@@ -1,0 +1,27 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > paginates minimal notifications at microsecond precision with constant queries and account-bound cursors
+ ↓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > keeps reads pure and versions exact idempotent read and preference writes
+ ↓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > claims transactional outbox pages concurrently in one statement and isolates a poison event
+ ↓ tests/integration/notification-postgres.test.ts > notification PostgreSQL authority > applies content preferences in one statement and records suppression or dead-letter outcomes
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/notification-postgres.test.ts > notification PostgreSQL authority
+error: password authentication failed for user "phase32_reg_cdd542b85e3f4815980422e2e03b6d78_test"
+ ❯ parseErrorMessage ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:394:8
+ ❯ Parser.handlePacket ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:212:18
+ ❯ Parser.parse ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/parser.ts:105:29
+ ❯ Socket.<anonymous> ../../f53f/app-ui-opt/node_modules/.pnpm/pg-protocol@1.15.0/node_modules/pg-protocol/src/index.ts:7:47
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 145, severity: 'FATAL', code: '28P01', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'auth.c', routine: 'auth_failed' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 skipped (4)
+   Start at  03:04:13
+   Duration  488ms (transform 231ms, setup 0ms, import 313ms, tests 19ms, environment 0ms)
+

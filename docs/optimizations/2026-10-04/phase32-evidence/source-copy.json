@@ -1,0 +1,27 @@
+{
+  "kind": "exact_stage_to_actual_copy",
+  "baseline": "dbe7b318369894035b4783a317ddf9698a9e3e58",
+  "files": [
+    {
+      "path": "server/context/content-community.ts",
+      "sha256": "8ca17ba583e97afa0d718787734c5870427cd46523d6d390053950633e29398b"
+    },
+    {
+      "path": "server/orchestration/content-community-service.ts",
+      "sha256": "a6429f5c8a7c3d5132d6f1b17e1ca033fe814b7623a1844aebc6004c6f1de123"
+    },
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "sha256": "cd74f49f1ada24941cc08d1a8ce79d1757a8640aeff762a30b7ba53e1891478d"
+    },
+    {
+      "path": "server/storage/postgres/content-mutation-receipt-schema.ts",
+      "sha256": "ddd49b42d01910ba55e7ce09e5050c251c24e5ff7d9d5d08c4fc974b97058475"
+    },
+    {
+      "path": "tests/unit/content-publication-request.test.ts",
+      "sha256": "14d7ba8e4774eb89f955ee47aa72eb616f546ed3744c2b45dd1f0053da2093d5"
+    }
+  ],
+  "note": "Root approved phase32 synchronization; baseline contents verified before copy; no Git commit or DB operation."
+}

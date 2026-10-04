@@ -1,0 +1,849 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-04T19:14:11.922955+00:00",
+  "scope": "Phase32 synthetic local PostgreSQL and loopback HTTP regression. Owns one new test and the root-authorized minimal strict fixture corrections in two existing tests; no production or UI edits.",
+  "baseline": {
+    "owner": "root",
+    "provenance": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\baseline-provenance.json",
+    "raw": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\publication-receipt-baseline.log",
+    "businessFailures": 3,
+    "controlPassed": 1,
+    "rerunByThisAgent": false
+  },
+  "ownedTest": {
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\tests\\integration\\content-mutation-receipt-postgres.test.ts",
+    "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\tests\\integration\\content-mutation-receipt-postgres.test.ts",
+    "sha256": "49f5a2bda54fb667c6691d51af994d30c7db74e5c4d62888ea419078580d6fd5",
+    "cases": 48
+  },
+  "productionHashesAtVerificationClose": [
+    {
+      "path": "server/context/content-community.ts",
+      "sha256": "8ca17ba583e97afa0d718787734c5870427cd46523d6d390053950633e29398b"
+    },
+    {
+      "path": "server/orchestration/content-community-service.ts",
+      "sha256": "a6429f5c8a7c3d5132d6f1b17e1ca033fe814b7623a1844aebc6004c6f1de123"
+    },
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "sha256": "cd74f49f1ada24941cc08d1a8ce79d1757a8640aeff762a30b7ba53e1891478d"
+    },
+    {
+      "path": "server/storage/postgres/content-mutation-receipt-schema.ts",
+      "sha256": "ddd49b42d01910ba55e7ce09e5050c251c24e5ff7d9d5d08c4fc974b97058475"
+    }
+  ],
+  "passedCounts": {
+    "newPostgresAndHttp": 48,
+    "existingRegression": 111,
+    "total": 159
+  },
+  "successfulRuns": [
+    {
+      "passed": 48,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-third.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres.config.mts",
+        "tests/integration/content-mutation-receipt-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:02:13.803866+00:00",
+      "finishedAt": "2026-10-04T19:02:23.728307+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-third.log",
+      "bytes": 10147,
+      "sha256": "17d52e6b76c0375da97546d1944d46896dac3412c67290b0a365688b7f7e757f"
+    },
+    {
+      "passed": 13,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-strict.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/content-community-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:11:34.350483+00:00",
+      "finishedAt": "2026-10-04T19:11:41.104997+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-strict.log",
+      "bytes": 2637,
+      "sha256": "9a82342a3f0499334109554e188bc07c365b8c1dc48b943a90e1852fa5ce70aa"
+    },
+    {
+      "passed": 8,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\management-app-joint-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/management-app-joint-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:03:53.288862+00:00",
+      "finishedAt": "2026-10-04T19:04:04.285977+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\management-app-joint-postgres-phase32.log",
+      "bytes": 48941,
+      "sha256": "36dd9817c2f3e4f32c8c85d46cac9b402ecc5678fabefb12cf3f3fad2f0fc2d4"
+    },
+    {
+      "passed": 8,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-strict.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/platform-supervision-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:11:41.701923+00:00",
+      "finishedAt": "2026-10-04T19:11:47.012963+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-strict.log",
+      "bytes": 1644,
+      "sha256": "536c46eeab105a5e1cff043f103c92f671d0d4cf9dce85e789e7682a1d1dffd7"
+    },
+    {
+      "passed": 8,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\public-content-entity-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/public-content-entity-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:05.997365+00:00",
+      "finishedAt": "2026-10-04T19:04:11.257287+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\public-content-entity-postgres-phase32.log",
+      "bytes": 1954,
+      "sha256": "0e8074fad6e4ccadc02cef09f0690fbf40605044e6ef7219c6587e1a6c195247"
+    },
+    {
+      "passed": 46,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\account-postgres-corrected.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/account-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:05:28.426818+00:00",
+      "finishedAt": "2026-10-04T19:05:35.778732+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\account-postgres-corrected.log",
+      "bytes": 7698,
+      "sha256": "a5d2bc6da81f0e84a37ef951b0f41b19b5c8ab5c0acdbcb957642dd5346c0de1"
+    },
+    {
+      "passed": 4,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\notification-postgres-corrected.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/notification-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:05:36.368663+00:00",
+      "finishedAt": "2026-10-04T19:05:41.029527+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\notification-postgres-corrected.log",
+      "bytes": 978,
+      "sha256": "8faa0556db03cf27c1faa0c7f4d86099d683f93eff749fa449a690567d2a38ec"
+    },
+    {
+      "passed": 24,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\identity-profile-sync-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/identity-profile-sync-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:14.681009+00:00",
+      "finishedAt": "2026-10-04T19:04:24.652925+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\identity-profile-sync-postgres-phase32.log",
+      "bytes": 5174,
+      "sha256": "07e88a94c1b0daf97c3bf96498e63e8600bbe32d9f2c0bb3b75c735b281df96c"
+    }
+  ],
+  "typeAndLint": {
+    "standaloneStrictNoUnchecked": {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-strict-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--target",
+        "ES2022",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--lib",
+        "ES2022,DOM,DOM.Iterable",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--skipLibCheck",
+        "--types",
+        "node,vite/client,vitest/globals",
+        "tests/integration/content-mutation-receipt-postgres.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:05.797672+00:00",
+      "finishedAt": "2026-10-04T19:04:06.954954+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-strict-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "targetLint": {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-lint-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "tests/integration/content-mutation-receipt-postgres.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:05.076239+00:00",
+      "finishedAt": "2026-10-04T19:04:06.151931+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-lint-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stagedStrict": {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-types-elevated.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\check-receipt-test-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T18:54:23.124941+00:00",
+      "finishedAt": "2026-10-04T18:54:24.372031+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-types-elevated.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stagedLint": {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-lint-elevated.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\check-receipt-test-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T18:54:21.737954+00:00",
+      "finishedAt": "2026-10-04T18:54:22.740870+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-lint-elevated.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "emptyLogs": "Successful tsc/eslint write zero stdout/stderr; byte counts and process exit codes are captured, not fabricated."
+  },
+  "preservedEarlierAttempts": [
+    {
+      "classification": "test fixture errors, production unchanged",
+      "passed": 46,
+      "failed": 2,
+      "explanation": "creation_assets requires explicit id. The original 65536 compact-JSON boundary fixture exceeded the historical pg_column_size(payload) bound.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres.config.mts",
+        "tests/integration/content-mutation-receipt-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T18:59:45.704546+00:00",
+      "finishedAt": "2026-10-04T18:59:53.544527+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-first.log",
+      "bytes": 13793,
+      "sha256": "a94cbfb1d910873080bdbe0a56d7c7587bc43c94829f32faa2cd79d4c077a9a3"
+    },
+    {
+      "classification": "test fixture error, production unchanged",
+      "passed": 47,
+      "failed": 1,
+      "explanation": "The first boundary correction incorrectly assumed jsonb::text size. Historical DDL uses pg_column_size; final fixture asserts storage size 65536 before service write.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres.config.mts",
+        "tests/integration/content-mutation-receipt-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:00:54.311521+00:00",
+      "finishedAt": "2026-10-04T19:01:01.991973+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-postgres-final.log",
+      "bytes": 12197,
+      "sha256": "3d85a46ebd326d5a6d39bc45697a2e5f9dfbfc228e191fde27e51a0edb953a83"
+    },
+    {
+      "classification": "verification runner connection error; no business test ran",
+      "explanation": "Initial runner replaced /agent_app across the connection string, including the synthetic username. Corrected runner replaces only the final database path; no production/source or password changes.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/content-community-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:03:51.679055+00:00",
+      "finishedAt": "2026-10-04T19:03:52.968097+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-phase32.log",
+      "bytes": 3830,
+      "sha256": "df476c9a724a0acc8d0571fb3e739b1c5c578b0dacc0b608aaf54a34b9fea5b9"
+    },
+    {
+      "classification": "verification runner connection error; no business test ran",
+      "explanation": "Initial runner replaced /agent_app across the connection string, including the synthetic username. Corrected runner replaces only the final database path; no production/source or password changes.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/platform-supervision-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:04.561985+00:00",
+      "finishedAt": "2026-10-04T19:04:05.662473+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-phase32.log",
+      "bytes": 2863,
+      "sha256": "302f1ae284b869b0b8b57c5459c701e0f52c21718f2c0465906b9e28596b781d"
+    },
+    {
+      "classification": "verification runner connection error; no business test ran",
+      "explanation": "Initial runner replaced /agent_app across the connection string, including the synthetic username. Corrected runner replaces only the final database path; no production/source or password changes.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\account-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/account-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:11.568987+00:00",
+      "finishedAt": "2026-10-04T19:04:12.863513+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\account-postgres-phase32.log",
+      "bytes": 8708,
+      "sha256": "ea410cb6da36e61db729c3b1c2861b83bc1ac43f96a2222b83bfa4e547dcb11f"
+    },
+    {
+      "classification": "verification runner connection error; no business test ran",
+      "explanation": "Initial runner replaced /agent_app across the connection string, including the synthetic username. Corrected runner replaces only the final database path; no production/source or password changes.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\notification-postgres-phase32.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/notification-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:04:13.441258+00:00",
+      "finishedAt": "2026-10-04T19:04:14.376709+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\notification-postgres-phase32.log",
+      "bytes": 2209,
+      "sha256": "cd3b1b75e89ce2b91efa79105093a3f66f43dd2479f959191360ec48e3ee1153"
+    },
+    {
+      "classification": "sandbox dependency-read failure; no business test",
+      "explanation": "Existing dependency symlinks were not readable without escalation. Elevated staged checks succeeded without source changes.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-types-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\check-receipt-test-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T18:54:00.004518+00:00",
+      "finishedAt": "2026-10-04T18:54:01.162414+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-types-first.log",
+      "bytes": 2651,
+      "sha256": "8dbf288b6a9b5457490e1ecf3d9c2e3e3c8bed4f1f8ea4572b3874428d2d797e"
+    },
+    {
+      "classification": "sandbox dependency-read failure; no business test",
+      "explanation": "Existing dependency symlinks were not readable without escalation. Elevated staged checks succeeded without source changes.",
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-lint-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\check-receipt-test-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T18:54:02.304947+00:00",
+      "finishedAt": "2026-10-04T18:54:02.423811+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-test-stage-lint-first.log",
+      "bytes": 1069,
+      "sha256": "b8be69a1f254526ad7a247b2b510ae631adf67b4298a53ceedce06f2cc07be10"
+    }
+  ],
+  "runnerArchives": [
+    "run-receipt-regressions-first.py",
+    "run-receipt-regressions.py",
+    "run-receipt-tests.py",
+    "receipt-regressions-summary.json",
+    "receipt-regressions-summary-corrected.json"
+  ],
+  "cleanup": {
+    "initial": "postgres:16 exited",
+    "final": "postgres:16 exited",
+    "remainingNonTemplateDatabasesExcludingPostgres": [
+      "agent_app"
+    ],
+    "evidence": [
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-before.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "inspect",
+          "ido-designer-flow-20260924",
+          "--format",
+          "{{.Config.Image}} {{.State.Status}}"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:11:27.592232+00:00",
+        "finishedAt": "2026-10-04T19:11:27.765253+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-before.log",
+        "bytes": 19,
+        "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-start.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "start",
+          "ido-designer-flow-20260924"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:11:27.766359+00:00",
+        "finishedAt": "2026-10-04T19:11:33.804537+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-start.log",
+        "bytes": 27,
+        "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-databases-after.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "exec",
+          "ido-designer-flow-20260924",
+          "psql",
+          "-U",
+          "agent_app_test",
+          "-d",
+          "agent_app",
+          "-Atc",
+          "select datname from pg_database where not datistemplate and datname <> 'postgres' order by datname"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:13:15.502660+00:00",
+        "finishedAt": "2026-10-04T19:13:15.789329+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-databases-after.log",
+        "bytes": 10,
+        "sha256": "be544b0d5ca68c3f3282f0b0595168a1b74a1430c37d32184237a0129bf56758"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-stop.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "stop",
+          "ido-designer-flow-20260924"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:13:15.790337+00:00",
+        "finishedAt": "2026-10-04T19:13:16.275536+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-stop.log",
+        "bytes": 27,
+        "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-after.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "inspect",
+          "ido-designer-flow-20260924",
+          "--format",
+          "{{.Config.Image}} {{.State.Status}}"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:13:16.276538+00:00",
+        "finishedAt": "2026-10-04T19:13:16.447195+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-expanded-container-after.log",
+        "bytes": 19,
+        "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+      }
+    ]
+  },
+  "coverage": [
+    "draft/publish/withdraw original DTO after later state",
+    "raw omitted defaults and exact request conflicts",
+    "same-key serialization",
+    "current account and ownership",
+    "legacy unavailable without fabricated current snapshot",
+    "overlay absent/partial/changed and least-privilege role",
+    "transaction rollback",
+    "immutable receipt and original-event delete protection",
+    "tampered complete event snapshot",
+    "true creation/profile cascade and hidden RLS parent",
+    "UTC/Asia-Shanghai exact event replay",
+    "driver Date milliseconds",
+    "real mobile typed client lost HTTP receipt then current advanced authority"
+  ],
+  "knownLimits": [
+    "Does not install or deploy schema to any real environment.",
+    "Does not recover legacy operations lacking immutable receipts.",
+    "64KiB legacy input/store limits use different byte representations; final test preserves both existing limits without changing schema.",
+    "Original timestamp fix preserves driver milliseconds, not PostgreSQL microseconds or same-millisecond state ordering."
+  ],
+  "expandedStrictFollowUp": {
+    "reason": "Root widened standalone strict/noUnchecked to existing integration tests and exposed six pre-existing fixture diagnostics.",
+    "baselineCommit": "dbe7b318369894035b4783a317ddf9698a9e3e58",
+    "originalDiagnostics": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\root-test-types-expanded.txt",
+    "originalDiagnosticsSha256": "5b6a132a1403960923cbd3a7330dc78bb37abcd9a76d584453fe2679450cd431",
+    "originalDiagnosticCount": 6,
+    "originalCompileMetadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\root-test-types-expanded.json",
+    "baselineRerun": false,
+    "changes": [
+      "Count query asserts the full exact one-row result.",
+      "Generic helper accepts constrained mutation subtypes without any or casts.",
+      "Three draft-only design publication kinds become valid product while preserving moderation assertions."
+    ],
+    "files": [
+      {
+        "path": "tests/integration/content-community-postgres.test.ts",
+        "baseline": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\strict-fixture-committed-baseline\\tests\\integration\\content-community-postgres.test.ts",
+        "baselineSha256": "3d933dc6425bde0143c2e987cf75fbe7d1e154803b2b5b3937873e3a20c36e36",
+        "beforeFollowUp": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\strict-fixture-before\\tests\\integration\\content-community-postgres.test.ts",
+        "finalSha256": "cdbe8bd5f2990adc883bce38c357be5ef27e4d879fda1bc5d3ac5b4930a61111"
+      },
+      {
+        "path": "tests/integration/platform-supervision-postgres.test.ts",
+        "baseline": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\strict-fixture-committed-baseline\\tests\\integration\\platform-supervision-postgres.test.ts",
+        "baselineSha256": "6082dedb6248f8af72ea83344f484b8a809666424f952e64c4aeadf4f84cf8e0",
+        "beforeFollowUp": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\strict-fixture-before\\tests\\integration\\platform-supervision-postgres.test.ts",
+        "finalSha256": "c2e2892f0e365b3e74cd51b8f0a110d939f112a719382085bcaa62105cb7d9ed"
+      }
+    ],
+    "strict": {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-expanded-strict-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\root-test-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:11:14.681189+00:00",
+      "finishedAt": "2026-10-04T19:11:17.452662+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-expanded-strict-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "targetLint": {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-expanded-lint-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "tests/integration/content-mutation-receipt-postgres.test.ts",
+        "tests/integration/content-community-postgres.test.ts",
+        "tests/integration/platform-supervision-postgres.test.ts",
+        "tests/integration/management-app-joint-postgres.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:11:17.454853+00:00",
+      "finishedAt": "2026-10-04T19:11:18.536893+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-expanded-lint-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "regressions": [
+      {
+        "passed": 13,
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-strict.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--config",
+          "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+          "tests/integration/content-community-postgres.test.ts",
+          "--reporter=verbose"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:11:34.350483+00:00",
+        "finishedAt": "2026-10-04T19:11:41.104997+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-strict.log",
+        "bytes": 2637,
+        "sha256": "9a82342a3f0499334109554e188bc07c365b8c1dc48b943a90e1852fa5ce70aa"
+      },
+      {
+        "passed": 8,
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-strict.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--config",
+          "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+          "tests/integration/platform-supervision-postgres.test.ts",
+          "--reporter=verbose"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:11:41.701923+00:00",
+        "finishedAt": "2026-10-04T19:11:47.012963+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-strict.log",
+        "bytes": 1644,
+        "sha256": "536c46eeab105a5e1cff043f103c92f671d0d4cf9dce85e789e7682a1d1dffd7"
+      }
+    ],
+    "counting": "These replace earlier successful executions of the same 21 existing cases; unique total remains 159, not 180.",
+    "previousMetadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-mutation-receipt-verification-before-expanded-strict.json"
+  },
+  "priorPassingRunsReplacedByFixtureFollowUp": [
+    {
+      "passed": 13,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-corrected.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/content-community-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:05:15.352679+00:00",
+      "finishedAt": "2026-10-04T19:05:21.271525+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\content-community-postgres-corrected.log",
+      "bytes": 2637,
+      "sha256": "be5e1b61e5ccd117c0871abd98c3d546d0bed3a0dad1c85d162c1ecc55663665"
+    },
+    {
+      "passed": 8,
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-corrected.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\receipt-regressions.config.mts",
+        "tests/integration/platform-supervision-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "startedAt": "2026-10-04T19:05:21.874200+00:00",
+      "finishedAt": "2026-10-04T19:05:27.825330+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\platform-supervision-postgres-corrected.log",
+      "bytes": 1644,
+      "sha256": "c51e041d29deb46199ee0cda5e2a3b31199d787cc58680b6c35067711cf2002b"
+    }
+  ],
+  "priorCleanup": {
+    "initial": "postgres:16 exited",
+    "final": "postgres:16 exited",
+    "remainingNonTemplateDatabasesExcludingPostgres": [
+      "agent_app"
+    ],
+    "uniqueDatabasePolicy": "New suite owns phase32_UUID; four old suites use explicit phase32_reg_UUID with finally drop; three old suites retain their own UUID database create/drop.",
+    "evidence": [
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-before.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "inspect",
+          "ido-designer-flow-20260924",
+          "--format",
+          "{{.Config.Image}} {{.State.Status}}"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T18:59:40.925293+00:00",
+        "finishedAt": "2026-10-04T18:59:41.098980+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-before.log",
+        "bytes": 19,
+        "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-start.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "start",
+          "ido-designer-flow-20260924"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T18:59:41.099971+00:00",
+        "finishedAt": "2026-10-04T18:59:41.462809+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-start.log",
+        "bytes": 27,
+        "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-databases-after.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "exec",
+          "ido-designer-flow-20260924",
+          "psql",
+          "-U",
+          "agent_app_test",
+          "-d",
+          "agent_app",
+          "-Atc",
+          "select datname from pg_database where not datistemplate and datname <> 'postgres' order by datname"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:06:08.551780+00:00",
+        "finishedAt": "2026-10-04T19:06:08.810092+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-databases-after.log",
+        "bytes": 10,
+        "sha256": "be544b0d5ca68c3f3282f0b0595168a1b74a1430c37d32184237a0129bf56758"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-stop.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "stop",
+          "ido-designer-flow-20260924"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:06:08.811657+00:00",
+        "finishedAt": "2026-10-04T19:06:09.333226+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-stop.log",
+        "bytes": 27,
+        "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+      },
+      {
+        "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-after.json",
+        "kind": "recorded_execution_metadata",
+        "argv": [
+          "docker",
+          "inspect",
+          "ido-designer-flow-20260924",
+          "--format",
+          "{{.Config.Image}} {{.State.Status}}"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "startedAt": "2026-10-04T19:06:09.333784+00:00",
+        "finishedAt": "2026-10-04T19:06:09.509353+00:00",
+        "exitCode": 0,
+        "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\pg32-container-after.log",
+        "bytes": 19,
+        "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+      }
+    ]
+  }
+}

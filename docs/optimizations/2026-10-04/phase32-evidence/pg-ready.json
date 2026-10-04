@@ -1,0 +1,16 @@
+{
+  "command": [
+    "docker",
+    "exec",
+    "ido-designer-flow-20260924",
+    "pg_isready",
+    "-U",
+    "agent_app_test",
+    "-d",
+    "agent_app"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.27,
+  "rawLog": "pg-ready.log",
+  "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614"
+}

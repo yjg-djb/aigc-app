@@ -1,0 +1,13 @@
+{
+  "command": [
+    "docker",
+    "inspect",
+    "--format",
+    "{{.Config.Image}} {{.State.Status}}",
+    "ido-designer-flow-20260924"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.17,
+  "rawLog": "container-before.log",
+  "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+}

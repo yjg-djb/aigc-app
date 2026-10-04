@@ -1,0 +1,18 @@
+{
+  "command": [
+    "docker",
+    "exec",
+    "ido-designer-flow-20260924",
+    "psql",
+    "-U",
+    "agent_app_test",
+    "-d",
+    "agent_app",
+    "-Atc",
+    "select datname from pg_database where datname like 'phase32_%' order by datname"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.24,
+  "rawLog": "pg-databases-after.log",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

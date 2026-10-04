@@ -1,0 +1,31 @@
+{
+  "baselineCommit": "70b35e514b3e8579a7c5a5de8893d5e84511c2f1",
+  "kind": "pre-implementation reproduction only",
+  "passed": 1,
+  "failed": 3,
+  "rawLog": "publication-receipt-baseline.log",
+  "interpretation": "Real isolated PostgreSQL: draft replay after publication, publish replay after withdrawal, and withdrawal replay after republish return the later current row instead of original receipt. Conflicting original-key request stays rejected. No proposed migration or source fix was installed.",
+  "source": [
+    {
+      "path": "server/context/content-community.ts",
+      "sha256": "877ba3077c8686af3be4da5a15315f8ba81b0dfdc4aa1393e4ff1a294525aa40",
+      "gitBlob": "f62ab208b3e45d2fd29a6a3bb963a41b57d017c5"
+    },
+    {
+      "path": "server/orchestration/content-community-service.ts",
+      "sha256": "4b8b43696164ae5f1bd6cf3791118d78b367d3d6ba4da58a031dfc14ace3788f",
+      "gitBlob": "a5303afa810b05f0fddb6a756c596e51d35d935f"
+    },
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "sha256": "0a19105a13bc84f16c75000455727cb7cc497d2dd5168ff2e4f8ab00d019fdc5",
+      "gitBlob": "169a12d6aba4dde5c0d59278e167b92bd5f29236"
+    },
+    {
+      "path": "server/storage/postgres/schema-migrations.ts",
+      "sha256": "c3e40324c109e57b4652044ca83e7ec7e1e73d8a8e56f251bd4683ebc73b0a65",
+      "gitBlob": "a30bb23bdb9452b1a247366316612995cf997243"
+    }
+  ],
+  "scope": "Staged outside actual repository. No actual source/config changes, no live calls. Unique phase32 database removed; original PostgreSQL container restored exited. Standalone strict typing/lint not yet run; these are behavioral reproduction only."
+}

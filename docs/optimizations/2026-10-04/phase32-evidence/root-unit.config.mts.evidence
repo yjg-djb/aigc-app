@@ -1,0 +1,14 @@
+import { defineConfig } from 'vitest/config';
+export default defineConfig({
+  root: 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt',
+  test: { environment: 'node', fileParallelism: false, include: [
+    'tests/unit/content-community.test.ts',
+    'tests/unit/content-community-routes.test.ts',
+    'tests/unit/content-publication-request.test.ts',
+    'tests/unit/content-safety-authorization.test.ts',
+    'tests/unit/content-safety-pagination.test.ts',
+    'tests/unit/mobile-current-api-payloads.test.ts',
+    'tests/unit/owned-collections-web-api.test.ts',
+    'tests/unit/ai-private-publication.test.ts',
+  ] },
+});

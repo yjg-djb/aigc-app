@@ -1,0 +1,62 @@
+{
+  "sourceCommit": "af10ad168cb6d1b71e1a7ce3b8e0024e3e5b38cb",
+  "uniquePassingChecks": 1263,
+  "newChecksIncluded": 60,
+  "breakdown": [
+    {
+      "suite": "Node mobile contracts",
+      "passed": 940
+    },
+    {
+      "suite": "mobile lifecycle",
+      "files": 4,
+      "passed": 75
+    },
+    {
+      "suite": "mobile repository unit",
+      "files": 6,
+      "passed": 23
+    },
+    {
+      "suite": "content and current HTTP unit",
+      "files": 8,
+      "passed": 66,
+      "newIncluded": 12
+    },
+    {
+      "suite": "isolated PostgreSQL including actual HTTP",
+      "files": 8,
+      "passed": 159,
+      "parts": [
+        48,
+        13,
+        8,
+        8,
+        8,
+        46,
+        4,
+        24
+      ],
+      "newIncluded": 48
+    }
+  ],
+  "deduplication": "940 + 75 + 23 + 66 + 159 = 1263. New 60 included. Schema smoke, staged runs, repeated final checks and earlier phases are not added.",
+  "baseline": "Three actual PostgreSQL behavior failures and one existing conflict control passed. Provenance captured before phases30/31; the four relevant source blobs were unchanged at this checkpoint.",
+  "types": "Root/mobile, new PG and all changed unit/PG fixtures strict/noUnchecked passed; six old integration fixture diagnostics corrected without weakening checks.",
+  "guards": "528 server modules; mobile guardrails and staging binding passed. Two existing mobile size warnings remain.",
+  "limitations": [
+    "Local isolated synthetic PostgreSQL and HTTP, no live or real-device acceptance.",
+    "Original receipt relies on a trusted repository serializer for the complete DTO, not a second independent SQL DTO decoder.",
+    "Legacy original events without receipts return explicit recovery-unavailable; no mutable-row backfill.",
+    "Date fix preserves driver milliseconds, not PostgreSQL microseconds or same-millisecond ordering.",
+    "The existing draft API JSON-byte and PostgreSQL pg_column_size limits have different overhead; no historical constraint change.",
+    "Explicit overlay installation and deployment pairing still required. No private AI-to-public bridge or restart-persistent mobile recovery."
+  ],
+  "retainedFailures": [
+    "Two schema syntax smoke failures followed by successful installation/read-only verification/reinstallation.",
+    "Initial PG asset fixture lacked id; draft boundary fixture initially confused JSON size with pg_column_size; both corrected with real database evidence.",
+    "Four first regression runners changed synthetic username as well as database path; failed before business cases, then corrected and rerun.",
+    "Existing service fake adapted to mandatory publishRequest. Existing AI safety fixture proved stale at checkpoint; corrected input and stronger assertions, production policy unchanged.",
+    "Expanded standalone checking found six old integration fixture type errors; corrected and relevant PG rerun. All raw evidence retained."
+  ]
+}

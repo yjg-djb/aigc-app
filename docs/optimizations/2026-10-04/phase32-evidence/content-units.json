@@ -1,0 +1,21 @@
+{
+  "name": "content-units",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/mobile-owned-content-repository.test.ts",
+    "tests/unit/mobile-owned-content-page-continuity.test.ts",
+    "tests/unit/mobile-owned-content-mutation-authority.test.ts",
+    "tests/unit/mobile-content-mutation-recovery.test.ts",
+    "tests/unit/mobile-public-content-mutation-receipt.test.ts",
+    "tests/unit/mobile-public-content-authority-read.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 2.07,
+  "rawLog": "content-units.txt",
+  "rawBytes": 4400,
+  "sha256": "a6b6540af8c50b30afe23333d70b4e38aff966a792a02ba2e4f11e6adc9c9189"
+}

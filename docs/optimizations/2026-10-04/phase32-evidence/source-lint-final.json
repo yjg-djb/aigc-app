@@ -1,0 +1,29 @@
+{
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "server/context/content-community.ts",
+    "server/orchestration/content-community-service.ts",
+    "server/storage/postgres/content-community-repository.ts",
+    "server/storage/postgres/content-mutation-receipt-schema.ts",
+    "tests/fixtures/content-mutation-schema-catalog.ts",
+    "tests/integration/content-mutation-receipt-postgres.test.ts",
+    "tests/integration/content-community-postgres.test.ts",
+    "tests/integration/management-app-joint-postgres.test.ts",
+    "tests/integration/platform-supervision-postgres.test.ts",
+    "tests/unit/content-publication-request.test.ts",
+    "tests/unit/mobile-current-api-payloads.test.ts",
+    "tests/unit/content-community-routes.test.ts",
+    "tests/unit/ai-private-publication.test.ts",
+    "--format",
+    "json"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 1.38,
+  "rawLog": "source-lint-final.txt",
+  "sha256": "071f71896feea9c70e26e4276f83379b39ab503a189a99c50beeae21d985dcba",
+  "files": 13,
+  "errors": 0,
+  "warnings": 0
+}

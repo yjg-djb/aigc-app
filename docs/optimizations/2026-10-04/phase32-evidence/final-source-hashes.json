@@ -1,0 +1,15 @@
+{
+  "server/context/content-community.ts": "8ca17ba583e97afa0d718787734c5870427cd46523d6d390053950633e29398b",
+  "server/orchestration/content-community-service.ts": "a6429f5c8a7c3d5132d6f1b17e1ca033fe814b7623a1844aebc6004c6f1de123",
+  "server/storage/postgres/content-community-repository.ts": "cd74f49f1ada24941cc08d1a8ce79d1757a8640aeff762a30b7ba53e1891478d",
+  "server/storage/postgres/content-mutation-receipt-schema.ts": "ddd49b42d01910ba55e7ce09e5050c251c24e5ff7d9d5d08c4fc974b97058475",
+  "tests/fixtures/content-mutation-schema-catalog.ts": "21962e077ddbf0c3d5f4d90d44310f94cf37fcf15ddb3875c803781be3be5c2f",
+  "tests/integration/content-mutation-receipt-postgres.test.ts": "49f5a2bda54fb667c6691d51af994d30c7db74e5c4d62888ea419078580d6fd5",
+  "tests/integration/content-community-postgres.test.ts": "cdbe8bd5f2990adc883bce38c357be5ef27e4d879fda1bc5d3ac5b4930a61111",
+  "tests/integration/management-app-joint-postgres.test.ts": "3fa140f695c3f0a778daf9519e6c0830000b9de78bd6f28228379a161ef68570",
+  "tests/integration/platform-supervision-postgres.test.ts": "c2e2892f0e365b3e74cd51b8f0a110d939f112a719382085bcaa62105cb7d9ed",
+  "tests/unit/content-publication-request.test.ts": "14d7ba8e4774eb89f955ee47aa72eb616f546ed3744c2b45dd1f0053da2093d5",
+  "tests/unit/mobile-current-api-payloads.test.ts": "e74cd18fd1605be4506e7a5bd47084cb89ed7064afbcaf225326e4afb847a9bd",
+  "tests/unit/content-community-routes.test.ts": "81b0733447fda1fd47a3c4616c2e1fd416b89ff0a40cb31aa56a5822c3d6681f",
+  "tests/unit/ai-private-publication.test.ts": "a3c8658b3682144d6239493a782e0d647eb4e9c8027777e4889e204c24a98a4c"
+}

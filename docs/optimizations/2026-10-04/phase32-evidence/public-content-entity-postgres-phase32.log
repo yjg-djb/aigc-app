@@ -1,0 +1,17 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > counts content saves from reactions, independently of product favorites, replay and viewer state 91ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > returns counts and items for exact ownership, excluding hidden/private/withdrawn content and unrelated same-name stores 22ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > uses trusted historical system bindings for ownerless experience stores and rejects user payload or malformed event claims 34ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > re-reads actual follower state and distinguishes an absent publisher from zero followers 49ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > keeps products aligned with live catalog rights, category and store qualifications 45ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > paginates exact owned items with full counts and microsecond cursors and rejects cross-entity/tab/viewer reuse 38ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > makes current store ownership authoritative over historical publishers and excludes unrelated personal works 44ms
+ ✓ tests/integration/public-content-entity-postgres.test.ts > public creator/store PostgreSQL authority > serves the real anonymous HTTP profile and returns 404 instead of fabricated zero totals 75ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  03:04:06
+   Duration  4.75s (transform 341ms, setup 0ms, import 464ms, tests 4.12s, environment 0ms)
+

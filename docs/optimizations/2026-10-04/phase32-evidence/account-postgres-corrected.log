@@ -1,0 +1,55 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps two real identities isolated and versioned 92ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > persists privacy preferences per account 42ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > exports only the owner snapshot and rejects cross-account downloads 59ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > schedules and cancels deletion during the seven-day cooling-off window 63ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'account' synchronization preserves revoked admins and ordinary identity roles 129ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'AI generation' synchronization preserves revoked admins and ordinary identity roles 98ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'commerce' synchronization preserves revoked admins and ordinary identity roles 105ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'after-sales' synchronization preserves revoked admins and ordinary identity roles 96ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'content' synchronization preserves revoked admins and ordinary identity roles 88ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'merchant catalog' synchronization preserves revoked admins and ordinary identity roles 86ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > 'product governance' synchronization preserves revoked admins and ordinary identity roles 90ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps C administrator reads forbidden after real GET /api/account until an explicit operator reauthorization 269ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > honors an administrator revocation that commits while identity synchronization waits for the role row 55ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new deletion and cancellation commands in deletion_executing even with a stale scheduled request 50ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new deletion and cancellation commands in deleted even with a stale scheduled request 42ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > fails closed when an active profile still has a scheduled deletion row 43ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not cancel a scheduled request unless the profile is also scheduled 35ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > serializes competing new deletion keys into one request and one explicit conflict 29ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > serializes competing cancellation keys without a second state change 38ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps historical deletion and cancellation replays separate from the current request 72ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps foreign cancellation requests isolated even if both accounts are scheduled 51ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects request deletion after a competing terminal transition wins the profile lock 24ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects cancel deletion after a competing terminal transition wins the profile lock 32ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > commits cancellation before a later conditional execution can claim the scheduled account 38ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps terminal identity data and roles unchanged during service access: deletion_executing 47ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps terminal identity data and roles unchanged during service access: deleted 44ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not recreate removed preferences from a terminal identity: deletion_executing 30ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not recreate removed preferences from a terminal identity: deleted 27ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves identity synchronization and roles for editable state active 26ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves identity synchronization and roles for editable state deletion_scheduled 26ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > does not synchronize identity after a competing terminal transition commits 23ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > holds the identity profile lock until preference and role synchronization commit 25ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new profile writes in deletion_executing without mutation or receipt 26ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new profile writes in deleted without mutation or receipt 29ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves profile edits during the deletion cooling-off period 33ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > replays a completed profile receipt after deletion without a fresh write 37ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects a profile write when the account row is missing 4ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > checks the committed terminal state when deletion wins the profile row lock 22ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps the lifecycle lock through the profile write and receipt 30ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new preferences writes in deletion_executing without mutation or receipt 20ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects new preferences writes in deleted without mutation or receipt 23ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > preserves preferences edits during the deletion cooling-off period 29ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > replays a completed preferences receipt after deletion without a fresh write 31ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > rejects a preferences write when the account row is missing 3ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > checks the committed terminal state when deletion wins the preferences row lock 18ms
+ ✓ tests/integration/account-postgres.test.ts > account PostgreSQL contract > keeps the lifecycle lock through the preferences write and receipt 29ms
+
+ Test Files  1 passed (1)
+      Tests  46 passed (46)
+   Start at  03:05:28
+   Duration  6.89s (transform 506ms, setup 0ms, import 656ms, tests 6.08s, environment 0ms)
+

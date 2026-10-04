@@ -1,0 +1,32 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/unit/mobile-owned-content-page-continuity.test.ts > mobile owned-content page continuity > merges one disjoint continuation within the memory bound 10ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-page-continuity.test.ts > mobile owned-content page continuity > rejects cross-page duplicates and non-advancing cursors 1ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-page-continuity.test.ts > mobile owned-content page continuity > caps retained rows and removes continuation 1ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-mutation-authority.test.ts > owned content mutation authority > binds a normalized draft receipt to its private initial state 2ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-mutation-authority.test.ts > owned content mutation authority > binds publish and withdraw receipts to exact intent versions and state 1ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-mutation-authority.test.ts > owned content mutation authority > separates advanced, stale, and same-version contradictory authority 8ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-mutation-authority.test.ts > owned content mutation authority > refreshes superseded/advanced evidence but retains same-key stale recovery 1ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > keeps anonymous presentation reads separate from authenticated authority reads 5ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > requires HTTP 200 and a server Request ID before decoding presentation 1ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > keeps presentation target failures distinct from authenticated authority 0ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > requires HTTP 200 and a server Request ID before decoding authority 0ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > rejects a detail payload for a different target 0ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > returns independently scoped comment evidence and rejects cross-content rows 1ms
+ ✓ |ordinary| tests/unit/mobile-public-content-authority-read.test.ts > mobile public-content authority reads > rejects duplicate rows and a continuation cursor that does not advance 1ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-repository.test.ts > mobile owned-content authority reads > retains server evidence for bounded list and exact item reads 4ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-repository.test.ts > mobile owned-content authority reads > rejects missing metadata and oversized pages before authority acceptance 1ms
+ ✓ |ordinary| tests/unit/mobile-owned-content-repository.test.ts > mobile owned-content authority reads > rejects a decoded item that does not match the requested creation 0ms
+ ✓ |ordinary| tests/unit/mobile-public-content-mutation-receipt.test.ts > mobile public-content mutation receipts > returns server receipt evidence with the decoded interaction value 3ms
+ ✓ |ordinary| tests/unit/mobile-public-content-mutation-receipt.test.ts > mobile public-content mutation receipts > requires a server Request ID before accepting the payload 1ms
+ ✓ |ordinary| tests/unit/mobile-public-content-mutation-receipt.test.ts > mobile public-content mutation receipts > retains the 201 comment receipt after normalizing assets 1ms
+ ✓ |ordinary| tests/unit/mobile-content-mutation-recovery.test.ts > mobile content mutation recovery > treats an overtaken interaction authority as a refresh conflict 2ms
+ ✓ |ordinary| tests/unit/mobile-content-mutation-recovery.test.ts > mobile content mutation recovery > preserves a failed content authority reread and its trace 1ms
+ ✓ |ordinary| tests/unit/mobile-content-mutation-recovery.test.ts > mobile content mutation recovery > returns the exact current content authority after a successful reread 0ms
+
+ Test Files  6 passed (6)
+      Tests  23 passed (23)
+   Start at  03:03:31
+   Duration  1.52s (transform 265ms, setup 1.35s, import 306ms, tests 52ms, environment 5.53s)
+

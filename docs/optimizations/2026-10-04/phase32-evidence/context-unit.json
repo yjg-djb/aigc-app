@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase32\\context-unit.config.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 0.83,
+  "rawLog": "context-unit.log",
+  "rawBytes": 3290,
+  "sha256": "7cf2840ee14fc5cb74be0473e26e2cabc8dc6c26229c9fb667596f7b6d3c78be",
+  "scope": "Staged files only; no actual source synchronization, no DB/provider/build or emit."
+}
