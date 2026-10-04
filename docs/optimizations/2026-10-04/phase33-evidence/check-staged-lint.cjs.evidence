@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const entries = ['apps/mobile/src/features/content/useContentMutationController.ts',
+  'apps/mobile/src/features/content/usePublicContentActions.ts', 'apps/mobile/src/features/content/usePublicContentComments.ts',
+  'apps/mobile/tests/public-content-mutation-recovery.test.tsx', 'apps/mobile/tests/content-mutation-lifecycle.test.tsx',
+  'apps/mobile/scripts/mobile-contracts.test.mjs'];
+for (const filename of entries) {
+  const result = spawnSync(process.execPath, ['node_modules/eslint/bin/eslint.js', '--stdin', '--stdin-filename', filename], {
+    cwd: actual, input: fs.readFileSync(path.join(__dirname, filename)), encoding: 'utf8',
+  });
+  if (result.error) throw result.error;
+  process.stdout.write(result.stdout); process.stderr.write(result.stderr);
+  if (result.status !== 0) process.exitCode = result.status ?? 1;
+}

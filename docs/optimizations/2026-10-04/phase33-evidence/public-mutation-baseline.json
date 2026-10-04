@@ -1,0 +1,17 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 1.84,
+  "rawLog": "public-mutation-baseline.log",
+  "rawBytes": 18954,
+  "sha256": "9ae605ae75d4197c810ac09c402bbbf4494f1f2b70156c3c003dc52eb53471e5"
+}

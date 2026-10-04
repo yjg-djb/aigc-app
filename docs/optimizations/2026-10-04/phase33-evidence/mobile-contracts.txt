@@ -1,0 +1,1366 @@
+✔ AI controller verifies POST receipt and GET before displaying progress and the owned terminal result (8.2658ms)
+✔ AI controller rejects overlapping submissions before any second key/write (0.564ms)
+✔ AI controller retains original key and nested input after uncertain network write (0.6174ms)
+✔ AI controller retains original key and nested input after uncertain timeout write (0.2486ms)
+✔ AI controller retains original key and nested input after uncertain cancelled write (0.2443ms)
+✔ AI controller retains original key and nested input after uncertain protocol write (0.2763ms)
+✔ AI controller retains original key and nested input after uncertain server write (0.2242ms)
+✔ AI controller recovers an unknown creation through GET without another POST (0.3453ms)
+✔ AI controller never turns a recovery 404 into a fresh submission (0.6088ms)
+✔ AI controller keeps a committed creation unresolved if its follow-up GET returns 404 (0.4514ms)
+✔ AI controller cannot infer creation from missing receipt metadata (0.794ms)
+✔ AI controller restores only a reference and verifies its target with an authenticated GET (0.3156ms)
+✔ AI controller rejects a different account-owned target and demo result (0.2881ms)
+✔ AI controller pauses at the poll budget while leaving the server task running (0.339ms)
+✔ AI controller preserves last verified progress when observation goes offline (0.2677ms)
+✔ AI controller discards a late poll after pause and does not issue cancellation (0.243ms)
+✔ AI controller pause clears the default wait without polling again (0.4528ms)
+✔ AI controller can cancel during active observation, preserving cancelling until authority is terminal (0.7317ms)
+✔ AI controller cancellation timeout retains the exact status, attempt and key (0.5422ms)
+✔ AI controller reconciles a cancel conflict by reading completion and never retries a standalone generation (0.3918ms)
+✔ AI controller rereads changed attempt before permitting a new cancellation intent (0.5088ms)
+✔ AI controller account switch between POST and authority GET blocks that GET and discards all old state (0.3213ms)
+✔ AI controller ignores delayed authority after account switch or disposal (0.2043ms)
+✔ AI controller disposal between POST and GET prevents a subsequent authority request (0.1898ms)
+✔ AI controller rejects regressed progress without replacing the last verified job (0.2116ms)
+✔ AI controller cancelling is observable until a subsequent GET confirms cancellation (0.266ms)
+✔ AI controller older observer completion cannot overwrite a newer recovery result (0.2394ms)
+✔ AI controller maintains terminal failure as server fact without automatic retry (0.1447ms)
+✔ AI progress allows server requeue before the next attempt and rejects nonfinite poll bounds (0.6809ms)
+✔ AI controller drives the actual typed client and repository over synthetic HTTP response contracts (27.0699ms)
+✔ AI HTTP session fence blocks a new-account request when switching during access-token (0.4766ms)
+✔ AI HTTP session fence blocks a new-account request when switching during response (0.3961ms)
+✔ AI HTTP session fence blocks a new-account request when switching during recovery (0.5345ms)
+✔ AI HTTP session fence permits same-session 401 recovery with the original key and body (1.3046ms)
+✔ profile derives nickname, bio and avatar only from the verified account (0.3592ms)
+✔ profile never exposes the retained previous account while identity is unverified or unavailable (0.2597ms)
+✔ profile suppresses old identity throughout sign-in, sign-out, refresh and verification (0.1118ms)
+✔ profile account switch derives B immediately instead of retaining A in a local copy (0.1325ms)
+✔ profile reports network and authentication recovery distinctly (0.08ms)
+✔ profile leaves missing account ID and blank bio empty instead of fabricating identity (0.1149ms)
+✔ profile uses a neutral avatar for unsafe or absent references (0.1849ms)
+✔ profile displays scheduled deletion and withholds executing or deleted account data (0.2369ms)
+✔ profile keeps a long nickname and bio intact for accessible wrapping (0.103ms)
+✔ profile shows loaded work counts as a lower bound until pagination is complete (0.1784ms)
+✔ profile distinguishes missing counts from an authoritative zero (0.162ms)
+✔ profile wires authoritative presentation and segregates samples without extra counting requests (35.6887ms)
+✔ payment decoder keeps integer minor units and discards opaque native parameters (0.8706ms)
+✔ payment decoder rejects fractional minor units (0.2643ms)
+✔ payment decoder rejects unsafe integer amount (0.0967ms)
+✔ payment decoder rejects negative amount (0.0866ms)
+✔ payment decoder rejects unknown order status (0.0733ms)
+✔ payment decoder rejects unknown payment status (0.0648ms)
+✔ payment decoder rejects unknown attempt status (0.1052ms)
+✔ payment decoder rejects wrong order binding (0.1137ms)
+✔ payment decoder rejects wrong amount binding (0.1125ms)
+✔ payment decoder rejects wrong currency binding (0.2256ms)
+✔ payment decoder rejects duplicate attempts (0.136ms)
+✔ payment decoder rejects more than twenty attempts (0.0973ms)
+✔ payment decoder rejects unverifiable truncated list (0.0989ms)
+✔ payment decoder rejects missing gateway (0.1206ms)
+✔ payment decoder rejects string gateway flag (0.1462ms)
+✔ payment decoder rejects duplicate providers (0.1939ms)
+✔ payment decoder rejects invalid date (0.1893ms)
+✔ payment decoder rejects rolled-over calendar date (0.1305ms)
+✔ payment decoder rejects control character in provider reference (0.1856ms)
+✔ payment decoder rejects backward attempt time (0.1845ms)
+✔ payment creation verifies receipt, exact-key GET and final authority in order (0.8646ms)
+✔ payment creation rejects missing key before recovery reads (0.2314ms)
+✔ payment creation rejects wrong key before recovery reads (0.111ms)
+✔ payment creation rejects missing replay marker before recovery reads (0.094ms)
+✔ payment creation rejects wrong fresh status before recovery reads (0.0858ms)
+✔ payment creation rejects wrong replay status before recovery reads (1.2513ms)
+✔ payment creation accepts a verified same-key replay (0.4453ms)
+✔ payment recovery is read-only and accepts a newer authoritative paid fact (0.3477ms)
+✔ payment recovery does not create a new intent on 404 (0.9691ms)
+✔ payment recovery retains an exact-key attempt beyond the bounded latest twenty (0.9186ms)
+✔ payment recovery rejects wrong provider (0.2375ms)
+✔ payment recovery rejects wrong order (0.1143ms)
+✔ payment recovery rejects wrong amount (0.5817ms)
+✔ payment recovery rejects wrong provider reference (0.2857ms)
+✔ payment recovery rejects newer exact fact than order read (0.1604ms)
+✔ payment recovery rejects an absent attempt when the authority is complete (0.253ms)
+✔ payment creation detects changed immutable order totals across write and read (0.3941ms)
+✔ payment repository rejects changed sessions before calls and after a write (0.4172ms)
+✔ payment repository stops the exact-key recovery chain after session change (0.2302ms)
+✔ payment provider refresh uses never replay and verifies a subsequent GET (0.278ms)
+✔ payment provider refresh uncertainty remains an error with no automatic retry (0.1826ms)
+✔ payment API session fence runs after token acquisition and prevents cross-account POST (0.4142ms)
+✔ payment getAuthority rejects a replaced credential before UI learns about the account switch (0.4189ms)
+✔ payment createIntent rejects a replaced credential before UI learns about the account switch (0.2286ms)
+✔ payment recoverIntent rejects a replaced credential before UI learns about the account switch (0.1978ms)
+✔ payment refresh rejects a replaced credential before UI learns about the account switch (0.1568ms)
+✔ unapproved physical payment adapter cannot launch or report payment success (0.2106ms)
+✔ payment repository and real server routes agree on wire shape, receipt and owner-scoped recovery (4.0291ms)
+✔ Alipay mobile accepts original server bytes including encoded Unicode and delimiters without persisting private evidence (0.8085ms)
+✔ Alipay mobile rejects version (0.2077ms)
+✔ Alipay mobile rejects type (0.0812ms)
+✔ Alipay mobile rejects order (0.0823ms)
+✔ Alipay mobile rejects attempt (0.0857ms)
+✔ Alipay mobile rejects key (0.0869ms)
+✔ Alipay mobile rejects reference (0.0665ms)
+✔ Alipay mobile rejects extra journal (0.0602ms)
+✔ Alipay mobile rejects SDK option (0.0551ms)
+✔ Alipay mobile rejects ready null (0.0516ms)
+✔ Alipay mobile rejects unknown with data (0.0519ms)
+✔ Alipay mobile rejects invalid date (0.077ms)
+✔ Alipay mobile rejects extended deadline (0.0719ms)
+✔ Alipay mobile rejects app (0.1618ms)
+✔ Alipay mobile rejects method (0.1164ms)
+✔ Alipay mobile rejects callback (0.1266ms)
+✔ Alipay mobile rejects sign type (0.1019ms)
+✔ Alipay mobile rejects timestamp (0.1541ms)
+✔ Alipay mobile rejects signature (0.1463ms)
+✔ Alipay mobile rejects duplicate form (0.0836ms)
+✔ Alipay mobile rejects bad encoding (0.0968ms)
+✔ Alipay mobile rejects double encoding (0.1204ms)
+✔ Alipay mobile rejects noncanonical encoding (0.1072ms)
+✔ Alipay mobile rejects oversize (0.0988ms)
+✔ Alipay mobile rejects changed seller (0.2061ms)
+✔ Alipay mobile rejects changed business order (0.1472ms)
+✔ Alipay mobile rejects changed amount (0.1654ms)
+✔ Alipay mobile rejects changed product (0.1317ms)
+✔ Alipay mobile rejects changed business expiry (0.1011ms)
+✔ Alipay mobile rejects changed extra field (0.158ms)
+✔ Alipay mobile rejects changed subject length (0.1332ms)
+✔ Alipay mobile rejects duplicate JSON keys even when the final parsed value matches (0.1775ms)
+✔ Alipay mobile rejects invalid freshness 1788710370122 (0.0817ms)
+✔ Alipay mobile rejects invalid freshness 1788710935001 (0.0506ms)
+✔ Alipay mobile rejects invalid freshness NaN (0.0425ms)
+✔ Alipay mobile reads original intent, action and latest authority without a cache (0.9099ms)
+✔ Alipay mobile discards account switch at before (0.1819ms)
+✔ Alipay mobile discards account switch at initial (0.1186ms)
+✔ Alipay mobile discards account switch at action (0.1129ms)
+✔ Alipay mobile discards account switch at final (0.1742ms)
+✔ Alipay mobile withholds credentials for paid (0.2461ms)
+✔ Alipay mobile withholds credentials for gateway (0.1638ms)
+✔ Alipay mobile withholds credentials for anomaly (0.1521ms)
+✔ Alipay mobile withholds credentials for expired (0.161ms)
+✔ Alipay mobile rejects final attempt substitution (0.2935ms)
+✔ Alipay mobile rejects final amount substitution (0.1757ms)
+✔ Alipay mobile rejects final deadline substitution (0.1376ms)
+✔ Alipay mobile rejects final provider deadline substitution (0.1401ms)
+✔ Alipay mobile rejects final order number substitution (0.142ms)
+✔ Alipay mobile preserves reconciliation and network errors without retries (0.5609ms)
+✔ Alipay mobile rejects invalid reference before IO (0.2549ms)
+✔ Alipay action uses the real unified client and original payment repository with authenticated GETs (2.6725ms)
+✔ Alipay cashier action refuses a replaced credential even if the UI and prior owned read still match (0.3786ms)
+✔ Alipay handoff launches the original string once and confirms only server authority without retaining credentials (6.1742ms)
+✔ Alipay native returned never proves payment (2.8613ms)
+✔ Alipay native cancelled never proves payment (2.3505ms)
+✔ Alipay native not-installed never proves payment (2.2325ms)
+✔ Alipay native unknown never proves payment (2.419ms)
+✔ Alipay native unavailable never proves payment (3.4092ms)
+✔ Alipay native success never proves payment (2.658ms)
+✔ Alipay native rejected never proves payment (3.0103ms)
+✔ Alipay defaultAdapter blocks creation and action reads (0.3831ms)
+✔ Alipay referenceOnly blocks creation and action reads (0.3348ms)
+✔ Alipay noConfiguration blocks creation and action reads (0.1529ms)
+✔ Alipay rechecks switch at the actual handoff boundary (2.7228ms)
+✔ Alipay rechecks pause at the actual handoff boundary (2.0923ms)
+✔ Alipay rechecks dispose at the actual handoff boundary (3.01ms)
+✔ Alipay rechecks expired at the actual handoff boundary (2.6137ms)
+✔ Alipay rechecks closed at the actual handoff boundary (3.5341ms)
+✔ Alipay rechecks method-removed at the actual handoff boundary (3.2385ms)
+✔ Alipay duplicate clicks cannot overlap an in-flight parameter read (3.6394ms)
+✔ Alipay account switch while reading parameters discards the reply (3.0628ms)
+✔ Alipay ambiguous parameter response recovers authority without handoff (3.1927ms)
+✔ Alipay timeout confirms once and ignores a late native success (25.4668ms)
+✔ Alipay unknown creation retries with the original key and hands off only after recovery (4.2338ms)
+✔ Alipay mutable configuration cannot redirect a captured handoff (2.1723ms)
+✔ Alipay background handoff returns to one query without creating or launching again (3.1542ms)
+✔ Alipay stop before dispatch restores with GET only (2.8676ms)
+✔ Alipay-only assembly supports the real gateway path without admitting an unavailable native adapter (0.3218ms)
+✔ disabled Alipay composition never accesses dependencies (0.0734ms)
+✔ rejects mismatched authoritative notification URL: https://another.example.test/mobile-candidate/app-api/api/payments/provider-events/alipay (0.1923ms)
+✔ rejects mismatched authoritative notification URL: https://candidate.example.test/api/payments/provider-events/alipay (0.0764ms)
+✔ rejects mismatched authoritative notification URL: https://candidate.example.test/mobile-candidate/app-api/api/payments/provider-events/alipay?merchant=other (0.0493ms)
+✔ rejects mismatched authoritative notification URL: https://candidate.example.test/mobile-candidate/app-api/api/payments/provider-events/alipay#return (0.0396ms)
+✔ rejects mismatched authoritative notification URL: https://candidate.example.test/mobile-candidate/app-api/api/payments/provider-events/alipay/ (0.0399ms)
+✔ rejects mismatched authoritative notification URL: http://candidate.example.test/api/payments/provider-events/alipay (0.0375ms)
+✔ rejects ambiguous or unsafe API binding: http://candidate.example.test (0.0696ms)
+✔ rejects ambiguous or unsafe API binding: https://candidate.example.test/mobile-candidate/app-api/ (0.0546ms)
+✔ rejects ambiguous or unsafe API binding: https://candidate.example.test/mobile-candidate/app-api?other (0.0507ms)
+✔ rejects ambiguous or unsafe API binding: https://candidate.example.test/mobile-candidate/app-api#other (0.0473ms)
+✔ rejects ambiguous or unsafe API binding: https://user:password@candidate.example.test (0.0376ms)
+✔ rejects ambiguous or unsafe API binding:  https://candidate.example.test (0.0344ms)
+✔ rejects ambiguous or unsafe API binding: https://candidate.example.test/%2e%2e/app (0.0346ms)
+✔ rejects incomplete clients and invalid merchant IDs (0.1994ms)
+✔ payment page load only reads; default unapproved adapter cannot create (0.4055ms)
+✔ payment begin does not create for unconfigured gateway (0.144ms)
+✔ payment begin does not create for unavailable provider (0.0923ms)
+✔ payment begin does not create for already paid order (0.164ms)
+✔ payment begin does not create for cancelled order (0.1046ms)
+✔ payment begin does not create for payment anomaly (0.1131ms)
+✔ payment begin does not create for existing pending attempt (0.1816ms)
+✔ native returned cannot mark an unpaid order paid and always triggers server query (0.4758ms)
+✔ native cancelled cannot mark an unpaid order paid and always triggers server query (0.2957ms)
+✔ native not-installed cannot mark an unpaid order paid and always triggers server query (0.2536ms)
+✔ native unknown cannot mark an unpaid order paid and always triggers server query (0.2275ms)
+✔ native unavailable cannot mark an unpaid order paid and always triggers server query (0.2164ms)
+✔ native success cannot mark an unpaid order paid and always triggers server query (0.2179ms)
+✔ native cancellation followed by a verified paid server fact displays settled paid (0.5403ms)
+✔ missing native return times out as unknown and queries the server (14.2931ms)
+✔ native exception is observable as unknown and still queries server authority (0.8686ms)
+✔ unknown creation timeout retains its key and blocks a new intent (0.4302ms)
+✔ unknown creation network retains its key and blocks a new intent (0.3392ms)
+✔ unknown creation protocol retains its key and blocks a new intent (0.262ms)
+✔ unknown creation server retains its key and blocks a new intent (0.1726ms)
+✔ a recovery 404 never creates and preserves an unresolved creation key (0.3674ms)
+✔ restore reads authoritative facts without another POST or native launch (0.6327ms)
+✔ restore rejects a different session and order before reading (0.1559ms)
+✔ session change while native is open discards its return and all subsequent reads (1.2131ms)
+✔ pause releases a missing native callback and resume never relaunches payment (0.6404ms)
+✔ late creation after pause cannot launch; original intent remains recoverable (0.5039ms)
+✔ reentrant pause when creating is published prevents the network write (0.196ms)
+✔ payment observation is bounded and duplicate clicks cannot create (0.6448ms)
+✔ query timeout retains unpaid authority and never replays creation or query (0.4931ms)
+✔ paid authority cannot regress to unpaid on a later page read (0.1799ms)
+✔ late payment anomaly is attention-required even when server paymentStatus is paid (0.3205ms)
+✔ disposing payment observation clears state and prevents new work (0.1156ms)
+✔ payment observation rejects unbounded or invalid poll limits (0.2019ms)
+✔ truncated history cannot authorize another intent even when listed attempts failed (0.331ms)
+✔ an expired server deadline cannot launch even with an unexpired provider reference (0.2524ms)
+✔ a provider disabled during creation cannot launch the returned intent (0.2199ms)
+✔ explicit provider check queries and reads without creating or invoking native (0.1343ms)
+✔ a rejected creation cannot become retryable merely by pausing (0.3693ms)
+✔ a refund failure may return refunding to paid without inventing an unpaid order (0.7644ms)
+✔ a succeeded attempt cannot regress to pending during later authority reads (0.2596ms)
+✔ late native success after timeout cannot overwrite the settled observation (20.7458ms)
+✔ invalid native return timeout is rejected before any work (0.3991ms)
+✔ missing intent load preserves authority anomaly attention and blocks retry (0.6003ms)
+✔ missing intent resume preserves authority anomaly attention and blocks retry (0.3069ms)
+✔ missing intent restore preserves authority anomaly attention and blocks retry (0.1869ms)
+✔ exact original intent 404 can load a paid order without confirming the creation (0.436ms)
+✔ exact original intent 404 can load a refunded order without confirming the creation (0.2325ms)
+✔ exact original intent 404 can load a cancelled order without confirming the creation (0.2246ms)
+✔ exact original intent 404 can resume a paid order without confirming the creation (0.2603ms)
+✔ exact original intent 404 can resume a refunded order without confirming the creation (0.244ms)
+✔ exact original intent 404 can resume a cancelled order without confirming the creation (0.2141ms)
+✔ exact original intent 404 can restore a paid order without confirming the creation (0.1895ms)
+✔ exact original intent 404 can restore a refunded order without confirming the creation (0.4506ms)
+✔ exact original intent 404 can restore a cancelled order without confirming the creation (0.2113ms)
+✔ exact missing intent plus unpaid authority keeps the original 404 and retry intent (0.5685ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"server","status":404,"code":"ORDER_NOT_FOUND"} (0.3101ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"server","status":503,"code":"PAYMENT_INTENT_NOT_FOUND"} (0.1722ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"protocol","status":404,"code":"PAYMENT_INTENT_NOT_FOUND"} (0.1078ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"authentication","status":404,"code":"PAYMENT_INTENT_NOT_FOUND"} (0.0857ms)
+✔ a known attempt disappearing from complete authority still fails its original binding (0.6684ms)
+✔ pausing the original lookup prevents a subsequent fallback read (2.557ms)
+✔ configured or invalid API environments cannot fall back to local creative samples (0.2077ms)
+✔ AI task view requires both verified identity and its session binding (0.2464ms)
+✔ AI view hides old account tasks while signed out (0.0724ms)
+✔ AI view hides old account tasks while unverified (0.0423ms)
+✔ AI view hides old account tasks while offline (0.0323ms)
+✔ AI view hides old account tasks while booting (0.0611ms)
+✔ AI view hides old account tasks while account loading (0.0535ms)
+✔ AI view hides old account tasks while signing out (0.0539ms)
+✔ AI view hides old account tasks while refreshing (0.0348ms)
+✔ AI view hides old account tasks while account error (0.0431ms)
+✔ task reference accepts only a complete job ID, not URLs or callback parameters (0.2498ms)
+✔ AI task presentation uses the verified queued fact without leaking result URLs (0.1774ms)
+✔ AI task presentation uses the verified running fact without leaking result URLs (0.0456ms)
+✔ AI task presentation uses the verified succeeded fact without leaking result URLs (0.0396ms)
+✔ AI task presentation uses the verified failed fact without leaking result URLs (0.0395ms)
+✔ AI task presentation uses the verified cancelling fact without leaking result URLs (0.0421ms)
+✔ AI task presentation uses the verified cancelled fact without leaking result URLs (0.0387ms)
+✔ stopping observation cannot present a running job as cancelled (0.0887ms)
+✔ unknown task status has no fabricated progress or completion (0.1304ms)
+✔ draft creation uses server session ID, verified receipt plus GET, and the exact normalized template (1.9246ms)
+✔ draft intent saves the last authority version and only becomes ready after a matching GET (1.1453ms)
+✔ unknown network creation keeps original key and nested input, never guesses GET ID (0.5293ms)
+✔ unknown timeout creation keeps original key and nested input, never guesses GET ID (0.2453ms)
+✔ unknown protocol creation keeps original key and nested input, never guesses GET ID (0.2334ms)
+✔ unknown cancelled creation keeps original key and nested input, never guesses GET ID (0.4741ms)
+✔ unknown server creation keeps original key and nested input, never guesses GET ID (0.2769ms)
+✔ an unknown creation can recover through the original replayed receipt, with a server-assigned ID (0.4736ms)
+✔ a POST followed by GET 404 retains a retryable original command (0.3842ms)
+✔ missing or wrong creation receipt cannot create a displayed session: {"idempotencyKey":null} (0.2356ms)
+✔ missing or wrong creation receipt cannot create a displayed session: {"idempotencyReplayed":null} (0.1349ms)
+✔ missing or wrong creation receipt cannot create a displayed session: {"status":202} (0.1046ms)
+✔ different GET target never confirms a create receipt (0.2998ms)
+✔ matching newer intent on GET does not assert the uncertain command received its receipt (0.3894ms)
+✔ 409 requires a fresh authority read before explicit adoption of another writer's version (0.3052ms)
+✔ unchanged authority cannot discard an unresolved intent (0.4436ms)
+✔ intent retry retains nested conversation despite subsequent form edits (0.3405ms)
+✔ failed refresh revokes the option to discard an unconfirmed command using earlier evidence (0.3177ms)
+✔ overlapping commands are blocked while a create awaits its receipt (0.3003ms)
+✔ pause rejects late draft write results without publishing another account's state (0.3522ms)
+✔ dispose rejects late draft write results without publishing another account's state (0.1742ms)
+✔ switchAccount rejects late draft write results without publishing another account's state (0.1538ms)
+✔ switching account before authority GET completes clears all draft data and pending input (0.1565ms)
+✔ invalid input is rejected before retaining a command, so a corrected draft remains usable (1.2001ms)
+✔ intent cannot silently truncate prompt or conversation, or retain embedded media (0.3705ms)
+✔ immutable fields and monotonic authority reject {"version":1,"intent":{"prompt":"同版本被改写"}} (0.269ms)
+✔ immutable fields and monotonic authority reject {"version":2,"template":{"title":"替换模板","productType":"服装"}} (0.1361ms)
+✔ immutable fields and monotonic authority reject {"version":2,"manufacturingProfile":{"fabric":"wool"}} (0.1354ms)
+✔ immutable fields and monotonic authority reject {"version":2,"createdAt":"2026-09-06T00:00:01.000Z"} (0.1284ms)
+✔ immutable fields and monotonic authority reject {"version":2,"updatedAt":"2026-09-05T00:00:00.000Z"} (0.1286ms)
+✔ older versions cannot replace a verified intent (0.1386ms)
+✔ finalized, abandoned or generation-stage sessions are never edited as drafts (0.344ms)
+✔ draft controller exposes no provider, cancellation, strategy or application commands (0.098ms)
+✔ payment reference retention survives temporary authenticated operations without authorizing reads (0.193ms)
+✔ payment reference retention ends at identity loss, sign-in/out, missing binding or terminal account (0.0899ms)
+✔ payment reads require a current verified account, including operation and deletion boundaries (0.0838ms)
+✔ a scheduled deletion does not remove read access before execution (0.0501ms)
+✔ no payment authority displays unknown even when native return says returned (0.3273ms)
+✔ order payment fact unpaid determines the corresponding display (0.1227ms)
+✔ order payment fact paid determines the corresponding display (0.0542ms)
+✔ order payment fact failed determines the corresponding display (0.0482ms)
+✔ order payment fact refunding determines the corresponding display (0.0446ms)
+✔ order payment fact refunded determines the corresponding display (0.0406ms)
+✔ a pending or succeeded attempt cannot show paid while the order is unpaid (0.207ms)
+✔ failed attempt alone does not replace the order's unpaid fact (0.092ms)
+✔ native cancelled or missing returns cannot reverse confirmed collection (0.1564ms)
+✔ cancelled unpaid order is closed, while a collected cancelled order still records payment (0.1031ms)
+✔ anomaly overrides green paid success and hides internal reason (0.0788ms)
+✔ payment read must also match the visible order: {"id":"other-order"} (0.0564ms)
+✔ payment read must also match the visible order: {"orderNo":"other-number"} (0.0305ms)
+✔ payment read must also match the visible order: {"totalMinor":18889} (0.0282ms)
+✔ payment read must also match the visible order: {"currency":"USD"} (0.027ms)
+✔ a payment GET cannot regress already collected or refunded order data (0.0517ms)
+✔ new confirmed payment offers a whole-order reread without rewriting the order snapshot (0.0501ms)
+✔ failed or in-progress reads label the last verified fact as previous evidence (0.0797ms)
+✔ observation and manual read controls respect busy, session error and pause boundaries (0.0799ms)
+✔ payment entry requires native admission, matching unpaid authority and complete attempt history (0.1221ms)
+✔ payment entry keeps closed capability visible but disabled with an explanation (0.0496ms)
+✔ payment creation and launch have explicit progress without a misleading stop-observation action (0.0723ms)
+✔ payment same-key retry is limited to an unconfirmed original WeChat creation (0.0959ms)
+✔ payment capability failure still allows authoritative reread (0.0507ms)
+✔ wechatpay entry requires its own native and server admission (0.0691ms)
+✔ wechatpay original recovery cannot be retried through the other channel (0.0628ms)
+✔ wechatpay handoff presents the actual original channel and hides private parameters (0.1033ms)
+✔ alipay entry requires its own native and server admission (0.0403ms)
+✔ alipay original recovery cannot be retried through the other channel (0.0724ms)
+✔ alipay handoff presents the actual original channel and hides private parameters (0.0712ms)
+✔ Alipay paid authority closes both payment entries despite a native cancellation (0.083ms)
+✔ Alipay refunding authority closes both payment entries despite a native cancellation (0.0866ms)
+✔ Alipay refunded authority closes both payment entries despite a native cancellation (0.0334ms)
+✔ commerce read boundary admits only a verified current account (0.1466ms)
+✔ commerce reads pause during account operation sign-in (0.0566ms)
+✔ commerce reads pause during account operation verify (0.028ms)
+✔ commerce reads pause during account operation refresh (0.0272ms)
+✔ commerce reads pause during account operation sign-out (0.0279ms)
+✔ commerce reads pause during account operation update-profile (0.0245ms)
+✔ commerce reads pause during account operation update-preferences (0.0243ms)
+✔ commerce boundary hides data for {"status":"booting"} (0.0433ms)
+✔ commerce boundary hides data for {"status":"signed-out"} (0.047ms)
+✔ commerce boundary hides data for {"status":"unverified"} (0.0302ms)
+✔ commerce boundary hides data for {"status":"error"} (0.0344ms)
+✔ commerce boundary hides data for {"accountRead":{"status":"offline"}} (0.0311ms)
+✔ commerce boundary hides data for {"accountRead":{"status":"loading"}} (0.0561ms)
+✔ commerce boundary hides data for {"accountRead":{"status":"error"}} (0.045ms)
+✔ commerce boundary hides data for {"accountRead":{"status":"authentication-required"}} (0.0285ms)
+✔ commerce boundary hides data for {"sessionBinding":"short"} (0.0269ms)
+✔ commerce boundary hides data for {"account":null} (0.0292ms)
+✔ commerce boundary hides data for {"account":{"profile":{"accountStatus":"deleted"}}} (0.0321ms)
+✔ commerce boundary hides data for {"account":{"profile":{"accountStatus":"deletion_executing"}}} (0.0313ms)
+✔ account verification failures retry verification instead of repeatedly reading private records (0.0816ms)
+✔ listAddresses rejects a closed session before any request (0.4303ms)
+✔ listAddresses rejects late responses and carries a send-time session fence (0.2243ms)
+✔ listCartSnapshot rejects a closed session before any request (0.1211ms)
+✔ listCartSnapshot rejects late responses and carries a send-time session fence (0.0749ms)
+✔ listOrderPage rejects a closed session before any request (0.2033ms)
+✔ listOrderPage rejects late responses and carries a send-time session fence (0.1002ms)
+✔ getOrder rejects a closed session before any request (0.1104ms)
+✔ getOrder rejects late responses and carries a send-time session fence (0.0634ms)
+✔ commerce read scope never exposes mutations or checkout authority commands (0.0831ms)
+✔ actual HTTP commerce fence prevents new-account requests during access-token (0.6015ms)
+✔ actual HTTP commerce fence prevents new-account requests during response (0.6316ms)
+✔ actual HTTP commerce fence prevents new-account requests during recovery (0.4678ms)
+✔ createAddress cannot send after its originating account scope closes (0.4795ms)
+✔ createAddress checks the session again before accepting a response (0.2394ms)
+✔ updateAddress cannot send after its originating account scope closes (0.2171ms)
+✔ updateAddress checks the session again before accepting a response (0.138ms)
+✔ deleteAddress cannot send after its originating account scope closes (0.2357ms)
+✔ deleteAddress checks the session again before accepting a response (0.1364ms)
+✔ addCartItem cannot send after its originating account scope closes (0.2245ms)
+✔ addCartItem checks the session again before accepting a response (0.0781ms)
+✔ updateCartItem cannot send after its originating account scope closes (0.1521ms)
+✔ updateCartItem checks the session again before accepting a response (0.2374ms)
+✔ removeCartItem cannot send after its originating account scope closes (0.1545ms)
+✔ removeCartItem checks the session again before accepting a response (0.0929ms)
+✔ actual HTTP mutation does not use another account during access-token (0.3471ms)
+✔ actual HTTP mutation does not use another account during response (0.3723ms)
+✔ actual HTTP mutation does not use another account during recovery (0.3085ms)
+✔ address and cart mutation capability cannot access checkout, orders or payment (0.0927ms)
+✔ mutation authority reread is also rejected when the originating scope closes (0.1501ms)
+✔ checkout listAddresses rejects a closed scope before sending (0.1429ms)
+✔ checkout listAddresses fences token/send callbacks and delayed responses (0.1314ms)
+✔ checkout listCartSnapshot rejects a closed scope before sending (0.0653ms)
+✔ checkout listCartSnapshot fences token/send callbacks and delayed responses (0.0591ms)
+✔ checkout preflightWithMetadata rejects a closed scope before sending (0.2159ms)
+✔ checkout preflightWithMetadata fences token/send callbacks and delayed responses (0.1002ms)
+✔ checkout getCurrentOrderSubmissionIntent rejects a closed scope before sending (0.1292ms)
+✔ checkout getCurrentOrderSubmissionIntent fences token/send callbacks and delayed responses (0.0605ms)
+✔ checkout prepareOrderSubmissionIntent rejects a closed scope before sending (0.1506ms)
+✔ checkout prepareOrderSubmissionIntent fences token/send callbacks and delayed responses (0.0849ms)
+✔ checkout commitOrderSubmissionIntent rejects a closed scope before sending (0.1526ms)
+✔ checkout commitOrderSubmissionIntent fences token/send callbacks and delayed responses (0.0592ms)
+✔ checkout consumeOrderSubmissionIntent rejects a closed scope before sending (0.0944ms)
+✔ checkout consumeOrderSubmissionIntent fences token/send callbacks and delayed responses (0.0868ms)
+✔ checkout getOrder rejects a closed scope before sending (0.0618ms)
+✔ checkout getOrder fences token/send callbacks and delayed responses (0.0509ms)
+✔ recovery refuses an unusable or differently bound intent: {"session_binding_id":"80000000-0000-4000-8000-000000000024"} (0.2128ms)
+✔ recovery refuses an unusable or differently bound intent: {"idempotency_key":"not-a-key"} (0.0774ms)
+✔ recovery refuses an unusable or differently bound intent: {"status":"consumed"} (0.069ms)
+✔ recovery accepts an exact bound reference, including normalized query input (0.1196ms)
+✔ missing durable intent remains null and cannot imply permission to commit (0.0738ms)
+✔ checkout scope excludes direct order creation, address/cart mutations and payment (0.059ms)
+✔ checkout recovery accepts current paid/paid without recreating an order (1.2395ms)
+✔ checkout recovery accepts current processing/paid without recreating an order (0.4146ms)
+✔ checkout recovery accepts current shipped/paid without recreating an order (0.2401ms)
+✔ checkout recovery accepts current completed/paid without recreating an order (0.212ms)
+✔ checkout recovery accepts current cancelled/unpaid without recreating an order (0.1741ms)
+✔ checkout recovery accepts current cancelled/paid without recreating an order (0.3023ms)
+✔ checkout recovery accepts current refunded/refunded without recreating an order (0.2821ms)
+✔ a fresh paid response or forged replay metadata cannot bypass first-order checks (0.3767ms)
+✔ progressed recovery still rejects a changed id (0.1977ms)
+✔ progressed recovery still rejects a changed number (0.1123ms)
+✔ progressed recovery still rejects a changed creation time (0.1074ms)
+✔ progressed recovery still rejects a changed total (0.125ms)
+✔ progressed recovery still rejects a changed currency (0.0881ms)
+✔ progressed recovery still rejects a changed discount (0.0917ms)
+✔ progressed recovery still rejects a changed note (0.1336ms)
+✔ progressed recovery still rejects a changed address (0.1002ms)
+✔ progressed recovery still rejects a changed line identity (0.0963ms)
+✔ progressed recovery still rejects a changed customization (0.0975ms)
+✔ progressed recovery still rejects a changed unit price (0.1111ms)
+✔ progressed recovery still rejects a changed sku (0.0946ms)
+✔ progressed recovery still rejects a changed fulfillment identity (0.0831ms)
+✔ progressed recovery still rejects a changed older authority (0.0745ms)
+✔ recovery rejects regression or inconsistent pending_payment/unpaid from paid/paid (0.1047ms)
+✔ recovery rejects regression or inconsistent processing/paid from shipped/paid (0.0594ms)
+✔ recovery rejects regression or inconsistent paid/paid from completed/paid (0.0504ms)
+✔ recovery rejects regression or inconsistent paid/paid from cancelled/unpaid (0.0491ms)
+✔ recovery rejects regression or inconsistent completed/paid from refunded/refunded (0.0447ms)
+✔ recovery rejects regression or inconsistent cancelled/unpaid from cancelled/paid (0.0568ms)
+✔ recovery rejects regression or inconsistent pending_payment/paid from pending_payment/unpaid (0.0549ms)
+✔ recovery rejects regression or inconsistent completed/unpaid from pending_payment/unpaid (0.0531ms)
+✔ renewed display URLs, object key order and legitimate delivery changes are not purchase mutations (0.1731ms)
+✔ an internally consistent receipt cannot replace the user's selected customization (0.1368ms)
+✔ an unchanged aggregate order cannot hide an individual fulfillment regression (0.1838ms)
+✔ checkout captures and freezes nested selected content without freezing its source (0.8029ms)
+✔ snapshot rejects undefined instead of silently changing the wire payload (0.142ms)
+✔ snapshot rejects NaN instead of silently changing the wire payload (0.064ms)
+✔ snapshot rejects infinite instead of silently changing the wire payload (0.0522ms)
+✔ snapshot rejects function instead of silently changing the wire payload (0.0513ms)
+✔ snapshot rejects bigint instead of silently changing the wire payload (0.0483ms)
+✔ snapshot rejects date instead of silently changing the wire payload (0.0454ms)
+✔ snapshot rejects map instead of silently changing the wire payload (0.042ms)
+✔ snapshot rejects symbol instead of silently changing the wire payload (0.0544ms)
+✔ snapshot rejects sparse array instead of silently changing the wire payload (0.0573ms)
+✔ cyclic, excessive and accessor-backed snapshots fail before invoking user code (9.2207ms)
+✔ shared subobjects can be captured without being mistaken for cycles (0.2362ms)
+✔ ready preflight reconciles each price, quantity, shipping fee and total in minor units (0.32ms)
+✔ ready preflight rejects missing unit price (0.1792ms)
+✔ ready preflight rejects negative unit price (0.1188ms)
+✔ ready preflight rejects fractional minor units (0.0962ms)
+✔ ready preflight rejects line multiplication (0.0917ms)
+✔ ready preflight rejects missing shipping (0.0836ms)
+✔ ready preflight rejects negative shipping (0.0855ms)
+✔ ready preflight rejects inconsistent totals {"subtotal":0.4} (0.1474ms)
+✔ ready preflight rejects inconsistent totals {"shippingFee":1} (0.152ms)
+✔ ready preflight rejects inconsistent totals {"total":1.6} (0.089ms)
+✔ ready preflight rejects inconsistent totals {"total":null} (0.0741ms)
+✔ duplicate selected lines cannot reuse a single matching preflight row (0.1548ms)
+✔ a blocked preflight may omit prices without becoming ready (0.1189ms)
+✔ authoritative order must match preflight line prices and submitted note, even when receipt and GET agree (0.3892ms)
+✔ an idle draft can only create or restore, and mounting does not imply a write (0.4691ms)
+✔ verified editable authority enables intent saving and shows only plain saved text (0.0943ms)
+✔ draft writing cannot authorize a new intent write (0.0556ms)
+✔ draft reading cannot authorize a new intent write (0.0305ms)
+✔ draft unconfirmed cannot authorize a new intent write (0.028ms)
+✔ draft conflict cannot authorize a new intent write (0.0245ms)
+✔ draft unavailable cannot authorize a new intent write (0.0268ms)
+✔ noneditable authority does not expose saving: {"status":"completed"} (0.0458ms)
+✔ noneditable authority does not expose saving: {"status":"abandoned"} (0.0284ms)
+✔ noneditable authority does not expose saving: {"status":"failed"} (0.0441ms)
+✔ noneditable authority does not expose saving: {"stage":"generation"} (0.0305ms)
+✔ noneditable authority does not expose saving: {"generationJob":{"status":"queued"}} (0.0277ms)
+✔ noneditable authority does not expose saving: {"finalDesign":{"imageUrl":"https://synthetic.invalid/private"}} (0.0356ms)
+✔ an unconfirmed command cannot be abandoned or replaced through the draft facade (0.0529ms)
+✔ busy requests temporarily disable retry, adopting a newer version and leaving (0.0358ms)
+✔ unexpected structured fields never become a prompt, title or private image preview (0.0463ms)
+✔ unconfirmed creation resolves from its exact owned GET without another POST or guessed session ID (0.5242ms)
+✔ read recovery may show a legitimately newer saved intent without claiming its old write receipt (0.2782ms)
+✔ creation lookup rejects wrong key and retains the original command (0.1889ms)
+✔ creation lookup rejects missing envelope and retains the original command (0.1208ms)
+✔ creation lookup rejects missing session and retains the original command (0.1142ms)
+✔ creation lookup rejects changed template and retains the original command (0.1284ms)
+✔ creation lookup rejects changed nested input and retains the original command (0.1194ms)
+✔ creation lookup rejects changed profile and retains the original command (0.115ms)
+✔ creation lookup rejects invalid version and retains the original command (0.1702ms)
+✔ creation lookup rejects invalid session ID and retains the original command (0.6084ms)
+✔ creation lookup requires verified read metadata {"status":201} (0.3047ms)
+✔ creation lookup requires verified read metadata {"status":202} (0.1562ms)
+✔ creation lookup requires verified read metadata {"requestId":null} (0.1293ms)
+✔ lookup 404 does not prove absence of a committed creation or trigger a write (0.2119ms)
+✔ lookup 503 does not prove absence of a committed creation or trigger a write (0.115ms)
+✔ late reads and retained callbacks cannot cross an account change (0.1804ms)
+✔ lookup uses the repository send-time account fence and rejects closed scopes before network (0.1887ms)
+✔ overlapping lookups and a paused late result do not release the pending command (0.1877ms)
+✔ only an idle unresolved create command gets the readonly recovery button (0.0696ms)
+✔ list requires explicit GET, validates metadata and strips private properties (0.7953ms)
+✔ list rejects duplicate IDs (0.216ms)
+✔ list rejects too many rows (0.1083ms)
+✔ list rejects short continuation (0.1173ms)
+✔ list rejects bad ID (0.0877ms)
+✔ list rejects invalid state (0.0866ms)
+✔ list rejects zero version (0.0771ms)
+✔ list rejects string version (0.2889ms)
+✔ list rejects overlong title (0.1169ms)
+✔ list rejects invalid date (0.1265ms)
+✔ list rejects missing cursor (0.0688ms)
+✔ list rejects bad cursor (0.0826ms)
+✔ list rejects unverified metadata {"status":201} (0.1422ms)
+✔ list rejects unverified metadata {"status":202} (0.0563ms)
+✔ list rejects unverified metadata {"requestId":null} (0.0454ms)
+✔ invalid local pagination is rejected before network (0.2185ms)
+✔ next pages replace visible rows and failures preserve the current page for explicit retry (0.5366ms)
+✔ duplicate continuation items cannot replace a verified page (0.3114ms)
+✔ immediate and cyclic cursor continuations are rejected (0.4658ms)
+✔ pagination stops at ten pages and only an explicit refresh resets the bound (0.9642ms)
+✔ session change clears rows, discards late reads and permanently closes retained callbacks (0.1805ms)
+✔ pause aborts its request and a late finally cannot unlock a newer request (0.1746ms)
+✔ disposing a mounted scope aborts reads and makes every callback inert (0.1378ms)
+✔ account profile PATCH and authoritative GET share one mounted session scope (0.9448ms)
+✔ account preferences PATCH and authoritative GET share one mounted session scope (0.2294ms)
+✔ closed scope rejects retained write and read callbacks before network (0.177ms)
+✔ credential mismatch permanently closes the scope even when the same binding returns (0.1147ms)
+✔ unreadable secure summary fails closed before a mutation (0.1486ms)
+✔ late preflight summary cannot reopen a disposed write scope (0.1135ms)
+✔ account change after PATCH prevents the authoritative GET and discards the receipt (0.1045ms)
+✔ account change during authoritative GET cannot publish another account's response (0.1326ms)
+✔ conflict reconciliation remains scoped and cannot read for a replacement identity (0.1327ms)
+✔ scope preserves caller keys and inputs for explicit ambiguous retries (0.2011ms)
+✔ send-time API fence prevents a PATCH after disposal while awaiting credentials (27.5647ms)
+✔ disposing a scope aborts an in-flight response and rejects its late result (0.5231ms)
+✔ profile starts only explicitly and captures its scalar content (0.5158ms)
+✔ profile unknown result retains the identical command through changed draft and authority (0.166ms)
+✔ profile unknown then rejected still cannot discard the original command (0.1266ms)
+✔ profile definitive first rejection permits correction but never claims success (0.1055ms)
+✔ preferences starts only explicitly and captures its scalar content (0.0728ms)
+✔ preferences unknown result retains the identical command through changed draft and authority (0.0574ms)
+✔ preferences unknown then rejected still cannot discard the original command (0.0593ms)
+✔ preferences definitive first rejection permits correction but never claims success (0.0632ms)
+✔ one pending command blocks the other account section until verified (0.1093ms)
+✔ disabled editor blocks retained actions and resumes without dropping its command (0.1101ms)
+✔ old completion cannot settle or unlock a newer attempt (0.0762ms)
+✔ disposal permanently clears pending private data and closes every retained operation (0.091ms)
+✔ another account gets a different key for identical content and version (0.068ms)
+✔ missing or short bindings cannot create account commands (0.0682ms)
+✔ identity operations cannot begin before mount or after unmount (0.2444ms)
+✔ a newer read replaces and cancels the older observation (0.1158ms)
+✔ sign-in supersedes a pending read and exclusively owns credential changes (0.1263ms)
+✔ refresh supersedes a pending read and exclusively owns credential changes (0.0752ms)
+✔ sign-out supersedes a pending read and exclusively owns credential changes (0.0435ms)
+✔ an old finally cannot unlock a newer sensitive identity operation (0.0618ms)
+✔ late cleanup registration immediately closes a stale read scope (0.0664ms)
+✔ finished operations cannot acquire fresh network resources (0.0631ms)
+✔ unmount cancels every owned observation exactly once (0.087ms)
+✔ Strict Mode remount gets a new identity lifetime without reviving old tickets (0.0751ms)
+✔ account verification rejects HTTP 201 before decoding or publishing an identity (0.1569ms)
+✔ account verification rejects HTTP 202 before decoding or publishing an identity (0.0559ms)
+✔ account verification rejects HTTP 204 before decoding or publishing an identity (0.0497ms)
+✔ secure session round trip retains the existing storage format and separates metadata from credentials (0.8035ms)
+✔ temporary metadata read failure preserves the saved login for recovery (0.5322ms)
+✔ temporary access-token read failure preserves the saved login for recovery (0.3034ms)
+✔ temporary refresh-token read failure preserves the saved login for recovery (0.2198ms)
+✔ temporary id-token read failure preserves the saved login for recovery (0.2848ms)
+✔ a read during a partial write waits for the complete record without cleaning it (0.3619ms)
+✔ concurrent writers cannot mix accounts and readers observe queue order (0.2965ms)
+✔ write failure cleans its partial record before the next writer begins (0.3471ms)
+✔ failed cleanup remains visible and the queue can still perform explicit recovery (0.2627ms)
+✔ stale refresh cannot write after account (0.2708ms)
+✔ stale refresh cannot write after rotation (0.2157ms)
+✔ stale refresh cannot write after logout (0.1793ms)
+✔ stale logout or invalid_grant cannot delete a newer account (0.2302ms)
+✔ stale logout or invalid_grant cannot delete a newer rotation (0.1404ms)
+✔ matching refresh rotates credentials and only the new generation may subsequently clear them (0.4019ms)
+✔ two conditional refresh writes from one token cannot both succeed (0.3523ms)
+✔ absence-conditional cleanup cannot erase a login that appeared before it (0.332ms)
+✔ queued writes and expected generation are captured before yielding (0.2504ms)
+✔ queued cleanup captures its expected generation before yielding (0.4301ms)
+✔ invalid metadata is cleared without being returned as a usable identity (0.422ms)
+✔ invalid credentials is cleared without being returned as a usable identity (0.3364ms)
+✔ invalid orphan is cleared without being returned as a usable identity (0.1975ms)
+✔ invalid incoming metadata does not remove an existing complete session (0.4629ms)
+✔ conditional conflict errors contain no token or session binding (0.258ms)
+✔ parallel recovery callers share one operation and its result (0.3242ms)
+✔ a shared rejection reaches every observer and releases recovery ownership (0.2405ms)
+✔ synchronous recovery errors also release ownership (0.1158ms)
+✔ identity waits for active refresh settlement before reading the current generation (0.2464ms)
+✔ failed refresh still permits explicit identity work without publishing its old invalidation (0.1728ms)
+✔ new recovery, reads and another identity cannot enter while waiting-refresh (0.2842ms)
+✔ new recovery, reads and another identity cannot enter while inside-identity (0.1282ms)
+✔ identity failure releases the lock and remains an error (0.2025ms)
+✔ synchronous identity failure cannot leave later operations locked (0.135ms)
+✔ a token read spanning an entire identity change rejects its late success (0.1192ms)
+✔ a token read spanning an entire identity change rejects its late error (0.0663ms)
+✔ an old recovery observer stays superseded even if the identity change has already completed (0.1286ms)
+✔ API token reads preserve SESSION_OPERATION_IN_PROGRESS without inventing invalidation (0.4241ms)
+✔ API token reads preserve SESSION_SUPERSEDED without inventing invalidation (0.1525ms)
+✔ API token reads preserve SESSION_READ_FAILED without inventing invalidation (0.1167ms)
+✔ approved Expo SDK passes all 29 isolated OIDC candidate lifecycle cases (1772.3663ms)
+✔ a pre-cancelled request never reads credentials or calls transport (0.8819ms)
+✔ cancel during token settles promptly and discards ignored late completion (0.4444ms)
+✔ timeout during token settles promptly and discards ignored late completion (0.6924ms)
+✔ cancel during headers settles promptly and discards ignored late completion (0.4005ms)
+✔ timeout during headers settles promptly and discards ignored late completion (0.2699ms)
+✔ cancel during recovery settles promptly and discards ignored late completion (0.3173ms)
+✔ timeout during recovery settles promptly and discards ignored late completion (0.2712ms)
+✔ cancel during body settles promptly and discards ignored late completion (0.2583ms)
+✔ timeout during body settles promptly and discards ignored late completion (0.3254ms)
+✔ a single deadline covers token acquisition and response reading without resetting (0.4501ms)
+✔ the deadline also covers 401 recovery and replay body as one request (0.5269ms)
+✔ one caller's cancel does not cancel another caller's shared refresh (0.6757ms)
+✔ one caller's timeout does not cancel another caller's shared refresh (0.5122ms)
+✔ cancellation after a received 401 prevents starting recovery (0.3019ms)
+✔ late rejected work is observed after cancellation without replacing its public error (0.2745ms)
+✔ response-body transport failure is mapped as network failure (0.3204ms)
+✔ cancel and deadline apply to error response bodies too (0.5358ms)
+✔ an expired account scope during body decoding never publishes its response (0.302ms)
+✔ caller mutation cannot replace the original cancellation signal or replay policy (0.2336ms)
+✔ invalid paths are rejected before reading credentials (0.2098ms)
+✔ normal completion removes caller listeners and cannot become timed out later (0.7204ms)
+✔ lifetime preserves a rejection whose value is undefined (0.3276ms)
+✔ authenticated requests require a complete bound credential snapshot (0.6766ms)
+✔ token-only legacy providers fail closed instead of silently bypassing session ownership (0.5543ms)
+✔ an identity switch between credential acquisition and first send prevents transport (0.2958ms)
+✔ a delayed HTTP 200 cannot recover or publish under a new identity (0.4411ms)
+✔ a delayed HTTP 401 cannot recover or publish under a new identity (0.1948ms)
+✔ a logout while the original request is pending cannot trigger refresh (0.2535ms)
+✔ recovery receives the immutable original credential, even after provider object mutation (0.4346ms)
+✔ a recovered credential from another binding is rejected before replay (0.28ms)
+✔ switching identity during recovery prevents even a correctly bound old result from replaying (0.3904ms)
+✔ a new binding never joins an older binding's client recovery promise (5.7087ms)
+✔ same-binding token rotation is allowed during a successful response (0.8311ms)
+✔ identity changes during response body reading discard decoded old-account data (0.6888ms)
+✔ an anonymous optional request cannot adopt a login during a delayed 401 (0.6621ms)
+✔ anonymous optional 401 does not create a recovery operation (0.4013ms)
+✔ auth none never reads or recovers credentials (0.8012ms)
+✔ keyed replay retains method, original body and key under the original binding (0.438ms)
+✔ non-replayable writes still do not refresh after 401 (0.3226ms)
+✔ structured recovery errors remain visible and a later explicit retry is allowed (0.5714ms)
+✔ export pending remains an explicit authoritative status with its own readable label (0.3872ms)
+✔ export processing remains an explicit authoritative status with its own readable label (0.1112ms)
+✔ export ready remains an explicit authoritative status with its own readable label (0.053ms)
+✔ export failed remains an explicit authoritative status with its own readable label (0.0398ms)
+✔ export cancelled remains an explicit authoritative status with its own readable label (0.0378ms)
+✔ export expired remains an explicit authoritative status with its own readable label (0.0453ms)
+✔ deletion scheduled is preserved instead of reduced to an active-request boolean (0.1408ms)
+✔ deletion executing is preserved instead of reduced to an active-request boolean (0.0738ms)
+✔ deletion cancelled is preserved instead of reduced to an active-request boolean (0.0381ms)
+✔ deletion completed is preserved instead of reduced to an active-request boolean (0.0312ms)
+✔ deletion failed is preserved instead of reduced to an active-request boolean (0.0309ms)
+✔ no records are represented as empty data, not a fabricated task (0.0606ms)
+✔ rights decoder returns frozen metadata snapshots and drops payloads, URLs and raw error details (0.1268ms)
+✔ account rights are bounded to the server endpoint's five-record window (0.2047ms)
+✔ duplicate export identifiers, including case variants, are rejected (0.0805ms)
+✔ malformed rights records never pass as displayable account authority (0.4577ms)
+✔ known timestamps cannot reverse request, generation, expiry or cancellation order (0.1898ms)
+✔ UTC timestamps preserve supplied fractional precision without inventing missing values (0.0508ms)
+✔ account GET exposes decoded recent rights without additional requests (0.1534ms)
+✔ rights UI only offers authoritative reread and never presents local sensitive-command success (4.1614ms)
+✔ active preserves the existing server permission to edit profile and preferences (0.3184ms)
+✔ deletion_scheduled preserves the existing server permission to edit profile and preferences (0.0586ms)
+✔ deletion_executing closes account editing without treating the current credential as invalid (0.4157ms)
+✔ deleted closes account editing without treating the current credential as invalid (0.1052ms)
+✔ missing or unknown lifecycle values never grant editing permission (0.2893ms)
+✔ lifecycle restrictions describe separate executing and completed states (0.1027ms)
+✔ Provider and editor enforce lifecycle eligibility independently of disabled props (1.4638ms)
+✔ private images encode exactly without browser globals across padding, chunk and maximum-size boundaries (647.2078ms)
+✔ private image uses the authenticated fixed-origin transport without URL credentials or cookies (5.8099ms)
+✔ private image rejects oversize metadata before consuming bytes (1.1241ms)
+✔ private image rejects negative metadata before consuming bytes (0.2767ms)
+✔ private image rejects leadingZero metadata before consuming bytes (1.0993ms)
+✔ private image rejects missingLength metadata before consuming bytes (0.78ms)
+✔ private image rejects wrongMime metadata before consuming bytes (0.3658ms)
+✔ private image rejects cacheable metadata before consuming bytes (0.3371ms)
+✔ private image rejects shared metadata before consuming bytes (0.307ms)
+✔ private image rejects expired metadata before consuming bytes (0.4532ms)
+✔ private image rejects invalidExpiry metadata before consuming bytes (0.3566ms)
+✔ private image rejects overflow (0.5993ms)
+✔ private image rejects short body (0.3556ms)
+✔ private image rejects wrong signature (0.3074ms)
+✔ private image rejects unavailable native streaming (0.4053ms)
+✔ private image limits pathological chunk counts (11.2024ms)
+✔ private stream cancel cancels the reader and returns no preview (1.8377ms)
+✔ private stream timeout cancels the reader and returns no preview (0.8867ms)
+✔ private read shares one auth refresh across concurrent reads (2.2145ms)
+✔ private read rejects an unexpected response origin and closes its body (0.7005ms)
+✔ private read never decodes an unbounded error body (0.5297ms)
+✔ private request rejects invalid scope /api/ai/private-results/12345678-1234-4234-8234-123456789abc/content?token=x required (0.2233ms)
+✔ private request rejects invalid scope https://external.invalid/x required (0.8345ms)
+✔ private request rejects invalid scope /api/ai/private-results/12345678-1234-4234-8234-123456789abc/content optional (0.3024ms)
+✔ private request rejects invalid scope /api/ai/private-results/12345678-1234-4234-8234-123456789abc/content POST (0.2064ms)
+✔ session swap while reading rejects completed bytes (1.6868ms)
+✔ session swap at headers cancels the unread private response (0.4992ms)
+✔ private controller requires confirmation and a real 204 acknowledgement (3.3502ms)
+✔ revocation lost remains unknown until an explicit successful retry (2.3072ms)
+✔ revocation 200 remains unknown until an explicit successful retry (0.3885ms)
+✔ revocation 202 remains unknown until an explicit successful retry (1.3798ms)
+✔ revocation 404 remains unknown until an explicit successful retry (9.1606ms)
+✔ late preview cannot survive pause (2.5776ms)
+✔ late preview cannot survive dispose (0.3223ms)
+✔ late preview cannot survive switch (0.7952ms)
+✔ background interruption of deletion retains uncertainty and discards its late acknowledgement (0.4925ms)
+✔ repeated clicks cannot duplicate reads or writes (0.881ms)
+✔ preview expires at the shorter local/server lifetime (500) (0.9009ms)
+✔ preview expires at the shorter local/server lifetime (120000) (0.2267ms)
+✔ invalid preview is never exposed (0.1624ms)
+✔ invalid preview is never exposed (0.0918ms)
+✔ private read failure 401 has a safe local state (0.2757ms)
+✔ private read failure 403 has a safe local state (0.1731ms)
+✔ private read failure 404 has a safe local state (0.155ms)
+✔ private read failure 410 has a safe local state (0.1334ms)
+✔ private read failure 503 has a safe local state (0.1298ms)
+✔ image decode failure removes bytes and permits a manual retry (0.5072ms)
+✔ mobile decoder accepts the real server RSA action contract without exposing journal evidence (1.8543ms)
+✔ mobile action rejects unknown version (0.7182ms)
+✔ mobile action rejects unknown type (0.1695ms)
+✔ mobile action rejects other order (0.1139ms)
+✔ mobile action rejects other attempt (0.4215ms)
+✔ mobile action rejects other provider reference (0.1704ms)
+✔ mobile action rejects other AppID (0.4092ms)
+✔ mobile action rejects other merchant (0.1994ms)
+✔ mobile action rejects wrong package (0.1836ms)
+✔ mobile action rejects prepay injection (0.1881ms)
+✔ mobile action rejects nonce injection (0.184ms)
+✔ mobile action rejects millisecond timestamp (0.1694ms)
+✔ mobile action rejects mismatched timestamp (0.1833ms)
+✔ mobile action rejects invalid signature (0.1591ms)
+✔ mobile action rejects noncanonical signature bits (0.1764ms)
+✔ mobile action rejects extra private metadata (0.1406ms)
+✔ mobile action rejects extra SDK option (0.1232ms)
+✔ mobile action rejects overlong lifetime (0.1762ms)
+✔ mobile action rejects invalid calendar (0.1485ms)
+✔ mobile action rejects unknown with parameters (0.1616ms)
+✔ mobile action rejects ready without parameters (0.1189ms)
+✔ mobile action rejects invalid freshness 1791142853292 (0.1932ms)
+✔ mobile action rejects invalid freshness 1791142908294 (0.1215ms)
+✔ mobile action rejects invalid freshness NaN (0.3347ms)
+✔ mobile action reads original intent, parameters and final authority without retaining a cache (1.0912ms)
+✔ mobile action discards account switch at before (0.3944ms)
+✔ mobile action discards account switch at initial (0.2204ms)
+✔ mobile action discards account switch at action (0.1597ms)
+✔ mobile action discards account switch at final (0.2688ms)
+✔ mobile action withholds credentials when authority becomes paid (0.4553ms)
+✔ mobile action withholds credentials when authority becomes gateway-closed (0.422ms)
+✔ mobile action withholds credentials when authority becomes expired (0.1799ms)
+✔ mobile action withholds credentials when authority becomes anomaly (0.2277ms)
+✔ mobile action cannot survive slow final authority reads (0.6924ms)
+✔ mobile action rejects a substituted intent during final recovery (1.409ms)
+✔ mobile action preserves unknown response and transport failure without POST/retry (0.6054ms)
+✔ real mobile client, candidate route and server reader agree on auth, context and no-store wire contract (42.0014ms)
+✔ candidate action route authenticates before rejecting query injection and marks error responses no-store (2.6358ms)
+✔ WeChat cashier action refuses a replaced credential before the UI receives the new session (0.4958ms)
+✔ WeChat handoff consumes the signed contract once, then refreshes server authority without storing action (2.0518ms)
+✔ WeChat native returned remains an observation until server confirms payment (3.7553ms)
+✔ WeChat native cancelled remains an observation until server confirms payment (5.0784ms)
+✔ WeChat native not-installed remains an observation until server confirms payment (1.3936ms)
+✔ WeChat native unknown remains an observation until server confirms payment (1.3319ms)
+✔ WeChat native unavailable remains an observation until server confirms payment (1.1203ms)
+✔ WeChat native success remains an observation until server confirms payment (1.1035ms)
+✔ WeChat native rejected remains an observation until server confirms payment (1.3999ms)
+✔ WeChat cancellation can still settle only through a paid server fact (1.0172ms)
+✔ WeChat defaultAdapter fails closed before intent creation or action read (0.5004ms)
+✔ WeChat referenceOnly fails closed before intent creation or action read (0.3151ms)
+✔ WeChat noConfiguration fails closed before intent creation or action read (0.2448ms)
+✔ WeChat duplicate clicks and resume cannot overlap a pending parameter read (1.7775ms)
+✔ WeChat rechecks switch after launching-state subscribers run (1.1756ms)
+✔ WeChat rechecks pause after launching-state subscribers run (1.0357ms)
+✔ WeChat rechecks dispose after launching-state subscribers run (1.0246ms)
+✔ WeChat rechecks expired after launching-state subscribers run (0.5483ms)
+✔ WeChat rechecks closed after launching-state subscribers run (0.6172ms)
+✔ WeChat rechecks method-removed after launching-state subscribers run (0.3812ms)
+✔ WeChat discards switch while action response is in flight (1.0441ms)
+✔ WeChat discards pause while action response is in flight (1.6405ms)
+✔ WeChat discards dispose while action response is in flight (1.0214ms)
+✔ WeChat paid during action read falls back to authority only (3.0706ms)
+✔ WeChat gateway-closed during action read falls back to authority only (0.5851ms)
+✔ WeChat unknown during action read falls back to authority only (0.6415ms)
+✔ WeChat malformed action cannot reopen creation or launch on restore (0.8999ms)
+✔ WeChat network action cannot reopen creation or launch on restore (0.5798ms)
+✔ WeChat timeout queries authority once and ignores a late native success (24.9809ms)
+✔ WeChat switch during native wait discards late callback without refresh (1.8277ms)
+✔ WeChat pause during native wait discards late callback without refresh (0.9664ms)
+✔ WeChat dispose during native wait discards late callback without refresh (0.8696ms)
+✔ WeChat candidate configuration is captured before mutable caller settings change (1.1005ms)
+✔ WeChat unknown creation retry keeps its original key and hands off only after confirmed recovery (1.0487ms)
+✔ WeChat refresh failure after native return recovers by GET without another action or handoff (3.0812ms)
+✔ WeChat read cannot replace the already confirmed attempt even with an internally matching action (1.0958ms)
+✔ payment foreground recovery waits for background handoff to stop and queries once without a second launch (1.5291ms)
+✔ payment synchronous native background/foreground queues confirmation until the original operation completes (1.8116ms)
+✔ payment background before native dispatch must recover only by GET (1.5101ms)
+✔ payment returns during creation wait for its response then recover the same reference without launch (1.2035ms)
+✔ payment mounted in background performs no request until active, then reads once (0.6433ms)
+✔ payment creation response received in background cannot start recovery requests until foreground (0.7431ms)
+✔ payment switch prevents a queued return query (1.5792ms)
+✔ payment dispose prevents a queued return query (1.5255ms)
+✔ payment manual-stop prevents a queued return query (1.6339ms)
+✔ payment failed foreground query is not replayed by another foreground cycle (2.4825ms)
+✔ preserves the approved five-entry product contract (0.3657ms)
+✔ allows only whitelisted consumer deep links and marks public resources for refetch (0.9495ms)
+✔ retains protected deep-link targets until authentication and requires an authoritative read (0.7961ms)
+✔ expires persisted protected links and binds existing sessions before continuation (1.1075ms)
+✔ classifies account 401, offline, and protocol failures without demo fallback (0.4952ms)
+✔ reads the authoritative account ID, tolerates older deployments and rejects invalid IDs (0.6818ms)
+✔ writes account profile with version and idempotency before an authoritative re-read (0.4565ms)
+✔ writes account preferences only after the server version advances and re-reads (0.3305ms)
+✔ does not claim account-write success without auditable metadata or a valid version (0.5234ms)
+✔ keeps account mutation retry policy explicit and session-bound keys unique (0.3828ms)
+✔ deduplicates immediate consumer deep-link replays without changing business state (0.2333ms)
+✔ preserves parent detail history when nested routes close and delegates root back to the system (0.1576ms)
+✔ wires Android system back and incoming links into the main navigation shell (4.1143ms)
+✔ recovers protected links and surfaces invalid links without consuming reserved OIDC callbacks (3.7391ms)
+✔ unapproved native capabilities fail visibly instead of returning mock success (0.4131ms)
+✔ requires an explicit safe public API configuration (0.6826ms)
+✔ freezes the mobile public OIDC and PKCE contract without shipping credentials (0.2233ms)
+✔ decodes deployable runtime probes and approves each readiness scope (0.8782ms)
+✔ reports exact runtime blockers instead of treating a health response as production-ready (0.2046ms)
+✔ loads both runtime probes anonymously through the single API client (0.4205ms)
+✔ runtime compatibility requires the independently pinned API, all exact schema claims and matching full releases (0.5669ms)
+✔ runtime probe transport and decode failures retain safe source evidence without accepting partial readiness (0.6467ms)
+✔ fails before transport when the production API or secure session is unavailable (0.4564ms)
+✔ injects auth centrally and keeps 401 recovery single-flight for replay-safe reads (8.9098ms)
+✔ preserves transient refresh failures while mapping definitive rejection to reauthentication (1.9837ms)
+✔ never replays an unsafe write without an idempotency key (1.0808ms)
+✔ owns idempotency and protected headers inside the network client (0.9898ms)
+✔ decodes bounded public product pages through one anonymous repository (2.3639ms)
+✔ resolves public asset paths against the configured public origin and rejects unsafe schemes (0.8485ms)
+✔ normalizes public search and keeps optional identity explicit (2.7749ms)
+✔ binds public-search continuation to session metadata and bounded strict pages (2.7144ms)
+✔ decodes the public market experience without attaching identity (2.3391ms)
+✔ bounds market product and experience continuation without silent overlap (3.506ms)
+✔ decodes the public recommended feed through the typed optional-auth repository (1.6471ms)
+✔ reads and writes owned publications through verified idempotent contracts (2.6369ms)
+✔ rejects invalid owned publication page boundaries before transport (0.441ms)
+✔ rejects owned publication success without a verifiable idempotency receipt (0.4721ms)
+✔ requires server metadata and exact targets for owned publication authority reads (0.7579ms)
+✔ requires a server Request ID for owned-content and notification mutation receipts (1.5978ms)
+✔ binds owned, community, and notification mutation receipts to route statuses (2.4942ms)
+✔ requires a server Request ID for every public-content mutation receipt (0.3815ms)
+✖ separates anonymous public-content presentation from authenticated authority reads (9.866ms)
+✔ bounds public-content feed continuation and fences stale pages after authority changes (4.427ms)
+✔ routes following, reactions, and comments through typed authenticated idempotent content operations (1.4592ms)
+✔ loads one public content detail and rejects unsafe media URLs (0.7941ms)
+✔ connects the staging market only after the public-read gate and never treats errors as demo success (5.2812ms)
+✔ opens real public products with explicit authoritative cart-add boundaries (59.3719ms)
+✔ uses the real public search endpoint with explicit loading, empty, error, retry, and read-only routing (2.1781ms)
+✔ opens real public content from search with authenticated authoritative interactions (16.4407ms)
+✖ switches configured Discover to the real feed without silently falling back to preview writes (6.5984ms)
+✖ refreshes overtaken content interactions and surfaces authority reread failures (5.0894ms)
+✔ verifies complete staging public data, details, search, and image responses without writes (2.4755ms)
+✔ rejects malformed public payloads and invalid product identifiers (1.0277ms)
+✔ exposes loading outcomes without falling back from errors to demo content (0.4453ms)
+✔ allows an explicitly read-only POST to recover authentication once (1.0933ms)
+✔ sends checkout preflight with required identity and price versions (0.7975ms)
+✔ creates only pending unpaid orders with an explicit idempotency key (0.4328ms)
+✔ keeps order idempotency recovery as an authority read instead of a synthetic replay receipt (0.3179ms)
+✔ recovers checkout submission from an account-session server journal (0.3953ms)
+✔ rejects stale checkout inputs before transport and unexpected paid creation responses (0.6199ms)
+✔ requires a verified idempotency receipt for order creation (0.2188ms)
+✔ locks authoritative cart and price versions before accepting a pending unpaid order (1.8652ms)
+✔ binds every commerce mutation replay flag to its authoritative HTTP status (1.5316ms)
+✔ requires verified idempotency receipts for address and cart mutations (0.5632ms)
+✔ rejects missing commerce receipts and classifies safe retry boundaries (0.672ms)
+✔ binds commerce mutation receipts to submitted fields and authoritative snapshots (1.0324ms)
+✔ creates protected AI generations with explicit billing and idempotency contracts (0.4143ms)
+✔ accepts only an internally coherent AI budget for the requested generation kind (0.9878ms)
+✔ rejects embedded media before transport and rejects demo jobs in production (0.6385ms)
+✔ rejects AI generation success without a verifiable receipt or exact authority (0.8029ms)
+✔ creates a mobile design session only through a verified receipt and exact authority read (3.4225ms)
+✔ binds mobile design generation to the caller intent and exact session authority (1.0952ms)
+✔ rejects unverified mobile design generation success before accepting authority (0.7576ms)
+✔ retries a mobile design only through a verified receipt and exact session authority (1.0039ms)
+✔ applies a mobile design only through a verified receipt and exact completed-session authority (0.6979ms)
+✔ cancels a mobile design only through a verified receipt and exact session authority (0.6175ms)
+✔ resets a mobile design only through a terminal-target receipt and exact session authority (0.8094ms)
+✔ updates mobile design intent only through an exact-version receipt and authority read (0.7335ms)
+✔ updates mobile design strategies only through an exact-version receipt and authority read (0.7184ms)
+✔ rejects non-200 receipts for every AI state mutation before authority reads (0.5612ms)
+✔ applies the live-provider requirement to jobs nested in display sessions (0.8384ms)
+✔ binds protected AI reads and nested jobs to their exact request scope (1.2062ms)
+✔ binds AI display admission intents in both header and body for safe replay (1.2413ms)
+✔ rejects AI display success without a verifiable idempotency receipt (0.3344ms)
+✔ cancels an AI display session through one caller-owned exact-version receipt and authority read (0.7607ms)
+✔ cancels one exact AI generation attempt through a caller-owned receipt and authority read (0.3384ms)
+✔ polls AI jobs with bounded backoff without manufacturing a client-side failure (0.5385ms)
+✔ decodes the frozen Agent manifest without promoting pre-integration capabilities (1.0104ms)
+✔ fails visibly when Agent capability claims exceed the frozen contract (0.447ms)
+✔ accepts only the frozen Agent schema bundle and its required model names (0.2951ms)
+✔ keeps consumer Agent copy within the verified reference and production capability (10.0979ms)
+✔ blocks real Agent tasks until runtime, contract, billing, controls, and category are ready (0.5591ms)
+✔ keeps the modest typography refinement and shared touch-target contracts (1.9731ms)
+✔ keeps auxiliary copy readable and structural icons platform-neutral (65.6793ms)
+✔ classifies protected commerce reads without cached or demo fallback (0.8526ms)
+✔ reads protected cart and orders through one client and normalizes trusted asset URLs (0.828ms)
+✔ drops commerce read results when the protected session binding changes (1.5479ms)
+✔ keeps P1 text and active controls above the minimum contrast boundary (1.2536ms)
+✔ uses owned scalable icons and visible pressed feedback on P1 account and core flows (1.4861ms)
+✔ connects cart and orders to authoritative reads without local transaction success (7.1799ms)
+✔ wires versioned address and cart writes through receipts and authoritative re-reads (2.4992ms)
+✔ surfaces failed commerce conflict rereads without losing the write error (1.2501ms)
+✔ keeps viewing history responsive, reversible before clear, and locally routed (3.2813ms)
+✔ keeps after-sales local while publishing uses authoritative typed services (4.9603ms)
+✔ keeps owned-publication conflict recovery exact, session-fenced, and observable (1.3774ms)
+✔ binds owned-publication receipts to intent before accepting exact authority (1.2248ms)
+✔ bounds owned-publication continuation and fences concurrent authority updates (1.3118ms)
+✔ connects real profile and preference writes while keeping sensitive account actions bounded (3.6006ms)
+✔ renders explicit account loading, 401, offline, error, retry, and accessibility states (2.086ms)
+✔ routes approved OIDC and SecureStore only through the platform adapter and formal provider (39.4155ms)
+✔ returns server request metadata separately from the decoded API payload (1.2197ms)
+✔ parses and validates server idempotency receipt headers (1.3873ms)
+✔ keeps creator and store details routed, stateful, and honest about share availability (3.9881ms)
+✔ routes every consumer share entry through the shared sheet without fake success (5.1964ms)
+✔ keeps local home interactions visibly bounded and separates nested touch regions (2.6387ms)
+✔ keeps remaining local write states visibly bounded and clears preview timers (3.9528ms)
+✔ cancels keyed local preview timers on replacement, route change, dismiss, and unmount (2.227ms)
+✔ keeps main entries fluid at compact phone widths with tokenized touch targets (4.4808ms)
+✔ keeps modal escape paths, named inputs, and contextual badge counts (8.0296ms)
+✔ keeps page and bottom-sheet inputs visible when the software keyboard opens (3.027ms)
+✔ respects reduced-motion settings and keeps long sheets scrollable on short screens (34.5689ms)
+✔ reserves useful reading space across compact, wide, short-screen, and 200% text scenarios (1.3666ms)
+✔ binds adaptive media and sheet limits to real screens without truncating essential notices (3.4476ms)
+✔ gives every mobile press target an explicit accessibility role (67.9532ms)
+✔ rejects identity, attempt, time, and cancellation regressions during one AI poll (0.7881ms)
+✔ discards an AI authority read when its route or account lifecycle aborts in flight (0.48ms)
+✔ rejects contradictory AI job authority before polling or rendering success (0.376ms)
+✔ locks the mobile TypeScript 6 toolchain without hiding deprecated compiler options (2.1611ms)
+✔ keeps notifications bounded, account-protected, and receipt verified (1.5448ms)
+✔ requires HTTP 200 and a server Request ID for notification authority reads (0.3275ms)
+✔ renders real notification pagination, session fencing, authority rereads, and accessible failures (1.5217ms)
+✔ binds notification mutation receipts to bounded authority and visible recovery evidence (1.4155ms)
+✔ isolates notification list and preference reads while rejecting unstable continuation (0.9864ms)
+✔ keeps public comments paginated, bounded, session-fenced, and authority verified without N plus 1 reads (1.0476ms)
+✔ requires auditable optional-auth metadata for every public-content presentation read (1.7831ms)
+✔ requires typed public-catalog presentation evidence and bounded product detail variants and reviews (3.9626ms)
+✔ keeps public product variant and review continuation strict, bounded, observable, and virtualized (1.2937ms)
+ℹ tests 940
+ℹ suites 0
+ℹ pass 937
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4308.0829
+
+✖ failing tests:
+
+test at apps\mobile\scripts\mobile-contracts.test.mjs:1842:1
+✖ separates anonymous public-content presentation from authenticated authority reads (9.866ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /publicContent\.getContentAuthority\(content\.id\)/. Input:
+  
+  'import { useCallback } from "react";\r\n' +
+    'import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";\r\n' +
+    '\r\n' +
+    'import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\n' +
+    'import { MobileApiError } from "../../platform/network/apiError.ts";\r\n' +
+    'import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";\r\n' +
+    'import type { PublicContentRepository } from "../../shared/content/publicContentRepository.ts";\n' +
+    'import type {\r\n' +
+    '  PublicContent,\r\n' +
+    '  PublicContentAuthorityRead,\r\n' +
+    '  PublicContentMutationReceipt,\r\n' +
+    '} from "../../shared/content/publicContentTypes.ts";\r\n' +
+    'import { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";\r\n' +
+    '\r\n' +
+    'type ViewerField = "liked" | "saved" | "followingAuthor";\r\n' +
+    '\r\n' +
+    'export function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {\r\n' +
+    '  const contentId = content.id, authorId = content.author.id;\r\n' +
+    '  const { liked, saved, followingAuthor } = content.viewer;\r\n' +
+    '  const session = useMobileSession();\r\n' +
+    '  const redirectToLogin = useLoginRedirect();\r\n' +
+    '  const mutation = useContentMutationController(session.sessionBinding, contentId);\r\n' +
+    '\r\n' +
+    '  const toggle = useCallback(async (\r\n' +
+    '    operation: ContentMutationOperation,\r\n' +
+    '    field: ViewerField,\r\n' +
+    '    desired: boolean,\r\n' +
+    '    mutate: (idempotencyKey: string, repository: PublicContentRepository) => Promise<PublicContentMutationReceipt<boolean>>,\n' +
+    '    successMessage: string,\r\n' +
+    '  ) => {\r\n' +
+    '    if (mutation.feedback.status === "failure" && mutation.feedback.retryPolicy === "same-key") {\r\n' +
+    '      return mutation.feedback.operation === operation ? mutation.retry() : "failure";\r\n' +
+    '    }\r\n' +
+    '    return mutation.execute({\r\n' +
+    '    fingerprint: contentMutationFingerprint({ contentId: contentId, field, desired }),\r\n' +
+    '    operation,\r\n' +
+    '    targetId: contentId,\r\n' +
+    '    successMessage,\r\n' +
+    '    mutate: async (key, repository) => {\n' +
+    '      const receipt = await mutate(key, repository);\n' +
+    '      if (receipt.value !== desired) {\r\n' +
+    '        throw new MobileApiError({\r\n' +
+    '          kind: "protocol",\r\n' +
+    '          code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",\r\n' +
+    '          message: "互动回执与请求状态不一致，当前结果尚未确认。",\r\n' +
+    '          traceId: receipt.traceId,\r\n' +
+    '          details: { requestId: receipt.requestId },\r\n' +
+    '        });\r\n' +
+    '      }\r\n' +
+    '      return receipt;\r\n' +
+    '    },\r\n' +
+    '    readAuthority: (repository) => repository.getContentAuthority(contentId),\n' +
+    '    authorityEvidence: ({ scope, clientRequestId, requestId, traceId }: PublicContentAuthorityRead<PublicContent>) => [{\r\n' +
+    '      scope,\r\n' +
+    '      clientRequestId,\r\n' +
+    '      requestId,\r\n' +
+    '      traceId,\r\n' +
+    '    }],\r\n' +
+    '    acceptAuthority: (authoritative) => acceptAuthoritative(authoritative.value),\r\n' +
+    '    verifyAuthority: (authoritative) => {\r\n' +
+    '      if (authoritative.value.viewer[field] !== desired) {\r\n' +
+    '        throw new MobileApiError({\r\n' +
+    '          kind: "protocol",\r\n' +
+    '          code: "CONTENT_AUTHORITY_MISMATCH",\r\n' +
+    '          message: "互动回执与服务端权威重读不一致，当前结果尚未确认。",\r\n' +
+    '          traceId: authoritative.traceId,\r\n' +
+    '          details: { requestId: authoritative.requestId, scope: authoritative.scope },\r\n' +
+    '        });\r\n' +
+    '      }\r\n' +
+    '    },\r\n' +
+    '    });\r\n' +
+    '  }, [acceptAuthoritative, contentId, mutation]);\r\n' +
+    '\r\n' +
+    '  const toggleLike = useCallback(() => toggle(\r\n' +
+    '    "content-like",\r\n' +
+    '    "liked",\r\n' +
+    '    !liked,\r\n' +
+    '    (key, repository) => repository.setReaction(contentId, "like", !liked, key),\n' +
+    '    liked ? "已取消点赞" : "已点赞",\r\n' +
+    '  ), [contentId, liked, toggle]);\r\n' +
+    '\r\n' +
+    '  const toggleSave = useCallback(() => toggle(\r\n' +
+    '    "content-save",\r\n' +
+    '    "saved",\r\n' +
+    '    !saved,\r\n' +
+    '    (key, repository) => repository.setReaction(contentId, "save", !saved, key),\n' +
+    '    saved ? "已取消收藏" : "已收藏",\r\n' +
+    '  ), [contentId, saved, toggle]);\r\n' +
+    '\r\n' +
+    '  const toggleFollow = useCallback(() => toggle(\r\n' +
+    '    "content-follow",\r\n' +
+    '    "followingAuthor",\r\n' +
+    '    !followingAuthor,\r\n' +
+    '    (key, repository) => repository.setFollow(authorId, !followingAuthor, key),\n' +
+    '    followingAuthor ? "已取消关注" : "已关注创作者",\r\n' +
+    '  ), [authorId, followingAuthor, toggle]);\r\n' +
+    '\r\n' +
+    '  return {\r\n' +
+    '    authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),\r\n' +
+    '    sessionBusy: session.busy,\r\n' +
+    '    sessionStatus: session.status,\r\n' +
+    '    mutation,\r\n' +
+    '    toggleFollow,\r\n' +
+    '    toggleLike,\r\n' +
+    '    toggleSave,\r\n' +
+    '  };\r\n' +
+    '}\r\n'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/mobile-contracts.test.mjs:1894:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useCallback } from "react";\r\nimport { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";\r\n\r\nimport { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\nimport { MobileApiError } from "../../platform/network/apiError.ts";\r\nimport { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";\r\nimport type { PublicContentRepository } from "../../shared/content/publicContentRepository.ts";\nimport type {\r\n  PublicContent,\r\n  PublicContentAuthorityRead,\r\n  PublicContentMutationReceipt,\r\n} from "../../shared/content/publicContentTypes.ts";\r\nimport { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";\r\n\r\ntype ViewerField = "liked" | "saved" | "followingAuthor";\r\n\r\nexport function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {\r\n  const contentId = content.id, authorId = content.author.id;\r\n  const { liked, saved, followingAuthor } = content.viewer;\r\n  const session = useMobileSession();\r\n  const redirectToLogin = useLoginRedirect();\r\n  const mutation = useContentMutationController(session.sessionBinding, contentId);\r\n\r\n  const toggle = useCallback(async (\r\n    operation: ContentMutationOperation,\r\n    field: ViewerField,\r\n    desired: boolean,\r\n    mutate: (idempotencyKey: string, repository: PublicContentRepository) => Promise<PublicContentMutationReceipt<boolean>>,\n    successMessage: string,\r\n  ) => {\r\n    if (mutation.feedback.status === "failure" && mutation.feedback.retryPolicy === "same-key") {\r\n      return mutation.feedback.operation === operation ? mutation.retry() : "failure";\r\n    }\r\n    return mutation.execute({\r\n    fingerprint: contentMutationFingerprint({ contentId: contentId, field, desired }),\r\n    operation,\r\n    targetId: contentId,\r\n    successMessage,\r\n    mutate: async (key, repository) => {\n      const receipt = await mutate(key, repository);\n      if (receipt.value !== desired) {\r\n        throw new MobileApiError({\r\n          kind: "protocol",\r\n          code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",\r\n          message: "互动回执与请求状态不一致，当前结果尚未确认。",\r\n          traceId: receipt.traceId,\r\n          details: { requestId: receipt.requestId },\r\n        });\r\n      }\r\n      return receipt;\r\n    },\r\n    readAuthority: (repository) => repository.getContentAuthority(contentId),\n    authorityEvidence: ({ scope, clientRequestId, requestId, traceId }: PublicContentAuthorityRead<PublicContent>) => [{\r\n      scope,\r\n      clientRequestId,\r\n      requestId,\r\n      traceId,\r\n    }],\r\n    acceptAuthority: (authoritative) => acceptAuthoritative(authoritative.value),\r\n    verifyAuthority: (authoritative) => {\r\n      if (authoritative.value.viewer[field] !== desired) {\r\n        throw new MobileApiError({\r\n          kind: "protocol",\r\n          code: "CONTENT_AUTHORITY_MISMATCH",\r\n          message: "互动回执与服务端权威重读不一致，当前结果尚未确认。",\r\n          traceId: authoritative.traceId,\r\n          details: { requestId: authoritative.requestId, scope: authoritative.scope },\r\n        });\r\n      }\r\n    },\r\n    });\r\n  }, [acceptAuthoritative, contentId, mutation]);\r\n\r\n  const toggleLike = useCallback(() => toggle(\r\n    "content-like",\r\n    "liked",\r\n    !liked,\r\n    (key, repository) => repository.setReaction(contentId, "like", !liked, key),\n    liked ? "已取消点赞" : "已点赞",\r\n  ), [contentId, liked, toggle]);\r\n\r\n  const toggleSave = useCallback(() => toggle(\r\n    "content-save",\r\n    "saved",\r\n    !saved,\r\n    (key, repository) => repository.setReaction(contentId, "save", !saved, key),\n    saved ? "已取消收藏" : "已收藏",\r\n  ), [contentId, saved, toggle]);\r\n\r\n  const toggleFollow = useCallback(() => toggle(\r\n    "content-follow",\r\n    "followingAuthor",\r\n    !followingAuthor,\r\n    (key, repository) => repository.setFollow(authorId, !followingAuthor, key),\n    followingAuthor ? "已取消关注" : "已关注创作者",\r\n  ), [authorId, followingAuthor, toggle]);\r\n\r\n  return {\r\n    authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),\r\n    sessionBusy: session.busy,\r\n    sessionStatus: session.status,\r\n    mutation,\r\n    toggleFollow,\r\n    toggleLike,\r\n    toggleSave,\r\n  };\r\n}\r\n',
+    expected: /publicContent\.getContentAuthority\(content\.id\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\mobile-contracts.test.mjs:2165:1
+✖ switches configured Discover to the real feed without silently falling back to preview writes (6.5984ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /publicContent\.getContentAuthority\(content\.id\)/. Input:
+  
+  'import { useCallback } from "react";\r\n' +
+    'import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";\r\n' +
+    '\r\n' +
+    'import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\n' +
+    'import { MobileApiError } from "../../platform/network/apiError.ts";\r\n' +
+    'import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";\r\n' +
+    'import type { PublicContentRepository } from "../../shared/content/publicContentRepository.ts";\n' +
+    'import type {\r\n' +
+    '  PublicContent,\r\n' +
+    '  PublicContentAuthorityRead,\r\n' +
+    '  PublicContentMutationReceipt,\r\n' +
+    '} from "../../shared/content/publicContentTypes.ts";\r\n' +
+    'import { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";\r\n' +
+    '\r\n' +
+    'type ViewerField = "liked" | "saved" | "followingAuthor";\r\n' +
+    '\r\n' +
+    'export function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {\r\n' +
+    '  const contentId = content.id, authorId = content.author.id;\r\n' +
+    '  const { liked, saved, followingAuthor } = content.viewer;\r\n' +
+    '  const session = useMobileSession();\r\n' +
+    '  const redirectToLogin = useLoginRedirect();\r\n' +
+    '  const mutation = useContentMutationController(session.sessionBinding, contentId);\r\n' +
+    '\r\n' +
+    '  const toggle = useCallback(async (\r\n' +
+    '    operation: ContentMutationOperation,\r\n' +
+    '    field: ViewerField,\r\n' +
+    '    desired: boolean,\r\n' +
+    '    mutate: (idempotencyKey: string, repository: PublicContentRepository) => Promise<PublicContentMutationReceipt<boolean>>,\n' +
+    '    successMessage: string,\r\n' +
+    '  ) => {\r\n' +
+    '    if (mutation.feedback.status === "failure" && mutation.feedback.retryPolicy === "same-key") {\r\n' +
+    '      return mutation.feedback.operation === operation ? mutation.retry() : "failure";\r\n' +
+    '    }\r\n' +
+    '    return mutation.execute({\r\n' +
+    '    fingerprint: contentMutationFingerprint({ contentId: contentId, field, desired }),\r\n' +
+    '    operation,\r\n' +
+    '    targetId: contentId,\r\n' +
+    '    successMessage,\r\n' +
+    '    mutate: async (key, repository) => {\n' +
+    '      const receipt = await mutate(key, repository);\n' +
+    '      if (receipt.value !== desired) {\r\n' +
+    '        throw new MobileApiError({\r\n' +
+    '          kind: "protocol",\r\n' +
+    '          code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",\r\n' +
+    '          message: "互动回执与请求状态不一致，当前结果尚未确认。",\r\n' +
+    '          traceId: receipt.traceId,\r\n' +
+    '          details: { requestId: receipt.requestId },\r\n' +
+    '        });\r\n' +
+    '      }\r\n' +
+    '      return receipt;\r\n' +
+    '    },\r\n' +
+    '    readAuthority: (repository) => repository.getContentAuthority(contentId),\n' +
+    '    authorityEvidence: ({ scope, clientRequestId, requestId, traceId }: PublicContentAuthorityRead<PublicContent>) => [{\r\n' +
+    '      scope,\r\n' +
+    '      clientRequestId,\r\n' +
+    '      requestId,\r\n' +
+    '      traceId,\r\n' +
+    '    }],\r\n' +
+    '    acceptAuthority: (authoritative) => acceptAuthoritative(authoritative.value),\r\n' +
+    '    verifyAuthority: (authoritative) => {\r\n' +
+    '      if (authoritative.value.viewer[field] !== desired) {\r\n' +
+    '        throw new MobileApiError({\r\n' +
+    '          kind: "protocol",\r\n' +
+    '          code: "CONTENT_AUTHORITY_MISMATCH",\r\n' +
+    '          message: "互动回执与服务端权威重读不一致，当前结果尚未确认。",\r\n' +
+    '          traceId: authoritative.traceId,\r\n' +
+    '          details: { requestId: authoritative.requestId, scope: authoritative.scope },\r\n' +
+    '        });\r\n' +
+    '      }\r\n' +
+    '    },\r\n' +
+    '    });\r\n' +
+    '  }, [acceptAuthoritative, contentId, mutation]);\r\n' +
+    '\r\n' +
+    '  const toggleLike = useCallback(() => toggle(\r\n' +
+    '    "content-like",\r\n' +
+    '    "liked",\r\n' +
+    '    !liked,\r\n' +
+    '    (key, repository) => repository.setReaction(contentId, "like", !liked, key),\n' +
+    '    liked ? "已取消点赞" : "已点赞",\r\n' +
+    '  ), [contentId, liked, toggle]);\r\n' +
+    '\r\n' +
+    '  const toggleSave = useCallback(() => toggle(\r\n' +
+    '    "content-save",\r\n' +
+    '    "saved",\r\n' +
+    '    !saved,\r\n' +
+    '    (key, repository) => repository.setReaction(contentId, "save", !saved, key),\n' +
+    '    saved ? "已取消收藏" : "已收藏",\r\n' +
+    '  ), [contentId, saved, toggle]);\r\n' +
+    '\r\n' +
+    '  const toggleFollow = useCallback(() => toggle(\r\n' +
+    '    "content-follow",\r\n' +
+    '    "followingAuthor",\r\n' +
+    '    !followingAuthor,\r\n' +
+    '    (key, repository) => repository.setFollow(authorId, !followingAuthor, key),\n' +
+    '    followingAuthor ? "已取消关注" : "已关注创作者",\r\n' +
+    '  ), [authorId, followingAuthor, toggle]);\r\n' +
+    '\r\n' +
+    '  return {\r\n' +
+    '    authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),\r\n' +
+    '    sessionBusy: session.busy,\r\n' +
+    '    sessionStatus: session.status,\r\n' +
+    '    mutation,\r\n' +
+    '    toggleFollow,\r\n' +
+    '    toggleLike,\r\n' +
+    '    toggleSave,\r\n' +
+    '  };\r\n' +
+    '}\r\n'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/mobile-contracts.test.mjs:2188:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useCallback } from "react";\r\nimport { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";\r\n\r\nimport { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\nimport { MobileApiError } from "../../platform/network/apiError.ts";\r\nimport { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";\r\nimport type { PublicContentRepository } from "../../shared/content/publicContentRepository.ts";\nimport type {\r\n  PublicContent,\r\n  PublicContentAuthorityRead,\r\n  PublicContentMutationReceipt,\r\n} from "../../shared/content/publicContentTypes.ts";\r\nimport { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";\r\n\r\ntype ViewerField = "liked" | "saved" | "followingAuthor";\r\n\r\nexport function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {\r\n  const contentId = content.id, authorId = content.author.id;\r\n  const { liked, saved, followingAuthor } = content.viewer;\r\n  const session = useMobileSession();\r\n  const redirectToLogin = useLoginRedirect();\r\n  const mutation = useContentMutationController(session.sessionBinding, contentId);\r\n\r\n  const toggle = useCallback(async (\r\n    operation: ContentMutationOperation,\r\n    field: ViewerField,\r\n    desired: boolean,\r\n    mutate: (idempotencyKey: string, repository: PublicContentRepository) => Promise<PublicContentMutationReceipt<boolean>>,\n    successMessage: string,\r\n  ) => {\r\n    if (mutation.feedback.status === "failure" && mutation.feedback.retryPolicy === "same-key") {\r\n      return mutation.feedback.operation === operation ? mutation.retry() : "failure";\r\n    }\r\n    return mutation.execute({\r\n    fingerprint: contentMutationFingerprint({ contentId: contentId, field, desired }),\r\n    operation,\r\n    targetId: contentId,\r\n    successMessage,\r\n    mutate: async (key, repository) => {\n      const receipt = await mutate(key, repository);\n      if (receipt.value !== desired) {\r\n        throw new MobileApiError({\r\n          kind: "protocol",\r\n          code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",\r\n          message: "互动回执与请求状态不一致，当前结果尚未确认。",\r\n          traceId: receipt.traceId,\r\n          details: { requestId: receipt.requestId },\r\n        });\r\n      }\r\n      return receipt;\r\n    },\r\n    readAuthority: (repository) => repository.getContentAuthority(contentId),\n    authorityEvidence: ({ scope, clientRequestId, requestId, traceId }: PublicContentAuthorityRead<PublicContent>) => [{\r\n      scope,\r\n      clientRequestId,\r\n      requestId,\r\n      traceId,\r\n    }],\r\n    acceptAuthority: (authoritative) => acceptAuthoritative(authoritative.value),\r\n    verifyAuthority: (authoritative) => {\r\n      if (authoritative.value.viewer[field] !== desired) {\r\n        throw new MobileApiError({\r\n          kind: "protocol",\r\n          code: "CONTENT_AUTHORITY_MISMATCH",\r\n          message: "互动回执与服务端权威重读不一致，当前结果尚未确认。",\r\n          traceId: authoritative.traceId,\r\n          details: { requestId: authoritative.requestId, scope: authoritative.scope },\r\n        });\r\n      }\r\n    },\r\n    });\r\n  }, [acceptAuthoritative, contentId, mutation]);\r\n\r\n  const toggleLike = useCallback(() => toggle(\r\n    "content-like",\r\n    "liked",\r\n    !liked,\r\n    (key, repository) => repository.setReaction(contentId, "like", !liked, key),\n    liked ? "已取消点赞" : "已点赞",\r\n  ), [contentId, liked, toggle]);\r\n\r\n  const toggleSave = useCallback(() => toggle(\r\n    "content-save",\r\n    "saved",\r\n    !saved,\r\n    (key, repository) => repository.setReaction(contentId, "save", !saved, key),\n    saved ? "已取消收藏" : "已收藏",\r\n  ), [contentId, saved, toggle]);\r\n\r\n  const toggleFollow = useCallback(() => toggle(\r\n    "content-follow",\r\n    "followingAuthor",\r\n    !followingAuthor,\r\n    (key, repository) => repository.setFollow(authorId, !followingAuthor, key),\n    followingAuthor ? "已取消关注" : "已关注创作者",\r\n  ), [authorId, followingAuthor, toggle]);\r\n\r\n  return {\r\n    authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),\r\n    sessionBusy: session.busy,\r\n    sessionStatus: session.status,\r\n    mutation,\r\n    toggleFollow,\r\n    toggleLike,\r\n    toggleSave,\r\n  };\r\n}\r\n',
+    expected: /publicContent\.getContentAuthority\(content\.id\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\mobile-contracts.test.mjs:2198:1
+✖ refreshes overtaken content interactions and surfaces authority reread failures (5.0894ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /refreshContentMutationAuthority\(command\.readAuthority\)/. Input:
+  
+  'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\n' +
+    'import { AppState } from "react-native";\n' +
+    '\n' +
+    'import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";\n' +
+    'import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\n' +
+    'import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";\n' +
+    'import { MobileApiError, isMobileApiError } from "../../platform/network/apiError.ts";\n' +
+    'import { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";\n' +
+    'import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";\n' +
+    'import { classifyContentMutationFailure, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";\n' +
+    'import { createPublicContentRepository, type PublicContentRepository } from "../../shared/content/publicContentRepository.ts";\n' +
+    'import type { PublicContentAuthorityEvidence } from "../../shared/content/publicContentTypes.ts";\n' +
+    'import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";\n' +
+    'import { zhCN } from "../../shared/messages/zh-CN.ts";\n' +
+    '\n' +
+    'export type ContentMutationOperation = Extract<MobileMutationOperation,\n' +
+    '  | "content-follow" | "content-like" | "content-save" | "content-comment-create" | "content-comment-delete"\n' +
+    '>;\n' +
+    '\n' +
+    'export type ContentMutationFeedback =\n' +
+    '  | { readonly status: "idle" }\n' +
+    '  | { readonly status: "submitting"; readonly operation: ContentMutationOperation; readonly targetId: string }\n' +
+    '  | {\n' +
+    '      readonly status: "success"; readonly message: string; readonly operation: ContentMutationOperation;\n' +
+    '      readonly targetId: string; readonly requestId: string; readonly traceId: string | null;\n' +
+    '      readonly replayed: boolean; readonly authorityReads: readonly PublicContentAuthorityEvidence[];\n' +
+    '    }\n' +
+    '  | ({\n' +
+    '      readonly status: "failure"; readonly operation: ContentMutationOperation; readonly targetId: string;\n' +
+    '      readonly authorityReads: readonly PublicContentAuthorityEvidence[]; readonly authorityRefreshed: boolean;\n' +
+    '      readonly authorityRefreshReads: readonly PublicContentAuthorityEvidence[];\n' +
+    '      readonly authorityRefreshFailure: ContentAuthorityRefreshFailure | null;\n' +
+    '    } & ContentMutationFailure);\n' +
+    '\n' +
+    'type MutationReceipt = { readonly requestId: string; readonly traceId: string | null; readonly replayed: boolean };\n' +
+    'type MutationCommand<T> = {\n' +
+    '  readonly fingerprint: string;\n' +
+    '  readonly operation: ContentMutationOperation;\n' +
+    '  readonly targetId: string;\n' +
+    '  readonly successMessage: string;\n' +
+    '  mutate(idempotencyKey: string, repository: PublicContentRepository): Promise<MutationReceipt>;\n' +
+    '  readAuthority(repository: PublicContentRepository): Promise<T>;\n' +
+    '  authorityEvidence(value: T): readonly PublicContentAuthorityEvidence[];\n' +
+    '  acceptAuthority(value: T): void;\n' +
+    '  verifyAuthority(value: T): void;\n' +
+    '};\n' +
+    'type Authority = { readonly evidence: readonly PublicContentAuthorityEvidence[]; verify(): void; accept(): void };\n' +
+    'type CapturedCommand = Pick<MutationCommand<never>, "fingerprint" | "operation" | "targetId" | "successMessage" | "mutate"> & {\n' +
+    '  readAuthority(repository: PublicContentRepository): Promise<Authority>;\n' +
+    '};\n' +
+    'type PendingOperation = {\n' +
+    '  readonly source: object;\n' +
+    '  readonly command: CapturedCommand;\n' +
+    '  readonly idempotencyKey: string;\n' +
+    '  receipt: MutationReceipt | null;\n' +
+    '  uncertain: boolean;\n' +
+    '};\n' +
+    'type MutationOwner = { active: boolean; lease: MutationLease | null; pending: PendingOperation | null; flight: object | null; feedback: ContentMutationFeedback };\n' +
+    'type MutationLease = { readonly owner: MutationOwner; readonly gate: ReturnType<typeof createScreenRequestGate>; active: boolean };\n' +
+    'type MutationSnapshot = { readonly lease: MutationLease | null; readonly feedback: ContentMutationFeedback };\n' +
+    'const initialSnapshot: MutationSnapshot = { lease: null, feedback: { status: "idle" } };\n' +
+    'export type ContentMutationOutcome = "success" | "conflict-refreshed" | "failure";\n' +
+    '\n' +
+    'function captureCommand<T>(input: MutationCommand<T>): CapturedCommand {\n' +
+    '  const { fingerprint, operation, targetId, successMessage, mutate, readAuthority, authorityEvidence, acceptAuthority, verifyAuthority } = input;\n' +
+    '  return Object.freeze({ fingerprint, operation, targetId, successMessage, mutate,\n' +
+    '    async readAuthority(repository: PublicContentRepository) {\n' +
+    '      const value = await readAuthority(repository);\n' +
+    '      return { evidence: authorityEvidence(value), verify: () => verifyAuthority(value), accept: () => acceptAuthority(value) };\n' +
+    '    },\n' +
+    '  });\n' +
+    '}\n' +
+    '\n' +
+    'function failureFeedback(command: CapturedCommand, failure: ContentMutationFailure,\n' +
+    '  reads: readonly PublicContentAuthorityEvidence[] = [], refreshed = false,\n' +
+    '  refreshReads: readonly PublicContentAuthorityEvidence[] = [], refreshFailure: ContentAuthorityRefreshFailure | null = null): ContentMutationFeedback {\n' +
+    '  return { status: "failure", operation: command.operation, targetId: command.targetId, authorityReads: reads,\n' +
+    '    authorityRefreshed: refreshed, authorityRefreshReads: refreshReads, authorityRefreshFailure: refreshFailure, ...failure };\n' +
+    '}\n' +
+    'function interrupted(command: CapturedCommand): ContentMutationFeedback {\n' +
+    '  return failureFeedback(command, { kind: "error", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed,\n' +
+    '    retryPolicy: "same-key", traceId: null });\n' +
+    '}\n' +
+    '\n' +
+    '/** Local to one hook/account/target. Only committed visibility leases can send. */\n' +
+    'function createMutationStore(binding: string | null, upstream: MobileApiClient) {\n' +
+    '  let owner: MutationOwner | null = null, snapshot = initialSnapshot, suspendedPending: PendingOperation | null = null;\n' +
+    '  const listeners = new Set<() => void>();\n' +
+    '  const notify = () => { for (const listener of listeners) listener(); };\n' +
+    '  const publish = (currentOwner: MutationOwner) => {\n' +
+    '    if (owner !== currentOwner || !currentOwner.active) return;\n' +
+    '    snapshot = { lease: currentOwner.lease, feedback: currentOwner.feedback }; notify();\n' +
+    '  };\n' +
+    '  const current = (lease: MutationLease | null): lease is MutationLease => lease !== null && lease.active\n' +
+    '    && lease.owner.active && lease.owner === owner && owner.lease === lease && lease.gate.isActive() && AppState.currentState === "active";\n' +
+    '  const repositoryFor = (lease: MutationLease) => {\n' +
+    '    const optionsFor = (options?: MobileApiRequestOptions): MobileApiRequestOptions => ({ ...options,\n' +
+    '      expectedSessionBinding: binding ?? "", assertSessionBinding: () => {\n' +
+    '        if (!current(lease)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.inactive });\n' +
+    '        options?.assertSessionBinding?.();\n' +
+    '      },\n' +
+    '    });\n' +
+    '    const client: MobileApiClient = {\n' +
+    '      request: (path, options) => lease.gate.client.request(path, optionsFor(options)),\n' +
+    '      requestWithMetadata: (path, options) => lease.gate.client.requestWithMetadata(path, optionsFor(options)),\n' +
+    '    };\n' +
+    '    return createPublicContentRepository(client, { publicAssetOrigin: mobileApiConfiguration.status === "configured"\n' +
+    '      ? new URL(mobileApiConfiguration.baseUrl).origin : undefined });\n' +
+    '  };\n' +
+    '  async function run(lease: MutationLease | null, pending: PendingOperation): Promise<ContentMutationOutcome> {\n' +
+    '    if (!current(lease) || lease.owner.flight) return "failure";\n' +
+    '    const currentOwner = lease.owner, command = pending.command, ticket = {};\n' +
+    '    currentOwner.pending = pending; currentOwner.flight = ticket;\n' +
+    '    currentOwner.feedback = { status: "submitting", operation: command.operation, targetId: command.targetId }; publish(currentOwner);\n' +
+    '    const currentFlight = () => current(lease) && currentOwner.flight === ticket;\n' +
+    '    const repository = repositoryFor(lease);\n' +
+    '    let authorityReads: readonly PublicContentAuthorityEvidence[] = [];\n' +
+    '    try {\n' +
+    '      if (!pending.receipt) {\n' +
+    '        const receipt = await command.mutate(pending.idempotencyKey, repository);\n' +
+    '        if (!currentFlight()) return "failure";\n' +
+    '        pending.receipt = Object.freeze({ requestId: receipt.requestId, traceId: receipt.traceId, replayed: receipt.replayed });\n' +
+    '      }\n' +
+    '      if (!currentFlight()) return "failure";\n' +
+    '      const authority = await command.readAuthority(repository);\n' +
+    '      if (!currentFlight()) return "failure";\n' +
+    '      authorityReads = authority.evidence;\n' +
+    '      try { authority.verify(); }\n' +
+    '      catch (error) {\n' +
+    '        // This local verification follows a successful typed GET. A transport\n' +
+    '        // code alone never proves authority or releases an unknown operation.\n' +
+    '        if (!isMobileApiError(error) || error.code !== "CONTENT_AUTHORITY_MISMATCH"\n' +
+    '          || !["content-like", "content-save", "content-follow"].includes(command.operation)) throw error;\n' +
+    '        authority.accept();\n' +
+    '        if (!currentFlight()) return "failure";\n' +
+    '        currentOwner.pending = null;\n' +
+    '        currentOwner.feedback = failureFeedback(command, classifyContentMutationFailure(error), authorityReads, true, authorityReads);\n' +
+    '        publish(currentOwner); return "conflict-refreshed";\n' +
+    '      }\n' +
+    '      authority.accept();\n' +
+    '      if (!currentFlight()) return "failure";\n' +
+    '      currentOwner.pending = null;\n' +
+    '      currentOwner.feedback = { status: "success", message: command.successMessage, operation: command.operation,\n' +
+    '        targetId: command.targetId, ...pending.receipt, authorityReads };\n' +
+    '      publish(currentOwner); return "success";\n' +
+    '    } catch (error) {\n' +
+    '      if (!currentFlight()) return "failure";\n' +
+    '      const classified = classifyContentMutationFailure(error);\n' +
+    '      pending.uncertain = pending.uncertain || pending.receipt !== null || classified.retryPolicy === "same-key"\n' +
+    '        || (isMobileApiError(error) && (error.kind === "protocol" || error.kind === "cancelled"));\n' +
+    '      const failure = pending.uncertain && classified.retryPolicy !== "sign-in" ? { ...classified, retryPolicy: "same-key" as const } : classified;\n' +
+    '      if (!pending.uncertain) currentOwner.pending = null;\n' +
+    '      // Settle the refusal before its optional read: losing focus cannot leave\n' +
+    '      // submitting feedback when there is no pending write l'... 4796 more characters
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/mobile-contracts.test.mjs:2206:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\nimport { AppState } from "react-native";\n\nimport { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";\nimport { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\nimport type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";\nimport { MobileApiError, isMobileApiError } from "../../platform/network/apiError.ts";\nimport { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";\nimport { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";\nimport { classifyContentMutationFailure, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";\nimport { createPublicContentRepository, type PublicContentRepository } from "../../shared/content/publicContentRepository.ts";\nimport type { PublicContentAuthorityEvidence } from "../../shared/content/publicContentTypes.ts";\nimport { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";\nimport { zhCN } from "../../shared/messages/zh-CN.ts";\n\nexport type ContentMutationOperation = Extract<MobileMutationOperation,\n  | "content-follow" | "content-like" | "content-save" | "content-comment-create" | "content-comment-delete"\n>;\n\nexport type ContentMutationFeedback =\n  | { readonly status: "idle" }\n  | { readonly status: "submitting"; readonly operation: ContentMutationOperation; readonly targetId: string }\n  | {\n      readonly status: "success"; readonly message: string; readonly operation: ContentMutationOperation;\n      readonly targetId: string; readonly requestId: string; readonly traceId: string | null;\n      readonly replayed: boolean; readonly authorityReads: readonly PublicContentAuthorityEvidence[];\n    }\n  | ({\n      readonly status: "failure"; readonly operation: ContentMutationOperation; readonly targetId: string;\n      readonly authorityReads: readonly PublicContentAuthorityEvidence[]; readonly authorityRefreshed: boolean;\n      readonly authorityRefreshReads: readonly PublicContentAuthorityEvidence[];\n      readonly authorityRefreshFailure: ContentAuthorityRefreshFailure | null;\n    } & ContentMutationFailure);\n\ntype MutationReceipt = { readonly requestId: string; readonly traceId: string | null; readonly replayed: boolean };\ntype MutationCommand<T> = {\n  readonly fingerprint: string;\n  readonly operation: ContentMutationOperation;\n  readonly targetId: string;\n  readonly successMessage: string;\n  mutate(idempotencyKey: string, repository: PublicContentRepository): Promise<MutationReceipt>;\n  readAuthority(repository: PublicContentRepository): Promise<T>;\n  authorityEvidence(value: T): readonly PublicContentAuthorityEvidence[];\n  acceptAuthority(value: T): void;\n  verifyAuthority(value: T): void;\n};\ntype Authority = { readonly evidence: readonly PublicContentAuthorityEvidence[]; verify(): void; accept(): void };\ntype CapturedCommand = Pick<MutationCommand<never>, "fingerprint" | "operation" | "targetId" | "successMessage" | "mutate"> & {\n  readAuthority(repository: PublicContentRepository): Promise<Authority>;\n};\ntype PendingOperation = {\n  readonly source: object;\n  readonly command: CapturedCommand;\n  readonly idempotencyKey: string;\n  receipt: MutationReceipt | null;\n  uncertain: boolean;\n};\ntype MutationOwner = { active: boolean; lease: MutationLease | null; pending: PendingOperation | null; flight: object | null; feedback: ContentMutationFeedback };\ntype MutationLease = { readonly owner: MutationOwner; readonly gate: ReturnType<typeof createScreenRequestGate>; active: boolean };\ntype MutationSnapshot = { readonly lease: MutationLease | null; readonly feedback: ContentMutationFeedback };\nconst initialSnapshot: MutationSnapshot = { lease: null, feedback: { status: "idle" } };\nexport type ContentMutationOutcome = "success" | "conflict-refreshed" | "failure";\n\nfunction captureCommand<T>(input: MutationCommand<T>): CapturedCommand {\n  const { fingerprint, operation, targetId, successMessage, mutate, readAuthority, authorityEvidence, acceptAuthority, verifyAuthority } = input;\n  return Object.freeze({ fingerprint, operation, targetId, successMessage, mutate,\n    async readAuthority(repository: PublicContentRepository) {\n      const value = await readAuthority(repository);\n      return { evidence: authorityEvidence(value), verify: () => verifyAuthority(value), accept: () => acceptAuthority(value) };\n    },\n  });\n}\n\nfunction failureFeedback(command: CapturedCommand, failure: ContentMutationFailure,\n  reads: readonly PublicContentAuthorityEvidence[] = [], refreshed = false,\n  refreshReads: readonly PublicContentAuthorityEvidence[] = [], refreshFailure: ContentAuthorityRefreshFailure | null = null): ContentMutationFeedback {\n  return { status: "failure", operation: command.operation, targetId: command.targetId, authorityReads: reads,\n    authorityRefreshed: refreshed, authorityRefreshReads: refreshReads, authorityRefreshFailure: refreshFailure, ...failure };\n}\nfunction interrupted(command: CapturedCommand): ContentMutationFeedback {\n  return failureFeedback(command, { kind: "error", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed,\n    retryPolicy: "same-key", traceId: null });\n}\n\n/** Local to one hook/account/target. Only committed visibility leases can send. */\nfunction createMutationStore(binding: string | null, upstream: MobileApiClient) {\n  let owner: MutationOwner | null = null, snapshot = initialSnapshot, suspendedPending: PendingOperation | null = null;\n  const listeners = new Set<() => void>();\n  const notify = () => { for (const listener of listeners) listener(); };\n  const publish = (currentOwner: MutationOwner) => {\n    if (owner !== currentOwner || !currentOwner.active) return;\n    snapshot = { lease: currentOwner.lease, feedback: currentOwner.feedback }; notify();\n  };\n  const current = (lease: MutationLease | null): lease is MutationLease => lease !== null && lease.active\n    && lease.owner.active && lease.owner === owner && owner.lease === lease && lease.gate.isActive() && AppState.currentState === "active";\n  const repositoryFor = (lease: MutationLease) => {\n    const optionsFor = (options?: MobileApiRequestOptions): MobileApiRequestOptions => ({ ...options,\n      expectedSessionBinding: binding ?? "", assertSessionBinding: () => {\n        if (!current(lease)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.inactive });\n        options?.assertSessionBinding?.();\n      },\n    });\n    const client: MobileApiClient = {\n      request: (path, options) => lease.gate.client.request(path, optionsFor(options)),\n      requestWithMetadata: (path, options) => lease.gate.client.requestWithMetadata(path, optionsFor(options)),\n    };\n    return createPublicContentRepository(client, { publicAssetOrigin: mobileApiConfiguration.status === "configured"\n      ? new URL(mobileApiConfiguration.baseUrl).origin : undefined });\n  };\n  async function run(lease: MutationLease | null, pending: PendingOperation): Promise<ContentMutationOutcome> {\n    if (!current(lease) || lease.owner.flight) return "failure";\n    const currentOwner = lease.owner, command = pending.command, ticket = {};\n    currentOwner.pending = pending; currentOwner.flight = ticket;\n    currentOwner.feedback = { status: "submitting", operation: command.operation, targetId: command.targetId }; publish(currentOwner);\n    const currentFlight = () => current(lease) && currentOwner.flight === ticket;\n    const repository = repositoryFor(lease);\n    let authorityReads: readonly PublicContentAuthorityEvidence[] = [];\n    try {\n      if (!pending.receipt) {\n        const receipt = await command.mutate(pending.idempotencyKey, repository);\n        if (!currentFlight()) return "failure";\n        pending.receipt = Object.freeze({ requestId: receipt.requestId, traceId: receipt.traceId, replayed: receipt.replayed });\n      }\n      if (!currentFlight()) return "failure";\n      const authority = await command.readAuthority(repository);\n      if (!currentFlight()) return "failure";\n      authorityReads = authority.evidence;\n      try { authority.verify(); }\n      catch (error) {\n        // This local verification follows a successful typed GET. A transport\n        // code alone never proves authority or releases an unknown operation.\n        if (!isMobileApiError(error) || error.code !== "CONTENT_AUTHORITY_MISMATCH"\n          || !["content-like", "content-save", "content-follow"].includes(command.operation)) throw error;\n        authority.accept();\n        if (!currentFlight()) return "failure";\n        currentOwner.pending = null;\n        currentOwner.feedback = failureFeedback(command, classifyContentMutationFailure(error), authorityReads, true, authorityReads);\n        publish(currentOwner); return "conflict-refreshed";\n      }\n      authority.accept();\n      if (!currentFlight()) return "failure";\n      currentOwner.pending = null;\n      currentOwner.feedback = { status: "success", message: command.successMessage, operation: command.operation,\n        targetId: command.targetId, ...pending.receipt, authorityReads };\n      publish(currentOwner); return "success";\n    } catch (error) {\n      if (!currentFlight()) return "failure";\n      const classified = classifyContentMutationFailure(error);\n      pending.uncertain = pending.uncertain || pending.receipt !== null || classified.retryPolicy === "same-key"\n        || (isMobileApiError(error) && (error.kind === "protocol" || error.kind === "cancelled"));\n      const failure = pending.uncertain && classified.retryPolicy !== "sign-in" ? { ...classified, retryPolicy: "same-key" as const } : classified;\n      if (!pending.uncertain) currentOwner.pending = null;\n      // Settle the refusal before its optional read: losing focus cannot leave\n      // submitting feedback when there is no pending write l'... 4796 more characters,
+    expected: /refreshContentMutationAuthority\(command\.readAuthority\)/,
+    operator: 'match',
+    diff: 'simple'
+  }

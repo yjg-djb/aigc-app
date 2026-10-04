@@ -1,0 +1,19 @@
+[96mapps/mobile/tests/content-mutation-lifecycle.test.tsx[0m:[93m32[0m:[93m47[0m - [91merror[0m[90m TS2322: [0mType '"network" | "http"' is not assignable to type 'MobileApiErrorKind'.
+  Type '"http"' is not assignable to type 'MobileApiErrorKind'.
+
+[7m32[0m     else oldWrite.reject(new MobileApiError({ kind: outcome === "network" ? "network" : "http", code: "OLD", message: "old", status: outcome === "conflict" ? 409 : undefined }));
+[7m  [0m [91m                                              ~~~~[0m
+
+  [96mapps/mobile/src/platform/network/apiError.ts[0m:[93m11[0m:[93m12[0m
+    [7m11[0m   readonly kind: MobileApiErrorKind;
+    [7m  [0m [96m           ~~~~[0m
+    The expected type comes from property 'kind' which is declared here on type 'MobileApiErrorOptions'
+[96mapps/mobile/tests/content-mutation-lifecycle.test.tsx[0m:[93m90[0m:[93m58[0m - [91merror[0m[90m TS2322: [0mType '"http"' is not assignable to type 'MobileApiErrorKind'.
+
+[7m90[0m   conflict.mutate.mockRejectedValue(new MobileApiError({ kind: "http", code: "CONFLICT", message: "changed", status: 409 }));
+[7m  [0m [91m                                                         ~~~~[0m
+
+  [96mapps/mobile/src/platform/network/apiError.ts[0m:[93m11[0m:[93m12[0m
+    [7m11[0m   readonly kind: MobileApiErrorKind;
+    [7m  [0m [96m           ~~~~[0m
+    The expected type comes from property 'kind' which is declared here on type 'MobileApiErrorOptions'

@@ -1,0 +1,40 @@
+{
+  "kind": "verified_exact_copy",
+  "baseline": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "sourceRoot": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33",
+  "destinationRoot": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "files": [
+    {
+      "file": "apps/mobile/src/features/content/useContentMutationController.ts",
+      "sha256": "d4c2d583337b1a9330abe85d720a7c72d60ea0a1da2bd7a7096711df690e095b",
+      "bytes": 14796,
+      "baselineSha256": "272c58720ce8f864f573f8cfb738887b9f9774545536593a1968a7b4f5e20881"
+    },
+    {
+      "file": "apps/mobile/src/features/content/usePublicContentActions.ts",
+      "sha256": "12baa2eadf2726ea340fb15ed4dc402fd029f0898b858569f1996e66358b02a9",
+      "bytes": 4363,
+      "baselineSha256": "78c8de0bf284aee09d9e7c930c93e7f89e54d6cd76ee40a24cbc472befa78825"
+    },
+    {
+      "file": "apps/mobile/src/features/content/usePublicContentComments.ts",
+      "sha256": "82d24151251ef5ad38c9ce923f2fcfdeb0194492cd40294684866da0ad0d0134",
+      "bytes": 11378,
+      "baselineSha256": "60aa90186be4e05427daab41995afb25a53a91d078c8190e586bde490589296b"
+    },
+    {
+      "file": "apps/mobile/tests/public-content-mutation-recovery.test.tsx",
+      "sha256": "53fb79fbadfb559c443206ca8c48707921f346a59b7951221b7d9b17787fe24f",
+      "bytes": 34535,
+      "baselineSha256": null
+    },
+    {
+      "file": "apps/mobile/tests/content-mutation-lifecycle.test.tsx",
+      "sha256": "29e234b08f0187c795412e3dfc84f0179e899e3d4e91a897d5a8875a36e5ce9f",
+      "bytes": 6563,
+      "baselineSha256": "444d5a5cc7b6ff2297b4f46788046fdb4828c87bfa97e682caf906a45c11aa02"
+    }
+  ],
+  "previousCopyEvidence": "source-copy-before-i18n.json",
+  "followup": "Two controller messages reuse existing zhCN.screenFocus.unconfirmed/inactive; no resource, component or style changes."
+}

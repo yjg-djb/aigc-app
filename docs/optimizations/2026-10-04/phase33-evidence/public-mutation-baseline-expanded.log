@@ -1,0 +1,471 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > confirms an interaction only after matching typed receipt and authority 21ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > uses only GET after a verified write receipt and failed authority read 7ms
+   → expected [ 'PUT', 'GET', 'PUT', 'GET' ] to deeply equal [ 'PUT', 'GET', 'GET' ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 403 and blocks replacing it 4ms
+   → expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(10 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 409 and blocks replacing it 3ms
+   → expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(15 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 403 and never rewrites on retry 2ms
+   → expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(10 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 409 and never rewrites on retry 1ms
+   → expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(15 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 403 refusal recoverable without claiming success 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 409 refusal recoverable without claiming success 2ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not release an unknown comment when another create request is offered 3ms
+   → expected [ …(3) ] to have a length of 2 but got 3
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > recovers a comment receipt using its exact comment ID and only authoritative GETs 3ms
+   → expected [ 'POST', 'POST' ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves pending through focus loss but never revives old or hidden callbacks 2ms
+   → expected [ …(3) ] to deeply equal [ Array(1) ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not submit through a hidden comment drawer callback after reopening 2ms
+   → expected [ 'POST' ] to have a length of +0 but got 1
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not send after credentials change before the matching React account commit 1ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/creations/98000000-0000-4000-8000-000000000001/reactions/like",
+      Object {
+        "body": "{"active":true,"idempotency_key":"0ba0d977-d2da-52ab-814e-0f8fab7024f1"}",
+        "headers": Headers {},
+        "method": "PUT",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > rejects retained effective account callbacks after A-B-A 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not read authority after an old account receipt arrives 1ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > requires the exact retained command rather than a caller-supplied matching fingerprint 2ms
+   → expected "vi.fn()" to be called once, but got 2 times
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a pending command across committed Suspense hide/reveal without reviving the old scope 7ms
+   → expected [ Array(1) ] to deeply equal [ …(2) ]
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves a committed scope usable when an account transition never commits 2ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read success 4ms
+   → expected { status: 'empty', …(1) } to match object { status: 'content', …(1) }
+(8 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read failure 3ms
+   → expected { status: 'error', …(1) } to match object { status: 'content', …(1) }
+(9 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > reports a known interaction's changed current authority without a second read or false desired success 2ms
+   → expected [ 'PUT', 'GET', 'GET' ] to deeply equal [ 'PUT', 'GET' ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not adopt a transport error named AUTHORITY_MISMATCH as a successful authority read 1ms
+   → expected [ 'PUT', 'GET', 'GET' ] to deeply equal [ 'PUT', 'GET' ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves no submitting feedback when a first conflict refresh is interrupted by focus loss 2ms
+   → expected true to be false // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > uses only GET after a verified write receipt and failed authority read
+AssertionError: expected [ 'PUT', 'GET', 'PUT', 'GET' ] to deeply equal [ 'PUT', 'GET', 'GET' ]
+
+- Expected
++ Received
+
+  [
+    "PUT",
+    "GET",
++   "PUT",
+    "GET",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:71:21
+     69|   fetcher.mockImplementation(successful);
+     70|   await act(async () => { expect(await hook.result.current.mutation.re…
+     71|   expect(methods()).toEqual(["PUT", "GET", "GET"]); expect(accept).toH…
+       |                     ^
+     72| });
+     73|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 403 and blocks replacing it
+AssertionError: expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(10 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "none",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:79:49
+     77|   fetcher.mockImplementationOnce(async () => rejected(status));
+     78|   await act(async () => { await hook.result.current.mutation.retry(); …
+     79|   expect(hook.result.current.mutation.feedback).toMatchObject({ status…
+       |                                                 ^
+     80|   const before = fetcher.mock.calls.length;
+     81|   await act(async () => { hook.result.current.mutation.reset(); await …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 409 and blocks replacing it
+AssertionError: expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:79:49
+     77|   fetcher.mockImplementationOnce(async () => rejected(status));
+     78|   await act(async () => { await hook.result.current.mutation.retry(); …
+     79|   expect(hook.result.current.mutation.feedback).toMatchObject({ status…
+       |                                                 ^
+     80|   const before = fetcher.mock.calls.length;
+     81|   await act(async () => { hook.result.current.mutation.reset(); await …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 403 and never rewrites on retry
+AssertionError: expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(10 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "none",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:90:49
+     88|   fetcher.mockImplementationOnce(successful).mockImplementationOnce(as…
+     89|   const hook = actions(); await act(async () => { await hook.result.cu…
+     90|   expect(hook.result.current.mutation.feedback).toMatchObject({ status…
+       |                                                 ^
+     91|   fetcher.mockImplementation(successful);
+     92|   await act(async () => { await hook.result.current.mutation.retry(); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 409 and never rewrites on retry
+AssertionError: expected { status: 'failure', …(11) } to match object { status: 'failure', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:90:49
+     88|   fetcher.mockImplementationOnce(successful).mockImplementationOnce(as…
+     89|   const hook = actions(); await act(async () => { await hook.result.cu…
+     90|   expect(hook.result.current.mutation.feedback).toMatchObject({ status…
+       |                                                 ^
+     91|   fetcher.mockImplementation(successful);
+     92|   await act(async () => { await hook.result.current.mutation.retry(); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not release an unknown comment when another create request is offered
+AssertionError: expected [ …(3) ] to have a length of 2 but got 3
+
+- Expected
++ Received
+
+- 2
++ 3
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:116:18
+    114|   const before = keys().length;
+    115|   await act(async () => { hook.result.current.mutation.reset(); await …
+    116|   expect(keys()).toHaveLength(before); expect(hook.result.current.muta…
+       |                  ^
+    117| });
+    118|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > recovers a comment receipt using its exact comment ID and only authoritative GETs
+AssertionError: expected [ 'POST', 'POST' ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:131:57
+    129|   authorityFails = false;
+    130|   await act(async () => { await hook.result.current.mutation.retry(); …
+    131|   expect(methods().filter(method => method === "POST")).toHaveLength(1…
+       |                                                         ^
+    132|   expect(hook.result.current.mutation.feedback.status).toBe("success")…
+    133| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves pending through focus loss but never revives old or hidden callbacks
+AssertionError: expected [ …(3) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "d1208dfa-d407-5af8-8623-09a72fae2afd",
++   "d1208dfa-d407-5af8-8623-09a72fae2afd",
++   "d1208dfa-d407-5af8-8623-09a72fae2afd",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:141:18
+    139|   focused = true; hook.rerender({ contentId: id(1) });
+    140|   await act(async () => { await oldRetry(); await hidden(); });
+    141|   expect(keys()).toEqual([originalKey]);
+       |                  ^
+    142|   await act(async () => { await hook.result.current.mutation.retry(); …
+    143| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not submit through a hidden comment drawer callback after reopening
+AssertionError: expected [ 'POST' ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:151:56
+    149|   hook.rerender({ visible: true }); await flush();
+    150|   await act(async () => { await hidden("Original comment"); });
+    151|   expect(methods().filter(method => method !== "GET")).toHaveLength(0);
+       |                                                        ^
+    152| });
+    153|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not send after credentials change before the matching React account commit
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/creations/98000000-0000-4000-8000-000000000001/reactions/like",
+      Object {
+        "body": "{"active":true,"idempotency_key":"0ba0d977-d2da-52ab-814e-0f8fab7024f1"}",
+        "headers": Headers {},
+        "method": "PUT",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:157:23
+    155|   const hook = actions(); activeBinding = "synthetic-public-interactio…
+    156|   await act(async () => { await hook.result.current.toggleLike(); });
+    157|   expect(fetcher).not.toHaveBeenCalled(); expect(accept).not.toHaveBee…
+       |                       ^
+    158| });
+    159|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > requires the exact retained command rather than a caller-supplied matching fingerprint
+AssertionError: expected "vi.fn()" to be called once, but got 2 times
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:188:19
+    186|   await act(async () => { await hook.result.current.execute(build(true…
+    187|   await act(async () => { await hook.result.current.execute(build(fals…
+    188|   expect(fetcher).toHaveBeenCalledOnce();
+       |                   ^
+    189|   await act(async () => { await hook.result.current.retry(); });
+    190|   expect(keys()[1]).toBe(keys()[0]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a pending command across committed Suspense hide/reveal without reviving the old scope
+AssertionError: expected [ Array(1) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "b1a9f00b-a0f5-5be7-8f2d-f0dbf5859425",
+-   "b1a9f00b-a0f5-5be7-8f2d-f0dbf5859425",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:209:80
+    207|   view.rerender(tree(true)); view.rerender(tree(false)); await flush();
+    208|   await act(async () => { await old(); }); expect(keys()).toEqual([ori…
+    209|   await act(async () => { await current().mutation.retry(); }); expect…
+       |                                                                                ^
+    210| });
+    211|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read success
+AssertionError: expected { status: 'empty', …(1) } to match object { status: 'content', …(1) }
+(8 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "data": {
+-     "items": [
+-       {
+-         "id": "98000000-0000-4000-8000-000000000009",
+-       },
+-     ],
++     "items": [],
+    },
+-   "status": "content",
++   "status": "empty",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:246:37
+    244|   expect(hook.result.current.mutation.feedback.status).toBe("success");
+    245|   await act(async () => { initial.resolve(outcome === "success" ? resp…
+    246|   expect(hook.result.current.state).toMatchObject({ status: "content",…
+       |                                     ^
+    247|   act(() => hook.result.current.retryRead()); await flush();
+    248|   expect(hook.result.current.state).toMatchObject({ status: "content",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read failure
+AssertionError: expected { status: 'error', …(1) } to match object { status: 'content', …(1) }
+(9 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "data": {
+-     "items": [
+-       {
+-         "id": "98000000-0000-4000-8000-000000000009",
+-       },
+-     ],
+-   },
+-   "status": "content",
++   "status": "error",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:246:37
+    244|   expect(hook.result.current.mutation.feedback.status).toBe("success");
+    245|   await act(async () => { initial.resolve(outcome === "success" ? resp…
+    246|   expect(hook.result.current.state).toMatchObject({ status: "content",…
+       |                                     ^
+    247|   act(() => hook.result.current.retryRead()); await flush();
+    248|   expect(hook.result.current.state).toMatchObject({ status: "content",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > reports a known interaction's changed current authority without a second read or false desired success
+AssertionError: expected [ 'PUT', 'GET', 'GET' ] to deeply equal [ 'PUT', 'GET' ]
+
+- Expected
++ Received
+
+  [
+    "PUT",
+    "GET",
++   "GET",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:255:21
+    253|   const hook = actions();
+    254|   await act(async () => { expect(await hook.result.current.toggleLike(…
+    255|   expect(methods()).toEqual(["PUT", "GET"]);
+       |                     ^
+    256|   expect(hook.result.current.mutation.feedback).toMatchObject({ status…
+    257|   expect(accept).toHaveBeenCalledWith(expect.objectContaining({ viewer…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not adopt a transport error named AUTHORITY_MISMATCH as a successful authority read
+AssertionError: expected [ 'PUT', 'GET', 'GET' ] to deeply equal [ 'PUT', 'GET' ]
+
+- Expected
++ Received
+
+  [
+    "PUT",
+    "GET",
++   "GET",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:265:60
+    263|   fetcher.mockImplementationOnce(successful).mockImplementationOnce(as…
+    264|   const hook = actions(); await act(async () => { await hook.result.cu…
+    265|   expect(accept).not.toHaveBeenCalled(); expect(methods()).toEqual(["P…
+       |                                                            ^
+    266|   fetcher.mockImplementation(successful); await act(async () => { awai…
+    267|   expect(methods()).toEqual(["PUT", "GET", "GET"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/17]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves no submitting feedback when a first conflict refresh is interrupted by focus loss
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:277:45
+    275|   focused = false; hook.rerender({ contentId: id(1) });
+    276|   focused = true; hook.rerender({ contentId: id(1) }); await flush();
+    277|   expect(hook.result.current.mutation.busy).toBe(false);
+       |                                             ^
+    278|   fetcher.mockImplementation(successful);
+    279|   await act(async () => { await hook.result.current.toggleLike(); }); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/17]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  17 failed | 6 passed (23)
+   Start at  03:15:18
+   Duration  1.30s (transform 244ms, setup 0ms, import 413ms, tests 79ms, environment 628ms)
+

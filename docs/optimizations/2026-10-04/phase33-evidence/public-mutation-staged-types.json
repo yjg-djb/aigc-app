@@ -1,0 +1,13 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 1.45,
+  "rawLog": "public-mutation-staged-types.log",
+  "rawBytes": 1478,
+  "sha256": "feb6734301535ce88adad8055d357810dafc3d65b2a6bb9ce45cd840d43d8206"
+}

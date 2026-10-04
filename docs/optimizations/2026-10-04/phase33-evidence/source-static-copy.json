@@ -1,0 +1,15 @@
+{
+  "kind": "verified_exact_copy",
+  "baseline": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "sourceRoot": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33",
+  "destinationRoot": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "files": [
+    {
+      "file": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "d1f66327589a46c05f29e11e5179c2c6dd330f9b3318630839f51536a3b4d45c",
+      "bytes": 278563,
+      "baselineSha256": "65faf9e3807b1ccab8bea8ff0b753fa23fb7091e0ce4afcc8c6e3b02134aba33"
+    }
+  ],
+  "scope": "Only three existing static contract cases are aligned with the reviewed bound-repository/evidence flow. Existing real-request assertions and all cases remain."
+}

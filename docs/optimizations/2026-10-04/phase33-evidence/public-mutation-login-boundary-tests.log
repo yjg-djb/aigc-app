@@ -1,0 +1,55 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > confirms an interaction only after matching typed receipt and authority 23ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > uses only GET after a verified write receipt and failed authority read 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 403 and blocks replacing it 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 409 and blocks replacing it 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 403 and never rewrites on retry 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 409 and never rewrites on retry 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 403 refusal recoverable without claiming success 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 409 refusal recoverable without claiming success 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not release an unknown comment when another create request is offered 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > recovers a comment receipt using its exact comment ID and only authoritative GETs 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves pending through focus loss but never revives old or hidden callbacks 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not submit through a hidden comment drawer callback after reopening 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not send after credentials change before the matching React account commit 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > rejects retained effective account callbacks after A-B-A 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not read authority after an old account receipt arrives 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > requires the exact retained command rather than a caller-supplied matching fingerprint 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a pending command across committed Suspense hide/reveal without reviving the old scope 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves a committed scope usable when an account transition never commits 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read success 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read failure 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > reports a known interaction's changed current authority without a second read or false desired success 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not adopt a transport error named AUTHORITY_MISMATCH as a successful authority read 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves no submitting feedback when a first conflict refresh is interrupted by focus loss 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves configured-origin relative cover and avatar URLs in read-only receipt recovery 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > freezes the original interaction target and desired value when retrying the captured command 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unverified wrong key receipt and retries the original write key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unverified missing request metadata receipt and retries the original write key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unverified wrong desired value receipt and retries the original write key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains a valid receipt when authority has wrong target and retries only GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains a valid receipt when authority has missing metadata and retries only GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains a comment receipt whose exact ID is absent from the bounded authority list 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > permits only one same-frame command and never automatically writes after background recovery 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > rejects an old effective execute callback after a successful scope is hidden and revealed 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not let an old finally clear the next account's active command 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > never follows an unmounted write with an authoritative request 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps an unknown command after authentication refusal while exposing sign-in feedback 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves a verified receipt across focus loss and explicitly resumes only its authority GET 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > restores same-key recovery after the comment login action's close-and-reopen visibility boundary 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > discards an old unauthorized pending command when successful sign-in installs a new binding 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > lets the new account act while the old success response cannot clear or unblock its request 12ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > lets the new account act while the old network response cannot clear or unblock its request 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > lets the new account act while the old conflict response cannot clear or unblock its request 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > rejects an old A response and stale callbacks after switching A to B and back to A 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > preserves the same retry key when other commands or reset try to replace an uncertain operation 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > does not read or publish after unmount and a duplicate tap sends only once 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/content-mutation-lifecycle.test.tsx > releases a resolved conflict after refreshing authority so the next deliberate action can proceed 2ms
+
+ Test Files  2 passed (2)
+      Tests  46 passed (46)
+   Start at  03:37:07
+   Duration  2.41s (transform 307ms, setup 0ms, import 594ms, tests 129ms, environment 1.33s)
+

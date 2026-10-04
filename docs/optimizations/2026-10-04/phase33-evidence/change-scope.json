@@ -1,0 +1,46 @@
+{
+  "sourceCommit": "4249ad418d7ad7f47ec2fd67f2d23fa2318dcf68",
+  "baselineCommit": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "checkpoint": "checkpoint/uiux-42-phase33-20261005-verified",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "d1f66327589a46c05f29e11e5179c2c6dd330f9b3318630839f51536a3b4d45c",
+      "gitBlob": "7101fa2b53905fb42d1e71af56e27b5bb99f9e52"
+    },
+    {
+      "path": "apps/mobile/src/features/content/useContentMutationController.ts",
+      "sha256": "d4c2d583337b1a9330abe85d720a7c72d60ea0a1da2bd7a7096711df690e095b",
+      "gitBlob": "62a536f6c140ac729c0046511b9df45f0b75e043"
+    },
+    {
+      "path": "apps/mobile/src/features/content/usePublicContentActions.ts",
+      "sha256": "12baa2eadf2726ea340fb15ed4dc402fd029f0898b858569f1996e66358b02a9",
+      "gitBlob": "079670d6d6560ad9fd6283177bf6b42c5e8876de"
+    },
+    {
+      "path": "apps/mobile/src/features/content/usePublicContentComments.ts",
+      "sha256": "82d24151251ef5ad38c9ce923f2fcfdeb0194492cd40294684866da0ad0d0134",
+      "gitBlob": "47351974607b4294a42577805afe8a3158fdaab5"
+    },
+    {
+      "path": "apps/mobile/tests/content-mutation-lifecycle.test.tsx",
+      "sha256": "29e234b08f0187c795412e3dfc84f0179e899e3d4e91a897d5a8875a36e5ce9f",
+      "gitBlob": "18a3f605bdeb1b035e1ddcbaf49b70d87676fd31"
+    },
+    {
+      "path": "apps/mobile/tests/public-content-mutation-recovery.test.tsx",
+      "sha256": "53fb79fbadfb559c443206ca8c48707921f346a59b7951221b7d9b17787fe24f",
+      "gitBlob": "77f122f1d9c9a4a2e32384ba0a6aee0517d96be6"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI presentation",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "live writes",
+    "automation"
+  ]
+}

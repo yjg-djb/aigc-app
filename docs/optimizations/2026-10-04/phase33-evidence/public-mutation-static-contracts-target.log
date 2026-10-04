@@ -1,0 +1,11 @@
+✔ separates anonymous public-content presentation from authenticated authority reads (8.9075ms)
+✔ switches configured Discover to the real feed without silently falling back to preview writes (3.5267ms)
+✔ refreshes overtaken content interactions and surfaces authority reread failures (0.9446ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 548.3558

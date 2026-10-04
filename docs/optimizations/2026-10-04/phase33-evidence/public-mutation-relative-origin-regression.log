@@ -1,0 +1,53 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > confirms an interaction only after matching typed receipt and authority 33ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > uses only GET after a verified write receipt and failed authority read 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 403 and blocks replacing it 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains an unknown original key after a later 409 and blocks replacing it 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 403 and never rewrites on retry 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > retains the receipt through authority 409 and never rewrites on retry 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 403 refusal recoverable without claiming success 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a definite first 409 refusal recoverable without claiming success 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not release an unknown comment when another create request is offered 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > recovers a comment receipt using its exact comment ID and only authoritative GETs 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves pending through focus loss but never revives old or hidden callbacks 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not submit through a hidden comment drawer callback after reopening 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not send after credentials change before the matching React account commit 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > rejects retained effective account callbacks after A-B-A 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not read authority after an old account receipt arrives 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > requires the exact retained command rather than a caller-supplied matching fingerprint 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > keeps a pending command across committed Suspense hide/reveal without reviving the old scope 11ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves a committed scope usable when an account transition never commits 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read success 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not replace mutation-confirmed comments with an older initial read failure 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > reports a known interaction's changed current authority without a second read or false desired success 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > does not adopt a transport error named AUTHORITY_MISMATCH as a successful authority read 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > leaves no submitting feedback when a first conflict refresh is interrupted by focus loss 3ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves configured-origin relative cover and avatar URLs in read-only receipt recovery 7ms
+   → expected 'failure' to be 'success' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx > preserves configured-origin relative cover and avatar URLs in read-only receipt recovery
+AssertionError: expected 'failure' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "failure"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase33/apps/mobile/tests/public-content-mutation-recovery.test.tsx:291:56
+    289|     author: { ...wire().author, avatar_url: "/synthetic-avatar.png" } …
+    290|   await act(async () => { await hook.result.current.mutation.retry(); …
+    291|   expect(hook.result.current.mutation.feedback.status).toBe("success");
+       |                                                        ^
+    292|   expect(accept).toHaveBeenCalledWith(expect.objectContaining({ coverU…
+    293|     author: expect.objectContaining({ avatarUrl: "https://synthetic.in…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)
+   Start at  03:22:23
+   Duration  1.31s (transform 306ms, setup 0ms, import 461ms, tests 131ms, environment 564ms)
+

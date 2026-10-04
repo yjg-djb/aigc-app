@@ -1,0 +1,389 @@
+{
+  "kind": "recorded_execution_summary",
+  "scope": "phase33-public-interaction-recovery",
+  "baseline": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "checkpoint": "checkpoint/uiux-42-phase33-20261005-verified",
+  "sources": [
+    {
+      "file": "apps/mobile/src/features/content/useContentMutationController.ts",
+      "sha256": "d4c2d583337b1a9330abe85d720a7c72d60ea0a1da2bd7a7096711df690e095b",
+      "bytes": 14796,
+      "baselineSha256": "272c58720ce8f864f573f8cfb738887b9f9774545536593a1968a7b4f5e20881"
+    },
+    {
+      "file": "apps/mobile/src/features/content/usePublicContentActions.ts",
+      "sha256": "12baa2eadf2726ea340fb15ed4dc402fd029f0898b858569f1996e66358b02a9",
+      "bytes": 4363,
+      "baselineSha256": "78c8de0bf284aee09d9e7c930c93e7f89e54d6cd76ee40a24cbc472befa78825"
+    },
+    {
+      "file": "apps/mobile/src/features/content/usePublicContentComments.ts",
+      "sha256": "82d24151251ef5ad38c9ce923f2fcfdeb0194492cd40294684866da0ad0d0134",
+      "bytes": 11378,
+      "baselineSha256": "60aa90186be4e05427daab41995afb25a53a91d078c8190e586bde490589296b"
+    },
+    {
+      "file": "apps/mobile/tests/public-content-mutation-recovery.test.tsx",
+      "sha256": "53fb79fbadfb559c443206ca8c48707921f346a59b7951221b7d9b17787fe24f",
+      "bytes": 34535,
+      "baselineSha256": null
+    },
+    {
+      "file": "apps/mobile/tests/content-mutation-lifecycle.test.tsx",
+      "sha256": "29e234b08f0187c795412e3dfc84f0179e899e3d4e91a897d5a8875a36e5ce9f",
+      "bytes": 6563,
+      "baselineSha256": "444d5a5cc7b6ff2297b4f46788046fdb4828c87bfa97e682caf906a45c11aa02"
+    },
+    {
+      "file": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "d1f66327589a46c05f29e11e5179c2c6dd330f9b3318630839f51536a3b4d45c",
+      "bytes": 278563,
+      "baselineSha256": "65faf9e3807b1ccab8bea8ff0b753fa23fb7091e0ce4afcc8c6e3b02134aba33"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 1.84,
+      "rawLog": "public-mutation-baseline.log",
+      "rawBytes": 18954,
+      "sha256": "9ae605ae75d4197c810ac09c402bbbf4494f1f2b70156c3c003dc52eb53471e5"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 1.97,
+      "rawLog": "public-mutation-baseline-expanded.log",
+      "rawBytes": 26255,
+      "sha256": "6e42b1d7a29d1b8f96070f839213046a3b814f0659d052ac5881d764a4b1434e"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.8,
+      "rawLog": "public-mutation-staged-first.log",
+      "rawBytes": 5574,
+      "sha256": "74e10f10b6330875fb7f2d7334f88f331636d36dc6515ead8638a39870c05559"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 1.94,
+      "rawLog": "public-mutation-relative-origin-regression.log",
+      "rawBytes": 7030,
+      "sha256": "96094312cdbb5bbfe4d3a37545add634ac0eb6ec9c9beac1acacf861a5041d20"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 1.88,
+      "rawLog": "public-mutation-captured-payload-regression.log",
+      "rawBytes": 7414,
+      "sha256": "92b1749ed599da57d282070c8b92be9adfa91175af6199f533a1ca03fb44a254"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.77,
+      "rawLog": "public-mutation-staged-expanded.log",
+      "rawBytes": 8421,
+      "sha256": "36f35aa3646ae59659dd8f68645704f9c24dc52673019fc2a7dc0c55c80611eb"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 2.66,
+      "rawLog": "public-mutation-legacy-signature-check.log",
+      "rawBytes": 10912,
+      "sha256": "5f5b60f9eaf2a3efa846be58b5fc86901b2ccfe41373fe7c1b123f1dcd148ebd"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 1.45,
+      "rawLog": "public-mutation-staged-types.log",
+      "rawBytes": 1478,
+      "sha256": "feb6734301535ce88adad8055d357810dafc3d65b2a6bb9ce45cd840d43d8206"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.89,
+      "rawLog": "public-mutation-staged-types-final.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-types.cjs",
+        "mobile"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 7.83,
+      "rawLog": "public-mutation-staged-mobile-types.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 6.29,
+      "rawLog": "public-mutation-staged-lint.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 3.53,
+      "rawLog": "public-mutation-staged-final.log",
+      "rawBytes": 10584,
+      "sha256": "32407abef3fbfd824212c1be6067e454a14ea92721a1bfdd7ae4bca99fad1d56"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 3.16,
+      "rawLog": "public-mutation-login-boundary-tests.log",
+      "rawBytes": 11083,
+      "sha256": "0cfbc4421402efe1fa3c3f7b64d380ddec51a763124f15f06c2ad49747346593"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.68,
+      "rawLog": "public-mutation-login-boundary-types.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 5.66,
+      "rawLog": "public-mutation-login-boundary-lint.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\staged.config.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 2.85,
+      "rawLog": "public-mutation-i18n-tests.log",
+      "rawBytes": 11083,
+      "sha256": "0562048d98366b06dd399ea2dce37366f0c9f42d0661e25fe9b90aa8e5e47fde"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.52,
+      "rawLog": "public-mutation-i18n-types.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 5.38,
+      "rawLog": "public-mutation-i18n-lint.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "--test",
+        "--test-name-pattern=separates anonymous public-content presentation|switches configured Discover|refreshes overtaken content interactions",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.61,
+      "rawLog": "public-mutation-static-contracts-target.log",
+      "rawBytes": 415,
+      "sha256": "228ab2f252cdcb06d217bb6ad0df7c9ae485ac349066b9c1f4211455f59c15e3"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase33\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 6.1,
+      "rawLog": "public-mutation-six-files-lint.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "testCounts": {
+    "baselineInitial": {
+      "passed": 6,
+      "failed": 12
+    },
+    "baselineExpanded": {
+      "passed": 6,
+      "failed": 17
+    },
+    "finalNew": 39,
+    "finalExisting": 7,
+    "finalIndependentTotal": 46
+  },
+  "evidenceNotes": [
+    "Baseline ran staged tests against unchanged actual production hooks, with real typed network client and repository plus synthetic fetch transport.",
+    "Baseline red count denotes failing assertions, not 17 distinct defects. The one-GET authority mismatch expectation is the approved refinement of an existing conflict outcome.",
+    "The relative-origin regression was introduced by the first staged implementation, independently reviewed, reproduced as 1 failed/23 passed, then corrected to preserve the existing central API origin.",
+    "The mutable-content target/value defect was present in the baseline callsite and survived the first staged controller fix; its separate 1 failed/24 passed log proves the necessary primitive capture.",
+    "The legacy complete mutate-argument-array equality failed solely because the new second argument is the current bound repository. The exact same key, original command repeat count, repository contract and accept count remain asserted.",
+    "Standalone strict discovered two existing synthetic error kinds named http outside MobileApiErrorKind. Both fixtures now use server with the same status409; no production error type was weakened.",
+    "Final staged mobile compilation uses the real mobile tsconfig through a read-only compiler host, not root tsc -b. Test strict separately enables noUncheckedIndexedAccess.",
+    "Vite overlays the three staged production hooks at their actual module paths and runs two stage test files; the compiler host maps all five eventual paths. Initial stage validation preceded actual synchronization; the final i18n target checks used the same now-synchronized contents.",
+    "Two final green controls cover the actual login-action close/reopen visibility boundary and a new successful-sign-in binding. They are not new defect counts or full login UI/device acceptance.",
+    "Root final review required reuse of existing zhCN.screenFocus.unconfirmed and inactive messages; no resources or components changed. source-copy-before-i18n.json preserves the first exact-copy inventory; source-copy.json records the final hash.",
+    "Root full Node run identified three existing static source-shape failures in mobile-contracts.test.mjs. Only those cases were aligned to the injected bound repository and captured authority-evidence flow, with session, lease, receipt and current-flight guards added. No test case or existing real-request assertion was removed. Targeted rerun passed all three; the complete suite is owned by root.",
+    "source-static-copy.json separately records the sixth-file copy. The original five-file source-copy.json execution inventory remains unchanged. The final six-file lint command passed with empty output and exit zero."
+  ],
+  "authenticationReachability": {
+    "sameBindingVerify": "MobileSessionProvider.tsx:186-191 retains prior state during verify; :227-228 reads the existing summary; verifiedState :87 retains its binding. mobileOidcAdapter.ts:320-324/:422 also retains binding on token recovery.",
+    "actualCommentLoginAction": "PublicContentCommentsSheet.tsx:74 closes the sheet before authenticate; phase33 usePublicContentComments supplies visible to controller, whose visibility cleanup changes unresolved feedback to same-key.",
+    "actualRootLoginAction": "App.tsx:167-171 pushes login and :473 provides the redirect. The main-screen provider at :482 becomes unfocused; the public detail branch at :447-448 is replaced/unmounted.",
+    "successfulNewSignIn": "mobileOidcAdapter.ts:369-371 writes oidc-session:<new request.state>; App.tsx:74/:94 keys the account subtree by sessionBinding. Old in-memory pending state is not carried into the new binding.",
+    "boundedConclusion": "Existing login actions therefore do not prove a persistent same-binding sign-in-feedback trap. A same-screen token recovery without explicit authentication/navigation can leave the sign-in prompt visible; no automatic authentication observer or write was introduced."
+  },
+  "limitations": [
+    "Pending commands, receipts and keys remain hook-local in memory; real unmount/process death does not provide durable recovery.",
+    "Only the existing initial comment read receives a mutation-authority revision guard. General list pagination and its lifecycle are outside scope.",
+    "A current toggle mismatch is conflict-refreshed, not desired success or proven version advancement. It requires the original verified receipt and a successful same-target authority read.",
+    "No new binary, native SDK, UI presentation, remote transaction, deployment or real-device acceptance evidence is provided."
+  ]
+}

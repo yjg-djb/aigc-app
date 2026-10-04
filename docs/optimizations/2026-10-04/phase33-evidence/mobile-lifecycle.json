@@ -1,0 +1,26 @@
+{
+  "name": "mobile-lifecycle",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/public-content-mutation-recovery.test.tsx",
+    "apps/mobile/tests/content-mutation-lifecycle.test.tsx",
+    "apps/mobile/tests/content-feed-lifecycle.test.tsx",
+    "apps/mobile/tests/content-subpages-presentation.test.tsx",
+    "apps/mobile/tests/public-entity-lifecycle.test.tsx",
+    "apps/mobile/tests/profile-owned-works.test.tsx",
+    "apps/mobile/tests/owned-publication-lifecycle.test.tsx",
+    "apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "elapsedSeconds": 12.25,
+  "rawLog": "mobile-lifecycle.txt",
+  "rawBytes": 24499,
+  "sha256": "f0f555213eb330075d2b5f304aaffc2f36ee60f4f1926c579df942c8daecc504"
+}

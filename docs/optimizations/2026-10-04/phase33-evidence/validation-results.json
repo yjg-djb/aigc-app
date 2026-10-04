@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "4249ad418d7ad7f47ec2fd67f2d23fa2318dcf68",
+  "uniquePassingChecks": 1135,
+  "newChecksIncluded": 39,
+  "breakdown": {
+    "nodeContracts": 940,
+    "mobileLifecycle8Files": 159,
+    "mobileUnit8Files": 36
+  },
+  "deduplication": "940 + 159 + 36 = 1135; the staged 46 and 39 new cases are already included, no cross-phase addition.",
+  "types": "Root/mobile and targeted strict/noUnchecked passed",
+  "lint": {
+    "files": 2265,
+    "errors": 0,
+    "warnings": 101
+  },
+  "limitations": [
+    "Hook-local memory, no durable restart recovery",
+    "No deployment or real-device acceptance",
+    "F09 private-to-public bridge remains incomplete",
+    "Same-screen silent credential refresh does not automatically clear sign-in feedback"
+  ]
+}

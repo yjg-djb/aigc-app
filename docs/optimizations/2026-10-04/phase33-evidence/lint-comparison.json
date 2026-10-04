@@ -1,0 +1,8 @@
+{
+  "baseline": "phase32-evidence/lint-results.json",
+  "files": 2265,
+  "errors": 0,
+  "warnings": 101,
+  "added": [],
+  "removed": []
+}
