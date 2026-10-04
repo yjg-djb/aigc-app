@@ -1,0 +1,147 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx (6 tests | 6 failed) 35ms
+   × does not let a loaded old account callback load the current account's different result 21ms
+   × does not let an old confirmed remove delete a currently confirmed different result 2ms
+   × does not let old askRemoval replace a different result's loaded preview 3ms
+   × does not let old cancelRemoval dismiss the current result's confirmation 2ms
+   × does not let an old Image onError clear another result's loaded bytes 3ms
+   × does not let a previous Image onError clear a reloaded preview of the same result 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let a loaded old account callback load the current account's different result
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:66:54
+     64|   const hook = mount(); act(() => hook.result.current.load()); await f…
+     65|   const old = hook.result.current; sessionBinding = accountB; hook.rer…
+     66|   act(old.load); await flush(); expect(calls("GET")).toHaveLength(1); …
+       |                                                      ^
+     67| });
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let an old confirmed remove delete a currently confirmed different result
+AssertionError: expected [ [ …(2) ] ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:73:59
+     71|   const old = hook.result.current; sessionBinding = accountB; hook.rer…
+     72|   act(() => hook.result.current.askRemoval()); expect(hook.result.curr…
+     73|   act(old.remove); await flush(); expect(calls("DELETE")).toHaveLength…
+       |                                                           ^
+     74| });
+     75|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let old askRemoval replace a different result's loaded preview
+AssertionError: expected { phase: 'confirming', dataUri: null } to be { phase: 'ready', …(1) } // Object.is equality
+
+- Expected
++ Received
+
+  {
+-   "dataUri": "data:image/png;base64,iVBORw0KGgoB",
+-   "phase": "ready",
++   "dataUri": null,
++   "phase": "confirming",
+  }
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:79:95
+     77|   const hook = mount(); act(() => hook.result.current.load()); await f…
+     78|   hook.rerender({ binding: accountA, id: idB }); act(() => hook.result…
+     79|   expect(current.phase).toBe("ready"); act(old.askRemoval); expect(hoo…
+       |                                                                                               ^
+     80| });
+     81|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let old cancelRemoval dismiss the current result's confirmation
+AssertionError: expected { phase: 'idle', dataUri: null } to be { phase: 'confirming', dataUri: null } // Object.is equality
+
+- Expected
++ Received
+
+  {
+    "dataUri": null,
+-   "phase": "confirming",
++   "phase": "idle",
+  }
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:85:103
+     83|   const hook = mount(); act(() => hook.result.current.askRemoval()); c…
+     84|   hook.rerender({ binding: accountA, id: idB }); act(() => hook.result…
+     85|   expect(current.phase).toBe("confirming"); act(old.cancelRemoval); ex…
+       |                                                                                                       ^
+     86| });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let an old Image onError clear another result's loaded bytes
+AssertionError: expected { phase: 'error', dataUri: null } to be { phase: 'ready', …(1) } // Object.is equality
+
+- Expected
++ Received
+
+  {
+-   "dataUri": "data:image/png;base64,iVBORw0KGgoC",
+-   "phase": "ready",
++   "dataUri": null,
++   "phase": "error",
+  }
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:92:59
+     90|   fetcher.mockResolvedValueOnce(imageResponse(2)); hook.rerender({ bin…
+     91|   const current = hook.result.current.state; expect(current.phase).toB…
+     92|   act(old.imageFailed); expect(hook.result.current.state).toBe(current…
+       |                                                           ^
+     93| });
+     94|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > does not let a previous Image onError clear a reloaded preview of the same result
+AssertionError: expected { phase: 'error', dataUri: null } to be { phase: 'ready', …(1) } // Object.is equality
+
+- Expected
++ Received
+
+  {
+-   "dataUri": "data:image/png;base64,iVBORw0KGgoC",
+-   "phase": "ready",
++   "dataUri": null,
++   "phase": "error",
+  }
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:100:59
+     98|   fetcher.mockResolvedValueOnce(imageResponse(2)); act(() => hook.resu…
+     99|   const current = hook.result.current.state; expect(current.phase).toB…
+    100|   act(old.imageFailed); expect(hook.result.current.state).toBe(current…
+       |                                                           ^
+    101| });
+    102|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  21:55:13
+   Duration  1.14s (transform 157ms, setup 0ms, import 304ms, tests 35ms, environment 623ms)

@@ -1,0 +1,47 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate focus return 14ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate foreground return 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate visible return 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows explicit resume to interrupt the observation timer without waiting for the poll promise 3ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows resume during an old poll GET and retains the new initial read after the old poll finally 4ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after an account A-B-A replacement 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after an account A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after an account A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after an account A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after a task A-B-A replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > invalidates effective callbacks on clear and keeps a late old task response out of its replacement 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second blur change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second account change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second task change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second unmount change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > recovers an interrupted automatic GET on the next return and ignores its late result 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit pause issued while the return recovery is still waiting 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit clear issued while the return recovery is still waiting 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > keeps the six-poll limit and never writes or restarts merely because observation pauses 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not restart the six-poll budget after an explicit resume supersedes a waiting focus return 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects hidden actions and does not adopt callbacks rendered while visibility was false 3ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > mounts StrictMode without reads and isolates callbacks of a genuinely observed scope after remount 2ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense account render operate the committed task 9ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense visibility render operate the committed task 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > aborts in-flight reads, fences late results and reopens a fresh lease on return 12ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > pauses actual AI polling under a detail and returns by GET only 5ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > rereads after an immediate detail round trip while the initial AI read is still pending 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > drops private preview bytes on blur/background and rejects a late image without auto-reloading 4ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retains the original draft command on blur and only looks it up on return 4ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > disposes A's actual draft hook and does not accept its delayed authority for B 1ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > hides profile private reads, aborts them, and rereads authority without a write on return 3ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retries a rejected owned-works read with the existing session and retains server request evidence 3ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > content feed cancels hidden reads and restarts only authoritative reads on return 4ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > market cancels hidden reads and restarts only authoritative reads on return 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > owned publications cancels hidden reads and restarts only authoritative reads on return 1ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retains a pending notification preference's key while focus changes and never retries it automatically 2ms
+
+ Test Files  2 passed (2)
+      Tests  39 passed (39)
+   Start at  22:02:19
+   Duration  2.39s (transform 401ms, setup 0ms, import 699ms, tests 105ms, environment 1.26s)

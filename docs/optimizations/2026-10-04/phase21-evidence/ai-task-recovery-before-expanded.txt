@@ -1,0 +1,305 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate focus return 14ms
+   → expected "vi.fn()" to be called 2 times, but got 1 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate foreground return 2ms
+   → expected "vi.fn()" to be called 2 times, but got 1 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate visible return 1ms
+   → expected "vi.fn()" to be called 2 times, but got 1 times
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows explicit resume to interrupt the observation timer without waiting for the poll promise 3ms
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows resume during an old poll GET and retains the new initial read after the old poll finally 3ms
+   → expected "vi.fn()" to be called 4 times, but got 3 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after an account A-B-A replacement 2ms
+   → expected "vi.fn()" to be called 3 times, but got 4 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after an account A-B-A replacement 2ms
+   → expected "vi.fn()" to be called 3 times, but got 4 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after an account A-B-A replacement 4ms
+   → expected { phase: 'paused', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after an account A-B-A replacement 2ms
+   → expected { phase: 'idle', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after a task A-B-A replacement 1ms
+   → expected "vi.fn()" to be called 3 times, but got 4 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after a task A-B-A replacement 1ms
+   → expected "vi.fn()" to be called 3 times, but got 4 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after a task A-B-A replacement 1ms
+   → expected { phase: 'paused', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after a task A-B-A replacement 1ms
+   → expected { phase: 'idle', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > invalidates effective callbacks on clear and keeps a late old task response out of its replacement 1ms
+   → expected "vi.fn()" to be called 2 times, but got 3 times
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second blur change 1ms
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second account change 1ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second task change 1ms
+   → expected "vi.fn()" to be called 2 times, but got 3 times
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second unmount change 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > recovers an interrupted automatic GET on the next return and ignores its late result 1ms
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit pause issued while the return recovery is still waiting 1ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit clear issued while the return recovery is still waiting 1ms
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > keeps the six-poll limit and never writes or restarts merely because observation pauses 1ms
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects hidden actions and does not adopt callbacks rendered while visibility was false 1ms
+   → expected null to be '80000000-0000-4000-8000-000000000021' // Object.is equality
+ ✓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > mounts StrictMode without reads and isolates callbacks of a genuinely observed scope after remount 2ms
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense account render operate the committed task 5ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate focus return
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate foreground return
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate visible return
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:53:29
+     51|   else { hook.rerender({ visible: false }); hook.rerender({ visible: t…
+     52|   await flush();
+     53|   expect(transport.request).toHaveBeenCalledTimes(2);
+       |                             ^
+     54|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+     55| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows resume during an old poll GET and retains the new initial read after the old poll finally
+AssertionError: expected "vi.fn()" to be called 4 times, but got 3 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:83:29
+     81|   act(() => hook.result.current.resume());
+     82|   focused = false; hook.rerender(); focused = true; hook.rerender(); a…
+     83|   expect(transport.request).toHaveBeenCalledTimes(4); expect(hook.resu…
+       |                             ^
+     84|   await act(async () => nextRead.resolve(job(idA, "queued"))); await f…
+     85|   expect(hook.result.current.state.phase).toBe("terminal");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after an account A-B-A replacement
+AssertionError: expected "vi.fn()" to be called 3 times, but got 4 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:102:29
+    100|   expect(hook.result.current.state.phase).toBe("reading");
+    101|   act(() => oldAction(old)); await flush();
+    102|   expect(transport.request).toHaveBeenCalledTimes(3); expect(hook.resu…
+       |                             ^
+    103|   await act(async () => current.resolve(job())); await flush();
+    104|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after an account A-B-A replacement
+AssertionError: expected "vi.fn()" to be called 3 times, but got 4 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:105:71
+    103|   await act(async () => current.resolve(job())); await flush();
+    104|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+    105|   act(() => oldAction(old)); await flush(); expect(transport.request).…
+       |                                                                       ^
+    106| });
+    107|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after an account A-B-A replacement
+AssertionError: expected { phase: 'paused', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "generationId": "80000000-0000-4000-8000-000000000021",
+-   "phase": "reading",
++   "phase": "paused",
+  }
+
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:102:89
+    100|   expect(hook.result.current.state.phase).toBe("reading");
+    101|   act(() => oldAction(old)); await flush();
+    102|   expect(transport.request).toHaveBeenCalledTimes(3); expect(hook.resu…
+       |                                                                                         ^
+    103|   await act(async () => current.resolve(job())); await flush();
+    104|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after an account A-B-A replacement
+AssertionError: expected { phase: 'idle', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "generationId": "80000000-0000-4000-8000-000000000021",
+-   "phase": "reading",
++   "generationId": null,
++   "phase": "idle",
+  }
+
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:102:89
+    100|   expect(hook.result.current.state.phase).toBe("reading");
+    101|   act(() => oldAction(old)); await flush();
+    102|   expect(transport.request).toHaveBeenCalledTimes(3); expect(hook.resu…
+       |                                                                                         ^
+    103|   await act(async () => current.resolve(job())); await flush();
+    104|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after a task A-B-A replacement
+AssertionError: expected "vi.fn()" to be called 3 times, but got 4 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:117:29
+    115|   act(() => hook.result.current.openTask(idA)); await flush();
+    116|   act(() => oldAction(old)); await flush();
+    117|   expect(transport.request).toHaveBeenCalledTimes(3); expect(hook.resu…
+       |                             ^
+    118|   await act(async () => current.resolve(job())); await flush();
+    119|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after a task A-B-A replacement
+AssertionError: expected "vi.fn()" to be called 3 times, but got 4 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:120:71
+    118|   await act(async () => current.resolve(job())); await flush();
+    119|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+    120|   act(() => oldAction(old)); await flush(); expect(transport.request).…
+       |                                                                       ^
+    121| });
+    122|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after a task A-B-A replacement
+AssertionError: expected { phase: 'paused', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "generationId": "80000000-0000-4000-8000-000000000021",
+-   "phase": "reading",
++   "phase": "paused",
+  }
+
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:117:89
+    115|   act(() => hook.result.current.openTask(idA)); await flush();
+    116|   act(() => oldAction(old)); await flush();
+    117|   expect(transport.request).toHaveBeenCalledTimes(3); expect(hook.resu…
+       |                                                                                         ^
+    118|   await act(async () => current.resolve(job())); await flush();
+    119|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after a task A-B-A replacement
+AssertionError: expected { phase: 'idle', …(6) } to match object { phase: 'reading', …(1) }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "generationId": "80000000-0000-4000-8000-000000000021",
+-   "phase": "reading",
++   "generationId": null,
++   "phase": "idle",
+  }
+
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:117:89
+    115|   act(() => hook.result.current.openTask(idA)); await flush();
+    116|   act(() => oldAction(old)); await flush();
+    117|   expect(transport.request).toHaveBeenCalledTimes(3); expect(hook.resu…
+       |                                                                                         ^
+    118|   await act(async () => current.resolve(job())); await flush();
+    119|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > invalidates effective callbacks on clear and keeps a late old task response out of its replacement
+AssertionError: expected "vi.fn()" to be called 2 times, but got 3 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:132:29
+    130|   act(() => hook.result.current.openTask(idB)); await flush();
+    131|   for (const [, invoke] of oldActions) act(() => invoke(old)); await f…
+    132|   expect(transport.request).toHaveBeenCalledTimes(2); expect(hook.resu…
+       |                             ^
+    133|   await act(async () => late.resolve(job())); await flush();
+    134|   expect(hook.result.current.state).toMatchObject({ phase: "terminal",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second account change
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:150:31
+    148|   if (change !== "blur") {
+    149|     for (const [, invoke] of oldActions) act(() => invoke(old)); await…
+    150|     expect(transport.request).toHaveBeenCalledTimes(change === "task" …
+       |                               ^
+    151|   }
+    152|   if (change === "blur") {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second task change
+AssertionError: expected "vi.fn()" to be called 2 times, but got 3 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:150:31
+    148|   if (change !== "blur") {
+    149|     for (const [, invoke] of oldActions) act(() => invoke(old)); await…
+    150|     expect(transport.request).toHaveBeenCalledTimes(change === "task" …
+       |                               ^
+    151|   }
+    152|   if (change === "blur") {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit pause issued while the return recovery is still waiting
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:177:29
+    175|   focused = false; hook.rerender(); focused = true; hook.rerender();
+    176|   act(() => hook.result.current[stop]()); await flush();
+    177|   expect(transport.request).toHaveBeenCalledTimes(1);
+       |                             ^
+    178|   expect(hook.result.current.state.phase).toBe(stop === "clear" ? "idl…
+    179|   if (stop === "pause") {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects hidden actions and does not adopt callbacks rendered while visibility was false
+AssertionError: expected null to be '80000000-0000-4000-8000-000000000021' // Object.is equality
+
+- Expected:
+"80000000-0000-4000-8000-000000000021"
+
++ Received:
+null
+
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:201:102
+    199|   hook.rerender({ visible: false }); const hidden = hook.result.curren…
+    200|   for (const [, invoke] of oldActions) act(() => invoke(hidden)); awai…
+    201|   expect(transport.request).toHaveBeenCalledTimes(1); expect(hook.resu…
+       |                                                                                                      ^
+    202|   hook.rerender({ visible: true }); await flush(); const count = trans…
+    203|   for (const [, invoke] of oldActions) act(() => invoke(hidden)); awai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/18]⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense account render operate the committed task
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:238:29
+    236|   const uncommitted = observed.mock.calls.findLast(([owner]) => owner …
+    237|   for (const [, invoke] of oldActions) act(() => invoke(uncommitted));…
+    238|   expect(transport.request).toHaveBeenCalledTimes(1);
+       |                             ^
+    239|   await act(async () => read.resolve(job())); await flush();
+    240|   expect(view.getByTestId("task").textContent).toBe(idA);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/18]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  18 failed | 7 passed (25)
+   Start at  21:56:51
+   Duration  1.19s (transform 203ms, setup 0ms, import 344ms, tests 57ms, environment 593ms)

@@ -1,0 +1,50 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate focus return
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate foreground return
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > retains the real initial read after a blocked resume and immediate visible return
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows explicit resume to interrupt the observation timer without waiting for the poll promise
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > allows resume during an old poll GET and retains the new initial read after the old poll finally
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after an account A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after an account A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after an account A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after an account A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective openTask callback after a task A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective resume callback after a task A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective pause callback after a task A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects a previously effective clear callback after a task A-B-A replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > invalidates effective callbacks on clear and keeps a late old task response out of its replacement
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second blur change
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second account change
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second task change
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > cancels an old recovery waiter after a second unmount change
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > recovers an interrupted automatic GET on the next return and ignores its late result
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit pause issued while the return recovery is still waiting
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > respects an explicit clear issued while the return recovery is still waiting
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > keeps the six-poll limit and never writes or restarts merely because observation pauses
+ × apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not restart the six-poll budget after an explicit resume supersedes a waiting focus return 25ms
+   → expected "vi.fn()" to be called 9 times, but got 16 times
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > rejects hidden actions and does not adopt callbacks rendered while visibility was false
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > mounts StrictMode without reads and isolates callbacks of a genuinely observed scope after remount
+ ↓ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not let an uncommitted Suspense account render operate the committed task
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx > does not restart the six-poll budget after an explicit resume supersedes a waiting focus return
+AssertionError: expected "vi.fn()" to be called 9 times, but got 16 times
+ ❯ apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx:207:29
+    205|   expect(transport.request).toHaveBeenCalledTimes(3);
+    206|   await act(async () => { await vi.advanceTimersByTimeAsync(120000); }…
+    207|   expect(transport.request).toHaveBeenCalledTimes(9);
+       |                             ^
+    208|   expect(hook.result.current.state).toMatchObject({ phase: "paused", p…
+    209|   await act(async () => oldPoll.resolve(job())); await flush();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 skipped (26)
+   Start at  22:00:41
+   Duration  1.19s (transform 215ms, setup 0ms, import 368ms, tests 26ms, environment 624ms)

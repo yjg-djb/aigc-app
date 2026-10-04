@@ -1,0 +1,32 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx (27 tests | 1 failed | 26 skipped) 28ms
+   × keeps callbacks from uncommitted and hidden focus snapshots inactive after return 27ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/ai-private-result-lifecycle.test.tsx > keeps callbacks from uncommitted and hidden focus snapshots inactive after return
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ apps/mobile/tests/ai-private-result-lifecycle.test.tsx:281:58
+    279|   await waitFor(() => expect(staged).not.toBeNull());
+    280|   const invokeStaged = () => { if (!staged) throw Error("Missing uncom…
+    281|   act(invokeStaged); await flush(); expect(calls("GET")).toHaveLength(…
+       |                                                          ^
+    282|   released = true; blocked.resolve(); await flush(); const hidden = cu…
+    283|   act(() => { if (!setFocus) throw Error("Missing focus setter"); setF…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 26 skipped (27)
+   Start at  21:59:18
+   Duration  1.11s (transform 178ms, setup 0ms, import 312ms, tests 28ms, environment 602ms)

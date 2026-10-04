@@ -1,0 +1,21 @@
+{
+  "baselineCommit": "a63b119391d4b382c390ef7a5f60a79309866cb4",
+  "sourceCommit": "00862d67eadf259a27337bb1dbaf157d8563adca",
+  "productionFiles": [
+    "apps/mobile/src/features/create/useAiPrivateResult.ts",
+    "apps/mobile/src/features/create/useAiTaskRecovery.ts"
+  ],
+  "newTestFiles": [
+    "apps/mobile/tests/ai-private-result-lifecycle.test.tsx",
+    "apps/mobile/tests/ai-task-recovery-lifecycle.test.tsx"
+  ],
+  "productionUiFilesChanged": false,
+  "productionEntryConnected": false,
+  "sharedControllerChanged": false,
+  "requestGateChanged": false,
+  "networkClientChanged": false,
+  "packageOrLockfileChanged": false,
+  "compilerOrLintConfigurationChanged": false,
+  "nativeSdkOrConfigurationChanged": false,
+  "imageAssetsChanged": false
+}
