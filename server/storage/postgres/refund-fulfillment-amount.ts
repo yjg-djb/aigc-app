@@ -1,5 +1,6 @@
 import { afterSaleError } from "../../context/after-sales.ts";
 import type { QueryExecutor } from "../../core/database.ts";
+import { assertRefundOrderItemAmount } from "./refund-order-item-amount.ts";
 
 interface RefundFulfillment {
   readonly id: string;
@@ -29,12 +30,13 @@ export async function assertRefundFulfillmentAmount(tx: QueryExecutor, sale: Rea
   // All providers and item-level refunds count; only a confirmed failed attempt releases its amount.
   const budget = (await tx.query<{ available: boolean; consistent: boolean }>(`select
       coalesce(sum(r.amount),0)+$3::numeric <= $4::numeric as available,
-      coalesce(bool_and(r.order_id=$2::uuid and r.currency=$5),true) as consistent
+      coalesce(bool_and(a.order_id=$2::uuid and r.order_id=$2::uuid and r.currency=$5),true) as consistent
     from payment_refunds r join after_sale_requests a on a.id=r.after_sale_id
-    where a.fulfillment_id=$1::uuid and a.order_id=$2::uuid
+    where a.fulfillment_id=$1::uuid
       and r.status in('pending','processing','succeeded')`,
   [sale.fulfillment_id, sale.order_id, amount, fulfillment.subtotal, fulfillment.currency])).rows[0];
   if (!budget?.consistent) throw afterSaleError("履约退款记录的订单或币种不一致，请先核对", 409, "REFUND_FULFILLMENT_BINDING_CONFLICT");
   if (!budget.available) throw afterSaleError("退款金额超过该履约单的剩余可退金额，请核对已退和退款中记录", 409, "REFUND_AMOUNT_EXCEEDS_FULFILLMENT_AVAILABLE");
+  await assertRefundOrderItemAmount(tx, sale, amount);
   return fulfillment;
 }
