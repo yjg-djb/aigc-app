@@ -10,6 +10,16 @@ User rule confirmed on 2026-09-27: “没有我的允许，不要擅自动我的
 - General instructions to continue optimization do not authorize UI layout or component changes. Prepare findings and proposals without editing those files until approved.
 - Continue authorized backend, diagnostic, test, and documentation work independently. Do not treat a backend change as permission to alter its client presentation.
 
+## Optimization authorization clarified on 2026-10-04
+
+The user authorized implementation of the 4.2 optimization plan with these explicit boundaries:
+
+- Consumer APP UI layouts and component presentation must not change without the user's specific approval. Preserve JSX structure, styles, visual arrangement and controls when fixing nonvisual application logic.
+- Nonvisual state, controllers, hooks, typed clients, backend logic, tests and documentation may be optimized under the approved plan. This is not authorization to change the APP's presentation.
+- Store-facing and platform-administration functionality and UI may be improved or extended as needed to support the APP. The consumer APP UI restriction must not be incorrectly applied to these explicitly authorized back-office changes.
+- No installation package may be built without explicit approval for that individual build. The prior build 18 authorization is consumed.
+- Native SDK admission, authoritative business state, secrets, and release evidence rules below remain in force. Do not convert local implementation progress into a claim of deployment or real-device acceptance.
+
 ## Git checkpoints for major changes and builds
 
 User rule confirmed on 2026-09-21: use Git before every major optimization and authorized build so later changes remain traceable and recoverable.
