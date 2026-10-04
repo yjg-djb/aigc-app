@@ -1,0 +1,371 @@
+{
+  "date": "2026-10-04",
+  "baselineCommit": "43a0c1c707aaeaa5ede651a7c389d5a3f5a18496",
+  "sourceCommit": "69019b7c4401282d998284629dfc6176485af04c",
+  "checkpoint": "checkpoint/uiux-42-phase23-20261004",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase23",
+  "testCounts": {
+    "mobile-regression": 778,
+    "purchase-postgres": 194,
+    "purchase-contracts": 74,
+    "uniqueTotal": 1046,
+    "newMobile": 34,
+    "newPostgres": 3,
+    "newTotal": 37,
+    "note": "Targeted 37/14 results are subsets and are not added again. This is the selected Phase23 scope, not every repository test or release/device acceptance."
+  },
+  "finalRuns": [
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-regression",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "apps/mobile/tests/navigation-lifecycle.config.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 112.15,
+      "rawLog": "mobile-regression.txt",
+      "rawBytes": 11066,
+      "sha256": "1aae22741d51bace0c0a78a443657cfde84d911d48c39bb12f913131f2a8dd82"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "purchase-postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 314.42,
+      "rawLog": "purchase-postgres.txt",
+      "rawBytes": 104739,
+      "sha256": "dbb10aceb7893b171c9133932a3fc7bd9b4d35d90867f2d572a71e4189abe94a"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "purchase-contracts",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/unit/designer-purchase-routes.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "tests/unit/agent-app-client.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.12,
+      "rawLog": "purchase-contracts.txt",
+      "rawBytes": 382,
+      "sha256": "22903e069bf732ba401472277f8056f3f85cc6db486f3265868c4482d1d7a973"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "root-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 32.25,
+      "rawLog": "root-types.txt",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "-p",
+        "apps/mobile/tsconfig.json",
+        "--pretty",
+        "false"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 9.18,
+      "rawLog": "mobile-types.txt",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "full-lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--format",
+        "json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 53.15,
+      "rawLog": "full-lint.txt",
+      "rawBytes": 1483710,
+      "sha256": "c1d80c0b9d31579f6412a18f09f14fd0ab768998cd1ece99b0491c9d651c2e26"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-guardrails",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 3.6,
+      "rawLog": "mobile-guardrails.txt",
+      "rawBytes": 319,
+      "sha256": "e73b7efc85c83750f5d75033fb072a29e2a316eb73176982887f9740c9c5db0c"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "staging-binding",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.17,
+      "rawLog": "staging-binding.txt",
+      "rawBytes": 111,
+      "sha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    }
+  ],
+  "orderRecovery": {
+    "kind": "recorded_execution_metadata",
+    "baselineCommit": "43a0c1c707aaeaa5ede651a7c389d5a3f5a18496",
+    "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+    "modifiedFiles": [
+      "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx",
+      "apps/mobile/tests/designer-order-recovery.test.tsx"
+    ],
+    "scope": "Nonvisual state and handler props only; JSX structure, controls and styles retained. No shared client/server/native changes, builds, deployment, real transactions; this implementing subagent made no Git commit.",
+    "safety": "Only first in-memory prepare attempt with current epoch/focus and exact MobileApiError server status/code in the reviewed pre-insert validation whitelist can reset. Unknown attempts, inspect null, all later rejection attempts and prepared commit failures retain original key/payload. A decoded exact-key server expired receipt can reset; local time never expires an intent.",
+    "recovery": "Reset returns to existing product view and re-reads product/context/quote. Next explicit buy loads history/addresses; next explicit prepare creates a new key. No auto prepare/commit/payment. Optional onReset leaves standalone panels without parent recovery unchanged.",
+    "remaining": "An already-prepared intent rejected at commit because the original quote/address changed remains immutable until server-confirmed expiry. No cancel/tombstone or payload-edit contract was added. These are synthetic transport DOM tests, not PG/live/device/payment acceptance.",
+    "runs": [
+      {
+        "name": "sandbox_attempt",
+        "rawLog": "designer-order-recovery-sandbox.log",
+        "exitCode": 1,
+        "result": "Sandbox EPERM resolving existing Vitest linked installation; no test executed."
+      },
+      {
+        "name": "initial_fixture_run",
+        "rawLog": "designer-order-recovery-before.log",
+        "exitCode": 1,
+        "tests": 23,
+        "failed": 12,
+        "passed": 11,
+        "note": "One review-expiry fixture had an extra forbidden order field. Corrected only new fixture before canonical baseline; do not count this as 12 defect reproductions."
+      },
+      {
+        "name": "canonical_baseline",
+        "rawLog": "designer-order-recovery-baseline.log",
+        "exitCode": 1,
+        "tests": 23,
+        "failed": 12,
+        "passed": 11,
+        "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-order-recovery.test.tsx --reporter=verbose",
+        "note": "Unmodified production sources; all 12 failures now reach intended recovery assertions."
+      },
+      {
+        "name": "targeted_regression",
+        "rawLog": "designer-order-recovery-after.log",
+        "exitCode": 0,
+        "files": 3,
+        "tests": 37,
+        "new": 23,
+        "existingOrder": 9,
+        "existingPurchase": 5,
+        "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-order-recovery.test.tsx apps/mobile/tests/designer-order.test.tsx apps/mobile/tests/designer-purchase.test.tsx --reporter=verbose"
+      },
+      {
+        "name": "target_lint",
+        "rawLog": "designer-order-lint.log",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 0,
+        "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/commerce/DesignerOrderPanel.tsx apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx apps/mobile/tests/designer-order-recovery.test.tsx"
+      },
+      {
+        "name": "new_test_strict",
+        "rawLog": "designer-order-test-types.log",
+        "exitCode": 0,
+        "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --skipLibCheck --allowImportingTsExtensions --resolveJsonModule --esModuleInterop --moduleResolution bundler --module esnext --target es2023 --jsx react-jsx --lib es2023,dom,dom.iterable --types vite/client,vitest/globals,node apps/mobile/tests/designer-order-recovery.test.tsx"
+      },
+      {
+        "name": "mobile_strict",
+        "rawLog": "designer-order-mobile-types.log",
+        "exitCode": 0,
+        "command": "node node_modules/typescript/bin/tsc --noEmit -p apps/mobile/tsconfig.json --pretty false"
+      }
+    ],
+    "independentReview": "aftersales_lifecycle_review read actual two-file diff and all 23 new tests; no new blocking findings; no tests rerun by reviewer.",
+    "rawLogs": [
+      {
+        "name": "designer-order-recovery-sandbox.log",
+        "bytes": 1170,
+        "sha256": "DE8D36ABA58EBEE9A8AD7B721946747D3111CD881F656C753FA6CE9043DC80C7"
+      },
+      {
+        "name": "designer-order-recovery-before.log",
+        "bytes": 182776,
+        "sha256": "55FA7A30A488D2019800E418F1ED59C95BBD85F40227BDEFD17820C24DF38F8E"
+      },
+      {
+        "name": "designer-order-recovery-baseline.log",
+        "bytes": 181124,
+        "sha256": "5EB05293718E9173549284670638CAADDD66840FDBE1239931F3739408EA44B3"
+      },
+      {
+        "name": "designer-order-recovery-after.log",
+        "bytes": 5750,
+        "sha256": "C6984D25E80E3DAA4591F03D4F979F18A1600F9424D45E04823AC84AC4D7667A"
+      },
+      {
+        "name": "designer-order-lint.log",
+        "bytes": 0,
+        "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      },
+      {
+        "name": "designer-order-test-types.log",
+        "bytes": 0,
+        "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      },
+      {
+        "name": "designer-order-mobile-types.log",
+        "bytes": 0,
+        "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      }
+    ]
+  },
+  "confirmedWorks": {
+    "kind": "recorded_execution_metadata",
+    "date": "2026-10-04",
+    "baseline": "43a0c1c707aaeaa5ede651a7c389d5a3f5a18496",
+    "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+    "scope": [
+      "apps/mobile/src/features/profile/useConfirmedWorks.ts",
+      "apps/mobile/tests/confirmed-works-availability.test.tsx"
+    ],
+    "executionEvidence": "Commands were executed in the actual worktree with output redirected to these logs during execution. This JSON records returned exit codes and results; it is not raw command output.",
+    "commands": [
+      {
+        "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/confirmed-works-availability.test.tsx",
+        "log": "confirmed-works-baseline.log",
+        "exitCode": 1,
+        "tests": {
+          "failed": 6,
+          "passed": 5,
+          "total": 11
+        },
+        "source": "Unmodified baseline hook",
+        "sha256": "9BB8E37464D7A6D377A61B80ED669510DCC52DC3900133B0A36A737337A1E3EA"
+      },
+      {
+        "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/confirmed-works-availability.test.tsx apps/mobile/tests/confirmed-works.test.tsx",
+        "log": "confirmed-works-final.log",
+        "exitCode": 0,
+        "tests": {
+          "passed": 14,
+          "total": 14,
+          "newTests": 11,
+          "existingTests": 3
+        },
+        "sha256": "38272950686EE180A6C609BB85F545FA1E44AE5339DFADA84B5177EB6D650F52"
+      },
+      {
+        "command": "node node_modules/typescript/bin/tsc --project apps/mobile/tsconfig.json --noEmit",
+        "log": "confirmed-works-mobile-types.log",
+        "exitCode": 0,
+        "diagnostics": 0,
+        "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      },
+      {
+        "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/confirmed-works-availability.test.tsx",
+        "log": "confirmed-works-test-types.log",
+        "exitCode": 0,
+        "diagnostics": 0,
+        "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      },
+      {
+        "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/profile/useConfirmedWorks.ts apps/mobile/tests/confirmed-works-availability.test.tsx",
+        "log": "confirmed-works-target-lint.log",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      }
+    ],
+    "verifiedFileHashes": {
+      "apps/mobile/src/features/profile/useConfirmedWorks.ts": "1E3251A31313A266D6AC83AB257057111C4A70B27DFE4C503891007D51C39339",
+      "apps/mobile/tests/confirmed-works-availability.test.tsx": "3CEDA49AAF2AE49C11095657AFEF0916CD0B6CF30F9842AFE771363B326426F1"
+    },
+    "stageMatchesActualByteForByte": true,
+    "backendEvidence": {
+      "kind": "read_only_source_review_and_existing_test_definition_review",
+      "notExecutedHere": "No PostgreSQL test, real deletion, generation, remote API, build or deployment was executed by this agent in Phase23.",
+      "confirmedMembership": "server/storage/postgres/agent-app-task-repository.ts:150-151 narrows creative history by an existing owned ai_design_confirmations row, not by usable or active result state.",
+      "unavailableState": "server/storage/postgres/agent-app-task-repository.ts:24-26,38 derive usable from active unexpired matching private storage and return unavailable for completed jobs whose result is unusable.",
+      "emptyMediaContract": "server/storage/postgres/agent-app-task-repository.ts:51-64 only adds assets and design for usable rows; unusable rows have assets [] and design null.",
+      "typedCompletedContract": "apps/mobile/src/shared/ai/agentClient/decoder.ts:51-53 rejects completed creative tasks without assets/design, charged billing, or with cancellation enabled. Two new tests exercise this decoder through the actual API client.",
+      "existingPostgresTestDefinition": "tests/integration/agent-app-runtime-postgres.test.ts:104-105 asserts a deleted task becomes unavailable; tests/integration/saved-work-retention-postgres.test.ts:136-185 covers saved-work preservation and owner revocation. These definitions were read, not rerun by this agent."
+    },
+    "behavior": [
+      "Both initial and subsequent pages display only creative completed tasks from the existing creative=confirmed query.",
+      "Confirmed unavailable rows remain in history; the hook does not delete records or change shared history semantics.",
+      "Original raw-page nextAfter is retained, including two consecutive 50-row filtered-empty pages before an available work.",
+      "Unconfirmed completed tasks are excluded by the existing server query; the client does not invent a confirmation flag.",
+      "Available works retain ordering, generation identity and the permanent saved-work expiry sentinel.",
+      "An available ID repeated across pages still rejects the page without discarding previously displayed works.",
+      "Failed pagination retains the previous page and cursor for manual retry.",
+      "Focus return refetches history and removes works that have become unavailable."
+    ],
+    "limits": [
+      "Synthetic local hook integration evidence, not device or deployed-service evidence.",
+      "Availability is the authoritative state at history-read time; later server revocation remains enforced by detail and media endpoints.",
+      "No Profile JSX, styling, shared API/history contract, native dependency or configuration was changed.",
+      "No automatic deletion, confirmation, publication or other write was added; every synthetic HTTP call is asserted GET."
+    ]
+  },
+  "database": {
+    "container": "ido-designer-flow-20260924",
+    "host": "127.0.0.1",
+    "port": 56437,
+    "environment": "DESIGNER_TEST_DATABASE_URL uses the hard-coded synthetic-only loopback value required by this test suite.",
+    "temporaryDatabase": "purchase_source_3c2f4a14a1164261834442e2f9479387",
+    "cleanupVerified": true,
+    "containerOriginallyStopped": true,
+    "containerRestoredStopped": true,
+    "scope": "Real local PostgreSQL transactions; synthetic users, goods and assets, no real AI/payment provider. Three new tests assert rollback on first rejection and a single unpaid order after corrected explicit submission."
+  },
+  "independentReview": "Root and lifecycle reviewer read source/tests and server refusal/expiry semantics. No blockers. React checklist applied without changing state library or rendering layout.",
+  "evidenceNotes": "Selected raw outputs normalized for BOM/newlines/ANSI/trailing whitespace only; original byte hashes retained. Order baseline excerpt omits DOM dumps. Sandbox EPERM and one corrected new fixture are recorded separately, not counted as defect evidence. Successful empty static output is recorded by exit code.",
+  "limits": [
+    "Already-prepared requests cannot change their immutable payload; changed price/address after preparation still requires safe terminal handling in the next phase.",
+    "No deployment, binary build, OTA, real-device test, real payment/refund, generation or deletion.",
+    "Existing 102 lint warnings and Doctor 20/21 with six package compatibility notices remain; no full release acceptance claimed."
+  ]
+}

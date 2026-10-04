@@ -1,0 +1,44 @@
+RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_QUOTE_CHANGED (409) 240ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_STOCK_SHORTAGE (409) 91ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE (409) 61ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_VARIANT_UNAVAILABLE (409) 78ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_PURCHASE_VARIANT_REQUIRED (409) 65ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE (409) 58ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > returns to fresh selection after first prepare rejection ADDRESS_INPUT_INVALID (400) 62ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > reloads price and addresses and requires a new explicit prepare before a new-key order 90ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_PURCHASE_QUOTE_CHANGED' 503 77ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT' 409 77ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'UNRECOGNIZED_REJECTION' 409 77ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'ADDRESS_INPUT_INVALID' 409 76ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_PURCHASE_QUOTE_CHANGED' 409 80ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure 'AI_DESIGNER_PURCHASE_QUOTE_CHANGED' 401 89ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > keeps the original key for ambiguous first failure undefined undefined 79ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > does not abandon an earlier unknown prepare after absence and a later definitive rejection 106ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > retains a prepared request after a definitive commit rejection and only retries its original key 78ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from prepare 59ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from inspect 66ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from commit 68ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > allows fresh selection only after server-confirmed expiry from review 47ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > does not use an expired receipt with a crossed key as permission to restart 50ms
+ ✓ apps/mobile/tests/designer-order-recovery.test.tsx > discards a late definitive rejection after focus loss and preserves its pending key 76ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > prepares once, requires explicit commit, and recovers a lost commit response with GET only 96ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > loads addresses on direct purchase, removes only the ordered cart revision and opens the authoritative order 60ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > retries an unacknowledged prepare with the identical payload and key after querying absence 61ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > blocks a fresh order when server history contains an unfinished request and never auto-commits it 17ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > discards late prepared receipts after losing focus, leaving only explicit recovery 18ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects mismatched keys, malformed state/order relationships and late account receipts 2ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > restores server review after remount and commits only the reviewed original key on explicit confirmation 43ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > requires a new review after a recovered commit is rejected, without replacing the original key 45ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects crossed review identities and inconsistent line totals 1ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > binds requests to the confirmed source and rejects crossed or malformed prices 8ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > automatically obtains a server price and requotes immediately on quantity changes without ordering 260ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > discards a late quote after focus loss and requotes on return 42ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > never substitutes another SKU for an unavailable saved cart selection 27ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > unlocks price refresh after a definitive price rejection but preserves the key for an uncertain add 112ms
+
+ Test Files  3 passed (3)
+      Tests  37 passed (37)
+   Start at  22:57:27
+   Duration  7.32s (transform 334ms, setup 0ms, import 1.12s, tests 2.65s, environment 2.86s)

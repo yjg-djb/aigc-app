@@ -1,0 +1,31 @@
+{
+  "baseline": "43a0c1c707aaeaa5ede651a7c389d5a3f5a18496",
+  "sourceCommit": "69019b7c4401282d998284629dfc6176485af04c",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "workingFileSha256": "4ae528d8640f5af07a52d29702b328058e20fc0479a12bd143c38928858fe0a8"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx",
+      "workingFileSha256": "68fba46e2717a027f7c82dc5aa70ea13a03dea43991061f1f228c14c8e590b93"
+    },
+    {
+      "path": "apps/mobile/src/features/profile/useConfirmedWorks.ts",
+      "workingFileSha256": "1e3251a31313a266d6ac83ab257057111c4a70b27dfe4c503891007d51c39339"
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-recovery.test.tsx",
+      "workingFileSha256": "4d6b6a5a9ed6ffc5eac1d1d4427833ba395dd0a72420f2e468c7d11b5a9cf852"
+    },
+    {
+      "path": "apps/mobile/tests/confirmed-works-availability.test.tsx",
+      "workingFileSha256": "3ceda49aaf2ae49c11095657afef0916cd0b6cf30f9842afe771363b326426f1"
+    },
+    {
+      "path": "tests/integration/designer-purchase-source-postgres.test.ts",
+      "workingFileSha256": "b924ef92a929683d75ef57eea13a5d7e8aa1f58cea5c73ceb332943e279fafb1"
+    }
+  ],
+  "scope": "Three production behavior files, two new mobile tests, one existing PostgreSQL suite. Layout/styles/controls, shared clients, backend/schema, dependencies and native configuration unchanged."
+}

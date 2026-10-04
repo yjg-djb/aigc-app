@@ -1,0 +1,203 @@
+RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx (11 tests | 6 failed) 69ms
+   × does not present a saved unavailable record as an openable work 27ms
+   × filters unavailable records from later pages while preserving confirmed available works in order 7ms
+   × keeps the server cursor across consecutive pages whose records are all filtered 4ms
+   × keeps a fully filtered terminal page empty without treating it as a request failure 3ms
+   × does not show other non-completed creative states as saved work cards 4ms
+   × removes a now-unavailable confirmed work after returning from its detail without deleting history 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-availability.test.tsx > does not present a saved unavailable record as an openable work
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "97000000-0000-4000-8000-000000000010",
+    "97000000-0000-4000-8000-000000000011",
+  ]
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx:83:21
+     81|   const hook = mount(); await flush();
+     82|   expect(hook.result.current.error).toBe(false);
+     83|   expect(ids(hook)).toEqual([available.id]);
+       |                     ^
+     84|   expect(records.get(revoked.id)).toEqual(revoked);
+     85|   expect(confirmations.has(revoked.id)).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-availability.test.tsx > filters unavailable records from later pages while preserving confirmed available works in order
+AssertionError: expected [ …(53) ] to deeply equal [ …(52) ]
+
+- Expected
++ Received
+
+@@ -47,8 +47,9 @@
+    "97000000-0000-4000-8000-000000000055",
+    "97000000-0000-4000-8000-000000000056",
+    "97000000-0000-4000-8000-000000000057",
+    "97000000-0000-4000-8000-000000000058",
+    "97000000-0000-4000-8000-000000000059",
++   "97000000-0000-4000-8000-000000000060",
+    "97000000-0000-4000-8000-000000000061",
+    "97000000-0000-4000-8000-000000000063",
+  ]
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx:92:21
+     90|   save(task(60, "unavailable")); save(task(61)); records.set(id(62), d…
+     91|   const hook = mount(); await flush(); await more(hook);
+     92|   expect(ids(hook)).toEqual([...Array.from({ length: 50 }, (_, n) => i…
+       |                     ^
+     93|   expect(hook.result.current.page?.nextAfter).toBeNull();
+     94|   expect(hook.result.current.error).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-availability.test.tsx > keeps the server cursor across consecutive pages whose records are all filtered
+AssertionError: expected [ …(50) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "97000000-0000-4000-8000-000000000010",
++   "97000000-0000-4000-8000-000000000011",
++   "97000000-0000-4000-8000-000000000012",
++   "97000000-0000-4000-8000-000000000013",
++   "97000000-0000-4000-8000-000000000014",
++   "97000000-0000-4000-8000-000000000015",
++   "97000000-0000-4000-8000-000000000016",
++   "97000000-0000-4000-8000-000000000017",
++   "97000000-0000-4000-8000-000000000018",
++   "97000000-0000-4000-8000-000000000019",
++   "97000000-0000-4000-8000-000000000020",
++   "97000000-0000-4000-8000-000000000021",
++   "97000000-0000-4000-8000-000000000022",
++   "97000000-0000-4000-8000-000000000023",
++   "97000000-0000-4000-8000-000000000024",
++   "97000000-0000-4000-8000-000000000025",
++   "97000000-0000-4000-8000-000000000026",
++   "97000000-0000-4000-8000-000000000027",
++   "97000000-0000-4000-8000-000000000028",
++   "97000000-0000-4000-8000-000000000029",
++   "97000000-0000-4000-8000-000000000030",
++   "97000000-0000-4000-8000-000000000031",
++   "97000000-0000-4000-8000-000000000032",
++   "97000000-0000-4000-8000-000000000033",
++   "97000000-0000-4000-8000-000000000034",
++   "97000000-0000-4000-8000-000000000035",
++   "97000000-0000-4000-8000-000000000036",
++   "97000000-0000-4000-8000-000000000037",
++   "97000000-0000-4000-8000-000000000038",
++   "97000000-0000-4000-8000-000000000039",
++   "97000000-0000-4000-8000-000000000040",
++   "97000000-0000-4000-8000-000000000041",
++   "97000000-0000-4000-8000-000000000042",
++   "97000000-0000-4000-8000-000000000043",
++   "97000000-0000-4000-8000-000000000044",
++   "97000000-0000-4000-8000-000000000045",
++   "97000000-0000-4000-8000-000000000046",
++   "97000000-0000-4000-8000-000000000047",
++   "97000000-0000-4000-8000-000000000048",
++   "97000000-0000-4000-8000-000000000049",
++   "97000000-0000-4000-8000-000000000050",
++   "97000000-0000-4000-8000-000000000051",
++   "97000000-0000-4000-8000-000000000052",
++   "97000000-0000-4000-8000-000000000053",
++   "97000000-0000-4000-8000-000000000054",
++   "97000000-0000-4000-8000-000000000055",
++   "97000000-0000-4000-8000-000000000056",
++   "97000000-0000-4000-8000-000000000057",
++   "97000000-0000-4000-8000-000000000058",
++   "97000000-0000-4000-8000-000000000059",
++ ]
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx:101:21
+     99|   save(task(110));
+    100|   const hook = mount(); await flush();
+    101|   expect(ids(hook)).toEqual([]); expect(hook.result.current.page?.next…
+       |                     ^
+    102|   await more(hook);
+    103|   expect(ids(hook)).toEqual([]); expect(hook.result.current.page?.next…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-availability.test.tsx > keeps a fully filtered terminal page empty without treating it as a request failure
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "97000000-0000-4000-8000-000000000010",
++ ]
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx:112:21
+    110|   save(task(10, "unavailable")); records.set(id(11), display(11));
+    111|   const hook = mount(); await flush();
+    112|   expect(ids(hook)).toEqual([]); expect(hook.result.current.page?.next…
+       |                     ^
+    113|   expect(hook.result.current.error).toBe(false); expect(hook.result.cu…
+    114|   await more(hook); expect(historyCalls()).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-availability.test.tsx > does not show other non-completed creative states as saved work cards
+AssertionError: expected [ …(7) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "97000000-0000-4000-8000-000000000010",
++   "97000000-0000-4000-8000-000000000011",
++   "97000000-0000-4000-8000-000000000012",
++   "97000000-0000-4000-8000-000000000013",
++   "97000000-0000-4000-8000-000000000014",
++   "97000000-0000-4000-8000-000000000015",
+    "97000000-0000-4000-8000-000000000020",
+  ]
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx:128:21
+    126|   for (const [index, state] of (["queued", "processing", "delivering",…
+    127|   save(task(20)); const hook = mount(); await flush();
+    128|   expect(ids(hook)).toEqual([id(20)]); expect(hook.result.current.erro…
+       |                     ^
+    129| });
+    130|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-availability.test.tsx > removes a now-unavailable confirmed work after returning from its detail without deleting history
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "97000000-0000-4000-8000-000000000010",
+    "97000000-0000-4000-8000-000000000011",
+  ]
+
+ ❯ apps/mobile/tests/confirmed-works-availability.test.tsx:157:21
+    155|   records.set(id(10), task(10, "unavailable"));
+    156|   focused = true; hook.rerender(); await flush();
+    157|   expect(ids(hook)).toEqual([id(11)]); expect(confirmations.has(id(10)…
+       |                     ^
+    158|   expect(historyCalls()).toHaveLength(2);
+    159| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 5 passed (11)
+   Start at  22:56:03
+   Duration  1.65s (transform 228ms, setup 0ms, import 452ms, tests 69ms, environment 901ms)
