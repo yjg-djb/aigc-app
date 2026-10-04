@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { createAiDesignDraftController } from "../../shared/ai/aiDesignDraftController.ts";
+import { createAiDesignDraftController, type AiDesignDraftOutcome } from "../../shared/ai/aiDesignDraftController.ts";
 import { initialAiDesignDraftState, type AiDesignDraftState } from "../../shared/ai/aiDesignDraftState.ts";
 import type { AiDesignSessionInput } from "../../shared/ai/aiTypes.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 
 type Controller = ReturnType<typeof createAiDesignDraftController>;
 type Scope = { readonly controller: Controller; readonly active: () => boolean; readonly binding: string;
-  readonly pending: () => Promise<unknown> | undefined; readonly track: <T>(operation: Promise<T>) => Promise<T> };
+  readonly pending: () => Promise<AiDesignDraftOutcome> | undefined;
+  readonly track: (operation: () => Promise<AiDesignDraftOutcome>) => Promise<AiDesignDraftOutcome> };
 
 /** A mounted editor owns one account-scoped draft controller. Mounting never sends a write. */
 export function useAiDesignDraft(binding: string | null) {
@@ -22,8 +23,19 @@ export function useAiDesignDraft(binding: string | null) {
     setSnapshot({ binding, state: initialAiDesignDraftState });
     if (!binding || binding.length < 16) { setScope(null); return () => { active = false; }; }
     const controller = createAiDesignDraftController({ client: activity.client, sessionBinding: binding, currentSessionBinding: () => active ? binding : null });
-    let pending: Promise<unknown> | undefined;
-    setScope({ controller, binding, active: () => active, pending: () => pending, track: operation => { pending = operation; return operation; } });
+    let pending: Promise<AiDesignDraftOutcome> | undefined, busy = false;
+    setScope({ controller, binding, active: () => active, pending: () => pending, track: operation => {
+      // A blocked click must not replace the operation whose completion releases
+      // the controller's busy state, including after pause changes its UI phase.
+      if (busy) return Promise.resolve("blocked");
+      busy = true;
+      try {
+        const result = operation(); pending = result;
+        const settled = () => { if (pending === result) busy = false; };
+        void result.then(settled, settled);
+        return result;
+      } catch (error) { busy = false; throw error; }
+    } });
     const unsubscribe = controller.subscribe(() => { if (active) setSnapshot({ binding, state: controller.getState() }); });
     const subscription = AppState.addEventListener("change", next => { if (active && next !== "active") controller.pause(); });
     return () => { active = false; subscription.remove(); unsubscribe(); controller.dispose(); };
@@ -32,14 +44,21 @@ export function useAiDesignDraft(binding: string | null) {
     let active = true;
     if (!activity.active) { blurred.current = true; scope?.controller.pause(); }
     else if (blurred.current && scope?.active()) {
-      const pending = scope.pending();
       void (async () => {
-        await pending;
-        if (!active || !scope.active() || !isActive() || scope.pending() !== pending) return;
-        blurred.current = false;
-        const state = scope.controller.getState();
-        if (state.sessionId) scope.track(scope.controller.refresh());
-        else if (state.pending?.operation === "create") scope.track(scope.controller.readUnconfirmedCreation());
+        while (active && scope.active() && isActive()) {
+          const pending = scope.pending();
+          // Wait for completion, not a successful outcome. Only the authority
+          // read below can resolve an interrupted command; its key stays intact.
+          await Promise.allSettled(pending ? [pending] : []);
+          if (!active || !scope.active() || !isActive()) return;
+          if (scope.pending() !== pending) continue;
+          const state = scope.controller.getState();
+          const recovery = state.sessionId ? scope.track(() => scope.controller.refresh())
+            : state.pending?.operation === "create" ? scope.track(() => scope.controller.readUnconfirmedCreation()) : undefined;
+          if (recovery && scope.pending() !== recovery) continue;
+          blurred.current = false;
+          return;
+        }
       })();
     }
     return () => { active = false; };
@@ -47,10 +66,10 @@ export function useAiDesignDraft(binding: string | null) {
   const controller = scope?.binding === binding && scope.active() ? scope.controller : null;
   // Closures retain this scope, so callbacks from a previous editor cannot target a new account.
   const current = () => isActive() && scope?.active() && scope.binding === binding ? controller : null;
-  const run = <T>(readOrWrite: (controller: Controller) => Promise<T>) => {
+  const run = (readOrWrite: (controller: Controller) => Promise<AiDesignDraftOutcome>) => {
     const controller = current();
     if (!controller || !scope) return undefined;
-    return scope.track(readOrWrite(controller));
+    return scope.track(() => readOrWrite(controller));
   };
   return {
     state: binding && snapshot.binding === binding ? snapshot.state : initialAiDesignDraftState,
