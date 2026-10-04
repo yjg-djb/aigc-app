@@ -1,0 +1,182 @@
+{
+  "kind": "read_only_nightly_evidence_audit",
+  "head": "7acbc86f64d93d5d41b2fc1dc9f4424d62977225",
+  "phaseRange": [
+    28,
+    47
+  ],
+  "phases": [
+    {
+      "phase": 28,
+      "sourceCommit": "ac4bda2a151f1cc678782d5a7a61b953eeec080c",
+      "baselineCommit": "2c78e459515ebe8ffba13a3e983533a3a1707372",
+      "checkpoint": "checkpoint/uiux-42-phase28-20261005",
+      "sourceFiles": 5,
+      "verifiedArchivedDigests": 35
+    },
+    {
+      "phase": 29,
+      "sourceCommit": "9639e7c355c7aa773479a7d4107cad9e5cda8689",
+      "baselineCommit": "5089a7ce3aad83eb8e7d0bcc1ce37b418650f716",
+      "checkpoint": "checkpoint/uiux-42-phase29-20261005",
+      "sourceFiles": 5,
+      "verifiedArchivedDigests": 47
+    },
+    {
+      "phase": 30,
+      "sourceCommit": "c27c4d7261ce187402face5dd02214b3aca55192",
+      "baselineCommit": "70b35e514b3e8579a7c5a5de8893d5e84511c2f1",
+      "checkpoint": "checkpoint/uiux-42-phase30-20261005",
+      "sourceFiles": 6,
+      "verifiedArchivedDigests": 65
+    },
+    {
+      "phase": 31,
+      "sourceCommit": "b8429623aa46c11250016e06275a0e84c3b5f33c",
+      "baselineCommit": "81053606fdd6afa235b39059cf93d0fec34c7bfc",
+      "checkpoint": "checkpoint/uiux-42-phase31-20261005",
+      "sourceFiles": 18,
+      "verifiedArchivedDigests": 85
+    },
+    {
+      "phase": 32,
+      "sourceCommit": "af10ad168cb6d1b71e1a7ce3b8e0024e3e5b38cb",
+      "baselineCommit": "dbe7b318369894035b4783a317ddf9698a9e3e58",
+      "checkpoint": "checkpoint/uiux-42-phase32-20261005",
+      "sourceFiles": 13,
+      "verifiedArchivedDigests": 259
+    },
+    {
+      "phase": 33,
+      "sourceCommit": "4249ad418d7ad7f47ec2fd67f2d23fa2318dcf68",
+      "baselineCommit": "73236d10b6e958b16b37097bc24e7aecd063801d",
+      "checkpoint": "checkpoint/uiux-42-phase33-20261005-verified",
+      "sourceFiles": 6,
+      "verifiedArchivedDigests": 83
+    },
+    {
+      "phase": 34,
+      "sourceCommit": "19d225983d3c1c50066b0ec804f545b776cf74c5",
+      "baselineCommit": "c7eb193a01e20be43564fb1ec7a7ec80b9a75c92",
+      "checkpoint": "checkpoint/uiux-42-phase34-20261005",
+      "sourceFiles": 2,
+      "verifiedArchivedDigests": 48
+    },
+    {
+      "phase": 35,
+      "sourceCommit": "dd238c63daa694ed39b460ae6b398aed7ce40806",
+      "baselineCommit": "43a8b3b9077bf6b3030a02276915b402c5d41643",
+      "checkpoint": "checkpoint/uiux-42-phase35-20261005",
+      "sourceFiles": 5,
+      "verifiedArchivedDigests": 72
+    },
+    {
+      "phase": 36,
+      "sourceCommit": "b4372ee90f3739e4515b1650e15e67ae2cd88a8b",
+      "baselineCommit": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+      "checkpoint": "checkpoint/uiux-42-phase36-20261005",
+      "sourceFiles": 10,
+      "verifiedArchivedDigests": 90
+    },
+    {
+      "phase": 37,
+      "sourceCommit": "889592bc682fb6916ba95de9a94e1bb534f4cc9b",
+      "baselineCommit": "0f88cc10705cb2c78063f1f9517be01b2a787684",
+      "checkpoint": "checkpoint/uiux-42-phase37-20261005",
+      "sourceFiles": 2,
+      "verifiedArchivedDigests": 114
+    },
+    {
+      "phase": 38,
+      "sourceCommit": "49422b06d47d35cf39e067983fc183f3b369173a",
+      "baselineCommit": "9856a58abc7f4705191ca788de3eeb97d124b361",
+      "checkpoint": "checkpoint/uiux-42-phase38-20261005",
+      "sourceFiles": 2,
+      "verifiedArchivedDigests": 51
+    },
+    {
+      "phase": 39,
+      "sourceCommit": "d8095853b9c114afd7b3981db451603cfed20074",
+      "baselineCommit": "9e01a6ecace376b103511983b9486d6bd46878df",
+      "checkpoint": "checkpoint/uiux-42-phase39-20261005",
+      "sourceFiles": 5,
+      "verifiedArchivedDigests": 84
+    },
+    {
+      "phase": 40,
+      "sourceCommit": "307c0f28079daa04922f3293e86cc76d861c0de6",
+      "baselineCommit": "6ac2e8565a94ca30684ce77dea36ce6ba96fb06c",
+      "checkpoint": "checkpoint/uiux-42-phase40-20261005",
+      "sourceFiles": 2,
+      "verifiedArchivedDigests": 87
+    },
+    {
+      "phase": 41,
+      "sourceCommit": "f4330feb09171074800e295c4a067626052974ba",
+      "baselineCommit": "0b6144a1f4acb84439c6520b2b051c876ccffa12",
+      "checkpoint": "checkpoint/uiux-42-phase41-20261005",
+      "sourceFiles": 3,
+      "verifiedArchivedDigests": 54
+    },
+    {
+      "phase": 42,
+      "sourceCommit": "7f2d3b919cec28433a194edd5a236db386ddaec0",
+      "baselineCommit": "d672598debb4073fb737fcea320d8adc605e9e68",
+      "checkpoint": "checkpoint/uiux-42-phase42-20261005",
+      "sourceFiles": 4,
+      "verifiedArchivedDigests": 64
+    },
+    {
+      "phase": 43,
+      "sourceCommit": "dafb603692eded1cf16a08b797c295ca486f9a78",
+      "baselineCommit": "e6fbeec0d37cb04c35f88b273ae7583357c10b4d",
+      "checkpoint": "checkpoint/uiux-42-phase43-20261005",
+      "sourceFiles": 4,
+      "verifiedArchivedDigests": 67
+    },
+    {
+      "phase": 44,
+      "sourceCommit": "0f1a89a47d036305acc902bb487326740d7712a5",
+      "baselineCommit": "2d7f2a8ec16b9d0a723e2dd32396969fae0d9256",
+      "checkpoint": "checkpoint/uiux-42-phase44-20261005",
+      "sourceFiles": 3,
+      "verifiedArchivedDigests": 55
+    },
+    {
+      "phase": 45,
+      "sourceCommit": "d11087707cdda1c94f5b33ccce913865de7e3531",
+      "baselineCommit": "e014b27243e1c44100b5a9e1b4e170fcfc798f25",
+      "checkpoint": "checkpoint/uiux-42-phase45-20261005",
+      "sourceFiles": 3,
+      "verifiedArchivedDigests": 49
+    },
+    {
+      "phase": 46,
+      "sourceCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+      "baselineCommit": "a0dd82174f5d83cdc072df76b771cd55af961a1a",
+      "checkpoint": "checkpoint/uiux-42-phase46-20261005",
+      "sourceFiles": 4,
+      "verifiedArchivedDigests": 101
+    },
+    {
+      "phase": 47,
+      "sourceCommit": "6e465d1e9fc2ee62dfe8e2cdccf103bde1d5914d",
+      "baselineCommit": "684b4d3da7898dbab4a9384915f9178ad26cb9db",
+      "checkpoint": "checkpoint/uiux-42-phase47-20261005",
+      "sourceFiles": 2,
+      "verifiedArchivedDigests": 65
+    }
+  ],
+  "sourceCommitsAreAncestors": true,
+  "checkpointBindingsVerified": true,
+  "phaseSourceGitBlobsVerified": true,
+  "archivedDigestsVerified": 1575,
+  "trackedWorkingTreeClean": true,
+  "untrackedSummary": "?? ops/designer-workspace/__pycache__/\n?? ops/display-repair/__pycache__/\n?? scripts/experience-catalog/__pycache__/",
+  "limits": [
+    "Read-only source/checkpoint/hash verification, not new business test cases",
+    "Phase test suites overlap; this audit never sums test totals",
+    "Per-phase raw working-tree SHA can differ from Git blob line endings; Git blob IDs and archived evidence SHA are verified separately",
+    "No proof of deployed source, phone version, real business state or native SDK admission"
+  ]
+}

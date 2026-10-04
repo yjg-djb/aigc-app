@@ -1,0 +1,53 @@
+{
+  "kind": "local_overnight_closeout_prepared_before_requested_summary",
+  "preparedAtShanghai": "2026-10-05T05:59:58.157561+08:00",
+  "sourceCommit": "6e465d1e9fc2ee62dfe8e2cdccf103bde1d5914d",
+  "latestProductionCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+  "documentationBaseline": "7acbc86f64d93d5d41b2fc1dc9f4424d62977225",
+  "phaseRange": [
+    28,
+    47
+  ],
+  "phaseCount": 20,
+  "fullMobileDom": {
+    "files": 85,
+    "passed": 1190,
+    "failed": 0
+  },
+  "nodeContracts": {
+    "passed": 940,
+    "phase": 46,
+    "unchangedProductionAfterward": true
+  },
+  "lint": {
+    "files": 2283,
+    "errors": 0,
+    "existingWarnings": 99
+  },
+  "typesAndGuardrails": "Passed; details in phase46/47 evidence",
+  "archivedPhaseDigestsVerified": 1575,
+  "presentationSourceFilesUnchanged": 4,
+  "restrictedConfigurationChanges": [],
+  "requestedSummaryAt": "2026-10-05T08:00:00+08:00",
+  "notPerformed": [
+    "consumer APP presentation changes",
+    "native SDK/config/dependency upgrades",
+    "package builds",
+    "OTA",
+    "deployment",
+    "real payment/refund",
+    "real AI generation/publication",
+    "automation/reminder"
+  ],
+  "remaining": [
+    "Match deployed service resources and actual phone version to tested source",
+    "Private confirmed AI work to public community asset bridge",
+    "System share/copy/poster execution",
+    "Voice recording/ASR",
+    "Complete video upload/process/playback",
+    "Current native payment admission and controlled real settlement/refund acceptance",
+    "Person-photo publishing-before-first-PUT ambiguity",
+    "Durable recovery across actual unmount/process restart is not complete"
+  ],
+  "linksChecked": 52
+}

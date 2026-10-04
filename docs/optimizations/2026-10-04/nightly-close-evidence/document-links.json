@@ -1,0 +1,314 @@
+[
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "private-publication-readiness.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/docs/optimizations/2026-10-04/implementation-phase44.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/docs/optimizations/2026-10-04/implementation-phase45.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/docs/optimizations/2026-10-04/implementation-phase46.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "implementation-phase47.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "phase47-evidence/mobile-suite-first.txt",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "phase47-evidence/mobile-suite-final.txt",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "phase47-evidence/mobile-suite-final.json",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:237",
+    "exists": true,
+    "line": 237
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/App.tsx:485",
+    "exists": true,
+    "line": 485
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/orchestration/agent-app-task-service.ts:61",
+    "exists": true,
+    "line": 61
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/confirmed-design-repository.ts:53",
+    "exists": true,
+    "line": 53
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/useConfirmedWorks.ts:23",
+    "exists": true,
+    "line": 23
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/commerce/ConfirmedProductScreen.tsx:26",
+    "exists": true,
+    "line": 26
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/confirmed-design-repository.ts:91",
+    "exists": true,
+    "line": 91
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx:16",
+    "exists": true,
+    "line": 16
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx:57",
+    "exists": true,
+    "line": 57
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/candidates/designer-purchase-schema-check.ts:9",
+    "exists": true,
+    "line": 9
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/PublicationComposer.tsx:53",
+    "exists": true,
+    "line": 53
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/shared/content/ownedContentRepository.ts:123",
+    "exists": true,
+    "line": 123
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx:12",
+    "exists": true,
+    "line": 12
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/content-community-repository.ts:210",
+    "exists": true,
+    "line": 210
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/content/PublicContentDetailScreen.tsx:110",
+    "exists": true,
+    "line": 110
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/shared/ui/ShareSheet.tsx:19",
+    "exists": true,
+    "line": 19
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/shared/ui/ShareSheet.tsx:49",
+    "exists": true,
+    "line": 49
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/config/mobile-sdk-registry.json:104",
+    "exists": true,
+    "line": 104
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:349",
+    "exists": true,
+    "line": 349
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:373",
+    "exists": true,
+    "line": 373
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/content/SearchInputOptions.tsx:27",
+    "exists": true,
+    "line": 27
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/PublicationComposer.tsx:63",
+    "exists": true,
+    "line": 63
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/PublicationComposer.tsx:78",
+    "exists": true,
+    "line": 78
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/discover/discoverMessages.ts:9",
+    "exists": true,
+    "line": 9
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/storage/postgres/content-community-repository.ts:118",
+    "exists": true,
+    "line": 118
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/config/mobile-sdk-registry.json:190",
+    "exists": true,
+    "line": 190
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/config/mobile-sdk-registry.json:209",
+    "exists": true,
+    "line": 209
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/commerce/OrderPaymentStatusCard.tsx:22",
+    "exists": true,
+    "line": 22
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/shared/payments/paymentRepository.ts:74",
+    "exists": true,
+    "line": 74
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/shared/payments/paymentConfirmationController.ts:244",
+    "exists": true,
+    "line": 244
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/orchestration/after-sales-service.ts:24",
+    "exists": true,
+    "line": 24
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/payments/physicalPaymentAdapter.ts:30",
+    "exists": true,
+    "line": 30
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/orchestration/try-on-person-media-service.ts:58",
+    "exists": true,
+    "line": 58
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/orchestration/try-on-person-media-service.ts:96",
+    "exists": true,
+    "line": 96
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/docs/optimizations/2026-10-04/implementation-phase25.md:50",
+    "exists": true,
+    "line": 50
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/docs/parallel/2026-09-12/alipay-unpaid-device-acceptance.json",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/config/alipay-main-candidate.json:4",
+    "exists": true,
+    "line": 4
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/config/alipay-main-candidate.cjs:5",
+    "exists": true,
+    "line": 5
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/scripts/check-designer-order-resources.mjs:4",
+    "exists": true,
+    "line": 4
+  },
+  {
+    "document": "remaining-critical-flow-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/server/candidates/designer-purchase-schema-check.ts:9",
+    "exists": true,
+    "line": 9
+  },
+  {
+    "document": "private-publication-readiness.md",
+    "target": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/shared/ui/ShareSheet.tsx:49",
+    "exists": true,
+    "line": 49
+  },
+  {
+    "document": "private-publication-readiness.md",
+    "target": "implementation-phase29.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "private-publication-readiness.md",
+    "target": "implementation-phase31.md",
+    "exists": true,
+    "line": null
+  },
+  {
+    "document": "private-publication-readiness.md",
+    "target": "implementation-phase37.md",
+    "exists": true,
+    "line": null
+  }
+]
