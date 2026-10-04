@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\baseline.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 5.406,
+  "rawLog": "designer-order-cleanup-baseline.log",
+  "sha256": "6ff2b9810c99b91c7ab2e659a1788a46eaeb409149acf17f3e106f6a69d0afc9"
+}

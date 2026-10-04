@@ -1,0 +1,26 @@
+{
+  "baseline": "d672598debb4073fb737fcea320d8adc605e9e68",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\apps\\mobile\\src\\features\\commerce\\DesignerOrderPanel.tsx",
+      "bytes": 14987,
+      "sha256": "7bfc8c270de23fe1ce09133f61d88fac1d02d2cec092fbcd4fbcf1ef9568639f",
+      "baselineSha256": "58907b6f75d179821f851a7076e9d8e547168ab666d35c43f83e819ee7ffe39b",
+      "actualOriginalByteMatch": true,
+      "baselineGitNormalizedMatch": true
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerOrderCartCleanup.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\apps\\mobile\\src\\features\\commerce\\designerOrderCartCleanup.ts",
+      "bytes": 4040,
+      "sha256": "881ff8f07743c1c1a2464f238c2667522bb46dd2de7e09f5b3acdbd136001f1d"
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-cart-cleanup.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\apps\\mobile\\tests\\designer-order-cart-cleanup.test.tsx",
+      "bytes": 18806,
+      "sha256": "b127e8ab6c8793ff24089fb5a413c16375d981dbda38cd5cb60cc1d245046b7b"
+    }
+  ]
+}

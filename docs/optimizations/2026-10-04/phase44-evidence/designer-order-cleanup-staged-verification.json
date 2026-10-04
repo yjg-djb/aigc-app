@@ -1,0 +1,117 @@
+{
+  "phase": 44,
+  "status": "staged_frozen_pending_root_checkpoint_and_sync",
+  "scope": "Same-mounted order panel cart cleanup only; no main prepare/commit contract changes",
+  "base": {
+    "baseHead": "d672598debb4073fb737fcea320d8adc605e9e68",
+    "source": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+    "sha256": "58907b6f75d179821f851a7076e9d8e547168ab666d35c43f83e819ee7ffe39b"
+  },
+  "integrationCheckpoint": "2d7f2a8ec16b9d0a723e2dd32396969fae0d9256",
+  "sourceFiles": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\apps\\mobile\\src\\features\\commerce\\DesignerOrderPanel.tsx",
+      "bytes": 14987,
+      "sha256": "7bfc8c270de23fe1ce09133f61d88fac1d02d2cec092fbcd4fbcf1ef9568639f",
+      "baselineSha256": "58907b6f75d179821f851a7076e9d8e547168ab666d35c43f83e819ee7ffe39b",
+      "actualOriginalByteMatch": true,
+      "baselineGitNormalizedMatch": true
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerOrderCartCleanup.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\apps\\mobile\\src\\features\\commerce\\designerOrderCartCleanup.ts",
+      "bytes": 4040,
+      "sha256": "881ff8f07743c1c1a2464f238c2667522bb46dd2de7e09f5b3acdbd136001f1d"
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-cart-cleanup.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\apps\\mobile\\tests\\designer-order-cart-cleanup.test.tsx",
+      "bytes": 18806,
+      "sha256": "b127e8ab6c8793ff24089fb5a413c16375d981dbda38cd5cb60cc1d245046b7b"
+    }
+  ],
+  "dependency": {
+    "phase": 43,
+    "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+    "sha256": "58c541139180460e3eaa41e439299904ea96ee5e8ebe2199756deb079f253fa5",
+    "countedAsPhase44Delivery": false
+  },
+  "baseline": {
+    "total": 10,
+    "failed": 6,
+    "passed": 4,
+    "raw": "designer-order-cleanup-baseline.log",
+    "metadata": "designer-order-cleanup-baseline.json",
+    "fixtureFailures": 0
+  },
+  "finalTests": {
+    "total": 93,
+    "new": 24,
+    "existing": 69,
+    "files": {
+      "designer-order-recovery.test.tsx": 23,
+      "designer-order-cart-cleanup.test.tsx": 24,
+      "designer-order-invalidation.test.tsx": 27,
+      "designer-order.test.tsx": 9,
+      "designer-purchase.test.tsx": 5,
+      "designer-cart.test.tsx": 5
+    },
+    "raw": "designer-order-cleanup-staged-expanded.log",
+    "metadata": "designer-order-cleanup-staged-expanded.json",
+    "repeatedIntermediateRunsNotAdded": true
+  },
+  "checks": {
+    "types": {
+      "command": [
+        "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\check-staged-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.547,
+      "rawLog": "designer-order-cleanup-types.log",
+      "sha256": "6204cfde542456f9ab9bfffe72d5a17d0e4abe7dab27292c7e188fae66128359"
+    },
+    "mobile-types": {
+      "command": [
+        "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\check-staged-mobile-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 6.578,
+      "rawLog": "designer-order-cleanup-mobile-types.log",
+      "sha256": "65f210d8175815602443e8cfe50a4f41344dd8b8027de13c5887ba2a61362f7b"
+    },
+    "lint": {
+      "command": [
+        "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 3.594,
+      "rawLog": "designer-order-cleanup-lint.log",
+      "sha256": "6f8d74449bf21c88cc43ae1200a5471c23e940af46d62b0b89378ba2688a0d14"
+    }
+  },
+  "presentation": {
+    "jsxAndStylesEqual": true,
+    "sha256": "c81b0113c734092a6660e425099893d7914982f9c7a2decaccd550f80e07cb40"
+  },
+  "independentReview": {
+    "reviewer": "aftersales_lifecycle_review",
+    "status": "confirmed_no_blockers",
+    "scope": "Both production files, final 24 tests, exact manifest hashes and parent-unmount limitations; read-only, no repeated tests"
+  },
+  "boundaries": [
+    "Only cleanup for a cart id/revision whose selection matched the quote at the original local prepare is admitted, after exact-key typed resolved order authority.",
+    "A retained server removed:true receipt is tied to the original request identities, not a server echo. Its recovery only uses POST operation:list; unknown receipt recovery repeats the same remove key and body.",
+    "Same-page explicit Inspect must return the same resolved order id; missing, malformed, crossed-key/order authority does not recover cleanup.",
+    "No background automatic remove replay. Account owner replacement discards this local cleanup owner, and expired view callbacks cannot adopt its new committed lease.",
+    "ConfirmedProductScreen clears source and unmounts the purchase child on focus/revision change. Same-mounted focus/Suspense tests are panel lifecycle evidence only, not full parent route or process-restoration evidence.",
+    "No new server or durable storage protocol; true unmount/process restart has no persisted original cleanup command. Existing cart verification warning remains the boundary.",
+    "Synthetic typed HTTP only. No real orders, payment, database, media, remote calls, SDK change, app build, install or UI layout/style/text change."
+  ]
+}

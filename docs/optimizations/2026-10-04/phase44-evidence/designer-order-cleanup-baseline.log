@@ -1,0 +1,481 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > recovers an acknowledged cleanup by the existing inspect action using only another cart list 1105ms
+   → expected 1 to be 2 // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m收货与下单[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m合成收件人[0m
+          [0m · [0m
+          [0m000[0m
+          [0m · [0m
+          [0m省[0m
+          [0m市[0m
+          [0m区[0m
+          [0m合成地址[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m确认金额[0m
+          [0m ¥[0m
+          [0m29.00[0m
+          [0m · [0m
+          [0m2[0m
+          [0m件[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m本次提交编号[0m
+          [0m [0m
+          [0m0a02e0eb-897c-5f6f-8614-be53fa38490d[0m
+        [36m</span>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查询提交结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<span>[39m
+          [0m订单号[0m
+          [0m [0m
+          [0mSYNTHETIC-CLEANUP-ORDER[0m
+          [0m · [0m
+          [0m请在订单中心查看最新付款状态[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m订单已创建，但购物车移除尚未确认。请到购物车核对，避免重复购买。[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m下单不会自动付款，请到订单中心完成支付。[0m
+        [36m</span>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > recovers an unknown cleanup with the same exact remove key before accepting absence 1082ms
+   → expected [ { operation: 'remove', …(3) } ] to have a length of 2 but got 1
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m收货与下单[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m合成收件人[0m
+          [0m · [0m
+          [0m000[0m
+          [0m · [0m
+          [0m省[0m
+          [0m市[0m
+          [0m区[0m
+          [0m合成地址[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m确认金额[0m
+          [0m ¥[0m
+          [0m29.00[0m
+          [0m · [0m
+          [0m2[0m
+          [0m件[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m本次提交编号[0m
+          [0m [0m
+          [0mb106025a-0448-59fa-8d51-221fd6161539[0m
+        [36m</span>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查询提交结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<span>[39m
+          [0m订单号[0m
+          [0m [0m
+          [0mSYNTHETIC-CLEANUP-ORDER[0m
+          [0m · [0m
+          [0m请在订单中心查看最新付款状态[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m订单已创建，但购物车移除尚未确认。请到购物车核对，避免重复购买。[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m下单不会自动付款，请到订单中心完成支付。[0m
+        [36m</span>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not repeat a completed automatic cleanup on subsequent inspections 75ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not clean up before the order is authoritatively resolved 42ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not automatically remove a cart choice that was not the prepared quote 66ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains an unknown cleanup across a later schema refusal and repeats only the original command 1079ms
+   → expected [ { operation: 'remove', …(3) } ] to have a length of 2 but got 1
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m收货与下单[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m合成收件人[0m
+          [0m · [0m
+          [0m000[0m
+          [0m · [0m
+          [0m省[0m
+          [0m市[0m
+          [0m区[0m
+          [0m合成地址[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m确认金额[0m
+          [0m ¥[0m
+          [0m29.00[0m
+          [0m · [0m
+          [0m2[0m
+          [0m件[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m本次提交编号[0m
+          [0m [0m
+          [0m74b1ac10-71e9-5f6c-8855-80e3043674fd[0m
+        [36m</span>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查询提交结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<span>[39m
+          [0m订单号[0m
+          [0m [0m
+          [0mSYNTHETIC-CLEANUP-ORDER[0m
+          [0m · [0m
+          [0m请在订单中心查看最新付款状态[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m订单已创建，但购物车移除尚未确认。请到购物车核对，避免重复购买。[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m下单不会自动付款，请到订单中心完成支付。[0m
+        [36m</span>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not recover cleanup after a crossed order-key response 61ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not retarget cleanup when the same-key inspection returns a different order id 52ms
+   → expected [ { operation: 'remove', …(3) }, …(1) ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not automatically repeat remove when equivalent cart props are recreated 45ms
+   → expected [ { operation: 'remove', …(3) }, …(1) ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains the originally ordered cart id and revision if later props change while cleanup is uncertain 48ms
+   → expected [ { operation: 'remove', …(3) }, …(1) ] to have a length of 1 but got 2
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > recovers an acknowledged cleanup by the existing inspect action using only another cart list
+AssertionError: expected 1 to be 2 // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m收货与下单[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m合成收件人[0m
+          [0m · [0m
+          [0m000[0m
+          [0m · [0m
+          [0m省[0m
+          [0m市[0m
+          [0m区[0m
+          [0m合成地址[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m确认金额[0m
+          [0m ¥[0m
+          [0m29.00[0m
+          [0m · [0m
+          [0m2[0m
+          [0m件[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m本次提交编号[0m
+          [0m [0m
+          [0m0a02e0eb-897c-5f6f-8614-be53fa38490d[0m
+        [36m</span>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查询提交结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<span>[39m
+          [0m订单号[0m
+          [0m [0m
+          [0mSYNTHETIC-CLEANUP-ORDER[0m
+          [0m · [0m
+          [0m请在订单中心查看最新付款状态[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m订单已创建，但购物车移除尚未确认。请到购物车核对，避免重复购买。[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m下单不会自动付款，请到订单中心完成支付。[0m
+        [36m</span>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx:65:62
+     63|   loseRead = 1; const view = await ordered(); await waitFor(() => expe…
+     64|   expect(removals).toHaveLength(1); expect(cartLists).toBe(1);
+     65|   await inspect(view); await waitFor(() => expect(cartLists).toBe(2));
+       |                                                              ^
+     66|   expect(removals).toHaveLength(1); expect(commits).toBe(1); expect(vi…
+     67| });
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > recovers an unknown cleanup with the same exact remove key before accepting absence
+AssertionError: expected [ { operation: 'remove', …(3) } ] to have a length of 2 but got 1
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m收货与下单[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m合成收件人[0m
+          [0m · [0m
+          [0m000[0m
+          [0m · [0m
+          [0m省[0m
+          [0m市[0m
+          [0m区[0m
+          [0m合成地址[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m确认金额[0m
+          [0m ¥[0m
+          [0m29.00[0m
+          [0m · [0m
+          [0m2[0m
+          [0m件[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m本次提交编号[0m
+          [0m [0m
+          [0mb106025a-0448-59fa-8d51-221fd6161539[0m
+        [36m</span>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查询提交结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<span>[39m
+          [0m订单号[0m
+          [0m [0m
+          [0mSYNTHETIC-CLEANUP-ORDER[0m
+          [0m · [0m
+          [0m请在订单中心查看最新付款状态[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m订单已创建，但购物车移除尚未确认。请到购物车核对，避免重复购买。[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m下单不会自动付款，请到订单中心完成支付。[0m
+        [36m</span>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx:71:61
+     69|   loseRemove = true; const view = await ordered(); await waitFor(() =>…
+     70|   expect(cartLists).toBe(0); const original = removals[0];
+     71|   await inspect(view); await waitFor(() => expect(removals).toHaveLeng…
+       |                                                             ^
+     72|   expect(removals[1]).toEqual(original); expect(cartLists).toBe(1); ex…
+     73| });
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains an unknown cleanup across a later schema refusal and repeats only the original command
+AssertionError: expected [ { operation: 'remove', …(3) } ] to have a length of 2 but got 1
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<span>[39m
+          [0m收货与下单[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m合成收件人[0m
+          [0m · [0m
+          [0m000[0m
+          [0m · [0m
+          [0m省[0m
+          [0m市[0m
+          [0m区[0m
+          [0m合成地址[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m确认金额[0m
+          [0m ¥[0m
+          [0m29.00[0m
+          [0m · [0m
+          [0m2[0m
+          [0m件[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m本次提交编号[0m
+          [0m [0m
+          [0m74b1ac10-71e9-5f6c-8855-80e3043674fd[0m
+        [36m</span>[39m
+        [36m<button>[39m
+          [36m<span>[39m
+            [0m查询提交结果[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<span>[39m
+          [0m订单号[0m
+          [0m [0m
+          [0mSYNTHETIC-CLEANUP-ORDER[0m
+          [0m · [0m
+          [0m请在订单中心查看最新付款状态[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m订单已创建，但购物车移除尚未确认。请到购物车核对，避免重复购买。[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m下单不会自动付款，请到订单中心完成支付。[0m
+        [36m</span>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx:86:112
+     84| it("retains an unknown cleanup across a later schema refusal and repea…
+     85|   loseRemove = true; const view = await ordered(); await waitFor(() =>…
+     86|   const original = removals[0]; refuseRemove = true; await inspect(vie…
+       |                                                                                                                ^
+     87|   expect(view.getByText(copy.cartCleanupFailed)).toBeTruthy(); expect(…
+     88|   refuseRemove = false; await inspect(view); await waitFor(() => expec…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not retarget cleanup when the same-key inspection returns a different order id
+AssertionError: expected [ { operation: 'remove', …(3) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx:97:66
+     95| it("does not retarget cleanup when the same-key inspection returns a d…
+     96|   loseRead = 1; const view = await ordered(); await waitFor(() => expe…
+     97|   inspectOrderId = id(99); await inspect(view); expect(removals).toHav…
+       |                                                                  ^
+     98| });
+     99| it("does not automatically repeat remove when equivalent cart props ar…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > does not automatically repeat remove when equivalent cart props are recreated
+AssertionError: expected [ { operation: 'remove', …(3) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx:101:73
+     99| it("does not automatically repeat remove when equivalent cart props ar…
+    100|   const view = await ordered(); await waitFor(() => expect(cartLists).…
+    101|   await act(async () => { await Promise.resolve(); }); expect(removals…
+       |                                                                         ^
+    102| });
+    103| it("retains the originally ordered cart id and revision if later props…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx > retains the originally ordered cart id and revision if later props change while cleanup is uncertain
+AssertionError: expected [ { operation: 'remove', …(3) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase44/apps/mobile/tests/designer-order-cart-cleanup.test.tsx:106:73
+    104|   loseRemove = true; const view = await ordered(); await waitFor(() =>…
+    105|   const original = removals[0]; view.rerender(element({ ...originalIte…
+    106|   await act(async () => { await Promise.resolve(); }); expect(removals…
+       |                                                                         ^
+    107|   await inspect(view); await waitFor(() => expect(removals).toHaveLeng…
+    108| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 4 passed (10)
+   Start at  05:02:13
+   Duration  4.74s (transform 203ms, setup 0ms, import 333ms, tests 3.66s, environment 580ms)
+

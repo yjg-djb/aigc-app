@@ -1,0 +1,17 @@
+import { readFileSync } from "node:fs";
+import { defineConfig } from "vitest/config";
+import baseline from "./baseline.config.mts";
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const base = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp";
+const stage = `${base}/uiux42-phase44`;
+const paths = ["apps/mobile/src/features/commerce/DesignerOrderPanel.tsx", "apps/mobile/src/features/commerce/designerOrderCartCleanup.ts"];
+export default defineConfig({ ...baseline, plugins: [{ name: "designer-order-cleanup-overlay", enforce: "pre",
+  resolveId(source) { if (source === "./designerOrderCartCleanup.ts") return `${actual}/apps/mobile/src/features/commerce/designerOrderCartCleanup.ts`; },
+  load(id) { const clean = id.replaceAll("\\", "/").split("?")[0]?.toLowerCase();
+    const path = paths.find(path => clean === `${actual}/${path}`.toLowerCase());
+    if (path) return readFileSync(`${stage}/${path}`, "utf8");
+    if (clean === `${actual}/apps/mobile/src/shared/commerce/designerCartClient.ts`.toLowerCase()) return readFileSync(`${base}/uiux42-phase43/apps/mobile/src/shared/commerce/designerCartClient.ts`, "utf8");
+  },
+}], test: { ...baseline.test, include: [`${stage}/apps/mobile/tests/designer-order-cart-cleanup.test.tsx`,
+  "apps/mobile/tests/designer-order.test.tsx", "apps/mobile/tests/designer-order-recovery.test.tsx", "apps/mobile/tests/designer-order-invalidation.test.tsx",
+  "apps/mobile/tests/designer-cart.test.tsx", "apps/mobile/tests/designer-purchase.test.tsx"] } });

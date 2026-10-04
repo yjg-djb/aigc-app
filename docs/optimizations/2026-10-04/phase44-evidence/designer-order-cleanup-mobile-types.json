@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase44\\check-staged-mobile-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 6.578,
+  "rawLog": "designer-order-cleanup-mobile-types.log",
+  "sha256": "65f210d8175815602443e8cfe50a4f41344dd8b8027de13c5887ba2a61362f7b"
+}

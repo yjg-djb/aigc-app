@@ -1,0 +1,14 @@
+{
+  "name": "architecture",
+  "command": [
+    "node",
+    "scripts/check-architecture.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "2d7f2a8ec16b9d0a723e2dd32396969fae0d9256",
+  "elapsedSeconds": 0.4,
+  "rawLog": "architecture.txt",
+  "rawBytes": 105,
+  "sha256": "5ec2c31fe2657fd08bffff713169846fcbc07e205a2e003b8156f0a20f532315"
+}

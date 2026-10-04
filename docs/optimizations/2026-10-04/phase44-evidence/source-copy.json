@@ -1,0 +1,28 @@
+{
+  "baseline": "2d7f2a8ec16b9d0a723e2dd32396969fae0d9256",
+  "checkpoint": "checkpoint/uiux-42-phase44-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "stageSha256": "7bfc8c270de23fe1ce09133f61d88fac1d02d2cec092fbcd4fbcf1ef9568639f",
+      "actualSha256": "58907b6f75d179821f851a7076e9d8e547168ab666d35c43f83e819ee7ffe39b"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerOrderCartCleanup.ts",
+      "stageSha256": "881ff8f07743c1c1a2464f238c2667522bb46dd2de7e09f5b3acdbd136001f1d",
+      "actualSha256": null
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-cart-cleanup.test.tsx",
+      "stageSha256": "b127e8ab6c8793ff24089fb5a413c16375d981dbda38cd5cb60cc1d245046b7b",
+      "actualSha256": null
+    }
+  ],
+  "stageBaseline": "d672598debb4073fb737fcea320d8adc605e9e68",
+  "dependency": {
+    "phase": 43,
+    "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+    "sha256": "58c541139180460e3eaa41e439299904ea96ee5e8ebe2199756deb079f253fa5",
+    "countedAsPhase44Delivery": false
+  }
+}

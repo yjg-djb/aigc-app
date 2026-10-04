@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "0f1a89a47d036305acc902bb487326740d7712a5",
+  "uniquePassingChecks": 1093,
+  "newChecksIncluded": 24,
+  "breakdown": {
+    "nodeContracts": 940,
+    "newOrderCleanupRecovery": 24,
+    "phase42AddRecovery": 31,
+    "phase43RemoveRecovery": 29,
+    "existingOrderRecovery": 23,
+    "existingOrderInvalidation": 27,
+    "existingDesignerPurchaseCartOrder": 19
+  },
+  "deduplication": "940+24+31+29+23+27+19=1093. Stage93=24+23+27+19 already included; actual also checks add/remove regressions.",
+  "baseline": {
+    "failed": 6,
+    "passed": 4,
+    "fixtureFailures": 0
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2281,
+    "errors": 0,
+    "warnings": 99
+  },
+  "dependency": "Phase43 typed removeReceipt/confirmRemove reused, not counted as new Phase44 source.",
+  "limitations": [
+    "Same mounted account/order owner only",
+    "Real parent ConfirmedProductScreen unmounts child on focus/revision changes; mounted panel tests do not prove parent restoration",
+    "No durable process/unmount persistence",
+    "Synthetic HTTP and native boundary only; no live order/payment/device acceptance"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "0f1a89a47d036305acc902bb487326740d7712a5",
+  "baselineCommit": "2d7f2a8ec16b9d0a723e2dd32396969fae0d9256",
+  "checkpoint": "checkpoint/uiux-42-phase44-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "sha256": "7bfc8c270de23fe1ce09133f61d88fac1d02d2cec092fbcd4fbcf1ef9568639f",
+      "gitBlob": "5273449d7ab492abb8d29f4169da5cff4d6f9de8"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerOrderCartCleanup.ts",
+      "sha256": "881ff8f07743c1c1a2464f238c2667522bb46dd2de7e09f5b3acdbd136001f1d",
+      "gitBlob": "d38d510d7b309fa060bf7c1177696fafd0eb8c72"
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-cart-cleanup.test.tsx",
+      "sha256": "b127e8ab6c8793ff24089fb5a413c16375d981dbda38cd5cb60cc1d245046b7b",
+      "gitBlob": "4fa8bb94179e23aa6be3262b1059118d80eafa6c"
+    }
+  ],
+  "presentation": "Entire Panel return/Action/styles suffix equal after normalizing line endings; nightly JSX/StyleSheet AST text hashes match baseline.",
+  "notPerformed": [
+    "UI/layout/styles/text/controls",
+    "main order prepare/commit protocol",
+    "schema",
+    "SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real orders or cart writes",
+    "automation"
+  ]
+}

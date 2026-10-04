@@ -1,0 +1,27 @@
+const path = require('node:path');
+const ts = require('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/typescript');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const entries = ['apps/mobile/src/features/commerce/DesignerOrderPanel.tsx', 'apps/mobile/src/features/commerce/designerOrderCartCleanup.ts', 'apps/mobile/tests/designer-order-cart-cleanup.test.tsx'];
+const normalize = name => path.resolve(name).replaceAll('\\', '/').toLowerCase();
+const overrides = new Map(entries.map(name => [normalize(path.join(actual, name)), path.join(__dirname, name)]));
+const dependency = 'apps/mobile/src/shared/commerce/designerCartClient.ts';
+overrides.set(normalize(path.join(actual, dependency)), path.join(__dirname, '../uiux42-phase43', dependency));
+const configPath = path.join(actual, 'apps/mobile/tsconfig.json');
+const config = ts.readConfigFile(configPath, ts.sys.readFile);
+if (config.error) throw Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
+const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, path.dirname(configPath), { noEmit: true });
+const options = parsed.options;
+const host = ts.createCompilerHost(options), read = host.readFile.bind(host), exists = host.fileExists.bind(host);
+host.readFile = name => read(overrides.get(normalize(name)) ?? name);
+host.fileExists = name => overrides.has(normalize(name)) || exists(name);
+host.getSourceFile = (name, version, onError) => {
+  const contents = host.readFile(name);
+  if (contents === undefined) { onError?.(`Cannot read ${name}`); return undefined; }
+  return ts.createSourceFile(name, contents, version, true);
+};
+const program = ts.createProgram(parsed.fileNames, options, host), diagnostics = ts.getPreEmitDiagnostics(program);
+if (diagnostics.length) process.stdout.write(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+  getCanonicalFileName: name => name, getCurrentDirectory: () => actual, getNewLine: () => '\n',
+}));
+console.log(JSON.stringify({ config: configPath, rootFiles: parsed.fileNames.length, programFiles: program.getSourceFiles().length, strict: options.strict, noUncheckedIndexedAccess: options.noUncheckedIndexedAccess, diagnostics: diagnostics.length, overrides: entries }));
+process.exitCode = diagnostics.length ? 1 : 0;
