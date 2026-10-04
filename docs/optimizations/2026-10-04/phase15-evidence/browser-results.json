@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "viewports": [
+    "1280x950",
+    "390x844"
+  ],
+  "textScale": "200%",
+  "flow": [
+    "explicit platform approved amount",
+    "detail preflight",
+    "immutable command proof",
+    "merchant lost response",
+    "same-key retry",
+    "stale detail rejected",
+    "GET-only recovery",
+    "read-only refresh"
+  ],
+  "syntheticWrites": 3,
+  "requests": 18,
+  "unexpectedBrowserErrors": 0
+}

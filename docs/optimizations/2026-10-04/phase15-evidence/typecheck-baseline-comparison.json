@@ -1,0 +1,8 @@
+{
+  "baseline": 53,
+  "current": 52,
+  "added": [],
+  "removed": [
+    "tests\\unit\\refund-command-scheduler.test.ts:12:86:TS2322:Type '{ ensurePrincipal: Mock<Procedure> | ((principal: IdentityPrincipal) => Promise<void>); refundEligibility?: ((actorId: string, fulfillmentId: string) => Promise<AfterSaleRefundEligibility | null>) | undefined; ... 18 more ...; transitionRefundInventoryCompensation: Mock<...> | ((actorId: string, id: string, input: R...' is not assignable to type 'AfterSalesRepository'.\n  Types of property 'refundEligibility' are incompatible.\n    Type '((actorId: string, fulfillmentId: string) => Promise<AfterSaleRefundEligibility | null>) | undefined' is not assignable to type '(actorId: string, fulfillmentId: string) => Promise<AfterSaleRefundEligibility | null>'.\n      Type 'undefined' is not assignable to type '(actorId: string, fulfillmentId: string) => Promise<AfterSaleRefundEligibility | null>'."
+  ]
+}
