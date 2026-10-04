@@ -1,0 +1,14 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/integration/designer-purchase-source-postgres.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 295.4124864,
+  "rawLog": "invalidation-postgres-full.log"
+}

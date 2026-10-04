@@ -1,0 +1,6 @@
+apps/mobile/tests/designer-order-invalidation.test.tsx(303,46): error TS2322: Type 'Mock<(<T>(path: string, options: { readonly method: "GET" | "POST" | "DELETE"; readonly auth: "required"; readonly replayPolicy: "never" | "safe-read"; readonly responseType?: "private-image" | undefined; ... 4 more ...; readonly assertSessionBinding: () => void; }) => Promise<...>)>' is not assignable to type '<T>(path: string, options: { readonly method: "GET" | "POST" | "DELETE"; readonly auth: "required"; readonly replayPolicy: "never" | "safe-read"; readonly responseType?: "private-image" | undefined; ... 4 more ...; readonly assertSessionBinding: () => void; }) => Promise<...>'.
+  Type 'Promise<{ readonly data: unknown; readonly status: number; }>' is not assignable to type 'Promise<{ readonly data: T; readonly status: number; }>'.
+    Type '{ readonly data: unknown; readonly status: number; }' is not assignable to type '{ readonly data: T; readonly status: number; }'.
+      Types of property 'data' are incompatible.
+        Type 'unknown' is not assignable to type 'T'.
+          'T' could be instantiated with an arbitrary type which could be unrelated to 'unknown'.

@@ -1,0 +1,106 @@
+{
+  "kind": "recorded_execution_metadata",
+  "date": "2026-10-04",
+  "baseline": "b637f7e5c6cf186fd4ca20bb00a137e335fdcdbb",
+  "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "scope": [
+    "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+    "apps/mobile/src/shared/commerce/designerOrderClient.ts",
+    "apps/mobile/tests/designer-order-invalidation.test.tsx",
+    "apps/mobile/tests/designer-order-recovery.test.tsx"
+  ],
+  "executionEvidence": "All logs listed below were captured by PowerShell output redirection during the actual command. This metadata records returned exit codes and results; it is not raw output. Tests use synthetic local network/native boundaries, not a deployed service or real device.",
+  "commands": [
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-order-invalidation.test.tsx",
+      "log": "designer-order-invalidation-baseline.log",
+      "exitCode": 1,
+      "tests": { "failed": 6, "total": 6 },
+      "source": "Unmodified baseline client and panel; first six new regression cases",
+      "sha256": "1EDA4537328C753E230F38B304A708155BF6EE7F42F434CCF3B7207B1D58E04E"
+    },
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-order-invalidation.test.tsx",
+      "log": "designer-order-invalidation-initial-green.log",
+      "exitCode": 0,
+      "tests": { "passed": 26, "total": 26 },
+      "sha256": "846A5651D364B2C4951A788F52BB10ADD6077A82731232A0381B557E25BA5B2D"
+    },
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-order-invalidation.test.tsx apps/mobile/tests/designer-order-recovery.test.tsx apps/mobile/tests/designer-order.test.tsx",
+      "log": "designer-order-invalidation-final.log",
+      "exitCode": 0,
+      "tests": { "passed": 59, "total": 59, "newTests": 27, "existingTests": 32 },
+      "sha256": "BBC95EA897C4F9441CD9282574013488EC1053DC025A39254ADC850652710436",
+      "note": "Run before the final test-only generic transport fixture correction. Production source unchanged afterward. New 27 were then rerun below; do not add the repeated 27 to the unique 59."
+    },
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-order-invalidation.test.tsx",
+      "log": "designer-order-invalidation-final-27.log",
+      "exitCode": 0,
+      "tests": { "passed": 27, "total": 27 },
+      "sha256": "0955157064514A4E78124EB86D6A25FF4A0F71B0526160CC83252F9994E55BC4",
+      "note": "Final test version, including the strict generic transport fixture correction."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --project apps/mobile/tsconfig.json --noEmit",
+      "log": "designer-order-mobile-types.log",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/designer-order-invalidation.test.tsx apps/mobile/tests/designer-order-recovery.test.tsx",
+      "log": "designer-order-test-types-before.log",
+      "exitCode": 2,
+      "diagnostics": 1,
+      "sha256": "8F1E302405E22F07574A86EBA2DDF50C0CDEDF6F17D0BB7C7101F5465E9D755F",
+      "correction": "The final protocol case originally assigned a generic vi.fn transport returning unknown to a method promising arbitrary T. Replaced it with a void request observer and the real MobileApiClient generic delegate, without a cast, disabled rule or weakened assertion."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/designer-order-invalidation.test.tsx apps/mobile/tests/designer-order-recovery.test.tsx",
+      "log": "designer-order-test-types.log",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/commerce/DesignerOrderPanel.tsx apps/mobile/src/shared/commerce/designerOrderClient.ts apps/mobile/tests/designer-order-invalidation.test.tsx apps/mobile/tests/designer-order-recovery.test.tsx",
+      "log": "designer-order-target-lint.log",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    }
+  ],
+  "verifiedFileHashes": {
+    "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx": "58907B6F75D179821F851A7076E9D8E547168AB666D35C43F83E819EE7FFE39B",
+    "apps/mobile/src/shared/commerce/designerOrderClient.ts": "750B4BA58DCBA2BBF273DB9395A475A916D878AAD8343A319C5ABDCAC586D3FA",
+    "apps/mobile/tests/designer-order-invalidation.test.tsx": "A64FEB39625306405EBE2AD4B938BEBAA28496B8C2DB6A47868D0A910DA2472F",
+    "apps/mobile/tests/designer-order-recovery.test.tsx": "77ED96078BF860FD6D63BA1F3CC36008C37CBE4F90E2C8C57D8D563EDF8CF3A5"
+  },
+  "stageMatchesActualByteForByte": true,
+  "presentation": {
+    "evidence": "designer-order-presentation-comparison.json",
+    "scope": "DesignerOrderPanel full return JSX, helper Action and styles suffix",
+    "normalization": "Only CRLF to LF",
+    "unchanged": true,
+    "baselineAndFinalSha256": "9816C31CF6E8C1C4D9531F4ADEF600CA946E603B61AF56DA7E8E10B405B91D22"
+  },
+  "existingTestFixtureAdjustment": "Root explicitly approved the single Phase23 prepared-commit rejection fixture update. It now handles invalidate as a distinct endpoint returning prepared, retaining all original-key/no-reset checks. The original prepare plus two commits remain exactly three requests; two new same-key empty-body never-replay invalidations are separately asserted, for five total. Its earlier error-display wait was replaced by completion evidence because a successful still-prepared revalidation is no longer an error response. No other Phase23 behavior expectation was changed.",
+  "approvalReview": {
+    "initialResult": "Rejected before source copy: reviewer believed consumer component/endpoint behavior lacked explicit user authorization.",
+    "resolution": "The same synchronization action was resubmitted with root-provided direct user authorization, actual AGENTS nonvisual scope, tracked plan line 138 and the full presentation suffix comparison. Automatic approval then allowed it. No rejected action was bypassed or indirectly executed.",
+    "userNotification": "Both the rejection and subsequent approval were reported in commentary."
+  },
+  "behaviorAndLimits": [
+    "Only an explicit user commit/review and exact server selection-rejection status/code may request invalidate; neither automatic reads, inspect failures, unknown transport results nor REVIEW_CHANGED do so.",
+    "The endpoint is POST with empty body, original key, required auth/session fence and never replay. A server error itself never authorizes resetting an admitted/unknown request.",
+    "Only exact-key expired/invalidated terminal receipts reset selection. Resolved displays the original order; prepared retains the original request; malformed or missing receipts preserve recovery state.",
+    "Lost invalidation results recover through the existing original-key GET or historical review GET. Focus/account late replies cannot reset the current screen.",
+    "Re-selection refreshes via the existing read-only purchase-product/purchase-quote POST APIs, not GET. No new order prepare/commit/payment occurs until the user explicitly proceeds.",
+    "The mobile code alone does not prove backend deployment or device acceptance. Root owns backend implementation, PostgreSQL evidence and broad verification.",
+    "No UI structure/styles/control changes, dependencies, configuration, real order/payment, remote service call, package build, deployment or commit were performed by this agent."
+  ],
+  "independentReview": "aftersales_lifecycle_review read the actual mobile diff and tests and reported no new blocker; it did not rerun tests."
+}

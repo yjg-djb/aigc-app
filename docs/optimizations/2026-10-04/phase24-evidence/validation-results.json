@@ -1,0 +1,222 @@
+{
+  "scope": "Local source checks only; no package build, deployment, real generation/payment/refund or device acceptance.",
+  "sourceCommit": "65ea533616c0965cde572996035d4634045530fd",
+  "uniqueTests": 1122,
+  "newTests": 73,
+  "testBreakdown": {
+    "mobile": 805,
+    "postgres": 217,
+    "invalidationAndDeadlineHTTP": 26,
+    "existingPurchaseContracts": 74
+  },
+  "executions": [
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-regression",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "apps/mobile/tests/navigation-lifecycle.config.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 103.32,
+      "rawLog": "mobile-regression.txt",
+      "rawBytes": 11120,
+      "sha256": "b53994f36d68f67d858eac9e0a3de1c82a0bc96461e32fbe6e766810246eaf4c"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "root-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 18.5,
+      "rawLog": "root-types.txt",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "new-test-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--skipLibCheck",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--esModuleInterop",
+        "--moduleResolution",
+        "bundler",
+        "--module",
+        "esnext",
+        "--target",
+        "es2023",
+        "--jsx",
+        "react-jsx",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--types",
+        "vite/client,vitest/globals,node",
+        "tests/unit/designer-order-invalidation-routes.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.96,
+      "rawLog": "new-test-types.txt",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "full-lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--format",
+        "json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 41.23,
+      "rawLog": "full-lint.txt",
+      "rawBytes": 1484573,
+      "sha256": "1eb61f6c4d457cb7dc8e240e2d8e6a2276ac0dc6a4286f27cb298695dfdd534d",
+      "rawLogRetainedLocallyOnly": true,
+      "trackedDiagnosticSummary": "lint-results.json"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "runtime-lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "server/candidates/designer-order-runtime.ts",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.54,
+      "rawLog": "runtime-lint.txt",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-guardrails",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 2.06,
+      "rawLog": "mobile-guardrails.txt",
+      "rawBytes": 319,
+      "sha256": "e73b7efc85c83750f5d75033fb072a29e2a316eb73176982887f9740c9c5db0c"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "staging-binding",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.11,
+      "rawLog": "staging-binding.txt",
+      "rawBytes": 111,
+      "sha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "architecture",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.27,
+      "rawLog": "architecture.txt",
+      "rawBytes": 105,
+      "sha256": "51d941228c85815bf8e067375c6a62ffe964d0ce226e8c380ff92ac37d3c1871"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "purchase-contracts",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/unit/designer-purchase-routes.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "tests/unit/agent-app-client.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 2.67,
+      "rawLog": "purchase-contracts.txt",
+      "rawBytes": 382,
+      "sha256": "5108a6ebb522439a6bf4878bb8c7830f375f523409adb5de5459763e360d21fb"
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "invalidation-routes",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/unit/designer-order-invalidation-routes.test.ts",
+        "tests/unit/designer-order-intent-deadline.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.19,
+      "rawLog": "invalidation-routes.txt",
+      "rawBytes": 285,
+      "sha256": "6078a5c3df0841a9dcb1656bd685ff0322411a10a8df9b73d40f24c2798862d7"
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 295.4124864,
+      "rawLog": "invalidation-postgres-full.log",
+      "sha256": "1f953e9a0126ce617c5b2a72fcfe69977af588b885f159e1c180231bdcb4f4de",
+      "rawBytes": 110894
+    }
+  ],
+  "mobileDetailedEvidence": "designer-order-mobile-verification.json",
+  "postgresDetailedEvidence": "designer-order-postgres-verification.json",
+  "knownLimitations": [
+    "Whole legacy PostgreSQL test file standalone strict has the same two baseline TS2322 diagnostics; production project type checks pass.",
+    "Doctor retained prior 20/21 and six patch compatibility notes; no native SDK/dependency change, real-device or release build acceptance.",
+    "Full mobile ran before final test-only generic fixture correction; the final 27-test file was rerun successfully. Production mobile source unchanged.",
+    "Full lint ran before last runtime forwarding and PostgreSQL assertion edits; those files were checked afterward with zero target-lint diagnostics."
+  ]
+}

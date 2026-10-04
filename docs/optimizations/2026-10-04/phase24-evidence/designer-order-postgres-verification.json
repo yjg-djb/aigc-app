@@ -1,0 +1,304 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "b637f7e5c6cf186fd4ca20bb00a137e335fdcdbb",
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "rawLogDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase24",
+  "ownedFiles": [
+    "server/storage/postgres/designer-order-invalidation-schema.ts",
+    "server/candidates/designer-order-intents-service.ts",
+    "tests/integration/designer-purchase-source-postgres.test.ts"
+  ],
+  "schema": "Explicit separately checksummed overlay; original 0138 migration/checksum/deadline unchanged. No startup installation or remote installation.",
+  "runtimeLimits": "After overlay installation every orders INSERT with a non-null idempotency key and actual identity UPDATE (user_id/idempotency_key changed) must use READ COMMITTED; first transition to invalidated also requires READ COMMITTED. Ordinary same-identity status updates are not gated by the new trigger. This does not change global transaction isolation. Old clients do not decode invalidated and fail closed; rollback must retain overlay/terminal facts.",
+  "safety": "Revalidate stored normalized payload/fingerprint under the original order key lock and current consumer authorization. Only exact reviewed selection/address business failures terminate; valid prepared and unknown failures retain intent. Existing matching order wins. Invalidated clears payload, has no order, immutable reason/time, cannot expire/reactivate/change identity or coexist with a newly written order. Staging IO may finish but final commit sees terminal state. No object deletion/refund/payment/automatic replacement order.",
+  "tests": {
+    "new": 23,
+    "existing": 194,
+    "plannedFull": 217,
+    "counting": "All focused runs overlap full suite. Do not sum focused totals into 217.",
+    "fullPassed": 217
+  },
+  "runs": [
+    {
+      "rawLog": "invalidation-postgres-first.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 33.11,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "order invalidation",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "failed": 19,
+        "skipped": 194,
+        "errors": 2
+      },
+      "note": "Prototype verifier failed on int2vector array lower bounds; overlay install rolled back and subsequent cases were cascading failures. Not counted as 19 business regressions."
+    },
+    {
+      "rawLog": "invalidation-schema-check.log",
+      "exitCode": 0,
+      "vitestDurationSeconds": 14.49,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "requires the explicit overlay",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "passed": 1,
+        "skipped": 212
+      },
+      "note": "Corrected exact trigger-column verification; canonical install/reinstall succeeds."
+    },
+    {
+      "rawLog": "invalidation-isolation-before.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 13.77,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "requires the explicit overlay|reverse stale-snapshot|old empty snapshots",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "failed": 2,
+        "passed": 1,
+        "skipped": 212
+      },
+      "note": "Reverse RR update reached UNSAFE_STALE_SNAPSHOT_INVALIDATION_ACCEPTED. Empty snapshot was already safely rejected by address-row serialization 40001, so the latter was an expectation/path issue, not evidence of an accepted order."
+    },
+    {
+      "rawLog": "invalidation-isolation-exact-before.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 12.86,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "requires the explicit overlay|reverse stale-snapshot|old empty snapshots",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "failed": 2,
+        "passed": 1,
+        "skipped": 212
+      },
+      "note": "Both prototype-guard holes reproduced after the second test directly exercised orders INSERT. Both reached explicit UNSAFE sentinels and rolled back. The subsequent guard change rejects non-READ-COMMITTED keyed order writes and terminal transitions."
+    },
+    {
+      "rawLog": "invalidation-postgres-focused.log",
+      "exitCode": 0,
+      "vitestDurationSeconds": 34.15,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "order invalidation",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "passed": 21,
+        "skipped": 194
+      },
+      "note": "All then-existing new cases passed; later two added cases are included in full run, not in this 21."
+    },
+    {
+      "rawLog": "invalidation-contract-focused.log",
+      "exitCode": 1,
+      "vitestDurationSeconds": 14.11,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "requires the explicit overlay|original authoritative order before|mismatched stored payload|actual typed mobile client, runtime",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "failed": 1,
+        "passed": 3,
+        "skipped": 213
+      },
+      "note": "Actual mobile API client to actual runtime HTTP to PostgreSQL returned DESIGNER_ORDER_HTTP_DISABLED 503 because runtime facade omitted invalidate; root fixed facade."
+    },
+    {
+      "rawLog": "invalidation-contract-after.log",
+      "exitCode": 0,
+      "vitestDurationSeconds": 15.49,
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-source-postgres.test.ts",
+        "-t",
+        "requires the explicit overlay|original authoritative order before|mismatched stored payload|actual typed mobile client, runtime",
+        "--reporter=verbose"
+      ],
+      "tests": {
+        "passed": 4,
+        "skipped": 213
+      },
+      "note": "Includes actual-runtime missing-overlay AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED 503, schema valid terminal write/readback, payload integrity and reverse direct SQL guard."
+    }
+  ],
+  "types": [
+    {
+      "rawLog": "invalidation-pg-types.log",
+      "exitCode": 2,
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--skipLibCheck",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--esModuleInterop",
+        "--moduleResolution",
+        "bundler",
+        "--module",
+        "esnext",
+        "--target",
+        "es2023",
+        "--jsx",
+        "react-jsx",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--types",
+        "vite/client,vitest/globals,node",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "diagnostics": "Two TS2322 diagnostics at existing startServer callbacks 1216/1241. No new area diagnostics; not an all-green standalone test-type check."
+    },
+    {
+      "rawLog": "invalidation-pg-types-baseline.log",
+      "exitCode": 2,
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--skipLibCheck",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--esModuleInterop",
+        "--moduleResolution",
+        "bundler",
+        "--module",
+        "esnext",
+        "--target",
+        "es2023",
+        "--jsx",
+        "react-jsx",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--types",
+        "vite/client,vitest/globals,node",
+        "tests/integration/.phase24-designer-types-baseline.ts"
+      ],
+      "diagnostics": "Exact HEAD original test copied temporarily adjacent to imports; same two TS2322 diagnostics at 1215/1240 (one added import offsets current lines). Temporary file removed after check."
+    }
+  ],
+  "database": {
+    "container": "ido-designer-flow-20260924",
+    "host": "127.0.0.1:56437",
+    "environment": "DESIGNER_TEST_DATABASE_URL uses the fixture-enforced synthetic-only loopback URL.",
+    "initialState": "Exited, observed via docker ps before start; no raw pre-start file was fabricated.",
+    "isolation": "Every suite creates a UUID-named database and afterAll drops it; no remote database or real transaction.",
+    "cleanup": {
+      "rawLog": "invalidation-postgres-cleanup.log",
+      "exitCode": 0,
+      "remainingNonSystemDatabases": [
+        "agent_app"
+      ],
+      "containerState": "exited",
+      "containerRunning": false,
+      "containerExitCode": 0,
+      "restoredToInitialStoppedState": true,
+      "commands": [
+        [
+          "docker",
+          "exec",
+          "ido-designer-flow-20260924",
+          "psql",
+          "-U",
+          "agent_app_test",
+          "-d",
+          "agent_app",
+          "-Atc",
+          "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> 'postgres' ORDER BY datname;"
+        ],
+        [
+          "docker",
+          "stop",
+          "ido-designer-flow-20260924"
+        ],
+        [
+          "docker",
+          "inspect",
+          "--format",
+          "{{json .State}}",
+          "ido-designer-flow-20260924"
+        ]
+      ]
+    }
+  },
+  "fullRun": {
+    "kind": "execution_metadata",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/integration/designer-purchase-source-postgres.test.ts",
+      "--reporter=verbose"
+    ],
+    "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+    "exitCode": 0,
+    "elapsedSeconds": 295.4124864,
+    "rawLog": "invalidation-postgres-full.log",
+    "vitestDurationSeconds": 294.85,
+    "tests": {
+      "passed": 217,
+      "failed": 0,
+      "skipped": 0,
+      "filesPassed": 1
+    },
+    "note": "One final complete suite after the last production runtime fix; includes all 194 existing and 23 new tests. All focused green runs overlap this total."
+  },
+  "independentReview": "aftersales_lifecycle_review reviewed the final overlay, service and real runtime facade read-only and reported no remaining blocker; did not rerun or share PostgreSQL.",
+  "rawLogs": [
+    "invalidation-schema-baseline-structure.log",
+    "invalidation-postgres-first.log",
+    "invalidation-schema-check.log",
+    "invalidation-isolation-before.log",
+    "invalidation-isolation-exact-before.log",
+    "invalidation-postgres-focused.log",
+    "invalidation-contract-focused.log",
+    "invalidation-contract-after.log",
+    "invalidation-pg-types.log",
+    "invalidation-pg-types-baseline.log",
+    "invalidation-postgres-full.log",
+    "invalidation-postgres-full.json",
+    "invalidation-postgres-cleanup.log"
+  ]
+}

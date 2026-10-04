@@ -1,0 +1,47 @@
+{
+  "baseline": "b637f7e5c6cf186fd4ca20bb00a137e335fdcdbb",
+  "checkpoint": "checkpoint/uiux-42-phase24-20261004",
+  "sourceCommit": "65ea533616c0965cde572996035d4634045530fd",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerOrderPanel.tsx",
+      "workingFileSha256": "58907b6f75d179821f851a7076e9d8e547168ab666d35c43f83e819ee7ffe39b"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerOrderClient.ts",
+      "workingFileSha256": "750b4ba58dcba2bbf273db9395a475a916d878aad8343a319c5abdcac586d3fa"
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-invalidation.test.tsx",
+      "workingFileSha256": "a64feb39625306405ebe2ad4b938bebaa28496b8c2db6a47868d0a910da2472f"
+    },
+    {
+      "path": "apps/mobile/tests/designer-order-recovery.test.tsx",
+      "workingFileSha256": "77ed96078bf860fd6d63ba1f3cc36008c37cbe4f90e2c8c57d8d563edf8cf3a5"
+    },
+    {
+      "path": "server/api/routes/designer-order-intent-routes.ts",
+      "workingFileSha256": "7c1b03dae835d0ef38d840201c94723c0d669335e9157eace72cd3d9338428d8"
+    },
+    {
+      "path": "server/candidates/designer-order-intents-service.ts",
+      "workingFileSha256": "3d67514dd216c3c602a45a3fb807b699380f14ac86e21bcc76e9d0442c7fcdef"
+    },
+    {
+      "path": "server/candidates/designer-order-runtime.ts",
+      "workingFileSha256": "17ddbd51162d435bacf59e3db15adc9656b5b72d89bbc8c1faca342a57c70a62"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-invalidation-schema.ts",
+      "workingFileSha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216"
+    },
+    {
+      "path": "tests/integration/designer-purchase-source-postgres.test.ts",
+      "workingFileSha256": "0b2216cd692ea9ad87b9ff2ddd937de5b89f627aa03e678d4d371971fdad21e8"
+    },
+    {
+      "path": "tests/unit/designer-order-invalidation-routes.test.ts",
+      "workingFileSha256": "942caa5e08e6aa13c58ea8de7ee71f221e66a3ba27494c35c156dd3108e5e14d"
+    }
+  ]
+}

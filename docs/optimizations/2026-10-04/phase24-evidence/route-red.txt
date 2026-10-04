@@ -1,0 +1,268 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+xxxxxxxxxxxxxxx·xxxxxxx
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 22 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > returns the authoritative prepared receipt for the exact original key
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > returns the authoritative invalidated receipt for the exact original key
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > returns the authoritative expired receipt for the exact original key
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > returns the authoritative resolved receipt for the exact original key
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:39:29
+     37|   await harness({ authenticate: async () => principal, service: api },…
+     38|     const response = await post(url);
+     39|     expect(response.status).toBe(200);
+       |                             ^
+     40|     expect(await response.json()).toEqual({ intent });
+     41|     expect(response.headers.get("cache-control")).toBe("no-store");
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:37:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > does not invalidate through GET
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > does not invalidate through PUT
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > does not invalidate through DELETE
+AssertionError: expected 404 to be 405 // Object.is equality
+
+- Expected
++ Received
+
+- 405
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:52:29
+     50|   await harness({ authenticate: async () => principal, service: api },…
+     51|     const response = await fetch(url, { method });
+     52|     expect(response.status).toBe(405); expect(await response.json()).t…
+       |                             ^
+     53|     expect(api.invalidate).not.toHaveBeenCalled();
+     54|   });
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:50:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > rejects caller-selected invalidation data null
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > rejects caller-selected invalidation data []
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > rejects caller-selected invalidation data {"state":"invalidated"}
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > rejects caller-selected invalidation data {"reason":"changed"}
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > rejects caller-selected invalidation data {"reviewVersion":"abc"}
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:60:29
+     58|   await harness({ authenticate: async () => principal, service: api },…
+     59|     const response = await post(url, body);
+     60|     expect(response.status).toBe(400); expect(await response.json()).t…
+       |                             ^
+     61|     expect(api.invalidate).not.toHaveBeenCalled(); expect(api.prepare)…
+     62|   });
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:58:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > requires the original key in the header and rejects query-supplied instructions
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:68:29
+     66|   await harness({ authenticate: async () => principal, service: api },…
+     67|     const wrongKey = await post(url, "{}", otherKey);
+     68|     expect(wrongKey.status).toBe(400); expect(await wrongKey.json()).t…
+       |                             ^
+     69|     const query = await post(`${url}?reason=changed`);
+     70|     expect(query.status).toBe(400); expect(await query.json()).toMatch…
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:66:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > rejects duplicate Idempotency-Key headers before any write
+SyntaxError: Unexpected end of JSON input
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:84:52
+     82|       client.on("error", reject); client.end("{}");
+     83|     });
+     84|     expect(response.status).toBe(400); expect(JSON.parse(response.body…
+       |                                                    ^
+     85|     expect(api.invalidate).not.toHaveBeenCalled();
+     86|   });
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:76:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > requires JSON and bounds input before invoking the service
+AssertionError: expected 404 to be 415 // Object.is equality
+
+- Expected
++ Received
+
+- 415
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:92:28
+     90|   await harness({ authenticate: async () => principal, service: api },…
+     91|     const nonJson = await fetch(url, { method: "POST", headers: { "Ide…
+     92|     expect(nonJson.status).toBe(415);
+       |                            ^
+     93|     const malformed = await post(url, "{"); expect(malformed.status).t…
+     94|     expect(await malformed.json()).toMatchObject({ code: "DESIGNER_ORD…
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:90:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > fails closed against a service without invalidation support
+AssertionError: expected 404 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:110:63
+    108|   const { invalidate: _invalidate, ...legacy } = service(async () => n…
+    109|   await harness({ authenticate: async () => principal, service: legacy…
+    110|     const response = await post(url); expect(response.status).toBe(503…
+       |                                                               ^
+    111|     expect(await response.json()).toMatchObject({ code: "DESIGNER_ORDE…
+    112|     expect(legacy.prepare).not.toHaveBeenCalled(); expect(legacy.commi…
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:109:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > maps AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED/503 without exposing private failure data
+AssertionError: expected 404 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:123:63
+    121| ] as const)("maps %s/%s without exposing private failure data", async …
+    122|   await harness({ authenticate: async () => principal, service: servic…
+    123|     const response = await post(url); expect(response.status).toBe(exp…
+       |                                                               ^
+    124|     const body: unknown = await response.json(); expect(body).toMatchO…
+    125|     expect(JSON.stringify(body)).not.toContain("private provider");
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:122:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > maps AI_DESIGNER_ORDER_INTENT_NOT_FOUND/409 without exposing private failure data
+AssertionError: expected 404 to be 409 // Object.is equality
+
+- Expected
++ Received
+
+- 409
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:123:63
+    121| ] as const)("maps %s/%s without exposing private failure data", async …
+    122|   await harness({ authenticate: async () => principal, service: servic…
+    123|     const response = await post(url); expect(response.status).toBe(exp…
+       |                                                               ^
+    124|     const body: unknown = await response.json(); expect(body).toMatchO…
+    125|     expect(JSON.stringify(body)).not.toContain("private provider");
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:122:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > maps AI_DESIGNER_ORDER_OWNER_UNAVAILABLE/403 without exposing private failure data
+AssertionError: expected 404 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:123:63
+    121| ] as const)("maps %s/%s without exposing private failure data", async …
+    122|   await harness({ authenticate: async () => principal, service: servic…
+    123|     const response = await post(url); expect(response.status).toBe(exp…
+       |                                                               ^
+    124|     const body: unknown = await response.json(); expect(body).toMatchO…
+    125|     expect(JSON.stringify(body)).not.toContain("private provider");
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:122:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > maps private-provider-error/503 without exposing private failure data
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > maps AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED/500 without exposing private failure data
+AssertionError: expected 404 to be 500 // Object.is equality
+
+- Expected
++ Received
+
+- 500
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:123:63
+    121| ] as const)("maps %s/%s without exposing private failure data", async …
+    122|   await harness({ authenticate: async () => principal, service: servic…
+    123|     const response = await post(url); expect(response.status).toBe(exp…
+       |                                                               ^
+    124|     const body: unknown = await response.json(); expect(body).toMatchO…
+    125|     expect(JSON.stringify(body)).not.toContain("private provider");
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:122:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/22]⎯
+
+ FAIL  |ordinary| tests/unit/designer-order-invalidation-routes.test.ts > aborts a timed-out invalidation and never sends a late terminal receipt
+AssertionError: expected 404 to be 504 // Object.is equality
+
+- Expected
++ Received
+
+- 504
++ 404
+
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:136:63
+    134|   });
+    135|   await harness({ authenticate: async () => principal, service: api, t…
+    136|     const response = await post(url); expect(response.status).toBe(504…
+       |                                                               ^
+    137|     expect(await response.json()).toMatchObject({ code: "DESIGNER_ORDE…
+    138|     expect(api.invalidate).toHaveBeenCalledOnce(); expect(observed?.ab…
+ ❯ harness tests/unit/designer-order-invalidation-routes.test.ts:26:9
+ ❯ tests/unit/designer-order-invalidation-routes.test.ts:135:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/22]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  22 failed | 1 passed (23)
+   Start at  23:21:54
+   Duration  511ms (transform 63ms, setup 163ms, import 65ms, tests 102ms, environment 0ms)
+

@@ -1,0 +1,19 @@
+{
+  "kind": "execution_metadata",
+  "name": "purchase-contracts",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/designer-purchase-routes.test.ts",
+    "tests/unit/designer-purchase-price.test.ts",
+    "tests/unit/agent-app-client.test.ts",
+    "--reporter=dot"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 2.67,
+  "rawLog": "purchase-contracts.txt",
+  "rawBytes": 382,
+  "sha256": "5108a6ebb522439a6bf4878bb8c7830f375f523409adb5de5459763e360d21fb"
+}

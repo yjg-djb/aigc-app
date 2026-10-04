@@ -1,0 +1,786 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx (6 tests | 6 failed) 259ms
+   × requires an exact terminal receipt after prepared commit rejection AI_DESIGNER_PURCHASE_QUOTE_CHANGED 138ms
+   × requires an exact terminal receipt after prepared commit rejection AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE 37ms
+   × closes an invalid historical prepared intent only after the user explicitly reviews it 29ms
+   × keeps a lost invalidation receipt locked and recovers its terminal state with the original-key GET 26ms
+   × shows the original order when the server finds it during invalidation instead of opening a replacement 17ms
+   × decodes invalidated history and recovers an already-closed key without any invalidation or order POST 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/designer-order-invalidation.test.tsx > requires an exact terminal receipt after prepared commit rejection AI_DESIGNER_PURCHASE_QUOTE_CHANGED
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "直接购买"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "返回":
+  <button
+    aria-label="返回"
+  />
+
+  Name "查询提交结果":
+  <button />
+
+  --------------------------------------------------
+  img:
+
+  Name "":
+  <img />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div>
+        <button
+          aria-label="返回"
+        >
+          <img />
+        </button>
+        <div>
+          <span>
+            确认订单
+          </span>
+        </div>
+      </div>
+      <div>
+        <div>
+          <span>
+            我的定制作品
+          </span>
+        </div>
+        <div>
+          <span>
+            已保存到我的创作作品
+          </span>
+          <span>
+            合成定制夹克
+          </span>
+          <span>
+            测试店铺
+          </span>
+          <div>
+            <span>
+              ¥13.25
+            </span>
+            <span>
+              已含定制费
+            </span>
+          </div>
+        </div>
+        <div>
+          <div>
+            <span>
+              运费
+            </span>
+            <span>
+              ¥2.50
+            </span>
+          </div>
+          <div>
+            <span>
+              合计
+               · 
+              1
+               件
+            </span>
+            <span>
+              ¥15.75
+            </span>
+          </div>
+          <span>
+            测试定制范围
+          </span>
+          <span>
+            制作与配送
+          </span>
+          <span>
+            制作周期以商家确认为准
+             · 
+            快递
+          </span>
+          <span>
+            已含定制费，价格和库存以下单时为准。
+          </span>
+        </div>
+        <div>
+          <span>
+            测试面料
+          </span>
+        </div>
+        <div>
+          <span>
+            收货与下单
+          </span>
+          <span>
+            测试收件人
+             · 
+            000
+             · 
+            省
+            市
+            区
+            原测试地址
+          </span>
+          <span>
+            确认金额
+             ¥
+            15.75
+             · 
+            1
+            件
+          </span>
+          <span>
+            本次提交编号
+             
+            8823025b-b95a-5437-8eef-2093f7536b0d
+          </span>
+          <button>
+            <span>
+              查询提交结果
+            </span>
+          </button>
+          <span>
+            订单请求未完成。请查询提交结果；若价格或库存已变，请返回重新报价。
+          </span>
+          <span>
+            提交结果尚未确认，请先查询原编号，勿重复下单。
+          </span>
+          <span>
+            下单不会自动付款，请到订单中心完成支付。
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx:120:15
+    118|   commit = () => rejected(code);
+    119|   const { view } = await open(); await prepare(view); await submit(vie…
+    120|   expect(view.getByRole("button", { name: productCopy.buy }).hasAttrib…
+       |               ^
+    121|   expect(invalidations()).toHaveLength(1); const call = requireValue(i…
+    122|   expect(urlOf(call[0]).pathname).toBe(`${root}/${firstKey()}/invalida…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  apps/mobile/tests/designer-order-invalidation.test.tsx > requires an exact terminal receipt after prepared commit rejection AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "直接购买"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "返回":
+  <button
+    aria-label="返回"
+  />
+
+  Name "查询提交结果":
+  <button />
+
+  --------------------------------------------------
+  img:
+
+  Name "":
+  <img />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div>
+        <button
+          aria-label="返回"
+        >
+          <img />
+        </button>
+        <div>
+          <span>
+            确认订单
+          </span>
+        </div>
+      </div>
+      <div>
+        <div>
+          <span>
+            我的定制作品
+          </span>
+        </div>
+        <div>
+          <span>
+            已保存到我的创作作品
+          </span>
+          <span>
+            合成定制夹克
+          </span>
+          <span>
+            测试店铺
+          </span>
+          <div>
+            <span>
+              ¥13.25
+            </span>
+            <span>
+              已含定制费
+            </span>
+          </div>
+        </div>
+        <div>
+          <div>
+            <span>
+              运费
+            </span>
+            <span>
+              ¥2.50
+            </span>
+          </div>
+          <div>
+            <span>
+              合计
+               · 
+              1
+               件
+            </span>
+            <span>
+              ¥15.75
+            </span>
+          </div>
+          <span>
+            测试定制范围
+          </span>
+          <span>
+            制作与配送
+          </span>
+          <span>
+            制作周期以商家确认为准
+             · 
+            快递
+          </span>
+          <span>
+            已含定制费，价格和库存以下单时为准。
+          </span>
+        </div>
+        <div>
+          <span>
+            测试面料
+          </span>
+        </div>
+        <div>
+          <span>
+            收货与下单
+          </span>
+          <span>
+            测试收件人
+             · 
+            000
+             · 
+            省
+            市
+            区
+            原测试地址
+          </span>
+          <span>
+            确认金额
+             ¥
+            15.75
+             · 
+            1
+            件
+          </span>
+          <span>
+            本次提交编号
+             
+            efa32496-60e9-5c2c-817f-2d6ba90a2469
+          </span>
+          <button>
+            <span>
+              查询提交结果
+            </span>
+          </button>
+          <span>
+            订单请求未完成。请查询提交结果；若价格或库存已变，请返回重新报价。
+          </span>
+          <span>
+            提交结果尚未确认，请先查询原编号，勿重复下单。
+          </span>
+          <span>
+            下单不会自动付款，请到订单中心完成支付。
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx:120:15
+    118|   commit = () => rejected(code);
+    119|   const { view } = await open(); await prepare(view); await submit(vie…
+    120|   expect(view.getByRole("button", { name: productCopy.buy }).hasAttrib…
+       |               ^
+    121|   expect(invalidations()).toHaveLength(1); const call = requireValue(i…
+    122|   expect(urlOf(call[0]).pathname).toBe(`${root}/${firstKey()}/invalida…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  apps/mobile/tests/designer-order-invalidation.test.tsx > closes an invalid historical prepared intent only after the user explicitly reviews it
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "直接购买"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "返回":
+  <button
+    aria-label="返回"
+  />
+
+  Name "读取并复核原订单":
+  <button />
+
+  --------------------------------------------------
+  img:
+
+  Name "":
+  <img />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div>
+        <button
+          aria-label="返回"
+        >
+          <img />
+        </button>
+        <div>
+          <span>
+            确认订单
+          </span>
+        </div>
+      </div>
+      <div>
+        <div>
+          <span>
+            我的定制作品
+          </span>
+        </div>
+        <div>
+          <span>
+            已保存到我的创作作品
+          </span>
+          <span>
+            合成定制夹克
+          </span>
+          <span>
+            测试店铺
+          </span>
+          <div>
+            <span>
+              ¥13.25
+            </span>
+            <span>
+              已含定制费
+            </span>
+          </div>
+        </div>
+        <div>
+          <div>
+            <span>
+              运费
+            </span>
+            <span>
+              ¥2.50
+            </span>
+          </div>
+          <div>
+            <span>
+              合计
+               · 
+              1
+               件
+            </span>
+            <span>
+              ¥15.75
+            </span>
+          </div>
+          <span>
+            测试定制范围
+          </span>
+          <span>
+            制作与配送
+          </span>
+          <span>
+            制作周期以商家确认为准
+             · 
+            快递
+          </span>
+          <span>
+            已含定制费，价格和库存以下单时为准。
+          </span>
+        </div>
+        <div>
+          <span>
+            测试面料
+          </span>
+        </div>
+        <div>
+          <span>
+            收货与下单
+          </span>
+          <span>
+            本次提交编号
+             
+            96000000-0000-4000-8000-000000000020
+          </span>
+          <button>
+            <span>
+              读取并复核原订单
+            </span>
+          </button>
+          <span>
+            订单请求未完成。请查询提交结果；若价格或库存已变，请返回重新报价。
+          </span>
+          <span>
+            下单不会自动付款，请到订单中心完成支付。
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx:130:15
+    128|   const { view } = await open(); expect(writes()).toHaveLength(0);
+    129|   fireEvent.click(view.getByRole("button", { name: `${copy.review} ${i…
+    130|   expect(view.getByRole("button", { name: productCopy.buy })).toBeTrut…
+       |               ^
+    131|   expect(writes()).toHaveLength(1); expect(keyOf(requireValue(invalida…
+    132|   expect(calls("/commit")).toHaveLength(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  apps/mobile/tests/designer-order-invalidation.test.tsx > keeps a lost invalidation receipt locked and recovers its terminal state with the original-key GET
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx:138:27
+    136|   invalidate = key => { intents.set(key, invalidated(key)); throw Erro…
+    137|   const { view } = await open(); await prepare(view); await submit(vie…
+    138|   expect(invalidations()).toHaveLength(1); expect(view.queryByText(pro…
+       |                           ^
+    139|   const key = firstKey(); fireEvent.click(view.getByRole("button", { n…
+    140|   expect(view.getByRole("button", { name: productCopy.buy })).toBeTrut…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  apps/mobile/tests/designer-order-invalidation.test.tsx > shows the original order when the server finds it during invalidation instead of opening a replacement
+TestingLibraryElementError: Unable to find an element with the text: /SYNTHETIC-ORDER/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div>
+        <button
+          aria-label="返回"
+        >
+          <img />
+        </button>
+        <div>
+          <span>
+            确认订单
+          </span>
+        </div>
+      </div>
+      <div>
+        <div>
+          <span>
+            我的定制作品
+          </span>
+        </div>
+        <div>
+          <span>
+            已保存到我的创作作品
+          </span>
+          <span>
+            合成定制夹克
+          </span>
+          <span>
+            测试店铺
+          </span>
+          <div>
+            <span>
+              ¥13.25
+            </span>
+            <span>
+              已含定制费
+            </span>
+          </div>
+        </div>
+        <div>
+          <div>
+            <span>
+              运费
+            </span>
+            <span>
+              ¥2.50
+            </span>
+          </div>
+          <div>
+            <span>
+              合计
+               · 
+              1
+               件
+            </span>
+            <span>
+              ¥15.75
+            </span>
+          </div>
+          <span>
+            测试定制范围
+          </span>
+          <span>
+            制作与配送
+          </span>
+          <span>
+            制作周期以商家确认为准
+             · 
+            快递
+          </span>
+          <span>
+            已含定制费，价格和库存以下单时为准。
+          </span>
+        </div>
+        <div>
+          <span>
+            测试面料
+          </span>
+        </div>
+        <div>
+          <span>
+            收货与下单
+          </span>
+          <span>
+            测试收件人
+             · 
+            000
+             · 
+            省
+            市
+            区
+            原测试地址
+          </span>
+          <span>
+            确认金额
+             ¥
+            15.75
+             · 
+            1
+            件
+          </span>
+          <span>
+            本次提交编号
+             
+            3e378053-965c-5847-828e-2e6f2d18ab61
+          </span>
+          <button>
+            <span>
+              查询提交结果
+            </span>
+          </button>
+          <span>
+            订单请求未完成。请查询提交结果；若价格或库存已变，请返回重新报价。
+          </span>
+          <span>
+            提交结果尚未确认，请先查询原编号，勿重复下单。
+          </span>
+          <span>
+            下单不会自动付款，请到订单中心完成支付。
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx:147:15
+    145|   invalidate = key => { const item = resolved(key); intents.set(key, i…
+    146|   const { view, input } = await open(); await prepare(view); await sub…
+    147|   expect(view.getByText(/SYNTHETIC-ORDER/)).toBeTruthy(); expect(view.…
+       |               ^
+    148|   expect(writes()).toHaveLength(3); expect(new Set(writes().map(([, op…
+    149|   fireEvent.click(view.getByRole("button", { name: productCopy.order }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  apps/mobile/tests/designer-order-invalidation.test.tsx > decodes invalidated history and recovers an already-closed key without any invalidation or order POST
+TestingLibraryElementError: Unable to find an element with the text: /原测试地址/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div>
+        <button
+          aria-label="返回"
+        >
+          <img />
+        </button>
+        <div>
+          <span>
+            确认订单
+          </span>
+        </div>
+      </div>
+      <div>
+        <div>
+          <span>
+            我的定制作品
+          </span>
+        </div>
+        <div>
+          <span>
+            已保存到我的创作作品
+          </span>
+          <span>
+            合成定制夹克
+          </span>
+          <span>
+            测试店铺
+          </span>
+          <div>
+            <span>
+              ¥13.25
+            </span>
+            <span>
+              已含定制费
+            </span>
+          </div>
+        </div>
+        <div>
+          <div>
+            <span>
+              运费
+            </span>
+            <span>
+              ¥2.50
+            </span>
+          </div>
+          <div>
+            <span>
+              合计
+               · 
+              1
+               件
+            </span>
+            <span>
+              ¥15.75
+            </span>
+          </div>
+          <span>
+            测试定制范围
+          </span>
+          <span>
+            制作与配送
+          </span>
+          <span>
+            制作周期以商家确认为准
+             · 
+            快递
+          </span>
+          <span>
+            已含定制费，价格和库存以下单时为准。
+          </span>
+        </div>
+        <div>
+          <span>
+            测试面料
+          </span>
+        </div>
+        <div>
+          <span>
+            收货与下单
+          </span>
+          <button>
+            <span>
+              读取地址和上次提交记录
+            </span>
+          </button>
+          <button
+            disabled=""
+          >
+            <span>
+              核对这次订单
+            </span>
+          </button>
+          <span>
+            订单请求未完成。请查询提交结果；若价格或库存已变，请返回重新报价。
+          </span>
+          <span>
+            下单不会自动付款，请到订单中心完成支付。
+          </span>
+        </div>
+        <button
+          aria-label="管理收货地址"
+        >
+          <span>
+            管理收货地址
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ open apps/mobile/tests/designer-order-invalidation.test.tsx:95:15
+     93|   expect(view.getByText("¥15.75")).toBeTruthy();
+     94|   fireEvent.click(view.getByRole("button", { name: productCopy.buy }))…
+     95|   expect(view.getByText(/原测试地址/)).toBeTruthy(); return { view, input };
+       |               ^
+     96| }
+     97| async function prepare(view: Awaited<ReturnType<typeof open>>["view"])…
+ ❯ apps/mobile/tests/designer-order-invalidation.test.tsx:153:62
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  23:21:17
+   Duration  1.43s (transform 243ms, setup 0ms, import 396ms, tests 259ms, environment 619ms)
+

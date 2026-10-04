@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "name": "invalidation-routes",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/designer-order-invalidation-routes.test.ts",
+    "tests/unit/designer-order-intent-deadline.test.ts",
+    "--reporter=dot"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 1.19,
+  "rawLog": "invalidation-routes.txt",
+  "rawBytes": 285,
+  "sha256": "6078a5c3df0841a9dcb1656bd685ff0322411a10a8df9b73d40f24c2798862d7"
+}

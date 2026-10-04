@@ -1,0 +1,619 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs creative work automatically on the explicit 0138 worker host and stops on ledger drift 597ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an incomplete ledger before any 0138 worker preflight or task execution 37ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects generic worker injection on the 0138 worker host and closes once 19ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > waits for an in-flight 0138 scheduler cleanup before closing resources 50ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains bound delivery copies when the real 0138 worker host cleans revoked originals 62573ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > resolves persisted merchant origin and the exact confirmed asset without creating commerce state 295ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps two generations of one SKU distinct after the session advances 492ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains historical origin when mutable session labels change 256ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects another account and unconfirmed generations 444ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changed selection taskId 262ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changed selection taskVersion 229ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changed selection identitySha256 239ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not invent a merchant origin for local templates 216ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not reinterpret a non-Designer generation as a merchant creation 427ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects revoked results and inactive accounts 495ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > holds the private-result revocation lock for the caller's capture transaction 457ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent template evidence returned by the database boundary 234ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent version evidence returned by the database boundary 239ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent fingerprint evidence returned by the database boundary 233ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects inconsistent brief evidence returned by the database boundary 297ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > persists one stable version across concurrent captures and reconnects 369ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps two confirmed versions of one SKU separate without overwriting the first 575ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects capture/read by another owner and version mismatch without writing rows 286ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back a capture with its caller transaction and can retry without a partial version 278ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > database guards prevent rewriting, deleting or forging version sources 296ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > persistent receipts cannot revive revoked sources on read or replay 294ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > stages one independent object per persisted version across concurrent attempts without commerce writes 462ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > source revocation after-read prevents a staging receipt and any subsequent retry 298ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > source revocation after-write prevents a staging receipt and any subsequent retry 360ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > explicitly recovers an uncertain PUT with fresh PostgreSQL authorization 370ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > allows one active attempt per version under concurrency and preserves it across repository restart 345ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > reclaims an interrupted expired attempt and fences both late success and late failure 1450ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > records an uncertain persisted PUT and safely retries with a new generation token 472ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > records a known pre-write failure separately from uncertain writes 289ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps an actually copied object recoverable when database completion fails 421ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cannot complete or start a new attempt after revocation, but records the failure 297ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects receipt substitution, immutable task changes and deletion 277ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > hides another owner's task inventory from a non-bypass database role 280ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not downgrade a committed staged record when the completion response is lost 430ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > surfaces both the copy error and a failure to record it without claiming a terminal state 441ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fences an actual late object writer after a replacement attempt has completed 1743ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > paginates task inventory with an explicit owner boundary and bounded validated cursors 714ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > audits an independent object after source revocation without changing task state or authorizing a retry 365ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > skips live writers and never treats a missing target after a known failure as deletable 282ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > discards a successful object observation when another attempt begins during the read 348ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > binds two confirmed versions of one SKU to distinct purchase selections without commerce writes 551ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > requires a matching SKU when variants exist and rejects inadequate stock 531ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > validates quantity and captures input before asynchronous work 269ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cannot override historical origin through input fields or revive a revoked design 281ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set status='archived' where id=$1 255ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set customizable=false where id=$1 282ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set brand_rights_current=false where id=$1 264ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update products set ip_rights_current=false where id=$1 305ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update stores set status='disabled' where id=$1 267ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update stores set qualification_expires_at=clock_timestamp()-interval '1 second' where id=$1 261ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks current eligibility independently of historical generation: update product_categories set status='disabled' where id=(select category_id from products where id=$1) 263ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > holds product/store/category and selected stock locks through the caller transaction 697ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not let a concurrent new SKU invalidate a base-product selection inside its transaction 371ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks a qualification deadline after waiting for a selected SKU lock 617ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves authenticated purchase context and authoritative quotes through the gated runtime without commerce writes 744ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > quotes the exact version and SKU from locked merchant rules using minor units without commerce writes 341ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > changes quote identity with design version, quantity and merchant rules even without catalog price-version changes 884ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > binds actual SKU price, catalog version, shipping and delivery terms in the quote fingerprint 581ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails closed when stored customization rules cannot authorize pricing: null 314ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails closed when stored customization rules cannot authorize pricing: {"version":1,"mode":"disabled","fee_minor":0,"scope":""} 393ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails closed when stored customization rules cannot authorize pricing: {"version":1,"mode":"area","fee_minor":1,"scope":"unsupported"} 305ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not return a quote for another user, revoked source or unsupported currency 313ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps different designs distinct but aggregates the same SKU inventory and line shipping 713ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > produces stable preparation for reversed line order under concurrent single and multi-line requests 1257ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale rule quotes and exact quote substitution before any business write 708ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > bounds input and rejects duplicate design/SKU rows rather than changing shipping semantics 603ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains locks for a caller transaction and rechecks changed stock after it ends 825ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects another owner's versions and revoked sources before producing a bundle 587ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > handles different SKUs of one design independently without combining their stock 446ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects aggregate SKU quantities above 99 even when each design line is valid 577ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects bundle money overflow even when individual line amounts fit 709ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > orders cross-product locks consistently for opposite selections by two accounts in one store 1447ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > delivers only paid order copies to their independent store, including after original revocation 1051ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > discards copied bytes when account authority is revoked during object IO 1062ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > discards copied bytes when refund authority is revoked during object IO 1045ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > denies another independently registered store and corrupt delivery bytes 1006ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves paid merchant design bytes through the gated runtime without exposing a storage URL 1102ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > downloads through the actual web client and signed store JWT over HTTP, denying unpaid and refunded orders 1197ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > leaves no intent after an initial price rejection and accepts a newly reviewed purchase 1514ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > leaves no intent after an initial stock rejection and accepts a newly reviewed purchase 1259ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > leaves no intent after an initial address rejection and accepts a newly reviewed purchase 1558ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prepares missing production copies on HTTP commit and recovers the original intent after storage failure=false 1423ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prepares missing production copies on HTTP commit and recovers the original intent after storage failure=true 1446ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > reviews an owned saved intent through HTTP and fences address changes before recovered commit 1450ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > revalidates merchant price after production-copy IO and leaves the original intent unresolved 827ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:02.947Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:02.947Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API
+{"requestId":"cfd2fc2f-45d5-4505-9bd5-defbf5a54bce","method":"GET","path":"/api/health/ready","statusCode":200,"durationMs":13.25,"timestamp":"2026-10-04T15:37:02.962Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:02.963Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:02.963Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts and stops the actual experience entry on the combined 0138 API 1675ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:04.081Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":true,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:04.082Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"requestId":"e9fc0a5c-d8de-436f-93a5-ba4e5b276738","method":"GET","path":"/api/health/ready","statusCode":503,"durationMs":10.3,"timestamp":"2026-10-04T15:37:04.167Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"requestId":"4b402652-adce-4fb5-ba75-bc1787364265","method":"POST","path":"/api/orders/2f62db1e-e42e-4560-9f8d-c4388d6a0a3a/payment-intents","statusCode":503,"durationMs":2.77,"timestamp":"2026-10-04T15:37:04.172Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"requestId":"4b402652-adce-4fb5-ba75-bc1787364265","method":"POST","path":"/api/orders/2f62db1e-e42e-4560-9f8d-c4388d6a0a3a/payment-intents","error":{"type":"Error","code":"ALIPAY_WORKER_NOT_READY","statusCode":503,"retryable":false},"timestamp":"2026-10-04T15:37:04.172Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:04.173Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:04.173Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cohosts Alipay and designer orders, expires stock once and fails readiness when the real signer is absent 1213ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:05.107Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:05.107Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"805df234-dac9-463d-902b-a7ea854f6b6a","method":"GET","path":"/api/health/ready","statusCode":200,"durationMs":15.54,"timestamp":"2026-10-04T15:37:05.125Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"e932a63a-21fd-42cc-9750-c8a7338a07ba","method":"POST","path":"/api/ai/agent-tasks/creative","statusCode":202,"durationMs":35.98,"timestamp":"2026-10-04T15:37:05.163Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"4c577aa1-2446-4fd7-abd9-aa773c65760e","method":"POST","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":121.67,"timestamp":"2026-10-04T15:37:05.529Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"c7027209-ca7b-46ce-a4f2-3ec6b69af585","method":"POST","path":"/api/ai/designer/order-intents/4ecf3b61-fb47-4170-ba5f-9169758a8f70/commit","statusCode":200,"durationMs":576.64,"timestamp":"2026-10-04T15:37:06.122Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"08ade6fb-20dd-4800-a57e-461118886848","method":"GET","path":"/api/health/ready","statusCode":503,"durationMs":9.23,"timestamp":"2026-10-04T15:37:06.212Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"fddc45db-1a78-4188-bfbe-668e99591d90","method":"GET","path":"/api/health/ready","statusCode":200,"durationMs":14.15,"timestamp":"2026-10-04T15:37:06.359Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"requestId":"83ddfb29-e1eb-47c9-8510-4fce036c89c2","method":"GET","path":"/api/health/ready","statusCode":503,"durationMs":8.79,"timestamp":"2026-10-04T15:37:06.384Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:06.386Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:06.387Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs generation and order submission through one combined 0138 API with live worker readiness 2212ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in DATABASE_URL and closes the supplied host 1021ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in OIDC_ISSUER_URL and closes the supplied host 930ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in OIDC_AUDIENCE and closes the supplied host 972ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects combined 0138 API target drift in OIDC_JWKS_URL and closes the supplied host 831ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:10.981Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:10.982Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"requestId":"5cef3465-591c-4e88-91db-e5adad78ea68","method":"POST","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":115.39,"timestamp":"2026-10-04T15:37:11.101Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"signal":"manual","inFlightRequests":1,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:11.333Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"requestId":"6f22c584-e5d8-49d6-9bb7-4ecb72d81f07","method":"POST","path":"/api/ai/designer/order-intents/f51ef1f3-711e-45ba-8268-8dbbcbcd06b5/commit","statusCode":503,"durationMs":151.81,"timestamp":"2026-10-04T15:37:11.341Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:12.349Z","level":"warn","service":"atelier-api","event":"server_shutdown_forced"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown
+{"signal":"manual","forced":true,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:12.349Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels order work immediately and waits for worker cleanup during combined 0138 API shutdown 2209ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes the supplied worker when combined 0138 API startup finds a missing ledger head 839ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:14.003Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:14.003Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"8fc76564-1cc4-4c95-8a8a-72068e3b52da","method":"GET","path":"/api/account","statusCode":200,"durationMs":22.51,"timestamp":"2026-10-04T15:37:14.028Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"19e26ff0-bc32-423e-bc55-297db5c06b8b","method":"GET","path":"/api/health/ready","statusCode":200,"durationMs":6.05,"timestamp":"2026-10-04T15:37:14.036Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"e2e8f70c-8226-4cd3-8780-7a664d160618","method":"POST","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":122.16,"timestamp":"2026-10-04T15:37:14.162Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"fa22b552-4639-4891-8d45-8ae62844c532","method":"POST","path":"/api/ai/designer/order-intents/721cda3d-40a2-49ec-a234-2ceb9f2500a6/commit","statusCode":200,"durationMs":584.97,"timestamp":"2026-10-04T15:37:14.763Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"42158d40-524f-477a-bef8-0a9902acf7a2","method":"GET","path":"/api/orders","statusCode":200,"durationMs":23.77,"timestamp":"2026-10-04T15:37:14.799Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"44840822-b12b-41c4-a0e4-9de254f11161","method":"GET","path":"/api/health/ready","statusCode":503,"durationMs":4.2,"timestamp":"2026-10-04T15:37:14.826Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"4abc5868-ce2c-4512-b592-d7ceea7f446a","method":"POST","path":"/api/ai/designer/order-intents","statusCode":503,"durationMs":3.58,"timestamp":"2026-10-04T15:37:14.841Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"eb43f9fc-5479-4c4f-bb70-dcb22327fa55","method":"GET","path":"/api/ai/designer/order-intents","error":{"type":"Error","code":"AUTHENTICATION_REQUIRED","identityFailure":"audience_mismatch","statusCode":401},"timestamp":"2026-10-04T15:37:14.853Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"eb43f9fc-5479-4c4f-bb70-dcb22327fa55","method":"GET","path":"/api/ai/designer/order-intents","statusCode":401,"durationMs":0.73,"timestamp":"2026-10-04T15:37:14.853Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"requestId":"432f9eaf-fb43-4310-9ff0-e10b88449df5","method":"GET","path":"/api/health/ready","statusCode":503,"durationMs":6.66,"timestamp":"2026-10-04T15:37:14.875Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:14.877Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:14.877Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the unified order companion with account and order routes on one exact0138 API 1684ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:16.133Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:16.133Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"74aa3fa9-aaef-43de-9a8b-41f19655ca23","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":404,"durationMs":15.9,"timestamp":"2026-10-04T15:37:16.154Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"1cfe9deb-4420-4967-a03b-6a8cbf4dbe31","method":"GET","path":"/api/merchant/orders","statusCode":200,"durationMs":19.47,"timestamp":"2026-10-04T15:37:16.194Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"bfa137ad-6596-40ae-9fb7-8e1a88e6ab51","method":"GET","path":"/api/merchant/orders/078b51e6-45b1-4ab6-b95e-ab4b0aa8ecfc","statusCode":200,"durationMs":17.33,"timestamp":"2026-10-04T15:37:16.214Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"a93ce27f-9f63-4cfe-9ca3-4c87c0be7456","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","error":{"type":"Error","code":"AUTHENTICATION_REQUIRED","identityFailure":"signature_invalid","statusCode":401},"timestamp":"2026-10-04T15:37:16.218Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"a93ce27f-9f63-4cfe-9ca3-4c87c0be7456","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":401,"durationMs":0.67,"timestamp":"2026-10-04T15:37:16.218Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"91f15c88-a1bf-4335-b126-3f347ad1bdb5","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","error":{"type":"Error","code":"AUTHENTICATION_REQUIRED","identityFailure":"signature_invalid","statusCode":401},"timestamp":"2026-10-04T15:37:16.221Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"91f15c88-a1bf-4335-b126-3f347ad1bdb5","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":401,"durationMs":0.62,"timestamp":"2026-10-04T15:37:16.221Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"d58efc3a-4a06-4dbe-961f-f82a9c1dbec8","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","error":{"type":"Error","code":"MANAGEMENT_ACCOUNT_DENIED","statusCode":403},"timestamp":"2026-10-04T15:37:16.236Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"d58efc3a-4a06-4dbe-961f-f82a9c1dbec8","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":403,"durationMs":0.64,"timestamp":"2026-10-04T15:37:16.236Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"89c4e8d0-9499-48ec-9c7e-0b574e2ecffd","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":404,"durationMs":10.91,"timestamp":"2026-10-04T15:37:16.263Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"2842f3c6-3bd8-490a-8cb9-007605eda78c","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":404,"durationMs":6.32,"timestamp":"2026-10-04T15:37:16.274Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"a3e12104-580b-44c0-a56a-4885d4ff8ba9","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":200,"durationMs":18.25,"timestamp":"2026-10-04T15:37:16.301Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"72ea5d31-98d3-4e39-a73e-bb5ad00910b2","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","error":{"type":"Error","code":"MANAGEMENT_ACCOUNT_DENIED","statusCode":403},"timestamp":"2026-10-04T15:37:16.315Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"72ea5d31-98d3-4e39-a73e-bb5ad00910b2","method":"GET","path":"/api/merchant/order-items/2b5dfe2a-2992-461b-aa9a-1b8413c27c02/design-content","statusCode":403,"durationMs":2.07,"timestamp":"2026-10-04T15:37:16.315Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"requestId":"7c1f14d8-5a94-40e7-8178-0be706bdd7db","method":"GET","path":"/api/health/ready","statusCode":200,"durationMs":7.15,"timestamp":"2026-10-04T15:37:16.336Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:16.336Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:16.337Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > routes independent store identities through the unified 0138 API for order details and private production downloads 1459ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:17.243Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:17.243Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi93z-1","method":"GET","path":"/api/health","statusCode":200,"durationMs":1.72,"timestamp":"2026-10-04T15:37:17.475Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi940-2","method":"GET","path":"/api/health/ready","statusCode":200,"durationMs":16.32,"timestamp":"2026-10-04T15:37:17.490Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi94j-3","method":"POST","path":"/api/ai/designer/purchase-context","statusCode":200,"durationMs":61.54,"timestamp":"2026-10-04T15:37:17.558Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi96f-4","method":"POST","path":"/api/ai/designer/purchase-quote","statusCode":200,"durationMs":38.25,"timestamp":"2026-10-04T15:37:17.598Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi97j-5","method":"GET","path":"/api/addresses","statusCode":200,"durationMs":13.33,"timestamp":"2026-10-04T15:37:17.618Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi983-6","method":"GET","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":9.88,"timestamp":"2026-10-04T15:37:17.645Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi98u-7","method":"POST","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":74.9,"timestamp":"2026-10-04T15:37:17.726Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi9b4-8","method":"GET","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":9.13,"timestamp":"2026-10-04T15:37:17.752Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi9bt-9","method":"GET","path":"/api/ai/designer/order-intents/ce651650-e68a-4ad7-be78-633c864b526d/review","statusCode":200,"durationMs":57.6,"timestamp":"2026-10-04T15:37:17.816Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi9dm-a","method":"POST","path":"/api/ai/designer/order-intents/ce651650-e68a-4ad7-be78-633c864b526d/commit","statusCode":200,"durationMs":434.5,"timestamp":"2026-10-04T15:37:18.255Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi9ps-b","method":"GET","path":"/api/ai/designer/order-intents/ce651650-e68a-4ad7-be78-633c864b526d","statusCode":200,"durationMs":18.22,"timestamp":"2026-10-04T15:37:18.275Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi9qc-c","method":"GET","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":9.96,"timestamp":"2026-10-04T15:37:18.289Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"requestId":"mobile-mutzi9qp-d","method":"GET","path":"/api/ai/designer/order-intents/ce651650-e68a-4ad7-be78-633c864b526d/review","statusCode":200,"durationMs":14.21,"timestamp":"2026-10-04T15:37:18.309Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:18.312Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:18.312Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > runs actual mobile purchase clients through unified0138 and recovers a lost commit receipt without another write 1976ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:19.159Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:19.159Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"b416e6b5-3cc9-406f-a4d9-d82755539403","method":"POST","path":"/api/cart","statusCode":201,"durationMs":35.98,"timestamp":"2026-10-04T15:37:19.198Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"79d6a98e-8917-4d5d-b4b7-168ec61370d1","method":"GET","path":"/api/cart","statusCode":200,"durationMs":14.87,"timestamp":"2026-10-04T15:37:19.216Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"61e39615-dafa-4b11-9f84-a91682b53985","method":"POST","path":"/api/orders","statusCode":201,"durationMs":37.82,"timestamp":"2026-10-04T15:37:19.259Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"dd8e5b68-5a65-402f-8a0a-3f51e7669072","method":"POST","path":"/api/orders","statusCode":200,"durationMs":43.03,"timestamp":"2026-10-04T15:37:19.265Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"9496cd76-0aa6-4087-afa4-4853cad1faf3","method":"POST","path":"/api/orders","statusCode":200,"durationMs":46.49,"timestamp":"2026-10-04T15:37:19.269Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"8f3f4b0c-577e-437e-820a-566fa649fbf7","method":"POST","path":"/api/orders","error":{"type":"Error","code":"ORDER_IDEMPOTENCY_CONFLICT","statusCode":409},"timestamp":"2026-10-04T15:37:19.289Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"8f3f4b0c-577e-437e-820a-566fa649fbf7","method":"POST","path":"/api/orders","statusCode":409,"durationMs":13.42,"timestamp":"2026-10-04T15:37:19.289Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"8bd22618-2e2c-42e1-bcd8-42aa6db4d69e","method":"GET","path":"/api/orders/38a89e8a-1e87-48a8-83ce-dc7b7531d653","statusCode":200,"durationMs":22.67,"timestamp":"2026-10-04T15:37:19.318Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"6fa4c6e6-3425-43bc-939c-497a7e3331be","method":"GET","path":"/api/orders/38a89e8a-1e87-48a8-83ce-dc7b7531d653","statusCode":200,"durationMs":28.66,"timestamp":"2026-10-04T15:37:19.324Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"45cddd85-5766-436f-99ea-eb00daefb986","method":"GET","path":"/api/orders/38a89e8a-1e87-48a8-83ce-dc7b7531d653","statusCode":200,"durationMs":31.65,"timestamp":"2026-10-04T15:37:19.327Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"6357c994-fb18-425f-8856-6604a4fee47a","method":"GET","path":"/api/orders/38a89e8a-1e87-48a8-83ce-dc7b7531d653","statusCode":200,"durationMs":16.07,"timestamp":"2026-10-04T15:37:19.353Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"requestId":"778c31b7-df97-449f-8027-e5a99b29ecad","method":"POST","path":"/api/orders","statusCode":200,"durationMs":19.37,"timestamp":"2026-10-04T15:37:19.388Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:19.390Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:19.390Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps ordinary checkout replay and timeout cancellation stock restoration idempotent on unified0138 1078ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:20.271Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:20.271Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"458fdefc-0b73-4bc9-a393-b5b35c41471c","method":"POST","path":"/api/cart","statusCode":201,"durationMs":27.49,"timestamp":"2026-10-04T15:37:20.300Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"bd986bfe-1ab1-4275-b7fb-e96d70d30e0e","method":"GET","path":"/api/cart","statusCode":200,"durationMs":20.03,"timestamp":"2026-10-04T15:37:20.322Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"09d8f01b-e0f4-463e-b719-292ee05a826c","method":"POST","path":"/api/cart","statusCode":201,"durationMs":24.61,"timestamp":"2026-10-04T15:37:20.365Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"0f2eda27-6dc2-46f6-a59a-05b46a30535f","method":"GET","path":"/api/cart","statusCode":200,"durationMs":15.07,"timestamp":"2026-10-04T15:37:20.382Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"2692a7d7-8f20-4dcd-ae4f-80496c418db1","method":"POST","path":"/api/orders","statusCode":201,"durationMs":31.66,"timestamp":"2026-10-04T15:37:20.416Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"fa55444d-120e-4ef5-9a58-3b9c77cabc01","method":"POST","path":"/api/orders","error":{"type":"Error","code":"CHECKOUT_STOCK_SHORTAGE","statusCode":409},"timestamp":"2026-10-04T15:37:20.418Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"requestId":"fa55444d-120e-4ef5-9a58-3b9c77cabc01","method":"POST","path":"/api/orders","statusCode":409,"durationMs":33.79,"timestamp":"2026-10-04T15:37:20.419Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:20.424Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:20.424Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents ordinary checkout overselling across consumers on unified0138 1035ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:21.294Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:21.294Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"requestId":"4b2d9205-401f-4b8b-9327-7c036dc89463","method":"POST","path":"/api/cart","statusCode":201,"durationMs":33.78,"timestamp":"2026-10-04T15:37:21.330Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"requestId":"be2f5ce3-d7ac-4c58-ba3f-1b93bbf01433","method":"GET","path":"/api/cart","statusCode":200,"durationMs":16.78,"timestamp":"2026-10-04T15:37:21.349Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"requestId":"b2c96a3f-a9c2-44e1-8c34-f3fedc1514d7","method":"POST","path":"/api/orders","error":{"type":"Error","code":"CHECKOUT_PRICE_CHANGED","statusCode":409},"timestamp":"2026-10-04T15:37:21.388Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"requestId":"b2c96a3f-a9c2-44e1-8c34-f3fedc1514d7","method":"POST","path":"/api/orders","statusCode":409,"durationMs":21.3,"timestamp":"2026-10-04T15:37:21.388Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"requestId":"f8710e5c-05ed-4a3d-b0d6-bfcd22bf9ac7","method":"POST","path":"/api/orders","error":{"type":"Error","code":"CHECKOUT_CART_VERSION_CONFLICT","statusCode":409},"timestamp":"2026-10-04T15:37:21.422Z","level":"warn","service":"atelier-api","event":"http_request_failed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"requestId":"f8710e5c-05ed-4a3d-b0d6-bfcd22bf9ac7","method":"POST","path":"/api/orders","statusCode":409,"durationMs":24.83,"timestamp":"2026-10-04T15:37:21.422Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:21.425Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:21.426Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects stale ordinary checkout price and cart versions without writes on unified0138 1001ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:22.255Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:22.255Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"requestId":"a473a58b-65da-4d2b-84ec-f61f7fbb37d3","method":"POST","path":"/api/cart","statusCode":201,"durationMs":30.54,"timestamp":"2026-10-04T15:37:22.288Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"requestId":"2e3d367e-da5f-4e31-a8d1-1003d9c66c6a","method":"GET","path":"/api/cart","statusCode":200,"durationMs":16.16,"timestamp":"2026-10-04T15:37:22.308Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"requestId":"97be26b5-23e0-4a5b-923d-c5b53a848446","method":"POST","path":"/api/orders","statusCode":201,"durationMs":48.19,"timestamp":"2026-10-04T15:37:22.366Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:22.427Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138
+{"signal":"manual","forced":false,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:22.427Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > restores ordinary order stock once through the existing admin cancellation service on unified0138 1001ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > refuses unified order companion direct ordinary startup without changing its ledger 804ms
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"host":"127.0.0.1","port":0,"allowedOrigins":["http://localhost:5173","http://127.0.0.1:5173"],"timestamp":"2026-10-04T15:37:24.090Z","level":"info","service":"atelier-api","event":"server_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"runtimeMode":"staging","imageProvider":"openai","imageConfigured":false,"postgresConfigured":true,"paymentConfigured":false,"alertDeliveryReady":false,"apiContractVersion":"2026-09-05-b80","releaseSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","databaseSchemaVersion":"0138_designer_order_intents","timestamp":"2026-10-04T15:37:24.090Z","level":"info","service":"atelier-api","event":"runtime_configured"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"requestId":"9df43980-d20c-4ba1-bb46-e897d85641f0","method":"POST","path":"/api/ai/designer/order-intents","statusCode":200,"durationMs":119.29,"timestamp":"2026-10-04T15:37:24.211Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"signal":"manual","inFlightRequests":1,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:24.337Z","level":"info","service":"atelier-api","event":"server_shutdown_started"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"requestId":"5752788c-7281-4d3a-9014-9a173fb633a9","method":"POST","path":"/api/ai/designer/order-intents/a513b66d-ade1-4a81-a3b5-34e93bd5d676/commit","statusCode":503,"durationMs":130.56,"timestamp":"2026-10-04T15:37:24.345Z","level":"info","service":"atelier-api","event":"http_request_completed"}
+
+stderr | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"signal":"manual","inFlightRequests":0,"shutdownTimeoutMs":1000,"timestamp":"2026-10-04T15:37:25.341Z","level":"warn","service":"atelier-api","event":"server_shutdown_forced"}
+
+stdout | tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools
+{"signal":"manual","forced":true,"inFlightRequests":0,"timestamp":"2026-10-04T15:37:25.341Z","level":"info","service":"atelier-api","event":"server_shutdown_completed"}
+
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels an in-flight commit before unified order companion shutdown releases its pools 2115ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects unified order companion missing ledger without automatic migration 925ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects unified order companion checksum ledger without automatic migration 996ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects unified order companion extra ledger without automatic migration 978ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > starts the independent order API host on exact0138 and serves prepare/commit with readiness and shutdown 1255ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes order API host resources once when its listener cannot bind 736ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects order API host startup for missing ledger without repairing it 774ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects order API host startup for checksum ledger without repairing it 803ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects order API host startup for extra ledger without repairing it 870ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > aborts an active commit on order API host shutdown before releasing resources 1236ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves the configured order API host with signed consumer JWT and private storage 1708ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not open resources when runtime is disabled or configuration is invalid 1ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails runtime startup closed for missing-head without installing migrations 725ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails runtime startup closed for checksum without installing migrations 794ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > fails runtime startup closed for extra-head without installing migrations 738ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects runtime readiness after live ledger or storage identity drift without repairing either 809ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes partially opened runtime resources once on identity failure 759ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes partially opened runtime resources once on database failure 806ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > closes partially opened runtime resources once on preflight failure 782ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > composes isolated HTTP routes and rechecks readiness/admission after preflight drift and closure 889ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > pins runtime database and reader through startup-preflight resource replacement 1196ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > pins runtime database and reader through after-startup resource replacement 1098ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves explicit configured runtime with real PostgreSQL and signed JWT using captured storage 1712ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves environment configured runtime with real PostgreSQL and signed JWT using captured storage 2039ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > probes runtime resources read-only without order, stock, ledger or object mutations 990ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serves real HTTP prepare/list/inspect/commit with owner isolation and repeated commit 1365ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects HTTP credential domains, body/query substitution, key mismatch, malformed and oversized JSON 1005ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > recovers a committed order by original HTTP key after the response connection is lost 1309ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > sanitizes unknown HTTP failures even when the database commit already succeeded 1364ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > cancels a timed-out HTTP response and preserves recovery with the original key 2090ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > maps real HTTP source revocation and missing/aggregate SKU validation to explicit business errors 2302ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > aborts HTTP commit during private-copy verification, rolls back, then retries the original intent 1390ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > enforces the real HTTP streaming limit on chunked bodies before business invocation 819ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > persists a normalized intent without buying and commits once across restarted services and repeated calls 1178ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects intent key changes and cross-account/domain operations, returning no private request payload 845ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps an intent retryable on copy failure and rolls back intent resolution with the caller transaction 1363ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > bounds recent intents and blocks direct mutation of identity, payload and resolution 2876ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > expires unsubmitted payloads but finds an authoritative order before applying expiry 2306ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks the intent deadline after waiting for catalog locks before creating an order 2079ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > accepts only trusted consumer-domain submission identity and a strict request allowlist 837ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > requires a complete owned address for first submission but replays after address deletion 1262ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > recovers only the current active account's committed receipt and returns no design or address payload 1128ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a claimed consumer principal whose persisted domain is store 841ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a claimed consumer principal whose persisted domain is platform 921ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > keeps recovery unresolved while submit is uncommitted and resolves the same key after commit 1177ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > assembles one complete order and one aggregate stock movement under concurrent same-key retries 1152ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects changes to every fingerprint input and a legacy order key without repeating side effects 1193ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > permits only one of different-key orders competing for the same insufficient SKU 1135ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > serializes different buyers competing for the final SKU stock, even with the same key 1425ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on copy failure 1413ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on inventory failure 1680ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on caller failure 1640ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back all assembly writes on address failure 1332ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > retains existing expiry and inventory restoration behavior without replay extending the deadline 1099ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > automatically expires a 0138 design order with unresolved payment while preserving delivery snapshots 2187ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > assembles base-product designs from two stores with separate fulfillments and no fictitious SKU deduction 1278ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects another account's real address and source, and preserves the captured address on replay 1402ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > binds exact order items to independently verified design snapshots and replays without rewriting 1540ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: amount 1094ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: design 1077ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: foreign-owner 933ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects an order binding mismatch: non-pending 990ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > freezes bound financial and fulfillment facts while permitting payment transitions 1075ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects moves into and out of bound orders and new fulfillments, preserving unbound assembly and nullable product references 2023ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects independent fulfillment references and store mismatches with bound=false 1851ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects independent fulfillment references and store mismatches with bound=true 2147ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > prevents moving a populated unbound fulfillment independently of its item identities 1841ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects preexisting foreign-order items hidden under the target fulfillment 192ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > preserves ordinary unbound order/fulfillment cascades and actual product/variant SET NULL deletes 1874ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a mismatched fulfillment insert after waiting for binding 1934ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects a mismatched fulfillment update after waiting for binding 2246ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 0 after waiting for a binding transaction to commit 2410ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 1 after waiting for a binding transaction to commit 2566ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 2 after waiting for a binding transaction to commit 2232ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rechecks incoming write 3 after waiting for a binding transaction to commit 1933ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 0 commits while binding waits 1842ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 1 commits while binding waits 1888ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 2 commits while binding waits 1853ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rejects binding after earlier incoming write 3 commits while binding waits 1749ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > does not trust staged state when actual destination bytes are missing, and rolls back earlier snapshots 973ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > preserves immutable order snapshots and independent bytes after source removal and account deletion status 1091ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > rolls back every binding with the caller transaction and exposes no table rows to a non-bypass reader 1369ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > enforces owner and revocation policies for a database role without RLS bypass 316ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > designer cart requires its explicit schema and never installs it during a request 708ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > designer cart preserves distinct designs, replays adds, and does not reserve or order 866ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > designer cart rejects stale prices, foreign or revoked designs and fenced removals 811ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > saved purchase retains immutable versions and completes a private order after original expiry 8096ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > requires the explicit overlay and rejects baseline drift without changing the historical ledger 1137ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original price-invalid request and permits a newly reviewed key 1808ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original stock-invalid request and permits a newly reviewed key 1624ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original address-invalid request and permits a newly reviewed key 1637ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > terminates only the original address-input-invalid request and permits a newly reviewed key 1494ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > keeps valid, aborted and unrecognized failures prepared without granting a new key 1018ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > returns the original authoritative order before considering a now-invalid price or address 1371ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > prevents a commit already staging object IO from buying after invalidation 1167ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > serializes a waiting invalidation behind a committing transaction and returns its order 1250ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > serializes a waiting old commit behind the terminal transaction without reactivating the intent 1035ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > blocks direct old assembly and identity updates even with restored valid selection 1563ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects an obsolete repeatable-read transaction instead of letting its prepared snapshot create an order 1110ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > checks current consumer ownership before missing and repeated invalidations 1017ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects reverse stale-snapshot invalidation after another transaction creates the order 1273ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects old empty snapshots that cannot see a subsequently inserted invalidated intent 1029ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > keeps terminal evidence immutable and does not turn invalidated into expired as time passes 1127ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > refuses a mismatched stored payload fingerprint instead of discarding the request 1244ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > recovers invalidation through the actual typed mobile client, runtime route and PostgreSQL 1136ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects checksum drift on invalidation and reinstall without repairing it 1117ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects guard drift on invalidation and reinstall without repairing it 1072ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects trigger drift on invalidation and reinstall without repairing it 1038ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects constraint drift on invalidation and reinstall without repairing it 1069ms
+ ✓ |ordinary| tests/integration/designer-purchase-source-postgres.test.ts > confirmed Designer purchase source in PostgreSQL > order invalidation > rejects columns drift on invalidation and reinstall without repairing it 917ms
+
+ Test Files  1 passed (1)
+      Tests  217 passed (217)
+   Start at  23:34:59
+   Duration  294.85s (transform 2.59s, setup 182ms, import 2.38s, tests 292.13s, environment 0ms)
+
