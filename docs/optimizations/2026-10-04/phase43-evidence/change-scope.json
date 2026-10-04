@@ -1,0 +1,39 @@
+{
+  "sourceCommit": "dafb603692eded1cf16a08b797c295ca486f9a78",
+  "baselineCommit": "e6fbeec0d37cb04c35f88b273ae7583357c10b4d",
+  "checkpoint": "checkpoint/uiux-42-phase43-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+      "sha256": "f41eb4b3ae62c434accc63321eb6296f2d23a2bacf8e2a29aec5a7bd09a7af3c",
+      "gitBlob": "e2b1a1a372c9c2c55f1fd1f6a0e1f06b5818258f"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerCartRemovalController.ts",
+      "sha256": "242ee761060cce32e4b5c9fd63ddd857a2670748a9669c9e43f5ef7a581e74ef",
+      "gitBlob": "90ba28c3e868969e59dd115a6b5aad551e2526f5"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "sha256": "58c541139180460e3eaa41e439299904ea96ee5e8ebe2199756deb079f253fa5",
+      "gitBlob": "ba8b9439dcb9a830c8e6dca7860f45d68a06cb72"
+    },
+    {
+      "path": "apps/mobile/tests/designer-cart-removal-recovery.test.tsx",
+      "sha256": "fcb632b4cf292527a937f5c73da19c2928f8dcba2e93da4162c1380a6c3d42e9",
+      "gitBlob": "eacac75073cc0a47c6b3f0c4a27d2577b80fbc02"
+    }
+  ],
+  "presentation": "Entire Panel return/Action/styles suffix byte identical to baseline",
+  "notPerformed": [
+    "UI/JSX/styles/controls",
+    "order cleanup",
+    "schema",
+    "SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real cart writes",
+    "automation"
+  ]
+}

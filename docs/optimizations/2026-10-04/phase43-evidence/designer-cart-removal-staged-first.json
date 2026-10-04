@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\staged.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 2.813,
+  "rawLog": "designer-cart-removal-staged-first.log",
+  "sha256": "ea340a26f11886e5fc6e690624cdda23cbc7245fd22c5d4439f3ac6d673173b1"
+}

@@ -1,0 +1,109 @@
+{
+  "status": "stage_only_frozen_not_synced",
+  "baseline": "e6fbeec0d37cb04c35f88b273ae7583357c10b4d",
+  "checkpoint": "checkpoint/uiux-42-phase43-20261005",
+  "prerequisite": "Phase42 source7f2d3b919cec28433a194edd5a236db386ddaec0; frozen client74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c",
+  "manifest": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\src\\features\\commerce\\DesignerCartPanel.tsx",
+      "bytes": 4114,
+      "sha256": "f41eb4b3ae62c434accc63321eb6296f2d23a2bacf8e2a29aec5a7bd09a7af3c",
+      "baselineSha256": "630679904847d5485b4ef7add2a8ad4ac8d0f756e5a48dd64ae694bcea61e930",
+      "actualOriginalByteMatch": true,
+      "baselineGitNormalizedMatch": true
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\src\\shared\\commerce\\designerCartClient.ts",
+      "bytes": 4704,
+      "sha256": "58c541139180460e3eaa41e439299904ea96ee5e8ebe2199756deb079f253fa5",
+      "baselineSha256": "74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c",
+      "actualOriginalByteMatch": true,
+      "baselineGitNormalizedMatch": true
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerCartRemovalController.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\src\\features\\commerce\\designerCartRemovalController.ts",
+      "bytes": 5353,
+      "sha256": "242ee761060cce32e4b5c9fd63ddd857a2670748a9669c9e43f5ef7a581e74ef"
+    },
+    {
+      "path": "apps/mobile/tests/designer-cart-removal-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\tests\\designer-cart-removal-recovery.test.tsx",
+      "bytes": 21314,
+      "sha256": "fcb632b4cf292527a937f5c73da19c2928f8dcba2e93da4162c1380a6c3d42e9"
+    }
+  ],
+  "baselineCases": {
+    "total": 6,
+    "failed": 5,
+    "passed": 1,
+    "rawLog": "designer-cart-removal-baseline-first.log",
+    "metadata": "designer-cart-removal-baseline-first.json"
+  },
+  "finalCases": {
+    "new": 29,
+    "oldDesignerCart": 5,
+    "oldDesignerPurchase": 5,
+    "oldDesignerOrder": 9,
+    "uniqueTotal": 48,
+    "passed": 48,
+    "rawLog": "designer-cart-removal-unit-final.log",
+    "repeatRunsCountedAgain": false
+  },
+  "validation": {
+    "strictNoUncheckedDiagnostics": 0,
+    "mobileTypeDiagnostics": 0,
+    "lintErrors": 0,
+    "lintWarnings": 0,
+    "checks": [
+      "designer-cart-removal-unit-final.json",
+      "designer-cart-removal-types-final.json",
+      "designer-cart-removal-lint-final.json",
+      "designer-cart-removal-mobile-types-final.json"
+    ]
+  },
+  "presentation": {
+    "renderActionStyleSuffixByteIdentical": true,
+    "sha256": "86ad27859a9440927ac284c0c6479ed4eb1289cf8f8f763ca0d469b5cab1c274",
+    "evidence": "presentation-comparison.json"
+  },
+  "protocol": [
+    "Existing explicit reload resumes the original pending removal even when its item is no longer displayed.",
+    "No receipt: preserve immutable id/revision/key, including later403/409/503; explicit retry may resend original operation:remove.",
+    "Valid200 removed:true receipt: cache original request identities; confirmRemove compares id/revision/key and reads one operation:list; never repeats operation:remove.",
+    "Both list and remove use POST /api/ai/designer/purchase-cart. Read-only recovery does not mean HTTP GET.",
+    "Only first current server409 AI_DESIGNER_CART_VERSION_CONFLICT without earlier uncertainty/receipt becomes definite refusal; server checks it before DELETE/receipt insertion. Failed refresh remains read-only recovery.",
+    "New committed visible lease owns all display acceptance and callbacks. Old account/focus/Suspense callbacks and old finally cannot operate the new lease.",
+    "Normal focus list never proves an unknown original write; original card need not remain visible to use explicit retry."
+  ],
+  "boundaries": [
+    "Local same-mounted-owner memory only. True unmount, changing account binding, process restart and persistence are not added.",
+    "No order-following automatic cart cleanup changes; it remains separate Phase44 work.",
+    "The remove receipt server body is removed:true, not an echoed request tuple. Typed client attaches synchronously captured original id/revision/key only after validating that response.",
+    "No UI layout, JSX expressions, styles, dependencies, SDK configuration, schema, builds, deployment or real transactions changed.",
+    "Component and network evidence uses synthetic Native/HTTP/credential boundaries and real typed client/controller; it does not prove real-device or production acceptance."
+  ],
+  "intermediateEvidence": [
+    {
+      "rawLog": "designer-cart-removal-staged-expanded.log",
+      "result": "31 passed /3 failed of34: new tests expected error code in localized message; corrected to exact protocol code assertion without source change."
+    },
+    {
+      "rawLog": "designer-cart-removal-types-expanded.log",
+      "result": "one Vitest generic mock inference diagnostic; direct receipt tests now use the actual typed API client, no casts or type relaxation."
+    },
+    {
+      "rawLog": "designer-cart-removal-lint-first.log",
+      "result": "one temporarily unused act import before async expansion; final0/0, not an existing production warning."
+    }
+  ],
+  "independentReview": {
+    "agent": "aftersales_contract_audit",
+    "status": "no_blocker_read_only_final_review",
+    "testsRerunByReviewer": false
+  },
+  "actualSourceUnmodified": true,
+  "dockerUsed": false
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "recorded_file_comparison",
+  "file": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+  "renderActionStyleSuffixByteIdentical": true,
+  "suffixSha256": "86ad27859a9440927ac284c0c6479ed4eb1289cf8f8f763ca0d469b5cab1c274"
+}

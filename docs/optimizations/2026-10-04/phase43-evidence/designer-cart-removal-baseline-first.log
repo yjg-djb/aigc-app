@@ -1,0 +1,118 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > removes a confirmed item only after a typed receipt and an authoritative list 129ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > reads once after removal and renders that same verified authority 33ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > only lists after a verified removal receipt when the original card is used to retry 60ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control resolves an acknowledged invisible item and permits deleting another 47ms
+   → expected [ [ …(2) ] ] to have a length of 2 but got 1
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control explicitly recovers an unknown removal with its original exact command 62ms
+   → expected [ [ …(2) ] ] to have a length of 2 but got 1
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first exact version refusal refreshes authority and permits a new explicitly selected deletion 47ms
+   → expected [ [ …(2) ] ] to have a length of 2 but got 1
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > reads once after removal and renders that same verified authority
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx:70:106
+     68| });
+     69| it("reads once after removal and renders that same verified authority"…
+     70|   await ready(); fetcher.mockClear(); await remove(); expect(removes()…
+       |                                                                                                          ^
+     71| });
+     72| it("only lists after a verified removal receipt when the original card…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > only lists after a verified removal receipt when the original card is used to retry
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx:75:100
+     73|   await ready(); failReads = 1; await remove(); expect(screen.getByTex…
+     74|   fireEvent.click(card(first.productName).getByRole("button", { name: …
+     75|   await waitFor(() => expect(screen.queryByText(first.productName)).to…
+       |                                                                                                    ^
+     76| });
+     77| it("the existing reload control resolves an acknowledged invisible ite…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control resolves an acknowledged invisible item and permits deleting another
+AssertionError: expected [ [ …(2) ] ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx:79:55
+     77| it("the existing reload control resolves an acknowledged invisible ite…
+     78|   await ready(); failReads = 1; await remove(); await retry(); expect(…
+     79|   await remove(second.productName); expect(removes()).toHaveLength(2);…
+       |                                                       ^
+     80| });
+     81| it("the existing reload control explicitly recovers an unknown removal…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control explicitly recovers an unknown removal with its original exact command
+AssertionError: expected [ [ …(2) ] ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx:83:36
+     81| it("the existing reload control explicitly recovers an unknown removal…
+     82|   await ready(); loseReceipt = true; await remove(); const original = …
+     83|   await retry(); expect(removes()).toHaveLength(2); expect(body(remove…
+       |                                    ^
+     84|   expect(screen.queryByText(first.productName)).toBeNull(); expect(scr…
+     85| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first exact version refusal refreshes authority and permits a new explicitly selected deletion
+AssertionError: expected [ [ …(2) ] ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx:89:21
+     87|   await ready(); items = [{ ...first, revision: id(99) }, { ...second …
+     88|   expect(screen.getByText(first.productName)).toBeTruthy(); await remo…
+     89|   expect(removes()).toHaveLength(2); expect(screen.queryByText(second.…
+       |                     ^
+     90| });
+     91|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 1 passed (6)
+   Start at  04:55:00
+   Duration  1.52s (transform 205ms, setup 0ms, import 361ms, tests 380ms, environment 613ms)
+

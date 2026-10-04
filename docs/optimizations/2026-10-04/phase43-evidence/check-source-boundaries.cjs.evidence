@@ -1,0 +1,41 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const cp = require('node:child_process');
+const crypto = require('node:crypto');
+const root = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const ts = require(root + '/node_modules/typescript');
+const baseline = '2c78e459515ebe8ffba13a3e983533a3a1707372';
+const label = process.argv[2];
+if (!label || !/^[a-z0-9-]+$/.test(label)) throw Error('Give a unique evidence label');
+const output = path.join(__dirname, label + '-source-boundaries.json');
+if (fs.existsSync(output)) throw Error('Do not overwrite evidence');
+const git = (...args) => cp.execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+const head = git('rev-parse', 'HEAD');
+const changed = git('diff', '--name-only', baseline, head).split('\n').filter(Boolean);
+const digest = value => crypto.createHash('sha256').update(value).digest('hex');
+function presentation(file, source) {
+  const ast = ts.createSourceFile(file, source.replaceAll('\r\n', '\n'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const nodes = [];
+  function walk(node) {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)
+      || ts.isCallExpression(node) && node.expression.getText(ast) === 'StyleSheet.create') nodes.push(node.getText(ast));
+    ts.forEachChild(node, walk);
+  }
+  walk(ast);
+  return { count: nodes.length, sha256: digest(JSON.stringify(nodes)) };
+}
+const mobilePresentation = changed.filter(file => file.startsWith('apps/mobile/') && !file.includes('/tests/') && file.endsWith('.tsx')).map(file => {
+  const before = presentation(file, cp.execFileSync('git', ['show', baseline + ':' + file], { cwd: root, encoding: 'utf8' }));
+  const after = presentation(file, fs.readFileSync(path.join(root, file), 'utf8'));
+  return { file, before, after, equal: before.count === after.count && before.sha256 === after.sha256 };
+});
+const restrictedConfiguration = changed.filter(file => file === 'pnpm-lock.yaml' || file.endsWith('/package.json') || file === 'package.json'
+  || file === 'config/mobile-sdk-registry.json' || file === 'config/mobile-architecture-policy.json'
+  || /^apps\/mobile\/(android|ios)\//.test(file) || /^apps\/mobile\/(app\.config\.|app\.json$|eas\.json$)/.test(file));
+const result = { kind: 'read_only_source_boundary_verification', baseline, head, recordedAt: new Date().toISOString(),
+  mobilePresentation, restrictedConfiguration,
+  passed: mobilePresentation.every(row => row.equal) && restrictedConfiguration.length === 0,
+  limits: ['Compares JSX text and StyleSheet.create calls, not actual visual or device rendering.', 'Does not infer runtime semantics from text equality.', 'Source-only check; package builds, deployment, real transactions and automation are separately recorded action boundaries.'] };
+fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n', 'utf8');
+process.stdout.write(JSON.stringify({ head, passed: result.passed, presentationFiles: mobilePresentation.length, restrictedConfiguration }) + '\n');
+if (!result.passed) process.exitCode = 1;

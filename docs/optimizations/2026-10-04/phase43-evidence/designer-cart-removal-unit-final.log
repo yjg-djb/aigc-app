@@ -1,0 +1,57 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > removes a confirmed item only after a typed receipt and an authoritative list 141ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > reads once after removal and renders that same verified authority 47ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > only lists after a verified removal receipt when the original card is used to retry 59ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control resolves an acknowledged invisible item and permits deleting another 77ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control explicitly recovers an unknown removal with its original exact command 65ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first exact version refusal refreshes authority and permits a new explicitly selected deletion 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 403 response 108ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 409 response 70ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 503 response 85ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a normal focus refresh cannot prove an unknown deletion even when its item disappears 94ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps an acknowledged deletion through authority 403 failures and only reads on explicit retry 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps an acknowledged deletion through authority 503 failures and only reads on explicit retry 54ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first version refusal whose refresh fails retains only read recovery across focus 86ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a mismatched status with the version-conflict code never releases unknown ownership 78ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a malformed removal response does not become an acknowledgement 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an acknowledged deletion remains pending if the authority still contains that item 46ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > serializes same-frame confirmation and retry without a second write or list 114ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > closes effective confirmation, selection and open callbacks after a focus visit ends 74ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a cancelled confirmation cannot be executed later from its retained callback 37ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps the original item primitives after an unknown request even if an exposed item object changes 55ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > account A to B to A never revives the original effective remove callback 79ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > background aborts a receipt authority request and foreground never repeats the remove automatically 142ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a late old-account authority cannot render or release the new account operation 218ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > StrictMode preserves explicit confirmation and closes callbacks on a genuine unmount 94ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed id receipt before querying authority 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed revision receipt before querying authority 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed key receipt before querying authority 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > same-owner Suspense retains acknowledged recovery without reactivating an old confirmation 51ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an uncommitted account change does not dispose the currently displayed cart 38ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > prepares once, requires explicit commit, and recovers a lost commit response with GET only 90ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > loads addresses on direct purchase, removes only the ordered cart revision and opens the authoritative order 45ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > retries an unacknowledged prepare with the identical payload and key after querying absence 61ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > blocks a fresh order when server history contains an unfinished request and never auto-commits it 17ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > discards late prepared receipts after losing focus, leaving only explicit recovery 17ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects mismatched keys, malformed state/order relationships and late account receipts 1ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > restores server review after remount and commits only the reviewed original key on explicit confirmation 43ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > requires a new review after a recovered commit is rejected, without replacing the original key 49ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects crossed review identities and inconsistent line totals 1ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > binds requests to the confirmed source and rejects crossed or malformed prices 4ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > automatically obtains a server price and requotes immediately on quantity changes without ordering 120ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > discards a late quote after focus loss and requotes on return 17ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > never substitutes another SKU for an unavailable saved cart selection 13ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > unlocks price refresh after a definitive price rejection but preserves the key for an uncertain add 79ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > only acknowledges add after reading back the same design version, selection and revision 2ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"designVersionId":"80000000-0000-4000-8000-000000000010"} 1ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"revision":"80000000-0000-4000-8000-000000000011"} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"quantity":3} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > does not acknowledge removal while its exact item is still present 0ms
+
+ Test Files  4 passed (4)
+      Tests  48 passed (48)
+   Start at  05:02:31
+   Duration  6.91s (transform 541ms, setup 0ms, import 999ms, tests 2.67s, environment 2.54s)
+

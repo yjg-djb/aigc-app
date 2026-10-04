@@ -1,0 +1,16 @@
+{
+  "kind": "staged_baseline_capture",
+  "phase42OverlayRequired": true,
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+      "copiedFrom": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\commerce\\DesignerCartPanel.tsx",
+      "sha256": "630679904847d5485b4ef7add2a8ad4ac8d0f756e5a48dd64ae694bcea61e930"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "copiedFrom": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\apps\\mobile\\src\\shared\\commerce\\designerCartClient.ts",
+      "sha256": "74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c"
+    }
+  ]
+}

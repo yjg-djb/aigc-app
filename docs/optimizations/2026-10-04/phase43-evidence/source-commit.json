@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "dafb603692eded1cf16a08b797c295ca486f9a78",
+  "baseline": "e6fbeec0d37cb04c35f88b273ae7583357c10b4d",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+      "stageSha256": "f41eb4b3ae62c434accc63321eb6296f2d23a2bacf8e2a29aec5a7bd09a7af3c",
+      "actualSha256": "630679904847d5485b4ef7add2a8ad4ac8d0f756e5a48dd64ae694bcea61e930"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "stageSha256": "58c541139180460e3eaa41e439299904ea96ee5e8ebe2199756deb079f253fa5",
+      "actualSha256": "74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerCartRemovalController.ts",
+      "stageSha256": "242ee761060cce32e4b5c9fd63ddd857a2670748a9669c9e43f5ef7a581e74ef",
+      "actualSha256": null
+    },
+    {
+      "path": "apps/mobile/tests/designer-cart-removal-recovery.test.tsx",
+      "stageSha256": "fcb632b4cf292527a937f5c73da19c2928f8dcba2e93da4162c1380a6c3d42e9",
+      "actualSha256": null
+    }
+  ]
+}

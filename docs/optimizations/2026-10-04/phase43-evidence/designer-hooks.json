@@ -1,0 +1,23 @@
+{
+  "name": "designer-hooks",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/designer-cart-removal-recovery.test.tsx",
+    "apps/mobile/tests/designer-cart-recovery.test.tsx",
+    "apps/mobile/tests/designer-purchase.test.tsx",
+    "apps/mobile/tests/designer-cart.test.tsx",
+    "apps/mobile/tests/designer-order.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "e6fbeec0d37cb04c35f88b273ae7583357c10b4d",
+  "elapsedSeconds": 12.94,
+  "rawLog": "designer-hooks.txt",
+  "rawBytes": 11806,
+  "sha256": "72111aa33c04e0a815c467b2f94dfef51892771b747676cc83493752926a27e7"
+}

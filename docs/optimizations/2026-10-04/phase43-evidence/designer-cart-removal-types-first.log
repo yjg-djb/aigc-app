@@ -1,0 +1,1 @@
+{"strict":true,"noUncheckedIndexedAccess":true,"diagnostics":0,"entries":["apps/mobile/src/features/commerce/DesignerCartPanel.tsx","apps/mobile/src/shared/commerce/designerCartClient.ts","apps/mobile/src/features/commerce/designerCartRemovalController.ts","apps/mobile/tests/designer-cart-removal-recovery.test.tsx"]}

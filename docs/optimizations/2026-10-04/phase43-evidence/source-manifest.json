@@ -1,0 +1,35 @@
+{
+  "baseline": "e6fbeec0d37cb04c35f88b273ae7583357c10b4d",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\src\\features\\commerce\\DesignerCartPanel.tsx",
+      "bytes": 4114,
+      "sha256": "f41eb4b3ae62c434accc63321eb6296f2d23a2bacf8e2a29aec5a7bd09a7af3c",
+      "baselineSha256": "630679904847d5485b4ef7add2a8ad4ac8d0f756e5a48dd64ae694bcea61e930",
+      "actualOriginalByteMatch": true,
+      "baselineGitNormalizedMatch": true
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\src\\shared\\commerce\\designerCartClient.ts",
+      "bytes": 4704,
+      "sha256": "58c541139180460e3eaa41e439299904ea96ee5e8ebe2199756deb079f253fa5",
+      "baselineSha256": "74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c",
+      "actualOriginalByteMatch": true,
+      "baselineGitNormalizedMatch": true
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerCartRemovalController.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\src\\features\\commerce\\designerCartRemovalController.ts",
+      "bytes": 5353,
+      "sha256": "242ee761060cce32e4b5c9fd63ddd857a2670748a9669c9e43f5ef7a581e74ef"
+    },
+    {
+      "path": "apps/mobile/tests/designer-cart-removal-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase43\\apps\\mobile\\tests\\designer-cart-removal-recovery.test.tsx",
+      "bytes": 21314,
+      "sha256": "fcb632b4cf292527a937f5c73da19c2928f8dcba2e93da4162c1380a6c3d42e9"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "dafb603692eded1cf16a08b797c295ca486f9a78",
+  "uniquePassingChecks": 1019,
+  "newChecksIncluded": 29,
+  "breakdown": {
+    "nodeContracts": 940,
+    "newRemovalRecovery": 29,
+    "phase42AddRecoveryRegression": 31,
+    "existingDesignerPurchaseCartOrder": 19
+  },
+  "deduplication": "940+29+31+19=1019. Stage48=29+19 already included; actual adds Phase42 regression because the same typed client changed.",
+  "baseline": {
+    "failed": 5,
+    "passed": 1
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2279,
+    "errors": 0,
+    "warnings": 99
+  },
+  "receipt": "Server removed:true is validated; typed client attaches the captured original id/revision/key, not a server-echoed tuple.",
+  "limitations": [
+    "Local mounted owner only; no process/unmount persistence",
+    "Read-only authority uses POST operation:list",
+    "Order following cleanup is separate phase44",
+    "Synthetic HTTP/credentials/native boundary; no live cart or device proof"
+  ]
+}

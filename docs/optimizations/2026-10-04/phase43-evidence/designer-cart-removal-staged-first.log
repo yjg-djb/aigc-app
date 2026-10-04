@@ -1,0 +1,20 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > removes a confirmed item only after a typed receipt and an authoritative list 127ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > reads once after removal and renders that same verified authority 36ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > only lists after a verified removal receipt when the original card is used to retry 64ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control resolves an acknowledged invisible item and permits deleting another 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control explicitly recovers an unknown removal with its original exact command 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first exact version refusal refreshes authority and permits a new explicitly selected deletion 54ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > only acknowledges add after reading back the same design version, selection and revision 2ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"designVersionId":"80000000-0000-4000-8000-000000000010"} 1ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"revision":"80000000-0000-4000-8000-000000000011"} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"quantity":3} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > does not acknowledge removal while its exact item is still present 0ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  04:57:37
+   Duration  2.18s (transform 175ms, setup 0ms, import 316ms, tests 411ms, environment 1.16s)
+

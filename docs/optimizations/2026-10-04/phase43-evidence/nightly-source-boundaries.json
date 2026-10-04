@@ -1,0 +1,51 @@
+{
+  "kind": "read_only_source_boundary_verification",
+  "baseline": "2c78e459515ebe8ffba13a3e983533a3a1707372",
+  "head": "dafb603692eded1cf16a08b797c295ca486f9a78",
+  "recordedAt": "2026-10-04T21:10:09.545Z",
+  "mobilePresentation": [
+    {
+      "file": "apps/mobile/src/features/commerce/AddressCenterScreen.tsx",
+      "before": {
+        "count": 70,
+        "sha256": "883010b0876ece05f2c2e2d0d5981c59002f43eb09c03fac85e02411aab2d508"
+      },
+      "after": {
+        "count": 70,
+        "sha256": "883010b0876ece05f2c2e2d0d5981c59002f43eb09c03fac85e02411aab2d508"
+      },
+      "equal": true
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/ConnectedCartScreen.tsx",
+      "before": {
+        "count": 50,
+        "sha256": "844b885e395f928005a2b19891eeab89b4e0a0271628a4651e370dbbb8619958"
+      },
+      "after": {
+        "count": 50,
+        "sha256": "844b885e395f928005a2b19891eeab89b4e0a0271628a4651e370dbbb8619958"
+      },
+      "equal": true
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/DesignerCartPanel.tsx",
+      "before": {
+        "count": 16,
+        "sha256": "90bae5e1205cbd1545814b304a0acb40bdcd433be63e3f37d91dc24a77dad891"
+      },
+      "after": {
+        "count": 16,
+        "sha256": "90bae5e1205cbd1545814b304a0acb40bdcd433be63e3f37d91dc24a77dad891"
+      },
+      "equal": true
+    }
+  ],
+  "restrictedConfiguration": [],
+  "passed": true,
+  "limits": [
+    "Compares JSX text and StyleSheet.create calls, not actual visual or device rendering.",
+    "Does not infer runtime semantics from text equality.",
+    "Source-only check; package builds, deployment, real transactions and automation are separately recorded action boundaries."
+  ]
+}

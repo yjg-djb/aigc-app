@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { defineConfig } from "vitest/config";
+import baseline from "./baseline.config.mts";
+const actual="C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const stage="C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43";
+const paths=["apps/mobile/src/features/commerce/DesignerCartPanel.tsx","apps/mobile/src/features/commerce/designerCartRemovalController.ts","apps/mobile/src/shared/commerce/designerCartClient.ts"];
+export default defineConfig({...baseline,plugins:[{name:"phase43-staged",enforce:"pre",
+ resolveId(source){if(source==="./designerCartRemovalController.ts")return `${actual}/apps/mobile/src/features/commerce/designerCartRemovalController.ts`;},
+ load(id){const match=paths.find(path=>id.replaceAll("\\","/").split("?")[0]?.toLowerCase()===`${actual}/${path}`.toLowerCase());if(match)return readFileSync(`${stage}/${match}`,"utf8");}
+}],test:{...baseline.test,include:[`${stage}/apps/mobile/tests/designer-cart-removal-recovery.test.tsx`,"apps/mobile/tests/designer-cart.test.tsx","apps/mobile/tests/designer-purchase.test.tsx","apps/mobile/tests/designer-order.test.tsx"]}});

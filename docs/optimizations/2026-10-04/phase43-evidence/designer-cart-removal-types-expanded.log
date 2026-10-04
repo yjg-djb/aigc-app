@@ -1,0 +1,11 @@
+[96mapps/mobile/tests/designer-cart-removal-recovery.test.tsx[0m:[93m200[0m:[93m43[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ request: Mock<(<T>(path: string, options?: MobileApiRequestOptions) => Promise<T>)>; requestWithMetadata: Mock<(<T>(path: string, options?: MobileApiRequestOptions) => Promise<MobileApiResponse<T>>)>; }' is not assignable to parameter of type 'AgentAppTransport'.
+  The types returned by 'requestWithMetadata(...)' are incompatible between these types.
+    Type 'Promise<MobileApiResponse<unknown>>' is not assignable to type 'Promise<{ readonly data: T; readonly status: number; }>'.
+      Type 'MobileApiResponse<unknown>' is not assignable to type '{ readonly data: T; readonly status: number; }'.
+        Types of property 'data' are incompatible.
+          Type 'unknown' is not assignable to type 'T'.
+            'T' could be instantiated with an arbitrary type which could be unrelated to 'unknown'.
+
+[7m200[0m   const client = createDesignerCartClient(boundary, () => undefined), key = id(80);
+[7m   [0m [91m                                          ~~~~~~~~[0m
+{"strict":true,"noUncheckedIndexedAccess":true,"diagnostics":1,"entries":["apps/mobile/src/features/commerce/DesignerCartPanel.tsx","apps/mobile/src/shared/commerce/designerCartClient.ts","apps/mobile/src/features/commerce/designerCartRemovalController.ts","apps/mobile/tests/designer-cart-removal-recovery.test.tsx"]}

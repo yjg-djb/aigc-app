@@ -1,0 +1,67 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > removes a confirmed item only after a typed receipt and an authoritative list 118ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > reads once after removal and renders that same verified authority 51ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > only lists after a verified removal receipt when the original card is used to retry 47ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control resolves an acknowledged invisible item and permits deleting another 59ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > the existing reload control explicitly recovers an unknown removal with its original exact command 52ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first exact version refusal refreshes authority and permits a new explicitly selected deletion 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 403 response 110ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 409 response 94ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an unknown removal keeps its original command after a later 503 response 109ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a normal focus refresh cannot prove an unknown deletion even when its item disappears 110ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps an acknowledged deletion through authority 403 failures and only reads on explicit retry 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps an acknowledged deletion through authority 503 failures and only reads on explicit retry 52ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a first version refusal whose refresh fails retains only read recovery across focus 88ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a mismatched status with the version-conflict code never releases unknown ownership 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a malformed removal response does not become an acknowledgement 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an acknowledged deletion remains pending if the authority still contains that item 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > serializes same-frame confirmation and retry without a second write or list 126ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > closes effective confirmation, selection and open callbacks after a focus visit ends 78ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a cancelled confirmation cannot be executed later from its retained callback 37ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > keeps the original item primitives after an unknown request even if an exposed item object changes 57ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > account A to B to A never revives the original effective remove callback 78ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > background aborts a receipt authority request and foreground never repeats the remove automatically 139ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > a late old-account authority cannot render or release the new account operation 203ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > StrictMode preserves explicit confirmation and closes callbacks on a genuine unmount 79ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed id receipt before querying authority 11ms
+   → expected [Function] to throw error including 'DESIGNER_CART_READBACK_MISMATCH' but got 'Agent 任务数据需要重新核对。'
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed revision receipt before querying authority 2ms
+   → expected [Function] to throw error including 'DESIGNER_CART_READBACK_MISMATCH' but got 'Agent 任务数据需要重新核对。'
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed key receipt before querying authority 2ms
+   → expected [Function] to throw error including 'DESIGNER_CART_READBACK_MISMATCH' but got 'Agent 任务数据需要重新核对。'
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > same-owner Suspense retains acknowledged recovery without reactivating an old confirmation 77ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > an uncommitted account change does not dispose the currently displayed cart 42ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > only acknowledges add after reading back the same design version, selection and revision 2ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"designVersionId":"80000000-0000-4000-8000-000000000010"} 1ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"revision":"80000000-0000-4000-8000-000000000011"} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"quantity":3} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > does not acknowledge removal while its exact item is still present 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed id receipt before querying authority
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed revision receipt before querying authority
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx > rejects a crossed key receipt before querying authority
+AssertionError: expected [Function] to throw error including 'DESIGNER_CART_READBACK_MISMATCH' but got 'Agent 任务数据需要重新核对。'
+
+Expected: "DESIGNER_CART_READBACK_MISMATCH"
+Received: "Agent 任务数据需要重新核对。"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43/apps/mobile/tests/designer-cart-removal-recovery.test.tsx:202:81
+    200|   const client = createDesignerCartClient(boundary, () => undefined), …
+    201|   const receipt = await client.removeReceipt(first, key); const before…
+    202|   await expect(client.confirmRemove(first, key, { ...receipt, [field]:…
+       |                                                                                 ^
+    203|   expect(fetcher).toHaveBeenCalledTimes(before);
+    204| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 31 passed (34)
+   Start at  05:00:16
+   Duration  4.05s (transform 223ms, setup 0ms, import 369ms, tests 2.14s, environment 1.21s)
+

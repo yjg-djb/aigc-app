@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import { defineConfig } from "vitest/config";
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const stage = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase43";
+export default defineConfig({ root: actual, plugins: [{name:"phase42-frozen-client",enforce:"pre",load(id){
+  if(id.replaceAll("\\","/").split("?")[0]===`${actual}/apps/mobile/src/shared/commerce/designerCartClient.ts`)
+    return readFileSync(`${stage}/original/apps/mobile/src/shared/commerce/designerCartClient.ts`,"utf8");
+}}], resolve: { alias: [
+  { find: "react-native", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+  { find: "react", replacement: `${actual}/node_modules/react` },
+  { find: "react-dom", replacement: `${actual}/node_modules/react-dom` },
+  { find: "@testing-library/react", replacement: `${actual}/node_modules/@testing-library/react` },
+  { find: /^\.\.\/src\//, replacement: `${actual}/apps/mobile/src/` },
+  { find: /^\.\/native-test-boundary$/, replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+  { find: /^\.\/designer-fixtures.ts$/, replacement: `${actual}/apps/mobile/tests/designer-fixtures.ts` },
+] }, esbuild: { jsx: "automatic" }, test: { environment: "jsdom", include: [`${stage}/apps/mobile/tests/designer-cart-removal-recovery.test.tsx`], fileParallelism: false } });
