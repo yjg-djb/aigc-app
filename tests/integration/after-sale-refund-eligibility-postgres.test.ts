@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { afterSaleFingerprint, type AfterSaleType } from "../../server/context/after-sales.ts";
@@ -10,6 +11,9 @@ import { applyPostgresMigrations } from "../../server/storage/postgres/migration
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
 import { bindRefundInventoryAuthority, insertRefundInventoryAuthorityItems } from "../../server/storage/postgres/refund-inventory-effects.ts";
 import type { QueryExecutor } from "../../server/core/database.ts";
+import { createAfterSalesRoutes } from "../../server/api/routes/after-sales-routes.ts";
+import { createAfterSaleClient } from "../../clients/after-sales/client.ts";
+import { createAfterSaleApplicationController } from "../../clients/after-sales/controller.ts";
 
 const url = process.env.AFTER_SALES_TEST_DATABASE_URL, suite = url ? describe : describe.skip;
 const databaseName = `after_sale_eligibility_${randomUUID().replaceAll("-", "")}`;
@@ -58,6 +62,42 @@ async function facts(s: Scope) {
     (select count(*)::int from after_sale_events where request_id in(select id from after_sale_requests where order_id=$1)) events,
     (select count(*)::int from after_sale_idempotency where response_id in(select id from after_sale_requests where order_id=$1)) receipts,
     (select count(*)::int from commerce_outbox where aggregate_id in(select id from after_sale_requests where order_id=$1)) notifications`, [s.orderId])).rows[0];
+}
+
+// Real loopback HTTP, routes, service, and isolated PostgreSQL; authentication uses synthetic principals.
+async function withClient(s: Scope, options: { actor?: IdentityPrincipal; loseReceipt?: boolean; afterEligibility?: () => Promise<void> },
+  run: (controller: ReturnType<typeof createAfterSaleApplicationController>, calls: { path: string; method: string; key: string | null }[]) => Promise<void>) {
+  const route = createAfterSalesRoutes({ service, authenticate: async () => options.actor ?? buyer,
+    readJsonBody: async req => { const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk)); return JSON.parse(Buffer.concat(chunks).toString("utf8")); },
+    send: (res, status, body) => { res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(body)); },
+  });
+  const http = createServer(async (req, res) => {
+    try { if (!await route({ req, res, url: new URL(req.url ?? "/", "http://127.0.0.1") })) { res.statusCode = 404; res.end(); } }
+    catch (cause) {
+      const error = cause as { statusCode?: number; code?: string; message?: string };
+      res.statusCode = error.statusCode ?? 500; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ code: error.code, message: error.message }));
+    }
+  });
+  await new Promise<void>((resolve, reject) => { http.once("error", reject); http.listen(0, "127.0.0.1", resolve); });
+  try {
+    const address = http.address(); if (!address || typeof address === "string") throw Error("Missing loopback port");
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    const calls: { path: string; method: string; key: string | null }[] = []; let loseReceipt = options.loseReceipt;
+    async function request(path: string, body?: Readonly<Record<string, unknown>>, key?: string) {
+      const method = body ? "POST" : "GET"; calls.push({ path, method, key: key ?? null });
+      const response = await fetch(`${baseUrl}${path}`, {
+        method, headers: { "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const data: unknown = await response.json();
+      if (!response.ok) throw Object.assign(Error("Synthetic HTTP rejection"), data, { status: response.status });
+      if (body && loseReceipt) { loseReceipt = false; throw new TypeError("Receipt lost after server commit"); }
+      if (path.endsWith("refund-eligibility")) { expect(response.headers.get("Cache-Control")).toBe("no-store"); await options.afterEligibility?.(); }
+      return { data, status: response.status, idempotencyKey: response.headers.get("X-Idempotency-Key"),
+        idempotencyReplayed: response.headers.get("X-Idempotency-Replayed") === "true" ? true : response.headers.get("X-Idempotency-Replayed") === "false" ? false : null };
+    }
+    const client = createAfterSaleClient({ read: async path => (await request(path)).data, write: request }, s.orderId, () => true);
+    await run(createAfterSaleApplicationController(client, { isCurrent: () => true, createKey: randomUUID }), calls);
+  } finally { await new Promise<void>((resolve, reject) => http.close(error => error ? reject(error) : resolve())); }
 }
 
 suite.sequential("consumer refund eligibility and authoritative application amount", () => {
@@ -169,5 +209,50 @@ suite.sequential("consumer refund eligibility and authoritative application amou
     expect(outcomes.filter(result => result.status === "fulfilled")).toHaveLength(1);
     expect(outcomes.find(result => result.status === "rejected")).toMatchObject({ reason: { code: "AFTER_SALE_ALREADY_ACTIVE" } });
     expect(await facts(s)).toEqual({ requests: 1, events: 1, receipts: 1, notifications: 1 });
+  });
+
+  it("typed client reads remaining money, creates once, and confirms the exact persisted request over HTTP", async () => {
+    const s = await fixture(true); await refund(s, 30); await refund(s, 5, "processing"); const before = await facts(s);
+    await withClient(s, {}, async (controller, calls) => {
+      expect(await controller.readEligibility(s.fulfillmentId)).toMatchObject({ available_amount: 15, eligible: true });
+      expect(await facts(s)).toEqual(before);
+      const result = await controller.submit(input(s.fulfillmentId));
+      expect(result).toMatchObject({ requested_amount: 15, order_id: s.orderId, fulfillment_id: s.fulfillmentId });
+      expect(calls.map(call => call.method)).toEqual(["GET", "GET", "POST", "GET"]);
+      expect(calls.at(-1)?.path).toBe(`/api/after-sales/${result.id}`);
+      expect(await facts(s)).toEqual({ requests: 3, events: 1, receipts: 1, notifications: 1 });
+    });
+  });
+  it("explicitly replays a lost committed receipt despite the now-active application, without duplicating facts", async () => {
+    const s = await fixture(), body = input(s.fulfillmentId);
+    await withClient(s, { loseReceipt: true }, async (controller, calls) => {
+      await expect(controller.submit(body)).rejects.toThrow("Receipt lost");
+      expect(await facts(s)).toEqual({ requests: 1, events: 1, receipts: 1, notifications: 1 });
+      expect(await service.refundEligibility(buyer, s.fulfillmentId)).toMatchObject({ reason: "AFTER_SALE_ALREADY_ACTIVE" });
+      const before = await facts(s); const result = await controller.submit(body);
+      expect(result.requested_amount).toBe(50); expect(await facts(s)).toEqual(before);
+      const writes = calls.filter(call => call.method === "POST"); expect(writes).toHaveLength(2); expect(writes[0]?.key).toBe(writes[1]?.key);
+      expect(calls.filter(call => call.path.endsWith("refund-eligibility"))).toHaveLength(1);
+    });
+  });
+  it("uses the server's new amount when persisted refunds change between preflight and POST", async () => {
+    const s = await fixture();
+    await withClient(s, { afterEligibility: () => refund(s, 45).then(() => undefined) }, async controller => {
+      expect(await controller.submit(input(s.fulfillmentId))).toMatchObject({ requested_amount: 5 });
+    });
+  });
+  it("stops at the server eligibility conflict without attempting another write", async () => {
+    const s = await fixture(); await create(s); const before = await facts(s);
+    await withClient(s, {}, async (controller, calls) => {
+      await expect(controller.submit(input(s.fulfillmentId))).rejects.toMatchObject({ code: "AFTER_SALE_ALREADY_ACTIVE" });
+      expect(calls.map(call => call.method)).toEqual(["GET"]); expect(await facts(s)).toEqual(before);
+    });
+  });
+  it("another account cannot read eligibility or create through the typed client", async () => {
+    const s = await fixture(), before = await facts(s);
+    await withClient(s, { actor: otherBuyer }, async (controller, calls) => {
+      await expect(controller.submit(input(s.fulfillmentId))).rejects.toMatchObject({ status: 404, code: "AFTER_SALE_NOT_FOUND" });
+      expect(calls.map(call => call.method)).toEqual(["GET"]); expect(await facts(s)).toEqual(before);
+    });
   });
 });

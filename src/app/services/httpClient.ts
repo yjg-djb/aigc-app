@@ -43,6 +43,15 @@ export class ApiRequestError extends Error {
 
 export interface ApiRequestScope { readonly accessToken: string; readonly isCurrent: () => boolean; }
 
+/** Capture credentials only while the originating view is current; scoped calls never auto-replay writes. */
+export async function captureApiRequestScope(isCurrent: () => boolean): Promise<ApiRequestScope> {
+  if (!isCurrent()) throw new ApiRequestError("当前请求会话已结束", 401, "API_SESSION_CHANGED", null);
+  const accessToken = await accessTokenProvider?.();
+  if (!isCurrent()) throw new ApiRequestError("当前请求会话已结束", 401, "API_SESSION_CHANGED", null);
+  if (!accessToken) throw new ApiRequestError("请先登录后操作售后", 401, "UNAUTHORIZED", null);
+  return { accessToken, isCurrent };
+}
+
 export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit, scope?: ApiRequestScope): Promise<ApiResponseMetadata<T>> {
   const checkScope = () => { if (scope && (!scope.isCurrent() || init?.signal?.aborted)) throw new ApiRequestError("当前请求会话已结束", 401, "API_SESSION_CHANGED", null); };
   checkScope();

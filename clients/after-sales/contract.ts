@@ -1,0 +1,71 @@
+export const afterSaleTypes = ["cancel_refund", "refund_only", "return_refund", "exchange", "reship"] as const;
+export type AfterSaleType = (typeof afterSaleTypes)[number];
+const statuses = ["pending_merchant", "awaiting_consumer", "merchant_rejected", "pending_platform", "awaiting_consumer_return", "return_in_transit", "inspecting_return", "approved_pending_refund", "replacement_pending", "replacement_shipped", "refund_processing", "refund_failed", "refund_confirmed", "resolved", "rejected", "withdrawn"] as const;
+const reasons = ["AFTER_SALE_INELIGIBLE", "AFTER_SALE_ALREADY_ACTIVE", "PAYMENT_SOURCE_NOT_FOUND", "REFUND_PAYMENT_AMBIGUOUS", "REFUND_FULFILLMENT_BINDING_CONFLICT", "AFTER_SALE_NO_REFUNDABLE_AMOUNT"] as const;
+export type AfterSaleRefundBlockReason = (typeof reasons)[number];
+export interface AfterSaleRefundEligibility {
+  readonly fulfillment_id: string; readonly order_id: string; readonly currency: string;
+  readonly eligible: boolean; readonly reason: AfterSaleRefundBlockReason | null;
+  readonly available_amount: number | null; readonly refunded_amount: number | null; readonly pending_refund_amount: number | null;
+  readonly active_request_id: string | null; readonly as_of: string;
+}
+export interface AfterSaleRequest {
+  readonly id: string; readonly request_no: string; readonly order_id: string; readonly fulfillment_id: string;
+  readonly request_type: AfterSaleType; readonly status: (typeof statuses)[number]; readonly reason: string;
+  readonly requested_amount: number; readonly approved_amount: number | null; readonly version: number;
+  readonly created_at: string; readonly updated_at: string; readonly response_due_at: string | null;
+  readonly store_name: string | null; readonly fulfillment_status: string | null;
+}
+export interface AfterSaleCreateInput {
+  readonly fulfillmentId: string; readonly requestType: AfterSaleType; readonly reason: string; readonly reasonCode?: string;
+}
+export class AfterSaleClientError extends Error {
+  constructor(readonly code: string, message: string, readonly pending = false, options?: ErrorOptions) { super(message, options); this.name = "AfterSaleClientError"; }
+}
+export function afterSaleId(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(value)) throw new AfterSaleClientError("AFTER_SALE_SCOPE_INVALID", "售后资源标识无效，请重新读取订单。");
+  return value.toLowerCase();
+}
+const invalid = () => new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "售后回执与当前请求不一致，请重新读取。");
+function record(value: unknown): Record<string, unknown> { if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid(); return value as Record<string, unknown>; }
+function text(value: unknown): string { if (typeof value !== "string" || !value.trim()) throw invalid(); return value; }
+function date(value: unknown): string { const result = text(value); if (!Number.isFinite(Date.parse(result))) throw invalid(); return result; }
+function money(value: unknown): number { if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || !Number.isSafeInteger(Math.round(value * 100)) || Math.round(value * 100) / 100 !== value) throw invalid(); return value; }
+function nullableMoney(value: unknown): number | null { return value === null ? null : money(value); }
+
+export function decodeAfterSaleRefundEligibility(value: unknown, orderId: string, fulfillmentId: string): AfterSaleRefundEligibility {
+  const r = record(value), order = afterSaleId(r.order_id), fulfillment = afterSaleId(r.fulfillment_id);
+  const available = nullableMoney(r.available_amount), refunded = nullableMoney(r.refunded_amount), pending = nullableMoney(r.pending_refund_amount);
+  const active = r.active_request_id === null ? null : afterSaleId(r.active_request_id), reason = r.reason;
+  if (order !== afterSaleId(orderId) || fulfillment !== afterSaleId(fulfillmentId) || typeof r.currency !== "string" || !/^[A-Z]{3}$/u.test(r.currency)
+    || typeof r.eligible !== "boolean" || !(reason === null || reasons.includes(reason as AfterSaleRefundBlockReason))
+    || r.eligible !== (reason === null) || (r.eligible && (active !== null || available === null || available <= 0 || refunded === null || pending === null))
+    || (reason === "AFTER_SALE_ALREADY_ACTIVE" && active === null)) throw invalid();
+  return { order_id: order, fulfillment_id: fulfillment, currency: r.currency, eligible: r.eligible, reason: reason as AfterSaleRefundBlockReason | null,
+    available_amount: available, refunded_amount: refunded, pending_refund_amount: pending, active_request_id: active, as_of: date(r.as_of) };
+}
+export function decodeAfterSaleRequest(value: unknown, orderId: string): AfterSaleRequest {
+  const r = record(value), order = afterSaleId(r.order_id);
+  if (order !== afterSaleId(orderId) || !afterSaleTypes.includes(r.request_type as AfterSaleType) || !statuses.includes(r.status as AfterSaleRequest["status"])
+    || !Number.isSafeInteger(r.version) || Number(r.version) < 1) throw invalid();
+  return { id: afterSaleId(r.id), request_no: text(r.request_no), order_id: order, fulfillment_id: afterSaleId(r.fulfillment_id),
+    request_type: r.request_type as AfterSaleType, status: r.status as AfterSaleRequest["status"], reason: text(r.reason), requested_amount: money(r.requested_amount),
+    approved_amount: nullableMoney(r.approved_amount), version: Number(r.version), created_at: date(r.created_at), updated_at: date(r.updated_at),
+    response_due_at: r.response_due_at == null ? null : date(r.response_due_at), store_name: r.store_name == null ? null : text(r.store_name),
+    fulfillment_status: r.fulfillment_status == null ? null : text(r.fulfillment_status) };
+}
+export function normalizeAfterSaleInput(input: AfterSaleCreateInput) {
+  const reason = typeof input.reason === "string" ? input.reason.trim() : "", reasonCode = input.reasonCode ?? "other";
+  if (!afterSaleTypes.includes(input.requestType) || reason.length < 4 || reason.length > 1000 || typeof reasonCode !== "string" || !reasonCode.trim() || reasonCode.length > 80) {
+    throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "请填写完整的售后类型和至少四个字的原因。");
+  }
+  return { fulfillmentId: afterSaleId(input.fulfillmentId), requestType: input.requestType, reasonCode: reasonCode.trim(), reason, evidence: {} } as const;
+}
+export function assertRefundEligibility(value: AfterSaleRefundEligibility): void {
+  const messages: Record<AfterSaleRefundBlockReason, string> = {
+    AFTER_SALE_INELIGIBLE: "当前订单状态不能申请退款，请刷新订单。", AFTER_SALE_ALREADY_ACTIVE: "该店铺订单已有进行中的售后申请，请查看原申请。",
+    PAYMENT_SOURCE_NOT_FOUND: "尚未确认有效收款，请刷新支付结果。", REFUND_PAYMENT_AMBIGUOUS: "收款记录需要平台核对，暂不能申请退款。",
+    REFUND_FULFILLMENT_BINDING_CONFLICT: "退款记录需要平台核对，暂不能申请退款。", AFTER_SALE_NO_REFUNDABLE_AMOUNT: "该店铺订单已无可申请退款金额。",
+  };
+  if (!value.eligible) throw new AfterSaleClientError(value.reason ?? "AFTER_SALE_INELIGIBLE", messages[value.reason ?? "AFTER_SALE_INELIGIBLE"]);
+}

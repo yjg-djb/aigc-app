@@ -1,8 +1,11 @@
 import { act,renderHook,waitFor } from "@testing-library/react";
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
-const {actAfterSale,createAfterSale,listAfterSalesPage}=vi.hoisted(()=>({actAfterSale:vi.fn(),createAfterSale:vi.fn(),listAfterSalesPage:vi.fn()}));
-vi.mock("../../src/app/features/after-sales/api",()=>({actAfterSale,createAfterSale,listAfterSalesPage}));
+const {actAfterSale,createAfterSale,listAfterSalesPage,readEligibility}=vi.hoisted(()=>({actAfterSale:vi.fn(),createAfterSale:vi.fn(),listAfterSalesPage:vi.fn(),readEligibility:vi.fn()}));
+vi.mock("../../src/app/features/after-sales/consumerClient",()=>({createConsumerAfterSaleClient:(orderId:string)=>({
+  listPage:(cursor:string|null=null)=>listAfterSalesPage("consumer",{orderId,cursor,limit:20}),
+  create:createAfterSale,eligibility:readEligibility,get:vi.fn(),act:actAfterSale,
+})}));
 
 import { useConsumerAfterSales } from "../../src/app/features/after-sales/useConsumerAfterSales";
 import type { AfterSaleRequest } from "../../src/app/features/after-sales/types";
@@ -12,7 +15,7 @@ const item=(id:string,orderId=orderA,status:AfterSaleRequest["status"]="pending_
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return{promise,resolve};}
 
 describe("consumer after-sales controller",()=>{
-  beforeEach(()=>{actAfterSale.mockReset();createAfterSale.mockReset();listAfterSalesPage.mockReset();});
+  beforeEach(()=>{actAfterSale.mockReset();createAfterSale.mockReset();listAfterSalesPage.mockReset();readEligibility.mockReset().mockResolvedValue({eligible:true,reason:null});});
 
   it("de-duplicates continuation pages and retries the same failed cursor",async()=>{
     const first=item("a5300000-0000-4000-8000-000000000021"),second=item("a5300000-0000-4000-8000-000000000022");
@@ -50,5 +53,65 @@ describe("consumer after-sales controller",()=>{
     await waitFor(()=>expect(result.current.items[0]?.id).toBe(newItem.id));
     await act(async()=>{oldPage.resolve({items:[item("a5300000-0000-4000-8000-000000000025")],next_cursor:null});await oldPage.promise;});
     expect(result.current.items[0]?.id).toBe(newItem.id);
+  });
+
+  it("blocks before POST when eligibility is unavailable or already active",async()=>{
+    listAfterSalesPage.mockResolvedValue({items:[],next_cursor:null});
+    readEligibility.mockResolvedValue({eligible:false,reason:"AFTER_SALE_ALREADY_ACTIVE"});
+    const {result}=renderHook(()=>useConsumerAfterSales({accountId:accountA,orderId:orderA}));
+    await waitFor(()=>expect(result.current.loading).toBe(false));
+    await act(async()=>{expect(await result.current.submit({fulfillmentId,requestType:"refund_only",reason:"Synthetic reason"})).toBe(false);});
+    expect(createAfterSale).not.toHaveBeenCalled();expect(result.current.mutationError).toContain("已有");
+  });
+
+  it("suppresses same-render double clicks and does not let a stale list erase the result",async()=>{
+    const first=deferred<{items:AfterSaleRequest[];next_cursor:null}>(),created=item("a5300000-0000-4000-8000-000000000031");
+    listAfterSalesPage.mockReturnValue(first.promise);createAfterSale.mockResolvedValue(created);
+    const {result}=renderHook(()=>useConsumerAfterSales({accountId:accountA,orderId:orderA}));
+    await waitFor(()=>expect(listAfterSalesPage).toHaveBeenCalledOnce());
+    const input={fulfillmentId,requestType:"refund_only" as const,reason:"Synthetic reason"};
+    await act(async()=>{await Promise.all([result.current.submit(input),result.current.submit(input)]);});
+    await act(async()=>{first.resolve({items:[],next_cursor:null});await first.promise;});
+    expect(createAfterSale).toHaveBeenCalledOnce();expect(result.current.items).toEqual([created]);expect(result.current.loading).toBe(false);
+  });
+
+  it("hides old records immediately and rejects an old submit callback after A-B-A navigation",async()=>{
+    listAfterSalesPage.mockResolvedValue({items:[item("a5300000-0000-4000-8000-000000000032")],next_cursor:null});
+    const {result,rerender}=renderHook(({orderId}:{orderId:string})=>useConsumerAfterSales({accountId:accountA,orderId}),{initialProps:{orderId:orderA}});
+    await waitFor(()=>expect(result.current.items).toHaveLength(1));const submit=result.current.submit;
+    listAfterSalesPage.mockReturnValue(new Promise(()=>{}));rerender({orderId:orderB});expect(result.current.items).toEqual([]);expect(result.current.notice).toBe("");
+    rerender({orderId:orderA});expect(result.current.items).toEqual([]);
+    await act(async()=>{expect(await submit({fulfillmentId,requestType:"refund_only",reason:"Synthetic reason"})).toBe(false);});
+    expect(createAfterSale).not.toHaveBeenCalled();
+  });
+
+  it("does not POST after switching accounts during eligibility",async()=>{
+    const pending=deferred<{eligible:boolean;reason:null}>();readEligibility.mockReturnValue(pending.promise);
+    listAfterSalesPage.mockResolvedValue({items:[],next_cursor:null});
+    const {result,rerender}=renderHook(({accountId}:{accountId:string})=>useConsumerAfterSales({accountId,orderId:orderA}),{initialProps:{accountId:accountA}});
+    await waitFor(()=>expect(result.current.loading).toBe(false));let operation!:Promise<boolean>;
+    act(()=>{operation=result.current.submit({fulfillmentId,requestType:"refund_only",reason:"Synthetic reason"});});
+    rerender({accountId:accountB});
+    await act(async()=>{pending.resolve({eligible:true,reason:null});expect(await operation).toBe(false);});
+    expect(createAfterSale).not.toHaveBeenCalled();expect(result.current.items).toEqual([]);
+  });
+
+  it("does not let a saved pagination callback supersede a pending refresh",async()=>{
+    const row=item("a5300000-0000-4000-8000-000000000033"),refresh=deferred<{items:AfterSaleRequest[];next_cursor:null}>();
+    listAfterSalesPage.mockResolvedValue({items:[row],next_cursor:null}).mockResolvedValueOnce({items:[row],next_cursor:"old-cursor"}).mockReturnValueOnce(refresh.promise);
+    const {result}=renderHook(()=>useConsumerAfterSales({accountId:accountA,orderId:orderA}));
+    await waitFor(()=>expect(result.current.items).toHaveLength(1));const loadMore=result.current.loadMore;let reading!:Promise<void>;
+    act(()=>{reading=result.current.refresh();});await act(async()=>{await loadMore();});
+    expect(listAfterSalesPage).toHaveBeenCalledTimes(2);
+    await act(async()=>{refresh.resolve({items:[],next_cursor:null});await reading;});
+    expect(result.current.items).toEqual([]);expect(result.current.loading).toBe(false);
+  });
+
+  it("does not send from saved callbacks after unmount",async()=>{
+    listAfterSalesPage.mockResolvedValue({items:[],next_cursor:null});
+    const {result,unmount}=renderHook(()=>useConsumerAfterSales({accountId:accountA,orderId:orderA}));
+    await waitFor(()=>expect(result.current.loading).toBe(false));const old=result.current;unmount();
+    await old.refresh();expect(await old.submit({fulfillmentId,requestType:"refund_only",reason:"Synthetic reason"})).toBe(false);
+    expect(listAfterSalesPage).toHaveBeenCalledOnce();expect(readEligibility).not.toHaveBeenCalled();expect(createAfterSale).not.toHaveBeenCalled();
   });
 });
