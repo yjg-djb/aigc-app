@@ -90,6 +90,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
 
   const runAction = async (action: MerchantOrderAction) => {
     if (!selected || busy) return;
+    const isCurrentSelection = queue.captureSelection(selected.id);
     if (action === "complete" && !window.confirm("确认该店铺履约单已经完成吗？")) return;
     setBusy(true);
     setNotice("");
@@ -102,7 +103,9 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
     const idempotencyKey = actionIntent.keyFor(JSON.stringify({ fulfillmentId:selected.id,...command }));
     try {
       await updateMerchantOrder(selected.id, command, idempotencyKey);
+      if (!isCurrentSelection()) return;
       const authoritative = await queue.refreshAfterWrite(selected.id);
+      if (!isCurrentSelection()) return;
       if (!authoritative) {
         setNotice("操作已提交，但权威状态重读失败；请重试读取详情后再判断结果");
         return;
@@ -113,6 +116,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
       actionIntent.confirm(idempotencyKey);
       setNotice(action === "ship" ? "权威状态确认：物流信息已提交" : "权威状态确认：店铺订单已更新");
     } catch (error) {
+      if (!isCurrentSelection()) return;
       setNotice(error instanceof Error ? error.message : "店铺订单处理失败");
     } finally {
       setBusy(false);

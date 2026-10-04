@@ -22,7 +22,8 @@ describe("useOrderQueue", () => {
 
   it("fails closed on an inconsistent continuation receipt", async () => {
     const list = vi.fn().mockResolvedValue({ items:[],next_cursor:null,has_more:true });
-    const { result } = renderHook(() => useOrderQueue("all",list,vi.fn()));
+    const detail = vi.fn();
+    const { result } = renderHook(() => useOrderQueue("all",list,detail));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe("订单队列续页协议无效");
     expect(result.current.items).toEqual([]);

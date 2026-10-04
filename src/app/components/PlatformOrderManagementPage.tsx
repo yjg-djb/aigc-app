@@ -75,6 +75,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
 
   const runAction = async (action: AdminOrderAction) => {
     if (!selected || busy) return;
+    const isCurrentSelection = queue.captureSelection(selected.id);
     setBusy(true);
     setNotice("");
     const command = {
@@ -86,7 +87,9 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
     const idempotencyKey = actionIntent.keyFor(JSON.stringify({ orderId:selected.id,...command }));
     try {
       await updateAdminOrder(selected.id, command, idempotencyKey);
+      if (!isCurrentSelection()) return;
       const authoritative = await queue.refreshAfterWrite(selected.id);
+      if (!isCurrentSelection()) return;
       if (!authoritative) {
         setNotice("操作已提交，但权威状态重读失败；请重试读取详情后再判断结果");
         return;
@@ -97,6 +100,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
       actionIntent.confirm(idempotencyKey);
       setNotice(action === "ship" ? "权威状态确认：订单已发货" : action === "cancel" ? "权威状态确认：待付款订单已关闭" : "权威状态确认：订单已更新");
     } catch (error) {
+      if (!isCurrentSelection()) return;
       setNotice(error instanceof Error ? error.message : "订单处理失败");
     } finally {
       setBusy(false);
