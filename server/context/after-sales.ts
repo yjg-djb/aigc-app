@@ -104,7 +104,33 @@ export function normalizeRefundInventoryCompensation(value:unknown):RefundInvent
 export function normalizeRefundInventoryCompensationAction(value:unknown):RefundInventoryCompensationActionInput{const body=object(value),action=String(body.action??"") as RefundInventoryCompensationActionInput["action"],note=text(body.note,500);if(!["approve","reject"].includes(action)||note.length<8)throw afterSaleError("库存补偿复核动作无效或说明少于 8 个字符",400,"REFUND_INVENTORY_COMPENSATION_ACTION_INVALID");return{action,note,idempotencyKey:requireAfterSaleUuid(body.idempotencyKey??body.idempotency_key,"幂等键")};}
 function afterSaleMutationKey(body:Readonly<Record<string,unknown>>,headerValue:unknown):string{const bodyKey=String(body.idempotencyKey??body.idempotency_key??"").trim().toLowerCase(),rawHeader=Array.isArray(headerValue)?headerValue[0]:headerValue,headerKey=String(rawHeader??"").trim().toLowerCase();if(!UUID.test(bodyKey)||bodyKey!==headerKey)throw afterSaleError("售后请求头与请求体的幂等键无效或不一致",400,"AFTER_SALE_IDEMPOTENCY_KEY_MISMATCH");return bodyKey;}
 export function normalizeAfterSaleCreate(value:unknown,headerValue:unknown):AfterSaleCreateInput{const body=object(value),requestType=String((body.requestType??body.request_type)||"") as AfterSaleType,reason=text(body.reason,1000),reasonCode=text(body.reasonCode??body.reason_code,80);if(!TYPES.has(requestType)||reason.length<4||!reasonCode)throw afterSaleError("售后类型、原因分类和说明必须完整",400,"AFTER_SALE_INPUT_INVALID");return{fulfillmentId:requireAfterSaleUuid(body.fulfillmentId??body.fulfillment_id,"履约单"),requestType,reasonCode,reason,evidence:object(body.evidence),idempotencyKey:afterSaleMutationKey(body,headerValue)};}
-export function normalizeAfterSaleAction(value:unknown,headerValue:unknown):AfterSaleActionInput{const body=object(value),approved=body.approvedAmount??body.approved_amount;return{action:text(body.action,80),note:text(body.note,1000),evidence:object(body.evidence),logistics:object(body.logistics),approvedAmount:approved==null||approved===""?null:Number(approved),idempotencyKey:afterSaleMutationKey(body,headerValue)};}
+function validApprovedAmount(value: unknown): value is number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return false;
+  const minor = Math.round(value * 100);
+  return Number.isSafeInteger(minor) && minor / 100 === value;
+}
+
+function normalizeApprovedAmount(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!/^\d+(?:\.\d{1,2})?$/u.test(text)) throw afterSaleError("核准退款金额必须为精确到分的有效金额", 400, "AFTER_SALE_APPROVED_AMOUNT_INVALID");
+    value = Number(text);
+  }
+  if (!validApprovedAmount(value)) throw afterSaleError("核准退款金额必须为精确到分的有效金额", 400, "AFTER_SALE_APPROVED_AMOUNT_INVALID");
+  return value;
+}
+
+/** Approval belongs to the platform's approve transition, never to evidence, return or refund commands. */
+export function assertAfterSaleApprovedAmount(role: AfterSaleRole, input: AfterSaleActionInput, requestedAmount?: number): void {
+  if (input.approvedAmount == null) return;
+  if (role !== "platform" || input.action !== "approve") throw afterSaleError("只有平台审核通过操作可以设置核准退款金额", 403, "AFTER_SALE_APPROVED_AMOUNT_FORBIDDEN");
+  if (!validApprovedAmount(input.approvedAmount) || (requestedAmount !== undefined && (!Number.isFinite(requestedAmount) || input.approvedAmount > requestedAmount))) {
+    throw afterSaleError("核准退款金额无效或超过申请金额", 400, "AFTER_SALE_APPROVED_AMOUNT_INVALID");
+  }
+}
+
+export function normalizeAfterSaleAction(value:unknown,headerValue:unknown):AfterSaleActionInput{const body=object(value),approved=body.approvedAmount??body.approved_amount;return{action:text(body.action,80),note:text(body.note,1000),evidence:object(body.evidence),logistics:object(body.logistics),approvedAmount:normalizeApprovedAmount(approved),idempotencyKey:afterSaleMutationKey(body,headerValue)};}
 export function normalizeRefundCommandWorkerId(value:unknown):string{const result=String(value??"").trim();if(!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/u.test(result))throw afterSaleError("退款命令 Worker 标识无效",500,"REFUND_COMMAND_WORKER_ID_INVALID");return result;}
 export function normalizeRefundCommandLeaseSeconds(value:unknown):number{const result=Number(value);if(!Number.isInteger(result)||result<5||result>300)throw afterSaleError("退款命令租约必须为 5 至 300 秒",500,"REFUND_COMMAND_LEASE_INVALID");return result;}
 export function normalizeAfterSaleMessage(value:unknown,role:AfterSaleRole,headerValue:unknown):AfterSaleMessageInput{const input=object(value),body=text(input.body,1000),audience=String(input.audience||"participants") as AfterSaleMessageInput["audience"],attachments=Array.isArray(input.attachments)?input.attachments.map(object):[];if(!body||!["participants","merchant_platform","platform_internal"].includes(audience))throw afterSaleError("售后消息内容不正确",400,"AFTER_SALE_MESSAGE_INVALID");if(attachments.length!==0)throw afterSaleError("售后消息附件尚未开放，请发送纯文本消息",409,"AFTER_SALE_MESSAGE_ATTACHMENTS_DISABLED");if(role==="consumer"&&audience!=="participants"||role==="merchant"&&audience==="platform_internal")throw afterSaleError("当前角色不能发送该可见范围的消息",403,"AFTER_SALE_MESSAGE_AUDIENCE_FORBIDDEN");return{body,audience,attachments:[],idempotencyKey:afterSaleMutationKey(input,headerValue)};}
