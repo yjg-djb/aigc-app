@@ -2,7 +2,7 @@ import type { TestFetch } from "./fetch.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { vi } from "vitest";
 
-export const safetyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+export const safetyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNQ7mUBIgYIBQAUOgLRQ6iALQAAAABJRU5ErkJggg==", "base64");
 export function safetyEnvironment() { return {
   AGENT_APP_REVIEW_MODE: "tencent-ims", AGENT_APP_REVIEW_SECRET_ID: "synthetic-secret-id", AGENT_APP_REVIEW_SECRET_KEY: "synthetic-secret-key-for-offline-tests",
   AGENT_APP_REVIEW_REGION: "ap-guangzhou", AGENT_APP_REVIEW_BIZ_TYPE: "synthetic_test", AGENT_APP_REVIEW_POLICY_VERSION: "synthetic-safety-v1",

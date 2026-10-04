@@ -8,18 +8,24 @@ from app.api.router import api_router
 from app.cache.redis import close_redis
 from app.config.settings import get_settings
 from app.database.session import close_database
+from app.image_generation.validation_owner import ImageValidationOwner
 from app.schemas.health import ServiceStatus
 from app.tasks.queue import configured_task_queues
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    validation_owner = ImageValidationOwner()
+    application.state.image_validation_owner = validation_owner
     try:
         async with configured_task_queues():
             yield
     finally:
-        await close_redis()
-        await close_database()
+        try:
+            await validation_owner.close()
+        finally:
+            await close_redis()
+            await close_database()
 
 
 settings = get_settings()

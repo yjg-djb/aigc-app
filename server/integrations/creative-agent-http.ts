@@ -4,7 +4,7 @@ const MAX_RESPONSE_BYTES=1_048_576;
 const MAX_RESPONSE_CHUNKS=4096;
 
 export function createCreativeAgentRequest(options:{readonly baseUrl:string;readonly token:string;readonly timeoutMs:number;readonly fetcher:typeof fetch}) {
-  return async function request(path:string,init:RequestInit={}):Promise<unknown> {
+  return async function request(path:string,init:RequestInit={},bodyMode:"json"|"binary"="json"):Promise<unknown> {
     const signal=init.signal;
     signal?.throwIfAborted();
     const controller=new AbortController();
@@ -40,13 +40,13 @@ export function createCreativeAgentRequest(options:{readonly baseUrl:string;read
     const reading=(async()=>{
       checkDeadline();
       const headers=new Headers(init.headers);headers.set("Accept","application/json");
-      if(init.body)headers.set("Content-Type","application/json");
+      if(init.body&&bodyMode==="json")headers.set("Content-Type","application/json");
       if(options.token)headers.set("Authorization",`Bearer ${options.token}`);
       const response=await options.fetcher(`${options.baseUrl}${path}`,{...init,headers,signal:controller.signal,redirect:"error"});
       try {
         checkDeadline();
         if(response.redirected)throw failure("Creative Agent 不允许重定向",502,"AI_ENGINE_UPSTREAM_FAILED");
-        if(!response.ok){
+        if(!response.ok&&bodyMode==="json"){
           const status=response.status;
           if(status===404)throw failure("Creative Agent 任务不存在",404,"AI_ENGINE_TASK_NOT_FOUND");
           if(status===400||status===409||status===422)throw failure("Creative Agent 拒绝了请求",422,"AI_ENGINE_REQUEST_REJECTED");
@@ -72,7 +72,9 @@ export function createCreativeAgentRequest(options:{readonly baseUrl:string;read
         try {
           const value:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks,bytes)));
           checkDeadline();
-          return value;
+          // Binary callers own their explicit protocol, including bounded non-2xx bodies.
+          // Existing JSON calls keep the prior response and status mapping unchanged.
+          return bodyMode==="binary"?{status:response.status,body:value}:value;
         }catch(error){if(error instanceof Error&&localErrors.has(error))throw error;throw invalid();}
       }catch(error){cancelBody(response.body);throw error;}
       finally{reader?.releaseLock();reader=undefined;}

@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import type { ImageValidator } from "../context/image-validation.ts";
 import {
   captureBeginPersonPhoto, capturePersonPhotoSource, personPhotoBytes, personPhotoError, personPhotoFingerprint,
   personPhotoHash, personPhotoId, personPhotoKeys, personPhotoReviewInput, personPhotoSnapshot, personPhotoStatus,
@@ -6,6 +7,7 @@ import {
 } from "../context/try-on-person-media.ts";
 
 export interface PersonPhotoOptions {
+  readonly imageValidator: ImageValidator;
   readonly retentionMs: number; readonly uploadTtlMs: number; readonly consentVersion: string;
   readonly readTtlMs?: number; readonly now?: () => number;
 }
@@ -14,7 +16,9 @@ export interface PersonPhotoOptions {
 export function createTryOnPersonMediaService(repository: PersonPhotoRepository, storage: PersonPhotoStorage,
   review: PersonPhotoReview, options: PersonPhotoOptions) {
   const now = options.now ?? Date.now, readTtl = options.readTtlMs ?? 60_000;
-  if (!Number.isSafeInteger(options.retentionMs) || options.retentionMs < 60_000 || options.retentionMs > 30 * 86400_000
+  const imageValidator = options.imageValidator;
+  if (!imageValidator || typeof imageValidator.validate !== "function"
+    || !Number.isSafeInteger(options.retentionMs) || options.retentionMs < 60_000 || options.retentionMs > 30 * 86400_000
     || !Number.isSafeInteger(options.uploadTtlMs) || options.uploadTtlMs < 1000 || options.uploadTtlMs > 900_000
     || options.uploadTtlMs > options.retentionMs || !Number.isSafeInteger(readTtl) || readTtl < 1000 || readTtl > 3600_000
     || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u.test(options.consentVersion)) throw personPhotoError("AI_PERSON_PHOTO_CONFIG_INVALID", 500);
@@ -41,6 +45,11 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
     if (personPhotoSnapshot(before.source) !== personPhotoSnapshot(after.source) || before.expiresAt !== after.expiresAt
       || Date.parse(after.expiresAt) <= now()) throw personPhotoError();
     return { bytes, contentType: after.source.contentType, sha256: after.source.sha256, expiresAt: after.expiresAt };
+  }
+  async function validate(source: PersonPhotoSource, bytes: Uint8Array, signal: AbortSignal) {
+    signal.throwIfAborted();
+    await imageValidator.validate({ sha256: source.sha256, byteLength: source.byteLength, contentType: source.contentType }, bytes, signal);
+    signal.throwIfAborted();
   }
   async function finishReview(source: PersonPhotoSource, token: string, dataId: string,
     decision: "allow" | "review" | "block", bytes: Uint8Array | null, signal: AbortSignal) {
@@ -70,6 +79,10 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
       const row = await get(ownerId, id), source = live(row);
       if (row.state !== "uploading" || Date.parse(source.uploadExpiresAt) <= now()) throw personPhotoError("AI_PERSON_PHOTO_UPLOAD_CLOSED", 409);
       const bytes = personPhotoBytes(source, received); signal.throwIfAborted();
+      await validate(source, bytes, signal);
+      const admitted = await get(ownerId, id); live(admitted); signal.throwIfAborted();
+      if (personPhotoSnapshot(admitted.source) !== personPhotoSnapshot(source) || admitted.state !== "uploading"
+        || Date.parse(source.uploadExpiresAt) <= now()) throw personPhotoError("AI_PERSON_PHOTO_UPLOAD_CLOSED", 409);
       await storage.writeQuarantine(source, bytes, signal);
       await read(source, true, signal);
       const after = await get(ownerId, id); live(after); signal.throwIfAborted();
@@ -81,7 +94,8 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
       // A prior uncertain write can only be recovered by verified read-back,
       // never by another provider call or another publication PUT.
       if (row.state === "publishing") {
-        await read(source, false, signal); signal.throwIfAborted();
+        const bytes = await read(source, false, signal); signal.throwIfAborted();
+        await validate(source, bytes, signal);
         return personPhotoStatus(await repository.publish(source), now());
       }
       if (row.state === "reviewing") {
@@ -94,6 +108,7 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
         if (completed.dataId !== input.dataId || !["allow", "review", "block"].includes(completed.decision))
           throw personPhotoError("AI_PERSON_PHOTO_REVIEW_INVALID", 502);
         const bytes = completed.decision === "allow" ? await read(source, true, signal) : null;
+        if (bytes) await validate(source, bytes, signal);
         return finishReview(source, row.claimToken, completed.dataId, completed.decision, bytes, signal);
       }
       if (row.state !== "uploading") return personPhotoStatus(row, now());
@@ -101,6 +116,7 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
       if (source.reviewScopeHash !== review.scopeHash || source.reviewPolicyVersion !== review.policyVersion)
         throw personPhotoError("AI_PERSON_PHOTO_REVIEW_POLICY_CHANGED", 409);
       const bytes = await read(source, true, signal), token = randomUUID(); signal.throwIfAborted();
+      await validate(source, bytes, signal);
       if (!await repository.claimReview(source, token)) return personPhotoStatus(await get(ownerId, id), now());
       const input = personPhotoReviewInput(source);
       let result;

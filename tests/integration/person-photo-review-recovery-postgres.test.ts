@@ -20,6 +20,7 @@ import { createTryOnRoutes } from "../../server/api/routes/try-on-routes.ts";
 import { sendError } from "../../server/api/http.mjs";
 import { safetyEnvironment, safetyPng, safetyTransport } from "../fixtures/agent-safety-review.ts";
 import { syntheticPrivateS3 } from "../fixtures/private-result-s3.ts";
+import { syntheticPersonPhotoImageValidator } from "../fixtures/person-photo-image-validator.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_PERSON_PHOTO_DATABASE_REQUIRED");
@@ -54,7 +55,7 @@ describe.skipIf(!url).sequential("personal photo completion recovers only its du
     await review.preflight(signal());
     const object = syntheticPrivateS3(2000); cleanup.push(() => object.storage.close());
     const repository = createPostgresTryOnPersonMediaRepository(database);
-    const options = { retentionMs: 3600000, uploadTtlMs: 300000, consentVersion: "synthetic-consent-v1" };
+    const options = { retentionMs: 3600000, uploadTtlMs: 300000, consentVersion: "synthetic-consent-v1", imageValidator: syntheticPersonPhotoImageValidator };
     const service = (repo: PersonPhotoRepository = createPostgresTryOnPersonMediaRepository(database), storage: PersonPhotoStorage = object.storage) =>
       createTryOnPersonMediaService(repo, storage, review, options);
     const photo = await service().begin(owner, { idempotencyKey: randomUUID(), sha256: personPhotoHash(safetyPng), byteLength: safetyPng.length,

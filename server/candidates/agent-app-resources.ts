@@ -16,6 +16,7 @@ import { createCreativeAgentArtifactAdapter } from "../integrations/creative-age
 import { createDisplayAgentArtifactAdapter } from "../integrations/display-agent-artifact-adapter.ts";
 import { createAgentRuntimeProgressReader } from "../integrations/agent-runtime-progress.ts";
 import { createCreativeAgentRequest } from "../integrations/creative-agent-http.ts";
+import { createCreativeAgentImageValidator } from "../integrations/creative-agent-image-validator.ts";
 import type { AgentAppHostConfiguration } from "./agent-app-configuration.ts";
 import { startAgentAppHost, type AgentAppHostResources } from "./agent-app-host.ts";
 import type { Logger } from "../api/observability.ts";
@@ -114,6 +115,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const identityFetch: typeof fetch = (url, init) => (transports.identity ?? fetch)(url, { ...init, redirect: "error" });
     const identity = createJwtIdentityProvider({ ...input.identity, fetch: identityFetch });
     const keys = createIdentityKeySetLoader({ url: input.identity.jwksUrl, fetcher: identityFetch, cacheTtlMs: 300000 });
+    const imageValidator = tryOnConfiguration ? createCreativeAgentImageValidator({ ...input.creative, timeoutMs: input.timeoutMs, fetcher: transports.agent ?? fetch }) : undefined;
     const storage = input.storage.provider === "aliyun-oss" ? createOssPrivateResultStorage(input.storage, transports.oss) : createPrivateResultStorage(input.storage, transports.storage);
     let database: ReturnType<typeof createPostgresDatabase>;
     try { database = createPostgresDatabase({ connectionString: input.databaseUrl, connectionTimeoutMs: 5000, maxConnections: 10, idleTimeoutMs: 30000 }); }
@@ -141,7 +143,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         const sources = createPostgresTryOnSourceRepository(database);
         const personal = createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database), storage, companyReview,
           { retentionMs: tryOnConfiguration.personalRetentionMs, uploadTtlMs: tryOnConfiguration.personalUploadTtlMs,
-            consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs });
+            consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs, imageValidator: imageValidator! });
         const imageMedia = createTryOnMediaService({ inspect: sources.inspect, storage, media, models: mediaRepository, personal,
           issueSourceGrant: (...args) => sourceGrants.issue(...args),
           catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog, mediaConfiguration.origin), ...mediaConfiguration, pathPrefix: mediaConfiguration.pathPrefix });
@@ -163,6 +165,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
           verifyManagedCompanyAssets(database, true),
+          ...(imageValidator ? [imageValidator.preflight(signal)] : []),
           Promise.resolve().then(async () => {
             const { snapshot } = await keys.read();
             const usable = snapshot.keys.some(key => typeof key.kid === "string" && ["RS256", "ES256", "EdDSA"].some(algorithm => {

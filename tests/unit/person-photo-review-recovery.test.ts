@@ -7,6 +7,7 @@ import { personPhotoError, personPhotoHash, personPhotoReviewInput, personPhotoS
   type PersonPhotoRecord, type PersonPhotoRepository, type PersonPhotoReview, type PersonPhotoSource, type PersonPhotoStorage } from "../../server/context/try-on-person-media.ts";
 import type { SafetyDecision, SafetyReviewInput, SafetyReviewJournal, SafetyReviewProvider } from "../../server/context/agent-safety-review.ts";
 import { safetyPng } from "../fixtures/agent-safety-review.ts";
+import { syntheticPersonPhotoImageValidator } from "../fixtures/person-photo-image-validator.ts";
 
 type Completed = { readonly dataId: string; readonly decision: SafetyDecision["decision"] };
 type RecoveryRepository = PersonPhotoRepository & { readCompletedReview(source: PersonPhotoSource, token: string): Promise<Completed | null> };
@@ -86,7 +87,7 @@ async function fixture(decision: SafetyDecision["decision"] = "allow") {
     remove: unexpected,
   } satisfies PersonPhotoStorage;
   const create = (currentReview: PersonPhotoReview = review) => createTryOnPersonMediaService(repository, storage, currentReview,
-    { retentionMs: 3600000, uploadTtlMs: 300000, consentVersion: "synthetic-v1", now: () => controls.now });
+    { retentionMs: 3600000, uploadTtlMs: 300000, consentVersion: "synthetic-v1", now: () => controls.now, imageValidator: syntheticPersonPhotoImageValidator });
   const service = create();
   const photo = await service.begin(owner, { idempotencyKey: randomUUID(), sha256: personPhotoHash(safetyPng), byteLength: safetyPng.length,
     contentType: "image/png", consent: { accepted: true, version: "synthetic-v1", purpose: "personal_try_on" } });

@@ -148,7 +148,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       tryOn:{sources:createPostgresTryOnSourceRepository(database),media:{readSource:unavailable,materialize:unavailable,resolveModel:unavailable},
         personal:createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database),h.object.storage,
           {scopeHash:"a".repeat(64),policyVersion:"synthetic-v1",reviewPersonal:unavailable},
-          {retentionMs:3600000,uploadTtlMs:60000,consentVersion:"synthetic-v1"}),sourceGrants:{readGrant:unavailable}},
+          {retentionMs:3600000,uploadTtlMs:60000,consentVersion:"synthetic-v1",imageValidator:{validate:unavailable}}),sourceGrants:{readGrant:unavailable}},
     };
     async function boot(overrides:Partial<AgentAppHostResources>={}) {
       const host=await startAgentAppHost({environment,openResources:async()=>({...resources,...overrides}),logger:{info:vi.fn(),warn:vi.fn(),error:vi.fn()}});
