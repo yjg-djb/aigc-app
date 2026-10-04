@@ -29,7 +29,7 @@ export function createAccountWriteScope(options: {
     if (!currentSummary.present || currentSummary.sessionBinding !== expectedSessionBinding) { dispose(); assertActive(); }
   }
   function scoped(request?: MobileApiRequestOptions): MobileApiRequestOptions {
-    return { ...request, signal: abort.signal, assertSessionBinding: () => { assertActive(); request?.assertSessionBinding?.(); } };
+    return { ...request, expectedSessionBinding: options.sessionBinding, signal: abort.signal, assertSessionBinding: () => { assertActive(); request?.assertSessionBinding?.(); } };
   }
   const client: MobileApiClient = {
     async request<T>(path: string, request?: MobileApiRequestOptions) {
