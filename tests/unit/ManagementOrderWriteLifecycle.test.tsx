@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MerchantOrderManagementPage } from "../../src/app/components/MerchantOrderManagementPage";
+
 import { PlatformOrderManagementPage } from "../../src/app/components/PlatformOrderManagementPage";
-import type { ApiOrder, ApiOrderFulfillment } from "../../src/app/features/orders/types";
+import type { ApiOrder } from "../../src/app/features/orders/types";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn(), update: vi.fn() }));
 vi.mock("../../src/app/features/orders/api", () => ({
@@ -10,14 +10,11 @@ vi.mock("../../src/app/features/orders/api", () => ({
   getMerchantOrder: api.detail, getAdminOrder: api.detail,
   updateMerchantOrder: api.update, updateAdminOrder: api.update,
 }));
-const store = { id: "store-one", name: "测试店铺", slug: "synthetic", store_type: "merchant" as const, status: "active" as const };
 const created_at = "2026-10-04T00:00:00Z";
 function order(id: string): ApiOrder {
   return { id, order_no: `OD-${id}`, status: "paid", payment_status: "paid", subtotal: 10, shipping_fee: 0, discount: 0, total: 10, currency: "CNY", created_at, order_items: [], admin_note: `note-${id}` };
 }
-function fulfillment(id: string): ApiOrderFulfillment {
-  return { id, order_id: `order-${id}`, store_id: store.id, store_name: store.name, status: "paid", subtotal: 10, created_at, order_items: [], merchant_note: `note-${id}`, orders: { id: `order-${id}`, order_no: `OD-${id}`, user_id: "buyer", payment_status: "paid", created_at } };
-}
+
 function deferred() {
   let resolve!: (value: unknown) => void;
   let reject!: (reason: Error) => void;
@@ -27,12 +24,12 @@ function deferred() {
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 
-describe.each(["merchant", "platform"] as const)("%s order write receipts", role => {
+describe("platform order write receipts", () => {
   function mount() {
-    const read = role === "merchant" ? fulfillment : order;
+    const read = order;
     api.list.mockResolvedValue({ items: ["one", "two"].map(id => ({ ...read(id), order_no: `OD-${id}`, item_count: 1, fulfillment_count: 1, order_created_at: created_at })), next_cursor: null, has_more: false });
     api.detail.mockImplementation(async (id: string) => read(id));
-    render(role === "merchant" ? <MerchantOrderManagementPage store={store} onBack={() => {}} /> : <PlatformOrderManagementPage onBack={() => {}} />);
+    render(<PlatformOrderManagementPage onBack={() => {}} />);
   }
   async function open(id: string) {
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(`OD-${id}`) }));
@@ -59,7 +56,7 @@ describe.each(["merchant", "platform"] as const)("%s order write receipts", role
     const write = deferred(); api.update.mockReturnValue(write.promise);
     mount(); await open("one");
     fireEvent.click(screen.getByRole("button", { name: "开始生产" }));
-    api.detail.mockResolvedValue(role === "merchant" ? { ...fulfillment("one"), status: "processing", merchant_note: "server confirmed" } : { ...order("one"), status: "processing", admin_note: "server confirmed" });
+    api.detail.mockResolvedValue({ ...order("one"), status: "processing", admin_note: "server confirmed" });
     await act(async () => write.resolve({}));
     expect(await screen.findByDisplayValue("server confirmed")).toBeInTheDocument();
     expect(screen.getByText(/权威状态确认/u)).toBeInTheDocument();

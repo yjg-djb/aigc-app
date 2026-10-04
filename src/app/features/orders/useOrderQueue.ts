@@ -47,7 +47,7 @@ export function useOrderQueue<TItem extends QueueItem, TDetail extends QueueItem
 
   const update = useCallback((change: (current: QueueState<TItem, TDetail>) => QueueState<TItem, TDetail>) => {
     if (activeScope.current !== scope) return;
-    setState(current => ({ ...change(current.scope === scope ? current : emptyQueue<TItem, TDetail>()), scope }));
+    setState(current => activeScope.current === scope ? ({ ...change(current.scope === scope ? current : emptyQueue<TItem, TDetail>()), scope }) : current);
   }, [scope]);
 
   const load = useCallback(async (cursor: string | null) => {
@@ -136,12 +136,21 @@ export function useOrderQueue<TItem extends QueueItem, TDetail extends QueueItem
     return readSelected(id, isSelected);
   }, [captureSelection, load, readSelected]);
 
+  // The caller has verified the exact write receipt against this detail. Keep it visible
+  // even if the list refresh fails, and invalidate older detail/page requests.
+  const acceptVerifiedDetail = useCallback((detail: TDetail) => {
+    if (!captureSelection(detail.id)()) return;
+    detailOwner.current = null;
+    update(state => ({ ...state, selected: detail, detailLoading: false, detailError: "" }));
+    void load(null);
+  }, [captureSelection, load, update]);
+
   const visible = state.scope === scope ? state : emptyQueue<TItem, TDetail>();
   const loadMore = () => visible.nextCursor ? load(visible.nextCursor) : Promise.resolve();
   return {
     items: visible.items, selected: visible.selected, loading: visible.loading, loadingMore: visible.loadingMore,
     detailLoading: visible.detailLoading, error: visible.error, continuationError: visible.continuationError, detailError: visible.detailError,
     hasMore: Boolean(visible.nextCursor), loadMore, retry: () => load(null), retryMore: loadMore,
-    open, close, refreshAfterWrite, captureSelection,
+    open, close, refreshAfterWrite, captureSelection, acceptVerifiedDetail,
   };
 }

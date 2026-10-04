@@ -8,6 +8,8 @@ import { createPostgresCommerceRepository } from "../../server/storage/postgres/
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
+import { randomUUID } from "node:crypto";
+import { assertMerchantAuthority, assertMerchantReceipt, decodeMerchantDetail, decodeMerchantReceipt, type MerchantCommand } from "../../src/app/features/orders/merchantOrderContract";
 
 const databaseUrl=process.env.TEST_DATABASE_URL;
 const suite=databaseUrl?describe:describe.skip;
@@ -110,4 +112,27 @@ suite.sequential("commerce PostgreSQL contract",()=>{
   });
   it("never lets an administrator fabricate payment or refund and projects atomic outbox notifications",async()=>{const order=(await repository.listOrders(buyerA.accountId,null,20)).items[0];const confirm:OrderAction={action:"confirm_payment",note:"",trackingCarrier:null,trackingNo:null,idempotencyKey:"76000000-0000-4000-8000-000000000003"},refund:OrderAction={...confirm,action:"refund",idempotencyKey:"76000000-0000-4000-8000-000000000004"};await expect(repository.transitionAdmin(admin.accountId,order?.id||"",confirm,commerceFingerprint(confirm))).rejects.toMatchObject({code:"PAYMENT_NOT_CONFIGURED",statusCode:503});await expect(repository.transitionAdmin(admin.accountId,order?.id||"",refund,commerceFingerprint(refund))).rejects.toMatchObject({code:"ORDER_REFUND_PROVIDER_REQUIRED",statusCode:503});await repository.dispatchOutbox(20);const notifications=await repository.listNotifications(buyerA.accountId,normalizeNotificationPage({limit:20},buyerA.accountId));expect(notifications.items.some(item=>item.type==="order")).toBe(true);expect(notifications.items.some(item=>item.type==="order_status")).toBe(true);});
   it("expires a pending payment once under competition, restores stock once, and records immutable evidence",async()=>{const cart=await repository.listCart(buyerB.accountId),cartItem=cart.items[0]!,input:CheckoutInput={items:[{product_id:productId,variant_id:variantId,quantity:cartItem.quantity,expected_price_version:priceVersion,customization:cartItem.customization}],addressId:null,expectedCartVersion:cart.version,note:"expiry contract"},key="76000000-0000-4000-8000-000000000020",created=await repository.createOrder(buyerB.accountId,input,key,commerceFingerprint(input));await database.query("update orders set payment_due_at=now()-interval '1 minute' where id=$1::uuid",[created.item.id]);expect((await Promise.all([repository.expirePendingOrders(10,buyerB.accountId),repository.expirePendingOrders(10,buyerB.accountId)])).sort()).toEqual([0,1]);expect(await repository.expirePendingOrders(10,buyerB.accountId)).toBe(0);expect(await repository.getOrderByIdempotencyKey(buyerB.accountId,key)).toMatchObject({status:"cancelled",payment_status:"unpaid"});expect((await database.query<{stock:number}>("select stock from product_variants where id=$1::uuid",[variantId])).rows[0]?.stock).toBe(10);expect((await database.query<{count:string}>("select count(*) from order_lifecycle_events where order_id=$1::uuid and event_type='pending_payment_expired'",[created.item.id])).rows[0]?.count).toBe("1");});
+  it("binds the merchant client confirmation to real PostgreSQL fulfillment transitions and idempotent replay", async () => {
+    const orderId = randomUUID(), fulfillmentId = randomUUID(), itemId = randomUUID();
+    await database.query("insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,'paid','paid',20,20,$4,repeat('b',64))", [orderId, `OD-MERCHANT-${orderId}`, buyerA.accountId, randomUUID()]);
+    await database.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'Commerce Store','paid',20)", [fulfillmentId, orderId, storeId]);
+    await database.query("insert into order_items(id,order_id,fulfillment_id,store_id,product_id,variant_id,product_name,quantity,unit_price,line_total,customization,price_version) values($1,$2,$3,$4,$5,$6,'Merchant authority fixture',1,20,20,'{}',$7)", [itemId, orderId, fulfillmentId, storeId, productId, variantId, priceVersion]);
+    let current = decodeMerchantDetail(await service.getMerchantOrder(merchant, fulfillmentId), storeId, fulfillmentId);
+    const original = current;
+    for (const action of ["start_processing", "ship", "complete"] as const) {
+      const command: MerchantCommand = { action, note: `本机合成履约检查 ${action}`, tracking_carrier: action === "start_processing" ? "" : "测试物流", tracking_no: action === "start_processing" ? "" : "LOCAL-PG-12345" }, key = randomUUID(), body = { ...command, idempotency_key: key };
+      const result = await service.transitionMerchant(merchant, fulfillmentId, body, key), receipt = decodeMerchantReceipt(result.item, storeId, fulfillmentId);
+      expect(result.replayed).toBe(false); assertMerchantReceipt(current, command, receipt);
+      const authority = decodeMerchantDetail(await service.getMerchantOrder(merchant, fulfillmentId), storeId, fulfillmentId);
+      assertMerchantAuthority(receipt, command, authority); expect(() => assertMerchantAuthority(receipt, command, original)).toThrow();
+      const replay = await service.transitionMerchant(merchant, fulfillmentId, body, key);
+      expect(replay.replayed).toBe(true); expect(decodeMerchantReceipt(replay.item, storeId, fulfillmentId)).toEqual(receipt);
+      await expect(service.transitionMerchant(merchant, fulfillmentId, { ...body, note: "不能改变同一请求内容" }, key)).rejects.toMatchObject({ statusCode: 409 });
+      current = authority;
+    }
+    expect(current.status).toBe("completed"); expect(current.tracking_no).toBe("LOCAL-PG-12345"); expect(current.orders).not.toHaveProperty("user_id");
+    expect((await database.query<{ count: string }>("select count(*) from commerce_action_idempotency where target_id=$1", [fulfillmentId])).rows[0]?.count).toBe("3");
+    const outsider = { ...merchant, accountId: randomUUID(), subject: `isolated-merchant-${randomUUID()}`, email: null };
+    await expect(service.getMerchantOrder(outsider, fulfillmentId)).rejects.toMatchObject({ statusCode: 404 });
+  });
 });

@@ -4,6 +4,10 @@ import type { ApiOrderFulfillment } from "../../src/app/features/orders/types";
 import { MerchantOrderManagementPage } from "../../src/app/components/MerchantOrderManagementPage";
 
 const h = vi.hoisted(() => ({ selected: null as ApiOrderFulfillment | null }));
+vi.mock("../../src/app/features/orders/useMerchantOrderConnection", () => {
+  const idle = { busy: false, intent: null, notice: "" };
+  return { useMerchantOrderConnection: () => ({ revision: 0, connection: { id: 1, api: { list: vi.fn(), read: vi.fn() }, actions: { subscribe: () => () => {}, getSnapshot: () => idle } } }) };
+});
 vi.mock("../../src/app/features/orders/useOrderQueue", () => ({ useOrderQueue: () => ({ selected: h.selected, items: [], close: vi.fn() }) }));
 vi.mock("../../src/app/features/orders/MerchantDesignDownload", () => ({ MerchantDesignDownload: ({ eligible }: { eligible: boolean }) => <button disabled={!eligible}>生产图测试入口</button> }));
 const store = { id: "store-1", name: "测试店铺", slug: "synthetic", store_type: "merchant" as const, status: "active" as const };

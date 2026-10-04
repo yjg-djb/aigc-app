@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -9,11 +9,6 @@ import {
   Search,
   Truck,
 } from "lucide-react";
-import {
-  getMerchantOrder,
-  listMerchantOrders,
-  updateMerchantOrder,
-} from "../features/orders/api";
 import type {
   MerchantOrderAction,
   MerchantOrderStatus,
@@ -22,7 +17,8 @@ import type {
 import type { MerchantStore } from "../features/merchant/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
-import { useOrderActionIntent } from "../features/orders/useOrderActionIntent";
+import { useMerchantOrderConnection, type MerchantConnection } from "../features/orders/useMerchantOrderConnection";
+import type { MerchantDetail } from "../features/orders/merchantOrderContract";
 import { MerchantDesignDownload } from "../features/orders/MerchantDesignDownload";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
@@ -61,16 +57,21 @@ function primaryAction(status: OrderFulfillmentStatus): { action: MerchantOrderA
 }
 
 export function MerchantOrderManagementPage({ store, onBack }: { store: MerchantStore; onBack: () => void }) {
+  const identity = useMerchantOrderConnection(store.id);
+  if (!identity.connection) return <section className="space-y-4 p-5"><p role="status" className="text-sm text-slate-700">{identity.message}</p><button type="button" onClick={identity.retry} className="min-h-11 rounded-xl bg-slate-950 px-4 text-sm text-white">重新核验身份</button><button type="button" onClick={onBack} className="ml-3 min-h-11 rounded-xl bg-slate-100 px-4 text-sm">返回市场</button></section>;
+  return <MerchantOrderWorkspace key={`${store.id}:${identity.revision}:${identity.connection.id}`} store={store} onBack={onBack} connection={identity.connection}/>;
+}
+
+function MerchantOrderWorkspace({ store, onBack, connection }: { store: MerchantStore; onBack: () => void; connection: MerchantConnection }) {
   const [status, setStatus] = useState<MerchantOrderStatus>("all");
-  const queue = useOrderQueue(status, listMerchantOrders, getMerchantOrder);
-  const actionIntent = useOrderActionIntent();
+  const queue = useOrderQueue(status, connection.api.list, connection.api.read);
+  const actionState = useSyncExternalStore(connection.actions.subscribe, connection.actions.getSnapshot);
   const selected = queue.selected;
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
   const [carrier, setCarrier] = useState("");
   const [trackingNo, setTrackingNo] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const busy = actionState.busy, locked = busy || Boolean(actionState.intent), notice = actionState.notice;
   const [afterSalesOpen,setAfterSalesOpen]=useState(false);
 
   const shownOrders = useMemo(() => {
@@ -80,7 +81,8 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
   }, [queue.items, query]);
 
   const openOrder = async (id: string) => {
-    setNotice("");
+    if (locked) return;
+    connection.actions.clearNotice();
     const order = await queue.open(id);
     if (!order) return;
     setNote(order.merchant_note || "");
@@ -89,58 +91,47 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
   };
 
   const runAction = async (action: MerchantOrderAction) => {
-    if (!selected || busy) return;
+    if (!selected || locked) return;
     const isCurrentSelection = queue.captureSelection(selected.id);
     if (action === "complete" && !window.confirm("确认该店铺履约单已经完成吗？")) return;
-    setBusy(true);
-    setNotice("");
     const command = {
       action,
       note: note.trim(),
       tracking_carrier: carrier.trim(),
       tracking_no: trackingNo.trim(),
     };
-    const idempotencyKey = actionIntent.keyFor(JSON.stringify({ fulfillmentId:selected.id,...command }));
-    try {
-      await updateMerchantOrder(selected.id, command, idempotencyKey);
-      if (!isCurrentSelection()) return;
-      const authoritative = await queue.refreshAfterWrite(selected.id);
-      if (!isCurrentSelection()) return;
-      if (!authoritative) {
-        setNotice("操作已提交，但权威状态重读失败；请重试读取详情后再判断结果");
-        return;
-      }
-      setNote(authoritative.merchant_note || "");
-      setCarrier(authoritative.tracking_carrier || "");
-      setTrackingNo(authoritative.tracking_no || "");
-      actionIntent.confirm(idempotencyKey);
-      setNotice(action === "ship" ? "权威状态确认：物流信息已提交" : "权威状态确认：店铺订单已更新");
-    } catch (error) {
-      if (!isCurrentSelection()) return;
-      setNotice(error instanceof Error ? error.message : "店铺订单处理失败");
-    } finally {
-      setBusy(false);
-    }
+    const authoritative = await connection.actions.run(selected, command);
+    if (authoritative && isCurrentSelection()) accept(authoritative);
+  };
+
+  const accept = (detail: MerchantDetail) => {
+    queue.acceptVerifiedDetail(detail);
+    setNote(detail.merchant_note || ""); setCarrier(detail.tracking_carrier || ""); setTrackingNo(detail.tracking_no || "");
+  };
+  const retryAction = async () => {
+    const id = actionState.intent?.original.id; if (!id) return;
+    const isSelected = queue.captureSelection(id), detail = await connection.actions.retry();
+    if (detail && isSelected()) accept(detail);
   };
 
   const mainAction = selected ? primaryAction(selected.status) : null;
   const MainActionIcon = mainAction?.icon || CheckCircle2;
 
-  if(afterSalesOpen)return <AfterSalesOperationsPage role="merchant" onBack={()=>setAfterSalesOpen(false)}/>;
+  if(afterSalesOpen)return <AfterSalesOperationsPage role="merchant" onBack={()=>{setAfterSalesOpen(false);if(selected)void openOrder(selected.id);else void queue.retry();}}/>;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
       <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
-        <button onClick={selected ? queue.close : onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
+        <button disabled={locked} onClick={selected ? () => { connection.actions.clearNotice(); queue.close(); } : onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
         <div className="min-w-0 px-2 text-center"><h1 className="truncate text-[18px] font-extrabold text-slate-950">店铺订单</h1><p className="max-w-[210px] truncate text-[10px] text-slate-400">{store.name} · 仅显示本店商品</p></div>
-        <button onClick={()=>setAfterSalesOpen(true)} aria-label="店铺售后" className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-700"><ClipboardList size={17} /></button>
+        <button disabled={locked} onClick={()=>setAfterSalesOpen(true)} aria-label="店铺售后" className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-700"><ClipboardList size={17} /></button>
       </header>
 
       <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">
         {!selected && (
           <>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {([['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
+              {([['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} disabled={locked} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
             </div>
             <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索店铺订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
 
@@ -151,7 +142,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
             ) : (
               <div className="space-y-3">
                 {shownOrders.map(order => (
-                  <button key={order.id} onClick={() => void openOrder(order.id)} className="min-h-11 w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
+                  <button key={order.id} disabled={locked} onClick={() => void openOrder(order.id)} className="min-h-11 w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
                     <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.order_created_at)} · {order.item_count} 个本店商品</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
                     <div className="mt-3 flex items-center justify-end"><strong className="text-[15px] text-slate-950">¥{Number(order.subtotal).toLocaleString("zh-CN")}</strong></div>
                   </button>
@@ -187,9 +178,9 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
             {mainAction && (
               <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
                 <h3 className="mb-3 text-[14px] font-extrabold text-slate-900">处理本店订单</h3>
-                {selected.status === "processing" && <div className="mb-2 grid grid-cols-2 gap-2"><input value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="物流公司 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /><input value={trackingNo} onChange={event => setTrackingNo(event.target.value)} placeholder="运单号 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /></div>}
-                <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="给平台和买家的履约备注（选填）" className="h-20 w-full resize-none rounded-[14px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
-                <button disabled={busy || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))} onClick={() => void runAction(mainAction.action)} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[12px] font-extrabold text-white disabled:opacity-35"><MainActionIcon size={15} />{busy ? "正在处理..." : mainAction.label}</button>
+                {selected.status === "processing" && <div className="mb-2 grid grid-cols-2 gap-2"><input aria-label="物流公司" maxLength={100} disabled={locked} value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="物流公司 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /><input aria-label="运单号" maxLength={120} disabled={locked} value={trackingNo} onChange={event => setTrackingNo(event.target.value)} placeholder="运单号 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /></div>}
+                <textarea aria-label="履约备注" maxLength={500} disabled={locked} value={note} onChange={event => setNote(event.target.value)} placeholder="给平台和买家的履约备注（选填）" className="h-20 w-full resize-none rounded-[14px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
+                <button disabled={locked || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))} onClick={() => void runAction(mainAction.action)} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[12px] font-extrabold text-white disabled:opacity-35"><MainActionIcon size={15} />{busy ? "正在处理..." : mainAction.label}</button>
               </section>
             )}
 
@@ -197,6 +188,8 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
           </>
         )}
 
+        {selected && !locked && <button type="button" disabled={queue.detailLoading} onClick={() => void openOrder(selected.id)} className="min-h-11 w-full rounded-xl bg-white px-4 text-sm font-semibold text-slate-900 ring-1 ring-slate-200">刷新当前履约详情</button>}
+        {actionState.intent && <section className="space-y-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><p>本次{actionState.intent.command.action === "ship" ? "发货" : "履约变更"}尚待服务端确认，原内容已锁定。保留当前页面可继续核对；重新进入后请先读取原订单。</p><p className="break-all">操作编号：{actionState.intent.key}</p><button type="button" disabled={busy} onClick={() => void retryAction()} className="min-h-11 rounded-xl bg-white px-4 font-semibold ring-1 ring-amber-300 disabled:opacity-50">{busy ? "正在核对…" : actionState.intent.receipt ? "仅重读履约结果" : "使用原操作重试"}</button></section>}
         {notice && <p role="status" aria-live="polite" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
       </main>
     </div>
