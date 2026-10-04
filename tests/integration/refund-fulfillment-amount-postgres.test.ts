@@ -37,9 +37,11 @@ async function order(subtotal = 50) {
   return { orderId, fulfillmentId };
 }
 
-async function approved(fulfillmentId: string, amount: number) {
+async function approved(fulfillmentId: string, amount: number, legacyAmount = false) {
   const input = { fulfillmentId, requestType: "refund_only" as const, reasonCode: "synthetic", reason: "Synthetic refund reason", evidence: {}, idempotencyKey: randomUUID() };
   const id = (await sales.create(buyer.accountId, input, afterSaleFingerprint(input))).item.id;
+  // Existing applications created before remaining-amount validation still require authorization-time protection.
+  if (legacyAmount) await db.query("update after_sale_requests set requested_amount=$2 where id=$1", [id, amount]);
   const accept = action("accept"), approve = action("approve", amount);
   await sales.transition(merchant.accountId, "merchant", id, accept, afterSaleFingerprint(accept));
   await sales.transition(admin.accountId, "platform", id, approve, afterSaleFingerprint(approve));
@@ -123,7 +125,7 @@ suite.sequential("refund fulfillment amount authority", () => {
   afterAll(async () => { await db?.close(); if (root) { try { if (created) await root.query(`drop database ${databaseName}`); } finally { await root.close(); } } });
 
   it.each(["stripe", "alipay", "wechatpay"] as const)("%s rejects a second refund exceeding this store's balance, even when the payment has sufficient balance", async provider => {
-    const s = await setup(provider), id = await approved(s.fulfillmentId, 20), before = await facts(id);
+    const s = await setup(provider), id = await approved(s.fulfillmentId, 20, true), before = await facts(id);
     await expect(s.authorize(id, randomUUID())).rejects.toMatchObject({ code: "REFUND_AMOUNT_EXCEEDS_FULFILLMENT_AVAILABLE" });
     expect(await facts(id)).toEqual(before);
     expect((await db.query("select sum(amount)::text as amount from payment_refunds where payment_id=$1 and status='succeeded'", [s.paymentId])).rows[0]).toEqual({ amount: "40.00" });
@@ -138,7 +140,7 @@ suite.sequential("refund fulfillment amount authority", () => {
 
   it.each(["pending", "processing", "succeeded"])("counts a stored %s reservation regardless of its provider or ticket status", async status => {
     const s = await setup("stripe"); await reserve(db, s, 6, status);
-    const id = await approved(s.fulfillmentId, 10), before = await facts(id);
+    const id = await approved(s.fulfillmentId, 10, true), before = await facts(id);
     await expect(s.authorize(id, randomUUID())).rejects.toMatchObject({ code: "REFUND_AMOUNT_EXCEEDS_FULFILLMENT_AVAILABLE" });
     expect(await facts(id)).toEqual(before);
   });

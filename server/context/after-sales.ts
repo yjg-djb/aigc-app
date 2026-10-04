@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
+import type { AfterSaleRefundBlockReason, AfterSaleRefundEligibility } from "./after-sale-refund-eligibility.ts";
 
 export type AfterSaleRole="consumer"|"merchant"|"platform";
 export type AfterSaleType="cancel_refund"|"refund_only"|"return_refund"|"exchange"|"reship";
@@ -48,6 +49,7 @@ export interface RefundInventoryOperationsPage{readonly asOf:string;readonly ite
 export interface RefundInventoryOperationsSummary{readonly windowDays:number;readonly pendingSlaMinutes:number;readonly windowStartedAt:string;readonly asOf:string;readonly totalEffects:number;readonly restoredEffects:number;readonly noActionEffects:number;readonly reconciliationEffects:number;readonly remediationUnrequestedEffects:number;readonly remediationPendingEffects:number;readonly remediationApprovedEffects:number;readonly remediationRetryableEffects:number;readonly remediationBlockedEffects:number;readonly overduePendingEffects:number;readonly restoredQuantity:number;readonly oldestReconciliationAt:string|null;readonly oldestPendingAt:string|null;}
 export interface AfterSalesRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
+  refundEligibility(actorId:string,fulfillmentId:string):Promise<AfterSaleRefundEligibility|null>;
   list(actorId:string,role:AfterSaleRole,query:AfterSaleListQuery):Promise<AfterSalePage>;
   get(actorId:string,role:AfterSaleRole,requestId:string):Promise<AfterSaleRequest|null>;
   create(actorId:string,input:AfterSaleCreateInput,fingerprint:string):Promise<{readonly item:AfterSaleRequest;readonly replayed:boolean}>;
@@ -75,6 +77,21 @@ const STATUSES=new Set<AfterSaleStatus>(["pending_merchant","awaiting_consumer",
 function object(value:unknown):Readonly<Record<string,unknown>>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Readonly<Record<string,unknown>>:{};}
 function text(value:unknown,max:number):string{const result=String(value??"").trim();if(result.length>max)throw afterSaleError("输入内容过长",400,"AFTER_SALE_INPUT_INVALID");return result;}
 export function afterSaleError(message:string,statusCode=400,code="AFTER_SALE_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
+export function requireAfterSaleRefundAmount(eligibility: AfterSaleRefundEligibility): number {
+  const messages: Record<AfterSaleRefundBlockReason, string> = {
+    AFTER_SALE_INELIGIBLE: "当前履约状态不能申请退款售后",
+    AFTER_SALE_ALREADY_ACTIVE: "该履约单已有处理中售后，请继续处理原申请",
+    PAYMENT_SOURCE_NOT_FOUND: "尚无可核实的成功支付记录，请刷新订单状态",
+    REFUND_PAYMENT_AMBIGUOUS: "订单存在多笔成功支付记录，请先核对支付归属",
+    REFUND_FULFILLMENT_BINDING_CONFLICT: "退款金额或币种归属异常，请先核对订单",
+    AFTER_SALE_NO_REFUNDABLE_AMOUNT: "当前履约单已无剩余可申请退款金额",
+  };
+  if (eligibility.reason) throw afterSaleError(messages[eligibility.reason], 409, eligibility.reason);
+  if (!eligibility.eligible || eligibility.available_amount == null || eligibility.available_amount <= 0) {
+    throw afterSaleError(messages.AFTER_SALE_NO_REFUNDABLE_AMOUNT, 409, "AFTER_SALE_NO_REFUNDABLE_AMOUNT");
+  }
+  return eligibility.available_amount;
+}
 export function requireAfterSaleUuid(value:unknown,label="资源"):string{const id=String(value||"").trim().toLowerCase();if(!UUID.test(id))throw afterSaleError(`${label}标识无效`,400,"INVALID_RESOURCE_ID");return id;}
 export function requireAfterSaleStatus(value:unknown):AfterSaleStatus|"all"{const status=String(value||"all") as AfterSaleStatus|"all";if(status!=="all"&&!STATUSES.has(status))throw afterSaleError("售后状态筛选不正确",400,"AFTER_SALE_STATUS_INVALID");return status;}
 function afterSaleListScopeHash(actorId:string,role:AfterSaleRole,status:AfterSaleStatus|"all",orderId:string|null):string{return createHash("sha256").update(`after-sale-list:${actorId}:${role}:${status}:${orderId??"all"}`).digest("hex").slice(0,24);}
