@@ -1,0 +1,54 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified profile receipt using only GET after an authority failure 8ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified preferences receipt using only GET after an authority failure 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed profile payload under the acknowledged original key without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed preferences payload under the acknowledged original key without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending profile proof with another key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending preferences proof with another key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not reuse a profile proof for a preferences operation with the same key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps normalized equivalent profile input bound to the original receipt 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > uses the existing immutable edit-session command to recover an acknowledged write without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache profile proof without the mutation Request ID 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache preferences proof without the mutation Request ID 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong status 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with missing replay metadata 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong bound field 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong version 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with incomplete decoded receipt 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a preferences receipt with wrong input 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a preferences receipt with malformed field 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > still repeats the original PATCH when no validated receipt was received 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > retains the verified original receipt after a later authority GET returns 403 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > retains the verified original receipt after a later authority GET returns 409 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps an acknowledged receipt when GET metadata is invalid and recovers with only another GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > rejects stale profile authority but preserves proof for a current GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > rejects stale preferences authority but preserves proof for a current GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > preserves existing authority semantics for current profile version 2 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > preserves existing authority semantics for current profile version 3 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > releases its single receipt after verified GET so a later explicit operation can proceed 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > serializes another mutation while the acknowledged authority read is still pending 55ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > aborts disposal during GET and never accepts its late response or revives the disposed repository 63ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not transfer a cached receipt into a new write scope after the old scope is disposed 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real profile editor command retryable after every acknowledged read failure 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real preferences editor command retryable after every acknowledged read failure 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > leaves a first PATCH 403 refusal and its original classification unchanged 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > leaves a first PATCH 409 refusal and its original classification unchanged 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps authentication failure on the sign-in path after a valid receipt 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx [ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx ]
+Error: Cannot find module '/@fs/C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx'
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  36 passed (36)
+   Start at  05:23:30
+   Duration  2.09s (transform 166ms, setup 0ms, import 295ms, tests 169ms, environment 1.27s)
+

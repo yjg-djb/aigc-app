@@ -1,0 +1,293 @@
+✖ connects real profile and preference writes while keeping sensitive account actions bounded (6.1817ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.4194
+
+✖ failing tests:
+
+test at ..\..\..\..\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\uiux42-phase46\check-static-contract.mjs:22:1
+✖ connects real profile and preference writes while keeping sensitive account actions bounded (6.1817ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const verified = await verify\(\)/. Input:
+  
+  'import { MobileApiError } from "../../platform/network/apiError.ts";\r\n' +
+    'import type { MobileApiClient, MobileApiResponse } from "../../platform/network/apiClient.ts";\r\n' +
+    'import { decodeAccountRights, type MobileAccountDeletion, type MobileAccountExport } from "./accountRights.ts";\r\n' +
+    '\r\n' +
+    'const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;\r\n' +
+    '\r\n' +
+    'export type MobileAccountProfile = {\r\n' +
+    '  readonly displayName: string;\r\n' +
+    '  readonly bio: string | null;\r\n' +
+    '  readonly avatarUrl: string | null;\r\n' +
+    '  readonly version: number;\r\n' +
+    '  readonly accountStatus: "active" | "deletion_scheduled" | "deletion_executing" | "deleted";\r\n' +
+    '  readonly updatedAt: string | null;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export type MobileAccountPreferences = {\r\n' +
+    '  readonly autoSaveCreations: boolean;\r\n' +
+    '  readonly publishPublicByDefault: boolean;\r\n' +
+    '  readonly personalizedRecommendations: boolean;\r\n' +
+    '  readonly analyticsConsent: boolean;\r\n' +
+    '  readonly discoverableProfile: boolean;\r\n' +
+    '  readonly version: number;\r\n' +
+    '  readonly updatedAt: string | null;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export type MobileAccountCenter = {\r\n' +
+    '  /** Absent on older API deployments; never derive this from a session binding. */\r\n' +
+    '  readonly accountId?: string | null;\r\n' +
+    '  readonly profile: MobileAccountProfile;\r\n' +
+    '  readonly preferences: MobileAccountPreferences;\r\n' +
+    '  readonly exportCount: number;\r\n' +
+    '  readonly hasDeletionRequest: boolean;\r\n' +
+    '  readonly exports: readonly MobileAccountExport[];\r\n' +
+    '  readonly deletion: MobileAccountDeletion | null;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export type VerifiedMobileAccount = {\r\n' +
+    '  readonly account: MobileAccountCenter;\r\n' +
+    '  readonly requestId: string;\r\n' +
+    '  readonly traceId: string | null;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export type MobileAccountProfileUpdate = {\r\n' +
+    '  readonly displayName: string;\r\n' +
+    '  readonly bio: string;\r\n' +
+    '  readonly avatarUrl: string;\r\n' +
+    '  readonly expectedVersion: number;\r\n' +
+    '  readonly idempotencyKey: string;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export type MobileAccountPreferencesUpdate = {\r\n' +
+    '  readonly autoSaveCreations: boolean;\r\n' +
+    '  readonly publishPublicByDefault: boolean;\r\n' +
+    '  readonly personalizedRecommendations: boolean;\r\n' +
+    '  readonly analyticsConsent: boolean;\r\n' +
+    '  readonly discoverableProfile: boolean;\r\n' +
+    '  readonly expectedVersion: number;\r\n' +
+    '  readonly idempotencyKey: string;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export type VerifiedMobileAccountMutation = VerifiedMobileAccount & {\r\n' +
+    '  readonly mutationRequestId: string;\r\n' +
+    '  readonly mutationTraceId: string | null;\r\n' +
+    '  readonly idempotencyKey: string;\r\n' +
+    '  readonly replayed: boolean;\r\n' +
+    '};\r\n' +
+    '\r\n' +
+    'export interface MobileAccountSessionRepository {\r\n' +
+    '  verify(): Promise<VerifiedMobileAccount>;\r\n' +
+    '  updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;\r\n' +
+    '  updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function record(value: unknown, label: string): Record<string, unknown> {\r\n' +
+    '  if (!value || typeof value !== "object" || Array.isArray(value)) {\r\n' +
+    '    throw protocolError(`${label}结构无效。`);\r\n' +
+    '  }\r\n' +
+    '  return value as Record<string, unknown>;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function stringValue(value: unknown, label: string): string {\r\n' +
+    '  if (typeof value !== "string") throw protocolError(`${label}格式无效。`);\r\n' +
+    '  return value;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function nullableString(value: unknown, label: string): string | null {\r\n' +
+    '  if (value === null) return null;\r\n' +
+    '  return stringValue(value, label);\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function positiveInteger(value: unknown, label: string): number {\r\n' +
+    '  if (!Number.isInteger(value) || Number(value) < 1) throw protocolError(`${label}格式无效。`);\r\n' +
+    '  return Number(value);\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function booleanValue(value: unknown, label: string): boolean {\r\n' +
+    '  if (typeof value !== "boolean") throw protocolError(`${label}格式无效。`);\r\n' +
+    '  return value;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function protocolError(message: string): MobileApiError {\r\n' +
+    '  return new MobileApiError({\r\n' +
+    '    kind: "protocol",\r\n' +
+    '    code: "ACCOUNT_RESPONSE_INVALID",\r\n' +
+    '    message,\r\n' +
+    '  });\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function configurationError(code: string, message: string): MobileApiError {\r\n' +
+    '  return new MobileApiError({ kind: "configuration", code, message });\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function positiveVersion(value: number): number {\r\n' +
+    '  if (!Number.isInteger(value) || value < 1) {\r\n' +
+    '    throw configurationError("ACCOUNT_VERSION_INVALID", "账号版本无效，请重新读取账号后再试。");\r\n' +
+    '  }\r\n' +
+    '  return value;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function idempotencyKey(value: string): string {\r\n' +
+    '  const normalized = value.trim().toLowerCase();\r\n' +
+    '  if (!UUID_PATTERN.test(normalized)) {\r\n' +
+    '    throw configurationError("ACCOUNT_IDEMPOTENCY_KEY_INVALID", "账号写入幂等键无效。");\r\n' +
+    '  }\r\n' +
+    '  return normalized;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function normalizedProfile(input: MobileAccountProfileUpdate): Readonly<Record<string, unknown>> {\r\n' +
+    '  const displayName = input.displayName.trim();\r\n' +
+    '  const bio = input.bio.trim();\r\n' +
+    '  const avatarUrl = input.avatarUrl.trim();\r\n' +
+    '  if (!displayName || displayName.length > 40) {\r\n' +
+    '    throw configurationError("ACCOUNT_PROFILE_INVALID", "昵称不能为空且不能超过 40 个字符。");\r\n' +
+    '  }\r\n' +
+    '  if (bio.length > 160) {\r\n' +
+    '    throw configurationError("ACCOUNT_PROFILE_INVALID", "个人简介不能超过 160 个字符。");\r\n' +
+    '  }\r\n' +
+    '  if (avatarUrl.length > 2_048) {\r\n' +
+    '    throw configurationError("ACCOUNT_AVATAR_URL_INVALID", "头像地址不能超过 2048 个字符。");\r\n' +
+    '  }\r\n' +
+    '  if (avatarUrl) {\r\n' +
+    '    try {\r\n' +
+    '      const parsed = new URL(avatarUrl);\r\n' +
+    '      if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("unsafe avatar URL");\r\n' +
+    '    } catch {\r\n' +
+    '      throw configurationError("ACCOUNT_AVATAR_URL_INVALID", "头像必须使用安全的 HTTPS 地址。");\r\n' +
+    '    }\r\n' +
+    '  }\r\n' +
+    '  return {\r\n' +
+    '    expected_version: positiveVersion(input.expectedVersion),\r\n' +
+    '    display_name: displayName,\r\n' +
+    '    bio: bio || null,\r\n' +
+    '    avatar_url: avatarUrl || null,\r\n' +
+    '    idempotency_key: idempotencyKey(input.idempotencyKey),\r\n' +
+    '  };\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function normalizedPreferences(input: MobileAccountPreferencesUpdate): Readonly<Record<string, unknown>> {\r\n' +
+    '  return {\r\n' +
+    '    expected_version: positiveVersion(input.expectedVersion),\r\n' +
+    '    auto_save_creations: input.autoSaveCreations,\r\n' +
+    '    publish_public_by_default: input.publishPublicByDefault,\r\n' +
+    '    personalized_recommendations: input.personalizedRecommendations,\r\n' +
+    '    analytics_consent: input.analyticsConsent,\r\n' +
+    '    discoverable_profile: input.discoverableProfile,\r\n' +
+    '    idempotency_key: idempotencyKey(input.idempotencyKey),\r\n' +
+    '  };\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function requiredRequestId(response: MobileApiResponse<unknown>, operation: string): string {\r\n' +
+    '  if (!response.requestId) {\r\n' +
+    '    throw new MobileApiError({\r\n' +
+    '      kind: "protocol",\r\n' +
+    '      code: "ACCOUNT_MUTATION_REQUEST_ID_MISSING",\r\n' +
+    '      message: `${operation}响应缺少可审计 Request ID，不能确认写入结果。`,\r\n' +
+    '      status: response.status,\r\n' +
+    '      traceId: response.traceId,\r\n' +
+    '    });\r\n' +
+    '  }\r\n' +
+    '  return response.requestId;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function requiredIdempotencyReceipt(response: MobileApiResponse<unknown>, key: string, operation: string): boolean {\r\n' +
+    '  const replayed = response.idempotencyReplayed;\r\n' +
+    '  if (response.status !== 200 || response.idempotencyKey !== key || replayed === null) {\r\n' +
+    '    throw new MobileApiError({\r\n' +
+    '      kind: "protocol",\r\n' +
+    '      code: "ACCOUNT_MUTATION_IDEMPOTENCY_RECEIPT_INVALID",\r\n' +
+    '      message: `${operation}响应缺少可验证的幂等回执，不能确认写入结果。`,\r\n' +
+    '      status: response.status,\r\n' +
+    '      traceId: response.traceId,\r\n' +
+    '      details: {\r\n' +
+    '        expectedKey: key,\r\n' +
+    '        receivedKey: response.idempotencyKey,\r\n' +
+    '        replayed,\r\n' +
+    '        expectedStatus: 200,\r\n' +
+    '        receivedStatus: response.status,\r\n' +
+    '      },\r\n' +
+    '    });\r\n' +
+    '  }\r\n' +
+    '  return replayed;\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function decodeProfile(value: unknown): MobileAccountProfile {\r\n' +
+    '  const profile = record(value, "账号资料");\r\n' +
+    '  const accountStatus = stringValue(profile.account_status, "账号状态");\r\n' +
+    '  if (!(["active", "deletion_scheduled", "deletion_executing", "deleted"] as const).includes(accountStatus as MobileAccountProfile["accountStatus"])) {\r\n' +
+    '    throw protocolError("账号状态格式无效。 ");\r\n' +
+    '  }\r\n' +
+    '  return {\r\n' +
+    '    displayName: stringValue(profile.display_name, "账号昵称"),\r\n' +
+    '    bio: nullableString(profile.bio, "个人简介"),\r\n' +
+    '    avatarUrl: nullableString(profile.avatar_url, "头像地址"),\r\n' +
+    '    version: positiveInteger(profile.version, "资料版本"),\r\n' +
+    '    accountStatus: accountStatus as MobileAccountProfile["accountStatus"],\r\n' +
+    '    updatedAt: nullableString(profile.updated_at, "资料更新时间"),\r\n' +
+    '  };\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function decodePreferences(value: unknown): MobileAccountPreferences {\r\n' +
+    '  const preferences = record(value, "账号偏好");\r\n' +
+    '  return {\r\n' +
+    '    autoSaveCreations: booleanValue(preferences.auto_save_creations, "自动保存偏好"),\r\n' +
+    '    publishPublicByDefault: booleanValue(preferences.publish_public_by_default, "默认公开偏好"),\r\n' +
+    '    personalizedRecommendations: booleanValue(preferences.personalized_recommendations, "个性化推荐偏好"),\r\n' +
+    '    analyticsConsent: booleanValue(preferences.analytics_consent, "统计授权偏好"),\r\n' +
+    '    discoverableProfile: booleanValue(preferences.discoverable_profile, "主页发现偏好"),\r\n' +
+    '    version: positiveInteger(preferences.version, "偏好版本"),\r\n' +
+    '    updatedAt: nullableString(preferences.updated_at, "偏好更新时间"),\r\n' +
+    '  };\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function decodeAccountCenter(value: unknown): MobileAccountCenter {\r\n' +
+    '  const center = record(value, "账号中心");\r\n' +
+    '  const rights = decodeAccountRights(center.exports, center.deletion);\r\n' +
+    '  const accountId = center.account_id === undefined ? null : stringValue(center.account_id, "账号 ID");\r\n' +
+    '  if (accountId !== null && !UUID_PATTERN.test(accountId)) throw protocolError("账号 ID 格式无效。");\r\n' +
+    '  return {\r\n' +
+    '    accountId,\r\n' +
+    '    profile: decodeProfile(center.profile),\r\n' +
+    '    preferences: decodePreferences(center.preferences),\r\n' +
+    '    exportCount: rights.exports.length,\r\n' +
+    '    hasDeletionRequest: rights.deletion !== null,\r\n' +
+    '    ...rights,\r\n' +
+    '  };\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'type AccountMutationReceipt = {\n' +
+    '  readonly kind: "profile" | "preferences";\n' +
+    '  readonly key: string;\n' +
+    '  readonly fingerprint: string;\n' +
+    '  readonly value: MobileAccountProfile | MobileAccountPreferences;\n' +
+    '  readonly requestId: string;\n' +
+    '  readonly traceId: string | null;\n' +
+    '  readonly replayed: boolean;\n' +
+    '};\n' +
+    '\n' +
+    'export function createAccountSessionRepository(\n' +
+    '  client: MobileApiClient,\n' +
+    '  options: { readonly signal?: AbortSignal } = {},\n' +
+    '): MobileAccountSessionRepository {\n' +
+    '  // The mounted write scope retains only its one acknowledged, unfinished operation.\n' +
+    '  let receipt: AccountMutationReceipt | null = null;\n' +
+    '  let flight: object | null = null;\n' +
+    '  options.signal?.addEventListener("abort", () => { receipt = null; }, { o'... 5775 more characters
+  
+      at eval (eval at <anonymous> (file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/check-static-contract.mjs:23:9), <anonymous>:36:10)
+      at async TestContext.<anonymous> (file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/check-static-contract.mjs:23:3)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { MobileApiError } from "../../platform/network/apiError.ts";\r\nimport type { MobileApiClient, MobileApiResponse } from "../../platform/network/apiClient.ts";\r\nimport { decodeAccountRights, type MobileAccountDeletion, type MobileAccountExport } from "./accountRights.ts";\r\n\r\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;\r\n\r\nexport type MobileAccountProfile = {\r\n  readonly displayName: string;\r\n  readonly bio: string | null;\r\n  readonly avatarUrl: string | null;\r\n  readonly version: number;\r\n  readonly accountStatus: "active" | "deletion_scheduled" | "deletion_executing" | "deleted";\r\n  readonly updatedAt: string | null;\r\n};\r\n\r\nexport type MobileAccountPreferences = {\r\n  readonly autoSaveCreations: boolean;\r\n  readonly publishPublicByDefault: boolean;\r\n  readonly personalizedRecommendations: boolean;\r\n  readonly analyticsConsent: boolean;\r\n  readonly discoverableProfile: boolean;\r\n  readonly version: number;\r\n  readonly updatedAt: string | null;\r\n};\r\n\r\nexport type MobileAccountCenter = {\r\n  /** Absent on older API deployments; never derive this from a session binding. */\r\n  readonly accountId?: string | null;\r\n  readonly profile: MobileAccountProfile;\r\n  readonly preferences: MobileAccountPreferences;\r\n  readonly exportCount: number;\r\n  readonly hasDeletionRequest: boolean;\r\n  readonly exports: readonly MobileAccountExport[];\r\n  readonly deletion: MobileAccountDeletion | null;\r\n};\r\n\r\nexport type VerifiedMobileAccount = {\r\n  readonly account: MobileAccountCenter;\r\n  readonly requestId: string;\r\n  readonly traceId: string | null;\r\n};\r\n\r\nexport type MobileAccountProfileUpdate = {\r\n  readonly displayName: string;\r\n  readonly bio: string;\r\n  readonly avatarUrl: string;\r\n  readonly expectedVersion: number;\r\n  readonly idempotencyKey: string;\r\n};\r\n\r\nexport type MobileAccountPreferencesUpdate = {\r\n  readonly autoSaveCreations: boolean;\r\n  readonly publishPublicByDefault: boolean;\r\n  readonly personalizedRecommendations: boolean;\r\n  readonly analyticsConsent: boolean;\r\n  readonly discoverableProfile: boolean;\r\n  readonly expectedVersion: number;\r\n  readonly idempotencyKey: string;\r\n};\r\n\r\nexport type VerifiedMobileAccountMutation = VerifiedMobileAccount & {\r\n  readonly mutationRequestId: string;\r\n  readonly mutationTraceId: string | null;\r\n  readonly idempotencyKey: string;\r\n  readonly replayed: boolean;\r\n};\r\n\r\nexport interface MobileAccountSessionRepository {\r\n  verify(): Promise<VerifiedMobileAccount>;\r\n  updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;\r\n  updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;\r\n}\r\n\r\nfunction record(value: unknown, label: string): Record<string, unknown> {\r\n  if (!value || typeof value !== "object" || Array.isArray(value)) {\r\n    throw protocolError(`${label}结构无效。`);\r\n  }\r\n  return value as Record<string, unknown>;\r\n}\r\n\r\nfunction stringValue(value: unknown, label: string): string {\r\n  if (typeof value !== "string") throw protocolError(`${label}格式无效。`);\r\n  return value;\r\n}\r\n\r\nfunction nullableString(value: unknown, label: string): string | null {\r\n  if (value === null) return null;\r\n  return stringValue(value, label);\r\n}\r\n\r\nfunction positiveInteger(value: unknown, label: string): number {\r\n  if (!Number.isInteger(value) || Number(value) < 1) throw protocolError(`${label}格式无效。`);\r\n  return Number(value);\r\n}\r\n\r\nfunction booleanValue(value: unknown, label: string): boolean {\r\n  if (typeof value !== "boolean") throw protocolError(`${label}格式无效。`);\r\n  return value;\r\n}\r\n\r\nfunction protocolError(message: string): MobileApiError {\r\n  return new MobileApiError({\r\n    kind: "protocol",\r\n    code: "ACCOUNT_RESPONSE_INVALID",\r\n    message,\r\n  });\r\n}\r\n\r\nfunction configurationError(code: string, message: string): MobileApiError {\r\n  return new MobileApiError({ kind: "configuration", code, message });\r\n}\r\n\r\nfunction positiveVersion(value: number): number {\r\n  if (!Number.isInteger(value) || value < 1) {\r\n    throw configurationError("ACCOUNT_VERSION_INVALID", "账号版本无效，请重新读取账号后再试。");\r\n  }\r\n  return value;\r\n}\r\n\r\nfunction idempotencyKey(value: string): string {\r\n  const normalized = value.trim().toLowerCase();\r\n  if (!UUID_PATTERN.test(normalized)) {\r\n    throw configurationError("ACCOUNT_IDEMPOTENCY_KEY_INVALID", "账号写入幂等键无效。");\r\n  }\r\n  return normalized;\r\n}\r\n\r\nfunction normalizedProfile(input: MobileAccountProfileUpdate): Readonly<Record<string, unknown>> {\r\n  const displayName = input.displayName.trim();\r\n  const bio = input.bio.trim();\r\n  const avatarUrl = input.avatarUrl.trim();\r\n  if (!displayName || displayName.length > 40) {\r\n    throw configurationError("ACCOUNT_PROFILE_INVALID", "昵称不能为空且不能超过 40 个字符。");\r\n  }\r\n  if (bio.length > 160) {\r\n    throw configurationError("ACCOUNT_PROFILE_INVALID", "个人简介不能超过 160 个字符。");\r\n  }\r\n  if (avatarUrl.length > 2_048) {\r\n    throw configurationError("ACCOUNT_AVATAR_URL_INVALID", "头像地址不能超过 2048 个字符。");\r\n  }\r\n  if (avatarUrl) {\r\n    try {\r\n      const parsed = new URL(avatarUrl);\r\n      if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("unsafe avatar URL");\r\n    } catch {\r\n      throw configurationError("ACCOUNT_AVATAR_URL_INVALID", "头像必须使用安全的 HTTPS 地址。");\r\n    }\r\n  }\r\n  return {\r\n    expected_version: positiveVersion(input.expectedVersion),\r\n    display_name: displayName,\r\n    bio: bio || null,\r\n    avatar_url: avatarUrl || null,\r\n    idempotency_key: idempotencyKey(input.idempotencyKey),\r\n  };\r\n}\r\n\r\nfunction normalizedPreferences(input: MobileAccountPreferencesUpdate): Readonly<Record<string, unknown>> {\r\n  return {\r\n    expected_version: positiveVersion(input.expectedVersion),\r\n    auto_save_creations: input.autoSaveCreations,\r\n    publish_public_by_default: input.publishPublicByDefault,\r\n    personalized_recommendations: input.personalizedRecommendations,\r\n    analytics_consent: input.analyticsConsent,\r\n    discoverable_profile: input.discoverableProfile,\r\n    idempotency_key: idempotencyKey(input.idempotencyKey),\r\n  };\r\n}\r\n\r\nfunction requiredRequestId(response: MobileApiResponse<unknown>, operation: string): string {\r\n  if (!response.requestId) {\r\n    throw new MobileApiError({\r\n      kind: "protocol",\r\n      code: "ACCOUNT_MUTATION_REQUEST_ID_MISSING",\r\n      message: `${operation}响应缺少可审计 Request ID，不能确认写入结果。`,\r\n      status: response.status,\r\n      traceId: response.traceId,\r\n    });\r\n  }\r\n  return response.requestId;\r\n}\r\n\r\nfunction requiredIdempotencyReceipt(response: MobileApiResponse<unknown>, key: string, operation: string): boolean {\r\n  const replayed = response.idempotencyReplayed;\r\n  if (response.status !== 200 || response.idempotencyKey !== key || replayed === null) {\r\n    throw new MobileApiError({\r\n      kind: "protocol",\r\n      code: "ACCOUNT_MUTATION_IDEMPOTENCY_RECEIPT_INVALID",\r\n      message: `${operation}响应缺少可验证的幂等回执，不能确认写入结果。`,\r\n      status: response.status,\r\n      traceId: response.traceId,\r\n      details: {\r\n        expectedKey: key,\r\n        receivedKey: response.idempotencyKey,\r\n        replayed,\r\n        expectedStatus: 200,\r\n        receivedStatus: response.status,\r\n      },\r\n    });\r\n  }\r\n  return replayed;\r\n}\r\n\r\nfunction decodeProfile(value: unknown): MobileAccountProfile {\r\n  const profile = record(value, "账号资料");\r\n  const accountStatus = stringValue(profile.account_status, "账号状态");\r\n  if (!(["active", "deletion_scheduled", "deletion_executing", "deleted"] as const).includes(accountStatus as MobileAccountProfile["accountStatus"])) {\r\n    throw protocolError("账号状态格式无效。 ");\r\n  }\r\n  return {\r\n    displayName: stringValue(profile.display_name, "账号昵称"),\r\n    bio: nullableString(profile.bio, "个人简介"),\r\n    avatarUrl: nullableString(profile.avatar_url, "头像地址"),\r\n    version: positiveInteger(profile.version, "资料版本"),\r\n    accountStatus: accountStatus as MobileAccountProfile["accountStatus"],\r\n    updatedAt: nullableString(profile.updated_at, "资料更新时间"),\r\n  };\r\n}\r\n\r\nfunction decodePreferences(value: unknown): MobileAccountPreferences {\r\n  const preferences = record(value, "账号偏好");\r\n  return {\r\n    autoSaveCreations: booleanValue(preferences.auto_save_creations, "自动保存偏好"),\r\n    publishPublicByDefault: booleanValue(preferences.publish_public_by_default, "默认公开偏好"),\r\n    personalizedRecommendations: booleanValue(preferences.personalized_recommendations, "个性化推荐偏好"),\r\n    analyticsConsent: booleanValue(preferences.analytics_consent, "统计授权偏好"),\r\n    discoverableProfile: booleanValue(preferences.discoverable_profile, "主页发现偏好"),\r\n    version: positiveInteger(preferences.version, "偏好版本"),\r\n    updatedAt: nullableString(preferences.updated_at, "偏好更新时间"),\r\n  };\r\n}\r\n\r\nfunction decodeAccountCenter(value: unknown): MobileAccountCenter {\r\n  const center = record(value, "账号中心");\r\n  const rights = decodeAccountRights(center.exports, center.deletion);\r\n  const accountId = center.account_id === undefined ? null : stringValue(center.account_id, "账号 ID");\r\n  if (accountId !== null && !UUID_PATTERN.test(accountId)) throw protocolError("账号 ID 格式无效。");\r\n  return {\r\n    accountId,\r\n    profile: decodeProfile(center.profile),\r\n    preferences: decodePreferences(center.preferences),\r\n    exportCount: rights.exports.length,\r\n    hasDeletionRequest: rights.deletion !== null,\r\n    ...rights,\r\n  };\r\n}\r\n\r\ntype AccountMutationReceipt = {\n  readonly kind: "profile" | "preferences";\n  readonly key: string;\n  readonly fingerprint: string;\n  readonly value: MobileAccountProfile | MobileAccountPreferences;\n  readonly requestId: string;\n  readonly traceId: string | null;\n  readonly replayed: boolean;\n};\n\nexport function createAccountSessionRepository(\n  client: MobileApiClient,\n  options: { readonly signal?: AbortSignal } = {},\n): MobileAccountSessionRepository {\n  // The mounted write scope retains only its one acknowledged, unfinished operation.\n  let receipt: AccountMutationReceipt | null = null;\n  let flight: object | null = null;\n  options.signal?.addEventListener("abort", () => { receipt = null; }, { o'... 5775 more characters,
+    expected: /const verified = await verify\(\)/,
+    operator: 'match',
+    diff: 'simple'
+  }

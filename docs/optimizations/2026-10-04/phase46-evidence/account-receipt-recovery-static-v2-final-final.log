@@ -1,0 +1,11 @@
+✔ writes account profile with version and idempotency before an authoritative re-read (6.4255ms)
+✔ connects real profile and preference writes while keeping sensitive account actions bounded (4.1342ms)
+✔ routes approved OIDC and SecureStore only through the platform adapter and formal provider (10.9333ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 574.6487

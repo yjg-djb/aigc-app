@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+  "uniquePassingChecks": 991,
+  "newChecksIncluded": 36,
+  "breakdown": {
+    "nodeContractsIncluding66ExistingAccountCases": 940,
+    "newReceiptRecovery": 36,
+    "phase45CredentialBinding": 15
+  },
+  "deduplication": "940+36+15=991. Stage 51 repeat actual 51; all 66 separately run existing account cases and the three adapted old cases already belong to 940.",
+  "baseline": {
+    "failed": 9,
+    "passed": 0
+  },
+  "additionalRealHookRed": {
+    "failed": 2,
+    "passed": 34
+  },
+  "firstActualFullContracts": {
+    "passed": 938,
+    "failed": 2,
+    "cause": "Existing source-shape assertion and request fixture did not allow optional AbortSignal; original guarantees retained and same-signal assertions added."
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2283,
+    "errors": 0,
+    "warnings": 99
+  },
+  "limitations": [
+    "Only same surviving repository/write scope; no durable/global store",
+    "Provider verify/refresh actively replace the scope; real unmount/restart and outer summary failure are not recovered by this cache",
+    "Authority version >= mutation version retains prior semantics, not proof that original desired fields remain final",
+    "Synthetic HTTP and native boundaries, not real account or phone validation"
+  ]
+}

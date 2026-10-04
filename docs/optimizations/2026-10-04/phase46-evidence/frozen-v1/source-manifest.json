@@ -1,0 +1,36 @@
+{
+  "phase": 46,
+  "status": "staged_frozen_pending_root_sync",
+  "baselineSource": "d11087707cdda1c94f5b33ccce913865de7e3531",
+  "prerequisite": "Phase45 credential binding; its frozen scope is the baseline, not a second Phase46 credential fix.",
+  "files": [
+    {
+      "path": "apps/mobile/src/shared/account/accountSessionRepository.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\src\\shared\\account\\accountSessionRepository.ts",
+      "stagedSha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "originalSha256": "183ec9756b8da7cbb68baf5a8d1a0171f3496012ceccedfa9a9ee641276c6baf",
+      "bytes": 16619
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\src\\shared\\account\\accountWriteScope.ts",
+      "stagedSha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "originalSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9",
+      "bytes": 2524
+    },
+    {
+      "path": "apps/mobile/tests/account-receipt-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\tests\\account-receipt-recovery.test.tsx",
+      "stagedSha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "originalSha256": null,
+      "bytes": 20359
+    },
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\scripts\\mobile-contracts.test.mjs",
+      "stagedSha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2",
+      "originalSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+      "bytes": 283846
+    }
+  ]
+}

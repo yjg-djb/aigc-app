@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+  "baselineCommit": "a0dd82174f5d83cdc072df76b771cd55af961a1a",
+  "checkpoint": "checkpoint/uiux-42-phase46-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "ce20eea7d9bc0f7446ff2f6c84c182e6fbec3308d461aee50fa5000cac8cef0c",
+      "gitBlob": "e2a3f6dbc0ac01e3d75d39443fede5848949133e"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountSessionRepository.ts",
+      "sha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "gitBlob": "805fea1ac623f8c2b0ab03e9ddbd6493d0540f78"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "sha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "gitBlob": "e5ab617416183a7ee77562bd7dee48898966109d"
+    },
+    {
+      "path": "apps/mobile/tests/account-receipt-recovery.test.tsx",
+      "sha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "gitBlob": "e98afae421c1ce67ab5969d7835ecb9877963165"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI/JSX/styles",
+    "API protocol",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real account writes",
+    "automation"
+  ]
+}

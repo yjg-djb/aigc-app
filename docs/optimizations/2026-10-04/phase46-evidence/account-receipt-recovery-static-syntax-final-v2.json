@@ -1,0 +1,16 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "--check",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\scripts\\mobile-contracts.test.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "static-syntax",
+  "startedAt": "2026-10-04T21:32:13.396042+00:00",
+  "finishedAt": "2026-10-04T21:32:13.459695+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-syntax-final-v2.log",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+}

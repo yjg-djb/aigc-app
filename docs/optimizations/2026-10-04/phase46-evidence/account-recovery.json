@@ -1,0 +1,20 @@
+{
+  "name": "account-recovery",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/account-receipt-recovery.test.tsx",
+    "apps/mobile/tests/account-write-credential-binding.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "a0dd82174f5d83cdc072df76b771cd55af961a1a",
+  "elapsedSeconds": 3.81,
+  "rawLog": "account-recovery.txt",
+  "rawBytes": 7487,
+  "sha256": "12648e8e3314f5b2f49acd2e3ed7c300e08f8fbecac3df7baf45071a796a816d"
+}

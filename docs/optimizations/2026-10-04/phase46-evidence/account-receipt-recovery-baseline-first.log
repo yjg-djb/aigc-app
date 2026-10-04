@@ -1,0 +1,147 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified profile receipt using only GET after an authority failure 22ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified preferences receipt using only GET after an authority failure 2ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed profile payload under the acknowledged original key without another PATCH 1ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed preferences payload under the acknowledged original key without another PATCH 1ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending profile proof with another key 1ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending preferences proof with another key 1ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not reuse a profile proof for a preferences operation with the same key 1ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps normalized equivalent profile input bound to the original receipt 1ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > uses the existing immutable edit-session command to recover an acknowledged write without another PATCH 2ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified profile receipt using only GET after an authority failure
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified preferences receipt using only GET after an authority failure
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:36:65
+     34| it.each(['profile', 'preferences'] as const)('recovers a verified %s r…
+     35|   const h = harness(); await expect(h.invoke(operation)).rejects.toMat…
+     36|   const result = await h.invoke(operation); expect(h.patches()).toHave…
+       |                                                                 ^
+     37|   expect(result).toMatchObject({ idempotencyKey: key, mutationRequestI…
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed profile payload under the acknowledged original key without another PATCH
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed preferences payload under the acknowledged original key without another PATCH
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:42:23
+     40|   const h = harness(); await expect(h.invoke(operation)).rejects.toMat…
+     41|   const result = await h.invoke(operation, operation === 'profile' ? {…
+     42|   expect(h.patches()).toHaveLength(1); expect(result).toMatchObject({ …
+       |                       ^
+     43|   await h.invoke(operation); expect(h.patches()).toHaveLength(1); h.sc…
+     44| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending profile proof with another key
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending preferences proof with another key
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:48:23
+     46|   const h = harness(); await expect(h.invoke(operation)).rejects.toMat…
+     47|   const result = await h.invoke(operation, { idempotencyKey: '46000000…
+     48|   expect(h.patches()).toHaveLength(1); expect(result).toMatchObject({ …
+       |                       ^
+     49|   await h.invoke(operation); expect(h.patches()).toHaveLength(1); h.sc…
+     50| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not reuse a profile proof for a preferences operation with the same key
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:54:23
+     52|   const h = harness(); await expect(h.invoke('profile')).rejects.toMat…
+     53|   const result = await h.invoke('preferences').then(value => ({ value …
+     54|   expect(h.patches()).toHaveLength(1); expect(result).toMatchObject({ …
+       |                       ^
+     55|   await h.invoke('profile'); expect(h.patches()).toHaveLength(1); h.sc…
+     56| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps normalized equivalent profile input bound to the original receipt
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:60:23
+     58|   const h = harness(); await expect(h.invoke('profile')).rejects.toMat…
+     59|   await h.invoke('profile', { displayName: ` ${profileInput.displayNam…
+     60|   expect(h.patches()).toHaveLength(1); h.scope.dispose();
+       |                       ^
+     61| });
+     62| it('uses the existing immutable edit-session command to recover an ack…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > uses the existing immutable edit-session command to recover an acknowledged write without another PATCH
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:69:23
+     67|   if (!retry || retry.command.kind !== 'profile') throw Error('Missing…
+     68|   h.allowRead(); const result = await h.scope.repository.updateProfile…
+     69|   expect(h.patches()).toHaveLength(1); expect(editor.pendingKind()).to…
+       |                       ^
+     70| });
+     71|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed (9)
+   Start at  05:08:03
+   Duration  365ms (transform 132ms, setup 0ms, import 167ms, tests 33ms, environment 0ms)
+

@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "--import",
+    "file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/register-overlay.mjs",
+    "--test",
+    "--test-name-pattern=writes account profile with version|connects real profile and preference writes|routes approved OIDC",
+    "apps/mobile/scripts/mobile-contracts.test.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "static-v2-final",
+  "startedAt": "2026-10-04T21:31:51.979270+00:00",
+  "finishedAt": "2026-10-04T21:31:52.618749+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-v2-final-final.log",
+  "sha256": "06f7481dc750a83a32137f03f9adb51081a972e4fb67d0204665d9e8e5d47085",
+  "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+}

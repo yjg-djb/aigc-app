@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { readFile as fsReadFile } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import test from 'node:test';
+const stage = fileURLToPath(new URL('.', import.meta.url));
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/';
+const relative = 'apps/mobile/scripts/mobile-contracts.test.mjs';
+const original = process.argv.includes('--baseline');
+const source = readFileSync(`${stage}${original ? 'baseline/' : ''}${relative}`, 'utf8');
+const title = 'connects real profile and preference writes while keeping sensitive account actions bounded';
+const prefix = `test("${title}", async () => {`;
+const start = source.indexOf(prefix), end = source.indexOf('\n});', start);
+assert.ok(start >= 0 && end > start, 'The existing complete test body must be found');
+const body = source.slice(start + prefix.length, end).replaceAll('import.meta.url', 'actualTestUrl');
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+async function readFile(url, encoding) {
+  const path = fileURLToPath(url).replaceAll('\\', '/');
+  const staged = path.startsWith(actual) ? `${stage}${path.slice(actual.length)}` : null;
+  return fsReadFile(staged && existsSync(staged) ? staged : url, encoding);
+}
+test(title, async () => {
+  await new AsyncFunction('assert', 'readFile', 'actualTestUrl', body)(assert, readFile, pathToFileURL(`${actual}${relative}`).href);
+});

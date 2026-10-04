@@ -1,0 +1,13 @@
+{
+  "kind": "staged_static_contract_verification",
+  "file": "apps/mobile/scripts/mobile-contracts.test.mjs",
+  "unchangedOutsideOriginalCase": true,
+  "beforeSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+  "afterSha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2",
+  "beforeTopLevelCases": 137,
+  "afterTopLevelCases": 137,
+  "baseline": "account-receipt-recovery-static-baseline-first.json",
+  "final": "account-receipt-recovery-static-final-final.json",
+  "scope": "One obsolete const-variable source-shape assertion replaced with strict receipt caching, GET, version, release and post-receipt read-failure assertions. The complete original test body ran with staged source reads.",
+  "counting": "One existing static case, not a new behavior defect or additional case in the full Node total."
+}

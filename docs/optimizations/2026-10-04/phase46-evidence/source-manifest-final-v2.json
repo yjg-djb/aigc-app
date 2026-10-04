@@ -1,0 +1,51 @@
+{
+  "phase": 46,
+  "status": "staged_v2_frozen_only_static_script_changed",
+  "baselineSource": "d11087707cdda1c94f5b33ccce913865de7e3531",
+  "prerequisite": "Phase45 credential binding; its frozen scope is the baseline, not a second Phase46 credential fix.",
+  "files": [
+    {
+      "path": "apps/mobile/src/shared/account/accountSessionRepository.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\src\\shared\\account\\accountSessionRepository.ts",
+      "stagedSha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "originalSha256": "183ec9756b8da7cbb68baf5a8d1a0171f3496012ceccedfa9a9ee641276c6baf",
+      "bytes": 16619,
+      "previousStagedSha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "actualBeforeV2Sha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\src\\shared\\account\\accountWriteScope.ts",
+      "stagedSha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "originalSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9",
+      "bytes": 2524,
+      "previousStagedSha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "actualBeforeV2Sha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e"
+    },
+    {
+      "path": "apps/mobile/tests/account-receipt-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\tests\\account-receipt-recovery.test.tsx",
+      "stagedSha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "originalSha256": null,
+      "bytes": 20359,
+      "previousStagedSha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "actualBeforeV2Sha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3"
+    },
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\scripts\\mobile-contracts.test.mjs",
+      "stagedSha256": "ce20eea7d9bc0f7446ff2f6c84c182e6fbec3308d461aee50fa5000cac8cef0c",
+      "originalSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+      "bytes": 284071,
+      "previousStagedSha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2",
+      "actualBeforeV2Sha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2"
+    }
+  ],
+  "version": 2,
+  "recordedAt": "2026-10-04T21:33:31.792731+00:00",
+  "previousManifest": "source-manifest.json",
+  "frozenV1Directory": "frozen-v1",
+  "incrementalPaths": [
+    "apps/mobile/scripts/mobile-contracts.test.mjs"
+  ]
+}

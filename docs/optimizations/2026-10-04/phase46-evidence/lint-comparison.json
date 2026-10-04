@@ -1,0 +1,9 @@
+{
+  "baseline": "phase45-evidence/lint-results.json",
+  "files": 2283,
+  "errors": 0,
+  "warnings": 99,
+  "added": [],
+  "removed": [],
+  "comparison": "Identical file/rule/severity multiplicities."
+}

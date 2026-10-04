@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+  "baseline": "a0dd82174f5d83cdc072df76b771cd55af961a1a",
+  "files": [
+    {
+      "path": "apps/mobile/src/shared/account/accountSessionRepository.ts",
+      "stageSha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "actualSha256": "183ec9756b8da7cbb68baf5a8d1a0171f3496012ceccedfa9a9ee641276c6baf"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "stageSha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "actualSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "path": "apps/mobile/tests/account-receipt-recovery.test.tsx",
+      "stageSha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "actualSha256": null
+    },
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "stageSha256": "ce20eea7d9bc0f7446ff2f6c84c182e6fbec3308d461aee50fa5000cac8cef0c",
+      "actualSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified profile receipt using only GET after an authority failure 19ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified preferences receipt using only GET after an authority failure 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed profile payload under the acknowledged original key without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed preferences payload under the acknowledged original key without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending profile proof with another key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending preferences proof with another key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not reuse a profile proof for a preferences operation with the same key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps normalized equivalent profile input bound to the original receipt 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > uses the existing immutable edit-session command to recover an acknowledged write without another PATCH 1ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  05:13:23
+   Duration  318ms (transform 117ms, setup 0ms, import 150ms, tests 28ms, environment 0ms)
+

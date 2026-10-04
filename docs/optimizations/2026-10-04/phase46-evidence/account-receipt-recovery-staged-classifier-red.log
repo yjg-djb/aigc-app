@@ -1,0 +1,167 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified profile receipt using only GET after an authority failure 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > recovers a verified preferences receipt using only GET after an authority failure 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed profile payload under the acknowledged original key without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > refuses a changed preferences payload under the acknowledged original key without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending profile proof with another key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not overwrite pending preferences proof with another key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not reuse a profile proof for a preferences operation with the same key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps normalized equivalent profile input bound to the original receipt 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > uses the existing immutable edit-session command to recover an acknowledged write without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache profile proof without the mutation Request ID 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache preferences proof without the mutation Request ID 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong status 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong key 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with missing replay metadata 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong bound field 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with wrong version 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a profile receipt with incomplete decoded receipt 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a preferences receipt with wrong input 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not cache a preferences receipt with malformed field 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > still repeats the original PATCH when no validated receipt was received 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > retains the verified original receipt after a later authority GET returns 403 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > retains the verified original receipt after a later authority GET returns 409 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps an acknowledged receipt when GET metadata is invalid and recovers with only another GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > rejects stale profile authority but preserves proof for a current GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > rejects stale preferences authority but preserves proof for a current GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > preserves existing authority semantics for current profile version 2 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > preserves existing authority semantics for current profile version 3 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > releases its single receipt after verified GET so a later explicit operation can proceed 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > serializes another mutation while the acknowledged authority read is still pending 62ms
+TypeError: Cannot read properties of null (reading 'useState')
+    at process.env.NODE_ENV.exports.useState (C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\node_modules\.pnpm\react@19.2.3\node_modules\react\cjs\react.development.js:1263:33)
+    at useAccountWriteController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/account/useAccountWriteController.ts:126:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:184:35
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+TypeError: Cannot read properties of null (reading 'useState')
+    at process.env.NODE_ENV.exports.useState (C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\node_modules\.pnpm\react@19.2.3\node_modules\react\cjs\react.development.js:1263:33)
+    at useAccountWriteController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/account/useAccountWriteController.ts:126:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:184:35
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real profile editor command retryable after every acknowledged read failure
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: Cannot read properties of null (reading 'useState')
+    at process.env.NODE_ENV.exports.useState (C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\node_modules\.pnpm\react@19.2.3\node_modules\react\cjs\react.development.js:1263:33)
+    at useAccountWriteController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/account/useAccountWriteController.ts:126:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:184:35
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+TypeError: Cannot read properties of null (reading 'useState')
+    at process.env.NODE_ENV.exports.useState (C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\node_modules\.pnpm\react@19.2.3\node_modules\react\cjs\react.development.js:1263:33)
+    at useAccountWriteController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/account/useAccountWriteController.ts:126:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:184:35
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real preferences editor command retryable after every acknowledged read failure
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > aborts disposal during GET and never accepts its late response or revives the disposed repository 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > does not transfer a cached receipt into a new write scope after the old scope is disposed 2ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real profile editor command retryable after every acknowledged read failure 17ms
+   → Cannot read properties of null (reading 'useState')
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real preferences editor command retryable after every acknowledged read failure 2ms
+   → Cannot read properties of null (reading 'useState')
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > leaves a first PATCH 403 refusal and its original classification unchanged 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > leaves a first PATCH 409 refusal and its original classification unchanged 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps authentication failure on the sign-in path after a valid receipt 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real profile editor command retryable after every acknowledged read failure
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx > keeps the real preferences editor command retryable after every acknowledged read failure
+TypeError: Cannot read properties of null (reading 'useState')
+ ❯ process.env.NODE_ENV.exports.useState apps/mobile/node_modules/.pnpm/react@19.2.3/node_modules/react/cjs/react.development.js:1263:33
+ ❯ useAccountWriteController apps/mobile/src/features/account/useAccountWriteController.ts:126:45
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/apps/mobile/tests/account-receipt-recovery.test.tsx:184:35
+ ❯ TestComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+ ❯ performUnitOfWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26599:12
+ ❯ workLoopSync ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26505:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 34 passed (36)
+   Start at  05:18:27
+   Duration  1.22s (transform 147ms, setup 0ms, import 297ms, tests 172ms, environment 558ms)
+

@@ -1,0 +1,16 @@
+[
+  {
+    "file": "run-tests.py",
+    "exactExecutedOriginal": "run-tests.py.original-raw.txt",
+    "beforeSha256": "66a383cc9fbe3245f3a53587d8cb7a85f45635678ee704d82f9ca452752f56b3",
+    "archivedNormalizedSha256": "0a03cce6ebf6e9b9ac89b3f324b631c4de89013b6300155ce4173ffb470bbf58",
+    "change": "Trailing empty lines only; exact original retained as raw evidence. No source/test/assertion changed."
+  },
+  {
+    "file": "staged.config.mts.evidence",
+    "exactExecutedOriginal": "staged.config.mts.evidence.original-raw.txt",
+    "beforeSha256": "3b57fb69ac91081c46583d21a03efd4916b4c90fc44b342d6d89d86142d4854f",
+    "archivedNormalizedSha256": "bdd2a7eaf0d89fc74401df809a3cb42a20dc61f0ece60dfe7fae0a4f52461127",
+    "change": "Trailing empty lines only; exact original retained as raw evidence. No source/test/assertion changed."
+  }
+]

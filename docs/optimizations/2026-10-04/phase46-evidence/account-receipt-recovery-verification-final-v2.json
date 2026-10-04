@@ -1,0 +1,666 @@
+{
+  "kind": "recorded_execution_metadata",
+  "phase": 46,
+  "recordedAt": "2026-10-04T21:33:31.795736+00:00",
+  "status": "staged_v2_frozen_only_static_script_changed",
+  "actualSourceModifiedByThisAgent": false,
+  "sourceManifest": "source-manifest-final-v2.json",
+  "files": [
+    {
+      "path": "apps/mobile/src/shared/account/accountSessionRepository.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\src\\shared\\account\\accountSessionRepository.ts",
+      "stagedSha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "originalSha256": "183ec9756b8da7cbb68baf5a8d1a0171f3496012ceccedfa9a9ee641276c6baf",
+      "bytes": 16619,
+      "previousStagedSha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071",
+      "actualBeforeV2Sha256": "edacdcc9da70a125f3ee98a6d5c212a12a7e28fb585e65310f8571cccd17b071"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\src\\shared\\account\\accountWriteScope.ts",
+      "stagedSha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "originalSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9",
+      "bytes": 2524,
+      "previousStagedSha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e",
+      "actualBeforeV2Sha256": "4b5525c6a4435a78d8997ef392053ef5ab99b6c1e1580f5aa53b864e0130147e"
+    },
+    {
+      "path": "apps/mobile/tests/account-receipt-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\tests\\account-receipt-recovery.test.tsx",
+      "stagedSha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "originalSha256": null,
+      "bytes": 20359,
+      "previousStagedSha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3",
+      "actualBeforeV2Sha256": "aacf159f8a97d92f7bdb49a4677c9fadfe8507d0f921c8ee0285c89a5329b2e3"
+    },
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\scripts\\mobile-contracts.test.mjs",
+      "stagedSha256": "ce20eea7d9bc0f7446ff2f6c84c182e6fbec3308d461aee50fa5000cac8cef0c",
+      "originalSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+      "bytes": 284071,
+      "previousStagedSha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2",
+      "actualBeforeV2Sha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2"
+    }
+  ],
+  "problem": "Within one surviving account write scope, a fully validated PATCH receipt followed by failed authoritative GET was forgotten; the existing retry resubmitted PATCH. Caching alone also required preserving the editor command when the first post-receipt GET returns 403/409.",
+  "actualCallChain": [
+    "AccountCenterScreen",
+    "AccountWriteSections/useAccountWriteController",
+    "MobileSessionProvider.runAccountMutation",
+    "createAccountWriteScope",
+    "createAccountSessionRepository",
+    "typed MobileApiClient"
+  ],
+  "implementation": [
+    "One repository-local acknowledged receipt only, bound to method kind, normalized body and original idempotency key. Complete decoded receipt plus status/key/replayed/Request ID validation precedes caching.",
+    "The same operation retries GET only; conflicting payload/key/kind cannot replace it. Successful authoritative version >= mutation version releases the one receipt.",
+    "The optional repository lifetime signal comes from the existing write scope; disposal clears the receipt, aborts transport and blocks late use. No global state or persistent cache.",
+    "Only an acknowledged operation authority GET server error other than 401 is wrapped as ACCOUNT_MUTATION_AUTHORITY_UNCONFIRMED. Outer status is null for the existing classifier; cause/trace/request/details retain the original read failure. Network/protocol retry semantics, original write rejections and authentication remain unchanged."
+  ],
+  "baseline": {
+    "metadata": "account-receipt-recovery-baseline-first.json",
+    "cases": 9,
+    "failed": 9,
+    "passed": 0,
+    "type": "Actual baseline behavior; real scope/repository/client with synthetic HTTP"
+  },
+  "additionalBehaviorRed": {
+    "metadata": "account-receipt-recovery-staged-classifier-red-fixed-runner.json",
+    "cases": 36,
+    "failed": 2,
+    "passed": 34,
+    "type": "Intermediate cache implementation still caused real profile/preferences hooks to discard the command on first acknowledged GET403"
+  },
+  "finalBehavior": {
+    "metadata": "account-receipt-recovery-regression-actual-prerequisite.json",
+    "passed": 51,
+    "newCases": 36,
+    "existingPhase45CredentialControls": 15,
+    "hookCases": "Two real-hook cases each execute 403,409,malformed and stale-version authority paths. Looped scenarios are not counted as separate test cases."
+  },
+  "existingNodeRegression": {
+    "metadata": "account-receipt-recovery-scripts-first.json",
+    "passed": 66,
+    "includedInRootFullNodeSuite": true,
+    "doNotAddAgainToRootNodeTotal": true
+  },
+  "staticContract": {
+    "kind": "staged_static_contract_verification",
+    "file": "apps/mobile/scripts/mobile-contracts.test.mjs",
+    "unchangedOutsideOriginalCase": true,
+    "beforeSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+    "afterSha256": "63ce4d2692a8ae1508610818b2f9baaf4f1c0e9f2d842229c856e9e8a6e24ac2",
+    "beforeTopLevelCases": 137,
+    "afterTopLevelCases": 137,
+    "baseline": "account-receipt-recovery-static-baseline-first.json",
+    "final": "account-receipt-recovery-static-final-final.json",
+    "scope": "One obsolete const-variable source-shape assertion replaced with strict receipt caching, GET, version, release and post-receipt read-failure assertions. The complete original test body ran with staged source reads.",
+    "counting": "One existing static case, not a new behavior defect or additional case in the full Node total.",
+    "v2Update": "Two additional original cases only; see v2Changes. V1 single-case evidence and its source snapshot remain retained."
+  },
+  "checks": {
+    "strictNoUncheckedIndexedAccess": {
+      "metadata": "account-receipt-recovery-strict-first.json",
+      "exitCode": 0,
+      "entry": "node .tmp/uiux42-phase46/check-staged-types.cjs strict",
+      "options": {
+        "noEmit": true,
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "jsx": "react-jsx",
+        "lib": [
+          "ES2022",
+          "DOM",
+          "DOM.Iterable"
+        ],
+        "allowImportingTsExtensions": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "esModuleInterop": true,
+        "types": [
+          "node",
+          "vite/client",
+          "vitest/globals"
+        ]
+      },
+      "scope": "Virtual TypeScript host overlays only the two staged production files and new test onto the actual repository dependency graph. The main tsconfig is not changed."
+    },
+    "mobileTypes": {
+      "metadata": "account-receipt-recovery-mobiletypes-final.json",
+      "exitCode": 0
+    },
+    "productionAndNewTestLint": {
+      "metadata": "account-receipt-recovery-lint-final.json",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    "staticScriptLint": {
+      "metadata": "account-receipt-recovery-static-lint-final-v2.json",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    "staticScriptSyntax": {
+      "metadata": "account-receipt-recovery-static-syntax-final-v2.json",
+      "exitCode": 0
+    }
+  },
+  "preservedIntermediateFailures": [
+    {
+      "metadata": "account-receipt-recovery-staged-expanded.json",
+      "passed": 30,
+      "failed": 1,
+      "classification": "Test expectation expected authentication for disposed in-flight GET; actual typed transport correctly returns REQUEST_CANCELLED. Corrected that exact expectation; no production change for it."
+    },
+    {
+      "metadata": "account-receipt-recovery-staged-classifier-red.json",
+      "passed": 34,
+      "failed": 2,
+      "classification": "Runner resolved nominal React18 renderer and actual React19 hook. Explicit existing actual dependency aliases corrected the runner; this is not business-red evidence."
+    },
+    {
+      "metadata": "account-receipt-recovery-regression-final.json",
+      "passed": 36,
+      "failedSuites": 1,
+      "classification": "External Phase45 stage entry could not be loaded through Vite /@fs; no Phase45 case executed."
+    },
+    {
+      "metadata": "account-receipt-recovery-regression-normalized-path.json",
+      "passed": 36,
+      "failedSuites": 1,
+      "classification": "Normalizing the external stage path did not resolve Vite loading. After root committed Phase45, the actual prerequisite entry ran and all 51 passed. No production/test source changed to fix this runner issue."
+    }
+  ],
+  "independentReview": {
+    "reviewer": "creation_display_audit",
+    "productionAnd36Cases": "No remaining blocker; reviewed strict receipt, lifetime, wrapper classification and real editor red/green.",
+    "finalFourFiles": "Final four hashes confirmed, one static shape assertion replaced with five guarantees; original case/title count retained. Reviewer read 51/51 and static1/1 raw and found no remaining blocker. No repeated execution by reviewer.",
+    "v2": "Final two-case adaptation has been requested for read-only review; no production change."
+  },
+  "boundaries": [
+    "This recovery survives only the same repository/write-scope lifetime. Provider re-verification, refresh, account replacement, unmount/disposal or process restart do not retain this private receipt.",
+    "If repository GET succeeds and later Provider final secure-summary verification fails, Provider disposes/recreates its scope. This separate boundary is not claimed recovered by Phase46.",
+    "Current GET version equal to or greater than mutation remains the pre-existing accepted authority semantics. This change does not assert that current fields still equal the original input after later changes.",
+    "No available UI JSX, styles, controls, text resources, native dependency, shared classifier or Provider architecture changed. No build, install, deploy, live API or real account mutation.",
+    "All original failures and raw outputs are retained; intermediate repeated runs are not added to test totals. A zero-byte compiler/lint log is indexed with the actual recorded exit code, not fabricated evidence."
+  ],
+  "executions": [
+    {
+      "metadata": "account-receipt-recovery-baseline-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "baseline",
+      "startedAt": "2026-10-04T21:08:02.817860+00:00",
+      "finishedAt": "2026-10-04T21:08:03.628385+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-baseline-first.log",
+      "sha256": "863d9c9f1fdb782b2457128210a23d1dc5fbc61bddf9883d0a143e7da710fcb3",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-lint-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "lint",
+      "startedAt": "2026-10-04T21:23:01.887439+00:00",
+      "finishedAt": "2026-10-04T21:23:05.186983+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-mobiletypes-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\check-staged-types.cjs",
+        "mobiletypes"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "mobiletypes",
+      "startedAt": "2026-10-04T21:23:01.680468+00:00",
+      "finishedAt": "2026-10-04T21:23:08.934594+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-mobiletypes-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-regression-actual-prerequisite.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "regression",
+      "startedAt": "2026-10-04T21:24:27.475269+00:00",
+      "finishedAt": "2026-10-04T21:24:30.234521+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-regression-actual-prerequisite.log",
+      "sha256": "9444964e20787f1d6b7fd550fec23135a30da3f2e0953082fc008abcc9af7280",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-regression-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "regression",
+      "startedAt": "2026-10-04T21:23:01.826444+00:00",
+      "finishedAt": "2026-10-04T21:23:04.759687+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-regression-final.log",
+      "sha256": "6608aa4a038c78fb39ddfd943f62e2c99fbc197f3f4cdf15ae444e602fe8c924",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-regression-normalized-path.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "regression",
+      "startedAt": "2026-10-04T21:23:30.177066+00:00",
+      "finishedAt": "2026-10-04T21:23:32.815030+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-regression-normalized-path.log",
+      "sha256": "0a423602064bf1490d95575fdb4d4fd42186f4375939c9d1e4d546c60001f6d7",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-scripts-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--import",
+        "file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/register-overlay.mjs",
+        "--test",
+        "apps/mobile/scripts/account-write-scope.test.mjs",
+        "apps/mobile/scripts/account-edit-session.test.mjs",
+        "apps/mobile/scripts/account-editing-policy.test.mjs",
+        "apps/mobile/scripts/mobile-session-lifecycle.test.mjs",
+        "apps/mobile/scripts/account-rights.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "scripts",
+      "startedAt": "2026-10-04T21:21:18.529826+00:00",
+      "finishedAt": "2026-10-04T21:21:18.831553+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-scripts-first.log",
+      "sha256": "858de954980974693d36e89d0de3f2e2e2520c9fe1a0b72d9bd5dd1ddf95f4f1",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-staged-classifier-green.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:19:53.712336+00:00",
+      "finishedAt": "2026-10-04T21:19:55.331257+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-staged-classifier-green.log",
+      "sha256": "dbd433c4a62e1b6639b067a0181466326d641a2b0ffad3406cf9c2535c60522d",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-staged-classifier-red-fixed-runner.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:19:14.735228+00:00",
+      "finishedAt": "2026-10-04T21:19:16.672417+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-staged-classifier-red-fixed-runner.log",
+      "sha256": "8ba574e0235a6ea4da1b1dfd3362f31e9304f86aa3d7c83120cd58082177d76a",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-staged-classifier-red.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:18:26.880347+00:00",
+      "finishedAt": "2026-10-04T21:18:28.549740+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-staged-classifier-red.log",
+      "sha256": "2507816710358d405ef3c8358b7ce284fec6df723fc61001be40a962659a6565",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-staged-expanded.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:16:09.753879+00:00",
+      "finishedAt": "2026-10-04T21:16:10.667734+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-staged-expanded.log",
+      "sha256": "faccc039b5224a20a09ec17c6a1330bb90e3da348cdf51e39ba08f7d5d7bb008",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-staged-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "staged",
+      "startedAt": "2026-10-04T21:13:23.369760+00:00",
+      "finishedAt": "2026-10-04T21:13:24.125602+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-staged-first.log",
+      "sha256": "47c7065e33ebe5c463ee75e28549df6d872628552a32a7a39a4084888aaa6ec4",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-baseline-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--test",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\check-static-contract.mjs",
+        "--baseline"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-baseline",
+      "startedAt": "2026-10-04T21:25:19.170017+00:00",
+      "finishedAt": "2026-10-04T21:25:19.337075+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-baseline-first.log",
+      "sha256": "9c59b9a7d76cdd4a70863f926ffa4523ab72ac742ea115456dfd78cb7e265764",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-final-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--test",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\check-static-contract.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-final",
+      "startedAt": "2026-10-04T21:25:44.477262+00:00",
+      "finishedAt": "2026-10-04T21:25:44.624118+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-final-final.log",
+      "sha256": "c125dc561ac90c7189787c854ce3dd6802b9862ee4eafef6a53af6309b2c69fd",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-lint-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "--stdin",
+        "--stdin-filename",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-lint",
+      "startedAt": "2026-10-04T21:26:20.758518+00:00",
+      "finishedAt": "2026-10-04T21:26:21.850312+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-syntax-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--check",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\scripts\\mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-syntax",
+      "startedAt": "2026-10-04T21:25:43.694258+00:00",
+      "finishedAt": "2026-10-04T21:25:43.757968+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-syntax-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-strict-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "strict",
+      "startedAt": "2026-10-04T21:21:16.813343+00:00",
+      "finishedAt": "2026-10-04T21:21:17.924956+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-strict-first.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-v2-baseline-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--import",
+        "file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/register-overlay.mjs",
+        "--test",
+        "--test-name-pattern=writes account profile with version|connects real profile and preference writes|routes approved OIDC",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-v2-baseline",
+      "startedAt": "2026-10-04T21:31:23.420249+00:00",
+      "finishedAt": "2026-10-04T21:31:24.119996+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-v2-baseline-first.log",
+      "sha256": "26af57ca3d4a6e2e0fd43b270a71e871d924c4de089618607f09f8181f6db444",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-v2-final-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--import",
+        "file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/register-overlay.mjs",
+        "--test",
+        "--test-name-pattern=writes account profile with version|connects real profile and preference writes|routes approved OIDC",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-v2-final",
+      "startedAt": "2026-10-04T21:31:51.979270+00:00",
+      "finishedAt": "2026-10-04T21:31:52.618749+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-v2-final-final.log",
+      "sha256": "06f7481dc750a83a32137f03f9adb51081a972e4fb67d0204665d9e8e5d47085",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-contracts-v2-final.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--import",
+        "file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase46/register-overlay.mjs",
+        "--test",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "contracts-v2",
+      "startedAt": "2026-10-04T21:32:13.275685+00:00",
+      "finishedAt": "2026-10-04T21:32:17.214339+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-contracts-v2-final.log",
+      "sha256": "76bf1d33d63b686ce6ac12eac2deea5262dd7e56d799bb0b7ee4e7aa4160e046",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-lint-final-v2.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "--stdin",
+        "--stdin-filename",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-lint",
+      "startedAt": "2026-10-04T21:32:13.090977+00:00",
+      "finishedAt": "2026-10-04T21:32:14.377704+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-lint-final-v2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    },
+    {
+      "metadata": "account-receipt-recovery-static-syntax-final-v2.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--check",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\apps\\mobile\\scripts\\mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "implementation": "static-syntax",
+      "startedAt": "2026-10-04T21:32:13.396042+00:00",
+      "finishedAt": "2026-10-04T21:32:13.459695+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase46\\account-receipt-recovery-static-syntax-final-v2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9"
+    }
+  ],
+  "version": 2,
+  "previousVerification": "account-receipt-recovery-verification.json",
+  "v2Changes": {
+    "cause": "Root full Node regression exposed two existing assertions which did not admit the new optional lifecycle signal. Production and all 36 new tests remain byte-identical to the reviewed v1.",
+    "rootFullBaseline": {
+      "cases": 940,
+      "passed": 938,
+      "failed": 2,
+      "metadata": {
+        "name": "mobile-contracts",
+        "command": [
+          "node",
+          "--test",
+          "apps/mobile/scripts/mobile-contracts.test.mjs"
+        ],
+        "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+        "exitCode": 1,
+        "head": "a0dd82174f5d83cdc072df76b771cd55af961a1a",
+        "elapsedSeconds": 4.35,
+        "rawLog": "mobile-contracts.txt",
+        "rawBytes": 107101,
+        "sha256": "6888be55c2f091b32ad318997fb34b20f3bcf8feee425836ce7a332cf19b0f6f"
+      }
+    },
+    "changes": [
+      "The original profile write contract now supplies one explicit AbortController.signal. Its complete deepEqual retains path/method/auth/key/body and adds the exact same signal; the following GET must retain required auth and the identical signal.",
+      "The OIDC source contract now exactly requires auth:required and signal:options.signal for the account GET. All other assertions remain unchanged."
+    ],
+    "unchangedOutsideTwoOriginalCasesBytes": true,
+    "original137CaseTitlesPreserved": true,
+    "frozenV1Directory": "frozen-v1",
+    "actualSourceEditedByThisAgent": false,
+    "targetedCases": {
+      "baseline": {
+        "passed": 1,
+        "failed": 2,
+        "metadata": "account-receipt-recovery-static-v2-baseline-first.json"
+      },
+      "final": {
+        "passed": 3,
+        "failed": 0,
+        "metadata": "account-receipt-recovery-static-v2-final-final.json"
+      }
+    }
+  },
+  "fullNodeContracts": {
+    "passed": 940,
+    "failed": 0,
+    "metadata": "account-receipt-recovery-contracts-v2-final.json",
+    "existing66AlreadyIncluded": true,
+    "targeted3AlreadyIncluded": true,
+    "rootShouldNotAddRepeatedIntermediateOrSubsetCounts": true
+  }
+}
