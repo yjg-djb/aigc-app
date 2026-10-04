@@ -6,7 +6,17 @@ export type PurchaseContext = { designVersionId: string; confirmationId: string;
   variants: readonly { id: string; name: string }[]; variantRequired: boolean; validity: "quote_required" };
 export type PurchaseSelection = { designVersionId: string; variantId: string | null; quantity: number };
 export type PurchaseQuote = PurchaseSelection & { quoteVersion: string; totalMinor: number; unitPriceMinor: number;
-  customizationFeeMinor: number; shippingFeeMinor: number; scope: string };
+  customizationFeeMinor: number; shippingFeeMinor: number; scope: string;
+  delivery?: { minimumDays: number | null; maximumDays: number | null; shippingMethod: string } };
+export type PurchaseProduct = { context: PurchaseContext; product: { name: string; description: string; storeName: string } };
+
+function decodeContext(value: unknown, confirmed: ConfirmedDesign): PurchaseContext {
+  const raw = record(value, ["designVersionId", "confirmationId", "productId", "storeId", "variants", "variantRequired", "validity"]);
+  const variants = array(raw.variants, 10000).map(value => { const row = record(value, ["id", "name"]); return { id: uuid(row.id), name: text(row.name, 500) }; });
+  const variantRequired = boolean(raw.variantRequired);
+  if (uuid(raw.confirmationId) !== confirmed.confirmationId || variantRequired !== (variants.length > 0) || new Set(variants.map(row => row.id)).size !== variants.length) return invalid();
+  return { designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId, productId: uuid(raw.productId), storeId: uuid(raw.storeId), variants, variantRequired, validity: choice(raw.validity, ["quote_required"]) };
+}
 
 export function createDesignerPurchaseClient(transport: AgentAppTransport, fence: () => void) {
   async function request(path: string, body: unknown) {
@@ -18,6 +28,13 @@ export function createDesignerPurchaseClient(transport: AgentAppTransport, fence
     } catch (error) { fence(); throw error; }
   }
   return {
+    async product(value: ConfirmedDesign): Promise<PurchaseProduct> {
+      const confirmed = restoreConfirmedDesign(value);
+      const data = record(await request("product", { confirmationId: confirmed.confirmationId, generationId: confirmed.source.id, ...confirmed.design }), ["product"]);
+      const raw = record(data.product, ["context", "product"]), product = record(raw.product, ["name", "description", "storeName"]);
+      if (typeof product.description !== "string" || product.description.length > 20000) return invalid();
+      return { context: decodeContext(raw.context, confirmed), product: { name: text(product.name, 1000), description: product.description, storeName: text(product.storeName, 1000) } };
+    },
     async context(value: ConfirmedDesign): Promise<PurchaseContext> {
       const confirmed = restoreConfirmedDesign(value);
       const data = record(await request("context", { confirmationId: confirmed.confirmationId, generationId: confirmed.source.id,
@@ -44,7 +61,8 @@ export function createDesignerPurchaseClient(transport: AgentAppTransport, fence
       if (delivery.minimumDays === null) { if (delivery.maximumDays !== null) return invalid(); }
       else integer(delivery.maximumDays, integer(delivery.minimumDays, 0, 365), 365);
       text(delivery.shippingMethod, 500);
-      return { ...selection, quoteVersion: hash(raw.quoteVersion), totalMinor: total, unitPriceMinor: unit, customizationFeeMinor: fee, shippingFeeMinor: shipping, scope: text(rules.scope, 500) };
+      return { ...selection, quoteVersion: hash(raw.quoteVersion), totalMinor: total, unitPriceMinor: unit, customizationFeeMinor: fee, shippingFeeMinor: shipping, scope: text(rules.scope, 500),
+        delivery: { minimumDays: delivery.minimumDays as number | null, maximumDays: delivery.maximumDays as number | null, shippingMethod: text(delivery.shippingMethod, 500) } };
     },
   };
 }

@@ -64,6 +64,16 @@ function handlers() {
 
 afterEach(cleanup);
 
+it("opens public shared designs even without a cover and keeps private works in management", () => {
+  const actions = handlers(), onOpenSharedWork = vi.fn();
+  const view = render(<ProfileOwnedWorks {...actions} filter="sharing" onOpenSharedWork={onOpenSharedWork} state={content([
+    work("shared-design", { coverAssetRef: null }), work("private-design", { visibility: "private" }),
+  ])} />);
+  fireEvent.click(view.getByText("衣橱作品 shared-design")); expect(onOpenSharedWork).toHaveBeenCalledWith("shared-design");
+  fireEvent.click(view.getByText("衣橱作品 private-design")); expect(actions.onOpenPublishing).toHaveBeenCalledOnce();
+  expect(onOpenSharedWork).toHaveBeenCalledOnce();
+});
+
 it("shows the published public cover while private references remain ordinary work cards", () => {
   const actions = handlers();
   const items = [work("published"), work("opaque", { coverAssetRef: "private:asset/cloth-1" }),

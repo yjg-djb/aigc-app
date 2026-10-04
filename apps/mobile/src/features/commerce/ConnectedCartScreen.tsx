@@ -13,9 +13,13 @@ import { CartMutationFeedbackView } from "./CartMutationFeedback.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceCart } from "./useCommerceReads.ts";
 import { useCommerceMutationController } from "./useCommerceMutationController.ts";
+import { DesignerCartPanel } from "./DesignerCartPanel.tsx";
+import type { DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
+import { confirmedProductCopy } from "../../shared/messages/confirmedProduct.ts";
 
-export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly onBack: () => void; readonly onCheckout: () => void; readonly onMarket: () => void }) {
+export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenDesign, initialDesigner = false }: { readonly onBack: () => void; readonly onCheckout: () => void; readonly onMarket: () => void; readonly onOpenDesign?: (item: DesignerCartItem) => void; readonly initialDesigner?: boolean }) {
   const session = useMobileSession();
+  const [designer, setDesigner] = useState(initialDesigner);
   const cart = useCommerceCart();
   const mutation = useCommerceMutationController(resolveCommerceReadSession(session).binding);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
@@ -23,6 +27,10 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="返回市场" title="购物车"  onBack={onBack} />
+      {onOpenDesign ? <View accessibilityRole="tablist" style={{ flexDirection: "row", paddingHorizontal: spacing.md, gap: spacing.md }}>
+        {([false, true] as const).map(value => <Pressable key={String(value)} accessibilityRole="tab" accessibilityState={{ selected: designer === value }} onPress={() => setDesigner(value)} style={styles.refreshButton}><Text style={styles.refreshText}>{value ? confirmedProductCopy.cartTitle : confirmedProductCopy.ordinaryCart}</Text></Pressable>)}
+      </View> : null}
+      {designer && onOpenDesign && session.status === "authenticated" && session.sessionBinding ? <DesignerCartPanel key={session.sessionBinding} binding={session.sessionBinding} onOpen={onOpenDesign} /> : <>
       {mutation.feedback.status === "idle" || mutation.feedback.status === "submitting"
         ? null
         : <View style={styles.bannerSlot}><CartMutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} /></View>}
@@ -37,6 +45,7 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly
               : cart.state.status === "empty"
                 ? <CommerceReadStateView title="购物车为空" body="去市场挑选喜欢的商品吧。" actionLabel="浏览市场" onAction={onMarket} />
                 : <CartContent items={cart.state.data.items} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onCheckout={onCheckout} onRefresh={cart.retry} />}
+      </>}
     </View>
   );
 }

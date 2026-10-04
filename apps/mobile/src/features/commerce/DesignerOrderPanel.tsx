@@ -7,25 +7,29 @@ import type { CommerceAddress } from "../../shared/commerce/commerceTypes.ts";
 import type { PurchaseQuote } from "../../shared/ai/designerPurchaseClient.ts";
 import { designerOrderCopy as copy } from "../../shared/messages/designerPurchase.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { createDesignerCartClient, type DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
+import { confirmedProductCopy as productCopy } from "../../shared/messages/confirmedProduct.ts";
 
 type Pending = { input: DesignerOrderInput; address: CommerceAddress; quote: PurchaseQuote };
 /** Server history is read first; recovered orders need a fresh review before commit. */
-export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string; quote: PurchaseQuote | null; onLock: () => void }) {
-  const gate = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false), pending = useRef<Pending | null>(null);
+export function DesignerOrderPanel({ binding, quote, onLock, onOpenOrder, cartItem, autoLoad = false }: { binding: string; quote: PurchaseQuote | null; onLock: () => void; onOpenOrder?: (id: string) => void; cartItem?: DesignerCartItem; autoLoad?: boolean }) {
+  const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false), pending = useRef<Pending | null>(null);
   const [addresses, setAddresses] = useState<readonly CommerceAddress[]>([]), [addressId, setAddressId] = useState<string | null>(null);
   const [history, setHistory] = useState<readonly DesignerRecent[]>([]), [cursor, setCursor] = useState<string | null>(null), [checked, setChecked] = useState(false);
   const [intent, setIntent] = useState<DesignerIntent | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const [captured, setCaptured] = useState<Pending | null>(null), [uncertain, setUncertain] = useState(false);
   const [restoredKey, setRestoredKey] = useState<string | null>(null), [review, setReview] = useState<DesignerOrderReview | null>(null);
-  const scope = `${binding}:${gate.active}:${gate.revision}`, [observed, setObserved] = useState(scope);
+  const [cartCleanupFailed, setCartCleanupFailed] = useState(false);
+  const cleanupIntent = useRef<{ orderId: string; key: string } | null>(null);
+  const scope = `${binding}:${focused}:${revision}`, [observed, setObserved] = useState(scope);
   if (scope !== observed) { setObserved(scope); setBusy(false); setChecked(false); setIntent(null); setUncertain(true); setReview(null); }
   useLayoutEffect(() => { const counter = epoch; counter.current++; flight.current = false;
     return () => { counter.current++; }; }, [scope]);
   async function run(operation: "load" | "older" | "prepare" | "inspect" | "commit" | "review", key?: string) {
-    if (!gate.isActive() || flight.current) return;
+    if (!isActive() || flight.current) return;
     const ticket = ++epoch.current;
-    const fence = () => { if (ticket !== epoch.current || !gate.isActive()) throw Error("DESIGNER_ORDER_SCOPE_CHANGED"); };
-    const client = createDesignerOrderClient({ requestWithMetadata: (path, options) => gate.client.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
+    const fence = () => { if (ticket !== epoch.current || !isActive()) throw Error("DESIGNER_ORDER_SCOPE_CHANGED"); };
+    const client = createDesignerOrderClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
     flight.current = true; setBusy(true); setError(false);
     try {
       if (operation === "load" || operation === "older") {
@@ -33,7 +37,7 @@ export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string
         const page = await client.recent(operation === "older" ? cursor ?? undefined : undefined);
         const nextAddresses = await client.addresses(); fence();
         const rows = operation === "older" ? [...history, ...page.items] : page.items;
-        setHistory(rows); setCursor(page.nextKey); setAddresses(nextAddresses); setAddressId(null);
+        setHistory(rows); setCursor(page.nextKey); setAddresses(nextAddresses); setAddressId(nextAddresses.find(row => row.isDefault)?.id ?? nextAddresses[0]?.id ?? null);
         setChecked(!page.hasMore && !rows.some(row => row.state === "prepared"));
       } else if (operation === "prepare") {
         if (!pending.current) {
@@ -62,10 +66,23 @@ export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string
         if (!current || uncertain || intent?.state !== "prepared" || intent.idempotencyKey !== current.input.idempotencyKey) return;
         setUncertain(true); const result = await client.commit(current.input.idempotencyKey); fence(); setIntent(result); setUncertain(false);
       }
-    } catch { if (ticket === epoch.current && gate.isActive()) setError(true); }
+    } catch { if (ticket === epoch.current && isActive()) setError(true); }
     finally { if (ticket === epoch.current) { flight.current = false; setBusy(false); } }
   }
-  const disabled = busy || !gate.active;
+  const runLatest = useRef(run);
+  useLayoutEffect(() => { runLatest.current = run; });
+  useLayoutEffect(() => { if (autoLoad && focused) void runLatest.current("load"); }, [autoLoad, focused, scope]);
+  useLayoutEffect(() => {
+    const orderId = intent?.order?.orderId;
+    if (!orderId || !cartItem || !captured || captured.quote.designVersionId !== cartItem.designVersionId || captured.quote.variantId !== cartItem.variantId || captured.quote.quantity !== cartItem.quantity || !focused) return;
+    let active = true;
+    if (cleanupIntent.current?.orderId !== orderId) cleanupIntent.current = { orderId, key: createSessionBoundIdempotencyKey(binding, "commerce-cart-delete") };
+    const fence = () => { if (!active || !isActive()) throw Error("ORDER_CART_SCOPE_CHANGED"); };
+    const client = createDesignerCartClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
+    void client.remove(cartItem, cleanupIntent.current.key).catch(() => { if (active && isActive()) setCartCleanupFailed(true); });
+    return () => { active = false; };
+  }, [intent?.order?.orderId, cartItem, captured, binding, focused, apiClient, isActive]);
+  const disabled = busy || !focused;
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.body}>{copy.title}</Text>
     {restoredKey ? <>
@@ -103,6 +120,8 @@ export function DesignerOrderPanel({ binding, quote, onLock }: { binding: string
     {(captured || restoredKey) && uncertain ? <Text style={styles.body}>{copy.uncertain}</Text> : null}
     {intent?.state === "expired" ? <Text style={styles.body}>{copy.expired}</Text> : null}
     {intent?.order ? <Text selectable accessibilityLiveRegion="polite" style={styles.body}>{copy.created} {intent.order.orderNo} · {intent.order.paymentStatus === "paid" ? copy.paid : copy.orderStatus}</Text> : null}
+    {cartCleanupFailed ? <Text accessibilityRole="alert" style={styles.body}>{copy.cartCleanupFailed}</Text> : null}
+    {intent?.order && onOpenOrder ? <Action label={productCopy.order} disabled={disabled} onPress={() => onOpenOrder(intent.order!.orderId)} /> : null}
     <Text style={styles.body}>{copy.paymentBoundary}</Text>
   </View>;
 }

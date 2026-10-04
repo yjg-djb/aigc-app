@@ -5,8 +5,10 @@ import { createDesignerOrderClient } from "../src/shared/commerce/designerOrderC
 import { designerOrderCopy as copy } from "../src/shared/messages/designerPurchase.ts";
 import { designerUuid as id } from "./designer-fixtures.ts";
 const gate = vi.hoisted(() => ({ active: true, revision: 0, requestWithMetadata: vi.fn() }));
+const transport = vi.hoisted(() => ({ requestWithMetadata: gate.requestWithMetadata }));
+const isActive = vi.hoisted(() => () => gate.active);
 vi.mock("../src/platform/navigation/ScreenFocus.tsx", () => ({ useScreenRequestGate: () => ({ active: gate.active, revision: gate.revision,
-  isActive: () => gate.active, client: { requestWithMetadata: gate.requestWithMetadata } }) }));
+  isActive, client: transport }) }));
 const at = "2026-09-20T00:00:00.000Z", root = "/api/ai/designer/order-intents";
 const quote = { designVersionId: id(1), variantId: id(2), quantity: 2, quoteVersion: "a".repeat(64), totalMinor: 2900, unitPriceMinor: 1325, customizationFeeMinor: 125, shippingFeeMinor: 250, scope: "定制范围" };
 const address = { id: id(3), recipient: "合成收件人", phone: "000", province: "省", city: "市", district: "区", detail: "合成地址", is_default: true, created_at: at, updated_at: at };
@@ -43,6 +45,25 @@ it("prepares once, requires explicit commit, and recovers a lost commit response
   const writes = gate.requestWithMetadata.mock.calls.filter(([, options]) => options.method === "POST");
   expect(writes).toHaveLength(2); expect(writes.map(([, options]) => options.idempotencyKey)).toEqual([key, key]);
   for (const [, options] of writes) expect(options).toMatchObject({ auth: "required", replayPolicy: "never", expectedSessionBinding: "synthetic-account-binding" });
+});
+it("loads addresses on direct purchase, removes only the ordered cart revision and opens the authoritative order", async () => {
+  const cartItem = { id: id(20), revision: id(21), designVersionId: quote.designVersionId, generationId: id(22), variantId: quote.variantId, quantity: quote.quantity, productName: "夹克", variantName: "M" };
+  const onOpenOrder = vi.fn(); let key = "";
+  gate.requestWithMetadata.mockImplementation(async (path, options) => {
+    if (path === "/api/addresses") return reply({ items: [address], item_limit: 20 });
+    if (path.endsWith("purchase-cart")) return reply({ cart: options.body.operation === "remove" ? { removed: true } : { items: [] } });
+    if (path === root && options.method === "GET") return reply({ items: [], hasMore: false, nextKey: null });
+    if (path === root) { key = options.idempotencyKey; return reply({ intent: prepared(key) }); }
+    return reply({ intent: resolved(key) });
+  });
+  const view = render(<DesignerOrderPanel autoLoad binding="synthetic-account-binding" quote={quote} onLock={vi.fn()} onOpenOrder={onOpenOrder} cartItem={cartItem} />);
+  await waitFor(() => expect(view.getByText(/合成收件人/)).toBeTruthy());
+  fireEvent.click(view.getByText(copy.prepare)); await waitFor(() => expect(view.getByText(copy.commit)).toBeTruthy());
+  expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-cart"))).toHaveLength(0);
+  fireEvent.click(view.getByText(copy.commit)); await waitFor(() => expect(view.getByText("查看订单并支付")).toBeTruthy());
+  await waitFor(() => expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-cart"))).toHaveLength(2));
+  expect(gate.requestWithMetadata.mock.calls.find(([path]) => path.endsWith("purchase-cart"))![1].body).toMatchObject({ operation: "remove", id: cartItem.id, revision: cartItem.revision });
+  fireEvent.click(view.getByText("查看订单并支付")); expect(onOpenOrder).toHaveBeenCalledWith(id(4));
 });
 it("retries an unacknowledged prepare with the identical payload and key after querying absence", async () => {
   gate.requestWithMetadata.mockResolvedValueOnce(reply({ items: [], hasMore: false, nextKey: null })).mockResolvedValueOnce(reply({ items: [address], item_limit: 20 }))

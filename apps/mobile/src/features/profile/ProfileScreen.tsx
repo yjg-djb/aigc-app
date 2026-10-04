@@ -19,6 +19,7 @@ import { useOwnedContentPublications } from "../publication/useOwnedContentPubli
 import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitches.tsx";
 import type { ProfileDestination } from "./ProfileDestinations";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
+import { ProfileConfirmedWorks } from "./ProfileConfirmedWorks.tsx";
 import { ProfileProductFavorites } from "./ProfileProductFavorites.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
 import { profileUnreadCount, resolveProfileIdentity } from "./profilePresentation.ts";
@@ -48,9 +49,11 @@ type ProfileScreenProps = {
   onOpenPublishing: () => void;
   onToggleSave: (id: string) => void;
   onOpenProduct: (id: string) => void;
+  onOpenConfirmedProduct?: (id: string) => void;
+  onOpenSharedWork?: (id: string) => void;
 };
 
-export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave, onOpenProduct }: ProfileScreenProps) {
+export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave, onOpenProduct, onOpenConfirmedProduct, onOpenSharedWork }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
   const ownedWorks = useOwnedContentPublications();
   const notificationCenter = useNotificationCenter();
@@ -108,7 +111,10 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
             <View style={styles.workFilters}>
               {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: workFilter === value }} onPress={() => setWorkFilter(value)} style={[styles.workFilter, workFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
             </View>
-            {identityReady ? <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
+            {identityReady ? workFilter === "creation" && onOpenConfirmedProduct && ownedWorks.session.sessionBinding
+              ? <ProfileConfirmedWorks key={ownedWorks.session.sessionBinding} binding={ownedWorks.session.sessionBinding} onOpen={onOpenConfirmedProduct} onCreate={() => onNavigate("create")} />
+              : <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenSharedWork={onOpenSharedWork} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} />
+              : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
           </>
         ) : null}
 

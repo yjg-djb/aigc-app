@@ -1,69 +1,75 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ConfirmedDesign } from "../../shared/ai/agentClient/types.ts";
-import { createDesignerPurchaseClient, type PurchaseContext, type PurchaseQuote } from "../../shared/ai/designerPurchaseClient.ts";
-import { designerPurchaseCopy as copy } from "../../shared/messages/designerPurchase.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import type { DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
+import { confirmedProductCopy as copy } from "../../shared/messages/confirmedProduct.ts";
+import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { DesignerOrderPanel } from "./DesignerOrderPanel.tsx";
+import { useDesignerProduct } from "./useDesignerProduct.ts";
 
-/** Mounted for one account/confirmation; prices are observations, never order authority. */
-export function DesignerPurchaseScreen({ binding, confirmed, onBack }: { binding: string; confirmed: ConfirmedDesign; onBack: () => void }) {
-  const gate = useScreenRequestGate(), epoch = useRef(0), inFlight = useRef(false);
-  const [context, setContext] = useState<PurchaseContext | null>(null), [variant, setVariant] = useState<string | null>(null), [quantity, setQuantity] = useState(1);
-  const [quote, setQuote] = useState<PurchaseQuote | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const scope = `${binding}:${confirmed.confirmationId}:${gate.active}:${gate.revision}`;
-  const [observedScope, setObservedScope] = useState(scope);
-  if (observedScope !== scope) { setObservedScope(scope); setBusy(false); setQuote(null); setError(false); }
-  useLayoutEffect(() => { const counter = epoch; counter.current++; inFlight.current = false;
-    return () => { counter.current++; }; }, [scope]);
-  async function load(mode: "context" | "quote") {
-    if (!gate.isActive() || inFlight.current || locked) return;
-    const ticket = ++epoch.current;
-    const fence = () => { if (ticket !== epoch.current || !gate.isActive()) throw Error("PURCHASE_SCREEN_INACTIVE"); };
-    const client = createDesignerPurchaseClient({ requestWithMetadata: (path, options) => gate.client.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
-    inFlight.current = true; setBusy(true); setError(false); setQuote(null);
-    try {
-      if (mode === "context") { setContext(null); setVariant(null); const next = await client.context(confirmed); fence(); setContext(next); }
-      else if (context) { const next = await client.quote({ designVersionId: context.designVersionId, variantId: variant, quantity }); fence(); setQuote(next); }
-    } catch { if (ticket === epoch.current && gate.isActive()) setError(true); }
-    finally { if (ticket === epoch.current) { inFlight.current = false; setBusy(false); } }
-  }
-  const changeQuantity = (next: number) => { epoch.current++; setQuantity(next); setQuote(null); setError(false); };
-  const shownQuote = gate.active ? quote : null;
-  return <ScrollView contentContainerStyle={styles.content}>
-    <Action label={copy.back} onPress={onBack} />
-    <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
-    <Action label={copy.load} disabled={locked || busy || !gate.active} onPress={() => void load("context")} />
-    {busy ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.loading}</Text> : null}
-    {error && gate.active ? <Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text> : null}
-    {context ? <View style={styles.card}>
-      <Text style={styles.body}>{copy.variant}</Text>
-      {context.variants.length ? context.variants.map(item => <Action key={item.id} label={item.name} selected={variant === item.id} disabled={locked || busy || !gate.active}
-        onPress={() => { epoch.current++; setVariant(item.id); setQuote(null); setError(false); }} />) : <Text style={styles.body}>{copy.standard}</Text>}
-      <Text style={styles.body}>{copy.quantity} · {quantity}</Text>
-      <Action label={copy.less} disabled={locked || busy || !gate.active || quantity <= 1} onPress={() => changeQuantity(quantity - 1)} />
-      <Action label={copy.more} disabled={locked || busy || !gate.active || quantity >= 99} onPress={() => changeQuantity(quantity + 1)} />
-      <Action label={copy.quote} disabled={locked || busy || !gate.active || context.variantRequired && variant === null} onPress={() => void load("quote")} />
+export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, cartItem, preview, imageError, onImageError, onRetryImage }: {
+  binding: string; confirmed: ConfirmedDesign; onBack: () => void; onCart?: () => void; onAddresses?: () => void; onOrder?: (id: string) => void;
+  cartItem?: DesignerCartItem; preview?: string; imageError?: string | null; onImageError?: () => void; onRetryImage?: () => void;
+}) {
+  const product = useDesignerProduct(binding, confirmed, cartItem), [checkout, setCheckout] = useState(false), [locked, setLocked] = useState(false);
+  const disabled = locked || product.cartUncertain || !product.active;
+  const money = (value: number) => `¥${(value / 100).toFixed(2)}`;
+  return <View style={styles.screen}>
+    <DetailHeader title={checkout ? copy.checkout : copy.title} backLabel={copy.back} onBack={checkout && !locked ? () => setCheckout(false) : onBack} />
+    <ScrollView contentContainerStyle={styles.content}>
+      {preview ? <Image accessibilityLabel={copy.workTitle} source={{ uri: preview }} onError={onImageError} style={styles.hero} resizeMode="contain" /> : <View style={[styles.hero, styles.placeholder]}><Text style={styles.body}>{imageError ? copy.imageError : copy.workTitle}</Text></View>}
+      {imageError && onRetryImage ? <Action label={copy.retryImage} onPress={onRetryImage} /> : null}
+      <View style={styles.card}>
+        <Text style={styles.meta}>{copy.saved}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{product.product?.product.name ?? copy.title}</Text>
+        {product.product ? <Text style={styles.body}>{product.product.product.storeName}</Text> : null}
+        {!product.product && !product.error ? <ActivityIndicator accessibilityLabel={copy.loading} /> : null}
+        {product.error ? <><Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text><Action label={copy.retry} onPress={product.retry} /></> : null}
+        {product.quote ? <View accessibilityLiveRegion="polite" style={styles.priceRow}><Text style={styles.price}>{money(product.quote.unitPriceMinor)}</Text><Text style={styles.body}>{copy.fee}</Text></View>
+          : product.product ? <Text accessibilityLiveRegion="polite" style={styles.body}>{product.quoteError ? copy.quoteFailed : copy.priceLoading}</Text> : null}
+        {product.product && !checkout ? <Action label={copy.refresh} onPress={product.refreshPrice} disabled={disabled} /> : null}
+      </View>
+      {product.product && !checkout ? <View style={styles.card}>
+        <Text style={styles.heading}>{copy.variant}</Text>
+        <View style={styles.variants}>{product.product.context.variants.length ? product.product.context.variants.map(item => <Action key={item.id} label={item.name} selected={product.variant === item.id} disabled={disabled} onPress={() => product.choose(item.id)} />) : <Text style={styles.body}>{designerPurchaseCopy.standard}</Text>}</View>
+        <View style={styles.quantity}><Text style={styles.heading}>{copy.quantity}</Text><View style={styles.quantityButtons}>
+          <Action label="−" accessibilityLabel={copy.less} disabled={disabled || product.quantity <= 1} onPress={() => product.changeQuantity(product.quantity - 1)} />
+          <Text style={styles.body}>{product.quantity}</Text><Action label="+" accessibilityLabel={copy.more} disabled={disabled || product.quantity >= 99} onPress={() => product.changeQuantity(product.quantity + 1)} />
+        </View></View>
+      </View> : null}
+      {product.quote ? <View style={styles.card}>
+        <View style={styles.quantity}><Text style={styles.body}>{copy.shipping}</Text><Text style={styles.body}>{money(product.quote.shippingFeeMinor)}</Text></View>
+        <View style={styles.quantity}><Text style={styles.heading}>{copy.total} · {product.quantity} 件</Text><Text style={styles.heading}>{money(product.quote.totalMinor)}</Text></View>
+        <Text style={styles.body}>{product.quote.scope}</Text>
+        {product.quote.delivery ? <><Text style={styles.heading}>{copy.delivery}</Text><Text style={styles.body}>{product.quote.delivery.minimumDays === null ? copy.noDays : `${product.quote.delivery.minimumDays}–${product.quote.delivery.maximumDays} ${copy.days}`} · {product.quote.delivery.shippingMethod}</Text></> : null}
+        <Text style={styles.meta}>{designerPurchaseCopy.note}</Text>
+      </View> : null}
+      {product.product?.product.description ? <View style={styles.card}><Text style={styles.body}>{product.product.product.description}</Text></View> : null}
+      {product.cartState === "error" ? <Text accessibilityRole="alert" style={styles.body}>{copy.addFailed}</Text> : null}
+      {product.cartState === "rejected" ? <Text accessibilityRole="alert" style={styles.body}>{copy.cartRejected}</Text> : null}
+      {product.cartState === "added" ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.added}</Text> : null}
+      {checkout ? <><DesignerOrderPanel autoLoad binding={binding} quote={product.quote} onLock={() => setLocked(true)} onOpenOrder={onOrder} cartItem={cartItem} />{onAddresses && !locked ? <Action label={copy.address} onPress={onAddresses} /> : null}</> : null}
+    </ScrollView>
+    {!checkout ? <View style={styles.footer}>
+      {onCart ? <Action label={copy.cart} onPress={onCart} /> : null}
+      <Action label={product.cartState === "adding" ? copy.adding : product.cartState === "added" ? copy.added : copy.add} disabled={!product.active || product.cartState === "adding" || product.cartState === "added" || !product.quote && !product.cartUncertain} onPress={() => void product.add()} />
+      <Action label={copy.buy} primary disabled={disabled || !product.quote} onPress={() => setCheckout(true)} />
     </View> : null}
-    {shownQuote ? <View accessibilityLiveRegion="polite" style={styles.card}>
-      <Text style={styles.title}>{copy.total} ¥{(shownQuote.totalMinor / 100).toFixed(2)}</Text>
-      <Text style={styles.body}>{copy.unit} ¥{(shownQuote.unitPriceMinor / 100).toFixed(2)}</Text>
-      <Text style={styles.body}>{copy.shipping} ¥{(shownQuote.shippingFeeMinor / 100).toFixed(2)}</Text>
-      <Text style={styles.body}>{shownQuote.scope}</Text><Text style={styles.body}>{copy.note}</Text>
-    </View> : null}
-    <DesignerOrderPanel binding={binding} quote={shownQuote} onLock={() => setLocked(true)} />
-  </ScrollView>;
+  </View>;
 }
-function Action({ label, onPress, disabled = false, selected = false }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled, selected }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.action, selected && styles.selected, (disabled || pressed) && styles.dim]}><Text style={styles.body}>{selected ? `✓ ${label}` : label}</Text></Pressable>;
+function Action({ label, accessibilityLabel, onPress, disabled = false, selected = false, primary = false }: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; selected?: boolean; primary?: boolean }) {
+  return <Pressable accessibilityLabel={accessibilityLabel ?? label} accessibilityRole="button" accessibilityState={{ disabled, selected }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.action, selected && styles.selected, primary && styles.primary, (pressed || disabled) && styles.dim]}><Text style={[styles.body, primary && styles.inverse]}>{label}</Text></Pressable>;
 }
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md, backgroundColor: colors.canvas },
-  card: { padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.lg },
-  title: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.ink },
-  action: { minHeight: touchTargets.minimum, padding: spacing.md, justifyContent: "center", borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm },
-  selected: { backgroundColor: colors.softFill }, dim: { opacity: 0.5 },
+  screen: { flex: 1, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg, gap: spacing.md },
+  hero: { width: "100%", aspectRatio: 1, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center" },
+  card: { marginHorizontal: spacing.md, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.md },
+  title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.ink }, meta: { ...typography.small, color: colors.secondaryInk },
+  price: { ...typography.title, color: colors.ink }, priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  variants: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, quantity: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }, quantityButtons: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  footer: { padding: spacing.sm, gap: spacing.sm, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  action: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm },
+  selected: { backgroundColor: colors.softFill, borderColor: colors.ink }, primary: { backgroundColor: colors.ink }, inverse: { color: colors.inverse }, dim: { opacity: 0.5 },
 });

@@ -2,12 +2,14 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, useWindowDimensi
 
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
+import { confirmedProductCopy } from "../../shared/messages/confirmedProduct.ts";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
 
 const copy = zhCN.profileWorks;
 
-export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSignIn, filter, sessionAuthenticated = false }: {
+export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSignIn, filter, onOpenSharedWork, sessionAuthenticated = false }: {
+  readonly onOpenSharedWork?: (id: string) => void;
   readonly sessionAuthenticated?: boolean;
   readonly filter?: "creation" | "sharing";
   readonly state: OwnedContentReadState;
@@ -35,14 +37,15 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
     );
   }
   if (state.status === "empty") return <View style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{copy.emptyTitle}</Text><Text style={styles.stateText}>{copy.emptyBody}</Text><Pressable accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{copy.create}</Text></Pressable></View>;
-  const filteredItems = filter ? state.items.filter(work => filter === "creation" ? work.kind === "design" || work.kind === "product" : work.kind === "scene" || work.kind === "video") : state.items;
+  const filteredItems = filter === "creation" ? state.items.filter(work => work.kind === "design" || work.kind === "product") : state.items;
   const visibleItems = filteredItems.slice(0, 6);
   return (
     <View style={styles.grid}>
       {visibleItems.map((work) => {
         const coverUrl = publicOwnedCover(work);
+        const openShared = onOpenSharedWork && work.publicationStatus === "published" && work.visibility === "public" && work.moderationStatus === "active" && work.policyDecision === "allow";
         return (
-          <Pressable key={work.id} accessibilityHint={copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.card, singleColumn && styles.singleCard, pressed && styles.pressed]}>
+          <Pressable key={work.id} accessibilityHint={openShared ? confirmedProductCopy.shared : copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={() => openShared ? onOpenSharedWork(work.id) : onOpenPublishing()} style={({ pressed }) => [styles.card, singleColumn && styles.singleCard, pressed && styles.pressed]}>
             <View style={styles.cardContent}>
               {coverUrl ? <Image accessible={false} resizeMode="cover" source={{ uri: coverUrl }} style={styles.cover} /> : <View style={styles.cover} />}
               <View style={styles.status}><Text style={styles.statusText}>{work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}</Text></View>

@@ -75,6 +75,8 @@ vi.mock("../src/features/account/AccountCenterScreen", () => ({ AccountCenterScr
 vi.mock("../src/features/account/SignInPanel", () => ({ SignInPanel: stub("login") }));
 vi.mock("../src/features/afterSales/AfterSalesScreen", () => ({ AfterSalesScreen: stub("afterSales") }));
 vi.mock("../src/features/commerce/CommerceFlowScreen", () => ({ CommerceFlowScreen: stub("commerce") }));
+vi.mock("../src/features/commerce/ConnectedCartScreen.tsx", () => ({ ConnectedCartScreen: stub("cart") }));
+vi.mock("../src/features/commerce/ConfirmedProductScreen.tsx", () => ({ ConfirmedProductScreen: stub("confirmedProduct") }));
 vi.mock("../src/features/commerce/AddressCenterScreen", () => ({ AddressCenterScreen: stub("addresses") }));
 vi.mock("../src/features/content/CreatorDetailScreen", () => ({ initialCreatorDetailState: { selected: false } }));
 vi.mock("../src/features/content/ContentFlowScreen", () => ({ ContentFlowScreen: stub("content") }));
@@ -220,11 +222,28 @@ it("opens the existing studio with the confirmed work and clears its source on a
   expect(view.container.querySelector('[data-screen="creation"]')).toBeNull();
   expect(harness.props.studio?.confirmedDesign).toEqual(confirmed);
   invoke("studio", "onOpenCart"); await flush();
-  expect(view.container.querySelector('[data-screen="commerce"]')).not.toBeNull();
-  expect(harness.props.commerce?.route).toBe("cart");
+  expect(view.container.querySelector('[data-screen="cart"]')).not.toBeNull();
   harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
   invoke("bar", "onSelect", "studio");
   expect(harness.props.studio?.confirmedDesign).toBeUndefined();
+});
+
+it("opens confirmed product details from creation and My, retains the exact cart selection, and clears it on account replacement", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "create");
+  invoke("create", "onConfirmedProduct", { source: { id: order } });
+  expect(harness.props.confirmedProduct?.generationId).toBe(order);
+  invoke("confirmedProduct", "onCart"); expect(harness.props.cart?.initialDesigner).toBe(true);
+  const selected = { generationId: order, designVersionId: "design-A", variantId: "sku-A", quantity: 2 };
+  invoke("cart", "onOpenDesign", selected);
+  expect(harness.props.confirmedProduct?.cartItem).toEqual(selected);
+  invoke("confirmedProduct", "onOrder", order); expect(harness.props.commerce?.selectedOrderId).toBe(order);
+  invoke("commerce", "onBack"); expect(harness.props.confirmedProduct?.cartItem).toEqual(selected);
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="confirmedProduct"]')).toBeNull();
+  invoke("bar", "onSelect", "profile"); invoke("profile", "onOpenConfirmedProduct", "work-B");
+  expect(harness.props.confirmedProduct?.generationId).toBe("work-B"); expect(harness.props.confirmedProduct?.cartItem).toBeUndefined();
 });
 
 it("opens login for My and returns to My only after a verified account", async () => {
@@ -461,13 +480,13 @@ it("restores the complete public detail stack after login without replaying priv
 
 it("retains a demo product's selection below cart and checkout without making it transaction state", async () => {
   harness.session = harness.createSession("authenticated", accountA);
-  render(<App />); await flush();
+  const view = render(<App />); await flush();
   invoke("discover", "onOpenProduct", "polar");
   expect(harness.props.commerce?.selectedProductId).toBe("polar");
   invoke("commerce", "onPush", "cart");
-  invoke("commerce", "onPush", "checkout");
-  invoke("commerce", "onBack"); expect(harness.props.commerce?.route).toBe("cart");
-  invoke("commerce", "onBack");
+  invoke("cart", "onCheckout");
+  invoke("commerce", "onBack"); expect(view.container.querySelector('[data-screen="cart"]')).not.toBeNull();
+  invoke("cart", "onBack");
   expect(harness.props.commerce?.route).toBe("product-detail");
   expect(harness.props.commerce?.selectedProductId).toBe("polar");
 });
@@ -490,6 +509,7 @@ it("drops private order and after-sales selections on reauthentication while ret
   invoke("discover", "onOpenContent", "content-A");
   invoke("publicContent", "onOpenProduct", "product-A");
   invoke("product", "onOpenCart");
+  invoke("cart", "onCheckout");
   invoke("commerce", "onOpenOrder", order);
   invoke("commerce", "onAfterSales");
   expect(harness.props.afterSales?.orderId).toBe(order);
@@ -499,10 +519,10 @@ it("drops private order and after-sales selections on reauthentication while ret
   expect(view.container.querySelector('[data-screen="orders"]')).not.toBeNull();
   expect(view.container.querySelector('[data-screen="afterSales"]')).toBeNull();
   invoke("orders", "onBack"); invoke("orders", "onBack");
-  expect(harness.props.commerce?.route).toBe("cart");
+  expect(harness.props.commerce?.route).toBe("checkout");
   expect(harness.props.commerce?.selectedOrderId).toBe("");
   invoke("commerce", "onPush", "order-detail"); expect(harness.props.commerce?.selectedOrderId).toBe("");
-  invoke("commerce", "onBack"); invoke("commerce", "onBack");
+  invoke("commerce", "onBack"); invoke("commerce", "onBack"); invoke("cart", "onBack");
   expect(harness.props.product?.productId).toBe("product-A");
   invoke("product", "onBack"); expect(harness.props.publicContent?.contentId).toBe("content-A");
 });
@@ -516,6 +536,7 @@ it("rejects A's pending return and late public/detail callbacks after a direct s
   const lateOpenProduct = harness.props.product!.onOpenProduct as (id: string) => void;
   const lateBack = harness.props.product!.onBack as () => void;
   invoke("product", "onOpenCart");
+  invoke("cart", "onCheckout");
   invoke("commerce", "onOpenOrder", order);
   const lateOpenOrder = harness.props.commerce!.onOpenOrder as (id: string) => void;
   harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
@@ -557,8 +578,8 @@ it.each(["urban", "zdy"])("preserves the source store %s through product navigat
   expect(harness.props.commerce?.selectedProductId).toBe("shell");
   invoke("commerce", "onPush", "cart");
   harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
-  expect(harness.props.commerce?.route).toBe("cart");
-  invoke("commerce", "onBack");
+  expect(view.container.querySelector('[data-screen="cart"]')).not.toBeNull();
+  invoke("cart", "onBack");
   invoke("commerce", "onPush", "store-detail");
   expect(harness.props.store?.storeId).toBe(storeId);
 });

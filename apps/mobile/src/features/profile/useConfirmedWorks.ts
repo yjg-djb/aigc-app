@@ -1,0 +1,39 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { connectAgentAppClient } from "../../shared/ai/agentClient/client.ts";
+import type { AgentTask } from "../../shared/ai/agentClient/types.ts";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+
+export type ConfirmedWorksClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
+type Page = { client: ConfirmedWorksClient; items: readonly AgentTask[]; nextAfter: string | null };
+export function useConfirmedWorks(binding: string | null) {
+  const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false);
+  const [attempt, setAttempt] = useState(0), [page, setPage] = useState<Page | null>(null), [error, setError] = useState(false), [busy, setBusy] = useState(Boolean(binding && focused));
+  const scope = `${binding}:${focused}:${revision}:${attempt}`;
+  const [observed, setObserved] = useState(scope);
+  if (observed !== scope) { setObserved(scope); setPage(null); setError(false); setBusy(Boolean(binding && focused)); }
+  useLayoutEffect(() => {
+    const ticket = ++epoch.current, controller = new AbortController(); flight.current = false;
+    const fence = () => { if (epoch.current !== ticket || !isActive()) throw Error("WORKS_SCOPE_CHANGED"); };
+    if (binding && focused) {
+      void (async () => {
+        const client = await connectAgentAppClient({ transport: { requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, assertSessionBinding: fence }, controller.signal);
+        const next = await client.history({ creative: "confirmed" }, controller.signal); fence();
+        setPage({ client, items: next.items.filter(item => item.agent === "creative"), nextAfter: next.nextAfter });
+      })().catch(() => { if (ticket === epoch.current && isActive()) setError(true); })
+        .finally(() => { if (ticket === epoch.current) setBusy(false); });
+    }
+    const counter = epoch; return () => { counter.current++; controller.abort(); };
+  }, [binding, focused, revision, apiClient, isActive, scope]);
+  async function more() {
+    if (!page?.nextAfter || flight.current || busy || !isActive()) return;
+    const ticket = epoch.current; flight.current = true; setBusy(true); setError(false);
+    try {
+      const next = await page.client.history({ creative: "confirmed", after: page.nextAfter });
+      if (ticket !== epoch.current || !isActive()) return;
+      if (next.items.some(item => page.items.some(prior => prior.id === item.id))) throw Error("WORKS_PAGE_CHANGED");
+      setPage({ ...page, items: [...page.items, ...next.items.filter(item => item.agent === "creative")], nextAfter: next.nextAfter });
+    } catch { if (ticket === epoch.current && isActive()) setError(true); }
+    finally { if (ticket === epoch.current) { flight.current = false; setBusy(false); } }
+  }
+  return { page: focused ? page : null, busy, error, retry: () => setAttempt(value => value + 1), more };
+}

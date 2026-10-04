@@ -4,6 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
+import { ConfirmedProductScreen } from "./src/features/commerce/ConfirmedProductScreen.tsx";
+import { ConnectedCartScreen } from "./src/features/commerce/ConnectedCartScreen.tsx";
+import type { DesignerCartItem } from "./src/shared/commerce/designerCartClient.ts";
 import type { ConfirmedDesign } from "./src/shared/ai/agentClient/index.ts";
 import type { CreateTemplate } from "./src/features/create/CreatePanels";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
@@ -406,12 +409,16 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     return () => backSubscription.remove();
   }, [activeRoute, clearProtectedLinkState, loginNavigation, routeStack]);
 
+  const openConfirmedProduct = (generationId: string, cartItem?: DesignerCartItem) => {
+    if (session.status !== "authenticated" || !session.sessionBinding) { openAccount(); return; }
+    setRouteStack(current => pushConsumerRoute(current, { route: "confirmed-product", generationId, ...(cartItem ? { cartItem } : {}) }));
+  };
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create" || activeEntry === "studio" ? null
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
-          : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab} onOpenProduct={openProduct}
+          : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab} onOpenProduct={openProduct} onOpenConfirmedProduct={openConfirmedProduct} onOpenSharedWork={openContent}
               onOpenDestination={destination => pushRoute(destination === "wallet" ? "profile-wallet" : destination === "features" ? "profile-features" : "profile-messages")}
               savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
@@ -441,6 +448,11 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
+      : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
+        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
+            onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />
+      : activeRouteEntry?.route === "cart"
+        ? <ConnectedCartScreen onBack={popRoute} onCheckout={() => pushRoute("checkout")} onMarket={() => navigateEntry("market")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
       : commerceRoutes.includes(activeRoute)
       ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
       : creationRoutes.includes(activeRoute)
@@ -470,6 +482,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
           <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
             <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
+              onConfirmedProduct={design => openConfirmedProduct(design.source.id)}
               onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
           </RetainedEntry>
           <RetainedEntry selected={activeEntry === "studio"} focused={activeEntry === "studio" && !activeRoute}>

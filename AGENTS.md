@@ -20,6 +20,10 @@ The user authorized implementation of the 4.2 optimization plan with these expli
 - No installation package may be built without explicit approval for that individual build. The prior build 18 authorization is consumed.
 - Native SDK admission, authoritative business state, secrets, and release evidence rules below remain in force. Do not convert local implementation progress into a claim of deployment or real-device acceptance.
 
+## Creation purchase and owned works authorization (2026-10-04)
+
+The user specifically authorized connecting confirmation in the creation screen to a product detail page with current server prices, direct purchase and add-to-cart, automatic private saving, and connecting the Profile creation/sharing work lists. Related page/navigation changes are permitted within that scope. Preserve unrelated APP layouts; saving never automatically publishes private works. No installation-package build is authorized.
+
 ## Git checkpoints for major changes and builds
 
 User rule confirmed on 2026-09-21: use Git before every major optimization and authorized build so later changes remain traceable and recoverable.

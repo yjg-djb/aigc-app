@@ -3,6 +3,7 @@ import type { ConsumerRoute } from "../../shared/navigation/routes.ts";
 import { createConsumerRouteEntry, type ConsumerRouteEntry } from "./consumerNavigationStack.ts";
 
 const protectedRoutes: readonly ConsumerRoute[] = [
+  "confirmed-product",
   "account-center", "address-center", "cart", "checkout", "order-center",
   "order-detail", "after-sales", "content-publishing", "ai-results",
   "profile-wallet", "profile-features", "profile-messages",
@@ -26,6 +27,7 @@ function loginReturnEntry(entry: ConsumerRouteEntry): ConsumerRouteEntry {
     case "store-detail": return { route: entry.route, storeId: entry.storeId };
     case "order-detail":
     case "after-sales": return { route: "order-center" };
+    case "confirmed-product": return { route: "cart", section: "designs" };
     default: return createConsumerRouteEntry(entry.route);
   }
 }

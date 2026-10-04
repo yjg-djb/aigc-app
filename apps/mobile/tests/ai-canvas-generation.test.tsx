@@ -600,6 +600,18 @@ it("saves in place only after authoritative confirmation and recovers a lost con
 
 
 
+it("opens the exact confirmed product after saving completes without automatically publishing", async () => {
+  const h = setup(), onConfirmedProduct = vi.fn();
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} onConfirmedProduct={onConfirmedProduct} />);
+  await flush(); enterPrompt(view); sendPrompt(view); await flush(); await finishCreative(h);
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign }));
+  expect(onConfirmedProduct).not.toHaveBeenCalled();
+  await flush();
+  expect(onConfirmedProduct).toHaveBeenCalledOnce();
+  expect(h.savedWorks.has(onConfirmedProduct.mock.calls[0]![0].source.id)).toBe(true);
+  expect(writes().filter(call => /publish|purchase|order/.test(call[0]))).toHaveLength(0);
+});
+
 it("explains why a template cannot be saved as a generated work", async () => {
   setup(); const view = render(creation()); await flush();
   fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
@@ -930,10 +942,10 @@ it("opens quotation only for the explicitly confirmed design and returns without
     design: { taskId: uuid(4), taskVersion: 1, identitySha256: "a".repeat(64) }, confirmationId: uuid(5), replayed: false };
   const view = render(<StudioScreen {...studioProps} confirmedDesign={confirmedDesign} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
   fireEvent.click(view.getByText("查看这件作品的定制报价")); await flush();
-  expect(view.getByText("定制作品报价")).toBeDefined();
-  expect(view.getByText("收货与下单")).toBeDefined();
+  expect(view.getAllByText("定制商品详情").length).toBeGreaterThan(0);
+  expect(view.getByText("直接购买")).toBeDefined();
   expect(onCheckout).not.toHaveBeenCalled(); expect(onOpenProduct).not.toHaveBeenCalled();
-  fireEvent.click(view.getByText("返回试穿")); expect(view.getByText("查看这件作品的定制报价")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.getByText("查看这件作品的定制报价")).toBeDefined();
 });
 
 it.each([false, true])("reads the selected saved work before quotation (scene=%s)", async sceneOnly => {
@@ -943,7 +955,7 @@ it.each([false, true])("reads the selected saved work before quotation (scene=%s
   const view = render(<StudioScreen {...studioProps} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   fireEvent.click(view.getByRole("button", { name: `查看${canvasCopy.design}的商品操作` })); await flush();
-  expect(view.getByText("定制作品报价")).toBeDefined();
+  expect(view.getAllByText("定制商品详情").length).toBeGreaterThan(0);
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
   expect(harness.request.mock.calls.some(call => call[0] === `/api/ai/agent-tasks/${id}/confirmation` && call[1].method === "GET")).toBe(true);
   expect([...h.savedWorks]).toEqual([id]);

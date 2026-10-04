@@ -69,7 +69,7 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate };
+type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate };
 export function CreateScreen(props: ScreenProps) {
   const session = useMobileSession();
   return <CreationWorkspace key={session.sessionBinding ?? "signed-out"} {...props} binding={session.sessionBinding ?? ""} />;
@@ -89,7 +89,7 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
     onChoose={(template, draftId, notice = "") => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName }: ScreenProps & {
+function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName }: ScreenProps & {
   localPreview: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string) => void;
 }) {
   const screenActive = useScreenActivity();
@@ -250,14 +250,16 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           const saved = await workspace.flush();
           if (saveOwner.current !== owner) return;
           if (!saved && workspace.hasContent()) { showNotice(aiCopy.draftSaveFailed); return; }
-          await live.confirm(() => {
+          await live.confirm(design => {
             if (saveOwner.current !== owner) return;
             confirmed = true;
             savedAction.current = () => {
               const latest = workspace.controller.snapshot();
               const unsent = latest.draft.trim() || Object.keys({ ...latest.attributes, ...latest.session?.attributes }).some(key => latest.attributes[key] !== latest.session?.attributes[key]);
+              if (!unsent) registry.confirm(workspace.id);
+              if (onConfirmedProduct) { onConfirmedProduct(design); return; }
               if (unsent) { showNotice(aiCopy.designSaved); return; }
-              registry.confirm(workspace.id); onChoose(selectedTemplate, undefined, aiCopy.designSaved);
+              onChoose(selectedTemplate, undefined, aiCopy.designSaved);
             };
             setSaveState("saved");
           });
