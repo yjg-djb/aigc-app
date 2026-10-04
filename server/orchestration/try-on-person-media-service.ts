@@ -42,6 +42,18 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
       || Date.parse(after.expiresAt) <= now()) throw personPhotoError();
     return { bytes, contentType: after.source.contentType, sha256: after.source.sha256, expiresAt: after.expiresAt };
   }
+  async function finishReview(source: PersonPhotoSource, token: string, dataId: string,
+    decision: "allow" | "review" | "block", bytes: Uint8Array | null, signal: AbortSignal) {
+    signal.throwIfAborted();
+    // The original claim CAS is the final authority against another completer or revocation.
+    const reviewed = await repository.recordReview(source, token, dataId, decision);
+    if (reviewed.state !== "publishing") return personPhotoStatus(reviewed, now());
+    live(reviewed); signal.throwIfAborted();
+    if (!bytes) throw personPhotoError("AI_PERSON_PHOTO_REVIEW_INVALID", 502);
+    await storage.writeApproved(source, bytes, signal);
+    await read(source, false, signal); signal.throwIfAborted();
+    return personPhotoStatus(await repository.publish(source), now());
+  }
   return {
     async begin(ownerId: string, input: unknown) {
       const value = captureBeginPersonPhoto(input, options.consentVersion), id = randomUUID(), owner = personPhotoId(ownerId), at = now();
@@ -72,6 +84,18 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
         await read(source, false, signal); signal.throwIfAborted();
         return personPhotoStatus(await repository.publish(source), now());
       }
+      if (row.state === "reviewing") {
+        signal.throwIfAborted();
+        if (!row.claimToken) throw personPhotoError("AI_PERSON_PHOTO_BINDING_INVALID", 409);
+        const completed = await repository.readCompletedReview(source, row.claimToken);
+        signal.throwIfAborted();
+        if (!completed) return personPhotoStatus(await get(ownerId, id), now());
+        const input = personPhotoReviewInput(source);
+        if (completed.dataId !== input.dataId || !["allow", "review", "block"].includes(completed.decision))
+          throw personPhotoError("AI_PERSON_PHOTO_REVIEW_INVALID", 502);
+        const bytes = completed.decision === "allow" ? await read(source, true, signal) : null;
+        return finishReview(source, row.claimToken, completed.dataId, completed.decision, bytes, signal);
+      }
       if (row.state !== "uploading") return personPhotoStatus(row, now());
       if (Date.parse(source.uploadExpiresAt) <= now()) throw personPhotoError("AI_PERSON_PHOTO_UPLOAD_CLOSED", 409);
       if (source.reviewScopeHash !== review.scopeHash || source.reviewPolicyVersion !== review.policyVersion)
@@ -89,12 +113,7 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
         await repository.reviewUnknown(source, token);
         return personPhotoStatus(await get(ownerId, id), now());
       }
-      const reviewed = await repository.recordReview(source, token, input.dataId, result.decision);
-      if (reviewed.state !== "publishing") return personPhotoStatus(reviewed, now());
-      live(reviewed); signal.throwIfAborted();
-      await storage.writeApproved(source, bytes, signal);
-      await read(source, false, signal); signal.throwIfAborted();
-      return personPhotoStatus(await repository.publish(source), now());
+      return finishReview(source, token, input.dataId, result.decision, bytes, signal);
     },
     async status(ownerId: string, id: string) { return personPhotoStatus(await get(ownerId, id), now()); },
     authorize,

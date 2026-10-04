@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
-import { capturePersonPhotoSource, personPhotoError, personPhotoId, personPhotoSnapshot,
+import { capturePersonPhotoSource, personPhotoError, personPhotoId, personPhotoReviewInput, personPhotoSnapshot,
   type PersonPhotoRecord, type PersonPhotoRepository, type PersonPhotoSource } from "../../context/try-on-person-media.ts";
 
 type Row = { source_json: string; state: PersonPhotoRecord["state"]; claim_token: string | null;
@@ -47,6 +47,23 @@ export function createPostgresTryOnPersonMediaRepository(database: Database): Pe
         where m.source_json=$1 and m.state='uploading' and m.upload_expires_at>clock_timestamp() and ${live}`,
       [personPhotoSnapshot(source), personPhotoId(token)]);
       return result.rowCount === 1;
+    },
+    async readCompletedReview(received, token) {
+      const source = capturePersonPhotoSource(received), input = personPhotoReviewInput(source);
+      const result = await database.query<{ data_id: string; decision: PersonPhotoRecord["reviewDecision"] }>(`
+        select r.data_id,r.decision from ai_personal_try_on_media m
+        join ai_agent_safety_reviews r on r.data_id=$3
+        where m.source_json=$1 and m.claim_token=$2::uuid and m.state='reviewing' and ${live}
+          and r.scope_hash=$4 and r.input_sha256=$5 and r.sha256=$6
+          and r.purpose='personal_photo' and r.policy_version=$7 and r.state='completed'
+          and r.decision in ('allow','review','block') and r.review_id is not null
+          and r.completed_at is not null and r.completed_at<=clock_timestamp()`,
+      [personPhotoSnapshot(source), personPhotoId(token), input.dataId, input.scopeHash, input.inputSha256, input.sha256, input.policyVersion]);
+      const row = result.rows[0];
+      if (!row) return null;
+      if (row.data_id !== input.dataId || !row.decision || !["allow", "review", "block"].includes(row.decision))
+        throw personPhotoError("AI_PERSON_PHOTO_REVIEW_INVALID", 502);
+      return Object.freeze({ dataId: row.data_id, decision: row.decision });
     },
     async recordReview(source, token, dataId, decision) {
       const result = await database.query<Row>(`update ai_personal_try_on_media m set state=$4,review_data_id=$3,review_decision=$5

@@ -56,6 +56,8 @@ export interface PersonPhotoRepository {
   begin(source: PersonPhotoSource): Promise<PersonPhotoRecord>;
   get(ownerId: string, id: string): Promise<PersonPhotoRecord>;
   claimReview(source: PersonPhotoSource, token: string): Promise<boolean>;
+  /** Read only the exact original completed journal entry; never claim or dispatch a review. */
+  readCompletedReview(source: PersonPhotoSource, token: string): Promise<{ readonly dataId: string; readonly decision: SafetyDecision["decision"] } | null>;
   recordReview(source: PersonPhotoSource, token: string, dataId: string, decision: SafetyDecision["decision"]): Promise<PersonPhotoRecord>;
   reviewUnknown(source: PersonPhotoSource, token: string): Promise<void>;
   publish(source: PersonPhotoSource): Promise<PersonPhotoRecord>;
