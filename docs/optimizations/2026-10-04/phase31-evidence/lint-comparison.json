@@ -1,0 +1,9 @@
+{
+  "baseline": "phase30-evidence/lint-results-final.json",
+  "files": 2260,
+  "errors": 0,
+  "warnings": 101,
+  "added": [],
+  "removed": [],
+  "note": "Full run plus final 13-file target lint; the only intervening TypeScript change adds explicit types to a test fixture, with no runtime behavior change."
+}

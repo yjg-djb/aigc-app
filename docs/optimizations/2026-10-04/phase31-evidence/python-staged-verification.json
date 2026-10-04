@@ -1,0 +1,95 @@
+{
+  "phase": 31,
+  "scope": "Python binary image validation staged draft",
+  "actualSourceModified": false,
+  "actualHeadObserved": "70b35e514b3e8579a7c5a5de8893d5e84511c2f1",
+  "stageDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase31",
+  "actualRepository": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "recordedAtUtc": "2026-10-04T18:03:18Z",
+  "sourceFiles": [
+    "ido-ai-engine/backend/app/image_generation/validation_owner.py",
+    "ido-ai-engine/backend/app/api/routes/image_validation.py",
+    "ido-ai-engine/backend/app/api/router.py",
+    "ido-ai-engine/backend/app/main.py",
+    "ido-ai-engine/backend/tests/test_image_validation_api.py"
+  ],
+  "scopeLimits": [
+    "Only stage files are changed; actual worktree synchronization requires checkpoint31.",
+    "No dependencies, configuration, schema, UI, native code, builds or deployments changed.",
+    "No external service, provider, credentials, database or Docker used.",
+    "Existing Pillow verify/load implementation is reused; input bytes are not rewritten and results are not persisted.",
+    "Limits are per Python worker, not a cluster-wide admission limit.",
+    "HTTP timeout/cancel does not forcibly stop a native decoder thread; its permit remains held until actual completion, and shutdown drains it.",
+    "Stage and later actual reruns contain the same cases and must not be summed as independent tests."
+  ],
+  "protocol": {
+    "method": "POST",
+    "path": "/api/v1/media/image-validation",
+    "headers": ["Authorization", "Content-Type", "Content-Length", "X-Content-Sha256"],
+    "responseFields": ["policy", "sha256", "byteLength", "contentType", "width", "height", "frames"],
+    "policy": "decoded-still-v1",
+    "bytes": {"minimum": 16, "maximum": 7000000},
+    "maximumPixels": 16777216,
+    "frames": 1,
+    "maximumChunks": 4096,
+    "maximumConcurrentReadsOrDecodes": 2,
+    "readTimeoutSeconds": 10,
+    "decodeWaitTimeoutSeconds": 10,
+    "errorShape": {"detail": {"code": "IMAGE_VALIDATION_<suffix>"}},
+    "errors": {
+      "AUTH_REQUIRED": 401,
+      "AUTH_UNAVAILABLE": 503,
+      "INPUT_INVALID": 400,
+      "TOO_LARGE": 413,
+      "MEDIA_TYPE_UNSUPPORTED": 415,
+      "CONTENT_INVALID": 422,
+      "BUSY": 429,
+      "TIMEOUT": 504,
+      "STOPPING": 503,
+      "UNAVAILABLE": 503,
+      "DISCONNECTED": 499
+    }
+  },
+  "verification": {
+    "tests": {
+      "log": "python-staged-final.log",
+      "command": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/display-regression-venv/Scripts/python.exe -B .tmp/uiux42-phase31/run-staged-python.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/tests/test_image_validation.py",
+      "cwd": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt",
+      "runner": "run-staged-python.py overlays only four staged app modules and supplies synthetic Settings(_env_file=None); existing validation.py and dependencies are read from actual repository/runtime.",
+      "exitCode": 0,
+      "newCases": 44,
+      "existingDecoderCases": 26,
+      "uniquePassed": 70,
+      "pytestSeconds": 1.52,
+      "toolWallSeconds": 3.4194609
+    },
+    "ruff": {
+      "log": "python-staged-ruff-final.log",
+      "command": "existing display-regression-venv python -B -m ruff check --config actual/ido-ai-engine/backend/pyproject.toml stage/ido-ai-engine/backend/app stage/ido-ai-engine/backend/tests",
+      "exitCode": 0,
+      "files": 5,
+      "diagnostics": 0
+    },
+    "mypy": {
+      "log": "python-staged-mypy-final.log",
+      "command": "existing bundled python -B -m mypy --config-file actual/ido-ai-engine/backend/pyproject.toml --no-incremental --follow-imports=silent --explicit-package-bases <five sourceFiles under stage>",
+      "processEnvironment": {
+        "PYTHONPATH": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/python-test",
+        "MYPYPATH": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase31/ido-ai-engine/backend;C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend"
+      },
+      "exitCode": 0,
+      "strict": true,
+      "checkedFiles": 5,
+      "diagnostics": 0
+    }
+  },
+  "retainedDraftFailures": [
+    {"log": "python-staged-first.log", "classification": "Incomplete first test run; hung without a captured stack and explicitly terminated by exact process-command match. Tool wrapper reported 0 after termination, but no pytest final summary exists; not counted as a pass or a business red."},
+    {"log": "python-staged-diagnostic.log", "classification": "Three targeted format tests passed; subset only, not additive."},
+    {"log": "python-staged-second.log", "classification": "Intermediate 40 new cases passed; superseded by final 44 and not additive."},
+    {"log": "python-staged-third.log", "classification": "Intermediate complete 70 passed; final same-case run supersedes it."},
+    {"log": "python-staged-ruff-first.log", "classification": "Real draft line-length/import/polling findings corrected; no rule disabled."},
+    {"log": "python-staged-mypy-first.log", "classification": "Existing cached mypy DLL read blocked by filesystem sandbox; read-only elevated retry used."},
+    {"log": "python-staged-mypy-second.log", "classification": "Three real draft type findings corrected: Awaitable/create_task typing and indirect get_settings export. No relaxed typing."}
+  ]
+}

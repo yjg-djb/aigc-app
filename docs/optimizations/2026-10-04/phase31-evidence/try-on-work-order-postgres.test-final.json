@@ -1,0 +1,18 @@
+{
+  "kind": "recorded_execution_metadata",
+  "startedAt": "2026-10-04T18:32:37.990917+00:00",
+  "finishedAt": "2026-10-04T18:33:25.919296+00:00",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+    "tests/integration/try-on-work-order-postgres.test.ts"
+  ],
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\try-on-work-order-postgres.test-final.log",
+  "bytes": 233,
+  "sha256": "a718cbfff18668e3991813a255673dd9fc7e2d4ace7d0411bffc9970e4b7ce90"
+}

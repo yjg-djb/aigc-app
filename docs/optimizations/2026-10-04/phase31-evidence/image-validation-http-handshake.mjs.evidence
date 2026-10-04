@@ -1,0 +1,146 @@
+// Test-only: actual Node adapter -> local Uvicorn -> actual api_router/owner/Pillow.
+// Uses no environment files, database, real credentials, provider or external host.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const directory = dirname(fileURLToPath(import.meta.url));
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const python = `${actual}/.tmp/display-regression-venv/Scripts/python.exe`;
+const token = "synthetic-phase31-loopback-token-00000000000000";
+const { createCreativeAgentImageValidator } = await import(pathToFileURL(`${actual}/server/integrations/creative-agent-image-validator.ts`).href);
+const startedAt = new Date().toISOString(), start = performance.now();
+const child = spawn(python, ["-B", join(directory, "image-validation-loopback-server.py")], {
+  windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
+  env: { SYSTEMROOT: "C:\\Windows", PYTHONIOENCODING: "utf-8" },
+});
+const lines = createInterface({ input: child.stdout });
+const waiting = new Map();
+const observations = [];
+let sequence = 0, stderr = "", stopped = null, ended = false;
+const cleanup = { exited: false, code: null, ownerActive: null, portClosed: false };
+child.stderr.on("data", chunk => { stderr = (stderr + String(chunk)).slice(-12000); });
+function fail(error) { for (const pending of waiting.values()) pending.reject(error); }
+lines.on("line", line => {
+  let value;
+  try { value = JSON.parse(line); } catch { fail(Error("INVALID_LOOPBACK_CONTROL_OUTPUT")); return; }
+  if (value.id === -1) { stopped = value; return; }
+  waiting.get(value.id)?.resolve(value);
+});
+const exited = new Promise((resolve, reject) => {
+  child.on("error", error => { ended = true; fail(error); reject(error); });
+  child.on("exit", code => { ended = true; cleanup.exited = true; cleanup.code = code; fail(Error(`LOOPBACK_EXITED:${code}`)); resolve(code); });
+});
+void exited.catch(() => undefined);
+function response(id) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { waiting.delete(id); reject(Error(`LOOPBACK_CONTROL_TIMEOUT:${id}`)); }, 15000);
+    const finish = () => { clearTimeout(timer); waiting.delete(id); };
+    waiting.set(id, { resolve(value) { finish(); resolve(value); }, reject(error) { finish(); reject(error); } });
+  });
+}
+function command(operation) {
+  if (ended) return Promise.reject(Error("LOOPBACK_ALREADY_STOPPED"));
+  const id = ++sequence, result = response(id);
+  child.stdin.write(JSON.stringify({ id, operation }) + "\n");
+  return result;
+}
+let baseUrl, passed = false;
+const results = [];
+const lifecycleEvidence = {};
+async function test(name, run) { await run(); results.push({ name, passed: true }); console.log(`PASS ${name}`); }
+try {
+  const ready = await response(0);
+  assert.equal(ready.ready, true); assert(Number.isInteger(ready.port));
+  baseUrl = `http://127.0.0.1:${ready.port}/api/v1`;
+  const fetcher = async (address, options) => {
+    const url = new URL(String(address));
+    assert.equal(url.origin, new URL(baseUrl).origin);
+    assert.equal(url.pathname, "/api/v1/media/image-validation");
+    const result = await fetch(address, options);
+    observations.push({ status: result.status, body: await result.clone().json() });
+    return result;
+  };
+  const validator = createCreativeAgentImageValidator({ baseUrl, token, timeoutMs: 10000, fetcher });
+  const input = (bytes, contentType) => ({ sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType });
+  const signal = () => new AbortController().signal;
+  let png;
+  for (const fixture of ready.fixtures) {
+    assert.equal(dirname(fixture.path).replaceAll("\\", "/"), join(directory, "image-validation-http-fixtures").replaceAll("\\", "/"));
+    const bytes = await readFile(fixture.path);
+    if (fixture.contentType === "image/png") png = bytes;
+    await test(`actual Pillow permits ${fixture.contentType}`, async () => {
+      await validator.validate(input(bytes, fixture.contentType), bytes, signal());
+      const read = observations.at(-1);
+      assert.equal(read.status, 200);
+      assert.deepEqual(read.body, { policy: "decoded-still-v1", ...input(bytes, fixture.contentType), width: 19, height: 11, frames: 1 });
+    });
+  }
+  assert(png);
+  await test("actual adapter preflight validates exact 2x2 PNG", () => validator.preflight(signal()));
+  await test("damaged image is Python exact 422 and Node content rejection", async () => {
+    const corrupt = Buffer.from(png); corrupt[29] ^= 1;
+    await assert.rejects(validator.validate(input(corrupt, "image/png"), corrupt, signal()), { code: "AI_PERSON_PHOTO_CONTENT_INVALID", statusCode: 422 });
+    assert.deepEqual(observations.at(-1), { status: 422, body: { detail: { code: "IMAGE_VALIDATION_CONTENT_INVALID" } } });
+  });
+  await test("wrong synthetic token is 401 and adapter unavailable", async () => {
+    const unauthorized = createCreativeAgentImageValidator({ baseUrl, token: `${token}-wrong`, timeoutMs: 10000, fetcher });
+    await assert.rejects(unauthorized.validate(input(png, "image/png"), png, signal()), { code: "AI_PERSON_PHOTO_VALIDATION_UNAVAILABLE", statusCode: 503 });
+    assert.deepEqual(observations.at(-1), { status: 401, body: { detail: { code: "IMAGE_VALIDATION_AUTH_REQUIRED" } } });
+  });
+  await test("actual HTTP disconnect retains decoder permit until thread finishes", async () => {
+    await command("hold-next");
+    const abort = new AbortController(), reason = Error("SYNTHETIC_NETWORK_DISCONNECT");
+    const pending = validator.validate(input(png, "image/png"), png, abort.signal);
+    // Attach the rejection observer before cancellation so no unhandled event can hide a failure.
+    const expected = assert.rejects(pending, error => error === reason);
+    assert.equal((await command("wait-started")).active, 1);
+    abort.abort(reason); await expected;
+    const disconnected = await command("wait-disconnect");
+    assert(disconnected.statuses.includes(499)); assert.equal(disconnected.active, 1);
+    lifecycleEvidence.disconnect = { clientOutcome: "original synthetic abort reason", serverObservedAsgiStatus: 499,
+      clientReceived499: false, activeDecoderAfterClientAbort: disconnected.active, decoderCalls: disconnected.decoderCalls };
+    await assert.rejects(validator.validate(input(png, "image/png"), png, signal()), { code: "AI_PERSON_PHOTO_VALIDATION_UNAVAILABLE" });
+    assert.deepEqual(observations.at(-1), { status: 429, body: { detail: { code: "IMAGE_VALIDATION_BUSY" } } });
+    const rejected = await command("state");
+    assert.equal(rejected.decoderCalls, disconnected.decoderCalls);
+    lifecycleEvidence.admissionWhileDecoderHeld = { status: 429, activeDecoder: rejected.active, extraDecoderCalls: 0 };
+  });
+  await test("actual HTTP shutdown admission closes while held decoder drains", async () => {
+    const closing = await command("begin-close");
+    assert.equal(closing.stopping, true); assert.equal(closing.closeDone, false); assert.equal(closing.active, 1);
+    lifecycleEvidence.closePending = { stopping: true, closeDone: false, activeDecoder: closing.active };
+    await assert.rejects(validator.validate(input(png, "image/png"), png, signal()), { code: "AI_PERSON_PHOTO_VALIDATION_UNAVAILABLE" });
+    assert.deepEqual(observations.at(-1), { status: 503, body: { detail: { code: "IMAGE_VALIDATION_STOPPING" } } });
+    const released = await command("release");
+    assert.equal(released.closeDone, true); assert.equal(released.active, 0);
+    lifecycleEvidence.closeAfterActualThreadRelease = { closeDone: true, activeDecoder: released.active };
+  });
+  passed = true;
+} finally {
+  if (!ended) {
+    await command("release").catch(() => undefined);
+    child.stdin.end(JSON.stringify({ id: ++sequence, operation: "stop" }) + "\n");
+  }
+  const timer = setTimeout(() => { child.kill(); }, 15000);
+  try { assert.equal(await exited, 0, stderr); } finally { clearTimeout(timer); lines.close(); }
+  cleanup.ownerActive = stopped?.active ?? null;
+  assert.equal(cleanup.ownerActive, 0);
+  if (baseUrl) {
+    try { await fetch(`${baseUrl}/media/image-validation`, { signal: AbortSignal.timeout(500) }); }
+    catch { cleanup.portClosed = true; }
+    assert.equal(cleanup.portClosed, true);
+  }
+  const report = { scope: "actual Node adapter to actual Python ASGI/Pillow over loopback", passed, startedAt,
+    elapsedMs: Math.round(performance.now() - start), results, lifecycleEvidence, cleanup,
+    limitations: ["Synthetic token and images only; no external API/database/provider/native/UI/build/deploy.",
+      "The held decoder is fixture-controlled but all successful decode results use actual decoded_dimensions.",
+      "Uses existing owner supported one-slot limit; production default remains two."] };
+  await writeFile(join(directory, "image-validation-http-handshake.json"), JSON.stringify(report, null, 2) + "\n");
+}
+assert.equal(passed, true);
+console.log(`PASS ${results.length} actual HTTP checks; Python exited and loopback port closed`);

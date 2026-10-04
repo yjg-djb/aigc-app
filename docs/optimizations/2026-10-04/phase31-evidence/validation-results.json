@@ -1,0 +1,72 @@
+{
+  "sourceCommit": "b8429623aa46c11250016e06275a0e84c3b5f33c",
+  "uniquePassingChecks": 794,
+  "newChecksIncluded": 119,
+  "breakdown": [
+    {
+      "suite": "Node unit",
+      "files": 18,
+      "passed": 408,
+      "newIncluded": 67,
+      "log": "node-units-first.log"
+    },
+    {
+      "suite": "Python actual ASGI/owner and existing Pillow decoder",
+      "passed": 70,
+      "newIncluded": 44,
+      "log": "python-actual-final-tests.log"
+    },
+    {
+      "suite": "existing isolated PostgreSQL integration",
+      "files": 5,
+      "passed": 308,
+      "parts": [
+        24,
+        9,
+        24,
+        10,
+        241
+      ]
+    },
+    {
+      "suite": "actual Node-to-Python loopback HTTP assertions",
+      "passed": 8,
+      "newIncluded": 8,
+      "log": "image-validation-http-handshake.log"
+    }
+  ],
+  "deduplication": "408 + 70 + 308 + 8 = 794. The 8 loopback assertions are separately scripted integration checks, not pytest/Vitest cases. Staged/focused/earlier repeated runs are not added. Counts are not added across phases.",
+  "baseline": "14 selected old Node service/resources behavior failures; additional later cases were not all run red. No missing-module failures counted.",
+  "types": {
+    "root": "passed final",
+    "newNodeTestsStrictNoUnchecked": "passed",
+    "pythonMypy": "5 files passed"
+  },
+  "lint": {
+    "eslintFiles": 2260,
+    "eslintErrors": 0,
+    "existingWarnings": 101,
+    "newWarnings": 0,
+    "targetErrors": 0,
+    "pythonRuff": "5 files passed"
+  },
+  "guards": {
+    "mobile": "passed with two existing size warnings",
+    "stagingBinding": "passed",
+    "serverArchitecture": "527 modules passed"
+  },
+  "review": "Root reviewed actual service/adapter/HTTP helper/Python owner-route-lifespan; Python and Node reviewers independently cross-checked protocol and source gates. No remaining blocker.",
+  "retainedFailures": [
+    "Old Node baseline Vitest red outputs saved before a Windows GBK console-tail encoding error; metadata retains actual test exit.",
+    "Three missing fixture parameter types failed initial root and standalone checks; fixed with explicit types, not any or disabled checks.",
+    "Actual Python import classification differed from staging; four Ruff import group findings repaired and rechecked. Earlier staging failures retained."
+  ],
+  "limitations": [
+    "Local synthetic identity/storage/reviewer and isolated PostgreSQL; no live provider or device acceptance.",
+    "Loopback proves actual Node adapter/Python protocol and decoder lifecycle; it is not a real-device photo flow.",
+    "Decoder concurrency is per Python worker, and HTTP timeout cannot kill a native decoder thread. Permit is held until actual completion.",
+    "Existing already-available historical photos are not automatically redecoded.",
+    "Publishing before the first approved-object PUT and review_unknown are separate recovery limits.",
+    "Native gallery admission, signed direct upload, voice, video and payment real-device acceptance remain open."
+  ]
+}

@@ -1,0 +1,7 @@
+export default { test: { environment: "node", include: [
+  "tests/integration/person-photo-review-recovery-postgres.test.ts",
+  "tests/integration/agent-safety-review-postgres.test.ts",
+  "tests/integration/agent-company-assets-postgres.test.ts",
+  "tests/integration/try-on-work-order-postgres.test.ts",
+  "tests/integration/designer-purchase-source-postgres.test.ts",
+], testTimeout: 30000, hookTimeout: 30000 } };

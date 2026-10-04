@@ -1,0 +1,9 @@
+{
+  "kind": "recorded_tool_output",
+  "toolChunk": "d1c21a",
+  "command": "docker inspect ido-designer-flow-20260924 --format '{{.Config.Image}} {{.State.Status}}'; docker start ido-designer-flow-20260924",
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "exitCode": 0,
+  "output": "postgres:16 exited\nido-designer-flow-20260924\n",
+  "note": "Exact earlier tool-visible output retained after execution. This is not a retrospectively created shell-redirect raw log; initial inspect/start were captured by the tool, not by the verification runner."
+}

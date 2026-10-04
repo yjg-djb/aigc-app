@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "startedAt": "2026-10-04T18:29:11.982460+00:00",
+  "finishedAt": "2026-10-04T18:29:14.255952+00:00",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/person-photo-image-validation.test.ts",
+    "tests/unit/person-photo-image-validation-resources.test.ts",
+    "--testNamePattern",
+    "requires an explicit validator|validates the original bytes|does not quarantine an image|cannot reserve or send moderation|validates original quarantine|retains reviewing when recovered|validates approved readback|does not publish approved bytes|uses the captured creative|fails startup preflight"
+  ],
+  "exitCode": 1,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-baseline-first.log",
+  "bytes": 14741,
+  "sha256": "7e67df151e3d3cc05ac76fe1ecf945a24ad7dd73352bf6cc51151699c2384c88"
+}

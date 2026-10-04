@@ -1,0 +1,18 @@
+{
+  "kind": "recorded_execution_metadata",
+  "startedAt": "2026-10-04T18:33:25.921295+00:00",
+  "finishedAt": "2026-10-04T18:38:31.512535+00:00",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+    "tests/integration/designer-purchase-source-postgres.test.ts"
+  ],
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\designer-purchase-source-postgres.test-final.log",
+  "bytes": 237,
+  "sha256": "a85950ba2a24203de32b35fc6e3b0084804145f6ae4578b80c7138e3f0a6d0ca"
+}

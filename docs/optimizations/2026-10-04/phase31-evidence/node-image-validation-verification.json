@@ -1,0 +1,492 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-04T18:38:58.260264+00:00",
+  "baseline": "81053606fdd6afa235b39059cf93d0fec34c7bfc",
+  "checkpoint": "checkpoint/uiux-42-phase31-20261005",
+  "sourceCount": 13,
+  "sources": [
+    {
+      "path": "server/context/image-validation.ts",
+      "actualSha256": "d1b858afc518dffb9ecbc9f673f2be25cdfded15d12bd566d5122cf1173d04c9",
+      "stageSha256": "d1b858afc518dffb9ecbc9f673f2be25cdfded15d12bd566d5122cf1173d04c9",
+      "baselineSha256": null
+    },
+    {
+      "path": "server/integrations/creative-agent-image-validator.ts",
+      "actualSha256": "1eab01bbd9350f69e93b504040fa476859ea9cbbe65f7f7b9db1ade0574a623a",
+      "stageSha256": "1eab01bbd9350f69e93b504040fa476859ea9cbbe65f7f7b9db1ade0574a623a",
+      "baselineSha256": null
+    },
+    {
+      "path": "server/integrations/creative-agent-http.ts",
+      "actualSha256": "177132e40188069fe900131a0a5804fa95cd12035d2bc24be66d121f42685113",
+      "stageSha256": "177132e40188069fe900131a0a5804fa95cd12035d2bc24be66d121f42685113",
+      "baselineSha256": "df204e9982291e3ec045a3e791a092dd68d86a6c4608aa0bba9e69d4aa3165ae"
+    },
+    {
+      "path": "server/orchestration/try-on-person-media-service.ts",
+      "actualSha256": "95edbf9ee37fd8bd2c7a9082630ceb4cc6099d6efe12a99a664937ea0461edf0",
+      "stageSha256": "95edbf9ee37fd8bd2c7a9082630ceb4cc6099d6efe12a99a664937ea0461edf0",
+      "baselineSha256": "5a7ad17bafb57d4597f1cdf5608903675327855e1148d95392afc586672432c7"
+    },
+    {
+      "path": "server/candidates/agent-app-resources.ts",
+      "actualSha256": "32005e2a88fdccc67ca5b27eaedd28fcfa15d0037f6d831e0fd7431bf2f8daf0",
+      "stageSha256": "32005e2a88fdccc67ca5b27eaedd28fcfa15d0037f6d831e0fd7431bf2f8daf0",
+      "baselineSha256": "16b648237132bac0dd50dd46ba5f96d1e3455ae407731d5023a1bea42d9b93a2"
+    },
+    {
+      "path": "tests/fixtures/person-photo-image-validator.ts",
+      "actualSha256": "938330de2165d20c35fab2eea7667f68b7026b2033637cc95d94a6bceb58a081",
+      "stageSha256": "938330de2165d20c35fab2eea7667f68b7026b2033637cc95d94a6bceb58a081",
+      "baselineSha256": null
+    },
+    {
+      "path": "tests/fixtures/agent-safety-review.ts",
+      "actualSha256": "4a2b4503beb3107b7efe2108afa2ba00f9de66ee0a2ca4c5a37deab9f813a850",
+      "stageSha256": "4a2b4503beb3107b7efe2108afa2ba00f9de66ee0a2ca4c5a37deab9f813a850",
+      "baselineSha256": "7961d8f96af54fc2ab9384f99a5ebc3d053a76833b1f0a325f336b3033888abf"
+    },
+    {
+      "path": "tests/unit/creative-agent-image-validator.test.ts",
+      "actualSha256": "c64ca42cd3e22ebad87ffa874e72197569925f4ab26eb90e5b54c4d84c52ab3b",
+      "stageSha256": "c64ca42cd3e22ebad87ffa874e72197569925f4ab26eb90e5b54c4d84c52ab3b",
+      "baselineSha256": null
+    },
+    {
+      "path": "tests/unit/person-photo-image-validation.test.ts",
+      "actualSha256": "4b66bed703ff5a7075efc2d464ad162f671b5c32b4fde35eefc1cba346995ee4",
+      "stageSha256": "4b66bed703ff5a7075efc2d464ad162f671b5c32b4fde35eefc1cba346995ee4",
+      "baselineSha256": null
+    },
+    {
+      "path": "tests/unit/person-photo-image-validation-resources.test.ts",
+      "actualSha256": "7dec866c6a25d645690d4f4806af8bef37717dc832a7285fff748344c8d8041a",
+      "stageSha256": "7dec866c6a25d645690d4f4806af8bef37717dc832a7285fff748344c8d8041a",
+      "baselineSha256": null
+    },
+    {
+      "path": "tests/unit/person-photo-review-recovery.test.ts",
+      "actualSha256": "b5759247f31205e163b10ba6a4a3c110de402f9a2bb59cac890eb5fa7e1c7df9",
+      "stageSha256": "b5759247f31205e163b10ba6a4a3c110de402f9a2bb59cac890eb5fa7e1c7df9",
+      "baselineSha256": "713970a409d8fa59123b520a1ab692a9b24738b3f1a372738d5672811aaa608e"
+    },
+    {
+      "path": "tests/integration/person-photo-review-recovery-postgres.test.ts",
+      "actualSha256": "87a1ab9df09df32380e608735220ba4df61935266a8ff9dee73cd80bea53a2f1",
+      "stageSha256": "87a1ab9df09df32380e608735220ba4df61935266a8ff9dee73cd80bea53a2f1",
+      "baselineSha256": "6514502900ac7eda1b5fde27ea6acafc93ee568a52d1830a4a8695fa08736be0"
+    },
+    {
+      "path": "tests/integration/designer-purchase-source-postgres.test.ts",
+      "actualSha256": "b8a8c6b050a03fa4c77988e6c1f8415e3cecda9d11775cc21b9f60a5eea0be69",
+      "stageSha256": "b8a8c6b050a03fa4c77988e6c1f8415e3cecda9d11775cc21b9f60a5eea0be69",
+      "baselineSha256": "a3ad178854958087acaa61db87d1d693ec0f12151e80d30e5a1f8970a5417fb0"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:29:11.982460+00:00",
+      "finishedAt": "2026-10-04T18:29:14.255952+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/unit/person-photo-image-validation.test.ts",
+        "tests/unit/person-photo-image-validation-resources.test.ts",
+        "--testNamePattern",
+        "requires an explicit validator|validates the original bytes|does not quarantine an image|cannot reserve or send moderation|validates original quarantine|retains reviewing when recovered|validates approved readback|does not publish approved bytes|uses the captured creative|fails startup preflight"
+      ],
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-baseline-first.log",
+      "bytes": 14741,
+      "sha256": "7e67df151e3d3cc05ac76fe1ecf945a24ad7dd73352bf6cc51151699c2384c88",
+      "name": "node-baseline-first"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:30:16.509623+00:00",
+      "finishedAt": "2026-10-04T18:30:21.043214+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/unit/creative-agent-image-validator.test.ts",
+        "tests/unit/person-photo-image-validation.test.ts",
+        "tests/unit/person-photo-image-validation-resources.test.ts",
+        "tests/unit/agentSafetyReview.test.ts",
+        "tests/unit/aliyun-image-safety.test.ts",
+        "tests/unit/person-photo-review-recovery.test.ts",
+        "tests/unit/try-on-catalog-image.test.ts",
+        "tests/unit/try-on-media-routes.test.ts",
+        "tests/unit/try-on-person-media-adapters.test.ts",
+        "tests/unit/try-on-source-grant.test.ts",
+        "tests/unit/agentAppResources.test.ts",
+        "tests/unit/try-on-runtime-configuration.test.ts",
+        "tests/unit/agent-app-readiness.test.ts",
+        "tests/unit/agent-app-api.test.ts",
+        "tests/unit/designer-order-resources.test.ts",
+        "tests/unit/creativeAgentHttp.test.ts",
+        "tests/unit/creativeAgentReadAbort.test.ts",
+        "tests/unit/creativeAgentPreflight.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-units-first.log",
+      "bytes": 241,
+      "sha256": "023573eb1f85bb98c2cf261119eaa42bbed88a6ba14f292ac14ce5a49ddfd8af",
+      "testsPassed": 408,
+      "name": "node-units-first"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:30:20.781315+00:00",
+      "finishedAt": "2026-10-04T18:30:22.954039+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--target",
+        "ES2022",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--lib",
+        "ES2022,DOM,DOM.Iterable",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--skipLibCheck",
+        "--types",
+        "node,vitest/globals",
+        "tests/unit/creative-agent-image-validator.test.ts",
+        "tests/unit/person-photo-image-validation.test.ts",
+        "tests/unit/person-photo-image-validation-resources.test.ts"
+      ],
+      "exitCode": 2,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-strict-first.log",
+      "bytes": 352,
+      "sha256": "431da4522b8b73e46721db2fad284d934490d981789e49897fc8ed9543a9bc5e",
+      "name": "node-strict-first"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:31:17.455873+00:00",
+      "finishedAt": "2026-10-04T18:31:19.474428+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--target",
+        "ES2022",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--lib",
+        "ES2022,DOM,DOM.Iterable",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--skipLibCheck",
+        "--types",
+        "node,vitest/globals",
+        "tests/unit/creative-agent-image-validator.test.ts",
+        "tests/unit/person-photo-image-validation.test.ts",
+        "tests/unit/person-photo-image-validation-resources.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-strict-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "node-strict-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:30:16.124946+00:00",
+      "finishedAt": "2026-10-04T18:30:18.162041+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "server/context/image-validation.ts",
+        "server/integrations/creative-agent-image-validator.ts",
+        "server/integrations/creative-agent-http.ts",
+        "server/orchestration/try-on-person-media-service.ts",
+        "server/candidates/agent-app-resources.ts",
+        "tests/fixtures/person-photo-image-validator.ts",
+        "tests/fixtures/agent-safety-review.ts",
+        "tests/unit/creative-agent-image-validator.test.ts",
+        "tests/unit/person-photo-image-validation.test.ts",
+        "tests/unit/person-photo-image-validation-resources.test.ts",
+        "tests/unit/person-photo-review-recovery.test.ts",
+        "tests/integration/person-photo-review-recovery-postgres.test.ts",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-lint-first.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "node-lint-first"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:31:19.772819+00:00",
+      "finishedAt": "2026-10-04T18:31:21.304767+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "server/context/image-validation.ts",
+        "server/integrations/creative-agent-image-validator.ts",
+        "server/integrations/creative-agent-http.ts",
+        "server/orchestration/try-on-person-media-service.ts",
+        "server/candidates/agent-app-resources.ts",
+        "tests/fixtures/person-photo-image-validator.ts",
+        "tests/fixtures/agent-safety-review.ts",
+        "tests/unit/creative-agent-image-validator.test.ts",
+        "tests/unit/person-photo-image-validation.test.ts",
+        "tests/unit/person-photo-image-validation-resources.test.ts",
+        "tests/unit/person-photo-review-recovery.test.ts",
+        "tests/integration/person-photo-review-recovery-postgres.test.ts",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-lint-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "node-lint-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:32:09.547835+00:00",
+      "finishedAt": "2026-10-04T18:32:18.564852+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+        "tests/integration/person-photo-review-recovery-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\person-photo-review-recovery-postgres.test-final.log",
+      "bytes": 231,
+      "sha256": "852056e72bbb0fd543aa78ed5105fa6d56027a7855c4ab53c73955c323627521",
+      "testsPassed": 24,
+      "name": "person-photo-review-recovery-postgres.test-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:32:18.566851+00:00",
+      "finishedAt": "2026-10-04T18:32:24.798975+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+        "tests/integration/agent-safety-review-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\agent-safety-review-postgres.test-final.log",
+      "bytes": 229,
+      "sha256": "48e8ff8b0498041c418c451abf25c1f31e57ad7a71061ae3100a149a8bf4e3e0",
+      "testsPassed": 9,
+      "name": "agent-safety-review-postgres.test-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:32:24.800983+00:00",
+      "finishedAt": "2026-10-04T18:32:37.988727+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+        "tests/integration/agent-company-assets-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\agent-company-assets-postgres.test-final.log",
+      "bytes": 233,
+      "sha256": "464f13f07e1d73fcd1019ea70ab4b940b394b0b9f9a052a41092279ec8775f35",
+      "testsPassed": 24,
+      "name": "agent-company-assets-postgres.test-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:32:37.990917+00:00",
+      "finishedAt": "2026-10-04T18:33:25.919296+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+        "tests/integration/try-on-work-order-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\try-on-work-order-postgres.test-final.log",
+      "bytes": 233,
+      "sha256": "a718cbfff18668e3991813a255673dd9fc7e2d4ace7d0411bffc9970e4b7ce90",
+      "testsPassed": 10,
+      "name": "try-on-work-order-postgres.test-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:33:25.921295+00:00",
+      "finishedAt": "2026-10-04T18:38:31.512535+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-pg-regression.config.mts",
+        "tests/integration/designer-purchase-source-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\designer-purchase-source-postgres.test-final.log",
+      "bytes": 237,
+      "sha256": "a85950ba2a24203de32b35fc6e3b0084804145f6ae4578b80c7138e3f0a6d0ca",
+      "testsPassed": 241,
+      "name": "designer-purchase-source-postgres.test-final"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:38:47.171218+00:00",
+      "finishedAt": "2026-10-04T18:38:47.445262+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "docker",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "agent_app",
+        "-Atc",
+        "select datname from pg_database where not datistemplate and datname <> 'postgres' order by datname"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\pg-databases-after.log",
+      "bytes": 10,
+      "sha256": "be544b0d5ca68c3f3282f0b0595168a1b74a1430c37d32184237a0129bf56758",
+      "name": "pg-databases-after"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:38:47.446263+00:00",
+      "finishedAt": "2026-10-04T18:38:47.949349+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "docker",
+        "stop",
+        "ido-designer-flow-20260924"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\pg-container-stop.log",
+      "bytes": 27,
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "name": "pg-container-stop"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "startedAt": "2026-10-04T18:38:47.949349+00:00",
+      "finishedAt": "2026-10-04T18:38:48.132620+00:00",
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "argv": [
+        "docker",
+        "inspect",
+        "ido-designer-flow-20260924",
+        "--format",
+        "{{.Config.Image}} {{.State.Status}}"
+      ],
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\pg-container-after.log",
+      "bytes": 19,
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "name": "pg-container-after"
+    }
+  ],
+  "baselineBehavior": {
+    "failed": 14,
+    "unselected": 16,
+    "totalDiscovered": 30,
+    "note": "Original production service/resources unchanged during this run; only four synthetic test/fixture files copied first. Fourteen actual failed expectations demonstrate omitted required decode and missing startup preflight; no module-missing failures. Pending-decoder races intentionally not selected against a service that never calls the decoder."
+  },
+  "unitPassed": 408,
+  "newUnitPassed": 67,
+  "newUnitComposition": {
+    "adapter": 37,
+    "personalService": 26,
+    "resources": 4
+  },
+  "existingUnitPassed": 341,
+  "unitFiles": 18,
+  "postgresPassed": 308,
+  "postgresComposition": {
+    "personPhotoRecovery": 24,
+    "safetyReview": 9,
+    "companyAssets": 24,
+    "workOrder": 10,
+    "designerPurchase": 241
+  },
+  "strict": {
+    "firstExitCode": 2,
+    "firstDiagnostics": "Three TS7006 parameters in the new frozen synthetic fixture; fixed by explicit ImageValidationInput, Uint8Array and AbortSignal annotations only.",
+    "finalExitCode": 0,
+    "rerunScope": "Standalone strict/noUnchecked and targeted lint rerun after the type-only fixture correction; no duplicate 408-test run was needed."
+  },
+  "targetLint": {
+    "firstExitCode": 0,
+    "finalExitCode": 0,
+    "warnings": 0,
+    "errors": 0
+  },
+  "runnerNotes": [
+    "Initial system python invocation was unavailable and exited 1 without copying files. Existing .tmp/display-regression-venv/Scripts/python.exe was then used.",
+    "Baseline Vitest completed with exit 1 and raw/metadata were fully saved before runner console printing raised a Windows GBK UnicodeEncodeError. The raw contains all 14 business failures. Runner UTF-8 console output was fixed; baseline evidence was not overwritten or rerun.",
+    "Empty final strict/lint raw files were directly captured from their successful zero-output executions, with subprocess exit metadata and hashes; they were not fabricated."
+  ],
+  "database": {
+    "endpoint": "127.0.0.1:56437/agent_app",
+    "credentials": "synthetic_only fixture credentials",
+    "environmentVariables": [
+      "TRY_ON_TEST_DATABASE_URL",
+      "AGENT_APP_TEST_DATABASE_URL",
+      "DESIGNER_TEST_DATABASE_URL"
+    ],
+    "scope": "Five serial existing suites; each creates a distinct UUID database and removes it during cleanup.",
+    "remainingDatabases": [
+      "agent_app"
+    ]
+  },
+  "container": {
+    "name": "ido-designer-flow-20260924",
+    "initialState": "postgres:16 exited",
+    "initialEvidence": "pg-container-initial-start.tool-output.json",
+    "finalState": "postgres:16 exited",
+    "finalRaw": "pg-container-after.log"
+  },
+  "externalChecks": {
+    "pythonAndRealLoopback": "Separate agent records Python 70/70 and actual Node/Python/Pillow loopback 8/8 in phase31; not rerun or double-counted here.",
+    "root": "Root owns full types, full lint and architecture/mobile guardrails."
+  },
+  "scope": "Five Node production files and eight test/fixture files; no APP UI/native/dependency/schema changes, builds, deployment, real provider/object-storage calls, or git commits."
+}

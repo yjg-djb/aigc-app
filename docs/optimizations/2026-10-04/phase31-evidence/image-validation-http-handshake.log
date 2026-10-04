@@ -1,0 +1,9 @@
+PASS actual Pillow permits image/png
+PASS actual Pillow permits image/jpeg
+PASS actual Pillow permits image/webp
+PASS actual adapter preflight validates exact 2x2 PNG
+PASS damaged image is Python exact 422 and Node content rejection
+PASS wrong synthetic token is 401 and adapter unavailable
+PASS actual HTTP disconnect retains decoder permit until thread finishes
+PASS actual HTTP shutdown admission closes while held decoder drains
+PASS 8 actual HTTP checks; Python exited and loopback port closed

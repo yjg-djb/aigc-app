@@ -1,0 +1,33 @@
+{
+  "kind": "recorded_execution_metadata",
+  "startedAt": "2026-10-04T18:30:16.509623+00:00",
+  "finishedAt": "2026-10-04T18:30:21.043214+00:00",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/creative-agent-image-validator.test.ts",
+    "tests/unit/person-photo-image-validation.test.ts",
+    "tests/unit/person-photo-image-validation-resources.test.ts",
+    "tests/unit/agentSafetyReview.test.ts",
+    "tests/unit/aliyun-image-safety.test.ts",
+    "tests/unit/person-photo-review-recovery.test.ts",
+    "tests/unit/try-on-catalog-image.test.ts",
+    "tests/unit/try-on-media-routes.test.ts",
+    "tests/unit/try-on-person-media-adapters.test.ts",
+    "tests/unit/try-on-source-grant.test.ts",
+    "tests/unit/agentAppResources.test.ts",
+    "tests/unit/try-on-runtime-configuration.test.ts",
+    "tests/unit/agent-app-readiness.test.ts",
+    "tests/unit/agent-app-api.test.ts",
+    "tests/unit/designer-order-resources.test.ts",
+    "tests/unit/creativeAgentHttp.test.ts",
+    "tests/unit/creativeAgentReadAbort.test.ts",
+    "tests/unit/creativeAgentPreflight.test.ts"
+  ],
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-units-first.log",
+  "bytes": 241,
+  "sha256": "023573eb1f85bb98c2cf261119eaa42bbed88a6ba14f292ac14ce5a49ddfd8af"
+}

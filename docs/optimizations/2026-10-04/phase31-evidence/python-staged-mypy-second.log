@@ -1,0 +1,4 @@
+.tmp\uiux42-phase31\ido-ai-engine\backend\app\image_generation\validation_owner.py:134: error: Need type annotation for "disconnect"  [var-annotated]
+.tmp\uiux42-phase31\ido-ai-engine\backend\app\image_generation\validation_owner.py:134: error: Argument 1 to "create_task" has incompatible type "Awaitable[None]"; expected "Generator[Any, None, Never] | Coroutine[Any, Any, Never]"  [arg-type]
+.tmp\uiux42-phase31\ido-ai-engine\backend\app\api\routes\image_validation.py:22: error: Module "app.api.task_access" does not explicitly export attribute "get_settings"  [attr-defined]
+Found 3 errors in 2 files (checked 5 source files)

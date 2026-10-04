@@ -1,0 +1,134 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ido-ai-engine\backend\app\api\router.py:1:1
+   |
+ 1 | / from app.api.routes.creative import router as creative_router
+ 2 | | from app.api.routes.evaluation import router as evaluation_router
+ 3 | | from app.api.routes.health import router as health_router
+ 4 | | from app.api.routes.image_validation import router as image_validation_router
+ 5 | | from app.api.routes.images import router as images_router
+ 6 | | from app.api.routes.knowledge import router as knowledge_router
+ 7 | | from app.api.routes.mobile_contract import router as mobile_contract_router
+ 8 | | from app.api.routes.presentations import router as presentations_router
+ 9 | | from app.api.routes.production import router as production_router
+10 | | from app.api.routes.prompts import router as prompts_router
+11 | | from app.api.routes.tasks import router as tasks_router
+12 | | from fastapi import APIRouter
+   | |_____________________________^
+13 |
+14 |   api_router = APIRouter()
+   |
+help: Organize imports
+   |
+1  + from fastapi import APIRouter
+2  +
+3  | from app.api.routes.creative import router as creative_router
+--------------------------------------------------------------------------------
+13 | from app.api.routes.tasks import router as tasks_router
+   - from fastapi import APIRouter
+14 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ido-ai-engine\backend\app\api\routes\image_validation.py:3:1
+   |
+ 1 |   """Internal binary validation only: no URL fetch, image rewrite or durable writes."""
+ 2 |
+ 3 | / import re
+ 4 | | from typing import Literal
+ 5 | |
+ 6 | | from app.api import task_access
+ 7 | | from app.config.settings import get_settings
+ 8 | | from app.image_generation.validation_owner import (
+ 9 | |     MAX_VALIDATION_BYTES,
+10 | |     VALIDATION_CONTENT_TYPES,
+11 | |     ImageValidationDisconnected,
+12 | |     ImageValidationFailure,
+13 | |     ImageValidationOwner,
+14 | | )
+15 | | from fastapi import APIRouter, Depends, HTTPException, Request, Response
+16 | | from pydantic import BaseModel, ConfigDict, Field
+17 | | from starlette.requests import ClientDisconnect
+   | |_______________________________________________^
+help: Organize imports
+   |
+5  |
+6  + from fastapi import APIRouter, Depends, HTTPException, Request, Response
+7  + from pydantic import BaseModel, ConfigDict, Field
+8  + from starlette.requests import ClientDisconnect
+9  +
+10 | from app.api import task_access
+--------------------------------------------------------------------------------
+18 | )
+   - from fastapi import APIRouter, Depends, HTTPException, Request, Response
+   - from pydantic import BaseModel, ConfigDict, Field
+   - from starlette.requests import ClientDisconnect
+19 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ido-ai-engine\backend\app\main.py:1:1
+   |
+ 1 | / from collections.abc import AsyncIterator
+ 2 | | from contextlib import asynccontextmanager
+ 3 | |
+ 4 | | from app.api.router import api_router
+ 5 | | from app.cache.redis import close_redis
+ 6 | | from app.config.settings import get_settings
+ 7 | | from app.database.session import close_database
+ 8 | | from app.image_generation.validation_owner import ImageValidationOwner
+ 9 | | from app.schemas.health import ServiceStatus
+10 | | from app.tasks.queue import configured_task_queues
+11 | | from fastapi import FastAPI
+12 | | from fastapi.middleware.cors import CORSMiddleware
+   | |__________________________________________________^
+help: Organize imports
+   |
+3  |
+4  + from fastapi import FastAPI
+5  + from fastapi.middleware.cors import CORSMiddleware
+6  +
+7  | from app.api.router import api_router
+--------------------------------------------------------------------------------
+13 | from app.tasks.queue import configured_task_queues
+   - from fastapi import FastAPI
+   - from fastapi.middleware.cors import CORSMiddleware
+14 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ido-ai-engine\backend\tests\test_image_validation_api.py:1:1
+   |
+ 1 | / import asyncio
+ 2 | | import json
+ 3 | | import struct
+ 4 | | import threading
+ 5 | | import zlib
+ 6 | | from collections.abc import AsyncIterator
+ 7 | | from contextlib import asynccontextmanager
+ 8 | | from hashlib import sha256
+ 9 | | from io import BytesIO
+10 | |
+11 | | import pytest
+12 | | from app.api import task_access
+13 | | from app.api.router import api_router
+14 | | from app.api.routes import image_validation
+15 | | from app.config.settings import Settings
+16 | | from app.image_generation.validation import decoded_dimensions
+17 | | from app.image_generation.validation_owner import ImageValidationFailure, ImageValidationOwner
+18 | | from fastapi import FastAPI
+19 | | from PIL import Image
+20 | | from starlette.types import Message, Scope
+21 | | from tests.image_fixtures import png_bytes
+   | |__________________________________________^
+22 |
+23 |   TOKEN = "synthetic-image-validation-token-0000000000000000"
+   |
+help: Organize imports
+   |
+20 | from starlette.types import Message, Scope
+21 +
+22 | from tests.image_fixtures import png_bytes
+   |
+
+Found 4 errors.
+[*] 4 fixable with the `--fix` option.

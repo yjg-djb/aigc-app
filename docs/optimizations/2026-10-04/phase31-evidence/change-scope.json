@@ -1,0 +1,112 @@
+{
+  "sourceCommit": "b8429623aa46c11250016e06275a0e84c3b5f33c",
+  "baselineCommit": "81053606fdd6afa235b39059cf93d0fec34c7bfc",
+  "checkpoint": "checkpoint/uiux-42-phase31-20261005",
+  "files": [
+    {
+      "path": "ido-ai-engine/backend/app/api/router.py",
+      "sha256": "0f3fb18207e3a36dc74491619dfbad385e6a6d048257d0106cecf1a80c191f0d",
+      "gitBlob": "14914b36059cc7e3e79261b57402d9da7beca98c"
+    },
+    {
+      "path": "ido-ai-engine/backend/app/api/routes/image_validation.py",
+      "sha256": "f6abb8474a3f4308da9fbe7c41d89d3fcf249e8d8c8f02725877eac606466219",
+      "gitBlob": "3654bcdecd5205263eca4248fd1ae5873956ab97"
+    },
+    {
+      "path": "ido-ai-engine/backend/app/image_generation/validation_owner.py",
+      "sha256": "837b8c73b4557728b2caf12b92c15f3531b4da3bf5deeae208cdfb267cc2e18b",
+      "gitBlob": "a838a3ab5b617a81567baecb9352e72dcabed8fb"
+    },
+    {
+      "path": "ido-ai-engine/backend/app/main.py",
+      "sha256": "4bd2658828977885958bd24131e9300f7c8148da17c8804e6d00b63919a65477",
+      "gitBlob": "a983eeeb422876b72e012f61ba107d16d0800670"
+    },
+    {
+      "path": "ido-ai-engine/backend/tests/test_image_validation_api.py",
+      "sha256": "df6c58a258c214c00d66dcf4f6488bb7fe915d64d515b48bae060f943d2b170f",
+      "gitBlob": "29255cd965d14d7e5c032e0be9fdd91d8183e6bd"
+    },
+    {
+      "path": "server/candidates/agent-app-resources.ts",
+      "sha256": "32005e2a88fdccc67ca5b27eaedd28fcfa15d0037f6d831e0fd7431bf2f8daf0",
+      "gitBlob": "368706b705551d6ee72cff07c2f87c5757cca458"
+    },
+    {
+      "path": "server/context/image-validation.ts",
+      "sha256": "d1b858afc518dffb9ecbc9f673f2be25cdfded15d12bd566d5122cf1173d04c9",
+      "gitBlob": "b3e614525aabcfcd246f802d43ef5a18715eac53"
+    },
+    {
+      "path": "server/integrations/creative-agent-http.ts",
+      "sha256": "177132e40188069fe900131a0a5804fa95cd12035d2bc24be66d121f42685113",
+      "gitBlob": "e3c11892349c5baab59581c64d7cfcd81446db81"
+    },
+    {
+      "path": "server/integrations/creative-agent-image-validator.ts",
+      "sha256": "1eab01bbd9350f69e93b504040fa476859ea9cbbe65f7f7b9db1ade0574a623a",
+      "gitBlob": "03326a8d209a8201fe281b9a914c94d116c879a0"
+    },
+    {
+      "path": "server/orchestration/try-on-person-media-service.ts",
+      "sha256": "95edbf9ee37fd8bd2c7a9082630ceb4cc6099d6efe12a99a664937ea0461edf0",
+      "gitBlob": "38a4a32f1386b1966fb8a584d7aeb451d9eb302b"
+    },
+    {
+      "path": "tests/fixtures/agent-safety-review.ts",
+      "sha256": "4a2b4503beb3107b7efe2108afa2ba00f9de66ee0a2ca4c5a37deab9f813a850",
+      "gitBlob": "e16927814ffbdc7f277823c430882ba2f9434a04"
+    },
+    {
+      "path": "tests/fixtures/person-photo-image-validator.ts",
+      "sha256": "938330de2165d20c35fab2eea7667f68b7026b2033637cc95d94a6bceb58a081",
+      "gitBlob": "31b507c6fb5cd7b5d90fc46029daccbaf64d2c59"
+    },
+    {
+      "path": "tests/integration/designer-purchase-source-postgres.test.ts",
+      "sha256": "b8a8c6b050a03fa4c77988e6c1f8415e3cecda9d11775cc21b9f60a5eea0be69",
+      "gitBlob": "e9fc84a6ba150dcc8c57f790126e5774be1497ab"
+    },
+    {
+      "path": "tests/integration/person-photo-review-recovery-postgres.test.ts",
+      "sha256": "87a1ab9df09df32380e608735220ba4df61935266a8ff9dee73cd80bea53a2f1",
+      "gitBlob": "46d48d1f9cc511f4f5cbe820d02fba63d38856b9"
+    },
+    {
+      "path": "tests/unit/creative-agent-image-validator.test.ts",
+      "sha256": "c64ca42cd3e22ebad87ffa874e72197569925f4ab26eb90e5b54c4d84c52ab3b",
+      "gitBlob": "6f4c1d855a744a1bb2e418030f2bfb7a6fcd6743"
+    },
+    {
+      "path": "tests/unit/person-photo-image-validation-resources.test.ts",
+      "sha256": "7dec866c6a25d645690d4f4806af8bef37717dc832a7285fff748344c8d8041a",
+      "gitBlob": "2740392b5fb4b4c5e4b0193fe9fb4f94c954c64f"
+    },
+    {
+      "path": "tests/unit/person-photo-image-validation.test.ts",
+      "sha256": "4b66bed703ff5a7075efc2d464ad162f671b5c32b4fde35eefc1cba346995ee4",
+      "gitBlob": "92211df2e066b690f4779d4bc27e2bbfad5d460c"
+    },
+    {
+      "path": "tests/unit/person-photo-review-recovery.test.ts",
+      "sha256": "b5759247f31205e163b10ba6a4a3c110de402f9a2bb59cac890eb5fa7e1c7df9",
+      "gitBlob": "d0f56c8db68c80f975433585653e7816edfb2602"
+    }
+  ],
+  "unchanged": [
+    "consumer APP UI and all mobile production",
+    "native SDK/dependency/config",
+    "schema",
+    "existing pure Pillow decoder"
+  ],
+  "notPerformed": [
+    "binary build",
+    "OTA",
+    "deployment",
+    "live moderation/generation",
+    "live payment/refund",
+    "real-device acceptance",
+    "automation/reminder"
+  ]
+}

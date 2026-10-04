@@ -1,0 +1,156 @@
+{
+  "phase": 31,
+  "scope": "Actual Python binary image validation and real local Node to Python HTTP integration",
+  "checkpoint": "checkpoint/uiux-42-phase31-20261005",
+  "baseline": "81053606fdd6afa235b39059cf93d0fec34c7bfc",
+  "recordedAtUtc": "2026-10-04T18:36:07.3945538Z",
+  "actualRepository": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "rawLogDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase31",
+  "sourceFiles": [
+    {
+      "path": "ido-ai-engine/backend/app/image_generation/validation_owner.py",
+      "sha256": "837B8C73B4557728B2CAF12B92C15F3531B4DA3BF5DEEAE208CDFB267CC2E18B",
+      "stageMatchesActual": true
+    },
+    {
+      "path": "ido-ai-engine/backend/app/api/routes/image_validation.py",
+      "sha256": "F6ABB8474A3F4308DA9FBE7C41D89D3FCF249E8D8C8F02725877EAC606466219",
+      "stageMatchesActual": true
+    },
+    {
+      "path": "ido-ai-engine/backend/app/api/router.py",
+      "sha256": "0F3FB18207E3A36DC74491619DFBAD385E6A6D048257D0106CECF1A80C191F0D",
+      "stageMatchesActual": true
+    },
+    {
+      "path": "ido-ai-engine/backend/app/main.py",
+      "sha256": "4BD2658828977885958BD24131E9300F7C8148DA17C8804E6D00B63919A65477",
+      "stageMatchesActual": true
+    },
+    {
+      "path": "ido-ai-engine/backend/tests/test_image_validation_api.py",
+      "sha256": "DF6C58A258C214C00D66DCF4F6488BB7FE915D64D515B48BAE060F943D2B170F",
+      "stageMatchesActual": true
+    }
+  ],
+  "runtimes": {
+    "python": "3.12.14",
+    "pillow": "12.3.0",
+    "fastapi": "0.141.1",
+    "pytest": "8.4.2",
+    "ruff": "0.16.8",
+    "mypy": "1.20.2",
+    "node": "24.19.0",
+    "pythonPath": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\display-regression-venv\\Scripts\\python.exe",
+    "mypyPython": "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
+  },
+  "verification": {
+    "python": {
+      "log": "python-actual-final-tests.log",
+      "command": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/display-regression-venv/Scripts/python.exe -B .tmp/uiux42-phase31/run-actual-python.py",
+      "cwd": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt",
+      "runner": "Actual source only; environment cleared, synthetic Settings(_env_file=None) before router imports; pytest -p no:cacheprovider",
+      "exitCode": 0,
+      "uniquePassed": 70,
+      "newCases": 44,
+      "existingDecoderCases": 26,
+      "pytestSeconds": 1.86,
+      "toolWallSeconds": 3.0619711
+    },
+    "ruff": {
+      "log": "python-actual-ruff.log",
+      "command": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/display-regression-venv/Scripts/python.exe -B -m ruff check --config C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/pyproject.toml C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/image_generation/validation_owner.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/routes/image_validation.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/router.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/main.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/tests/test_image_validation_api.py",
+      "exitCode": 0,
+      "checkedFiles": 5,
+      "diagnostics": 0,
+      "argv": [
+        "-B",
+        "-m",
+        "ruff",
+        "check",
+        "--config",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/pyproject.toml",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/image_generation/validation_owner.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/routes/image_validation.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/router.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/main.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/tests/test_image_validation_api.py"
+      ]
+    },
+    "mypy": {
+      "log": "python-actual-final-mypy.log",
+      "command": "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -B -m mypy --config-file C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/pyproject.toml --no-incremental --follow-imports=silent --explicit-package-bases C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/image_generation/validation_owner.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/routes/image_validation.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/router.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/main.py C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/tests/test_image_validation_api.py",
+      "processEnvironment": {
+        "PYTHONPATH": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\python-test",
+        "MYPYPATH": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\ido-ai-engine\\backend"
+      },
+      "exitCode": 0,
+      "strict": true,
+      "checkedFiles": 5,
+      "diagnostics": 0,
+      "argv": [
+        "-B",
+        "-m",
+        "mypy",
+        "--config-file",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/pyproject.toml",
+        "--no-incremental",
+        "--follow-imports=silent",
+        "--explicit-package-bases",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/image_generation/validation_owner.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/routes/image_validation.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/api/router.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/app/main.py",
+        "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ido-ai-engine/backend/tests/test_image_validation_api.py"
+      ]
+    },
+    "realHttp": {
+      "log": "image-validation-http-handshake.log",
+      "report": "image-validation-http-handshake.json",
+      "command": "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe .tmp/uiux42-phase31/image-validation-http-handshake.mjs",
+      "cwd": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt",
+      "exitCode": 0,
+      "uniquePassed": 8,
+      "elapsedMilliseconds": 2755,
+      "fixtureDirectory": "image-validation-http-fixtures",
+      "runnerFiles": [
+        "image-validation-http-handshake.mjs",
+        "image-validation-loopback-server.py"
+      ],
+      "pythonProcessExited": true,
+      "pythonExitCode": 0,
+      "ownerActiveAtExit": 0,
+      "listeningPortClosed": true,
+      "serverObserved499": true,
+      "clientReceived499": false
+    }
+  },
+  "scopeLimits": [
+    "No native dependency, SDK approval, UI, schema, build, deployment, external service, real credentials or Docker changes.",
+    "70 is the final actual-source total; staged and prior actual reruns contain the same cases and are not additive.",
+    "Eight real HTTP scenarios are reported separately from the 70 Python cases.",
+    "Input images are synthetic; successful receipts use existing Pillow verify and load, without rewriting or persisting bytes.",
+    "Permit limit applies per Python worker. The loopback held-decoder test uses one slot; production default remains two.",
+    "Cancel or HTTP wait timeout cannot kill native decoding; the permit remains held until actual thread completion and shutdown drains it.",
+    "The local HTTP server uses actual api_router and owner with synthetic lifespan; actual main lifespan wiring is verified by the Python cases.",
+    "This is local source and protocol validation, not deployment or real-device acceptance."
+  ],
+  "retainedEvidence": [
+    {
+      "log": "python-actual-tests.log",
+      "classification": "First actual 70 cases passed before import sorting; same tests, not additive."
+    },
+    {
+      "log": "python-actual-ruff-first.log",
+      "classification": "Four actual-directory import-group findings after staged Ruff classified first-party imports differently; fixed without changing rules or behavior."
+    },
+    {
+      "log": "python-actual-mypy.log",
+      "classification": "Initial actual five-file strict check passed; final identical-scope check follows import-order correction."
+    },
+    {
+      "log": "python-staged-verification.json",
+      "classification": "Historical stage-only metadata; sourceModified=false was accurate at that cutoff and is superseded by this actual-source record. Its original hashes predate import grouping and should not be used as final hashes."
+    }
+  ]
+}

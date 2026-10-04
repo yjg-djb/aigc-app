@@ -1,0 +1,74 @@
+{
+  "scope": "actual Node adapter to actual Python ASGI/Pillow over loopback",
+  "passed": true,
+  "startedAt": "2026-10-04T18:33:34.987Z",
+  "elapsedMs": 2755,
+  "results": [
+    {
+      "name": "actual Pillow permits image/png",
+      "passed": true
+    },
+    {
+      "name": "actual Pillow permits image/jpeg",
+      "passed": true
+    },
+    {
+      "name": "actual Pillow permits image/webp",
+      "passed": true
+    },
+    {
+      "name": "actual adapter preflight validates exact 2x2 PNG",
+      "passed": true
+    },
+    {
+      "name": "damaged image is Python exact 422 and Node content rejection",
+      "passed": true
+    },
+    {
+      "name": "wrong synthetic token is 401 and adapter unavailable",
+      "passed": true
+    },
+    {
+      "name": "actual HTTP disconnect retains decoder permit until thread finishes",
+      "passed": true
+    },
+    {
+      "name": "actual HTTP shutdown admission closes while held decoder drains",
+      "passed": true
+    }
+  ],
+  "lifecycleEvidence": {
+    "disconnect": {
+      "clientOutcome": "original synthetic abort reason",
+      "serverObservedAsgiStatus": 499,
+      "clientReceived499": false,
+      "activeDecoderAfterClientAbort": 1,
+      "decoderCalls": 6
+    },
+    "admissionWhileDecoderHeld": {
+      "status": 429,
+      "activeDecoder": 1,
+      "extraDecoderCalls": 0
+    },
+    "closePending": {
+      "stopping": true,
+      "closeDone": false,
+      "activeDecoder": 1
+    },
+    "closeAfterActualThreadRelease": {
+      "closeDone": true,
+      "activeDecoder": 0
+    }
+  },
+  "cleanup": {
+    "exited": true,
+    "code": 0,
+    "ownerActive": 0,
+    "portClosed": true
+  },
+  "limitations": [
+    "Synthetic token and images only; no external API/database/provider/native/UI/build/deploy.",
+    "The held decoder is fixture-controlled but all successful decode results use actual decoded_dimensions.",
+    "Uses existing owner supported one-slot limit; production default remains two."
+  ]
+}

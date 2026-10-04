@@ -1,0 +1,27 @@
+{
+  "kind": "recorded_execution_metadata",
+  "startedAt": "2026-10-04T18:31:19.772819+00:00",
+  "finishedAt": "2026-10-04T18:31:21.304767+00:00",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "argv": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "server/context/image-validation.ts",
+    "server/integrations/creative-agent-image-validator.ts",
+    "server/integrations/creative-agent-http.ts",
+    "server/orchestration/try-on-person-media-service.ts",
+    "server/candidates/agent-app-resources.ts",
+    "tests/fixtures/person-photo-image-validator.ts",
+    "tests/fixtures/agent-safety-review.ts",
+    "tests/unit/creative-agent-image-validator.test.ts",
+    "tests/unit/person-photo-image-validation.test.ts",
+    "tests/unit/person-photo-image-validation-resources.test.ts",
+    "tests/unit/person-photo-review-recovery.test.ts",
+    "tests/integration/person-photo-review-recovery-postgres.test.ts",
+    "tests/integration/designer-purchase-source-postgres.test.ts"
+  ],
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase31\\node-lint-final.log",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

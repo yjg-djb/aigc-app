@@ -1,0 +1,67 @@
+[
+  {
+    "path": "server/context/image-validation.ts",
+    "actualBeforeSha256": null,
+    "stageSha256": "d1b858afc518dffb9ecbc9f673f2be25cdfded15d12bd566d5122cf1173d04c9"
+  },
+  {
+    "path": "server/integrations/creative-agent-image-validator.ts",
+    "actualBeforeSha256": null,
+    "stageSha256": "1eab01bbd9350f69e93b504040fa476859ea9cbbe65f7f7b9db1ade0574a623a"
+  },
+  {
+    "path": "server/integrations/creative-agent-http.ts",
+    "actualBeforeSha256": "df204e9982291e3ec045a3e791a092dd68d86a6c4608aa0bba9e69d4aa3165ae",
+    "stageSha256": "177132e40188069fe900131a0a5804fa95cd12035d2bc24be66d121f42685113"
+  },
+  {
+    "path": "server/orchestration/try-on-person-media-service.ts",
+    "actualBeforeSha256": "5a7ad17bafb57d4597f1cdf5608903675327855e1148d95392afc586672432c7",
+    "stageSha256": "95edbf9ee37fd8bd2c7a9082630ceb4cc6099d6efe12a99a664937ea0461edf0"
+  },
+  {
+    "path": "server/candidates/agent-app-resources.ts",
+    "actualBeforeSha256": "16b648237132bac0dd50dd46ba5f96d1e3455ae407731d5023a1bea42d9b93a2",
+    "stageSha256": "32005e2a88fdccc67ca5b27eaedd28fcfa15d0037f6d831e0fd7431bf2f8daf0"
+  },
+  {
+    "path": "tests/fixtures/person-photo-image-validator.ts",
+    "actualBeforeSha256": null,
+    "stageSha256": "67e4ef979e0982a65bb2abd57a0a1c45e718ba45870fd80fdc190e4760f60066"
+  },
+  {
+    "path": "tests/fixtures/agent-safety-review.ts",
+    "actualBeforeSha256": "7961d8f96af54fc2ab9384f99a5ebc3d053a76833b1f0a325f336b3033888abf",
+    "stageSha256": "4a2b4503beb3107b7efe2108afa2ba00f9de66ee0a2ca4c5a37deab9f813a850"
+  },
+  {
+    "path": "tests/unit/creative-agent-image-validator.test.ts",
+    "actualBeforeSha256": null,
+    "stageSha256": "c64ca42cd3e22ebad87ffa874e72197569925f4ab26eb90e5b54c4d84c52ab3b"
+  },
+  {
+    "path": "tests/unit/person-photo-image-validation.test.ts",
+    "actualBeforeSha256": null,
+    "stageSha256": "4b66bed703ff5a7075efc2d464ad162f671b5c32b4fde35eefc1cba346995ee4"
+  },
+  {
+    "path": "tests/unit/person-photo-image-validation-resources.test.ts",
+    "actualBeforeSha256": null,
+    "stageSha256": "7dec866c6a25d645690d4f4806af8bef37717dc832a7285fff748344c8d8041a"
+  },
+  {
+    "path": "tests/unit/person-photo-review-recovery.test.ts",
+    "actualBeforeSha256": "713970a409d8fa59123b520a1ab692a9b24738b3f1a372738d5672811aaa608e",
+    "stageSha256": "b5759247f31205e163b10ba6a4a3c110de402f9a2bb59cac890eb5fa7e1c7df9"
+  },
+  {
+    "path": "tests/integration/person-photo-review-recovery-postgres.test.ts",
+    "actualBeforeSha256": "6514502900ac7eda1b5fde27ea6acafc93ee568a52d1830a4a8695fa08736be0",
+    "stageSha256": "87a1ab9df09df32380e608735220ba4df61935266a8ff9dee73cd80bea53a2f1"
+  },
+  {
+    "path": "tests/integration/designer-purchase-source-postgres.test.ts",
+    "actualBeforeSha256": "a3ad178854958087acaa61db87d1d693ec0f12151e80d30e5a1f8970a5417fb0",
+    "stageSha256": "b8a8c6b050a03fa4c77988e6c1f8415e3cecda9d11775cc21b9f60a5eea0be69"
+  }
+]

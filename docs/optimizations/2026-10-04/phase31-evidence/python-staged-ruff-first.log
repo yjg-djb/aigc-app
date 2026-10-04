@@ -1,0 +1,136 @@
+E501 Line too long (107 > 100)
+  --> .tmp\uiux42-phase31\ido-ai-engine\backend\app\api\routes\image_validation.py:68:101
+   |
+66 |     declared = header("content-length")
+67 |     digest = header("x-content-sha256")
+68 |     if re.fullmatch(r"[1-9][0-9]{0,7}", declared) is None or re.fullmatch(r"[a-f0-9]{64}", digest) is None:
+   |                                                                                                     ^^^^^^^
+69 |         raise HTTPException(400, {"code": "IMAGE_VALIDATION_INPUT_INVALID"})
+70 |     size = int(declared)
+   |
+
+ASYNC110 Use `asyncio.Event` instead of awaiting `asyncio.sleep` in a `while` loop
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\app\image_generation\validation_owner.py:135:13
+    |
+134 |           async def watch_disconnect() -> bool:
+135 | /             while not await disconnected():
+136 | |                 await asyncio.sleep(0.05)
+    | |_________________________________________^
+137 |               return True
+    |
+
+E501 Line too long (104 > 100)
+  --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:91:101
+   |
+90 |     await app(scope, receive, send)
+91 |     status = next(message["status"] for message in messages if message["type"] == "http.response.start")
+   |                                                                                                     ^^^^
+92 |     body = b"".join(message.get("body", b"") for message in messages if message["type"] == "http.response.body")
+93 |     return status, json.loads(body)
+   |
+
+E501 Line too long (112 > 100)
+  --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:92:101
+   |
+90 |     await app(scope, receive, send)
+91 |     status = next(message["status"] for message in messages if message["type"] == "http.response.start")
+92 |     body = b"".join(message.get("body", b"") for message in messages if message["type"] == "http.response.body")
+   |                                                                                                     ^^^^^^^^^^^^
+93 |     return status, json.loads(body)
+   |
+
+E501 Line too long (107 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:115:101
+    |
+113 | ) -> None:
+114 |     data = encoded(format_name)
+115 |     assert await invoke(application(owner), data=data, request_headers=headers(data, f"image/{mime}")) == (
+    |                                                                                                     ^^^^^^^
+116 |         200, {"policy": "decoded-still-v1", "sha256": sha256(data).hexdigest(),
+117 |               "byteLength": len(data), "contentType": f"image/{mime}",
+    |
+
+E501 Line too long (118 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:137:101
+    |
+135 |     else:
+136 |         value = None if fault == "unconfigured" else "short"
+137 |         settings = Settings(_env_file=None, environment="test", task_store_backend="memory", task_service_token=value)
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^
+138 |         monkeypatch.setattr(task_access, "get_settings", lambda: settings)
+139 |         status, code = 503, "AUTH_UNAVAILABLE"
+    |
+
+E501 Line too long (120 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:141:101
+    |
+139 |         status, code = 503, "AUTH_UNAVAILABLE"
+140 |     consumed: list[bytes] = []
+141 |     assert await invoke(application(owner), request_headers=request_headers, consumed=consumed) == (status, error(code))
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^
+142 |     assert consumed == []
+143 |     assert owner.active_count == 0
+    |
+
+E501 Line too long (103 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:163:101
+    |
+161 |         values.append(values[index])
+162 |     elif fault in {"negative", "leading-zero", "short", "oversized"}:
+163 |         value = {"negative": "-1", "leading-zero": "016", "short": "15", "oversized": "7000001"}[fault]
+    |                                                                                                     ^^^
+164 |         values[2] = (b"content-length", value.encode())
+165 |         if fault == "oversized":
+    |
+
+E501 Line too long (124 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:177:101
+    |
+175 |         status, code = 415, "MEDIA_TYPE_UNSUPPORTED"
+176 |     consumed: list[bytes] = []
+177 |     assert await invoke(application(owner), request_headers=values, query=query, consumed=consumed) == (status, error(code))
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+178 |     assert consumed == []
+    |
+
+E501 Line too long (126 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:181:101
+    |
+181 | @pytest.mark.parametrize("fault", ["crc", "pixels", "truncated", "mime", "oversize", "animated-png", "animated-webp", "hash"])
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+182 | async def test_integrity_and_full_still_decode_are_required(
+183 |     owner: ImageValidationOwner, fault: str,
+    |
+
+E501 Line too long (105 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:188:101
+    |
+187 |     def chunk(kind: bytes, value: bytes) -> bytes:
+188 |         return struct.pack(">I", len(value)) + kind + value + struct.pack(">I", zlib.crc32(kind + value))
+    |                                                                                                     ^^^^^
+189 |
+190 |     if fault == "crc":
+    |
+
+E501 Line too long (104 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:199:101
+    |
+197 |         mime = "image/jpeg"
+198 |     elif fault == "oversize":
+199 |         data = data[:8] + chunk(b"IHDR", struct.pack(">IIBBBBB", 4097, 4096, 8, 2, 0, 0, 0)) + data[33:]
+    |                                                                                                     ^^^^
+200 |     elif fault.startswith("animated-"):
+201 |         format_name = "PNG" if fault == "animated-png" else "WEBP"
+    |
+
+E501 Line too long (113 > 100)
+   --> .tmp\uiux42-phase31\ido-ai-engine\backend\tests\test_image_validation_api.py:207:101
+    |
+205 |     if fault == "hash":
+206 |         values[3] = (b"x-content-sha256", b"0" * 64)
+207 |     assert await invoke(application(owner), data=data, request_headers=values) == (422, error("CONTENT_INVALID"))
+    |                                                                                                     ^^^^^^^^^^^^^
+208 |     assert owner.active_count == 0
+    |
+
+Found 17 errors (4 fixed, 13 remaining).

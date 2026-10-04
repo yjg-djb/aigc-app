@@ -1,0 +1,3 @@
+tests/fixtures/person-photo-image-validator.ts(7,18): error TS7006: Parameter 'input' implicitly has an 'any' type.
+tests/fixtures/person-photo-image-validator.ts(7,25): error TS7006: Parameter 'bytes' implicitly has an 'any' type.
+tests/fixtures/person-photo-image-validator.ts(7,32): error TS7006: Parameter 'signal' implicitly has an 'any' type.

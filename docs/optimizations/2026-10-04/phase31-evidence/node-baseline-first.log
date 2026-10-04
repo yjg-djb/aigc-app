@@ -1,0 +1,291 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ |ordinary| tests/unit/person-photo-image-validation.test.ts (26 tests | 10 failed | 16 skipped) 18ms
+     × requires an explicit validator capability at construction 5ms
+     × validates the original bytes before quarantine and again before the one-time review claim 1ms
+     × does not quarantine an image when validation is invalid 4ms
+     × does not quarantine an image when validation is unavailable 1ms
+     × does not quarantine an image when validation is timeout 1ms
+     × cannot reserve or send moderation for bytes rejected during completion validation 1ms
+     × validates original quarantine on recovered allow before original-token CAS and publication 1ms
+     × retains reviewing when recovered allow bytes cannot be fully decoded 1ms
+     × validates approved readback before publishing recovery without another PUT or moderation 1ms
+     × does not publish approved bytes when the required decoder is unavailable 1ms
+ ❯ |ordinary| tests/unit/person-photo-image-validation-resources.test.ts (4 tests | 4 failed) 44ms
+     × uses the captured creative endpoint/token and agent transport for a real 2 by 2 PNG preflight 27ms
+     × fails startup preflight closed on missing endpoint without moderation or a fallback transport 7ms
+     × fails startup preflight closed on incomplete receipt without moderation or a fallback transport 4ms
+     × fails startup preflight closed on wrong dimensions without moderation or a fallback transport 4ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation-resources.test.ts > personal photo decoder resource capability > uses the captured creative endpoint/token and agent transport for a real 2 by 2 PNG preflight
+AssertionError: expected "vi.fn()" to be called once, but got 0 times
+ ❯ tests/unit/person-photo-image-validation-resources.test.ts:44:89
+     42|     try {
+     43|       await h.resource.preflight(new AbortController().signal);
+     44|       expect(h.resource.tryOn?.personal.upload).toBeTypeOf("function")…
+       |                                                                                         ^
+     45|       const [url, options] = fetcher.mock.calls[0]!;
+     46|       expect(String(url)).toBe(`${input.creative.baseUrl}/media/image-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation-resources.test.ts > personal photo decoder resource capability > fails startup preflight closed on missing endpoint without moderation or a fallback transport
+ FAIL  |ordinary| tests/unit/person-photo-image-validation-resources.test.ts > personal photo decoder resource capability > fails startup preflight closed on incomplete receipt without moderation or a fallback transport
+ FAIL  |ordinary| tests/unit/person-photo-image-validation-resources.test.ts > personal photo decoder resource capability > fails startup preflight closed on wrong dimensions without moderation or a fallback transport
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/unit/person-photo-image-validation-resources.test.ts:64:70
+     62|     const h = await resources(fetcher);
+     63|     try {
+     64|       await expect(h.resource.preflight(new AbortController().signal))…
+       |                                                                      ^
+     65|       expect(fetcher).toHaveBeenCalledOnce(); expect(h.review).not.toH…
+     66|     } finally { await h.resource.close(); }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > requires an explicit validator capability at construction
+AssertionError: expected function to throw an error, but it didn't
+ ❯ tests/unit/person-photo-image-validation.test.ts:70:8
+     68|     const h = await fixture();
+     69|     expect(() => Reflect.apply(createTryOnPersonMediaService, undefine…
+     70|       .toThrowError(expect.objectContaining({ code: "AI_PERSON_PHOTO_C…
+       |        ^
+     71|   });
+     72|   it("validates the original bytes before quarantine and again before …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > validates the original bytes before quarantine and again before the one-time review claim
+AssertionError: expected "vi.fn()" to be called once, but got 0 times
+ ❯ tests/unit/person-photo-image-validation.test.ts:73:84
+     71|   });
+     72|   it("validates the original bytes before quarantine and again before …
+     73|     const h = await fixture(); await h.upload(); expect(h.imageValidat…
+       |                                                                                    ^
+     74|     expect(h.imageValidator.validate.mock.invocationCallOrder[0]).toBe…
+     75|     expect((await h.complete()).state).toBe("available"); expect(h.ima…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not quarantine an image when validation is invalid
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 73,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T19:29:12.856Z",
++   "id": "795e6e04-e7d8-46b6-a598-05aa21a516b0",
++   "purpose": "personal_try_on",
++   "state": "uploading",
++   "uploadExpiresAt": "2026-10-04T18:34:12.856Z",
+  }
+
+ ❯ tests/unit/person-photo-image-validation.test.ts:82:28
+     80|   it.each(["invalid", "unavailable", "timeout"])("does not quarantine …
+     81|     const h = await fixture(), failure = Error(`VALIDATION_${kind}`); …
+     82|     await expect(h.upload()).rejects.toBe(failure);
+       |                            ^
+     83|     expect(h.storage.writeQuarantine).not.toHaveBeenCalled(); expect(h…
+     84|     expect(h.review.reviewPersonal).not.toHaveBeenCalled(); expect(h.c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not quarantine an image when validation is unavailable
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 73,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T19:29:12.860Z",
++   "id": "5f188f64-5b76-4f9a-b765-6d00ebae5a11",
++   "purpose": "personal_try_on",
++   "state": "uploading",
++   "uploadExpiresAt": "2026-10-04T18:34:12.860Z",
+  }
+
+ ❯ tests/unit/person-photo-image-validation.test.ts:82:28
+     80|   it.each(["invalid", "unavailable", "timeout"])("does not quarantine …
+     81|     const h = await fixture(), failure = Error(`VALIDATION_${kind}`); …
+     82|     await expect(h.upload()).rejects.toBe(failure);
+       |                            ^
+     83|     expect(h.storage.writeQuarantine).not.toHaveBeenCalled(); expect(h…
+     84|     expect(h.review.reviewPersonal).not.toHaveBeenCalled(); expect(h.c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not quarantine an image when validation is timeout
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 73,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T19:29:12.861Z",
++   "id": "616293b7-ea9c-4953-b79a-2523d15a366d",
++   "purpose": "personal_try_on",
++   "state": "uploading",
++   "uploadExpiresAt": "2026-10-04T18:34:12.861Z",
+  }
+
+ ❯ tests/unit/person-photo-image-validation.test.ts:82:28
+     80|   it.each(["invalid", "unavailable", "timeout"])("does not quarantine …
+     81|     const h = await fixture(), failure = Error(`VALIDATION_${kind}`); …
+     82|     await expect(h.upload()).rejects.toBe(failure);
+       |                            ^
+     83|     expect(h.storage.writeQuarantine).not.toHaveBeenCalled(); expect(h…
+     84|     expect(h.review.reviewPersonal).not.toHaveBeenCalled(); expect(h.c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot reserve or send moderation for bytes rejected during completion validation
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 73,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T19:29:12.862Z",
++   "id": "c60c11c0-c2eb-4155-83d8-a507ae9c9231",
++   "purpose": "personal_try_on",
++   "state": "available",
++   "uploadExpiresAt": "2026-10-04T18:34:12.862Z",
+  }
+
+ ❯ tests/unit/person-photo-image-validation.test.ts:103:30
+    101|   it("cannot reserve or send moderation for bytes rejected during comp…
+    102|     const h = await fixture(); await h.upload(); h.imageValidator.vali…
+    103|     await expect(h.complete()).rejects.toThrow("DECODE_REFUSED");
+       |                              ^
+    104|     expect(h.repository.claimReview).not.toHaveBeenCalled(); expect(h.…
+    105|     expect(h.repository.reviewUnknown).not.toHaveBeenCalled(); expect(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > validates original quarantine on recovered allow before original-token CAS and publication
+AssertionError: expected "vi.fn()" to be called 2 times, but got 0 times
+ ❯ tests/unit/person-photo-image-validation.test.ts:127:39
+    125|     const h = await fixture(); await h.upload(); h.state("reviewing");…
+    126|     expect((await h.complete()).state).toBe("available");
+    127|     expect(h.imageValidator.validate).toHaveBeenCalledTimes(2);
+       |                                       ^
+    128|     expect(h.imageValidator.validate.mock.invocationCallOrder[1]).toBe…
+    129|     expect(h.repository.recordReview.mock.calls[0]?.[1]).toBe(token); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > retains reviewing when recovered allow bytes cannot be fully decoded
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 73,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T19:29:12.864Z",
++   "id": "8f5c09d5-4741-414a-8f5e-4f26ea74f56e",
++   "purpose": "personal_try_on",
++   "state": "available",
++   "uploadExpiresAt": "2026-10-04T18:34:12.864Z",
+  }
+
+ ❯ tests/unit/person-photo-image-validation.test.ts:133:30
+    131|   it("retains reviewing when recovered allow bytes cannot be fully dec…
+    132|     const h = await fixture(); await h.upload(); h.state("reviewing");…
+    133|     await expect(h.complete()).rejects.toThrow("DECODE_REFUSED");
+       |                              ^
+    134|     expect(h.current().state).toBe("reviewing"); expect(h.repository.r…
+    135|     expect(h.review.reviewPersonal).not.toHaveBeenCalled(); expect(h.r…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > validates approved readback before publishing recovery without another PUT or moderation
+AssertionError: expected "vi.fn()" to be called once, but got 0 times
+ ❯ tests/unit/person-photo-image-validation.test.ts:158:39
+    156|     const h = await fixture(); h.state("publishing"); h.objects.set(h.…
+    157|     expect((await h.complete()).state).toBe("available");
+    158|     expect(h.imageValidator.validate).toHaveBeenCalledOnce();
+       |                                       ^
+    159|     expect(h.imageValidator.validate.mock.invocationCallOrder[0]).toBe…
+    160|     expect(h.storage.writeApproved).not.toHaveBeenCalled(); expect(h.r…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not publish approved bytes when the required decoder is unavailable
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 73,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T19:29:12.866Z",
++   "id": "c089e047-dd83-446f-bce9-f339b54c6269",
++   "purpose": "personal_try_on",
++   "state": "available",
++   "uploadExpiresAt": "2026-10-04T18:34:12.866Z",
+  }
+
+ ❯ tests/unit/person-photo-image-validation.test.ts:165:30
+    163|     const h = await fixture(); h.state("publishing"); h.objects.set(h.…
+    164|     h.imageValidator.validate.mockRejectedValueOnce(Error("DECODER_UNA…
+    165|     await expect(h.complete()).rejects.toThrow("DECODER_UNAVAILABLE");…
+       |                              ^
+    166|     expect(h.repository.publish).not.toHaveBeenCalled(); expect(h.stor…
+    167|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  14 failed | 16 skipped (30)
+   Start at  02:29:12
+   Duration  1.77s (transform 1.18s, setup 309ms, import 1.50s, tests 62ms, environment 0ms)
+
