@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "viewports": [
+    "1280x950",
+    "390x844"
+  ],
+  "textScale": "200%",
+  "flows": [
+    "lost create response",
+    "locked original selection and reason",
+    "same-key retry",
+    "stale detail rejected",
+    "GET-only recovery after manage revocation",
+    "self-review disabled",
+    "independent reviewer approved",
+    "exact proof and immutable detail"
+  ],
+  "syntheticWrites": 3,
+  "requests": 33,
+  "unexpectedBrowserErrors": 0
+}
