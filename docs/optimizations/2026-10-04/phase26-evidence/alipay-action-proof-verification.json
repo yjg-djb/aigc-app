@@ -1,0 +1,38 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baseline": "8e8fe8a603a82c7c658474011d2d4885979ac0a3",
+  "scope": "Alipay generic after-sale action repository, exact receipt proof, additive contract and unit tests. No PG, network, UI or package build performed by this agent.",
+  "hashes": {
+    "server/storage/postgres/after-sale-action-receipt.ts": "efb7637c3559888982de60a84adb3e85b8ed28fded9ae477ef5c86b133ce508b",
+    "server/storage/postgres/alipay-refund-business-repository.ts": "1a68f45d4c836c1f2943725ca1dcad92e238f39d6fc11f90bede1207a2416990",
+    "server/context/alipay-refund-business.ts": "d4e415ebe788d794a5a83205ce19a7f04895e3c3b93e1fabd23d61f3a13c0d76",
+    "tests/unit/alipay-refund-action-receipt.test.ts": "c102ff88d5a9279539cd8099e815f3fd1b4a07a547c2abd4220e4702a03f8619"
+  },
+  "unit": {
+    "command": "node node_modules/vitest/vitest.mjs run tests/unit/alipay-refund-action-receipt.test.ts tests/unit/alipay-refund-business.test.ts tests/unit/after-sales-action-receipt.test.ts",
+    "exitCode": 0,
+    "passed": 36,
+    "new": 19,
+    "existing": 17,
+    "rawLog": "alipay-action-proof-unit-verified.log"
+  },
+  "type": {
+    "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --allowImportingTsExtensions --skipLibCheck --types vitest/globals,node tests/unit/alipay-refund-action-receipt.test.ts server/storage/postgres/alipay-refund-business-repository.ts",
+    "exitCode": 0,
+    "output": "none",
+    "evidence": "tool chunk cd0516; no raw file produced by Tee-Object for empty stdout/stderr",
+    "earlierFailedLog": "alipay-action-proof-type.log",
+    "earlierFailedExitCode": 2
+  },
+  "lint": {
+    "command": "node node_modules/eslint/bin/eslint.js server/context/alipay-refund-business.ts server/storage/postgres/alipay-refund-business-repository.ts server/storage/postgres/after-sale-action-receipt.ts tests/unit/alipay-refund-action-receipt.test.ts",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 0,
+    "output": "none",
+    "evidence": "tool chunk 2c1515; no raw file produced by Tee-Object for empty stdout/stderr",
+    "earlierWarningLog": "alipay-action-proof-lint-final.log",
+    "earlierWarnings": 2
+  },
+  "provenance": "Focused unit added after implementation; not claimed as baseline red/green. Real PG baseline and final evidence is owned by backend agent. Earlier unit/type/lint attempts retained separately."
+}

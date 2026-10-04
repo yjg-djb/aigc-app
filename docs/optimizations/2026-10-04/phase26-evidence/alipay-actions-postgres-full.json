@@ -1,0 +1,16 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/integration/physical-commerce-candidate-postgres.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 14.6252969,
+  "rawLog": "alipay-actions-postgres-full.log",
+  "syntheticDatabase": "phase26_alipay_56157ea02950407f932a9e50b61e465d",
+  "databaseDropped": true
+}

@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+··························································································································································································································································································································································································································································································································································································································x
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/alipay-server-runtime.test.ts > shutdown drains generic refund authorization and rejects new actions without another database call
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/unit/alipay-server-runtime.test.ts:32:1
+     30| });
+     31|
+     32| it("shutdown drains generic refund authorization and rejects new actio…
+       | ^
+     33|   let queries = 0, closed = false, stopFinished = false;
+     34|   let release!: (error: Error) => void, entered!: () => void;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 22 passed (23)
+      Tests  1 failed | 602 passed (603)
+   Start at  00:25:47
+   Duration  8.61s (transform 8.27s, setup 7.65s, import 10.81s, tests 7.65s, environment 18.68s)
+

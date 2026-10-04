@@ -1,0 +1,69 @@
+{
+  "baseline": "8e8fe8a603a82c7c658474011d2d4885979ac0a3",
+  "sourceCommit": "a3675e368ff4a3bb9248b42d34a6ce6ffe8670fe",
+  "checkpoint": "checkpoint/uiux-42-phase26-20261005",
+  "sourceFiles": [
+    {
+      "path": "server/bootstrap.mjs",
+      "gitBlobSha256": "a15a66fe1dbd3d9c032ea346cc306c00b26b49d511bc8526bfb355c61820511f",
+      "workingTreeSha256": "a15a66fe1dbd3d9c032ea346cc306c00b26b49d511bc8526bfb355c61820511f"
+    },
+    {
+      "path": "server/candidates/alipay-server-runtime.ts",
+      "gitBlobSha256": "8f02140ea2913f04c79ccb3f3f47cb0c97e91e5294868c12c31eacaacaf3791e",
+      "workingTreeSha256": "8f02140ea2913f04c79ccb3f3f47cb0c97e91e5294868c12c31eacaacaf3791e"
+    },
+    {
+      "path": "server/context/alipay-refund-business.ts",
+      "gitBlobSha256": "dec21e8ef8149d7a537bf2404e5758df7d1db8bda98898866561f37f0535e9f9",
+      "workingTreeSha256": "d4e415ebe788d794a5a83205ce19a7f04895e3c3b93e1fabd23d61f3a13c0d76"
+    },
+    {
+      "path": "server/orchestration/after-sales-service.ts",
+      "gitBlobSha256": "41be5b8701dd9af6fcec0adc801ae2d2a86f0b88f43b84ff81a552dd3674e584",
+      "workingTreeSha256": "41be5b8701dd9af6fcec0adc801ae2d2a86f0b88f43b84ff81a552dd3674e584"
+    },
+    {
+      "path": "server/storage/postgres/after-sale-action-receipt.ts",
+      "gitBlobSha256": "efb7637c3559888982de60a84adb3e85b8ed28fded9ae477ef5c86b133ce508b",
+      "workingTreeSha256": "efb7637c3559888982de60a84adb3e85b8ed28fded9ae477ef5c86b133ce508b"
+    },
+    {
+      "path": "server/storage/postgres/alipay-refund-business-repository.ts",
+      "gitBlobSha256": "717d6e5ceacd75d094bdf84fcf4d91fcd17284e8ee0c1769310412efd08b883e",
+      "workingTreeSha256": "1a68f45d4c836c1f2943725ca1dcad92e238f39d6fc11f90bede1207a2416990"
+    },
+    {
+      "path": "tests/fixtures/alipay-server-runtime-contracts.ts",
+      "gitBlobSha256": "3f0eb1525691950dfa1b3a1560cf4f81f93def392b955c1609ae9c18c559d1fc",
+      "workingTreeSha256": "24844c1de4465485d69cfeaf2370100f1b859a8b8472cfd0c5ba8cafd049cbc6"
+    },
+    {
+      "path": "tests/unit/after-sales-refund-routing.test.ts",
+      "gitBlobSha256": "d6f52977839ead54aef06c5c251030c0062b0274f1c488d49ecfa8d1afd3206b",
+      "workingTreeSha256": "d6f52977839ead54aef06c5c251030c0062b0274f1c488d49ecfa8d1afd3206b"
+    },
+    {
+      "path": "tests/unit/alipay-refund-action-receipt.test.ts",
+      "gitBlobSha256": "c102ff88d5a9279539cd8099e815f3fd1b4a07a547c2abd4220e4702a03f8619",
+      "workingTreeSha256": "c102ff88d5a9279539cd8099e815f3fd1b4a07a547c2abd4220e4702a03f8619"
+    },
+    {
+      "path": "tests/unit/alipay-server-runtime.test.ts",
+      "gitBlobSha256": "b8efbc01bff7e8e4c3306b22598fb54d0ba62fcb5f5a1a428f7c524315566e9f",
+      "workingTreeSha256": "b8efbc01bff7e8e4c3306b22598fb54d0ba62fcb5f5a1a428f7c524315566e9f"
+    }
+  ],
+  "consumerAppFilesChanged": false,
+  "uiFilesChanged": false,
+  "databaseSchemaChanged": false,
+  "dependenciesChanged": false,
+  "packageBuilt": false,
+  "otaOrDeploymentPerformed": false,
+  "liveMoneyOrProviderCallsPerformed": false,
+  "preservedUntracked": [
+    "ops/designer-workspace/__pycache__/",
+    "ops/display-repair/__pycache__/",
+    "scripts/experience-catalog/__pycache__/"
+  ]
+}

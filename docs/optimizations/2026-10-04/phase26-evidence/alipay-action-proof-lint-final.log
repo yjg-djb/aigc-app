@@ -1,0 +1,7 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\unit\alipay-refund-action-receipt.test.ts
+  18:33  warning  '_statement' is defined but never used   @typescript-eslint/no-unused-vars
+  18:53  warning  '_parameters' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+

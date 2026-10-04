@@ -1,0 +1,17 @@
+{
+  "kind": "execution_metadata",
+  "name": "full-lint",
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--format",
+    "json"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 44.08,
+  "rawLog": "full-lint.txt",
+  "rawBytes": 1485689,
+  "sha256": "5a1f389ebb6b8ed6798d198471e52c9fe99d2b6a8d5999338e143cacc6048402"
+}

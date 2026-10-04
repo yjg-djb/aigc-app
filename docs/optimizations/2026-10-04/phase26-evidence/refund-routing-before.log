@@ -1,0 +1,269 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > connects the existing action to the selected channel without requiring Stripe 10ms
+   → 真实退款渠道尚未配置，不能创建或重试退款
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > keeps the existing Stripe path only when the bridge explicitly declines that source 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > still rejects an unavailable fallback channel 1ms
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after ALIPAY_WORKER_NOT_READY 4ms
+   → promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after ALIPAY_REFUND_BUSINESS_CONFLICT 1ms
+   → promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after AFTER_SALE_IDEMPOTENCY_CONFLICT 1ms
+   → promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not replace an uncertain committed action when its authoritative read fails 1ms
+   → promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not return a success-shaped response for a missing authority 1ms
+   → expected Error: 真实退款渠道尚未配置，不能创建或重试退款 { …(3) } to match object { code: 'AFTER_SALE_NOT_FOUND' }
+(2 matching properties omitted from actual)
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > rechecks current finance permission before dispatch, including identical replays 0ms
+   → 真实退款渠道尚未配置，不能创建或重试退款
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not dispatch a weak platform identity: {"role":"consumer"} 0ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not dispatch a weak platform identity: {"assuranceLevel":"aal1"} 0ms
+ × |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > rejects caller-supplied refund amount before channel selection 0ms
+   → expected Error: 只有平台审核通过操作可以设置核准退款金额 { …(3) } to match object { statusCode: 400 }
+(2 matching properties omitted from actual)
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > preserves the old service contract when no bridge is supplied 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > connects the existing action to the selected channel without requiring Stripe
+Error: 真实退款渠道尚未配置，不能创建或重试退款
+ ❯ afterSaleError server/context/after-sales.ts:83:122
+     81| function object(value:unknown):Readonly<Record<string,unknown>>{return…
+     82| function text(value:unknown,max:number):string{const result=String(val…
+     83| export function afterSaleError(message:string,statusCode=400,code="AFT…
+       |                                                                                                                          ^
+     84| export function requireAfterSaleRefundAmount(eligibility: AfterSaleRef…
+     85|   const messages: Record<AfterSaleRefundBlockReason, string> = {
+ ❯ Object.transition server/orchestration/after-sales-service.ts:18:556
+ ❯ tests/unit/after-sales-refund-routing.test.ts:27:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { statusCode: 503, code: 'REFUND_PROVIDER_NOT_CONFIGURED', expose: true }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after ALIPAY_WORKER_NOT_READY
+AssertionError: promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "item": {
++     "approved_amount": 100,
++     "created_at": "2026-10-05T00:00:00Z",
++     "fulfillment_id": "305d33bd-460e-43b8-a5dc-e7e104b77f74",
++     "fulfillment_status": null,
++     "id": "3614a02b-e332-487c-afe1-c0db561b615f",
++     "order_id": "0692eea4-dcc9-4e66-ae9a-478a0f8156be",
++     "reason": "Synthetic",
++     "request_no": "AS-SYNTHETIC",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "response_due_at": null,
++     "status": "refund_processing",
++     "store_name": null,
++     "updated_at": "2026-10-05T00:00:01Z",
++     "version": 3,
++   },
++   "replayed": null,
+  }
+
+ ❯ tests/unit/after-sales-refund-routing.test.ts:48:75
+     46|   it.each(["ALIPAY_WORKER_NOT_READY","ALIPAY_REFUND_BUSINESS_CONFLICT"…
+     47|     const s=setup(true),error=Object.assign(Error("Synthetic failure")…
+     48|     await expect(s.service.transition(principal,"platform",id,command,…
+       |                                                                           ^
+     49|     expect(s.repository.prepareRefund).not.toHaveBeenCalled();expect(s…
+     50|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after ALIPAY_REFUND_BUSINESS_CONFLICT
+AssertionError: promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "item": {
++     "approved_amount": 100,
++     "created_at": "2026-10-05T00:00:00Z",
++     "fulfillment_id": "c8d16d21-5f78-40be-b1b9-0cb3423f3c69",
++     "fulfillment_status": null,
++     "id": "3614a02b-e332-487c-afe1-c0db561b615f",
++     "order_id": "67243b87-d7f1-4fc4-bf45-06f8835f4b11",
++     "reason": "Synthetic",
++     "request_no": "AS-SYNTHETIC",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "response_due_at": null,
++     "status": "refund_processing",
++     "store_name": null,
++     "updated_at": "2026-10-05T00:00:01Z",
++     "version": 3,
++   },
++   "replayed": null,
+  }
+
+ ❯ tests/unit/after-sales-refund-routing.test.ts:48:75
+     46|   it.each(["ALIPAY_WORKER_NOT_READY","ALIPAY_REFUND_BUSINESS_CONFLICT"…
+     47|     const s=setup(true),error=Object.assign(Error("Synthetic failure")…
+     48|     await expect(s.service.transition(principal,"platform",id,command,…
+       |                                                                           ^
+     49|     expect(s.repository.prepareRefund).not.toHaveBeenCalled();expect(s…
+     50|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after AFTER_SALE_IDEMPOTENCY_CONFLICT
+AssertionError: promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "item": {
++     "approved_amount": 100,
++     "created_at": "2026-10-05T00:00:00Z",
++     "fulfillment_id": "a75cba57-6fa7-45f0-a98f-7366f87c4368",
++     "fulfillment_status": null,
++     "id": "3614a02b-e332-487c-afe1-c0db561b615f",
++     "order_id": "1763dd90-3bc3-4625-80fe-447a2d6ed3ac",
++     "reason": "Synthetic",
++     "request_no": "AS-SYNTHETIC",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "response_due_at": null,
++     "status": "refund_processing",
++     "store_name": null,
++     "updated_at": "2026-10-05T00:00:01Z",
++     "version": 3,
++   },
++   "replayed": null,
+  }
+
+ ❯ tests/unit/after-sales-refund-routing.test.ts:48:75
+     46|   it.each(["ALIPAY_WORKER_NOT_READY","ALIPAY_REFUND_BUSINESS_CONFLICT"…
+     47|     const s=setup(true),error=Object.assign(Error("Synthetic failure")…
+     48|     await expect(s.service.transition(principal,"platform",id,command,…
+       |                                                                           ^
+     49|     expect(s.repository.prepareRefund).not.toHaveBeenCalled();expect(s…
+     50|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not replace an uncertain committed action when its authoritative read fails
+AssertionError: promise resolved "{ item: { …(15) }, replayed: null }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "item": {
++     "approved_amount": 100,
++     "created_at": "2026-10-05T00:00:00Z",
++     "fulfillment_id": "f9433fa6-a5f3-420e-ba64-2286f8817540",
++     "fulfillment_status": null,
++     "id": "3614a02b-e332-487c-afe1-c0db561b615f",
++     "order_id": "fa8dee59-801f-483a-bc8d-dbc3e5fbe344",
++     "reason": "Synthetic",
++     "request_no": "AS-SYNTHETIC",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "response_due_at": null,
++     "status": "refund_processing",
++     "store_name": null,
++     "updated_at": "2026-10-05T00:00:01Z",
++     "version": 3,
++   },
++   "replayed": null,
+  }
+
+ ❯ tests/unit/after-sales-refund-routing.test.ts:53:75
+     51|   it("does not replace an uncertain committed action when its authorit…
+     52|     const s=setup(true);s.repository.get.mockRejectedValue(Error("Synt…
+     53|     await expect(s.service.transition(principal,"platform",id,command,…
+       |                                                                           ^
+     54|     expect(s.bridge.prepare).toHaveBeenCalledTimes(1);expect(s.reposit…
+     55|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not return a success-shaped response for a missing authority
+AssertionError: expected Error: 真实退款渠道尚未配置，不能创建或重试退款 { …(3) } to match object { code: 'AFTER_SALE_NOT_FOUND' }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+- {
+-   "code": "AFTER_SALE_NOT_FOUND",
++ Error {
++   "code": "REFUND_PROVIDER_NOT_CONFIGURED",
+  }
+
+ ❯ tests/unit/after-sales-refund-routing.test.ts:58:75
+     56|   it("does not return a success-shaped response for a missing authorit…
+     57|     const s=setup();s.repository.get.mockResolvedValue(null);
+     58|     await expect(s.service.transition(principal,"platform",id,command,…
+       |                                                                           ^
+     59|     expect(s.repository.prepareRefund).not.toHaveBeenCalled();
+     60|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > rechecks current finance permission before dispatch, including identical replays
+Error: 真实退款渠道尚未配置，不能创建或重试退款
+ ❯ afterSaleError server/context/after-sales.ts:83:122
+     81| function object(value:unknown):Readonly<Record<string,unknown>>{return…
+     82| function text(value:unknown,max:number):string{const result=String(val…
+     83| export function afterSaleError(message:string,statusCode=400,code="AFT…
+       |                                                                                                                          ^
+     84| export function requireAfterSaleRefundAmount(eligibility: AfterSaleRef…
+     85|   const messages: Record<AfterSaleRefundBlockReason, string> = {
+ ❯ Object.transition server/orchestration/after-sales-service.ts:18:556
+ ❯ tests/unit/after-sales-refund-routing.test.ts:62:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { statusCode: 503, code: 'REFUND_PROVIDER_NOT_CONFIGURED', expose: true }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > rejects caller-supplied refund amount before channel selection
+AssertionError: expected Error: 只有平台审核通过操作可以设置核准退款金额 { …(3) } to match object { statusCode: 400 }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+- {
+-   "statusCode": 400,
++ Error {
++   "statusCode": 403,
+  }
+
+ ❯ tests/unit/after-sales-refund-routing.test.ts:71:113
+     69|   });
+     70|   it("rejects caller-supplied refund amount before channel selection",…
+     71|     const s=setup();await expect(s.service.transition(principal,"platf…
+       |                                                                                                                 ^
+     72|     expect(s.bridge.prepare).not.toHaveBeenCalled();
+     73|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 5 passed (13)
+   Start at  00:20:01
+   Duration  545ms (transform 174ms, setup 158ms, import 186ms, tests 23ms, environment 0ms)
+

@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "name": "root-types",
+  "command": [
+    "node",
+    "node_modules/typescript/bin/tsc",
+    "-b",
+    "--pretty",
+    "false"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 2,
+  "elapsedSeconds": 19.17,
+  "rawLog": "root-types-initial.txt",
+  "rawBytes": 716,
+  "sha256": "b0d23697936c374c978adfe6ddbb44b3590c5ed718c8b37c99c38f40fca94f31",
+  "archiveNote": "Log bytes preserved; rawLog filename updated to distinguish the initial failed run from the final run."
+}

@@ -1,0 +1,56 @@
+{
+  "phase": 26,
+  "date": "2026-10-05",
+  "sourceCommit": "a3675e368ff4a3bb9248b42d34a6ce6ffe8670fe",
+  "baseline": "8e8fe8a603a82c7c658474011d2d4885979ac0a3",
+  "uniquePassingTests": 639,
+  "unit": {
+    "files": 23,
+    "passed": 603,
+    "new": 33,
+    "metadata": "refund-tests.json"
+  },
+  "postgresHttp": {
+    "files": 1,
+    "passed": 36,
+    "new": 20,
+    "metadata": "alipay-actions-postgres-verification.json",
+    "realLocalPostgres": true,
+    "providerResponses": "synthetic signed fixtures",
+    "liveChannel": false
+  },
+  "types": [
+    "root-types.json",
+    "new-test-types.json"
+  ],
+  "lint": {
+    "files": 2243,
+    "errors": 0,
+    "warnings": 102,
+    "newWarnings": 0,
+    "comparison": "lint-comparison.json"
+  },
+  "gates": [
+    "mobile-guardrails.json",
+    "staging-binding.json",
+    "architecture.json"
+  ],
+  "baselineRegression": "alipay-actions-baseline-red.json",
+  "initialFailureNotes": [
+    "refund-routing-before: 7 missing-bridge failures plus 1 incorrect test expectation (400 instead of existing 403).",
+    "alipay-actions-before is green after concurrent implementation; not baseline red evidence.",
+    "alipay-actions-focused: 1 signed-query boolean and 5 policy-conflict code expectations were corrected.",
+    "root/new-test types initial: explicit Object.freeze contextual type was missing and corrected.",
+    "refund-tests-initial: newly added shutdown fixture did not invoke its transaction callback; fixed without changing timeout.",
+    "proof unit earlier mock generic typing and two unused-parameter warnings corrected; final logs retained."
+  ],
+  "notClaimed": [
+    "Full repository test suite",
+    "Mobile release or Doctor revalidation",
+    "Live deployment",
+    "Real-device SDK acceptance",
+    "Real payment or refund",
+    "Order-level refund state aggregation",
+    "Voice/video completion"
+  ]
+}

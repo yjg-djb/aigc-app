@@ -1,0 +1,38 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > connects the existing action to the selected channel without requiring Stripe 17ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > keeps the existing Stripe path only when the bridge explicitly declines that source 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > still rejects an unavailable fallback channel 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after ALIPAY_WORKER_NOT_READY 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after ALIPAY_REFUND_BUSINESS_CONFLICT 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > never falls back to another channel after AFTER_SALE_IDEMPOTENCY_CONFLICT 0ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not replace an uncertain committed action when its authoritative read fails 2ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not return a success-shaped response for a missing authority 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > rechecks current finance permission before dispatch, including identical replays 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not dispatch a weak platform identity: {"role":"consumer"} 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > does not dispatch a weak platform identity: {"assuranceLevel":"aal1"} 0ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > rejects caller-supplied refund amount before channel selection 1ms
+ ✓ |ordinary| tests/unit/after-sales-refund-routing.test.ts > generic after-sales refund channel routing > preserves the old service contract when no bridge is supplied 1ms
+ ✓ |ordinary| tests/unit/alipay-server-runtime.test.ts > shutdown drains disconnected route work before returning and never closes the host database 13ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > alipay current refund finance permissions > fails closed before any refund operation: {} 7ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > alipay current refund finance permissions > fails closed before any refund operation: {"roles":[]} 2ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > alipay current refund finance permissions > fails closed before any refund operation: {"roles":["order_operator"]} 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > alipay current refund finance permissions > keeps auditors read-only 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > alipay current refund finance permissions > rechecks the same prepare/recheck keys after revocation 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > alipay current refund finance permissions > propagates a permission-store failure without a refund write 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > wechatpay current refund finance permissions > fails closed before any refund operation: {} 2ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > wechatpay current refund finance permissions > fails closed before any refund operation: {"roles":[]} 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > wechatpay current refund finance permissions > fails closed before any refund operation: {"roles":["order_operator"]} 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > wechatpay current refund finance permissions > keeps auditors read-only 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > wechatpay current refund finance permissions > rechecks the same prepare/recheck keys after revocation 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > wechatpay current refund finance permissions > propagates a permission-store failure without a refund write 1ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > rejects grants for a different account 0ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > generic prepare_refund rejects missing finance configuration before a durable command 7ms
+ ✓ |ordinary| tests/unit/refund-finance-authorization.test.ts > generic retry_refund rejects missing finance configuration before a durable command 0ms
+
+ Test Files  3 passed (3)
+      Tests  29 passed (29)
+   Start at  00:20:59
+   Duration  1.77s (transform 877ms, setup 519ms, import 1.43s, tests 72ms, environment 859ms)
+

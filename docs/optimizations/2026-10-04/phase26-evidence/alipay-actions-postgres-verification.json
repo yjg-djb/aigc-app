@@ -1,0 +1,135 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "8e8fe8a603a82c7c658474011d2d4885979ac0a3",
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "rawLogDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase26",
+  "ownedFiles": [
+    "tests/fixtures/alipay-server-runtime-contracts.ts"
+  ],
+  "fixtureFrozen": true,
+  "tests": {
+    "counting": "Focused passes are included in full suite; not added again.",
+    "existing": 16,
+    "fullPassed": 36,
+    "new": 20
+  },
+  "fullRun": {
+    "kind": "execution_metadata",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/integration/physical-commerce-candidate-postgres.test.ts",
+      "--reporter=verbose"
+    ],
+    "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+    "exitCode": 0,
+    "elapsedSeconds": 14.6252969,
+    "rawLog": "alipay-actions-postgres-full.log",
+    "syntheticDatabase": "phase26_alipay_56157ea02950407f932a9e50b61e465d",
+    "databaseDropped": true
+  },
+  "fullVitestDurationSeconds": 13.52,
+  "runs": [
+    {
+      "note": "Despite before filename, this run loaded concurrently landed implementation. This is GREEN evidence, not baseline failure.",
+      "skipped": 16,
+      "passed": 1,
+      "exitCode": 0,
+      "rawLog": "alipay-actions-before.log"
+    },
+    {
+      "note": "Exact HEAD baseline after-sales-service.ts copied temporarily adjacent to imports. Only owned fixture import redirected; baseline service ignored fourth argument and returned 503 instead of 200. No production file replaced. Fixture restored and temporary file deleted in finally.",
+      "skipped": 16,
+      "exitCode": 1,
+      "failed": 1,
+      "rawLog": "alipay-actions-baseline-red.log"
+    },
+    {
+      "passed": 14,
+      "note": "Six new fixture expectation errors: signed provider query correctly has signature_verified=true; five changed-policy cases correctly reject with ALIPAY_REFUND_COMMAND_CONFLICT. No acceptance vulnerability demonstrated by these failures.",
+      "skipped": 16,
+      "failed": 6,
+      "rawLog": "alipay-actions-focused.log",
+      "exitCode": 1
+    },
+    {
+      "vitestDurationSeconds": 9.46,
+      "skipped": 16,
+      "passed": 20,
+      "exitCode": 0,
+      "rawLog": "alipay-actions-focused-final.log"
+    }
+  ],
+  "checks": [
+    {
+      "recordedToolChunkId": "f8da53",
+      "note": "Successful command emitted no text. Tee-Object therefore did not create alipay-actions-lint.log; exit recorded from exec tool result, not claimed as a raw log.",
+      "exitCode": 0,
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "tests/fixtures/alipay-server-runtime-contracts.ts"
+      ],
+      "rawLog": null,
+      "name": "fixture ESLint"
+    },
+    {
+      "recordedToolChunkId": "133027",
+      "note": "Successful command emitted no text. Tee-Object did not create alipay-actions-types.log; exit recorded from exec tool result.",
+      "exitCode": 0,
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--skipLibCheck",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--esModuleInterop",
+        "--moduleResolution",
+        "bundler",
+        "--module",
+        "esnext",
+        "--target",
+        "es2023",
+        "--jsx",
+        "react-jsx",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--types",
+        "vite/client,vitest/globals,node",
+        "tests/fixtures/alipay-server-runtime-contracts.ts"
+      ],
+      "rawLog": null,
+      "name": "fixture standalone strict"
+    }
+  ],
+  "evidenceBoundaries": [
+    "Real createAlipayServerRuntime + generic createAfterSalesService/routes fourth-argument wiring, PostgreSQL, loopback HTTP and actual frontend decode/assertOperation* contracts; identity injection and Alipay channel responses remain synthetic.",
+    "Existing actual API bootstrap check proves missing-signer readiness rejection and unsigned callback rejection. No successful production identity/native SDK/real merchant or device acceptance is claimed.",
+    "Proof missing/tampered cases alter only the SELECT result from actual PG join through a QueryExecutor wrapper. Persistent journals and database triggers remain unchanged; original proof remains readable.",
+    "Lost HTTP response occurs after generic action durable service result; repeat exact key recovers. Lost channel POST is recovered only by original refund query; payment_refunds/payment status, fulfillment, after-sale, inventory and settlement checked once.",
+    "Order-level aggregate orders.payment_status refund projection is not changed or claimed complete by this batch.",
+    "Changed policy appId/sellerId/signingKeySha256/signatureKeySha256/reason each reject same-key replay while GET original proof remains readable."
+  ],
+  "database": {
+    "container": "ido-designer-flow-20260924",
+    "cleanup": {
+      "remainingNonSystemDatabases": [
+        "agent_app"
+      ],
+      "containerRunning": false,
+      "containerExitCode": 0,
+      "restoredToInitialStoppedState": true,
+      "containerState": "exited",
+      "rawLog": "alipay-actions-postgres-cleanup.log",
+      "exitCode": 0
+    },
+    "perRun": "UUID phase26_alipay_ database created/dropped by run-alipay-pg.ps1; no ambient database URL",
+    "host": "127.0.0.1:56437",
+    "initialState": "exited, Running=false, ExitCode=0 (direct docker inspect)"
+  }
+}
