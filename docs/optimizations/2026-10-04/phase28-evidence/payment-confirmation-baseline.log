@@ -1,0 +1,273 @@
+✔ payment page load only reads; default unapproved adapter cannot create (3.7742ms)
+✔ payment begin does not create for unconfigured gateway (0.2899ms)
+✔ payment begin does not create for unavailable provider (0.151ms)
+✔ payment begin does not create for already paid order (0.3197ms)
+✔ payment begin does not create for cancelled order (0.2235ms)
+✔ payment begin does not create for payment anomaly (0.1595ms)
+✔ payment begin does not create for existing pending attempt (0.1569ms)
+✔ native returned cannot mark an unpaid order paid and always triggers server query (1.1661ms)
+✔ native cancelled cannot mark an unpaid order paid and always triggers server query (0.4358ms)
+✔ native not-installed cannot mark an unpaid order paid and always triggers server query (0.3282ms)
+✔ native unknown cannot mark an unpaid order paid and always triggers server query (0.8244ms)
+✔ native unavailable cannot mark an unpaid order paid and always triggers server query (0.2438ms)
+✔ native success cannot mark an unpaid order paid and always triggers server query (0.2375ms)
+✔ native cancellation followed by a verified paid server fact displays settled paid (0.3415ms)
+✔ missing native return times out as unknown and queries the server (5.0927ms)
+✔ native exception is observable as unknown and still queries server authority (0.4605ms)
+✔ unknown creation timeout retains its key and blocks a new intent (1.3586ms)
+✔ unknown creation network retains its key and blocks a new intent (0.154ms)
+✔ unknown creation protocol retains its key and blocks a new intent (0.1091ms)
+✔ unknown creation server retains its key and blocks a new intent (0.1028ms)
+✔ a recovery 404 never creates and preserves an unresolved creation key (0.2572ms)
+✔ restore reads authoritative facts without another POST or native launch (0.4665ms)
+✔ restore rejects a different session and order before reading (0.072ms)
+✔ session change while native is open discards its return and all subsequent reads (1.5286ms)
+✔ pause releases a missing native callback and resume never relaunches payment (0.6112ms)
+✔ late creation after pause cannot launch; original intent remains recoverable (0.7608ms)
+✔ reentrant pause when creating is published prevents the network write (0.3122ms)
+✔ payment observation is bounded and duplicate clicks cannot create (0.6452ms)
+✔ query timeout retains unpaid authority and never replays creation or query (0.66ms)
+✔ paid authority cannot regress to unpaid on a later page read (0.1838ms)
+✔ late payment anomaly is attention-required even when server paymentStatus is paid (0.2839ms)
+✔ disposing payment observation clears state and prevents new work (0.1001ms)
+✔ payment observation rejects unbounded or invalid poll limits (0.3478ms)
+✔ truncated history cannot authorize another intent even when listed attempts failed (0.2529ms)
+✔ an expired server deadline cannot launch even with an unexpired provider reference (0.1889ms)
+✔ a provider disabled during creation cannot launch the returned intent (0.2138ms)
+✔ explicit provider check queries and reads without creating or invoking native (0.142ms)
+✔ a rejected creation cannot become retryable merely by pausing (0.1221ms)
+✔ a refund failure may return refunding to paid without inventing an unpaid order (1.0312ms)
+✔ a succeeded attempt cannot regress to pending during later authority reads (0.1996ms)
+✔ late native success after timeout cannot overwrite the settled observation (17.372ms)
+✔ invalid native return timeout is rejected before any work (0.379ms)
+✖ exact original intent 404 can load a paid order without confirming the creation (1.1495ms)
+✖ exact original intent 404 can load a refunded order without confirming the creation (0.2342ms)
+✖ exact original intent 404 can load a cancelled order without confirming the creation (0.1794ms)
+✖ exact original intent 404 can resume a paid order without confirming the creation (0.1505ms)
+✖ exact original intent 404 can resume a refunded order without confirming the creation (0.1733ms)
+✖ exact original intent 404 can resume a cancelled order without confirming the creation (0.1813ms)
+✖ exact original intent 404 can restore a paid order without confirming the creation (0.1022ms)
+✖ exact original intent 404 can restore a refunded order without confirming the creation (0.1183ms)
+✖ exact original intent 404 can restore a cancelled order without confirming the creation (0.1329ms)
+✖ exact missing intent plus unpaid authority keeps the original 404 and retry intent (0.6664ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"server","status":404,"code":"ORDER_NOT_FOUND"} (0.1269ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"server","status":503,"code":"PAYMENT_INTENT_NOT_FOUND"} (0.0565ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"protocol","status":404,"code":"PAYMENT_INTENT_NOT_FOUND"} (0.0618ms)
+✔ unrelated lookup failure never starts fallback authority GET: {"kind":"authentication","status":404,"code":"PAYMENT_INTENT_NOT_FOUND"} (0.0487ms)
+✖ a known attempt disappearing from complete authority still fails its original binding (0.3833ms)
+✔ pausing the original lookup prevents a subsequent fallback read (5.6004ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 47
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 182.3855
+
+✖ failing tests:
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can load a paid order without confirming the creation (1.1495ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can load a refunded order without confirming the creation (0.2342ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can load a cancelled order without confirming the creation (0.1794ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can resume a paid order without confirming the creation (0.1505ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can resume a refunded order without confirming the creation (0.1733ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can resume a cancelled order without confirming the creation (0.1813ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can restore a paid order without confirming the creation (0.1022ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can restore a refunded order without confirming the creation (0.1183ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:346:5
+✖ exact original intent 404 can restore a cancelled order without confirming the creation (0.1329ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'paused'
+  - 'settled'
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:357:14)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paused',
+    expected: 'settled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:367:1
+✖ exact missing intent plus unpaid authority keeps the original 404 and retry intent (0.6664ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:374:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps\mobile\scripts\payment-confirmation.test.mjs:393:1
+✖ a known attempt disappearing from complete authority still fails its original binding (0.3833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/scripts/payment-confirmation.test.mjs:401:63)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

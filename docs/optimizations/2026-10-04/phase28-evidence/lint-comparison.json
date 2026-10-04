@@ -1,0 +1,10 @@
+{
+  "baseline": "phase27-evidence/lint-results.json",
+  "comparison": "file/rule/severity/message, line ignored",
+  "baselineFiles": 2249,
+  "currentFiles": 2250,
+  "errors": 0,
+  "warnings": 102,
+  "added": [],
+  "removed": []
+}

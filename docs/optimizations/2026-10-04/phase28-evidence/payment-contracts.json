@@ -1,0 +1,24 @@
+{
+  "kind": "execution_metadata",
+  "name": "payment-contracts",
+  "command": [
+    "node",
+    "--test",
+    "apps/mobile/scripts/payment-contracts.test.mjs",
+    "apps/mobile/scripts/payment-confirmation.test.mjs",
+    "apps/mobile/scripts/payment-presentation.test.mjs",
+    "apps/mobile/scripts/wechatpay-action.test.mjs",
+    "apps/mobile/scripts/wechatpay-handoff.test.mjs",
+    "apps/mobile/scripts/alipay-action.test.mjs",
+    "apps/mobile/scripts/alipay-handoff.test.mjs",
+    "apps/mobile/scripts/alipay-main-adapter.test.mjs",
+    "apps/mobile/scripts/alipay-runtime.test.mjs",
+    "apps/mobile/scripts/commerce-read-session.test.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 0.73,
+  "rawLog": "payment-contracts.txt",
+  "rawBytes": 30455,
+  "sha256": "398f85bf8f0d8adf3f3badc5a3db82dde19e9bb5e1fae911a3076d288f148ed8"
+}

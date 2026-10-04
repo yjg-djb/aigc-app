@@ -1,0 +1,22 @@
+{
+  "kind": "execution_metadata",
+  "name": "mobile-lifecycle",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/commerce-read-lifecycle.test.tsx",
+    "apps/mobile/tests/alipay-main-payment.test.tsx",
+    "apps/mobile/tests/refund-order-client-contracts.test.tsx",
+    "apps/mobile/tests/payment-missing-intent-recovery.test.tsx",
+    "--reporter=dot"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 8.12,
+  "rawLog": "mobile-lifecycle.txt",
+  "rawBytes": 350,
+  "sha256": "1849a5a162a587ed7738243e81d703716bc3dc09a97bee1736489b228d457c02"
+}

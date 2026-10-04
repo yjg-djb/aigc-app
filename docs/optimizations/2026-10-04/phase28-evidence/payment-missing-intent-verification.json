@@ -1,0 +1,72 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "2c78e459515ebe8ffba13a3e983533a3a1707372",
+  "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "ownedFile": "apps/mobile/tests/payment-missing-intent-recovery.test.tsx",
+  "scope": "Independent real MobileApiClient, PaymentRepository, decoders and PaymentConfirmationController integration in the existing mobile test harness; only synthetic HTTP responses and a native boundary spy.",
+  "productionReview": "Read-only review of the owner's two production files found no additional blocker. The marker is produced only by the original-key GET; later authority errors cannot trigger another fallback. Create receipt verification and known-attempt authority binding remain strict. All read acceptance is fenced by controller epoch and verified session.",
+  "runs": [
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/payment-missing-intent-recovery.test.tsx --reporter=verbose",
+      "phase": "baseline before production synchronization",
+      "exitCode": 1,
+      "tests": 11,
+      "passed": 4,
+      "failed": 7,
+      "rawLog": "payment-missing-intent-baseline.log",
+      "note": "The initial eleven cases ran against the actual unchanged baseline controller/repository. Seven behavior assertions exposed the missing same-order authority read; four nonmatching-error guards passed. Additional lifecycle/phase-boundary cases were added afterwards; they are not retrospectively claimed as baseline-red evidence."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/payment-missing-intent-recovery.test.tsx",
+      "phase": "expanded test before production synchronization",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "rawLog": "payment-missing-intent-types.log"
+    },
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/payment-missing-intent-recovery.test.tsx --reporter=verbose",
+      "phase": "final implementation and expanded independent suite",
+      "exitCode": 0,
+      "testFilesPassed": 1,
+      "testsPassed": 27,
+      "rawLog": "payment-missing-intent-final.log"
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/tests/payment-missing-intent-recovery.test.tsx",
+      "phase": "final test source",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "rawLog": "payment-missing-intent-lint.log"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/payment-missing-intent-recovery.test.tsx",
+      "phase": "final production imports and final test source",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "rawLog": "payment-missing-intent-types-final.log"
+    }
+  ],
+  "rawOutputNote": "All named raw logs were created by direct stdout/stderr redirection during the actual commands. Successful lint/type runs emitted no output, so their files are zero bytes; exits were separately observed in the tool results. No fabricated timing or rewritten failure output is used.",
+  "coverage": [
+    "restore/load/resume exact missing intent reads the original order; server-paid, refunded, cancelled and partial-refund fulfillment states settle without a fabricated attempt",
+    "unpaid order retains the original exact key and creationUnconfirmed marker, exposes the original 404/read recovery and performs no automatic polling, POST or native SDK operation",
+    "nonmatching status/code does not fall back; successful exact-key GET followed by same-code authority 404 does not cause a second authority request",
+    "failed, malformed and cross-order authority remain unconfirmed; known attempt absent from complete authority remains a protocol error; later normal original-key recovery still works",
+    "already-refunded authority cannot regress to paid; account replacement, observed A-B-A, explicit pause, background/foreground, disposed same-account controller and simultaneous recovery actions preserve ownership"
+  ],
+  "limitations": [
+    "This is synthetic local integration, not an HTTP server/PostgreSQL/payment provider/native SDK or real-device acceptance run.",
+    "No production code, UI, dependency or configuration was edited by this agent. The owner implemented the controller/repository change separately.",
+    "This agent did not run root tsc or full mobile regression; root coordinates those checks to avoid shared build-info races.",
+    "The 27 final cases are unique within this file; baseline and repeat validation are not added to the final passing count."
+  ],
+  "hashes": [
+    { "file": "payment-missing-intent-baseline.log", "bytes": 6500, "sha256": "C1E2BE5AFF8D8BDDD0765CB34DAF3957010FEB7DA5FA7C5D0625C780B2064A54" },
+    { "file": "payment-missing-intent-final.log", "bytes": 4647, "sha256": "70E26BB838E1DE7D20D9D477857AC7573C2DAB9676B4073FD1AE80CB5F045BA0" },
+    { "file": "payment-missing-intent-types.log", "bytes": 0, "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855" },
+    { "file": "payment-missing-intent-types-final.log", "bytes": 0, "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855" },
+    { "file": "payment-missing-intent-lint.log", "bytes": 0, "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855" },
+    { "file": "apps/mobile/tests/payment-missing-intent-recovery.test.tsx", "bytes": 17896, "sha256": "7671196FCC6444173B6BC61AEA9622204F109BBF6653D99D336FE4BBBD1E870E", "note": "Final stage and actual source hashes match." }
+  ]
+}

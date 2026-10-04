@@ -1,0 +1,103 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-05T01:26:32.0598354+08:00",
+  "baseline": "2c78e459515ebe8ffba13a3e983533a3a1707372",
+  "actualRepository": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "sourceScope": [
+    {
+      "path": "apps/mobile/src/shared/payments/paymentRepository.ts",
+      "actualSha256": "0745DFBA62BE9A68A7161A0A64B6EB01E609BE0E85C6AC15DCEB7498C5D19551",
+      "stageSha256": "0745DFBA62BE9A68A7161A0A64B6EB01E609BE0E85C6AC15DCEB7498C5D19551"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentConfirmationController.ts",
+      "actualSha256": "5D7EED3775CD8251ADB11FB9D4D348E876A343A1A36AF7B48322E0CCE2E00374",
+      "stageSha256": "5D7EED3775CD8251ADB11FB9D4D348E876A343A1A36AF7B48322E0CCE2E00374"
+    },
+    {
+      "path": "apps/mobile/scripts/payment-confirmation.test.mjs",
+      "actualSha256": "FE30203959F574C0E3A2DECCE8181DB4A488FC6E3CBB4671CA4F8EB925B8C80B",
+      "stageSha256": "FE30203959F574C0E3A2DECCE8181DB4A488FC6E3CBB4671CA4F8EB925B8C80B"
+    },
+    {
+      "path": "apps/mobile/scripts/payment-contracts.test.mjs",
+      "actualSha256": "E407416D26436AD5BA15D3B5A23F363CCC667C20A69B2C1F4F04B3B73F25CB96",
+      "stageSha256": "E407416D26436AD5BA15D3B5A23F363CCC667C20A69B2C1F4F04B3B73F25CB96"
+    }
+  ],
+  "verification": [
+    {
+      "name": "initial red",
+      "command": "node --experimental-strip-types --test apps/mobile/scripts/payment-confirmation.test.mjs",
+      "log": "payment-confirmation-baseline.log",
+      "toolChunk": "03b5f9",
+      "exitCode": 1,
+      "tests": 58,
+      "pass": 47,
+      "fail": 11
+    },
+    {
+      "name": "expanded red with authority anomaly",
+      "command": "node --experimental-strip-types --test apps/mobile/scripts/payment-confirmation.test.mjs",
+      "log": "payment-confirmation-baseline-expanded.log",
+      "toolChunk": "c5f7df",
+      "exitCode": 1,
+      "tests": 61,
+      "pass": 47,
+      "fail": 14
+    },
+    {
+      "name": "final controller and repository contract",
+      "command": "node --experimental-strip-types --test apps/mobile/scripts/payment-confirmation.test.mjs apps/mobile/scripts/payment-contracts.test.mjs",
+      "log": "payment-core-after.log",
+      "toolChunk": "bca939",
+      "exitCode": 0,
+      "tests": 109,
+      "pass": 109,
+      "fail": 0,
+      "composition": "61 confirmation + 48 contracts; 19 new confirmation cases"
+    },
+    {
+      "name": "target lint",
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/shared/payments/paymentRepository.ts apps/mobile/src/shared/payments/paymentConfirmationController.ts apps/mobile/scripts/payment-confirmation.test.mjs apps/mobile/scripts/payment-contracts.test.mjs",
+      "log": "payment-core-lint.log",
+      "toolChunk": "4f1072",
+      "exitCode": 0,
+      "stdout": "No output; existing raw redirect file is zero bytes."
+    }
+  ],
+  "logs": [
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase28\\payment-confirmation-baseline.log",
+      "bytes": 13752,
+      "sha256": "EC9B416B41C1381185700FB3C90D1767F4517D89DAD921FF8E46D78D595C08AC"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase28\\payment-confirmation-baseline-expanded.log",
+      "bytes": 16105,
+      "sha256": "ADA284F1385DCD0D12FC3AF5BCEF661D0602B886E2767528775D80AB24792423"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase28\\payment-core-after.log",
+      "bytes": 9470,
+      "sha256": "ED9AB99A78F16FCB7E2FF01394FA3A5BA5A7CD5C98AD5B37D27BF79770A0FA68"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase28\\payment-core-lint.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    }
+  ],
+  "behavior": [
+    "Only the first original-key GET may label exact server 404 PAYMENT_INTENT_NOT_FOUND. Subsequent order GET errors never gain the marker.",
+    "load/resume/restore may read same-order authority after current ticket/session checks; no fallback for createIntent/createAndLaunch.",
+    "Reference and creationUnconfirmed remain unchanged; no invented attempt, receipt, new key, POST or SDK handoff. Unpaid authority preserves original missing/read recovery.",
+    "Known attempt binding and authority monotonicity remain required; anomaly remains attention-required and retry is blocked by authority guard."
+  ],
+  "errorContractChange": "Only the exact missing original lookup is now a MobileApiError subclass with original error in cause and kind/status/code/message/traceId/requestId/retryable/details retained. The existing contract test now verifies these fields and exactly one read, rather than requiring identity with the original unwrapped error. Strong recovered/create return types remain unchanged.",
+  "delegatedChecks": "Root runs final mobile/root strict types, all 10 payment/channel scripts, 4 related DOM harnesses, global lint and guardrails. Independent DOM test owner reports 27/27 real client+repository/controller tests, target strict and lint passed; see its own raw evidence/metadata.",
+  "constraints": [
+    "No UI or native/dependency changes",
+    "No package build, deployment, real payment/network, commit or tag by this agent"
+  ]
+}

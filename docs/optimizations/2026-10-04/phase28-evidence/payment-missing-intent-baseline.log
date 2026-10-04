@@ -1,0 +1,112 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > restore reads the same order after an exact missing intent and retains the uncertain original key 8ms
+   → expected 'paused' to be 'settled' // Object.is equality
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > load reads the same order after an exact missing intent and retains the uncertain original key 2ms
+   → expected 'paused' to be 'settled' // Object.is equality
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > resume reads the same order after an exact missing intent and retains the uncertain original key 1ms
+   → expected 'paused' to be 'settled' // Object.is equality
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority refunded/refunded without inferring the missing intent's identity 1ms
+   → expected 'paused' to be 'settled' // Object.is equality
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority cancelled/unpaid without inferring the missing intent's identity 1ms
+   → expected 'paused' to be 'settled' // Object.is equality
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority shipped/paid without inferring the missing intent's identity 0ms
+   → expected 'paused' to be 'settled' // Object.is equality
+ × apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not treat a missing intent plus unpaid order as proof of payment or permission for automatic creation 3ms
+   → expected { phase: 'paused', …(8) } to match object { authority: { …(4) }, …(4) }
+(11 matching properties omitted from actual)
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 404/ORDER_NOT_FOUND behind a different order read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 403/PAYMENT_INTENT_NOT_FOUND behind a different order read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 500/PAYMENT_INTENT_NOT_FOUND behind a different order read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 409/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > restore reads the same order after an exact missing intent and retains the uncertain original key
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > load reads the same order after an exact missing intent and retains the uncertain original key
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > resume reads the same order after an exact missing intent and retains the uncertain original key
+AssertionError: expected 'paused' to be 'settled' // Object.is equality
+
+Expected: "settled"
+Received: "paused"
+
+ ❯ apps/mobile/tests/payment-missing-intent-recovery.test.tsx:78:19
+     76|   }
+     77|   const outcome = entry === "restore" ? await h.controller.restore(rec…
+     78|   expect(outcome).toBe("settled");
+       |                   ^
+     79|   expect(h.controller.getState()).toMatchObject({ authority: authority…
+     80|   expectReadOnly(h, [exactPath, authorityPath]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority refunded/refunded without inferring the missing intent's identity
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority cancelled/unpaid without inferring the missing intent's identity
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority shipped/paid without inferring the missing intent's identity
+AssertionError: expected 'paused' to be 'settled' // Object.is equality
+
+Expected: "settled"
+Received: "paused"
+
+ ❯ apps/mobile/tests/payment-missing-intent-recovery.test.tsx:91:48
+     89|   const h = harness(), value = authority(status, paymentStatus);
+     90|   h.setOrder(() => json(value));
+     91|   expect(await h.controller.restore(recovery)).toBe("settled");
+       |                                                ^
+     92|   expect(h.controller.getState()).toMatchObject({ authority: value, at…
+     93|   expectReadOnly(h, [exactPath, authorityPath]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not treat a missing intent plus unpaid order as proof of payment or permission for automatic creation
+AssertionError: expected { phase: 'paused', …(8) } to match object { authority: { …(4) }, …(4) }
+(11 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attempt": null,
+-   "authority": {
+-     "attempts": [],
+-     "gateway": {
+-       "configured": true,
+-       "providers": [
+-         "contract_pay",
+-       ],
+-     },
+-     "hasMoreAttempts": false,
+-     "order": {
+-       "currency": "CNY",
+-       "id": "98000000-0000-4000-8000-000000000001",
+-       "orderNo": "SYNTHETIC-28",
+-       "paymentAnomaly": null,
+-       "paymentDueAt": "2026-10-06T00:00:00.000Z",
+-       "paymentStatus": "unpaid",
+-       "status": "pending_payment",
+-       "totalMinor": 1575,
+-     },
+-   },
++   "authority": null,
+    "creationUnconfirmed": true,
+    "lastReturn": null,
+    "phase": "paused",
+  }
+
+ ❯ apps/mobile/tests/payment-missing-intent-recovery.test.tsx:100:35
+     98|   h.setOrder(() => json(value));
+     99|   expect(await h.controller.restore(recovery)).toBe("paused");
+    100|   expect(h.controller.getState()).toMatchObject({ authority: value, at…
+       |                                   ^
+    101|   expectReadOnly(h, [exactPath, authorityPath]);
+    102|   expect(await h.controller.begin("contract_pay")).toBe("blocked");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 4 passed (11)
+   Start at  01:19:10
+   Duration  962ms (transform 152ms, setup 0ms, import 183ms, tests 19ms, environment 604ms)
+

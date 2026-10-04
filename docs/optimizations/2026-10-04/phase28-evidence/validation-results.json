@@ -1,0 +1,51 @@
+{
+  "sourceCommit": "ac4bda2a151f1cc678782d5a7a61b953eeec080c",
+  "uniquePassingTests": 437,
+  "newTestsIncluded": 46,
+  "breakdown": [
+    {
+      "files": 10,
+      "passed": 379,
+      "rawLog": "payment-contracts.txt"
+    },
+    {
+      "files": 4,
+      "passed": 58,
+      "rawLog": "mobile-lifecycle.txt"
+    }
+  ],
+  "newTestBreakdown": {
+    "controllerScripts": 19,
+    "mobileTypedClientIntegration": 27
+  },
+  "deduplication": "The focused 109 and 27 runs are included in the final 379 and 58, not added again.",
+  "types": {
+    "root": "passed",
+    "mobile": "passed",
+    "newTestStrictNoUnchecked": "passed"
+  },
+  "lint": {
+    "files": 2250,
+    "errors": 0,
+    "existingWarnings": 102,
+    "newWarnings": 0
+  },
+  "guards": {
+    "mobile": "passed with two existing size warnings",
+    "stagingBinding": "passed",
+    "serverArchitecture": "passed, 525 modules"
+  },
+  "review": {
+    "reviewers": [
+      "creation_display_audit",
+      "aftersales_contract_audit"
+    ],
+    "result": "No new blocker in two production files."
+  },
+  "runnerNote": "The payment-contracts subprocess exited 0 and wrote its raw log + metadata before Python console tail printing failed under GBK on U+2714. This is a runner display error, not a failed test. The saved exit0 and 379/379 raw result were checked; stdout encoding was fixed to UTF-8 for subsequent invocations. No repeated test count is claimed.",
+  "limitations": [
+    "Local synthetic network/typed client tests, no production HTTP/device/native validation.",
+    "Original payment SDK admission exception remains expired; no native capability enabled.",
+    "Voice/video and real payment/refund acceptance remain open."
+  ]
+}

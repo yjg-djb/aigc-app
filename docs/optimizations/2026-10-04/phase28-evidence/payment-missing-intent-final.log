@@ -1,0 +1,36 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > restore reads the same order after an exact missing intent and retains the uncertain original key 8ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > load reads the same order after an exact missing intent and retains the uncertain original key 2ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > resume reads the same order after an exact missing intent and retains the uncertain original key 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority refunded/refunded without inferring the missing intent's identity 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority cancelled/unpaid without inferring the missing intent's identity 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > accepts server terminal authority shipped/paid without inferring the missing intent's identity 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not treat a missing intent plus unpaid order as proof of payment or permission for automatic creation 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not infer an unknown intent from another listed payment attempt 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > preserves an already confirmed creation marker when its exact key becomes unavailable 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not retry an authority 404 carrying the same code after the exact intent was found 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > retains uncertainty when the fallback authority fails with 404/ORDER_NOT_FOUND 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > retains uncertainty when the fallback authority fails with 503/PAYMENT_READ_UNAVAILABLE 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > rejects fallback authority with wrong-order at the typed repository boundary 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > rejects fallback authority with invalid-money at the typed repository boundary 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not adopt a terminal order that omits an already verified attempt from its complete history 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > can later verify the same original key normally instead of permanently replacing it with an order-only read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not mask a later authority regression after order-only recovery established refunded state 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not read authority after the original-key response arrives for a replaced account 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > discards a late fallback authority across observed account A to B to A 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not publish a fallback response after pause and only resumes on a fresh explicit read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not start the fallback GET while backgrounded and foreground return only reads the retained original reference 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > keeps a disposed controller's delayed order response out of a replacement controller for the same account and order 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > locks simultaneous recovery actions across both GETs without duplicating the fallback read 1ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 404/ORDER_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 403/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 500/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+ ✓ apps/mobile/tests/payment-missing-intent-recovery.test.tsx > does not hide a nonmatching HTTP 409/PAYMENT_INTENT_NOT_FOUND behind a different order read 0ms
+
+ Test Files  1 passed (1)
+      Tests  27 passed (27)
+   Start at  01:24:49
+   Duration  1.02s (transform 156ms, setup 0ms, import 191ms, tests 28ms, environment 640ms)
+

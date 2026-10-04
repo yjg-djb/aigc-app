@@ -1,0 +1,14 @@
+{
+  "kind": "execution_metadata",
+  "name": "staging-binding",
+  "command": [
+    "node",
+    "scripts/check-mobile-staging-build-binding.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 0.1,
+  "rawLog": "staging-binding.txt",
+  "rawBytes": 111,
+  "sha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+}

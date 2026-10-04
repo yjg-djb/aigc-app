@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "ac4bda2a151f1cc678782d5a7a61b953eeec080c",
+  "baselineCommit": "2c78e459515ebe8ffba13a3e983533a3a1707372",
+  "checkpoint": "checkpoint/uiux-42-phase28-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/payment-confirmation.test.mjs",
+      "workingTreeSha256": "fe30203959f574c0e3a2decce8181db4a488fc6e3cbb4671ca4f8eb925b8c80b",
+      "gitBlob": "8fc3a9f737869d26b11a013b12af206f618bbcd7"
+    },
+    {
+      "path": "apps/mobile/scripts/payment-contracts.test.mjs",
+      "workingTreeSha256": "e407416d26436ad5ba15d3b5a23f363ccc667c20a69b2c1f4f04b3b73f25cb96",
+      "gitBlob": "3a9c7334b99a883a5134c78aec52f9f376bfd5e0"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentConfirmationController.ts",
+      "workingTreeSha256": "5d7eed3775cd8251adb11fb9d4d348e876a343a1a36af7b48322e0cce2e00374",
+      "gitBlob": "85c7a3095133b41357d1e75d3a1a77b8fc6a5489"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentRepository.ts",
+      "workingTreeSha256": "0745dfba62be9a68a7161a0a64b6eb01e609be0e85c6ac15dceb7498c5d19551",
+      "gitBlob": "8783408371040c9e1134d94eb3b0cc7a30b453ca"
+    },
+    {
+      "path": "apps/mobile/tests/payment-missing-intent-recovery.test.tsx",
+      "workingTreeSha256": "7671196fcc6444173b6bc61aea9622204f109bbf6653d99d336fe4bbbd1e870e",
+      "gitBlob": "0474a1b4e111dd5c88076563df9d265e8fd02864"
+    }
+  ],
+  "unchanged": [
+    "APP JSX/styles/layout/component presentation",
+    "dependencies",
+    "SDK registry/native configuration",
+    "schema"
+  ],
+  "notPerformed": [
+    "build",
+    "OTA",
+    "deployment",
+    "real payment/refund",
+    "automation/reminder"
+  ]
+}
