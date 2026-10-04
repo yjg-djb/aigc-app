@@ -1,0 +1,70 @@
+{
+  "sourceCommit": "9639e7c355c7aa773479a7d4107cad9e5cda8689",
+  "uniquePassingTests": 406,
+  "newTestsIncluded": 46,
+  "breakdown": [
+    {
+      "files": 7,
+      "passed": 122,
+      "rawLog": "photo-tests.txt"
+    },
+    {
+      "files": 1,
+      "passed": 24,
+      "rawLog": "person-photo-pg-after.log"
+    },
+    {
+      "files": 1,
+      "passed": 10,
+      "rawLog": "try-on-work-order-regression-node.log"
+    },
+    {
+      "files": 1,
+      "passed": 9,
+      "rawLog": "agent-safety-review-regression-node.log"
+    },
+    {
+      "files": 1,
+      "passed": 241,
+      "rawLog": "designer-purchase-source-regression-node.log"
+    }
+  ],
+  "newTestBreakdown": {
+    "unit": 22,
+    "postgresHttp": 24
+  },
+  "deduplication": "The focused 80 unit run is contained in the final 122; baseline and repeated passes are not added.",
+  "types": {
+    "root": "passed",
+    "twoNewTestsStrictNoUnchecked": "passed"
+  },
+  "lint": {
+    "files": 2252,
+    "errors": 0,
+    "existingWarnings": 102,
+    "newWarnings": 0
+  },
+  "guards": {
+    "mobile": "passed with two existing size warnings",
+    "stagingBinding": "passed",
+    "serverArchitecture": "passed, 525 modules"
+  },
+  "review": {
+    "reviewers": [
+      "root",
+      "creation_display_audit"
+    ],
+    "result": "No new blocker in three production files; narrow journal-to-media-CAS recovery only."
+  },
+  "runnerNotes": [
+    "Initial linked-node_modules permission failures were resolved by authorized access to the existing cache, without package installation or check suppression.",
+    "Initial existing PostgreSQL suite runner used jsdom and imported SQL with a non-file import.meta.url; it collected zero tests. The same suites passed with temporary Node-only configuration.",
+    "Initial PG baseline had a cache-control fixture expectation error; corrected old-service baseline demonstrates three actual recovery failures. Original outputs and provenance are retained."
+  ],
+  "limitations": [
+    "Local synthetic reviewer and isolated PostgreSQL/HTTP only, no real provider/device acceptance.",
+    "Reviewing plus completed exact original journal can recover. review_unknown and other unclear journals remain unavailable.",
+    "Publishing with no approved object because the original PUT was never dispatched remains a separate gap.",
+    "Full image decoding and original native gallery admission are not delivered by this phase."
+  ]
+}

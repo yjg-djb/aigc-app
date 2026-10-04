@@ -1,0 +1,37 @@
+tests/fixtures/agent-safety-review.ts(3,20): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+tests/fixtures/agent-safety-review.ts(13,43): error TS7006: Parameter 'address' implicitly has an 'any' type.
+tests/fixtures/agent-safety-review.ts(13,52): error TS7006: Parameter 'options' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(3,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+tests/unit/person-photo-review-recovery.test.ts(28,56): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(32,53): error TS7006: Parameter 'actor' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(32,60): error TS7006: Parameter 'id' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(35,69): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(35,77): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(40,82): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(40,90): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(46,71): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(46,79): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(46,86): error TS7006: Parameter 'dataId' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(46,94): error TS7006: Parameter 'result' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(51,73): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(51,81): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(54,60): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(64,24): error TS7006: Parameter 'input' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(69,28): error TS7006: Parameter 'input' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(69,35): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(69,42): error TS7006: Parameter 'result' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(70,29): error TS7006: Parameter 'input' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(70,36): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(79,51): error TS7006: Parameter 'key' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(82,74): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(82,82): error TS7006: Parameter 'bytes' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(83,70): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(83,78): error TS7006: Parameter 'bytes' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(113,113): error TS7006: Parameter 'decision' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(124,135): error TS7006: Parameter 'state' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(147,103): error TS7006: Parameter 'condition' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(160,153): error TS7006: Parameter 'condition' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(162,68): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(162,76): error TS7006: Parameter 'token' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(180,68): error TS7006: Parameter 'source' implicitly has an 'any' type.
+tests/unit/person-photo-review-recovery.test.ts(180,76): error TS7006: Parameter 'token' implicitly has an 'any' type.

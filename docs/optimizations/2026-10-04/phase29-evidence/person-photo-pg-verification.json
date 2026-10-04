@@ -1,0 +1,152 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-05T01:49:04.8554191+08:00",
+  "baseline": "5089a7ce3aad83eb8e7d0bcc1ce37b418650f716",
+  "ownedSource": "tests/integration/person-photo-review-recovery-postgres.test.ts",
+  "actualSha256": "6514502900AC7EDA1B5FDE27EA6ACAFC93EE568A52D1830A4A8695FA08736BE0",
+  "stageSha256": "6514502900AC7EDA1B5FDE27EA6ACAFC93EE568A52D1830A4A8695FA08736BE0",
+  "provenance": "person-photo-pg-baseline-provenance.json",
+  "database": "Only fixed loopback PostgreSQL16 at 127.0.0.1:56437/agent_app with synthetic credentials. New suite creates phase29_UUID database and drops it in afterAll/finally. Existing suites each own unique UUID databases.",
+  "checks": [
+    {
+      "testsFailed": 3,
+      "testsSkipped": 21,
+      "exitCode": 1,
+      "note": "Two actual rejected-state regressions; first HTTP test stopped on an overstrict cache-control expectation. Existing send returns no-store. Only fixture assertion was corrected.",
+      "name": "Initial baseline (retained harness error)",
+      "raw": "person-photo-pg-baseline.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config .tmp/uiux42-phase29/pg-baseline.config.mts --testNamePattern 'recovers an allowed journal|restores committed'"
+    },
+    {
+      "testsFailed": 3,
+      "testsSkipped": 21,
+      "exitCode": 1,
+      "note": "All three now fail because original service returns reviewing rather than available/rejected.",
+      "name": "Corrected true red against pinned old service",
+      "raw": "person-photo-pg-baseline-corrected.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config .tmp/uiux42-phase29/pg-baseline.config.mts --testNamePattern 'recovers an allowed journal|restores committed'"
+    },
+    {
+      "testsFailed": 0,
+      "exitCode": 0,
+      "name": "Final new PostgreSQL/HTTP suite",
+      "raw": "person-photo-pg-after.log",
+      "command": "node node_modules/vitest/vitest.mjs run tests/integration/person-photo-review-recovery-postgres.test.ts",
+      "testsPassed": 24
+    },
+    {
+      "toolChunk": "b886b6",
+      "exitCode": 0,
+      "note": "Zero-output raw redirect retained; final root new-test-types.json also validates final source after cache header assertion correction.",
+      "name": "Standalone strict/noUnchecked first run",
+      "raw": "person-photo-pg-types-first.log",
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --allowImportingTsExtensions --skipLibCheck --types node,vitest/globals tests/integration/person-photo-review-recovery-postgres.test.ts"
+    },
+    {
+      "testsExecuted": 0,
+      "exitCode": 1,
+      "note": "File URL SQL import requires Node environment. Reran with temporary Node config, without altering existing test or repo configuration.",
+      "name": "Default jsdom runner failure, no business test executed",
+      "raw": "try-on-work-order-regression.log",
+      "command": "node node_modules/vitest/vitest.mjs run tests/integration/try-on-work-order-postgres.test.ts"
+    }
+  ],
+  "regressionExecutions": [
+    {
+      "startedAt": "2026-10-05T01:42:17.4266619+08:00",
+      "finishedAt": "2026-10-05T01:43:03.3177334+08:00",
+      "command": "node node_modules/vitest/vitest.mjs run --config .tmp/uiux42-phase29/pg-regression.config.mts tests/integration/try-on-work-order-postgres.test.ts",
+      "exitCode": 0,
+      "log": "try-on-work-order-regression-node.log"
+    },
+    {
+      "startedAt": "2026-10-05T01:43:03.3420263+08:00",
+      "finishedAt": "2026-10-05T01:43:09.3304263+08:00",
+      "command": "node node_modules/vitest/vitest.mjs run --config .tmp/uiux42-phase29/pg-regression.config.mts tests/integration/agent-safety-review-postgres.test.ts",
+      "exitCode": 0,
+      "log": "agent-safety-review-regression-node.log"
+    },
+    {
+      "startedAt": "2026-10-05T01:43:09.3365348+08:00",
+      "finishedAt": "2026-10-05T01:47:56.6015251+08:00",
+      "command": "node node_modules/vitest/vitest.mjs run --config .tmp/uiux42-phase29/pg-regression.config.mts tests/integration/designer-purchase-source-postgres.test.ts",
+      "exitCode": 0,
+      "log": "designer-purchase-source-regression-node.log"
+    }
+  ],
+  "regressionPassed": {
+    "tryOnWorkOrder": 10,
+    "designerPurchaseSource": 241,
+    "safetyReview": 9
+  },
+  "totalPostgresPassed": 284,
+  "totalComposition": "24 new + 10 existing work-order + 9 existing safety journal + 241 existing purchase-source",
+  "typeAndLint": "Root final new-test-types.json and root-types.json passed; root full-lint.json exit0. No duplicated final run by this agent.",
+  "cleanup": {
+    "originalState": "exited (recorded tool chunk 7d2d3f)",
+    "verifiedRemainingDatabase": "agent_app",
+    "finalState": "postgres:16 exited",
+    "container": "ido-designer-flow-20260924",
+    "actualTemporaryFiles": "Baseline service/test/config and final Node regression config copied intact to nominal evidence and removed from actual .tmp/uiux42-phase29. Production never overwritten.",
+    "finalToolChunk": "0fb491"
+  },
+  "remainingBoundary": "Existing publishing with no approved object (CAS committed before any PUT) remains unavailable and does not blindly resend publication. Not changed or claimed fixed by this phase; covered by prior behavior, independently reported to root.",
+  "restrictions": "Only one new integration test modified by this agent. No production/UI/native/dependency changes, builds, deployment, real provider/storage calls, git commit or tag.",
+  "logs": [
+    {
+      "bytes": 3027,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\person-photo-pg-baseline.log",
+      "sha256": "C2D0FCDD8FCA0E721A8121F4DEE9A8DDC738DE95E99FAB4FF5F725D588953AE3"
+    },
+    {
+      "bytes": 3090,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\person-photo-pg-baseline-corrected.log",
+      "sha256": "E2C0851CEBAFE3B2C65770EC9EBB602F79C4B7DC90CE1C7F9AB2FEDEF2857A4B"
+    },
+    {
+      "bytes": 242,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\person-photo-pg-after.log",
+      "sha256": "CDC0E7BA151B2AE0324E29EF8DD06DCD93400FD1921AE1D674616539C8AF9BC2"
+    },
+    {
+      "bytes": 0,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\person-photo-pg-types-first.log",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "bytes": 1115,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\try-on-work-order-regression.log",
+      "sha256": "8A522845B3C6101BD86A14BDF9A5BEF6A5EC6DD025F4A5CFDCFF7690B32AD03A"
+    },
+    {
+      "bytes": 242,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\try-on-work-order-regression-node.log",
+      "sha256": "779D8A75678B8B097A4BCC19488E03A4DF208E9DC61C7173728B011331236F5B"
+    },
+    {
+      "bytes": 238,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\agent-safety-review-regression-node.log",
+      "sha256": "3ABC7566B2668F60669421315E35D510660C5AB4AAABDEC766FD4FF5A038B086"
+    },
+    {
+      "bytes": 246,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\designer-purchase-source-regression-node.log",
+      "sha256": "197BCCBC4F8B563B9A409138A747C4F5DDC7AA7795AE8AFBF51E6CA103531067"
+    },
+    {
+      "bytes": 11,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\pg-databases-after.log",
+      "sha256": "43E2C847DF68B4B0CD2BBA2D26173B9BD39F631857876E26FC277DFE5C6E59A3"
+    },
+    {
+      "bytes": 28,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\pg-container-stop.log",
+      "sha256": "0E60766ED9ADF22693CFA5951CCE8BF90DEC05E8AE00F505BD2D99CD7715C638"
+    },
+    {
+      "bytes": 77,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase29\\pg-container-after.log",
+      "sha256": "062E7AAB765F84B01391BDA86595563FBB632E2CAE695490EC4E1B493BA38728"
+    }
+  ]
+}

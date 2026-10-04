@@ -1,0 +1,55 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ .tmp/uiux42-phase29/baseline-recovery.test.ts (24 tests | 3 failed | 21 skipped) 4971ms
+     × recovers an allowed journal after restart through existing authenticated HTTP complete and original content 176ms
+     × restores committed Review as rejected without object publication or new supplier request 110ms
+     × restores committed Block as rejected without object publication or new supplier request 89ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  .tmp/uiux42-phase29/baseline-recovery.test.ts > personal photo completion recovers only its durable completed safety proof > recovers an allowed journal after restart through existing authenticated HTTP complete and original content
+AssertionError: expected 'no-store' to be 'no-store, private' // Object.is equality
+
+Expected: "no-store, private"
+Received: "no-store"
+
+ ❯ .tmp/uiux42-phase29/baseline-recovery.test.ts:102:82
+    100|     expect((await h.repository.get(h.owner, h.photo.id)).state).toBe("…
+    101|     const result = await request("/complete", "POST");
+    102|     expect(result.status).toBe(200); expect(result.headers.get("cache-…
+       |                                                                                  ^
+    103|     expect(await result.json()).toMatchObject({ id: h.photo.id, state:…
+    104|     const content = await request("/content"); expect(content.status).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  .tmp/uiux42-phase29/baseline-recovery.test.ts > personal photo completion recovers only its durable completed safety proof > restores committed Review as rejected without object publication or new supplier request
+ FAIL  .tmp/uiux42-phase29/baseline-recovery.test.ts > personal photo completion recovers only its durable completed safety proof > restores committed Block as rejected without object publication or new supplier request
+AssertionError: expected { …(9) } to match object { state: 'rejected' }
+(8 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "state": "rejected",
++   "state": "reviewing",
+  }
+
+ ❯ .tmp/uiux42-phase29/baseline-recovery.test.ts:114:71
+    112|   it.each(["Review", "Block"])("restores committed %s as rejected with…
+    113|     const h = await gap(suggestion);
+    114|     expect(await h.service().complete(h.owner, h.photo.id, signal())).…
+       |                                                                       ^
+    115|     expect(await h.repository.get(h.owner, h.photo.id)).toMatchObject(…
+    116|     await expect(h.service().readAuthorized(h.owner, h.photo.id, signa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 21 skipped (24)
+   Start at  01:38:48
+   Duration  5.85s (transform 497ms, setup 0ms, import 720ms, tests 4.97s, environment 0ms)
+

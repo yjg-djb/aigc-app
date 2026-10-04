@@ -1,0 +1,85 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers after journal completion and media transition loss without another paid review or claim 9ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed review as rejected without any approved write 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed block as rejected without any approved write 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is missing instead of inventing approval 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is started instead of inventing approval 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is uncertain instead of inventing approval 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not recover review_unknown, and status GET does not perform recovery 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > status alone leaves a recoverable reviewing photo unchanged 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > rejects a mismatched completed dataId before transition or object writes 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a foreign photo 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a expired photo 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a inactive photo 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a revoked photo 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps the original reviewing state when quarantine bytes no longer match the approved digest 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a revoke after evidence lookup wins the original claim CAS before any approved write 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > aborting after completed evidence lookup does not transition or publish 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > concurrent recovery grants only the winning original claim an approved object write 3ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a lost recovered approved PUT reply uses the existing read-only publishing recovery 1ms
+ ✓ |ordinary| tests/unit/try-on-mobile-client.test.ts > try-on typed client and private photo transport > uses the one authenticated transport with binary bytes rather than JSON/base64 and refuses auto replay 20ms
+ ✓ |ordinary| tests/unit/try-on-mobile-client.test.ts > try-on typed client and private photo transport > rejects external paths, wrong methods, unauthenticated uploads and excessive bytes before networking 1ms
+ ✓ |ordinary| tests/unit/try-on-mobile-client.test.ts > try-on typed client and private photo transport > does not start an upload or accept a pending reply after the account view is disposed 1ms
+ ✓ |ordinary| tests/unit/try-on-mobile-client.test.ts > try-on typed client and private photo transport > rejects substituted source IDs, capability URLs and missing garment classifications 2ms
+ ✓ |ordinary| tests/unit/try-on-mobile-client.test.ts > try-on typed client and private photo transport > restores authoritative outfit inputs and refuses a scene as a completed try-on result 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > rechecks private_result source after download and never returns revoked content 3ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > rechecks catalog source after download and never returns revoked content 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > rejects byte corruption and rebinding after read without issuing a model URL 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > rechecks authority after granting and returns the actual private image hash 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > uses a same-origin capability for private_result rather than an upstream URL 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > uses a same-origin capability for catalog rather than an upstream URL 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > does not return a grant if cancelled during final authorization 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > uses an authorized personal-photo capability with the actual reviewed bytes' digest 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > preserves a selected system model's exact image and denies revocation while granting 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on source authorization and immutable bytes > does no source or model lookup after cancellation 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > requires a session for /api/ai/try-on/sources?source=work 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > requires a session for /api/ai/try-on/sources/work/c13cff03-6cce-42eb-a5ca-acde588609b6 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > requires a session for /api/ai/try-on/sources/work/c13cff03-6cce-42eb-a5ca-acde588609b6/content 2ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > requires a session for /api/ai/try-on/person-photos/c13cff03-6cce-42eb-a5ca-acde588609b6/content 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > restores the exact selected source using only the public view fields 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > cannot inject source or ownership using query parameters 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > cannot inject source or ownership using query parameters 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > cannot inject source or ownership using query parameters 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > streams an authorized public-catalog preview with byte count, MIME and no-store 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > fails a public preview's invalid media type without emitting image bytes 2ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > allows only the exact read capability route without a session 2ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > dispatches source capabilities separately from person grants, and propagates revocation 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > completes the actual private_result source service -> grant -> HTTP bytes path and denies later source revocation 2ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > completes the actual catalog source service -> grant -> HTTP bytes path and denies later source revocation 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > rejects changed public URL bytes through an already-issued source capability 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > does not send bytes if a capability expires at the final response boundary 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > validates upload ownership and exact content type before reading or storing bytes 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > refuses invalid upload length undefined before storage 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > refuses invalid upload length 15 before storage 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > refuses invalid upload length 7000001 before storage 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > refuses invalid upload length -1 before storage 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > refuses invalid upload length 1e6 before storage 0ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > rejects streamed length mismatches and content encoding 2ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > delivers an exact owned upload and forbids fields on complete/revoke 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > cancels and releases an unfinished upload when the response disconnects 54ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > does not act if disconnected while session authentication is pending 1ms
+ ✓ |ordinary| tests/unit/try-on-media-routes.test.ts > try-on media HTTP authorization and body boundaries > keeps disabled routes unavailable and requires the governed private feature configuration 1ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > S3 writes distinct immutable quarantine/approved keys with encryption, checksum, no-store and owner assertion 53ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > OSS uses native private ACL/forbid-overwrite and validates both namespaces before read/deletion 29ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > S3 refuses malformed/rebound descriptors, corrupt bytes and changed destination before IO 1ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > OSS refuses malformed/rebound descriptors, corrupt bytes and changed destination before IO 1ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > OSS lost upload reply causes one conditional PUT; explicit same-ticket retry can verify but cannot overwrite 4ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > passes the fixed shared scope and maximum to the journal and commits the exact receipt 2ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > freezes input and bytes before waiting on acceptance 1ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed scopeHash before acceptance/journal/provider 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed policyVersion before acceptance/journal/provider 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed purpose before acceptance/journal/provider 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed dataId before acceptance/journal/provider 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed inputSha256 before acceptance/journal/provider 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed sha256 before acceptance/journal/provider 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects non-image bytes even if the hash matches 0ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > cannot send when acceptance, shared quota or a prior unknown claim fails 1ms
+ ✓ |ordinary| tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > reuses a completed receipt without another POST and records an unknown reply once 0ms
+
+ Test Files  4 passed (4)
+      Tests  76 passed (76)
+   Start at  01:34:22
+   Duration  714ms (transform 595ms, setup 679ms, import 818ms, tests 234ms, environment 0ms)
+

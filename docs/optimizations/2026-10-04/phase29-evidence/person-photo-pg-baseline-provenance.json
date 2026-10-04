@@ -1,0 +1,12 @@
+{
+  "kind": "verified_baseline_provenance",
+  "commit": "5089a7ce3aad83eb8e7d0bcc1ce37b418650f716",
+  "sourcePath": "server/orchestration/try-on-person-media-service.ts",
+  "gitBlob": "6677b81017a512d490fd9ed7cdad69d1f9fffb8f",
+  "originalSha256": "b09ea14022d0ee93bcd4175d089566a99373b6bbdd299dff8837b462e6f7558c",
+  "temporaryModuleSha256": "64e5345163512b91de6f8ed1267cee93f06ad92b3f9119d419de027b750b56b1",
+  "transform": "Only runtime context import changed from ../context/ to ../../server/context/ for same-depth temporary file. No production source overwritten.",
+  "testSha256": "6514502900ac7eda1b5fde27ea6acafc93ee568a52d1830a4a8695fa08736be0",
+  "testBaselineTransform": "Only service import pointed to temporary baseline module; fixture paths changed from ../fixtures/ to ../../tests/fixtures/.",
+  "baselineExecution": "Original old service factory with current repository; old service never enters new repository proof method on reviewing. This isolates the actual service early-return regression."
+}

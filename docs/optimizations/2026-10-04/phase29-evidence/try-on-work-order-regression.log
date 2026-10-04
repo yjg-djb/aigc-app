@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ |ordinary| tests/integration/try-on-work-order-postgres.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/try-on-work-order-postgres.test.ts [ tests/integration/try-on-work-order-postgres.test.ts ]
+TypeError: The URL must be of scheme file
+ ❯ server/storage/postgres/agent-held-adjudication-candidate.ts:6:13
+      4| import type { QueryExecutor } from "../../core/database.ts";
+      5|
+      6| const sql = readFileSync(new URL("./agent-held-adjudication.sql", impo…
+       |             ^
+      7| /** Explicit candidate only; not in a deployed or mobile runtime manif…
+      8| export const agentHeldAdjudicationCandidate: PostgresMigration = Objec…
+ ❯ server/candidates/agent-app-migrations.ts:23:1
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  01:41:34
+   Duration  1.33s (transform 353ms, setup 147ms, import 0ms, tests 0ms, environment 596ms)
+

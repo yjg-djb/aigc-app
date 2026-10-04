@@ -1,0 +1,77 @@
+{
+  "scope": "phase29-person-photo-review-recovery-unit",
+  "baseline": "5089a7ce3aad83eb8e7d0bcc1ce37b418650f716",
+  "checkpoint": "checkpoint/uiux-42-phase29-20261005",
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "rawLogDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase29",
+  "node": "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+  "files": [
+    "server/context/try-on-person-media.ts",
+    "server/storage/postgres/try-on-person-media-repository.ts",
+    "server/orchestration/try-on-person-media-service.ts",
+    "tests/unit/person-photo-review-recovery.test.ts"
+  ],
+  "baselineRun": {
+    "command": ["node", "node_modules/vitest/vitest.mjs", "run", "tests/unit/person-photo-review-recovery.test.ts", "--reporter=verbose"],
+    "exitCode": 1,
+    "durationMsReportedByVitest": 458,
+    "passed": 9,
+    "failed": 9,
+    "total": 18,
+    "rawLog": "person-photo-review-recovery-before.log",
+    "interpretation": "The concrete pre-existing defect is the allow/review/block completed-journal recovery staying reviewing. Other red assertions exercise the new recovery path's required safety checks; baseline never entered that path, so these are not separate demonstrated unsafe writes."
+  },
+  "initialGreen": {
+    "exitCode": 0,
+    "passed": 76,
+    "newTests": 18,
+    "rawLog": "person-photo-review-recovery-after.log"
+  },
+  "finalRun": {
+    "command": ["node", "node_modules/vitest/vitest.mjs", "run", "tests/unit/person-photo-review-recovery.test.ts", "tests/unit/try-on-person-media-adapters.test.ts", "tests/unit/try-on-media-routes.test.ts", "tests/unit/try-on-mobile-client.test.ts", "--reporter=verbose"],
+    "exitCode": 0,
+    "durationMsReportedByVitest": 762,
+    "files": 4,
+    "passed": 80,
+    "failed": 0,
+    "newTests": 22,
+    "perFile": {
+      "tests/unit/person-photo-review-recovery.test.ts": 22,
+      "tests/unit/try-on-person-media-adapters.test.ts": 16,
+      "tests/unit/try-on-media-routes.test.ts": 37,
+      "tests/unit/try-on-mobile-client.test.ts": 5
+    },
+    "rawLog": "person-photo-review-recovery-final.log",
+    "deduplication": "22 new tests are included in the 80 passed; do not add the initial green or baseline again."
+  },
+  "strict": {
+    "command": ["node", "node_modules/typescript/bin/tsc", "--ignoreConfig", "--noEmit", "--strict", "--noUncheckedIndexedAccess", "--skipLibCheck", "--target", "ES2023", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--allowImportingTsExtensions", "--types", "node", "--lib", "ES2023,DOM", "tests/unit/person-photo-review-recovery.test.ts"],
+    "exitCode": 0,
+    "toolWallSeconds": 0.9962712,
+    "diagnostics": 0,
+    "evidence": "Tool exit code and empty stdout, not a fabricated text pass log. PowerShell may omit an empty output file.",
+    "attemptedRawLog": "person-photo-review-recovery-strict-final.log"
+  },
+  "lint": {
+    "command": ["node", "node_modules/eslint/bin/eslint.js", "server/context/try-on-person-media.ts", "server/storage/postgres/try-on-person-media-repository.ts", "server/orchestration/try-on-person-media-service.ts", "tests/unit/person-photo-review-recovery.test.ts", "--format", "json"],
+    "exitCode": 0,
+    "toolWallSeconds": 1.2392338,
+    "files": 4,
+    "errors": 0,
+    "warnings": 0,
+    "rawLog": "person-photo-review-recovery-lint-final.json"
+  },
+  "environmentFailures": [
+    {
+      "rawLogs": ["person-photo-review-recovery-strict.log", "person-photo-review-recovery-lint.json"],
+      "explanation": "The initial sandboxed checks could not read linked node_modules in the existing f53f cache (TS2307 followed by lost contextual types; ESLint EPERM). Identical checks with authorized read access to the existing cache passed. No package installation, configuration change, any annotation, or rule suppression was used."
+    }
+  ],
+  "limits": [
+    "Only reviewing photos with an exact already-completed original safety journal entry recover. Missing, started and uncertain journal entries do not authorize a transition.",
+    "The source's original scope and policy remain authoritative after current provider configuration changes; recovery does not call the current provider or claim a new review.",
+    "review_unknown is unchanged. Existing publishing recovery verifies an already-written object and does not retry an object that was never written.",
+    "No schema, historical migration, native dependency, registry admission, UI, build, deployment, live external service or paid operation changed.",
+    "PostgreSQL and global verification are owned and counted separately by other agents."
+  ]
+}

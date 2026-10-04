@@ -1,0 +1,7 @@
+{
+  "log": "try-on-work-order-regression.log",
+  "finishedAt": "2026-10-05T01:41:36.2004943+08:00",
+  "command": "node node_modules/vitest/vitest.mjs run tests/integration/try-on-work-order-postgres.test.ts",
+  "startedAt": "2026-10-05T01:41:34.3208071+08:00",
+  "exitCode": 1
+}

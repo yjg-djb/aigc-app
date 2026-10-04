@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "9639e7c355c7aa773479a7d4107cad9e5cda8689",
+  "baselineCommit": "5089a7ce3aad83eb8e7d0bcc1ce37b418650f716",
+  "checkpoint": "checkpoint/uiux-42-phase29-20261005",
+  "files": [
+    {
+      "path": "server/context/try-on-person-media.ts",
+      "workingTreeSha256": "e7fcc3fc406d8cf97c03eb600e5aabfe92d29ddb1bde2f9fd9e313768abe03d1",
+      "gitBlob": "14feac0bf252bc28c7d17043e011808bdb66818a"
+    },
+    {
+      "path": "server/orchestration/try-on-person-media-service.ts",
+      "workingTreeSha256": "5a7ad17bafb57d4597f1cdf5608903675327855e1148d95392afc586672432c7",
+      "gitBlob": "9bc324ff49028f80a9636556e316f14e8fa21783"
+    },
+    {
+      "path": "server/storage/postgres/try-on-person-media-repository.ts",
+      "workingTreeSha256": "677ea225e358e2b200c61b3b4e949e98142db74fa620537fcfe84959db0a6604",
+      "gitBlob": "4e31c16324bf6d0379468f652b7e31d26ddc313a"
+    },
+    {
+      "path": "tests/integration/person-photo-review-recovery-postgres.test.ts",
+      "workingTreeSha256": "6514502900ac7eda1b5fde27ea6acafc93ee568a52d1830a4a8695fa08736be0",
+      "gitBlob": "c0e7690aa89e0ff630d2a841158b90f4941c5422"
+    },
+    {
+      "path": "tests/unit/person-photo-review-recovery.test.ts",
+      "workingTreeSha256": "713970a409d8fa59123b520a1ab692a9b24738b3f1a372738d5672811aaa608e",
+      "gitBlob": "22f1e23ccfbe87d587ea88a9fa895a924d02c708"
+    }
+  ],
+  "unchanged": [
+    "APP JSX/styles/layout/component presentation",
+    "dependencies",
+    "SDK registry/native configuration",
+    "schema"
+  ],
+  "notPerformed": [
+    "build",
+    "OTA",
+    "deployment",
+    "live review/generation/payment/refund",
+    "automation/reminder"
+  ]
+}

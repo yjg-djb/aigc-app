@@ -1,0 +1,23 @@
+{
+  "kind": "execution_metadata",
+  "name": "photo-tests",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/person-photo-review-recovery.test.ts",
+    "tests/unit/try-on-person-media-adapters.test.ts",
+    "tests/unit/try-on-media-routes.test.ts",
+    "tests/unit/try-on-mobile-client.test.ts",
+    "tests/unit/try-on-runtime-configuration.test.ts",
+    "tests/unit/try-on-source-grant.test.ts",
+    "tests/unit/aliyun-image-safety.test.ts",
+    "--reporter=dot"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 2.53,
+  "rawLog": "photo-tests.txt",
+  "rawBytes": 480,
+  "sha256": "82c9e6732a48adcad724e8de9cf0d730021cc2d9155f408a4f767d77c273137b"
+}

@@ -1,0 +1,241 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers after journal completion and media transition loss without another paid review or claim 9ms
+   → expected 'reviewing' to be 'available' // Object.is equality
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed review as rejected without any approved write 1ms
+   → expected 'reviewing' to be 'rejected' // Object.is equality
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed block as rejected without any approved write 1ms
+   → expected 'reviewing' to be 'rejected' // Object.is equality
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is missing instead of inventing approval 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is started instead of inventing approval 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is uncertain instead of inventing approval 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not recover review_unknown, and status GET does not perform recovery 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > status alone leaves a recoverable reviewing photo unchanged 1ms
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > rejects a mismatched completed dataId before transition or object writes 3ms
+   → promise resolved "{ …(9) }" instead of rejecting
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a foreign photo 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a expired photo 1ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a inactive photo 0ms
+ ✓ |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a revoked photo 1ms
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps the original reviewing state when quarantine bytes no longer match the approved digest 1ms
+   → promise resolved "{ …(9) }" instead of rejecting
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a revoke after evidence lookup wins the original claim CAS before any approved write 1ms
+   → promise resolved "{ …(9) }" instead of rejecting
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > aborting after completed evidence lookup does not transition or publish 1ms
+   → promise resolved "{ …(9) }" instead of rejecting
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > concurrent recovery grants only the winning original claim an approved object write 2ms
+   → expected false to be true // Object.is equality
+ × |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a lost recovered approved PUT reply uses the existing read-only publishing recovery 1ms
+   → promise resolved "{ …(9) }" instead of rejecting
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers after journal completion and media transition loss without another paid review or claim
+AssertionError: expected 'reviewing' to be 'available' // Object.is equality
+
+Expected: "available"
+Received: "reviewing"
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:107:25
+    105|     const h = await fixture(); await h.interrupt(); const before = h.c…
+    106|     const value = await h.create().complete(h.owner, h.photo.id, signa…
+    107|     expect(value.state).toBe("available"); expect(h.current()).toMatch…
+       |                         ^
+    108|     expect(h.repository.readCompletedReview).toHaveBeenCalledWith(befo…
+    109|     expect(h.provider.review).toHaveBeenCalledOnce(); expect(h.journal…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed review as rejected without any approved write
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed block as rejected without any approved write
+AssertionError: expected 'reviewing' to be 'rejected' // Object.is equality
+
+Expected: "rejected"
+Received: "reviewing"
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:115:78
+    113|   it.each(["review", "block"] as const)("recovers a committed %s as re…
+    114|     const h = await fixture(decision); await h.interrupt();
+    115|     expect((await h.create().complete(h.owner, h.photo.id, signal())).…
+       |                                                                              ^
+    116|     expect(h.current().reviewDecision).toBe(decision); expect(h.storag…
+    117|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > rejects a mismatched completed dataId before transition or object writes
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 68,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T18:33:55.379Z",
++   "id": "9bac80e8-9da7-4d84-8ddf-c7cf1d23e2d6",
++   "purpose": "personal_try_on",
++   "state": "reviewing",
++   "uploadExpiresAt": "2026-10-04T17:38:55.379Z",
+  }
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:138:68
+    136|   it("rejects a mismatched completed dataId before transition or objec…
+    137|     const h = await fixture(); await h.interrupt(); h.repository.readC…
+    138|     await expect(h.create().complete(h.owner, h.photo.id, signal())).r…
+       |                                                                    ^
+    139|     expect(h.repository.recordReview).toHaveBeenCalledOnce(); expect(h…
+    140|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps the original reviewing state when quarantine bytes no longer match the approved digest
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 68,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T18:33:55.384Z",
++   "id": "6c23eba4-b507-4489-9307-7cb039c263cd",
++   "purpose": "personal_try_on",
++   "state": "reviewing",
++   "uploadExpiresAt": "2026-10-04T17:38:55.384Z",
+  }
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:151:68
+    149|   it("keeps the original reviewing state when quarantine bytes no long…
+    150|     const h = await fixture(); await h.interrupt(); h.objects.set(h.cu…
+    151|     await expect(h.create().complete(h.owner, h.photo.id, signal())).r…
+       |                                                                    ^
+    152|     expect(h.current().state).toBe("reviewing"); expect(h.storage.writ…
+    153|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a revoke after evidence lookup wins the original claim CAS before any approved write
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 68,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T18:33:55.385Z",
++   "id": "a8ef76b9-7ebe-47e7-aec4-de0ecccbe27e",
++   "purpose": "personal_try_on",
++   "state": "reviewing",
++   "uploadExpiresAt": "2026-10-04T17:38:55.385Z",
+  }
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:157:68
+    155|     const h = await fixture(); await h.interrupt(); const lookup = h.r…
+    156|     h.repository.readCompletedReview.mockImplementationOnce(async (sou…
+    157|     await expect(h.create().complete(h.owner, h.photo.id, signal())).r…
+       |                                                                    ^
+    158|     expect(h.current().state).toBe("revoked"); expect(h.storage.writeA…
+    159|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > aborting after completed evidence lookup does not transition or publish
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 68,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T18:33:55.386Z",
++   "id": "d0740be4-6df5-42d0-b18a-1f56c1a42671",
++   "purpose": "personal_try_on",
++   "state": "reviewing",
++   "uploadExpiresAt": "2026-10-04T17:38:55.386Z",
+  }
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:163:72
+    161|     const h = await fixture(); await h.interrupt(); const abort = new …
+    162|     h.repository.readCompletedReview.mockImplementationOnce(async (sou…
+    163|     await expect(h.create().complete(h.owner, h.photo.id, abort.signal…
+       |                                                                        ^
+    164|     expect(h.repository.recordReview).toHaveBeenCalledOnce(); expect(h…
+    165|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > concurrent recovery grants only the winning original claim an approved object write
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:169:105
+    167|     const h = await fixture(); await h.interrupt();
+    168|     const results = await Promise.allSettled([h.create().complete(h.ow…
+    169|     expect(results.some(result => result.status === "fulfilled" && res…
+       |                                                                                                         ^
+    170|     expect(h.current().state).toBe("available"); expect(h.storage.writ…
+    171|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  |ordinary| tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a lost recovered approved PUT reply uses the existing read-only publishing recovery
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "byteLength": 68,
++   "consentVersion": "synthetic-v1",
++   "contentType": "image/png",
++   "deletionPending": false,
++   "expiresAt": "2026-10-04T18:33:55.389Z",
++   "id": "fd7de002-e3a5-40da-b297-7dce5ac952c8",
++   "purpose": "personal_try_on",
++   "state": "reviewing",
++   "uploadExpiresAt": "2026-10-04T17:38:55.389Z",
+  }
+
+ ❯ tests/unit/person-photo-review-recovery.test.ts:174:68
+    172|   it("a lost recovered approved PUT reply uses the existing read-only …
+    173|     const h = await fixture(); await h.interrupt(); h.controls.loseApp…
+    174|     await expect(h.create().complete(h.owner, h.photo.id, signal())).r…
+       |                                                                    ^
+    175|     expect(h.current().state).toBe("publishing"); h.controls.loseAppro…
+    176|     expect((await h.create().complete(h.owner, h.photo.id, signal())).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 9 passed (18)
+   Start at  01:33:54
+   Duration  458ms (transform 109ms, setup 147ms, import 121ms, tests 26ms, environment 0ms)
+
