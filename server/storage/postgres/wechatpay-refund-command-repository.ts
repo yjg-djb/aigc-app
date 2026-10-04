@@ -24,9 +24,9 @@ async function locked(tx: QueryExecutor, refundId: string, merchantId: string) {
   // Match the existing after-sale -> payment -> refund order; no network work while locked.
   const pointer = (await tx.query<Row>("select after_sale_id,payment_id from payment_refunds where id=$1::uuid", [refundId])).rows[0];
   if (!pointer) throw fail("WECHATPAY_REFUND_RECORD_NOT_FOUND");
-  const sale = (await tx.query<Row>("select * from after_sale_requests where id=$1::uuid for update", [pointer.after_sale_id])).rows[0];
-  const payment = (await tx.query<Row>("select * from payments where id=$1::uuid for update", [pointer.payment_id])).rows[0];
-  const refund = (await tx.query<Row>("select * from payment_refunds where id=$1::uuid for update", [refundId])).rows[0];
+  const sale = (await tx.query<Row>("select * from after_sale_requests where id=$1::uuid for no key update", [pointer.after_sale_id])).rows[0];
+  const payment = (await tx.query<Row>("select * from payments where id=$1::uuid for no key update", [pointer.payment_id])).rows[0];
+  const refund = (await tx.query<Row>("select * from payment_refunds where id=$1::uuid for no key update", [refundId])).rows[0];
   if (!sale || !payment || !refund || refund.after_sale_id !== sale.id || refund.payment_id !== payment.id
     || refund.order_id !== sale.order_id || payment.order_id !== sale.order_id || refund.provider !== "wechatpay" || payment.provider !== "wechatpay"
     || refund.currency !== "CNY" || payment.currency !== "CNY" || refund.status !== "processing" || sale.status !== "refund_processing"

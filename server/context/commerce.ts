@@ -5,6 +5,16 @@ import type { NotificationOutboxDispatcher } from "./notification-outbox.ts";
 
 export type OrderStatus="pending_payment"|"paid"|"processing"|"shipped"|"completed"|"cancelled"|"refunded";
 export type PaymentStatus="unpaid"|"paid"|"refunding"|"refunded"|"failed";
+/** Fulfillment progress excludes closed sibling stores. Money authority alone
+ * decides whether the whole order is refunded; closed goods may retain shipping. */
+export function rollupOrderFulfillments(statuses: readonly OrderStatus[], fallback: OrderStatus): OrderStatus {
+  if (fallback === "refunded" || fallback === "cancelled" || statuses.length === 0) return fallback;
+  const active = statuses.filter(status => status !== "refunded" && status !== "cancelled");
+  if (active.every(status => status === "completed")) return "completed";
+  if (active.every(status => status === "shipped" || status === "completed")) return "shipped";
+  if (active.some(status => status === "processing" || status === "shipped" || status === "completed")) return "processing";
+  return active.some(status => status === "paid") ? "paid" : fallback;
+}
 export const COMMERCE_ADDRESS_LIMIT=20;
 export const COMMERCE_CART_ITEM_LIMIT=50;
 

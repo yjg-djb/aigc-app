@@ -5,6 +5,7 @@ import type { WechatpayRefundObservation } from "../../integrations/wechatpay-re
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { bindRefundInventoryAuthority, insertRefundInventoryAuthorityItems, loadRefundInventoryAuthority, applyRefundInventoryEffect } from "./refund-inventory-effects.ts";
 import { prepareWechatpayRefundCommandTx } from "./wechatpay-refund-command-repository.ts";
+import { lockRefundOrderProjection, projectSuccessfulRefundOrder } from "./refund-order-projection.ts";
 
 type Row = Record<string, unknown>;
 const fail = (code = "WECHATPAY_REFUND_BUSINESS_CONFLICT") => afterSaleError("微信退款授权或业务证据不可用，请核对权威状态", 409, code);
@@ -64,13 +65,12 @@ export function createPostgresWechatpayRefundBusinessRepository(database: Databa
       return database.run(async tx => {
         const pointer = (await tx.query<Row>("select after_sale_id,payment_id from payment_refunds where id=$1::uuid", [refundId])).rows[0];
         if (!pointer) throw fail("WECHATPAY_REFUND_RECORD_NOT_FOUND");
-        const sale = (await tx.query<Row>("select * from after_sale_requests where id=$1::uuid for update", [pointer.after_sale_id])).rows[0];
-        await tx.query("select id from payments where id=$1::uuid for update", [pointer.payment_id]);
-        const refund = (await tx.query<Row>("select * from payment_refunds where id=$1::uuid for update", [refundId])).rows[0];
-        if (!sale || !refund || refund.provider !== "wechatpay" || refund.after_sale_id !== sale.id || refund.payment_id !== pointer.payment_id) throw fail();
+        const { sale, refund } = await lockRefundOrderProjection(tx, refundId, pointer);
+        if (refund.provider !== "wechatpay") throw fail();
         const projected = (await tx.query<Row>("select metadata from payment_refund_events where refund_id=$1::uuid and source_event_key=$2", [refundId, `wechatpay-refund-applied:${refundId}`])).rows[0];
         if (projected) {
           if (refund.status !== "succeeded" || sale.status !== "refund_confirmed") throw fail();
+          await projectSuccessfulRefundOrder(tx, String(sale.order_id), String(refund.payment_id));
           return { ...(projected.metadata as WechatpayRefundProjection), replayed: true };
         }
         const prepared = (await tx.query<Row>("select metadata from payment_refund_events where refund_id=$1::uuid and source_event_key=$2", [refundId, `wechatpay-refund-v1:${refundId}:prepared`])).rows[0]?.metadata as WechatpayRefundPrepared | undefined;
@@ -105,6 +105,7 @@ export function createPostgresWechatpayRefundBusinessRepository(database: Databa
           values($1::uuid,$2::uuid,$3,'wechatpay_business_applied','wechatpay',true,$4,$5::timestamptz,$6::jsonb)`,
         [refundId, sale.id, sourceKey, observation.payloadHash, observation.succeededAt, JSON.stringify({ ...result, observationRevision: metadata.revision, observationEventId: event!.id })]);
         await tx.query(`insert into after_sale_events(request_id,actor_role,action,from_status,to_status,source_event_key) values($1::uuid,'provider','provider_succeeded','refund_processing','refund_confirmed',$2)`, [sale.id, sourceKey]);
+        await projectSuccessfulRefundOrder(tx, String(sale.order_id), String(refund.payment_id));
         await notify(tx, sale, sourceKey, "refund_confirmed");
         return result;
       });
