@@ -1,0 +1,161 @@
+{
+  "auditDateBeijing": "2026-10-04",
+  "sourceHead": "58dcbda1b34900b4ec570833f0462280195f33a3",
+  "sourceBranch": "codex/mobile-ux-3-20260919",
+  "sourceWorkspace": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "client": {
+    "version": "0.1.0",
+    "buildNumber": 18,
+    "sourceCommit": "6b39014f7d6c07ac14fedb78013c75e6aae6101f",
+    "buildId": "ac71feb0-1c58-4b55-b4b9-3f84bb1b5134",
+    "newBuildsThisAudit": 0,
+    "deviceAcceptanceThisAudit": false
+  },
+  "evidenceClasses": [
+    "current-source-review",
+    "current-offline-tests",
+    "current-independent-anonymous-HTTPS",
+    "historical-device-or-emulator-records",
+    "user-provided-deployment-receipt"
+  ],
+  "publicRead": {
+    "verified": true,
+    "method": "existing apps/mobile/scripts/verify-app-staging.mjs",
+    "baseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "apiContractVersion": "2026-09-05-b80",
+    "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "releaseShaMeaning": "endpoint self-report; not verification of overlay source or container image",
+    "runtimeMode": "staging",
+    "schemaCompatible": true,
+    "expectedSchemaVersion": "0138_designer_order_intents",
+    "databaseSchemaVersion": "0138_designer_order_intents",
+    "runtimeProbeEvidence": {
+      "health": {
+        "requestId": "mobile-mut4rs95-1",
+        "traceId": "mobile-mut4rs95-1"
+      },
+      "readiness": {
+        "requestId": "mobile-mut4rs96-2",
+        "traceId": "mobile-mut4rs96-2"
+      }
+    },
+    "publicRead": "ready",
+    "anonymousAccountStatus": 401,
+    "marketVersion": 2,
+    "marketSource": "database",
+    "marketItemCount": 14,
+    "productCount": 20,
+    "productDetailCount": 20,
+    "searchResultCount": 16,
+    "publicContentCount": 10,
+    "verifiedAssetCount": 45,
+    "assetEvidenceLimit": "HTTP status/content-type only; bodies cancelled, no native rendering acceptance",
+    "specialistReadback": "full-app-audit-public-readback.json"
+  },
+  "currentChecks": [
+    {
+      "name": "mobile architecture guardrails",
+      "command": "node scripts/check-mobile-guardrails.mjs",
+      "exitCode": 0,
+      "warning": "mobileOidcAdapter.ts 526 lines exceeds review threshold 500",
+      "initialRestriction": "ERR_MODULE_NOT_FOUND resolving linked TypeScript under sandbox; same check passed with normal read permission; no dependency change"
+    },
+    {
+      "name": "mobile staging build binding",
+      "command": "node scripts/check-mobile-staging-build-binding.mjs",
+      "exitCode": 0,
+      "scope": "offline binding, not deployment evidence"
+    },
+    {
+      "name": "mobile typecheck",
+      "command": "node node_modules/typescript/bin/tsc --noEmit -p apps/mobile/tsconfig.json",
+      "exitCode": 0
+    },
+    {
+      "name": "mobile contracts",
+      "command": "node --test --test-reporter=dot apps/mobile/scripts/mobile-contracts.test.mjs",
+      "passed": 921,
+      "exitCode": 0,
+      "scope": "offline contracts, native/provider boundary substitutes"
+    },
+    {
+      "name": "commerce subset",
+      "passed": 208,
+      "files": 6,
+      "subsetOf": "mobile contracts 921; do not add to total"
+    },
+    {
+      "name": "creation/display subset",
+      "passed": 143,
+      "files": 6,
+      "scope": "Vitest DOM/native-test-boundary; selected existing tests"
+    },
+    {
+      "name": "creation/publication subset",
+      "passed": 24,
+      "files": 2,
+      "scope": "profile-owned-works and content-mutation-lifecycle; overlaps community selection"
+    },
+    {
+      "name": "community/account subset",
+      "passed": 79,
+      "files": 6,
+      "scope": "selected existing Vitest component/lifecycle tests; overlaps creation/publication selection"
+    }
+  ],
+  "totalPolicy": "No combined test total: selections overlap. Historical build counts are separate, not this audit reruns.",
+  "historicalChecks": {
+    "source": "ios-device-build-v1-checks.json",
+    "mobileContracts": 921,
+    "alipayContracts": 25,
+    "communityUnit": 42,
+    "mobileUi": 487,
+    "lint": {
+      "errors": 2,
+      "warnings": 50,
+      "passed": false,
+      "rerunThisAudit": false
+    },
+    "expoDoctor": {
+      "previousPassed": 16,
+      "previousTotal": 21,
+      "rerunThisAudit": false
+    },
+    "fullProductionReleaseGatesPassed": false
+  },
+  "deploymentReceipt": {
+    "source": "creation-repair-live-observation.json",
+    "evidenceSource": "user-terminal-screenshot",
+    "independentHostVerification": false,
+    "sourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+    "outputReviewEnabled": true,
+    "savedWorkRetentionEnabled": true,
+    "schemaChanged": false,
+    "operationConsumed": true
+  },
+  "collectionNotes": [
+    "One initial specialist collector used an incorrect decoder name/path; corrected locally and rerun successfully. This was an audit collector issue, not an APP service failure.",
+    "No credentials, account objects, public user identifiers, payment data or signed private URLs are recorded in the specialist evidence."
+  ],
+  "actions": {
+    "productCodeChanges": 0,
+    "dependencyChanges": 0,
+    "authenticatedBusinessReads": 0,
+    "productionWrites": 0,
+    "paidGenerationCalls": 0,
+    "payments": 0,
+    "refunds": 0,
+    "sms": 0,
+    "contentPublications": 0,
+    "realDeletes": 0,
+    "deployments": 0,
+    "newBuilds": 0
+  },
+  "limitations": [
+    "No build18 native device interaction in this audit",
+    "No current private account write or order/payment/refund E2E",
+    "No independent SSH/container image verification",
+    "No latest full lint/Doctor success claimed",
+    "Existing three __pycache__ directories preserved"
+  ]
+}

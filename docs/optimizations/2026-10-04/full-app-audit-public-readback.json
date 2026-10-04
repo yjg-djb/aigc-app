@@ -1,0 +1,112 @@
+{
+  "checkedAt": "2026-10-04T01:21:36.435Z",
+  "mode": "independent-anonymous-get-only",
+  "base": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "sourceHead": "58dcbda1b34900b4ec570833f0462280195f33a3",
+  "productionWrites": 0,
+  "authenticatedReads": 0,
+  "results": [
+    {
+      "scope": "/api/content/feed?feed=recommend&limit=10",
+      "startedAt": "2026-10-04T01:21:35.636Z",
+      "status": 200,
+      "requestId": "6d3373ef-1622-4253-92fe-bf27238e1b7a",
+      "decoded": true,
+      "itemCount": 10,
+      "saveCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "videoCount": 0
+    },
+    {
+      "scope": "/api/content/creations/:public-id",
+      "startedAt": "2026-10-04T01:21:35.870Z",
+      "status": 200,
+      "requestId": "3b6af262-b109-4580-b912-1d4aff333a75",
+      "decoded": true,
+      "saveCount": 0
+    },
+    {
+      "scope": "/api/content/entities/creator/:public-id?tab=content&limit=20",
+      "startedAt": "2026-10-04T01:21:36.026Z",
+      "status": 200,
+      "requestId": "4e37b066-bb21-45dd-954d-a12526ebb267",
+      "decoded": true,
+      "counts": {
+        "works": 10,
+        "followers": 0,
+        "products": 10
+      },
+      "itemCount": 10,
+      "nextCursorPresent": false,
+      "linkedStorePresent": true
+    },
+    {
+      "scope": "/api/content/entities/creator/:public-id?tab=product&limit=20",
+      "startedAt": "2026-10-04T01:21:36.102Z",
+      "status": 200,
+      "requestId": "488a67f4-3c6d-4268-b85e-dcd376cf6be8",
+      "decoded": true,
+      "counts": {
+        "works": 10,
+        "followers": 0,
+        "products": 10
+      },
+      "itemCount": 10,
+      "nextCursorPresent": false,
+      "linkedStorePresent": true
+    },
+    {
+      "scope": "/api/auth/registration/consumer/availability",
+      "startedAt": "2026-10-04T01:21:36.166Z",
+      "status": 200,
+      "requestId": "fd796ff0-4822-4c2c-b910-678f0b62e393",
+      "available": false,
+      "policyPresent": false
+    },
+    {
+      "scope": "/api/search?q=%E6%BB%91%E9%9B%AA%E6%9C%8D&type=store&limit=20",
+      "startedAt": "2026-10-04T01:21:36.237Z",
+      "status": 200,
+      "requestId": "f19e97e1-f217-4b77-bab2-1ad2b6b26009",
+      "itemCount": 1
+    },
+    {
+      "scope": "/api/content/entities/store/:public-id?tab=content&limit=20",
+      "startedAt": "2026-10-04T01:21:36.289Z",
+      "status": 200,
+      "requestId": "0bbe7b2d-8b70-40cb-99f9-639b5dec8956",
+      "decoded": true,
+      "counts": {
+        "works": 5,
+        "followers": 0,
+        "products": 5
+      },
+      "itemCount": 5,
+      "nextCursorPresent": false
+    },
+    {
+      "scope": "/api/content/entities/store/:public-id?tab=product&limit=20",
+      "startedAt": "2026-10-04T01:21:36.370Z",
+      "status": 200,
+      "requestId": "a26e9378-a6d8-41c2-aee6-3ba4b0c4cf11",
+      "decoded": true,
+      "counts": {
+        "works": 5,
+        "followers": 0,
+        "products": 5
+      },
+      "itemCount": 5,
+      "nextCursorPresent": false
+    }
+  ]
+}
