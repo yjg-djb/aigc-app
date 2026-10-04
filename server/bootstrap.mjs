@@ -525,7 +525,7 @@ const afterSalesRepository = postgresRuntime
   ? createPostgresAfterSalesRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
   : null;
 const afterSalesService = afterSalesRepository
-  ? createAfterSalesService(afterSalesRepository,refundGateway,platformGovernanceRepository || undefined)
+  ? createAfterSalesService(afterSalesRepository,refundGateway,platformGovernanceRepository || undefined,alipayRuntime?.refundActions)
   : null;
 const refundItemAllocationService = postgresRuntime
   ? createRefundItemAllocationService(createPostgresRefundItemAllocationRepository(postgresRuntime.database),platformGovernanceRepository || undefined)

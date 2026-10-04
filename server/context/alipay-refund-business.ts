@@ -1,4 +1,5 @@
 import type { AlipayRefundCheckpoint, AlipayRefundPolicy } from "./alipay-refund-command.ts";
+import type { AfterSaleActionInput } from "./after-sales.ts";
 
 export interface AlipayRefundAuthorization {
   readonly refundId: string;
@@ -14,6 +15,9 @@ export interface AlipayRefundProjection {
 /** Internal candidate only. No caller-supplied money or provider observations. */
 export interface AlipayRefundBusinessRepository {
   authorize(actorId: string, afterSaleId: string, idempotencyKey: string, policy: AlipayRefundPolicy): Promise<AlipayRefundAuthorization>;
+  /** Read-only channel selection; authorization must revalidate under the original intent lock. */
+  handlesAction?(actorId: string, afterSaleId: string, input: AfterSaleActionInput): Promise<boolean>;
+  authorizeAction?(actorId: string, afterSaleId: string, input: AfterSaleActionInput, policy: AlipayRefundPolicy): Promise<AlipayRefundAuthorization>;
   applyLatest(refundId: string): Promise<AlipayRefundProjection>;
 }
 export interface AlipayRefundRunner {
