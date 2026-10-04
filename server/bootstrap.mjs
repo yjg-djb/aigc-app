@@ -23,6 +23,9 @@ import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
 import { createContentCommunityRoutes } from "./api/routes/content-community-routes.ts";
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
+import { createRefundItemAllocationRoutes } from "./api/routes/refund-item-allocation-routes.ts";
+import { createRefundItemAllocationService } from "./orchestration/refund-item-allocation-service.ts";
+import { createPostgresRefundItemAllocationRepository } from "./storage/postgres/refund-item-allocation-repository.ts";
 import { createSettlementRoutes } from "./api/routes/settlement-routes.ts";
 import { createPlatformGovernanceRoutes } from "./api/routes/platform-governance-routes.ts";
 import { createObservabilityRoutes } from "./api/routes/observability-routes.ts";
@@ -524,6 +527,9 @@ const afterSalesRepository = postgresRuntime
 const afterSalesService = afterSalesRepository
   ? createAfterSalesService(afterSalesRepository,refundGateway,platformGovernanceRepository || undefined)
   : null;
+const refundItemAllocationService = postgresRuntime
+  ? createRefundItemAllocationService(createPostgresRefundItemAllocationRepository(postgresRuntime.database),platformGovernanceRepository || undefined)
+  : null;
 const refundCommandScheduler = afterSalesRepository
   ? createRefundCommandScheduler(afterSalesRepository,refundGateway)
   : null;
@@ -601,6 +607,7 @@ const dispatchApiRoute = createRouter([
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(refundItemAllocationService ? [createRefundItemAllocationRoutes({service:refundItemAllocationService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceService ? [createPlatformGovernanceRoutes({service:platformGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(observabilityService ? [createObservabilityRoutes({service:observabilityService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
