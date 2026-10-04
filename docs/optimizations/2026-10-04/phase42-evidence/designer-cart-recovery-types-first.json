@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\check-staged-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 1.516,
+  "rawLog": "designer-cart-recovery-types-first.log",
+  "sha256": "670817d44f55af87c06eb1f38aa9447e4546f6a156b3306d941744904144a088"
+}

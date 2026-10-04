@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "7f2d3b919cec28433a194edd5a236db386ddaec0",
+  "uniquePassingChecks": 990,
+  "newChecksIncluded": 31,
+  "breakdown": {
+    "nodeContracts": 940,
+    "newRecoveryHooks": 31,
+    "existingDesignerPurchase": 5,
+    "existingDesignerCart": 5,
+    "existingDesignerOrder": 9
+  },
+  "deduplication": "940+31+5+5+9=990; stage 50 are the same actual 50, not additional checks.",
+  "baseline": {
+    "failed": 7,
+    "passed": 1,
+    "expandedCasesClaimedRed": false
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2277,
+    "errors": 0,
+    "warnings": 99
+  },
+  "authorityRead": "POST /api/ai/designer/purchase-cart operation:list, not HTTP GET",
+  "limitations": [
+    "Local mounted account/confirmation owner only",
+    "ConfirmedProductScreen actually unmounts purchase child on focus change; mounted hook focus tests do not establish parent-page recovery",
+    "No durable process restart recovery",
+    "Quote mutation and retained callbacks include defensive cases",
+    "No live cart/order/payment/device evidence"
+  ]
+}

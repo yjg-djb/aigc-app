@@ -1,0 +1,9 @@
+[96mapps/mobile/tests/designer-cart-recovery.test.tsx[0m:[93m258[0m:[93m38[0m - [91merror[0m[90m TS2550: [0mProperty 'findLast' does not exist on type '[value: { product: PurchaseProduct | null; quote: PurchaseQuote | null; error: boolean; quoteError: boolean; variant: string | null; quantity: number; cartState: CartState; ... 6 more ...; add: () => Promise<...>; }, second: boolean][]'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2023' or later.
+
+[7m258[0m   const staged = rendered.mock.calls.findLast(call => call[1])?.[0]; expect(staged).toBeTruthy();
+[7m   [0m [91m                                     ~~~~~~~~[0m
+[96mapps/mobile/tests/designer-cart-recovery.test.tsx[0m:[93m258[0m:[93m47[0m - [91merror[0m[90m TS7006: [0mParameter 'call' implicitly has an 'any' type.
+
+[7m258[0m   const staged = rendered.mock.calls.findLast(call => call[1])?.[0]; expect(staged).toBeTruthy();
+[7m   [0m [91m                                              ~~~~[0m
+{"strict":true,"noUncheckedIndexedAccess":true,"diagnostics":2,"entries":["apps/mobile/src/shared/commerce/designerCartClient.ts","apps/mobile/src/features/commerce/useDesignerProduct.ts","apps/mobile/src/features/commerce/designerCartAddRecovery.ts","apps/mobile/tests/designer-cart-recovery.test.tsx"]}

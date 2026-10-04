@@ -1,0 +1,14 @@
+{
+  "capturedHead": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "baselineRunHead": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "sources": [
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "sha256": "bbf12dc2f959f164fac598481fd87b812d2d4de75002f24f0ebe3475b06d6eaf"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/useDesignerProduct.ts",
+      "sha256": "a5503913c9ce4a91069f1617e16bb0cfb96950a7ca9096abafd3a390034dc164"
+    }
+  ]
+}

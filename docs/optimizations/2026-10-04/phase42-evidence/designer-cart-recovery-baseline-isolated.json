@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\baseline.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "head": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "exitCode": 1,
+  "elapsedSeconds": 2.73,
+  "rawLog": "designer-cart-recovery-baseline-isolated.log",
+  "sha256": "8b12c3e961b6cd5aedf2a1deeebb83fb0c48776b797a57a8f49644092c2a306d"
+}

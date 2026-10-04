@@ -1,0 +1,59 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > confirms one original add after its exact cart authority 82ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED 79ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add 79ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again 154ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry 80ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook 233ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > allows explicit price refresh after a first exact AI_DESIGNER_CART_QUOTE_CHANGED rejection 153ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > allows explicit price refresh after a first exact AI_DESIGNER_CART_SCHEMA_REQUIRED rejection 154ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not discard an unknown original add after a later generic 403 refusal 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not discard an unknown original add after a later generic 409 refusal 79ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not discard an unknown original add after a later generic 503 refusal 76ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not treat a mismatched status and recognized rejection code as proof of absence 77ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a malformed mutation response unacknowledged and retries the original key 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after absent authority without issuing another add 80ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after wrong-design authority without issuing another add 79ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after wrong-variant authority without issuing another add 75ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after wrong-quantity authority without issuing another add 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an exact receipt after duplicate authority without issuing another add 78ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > serializes same-frame repeated add callbacks and keeps controls locked until authority 138ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains an acknowledged operation across background without automatically replaying the write 155ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > isolates pending intent and callbacks across account A to B to A 216ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > isolates a confirmation change and cannot restore the old confirmation's callback 234ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps the credential binding fence when the provider changes before the screen commits 79ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not accept a late old-account read or let its finally unlock the new account's request 315ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > supports StrictMode replay and invalidates a ready callback after a same-identity remount 158ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains the original receipt through same-owner Suspense hide and reveal while invalidating the previous visit 75ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > retains the original unknown through same-owner Suspense hide and reveal while invalidating the previous visit 88ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an uncommitted confirmation render adopt the committed owner's pending operation 87ms
+ ✓ apps/mobile/tests/designer-cart-recovery.test.tsx > keeps the original key when focus closes before a late explicit write rejection can be accepted 234ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > prepares once, requires explicit commit, and recovers a lost commit response with GET only 72ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > loads addresses on direct purchase, removes only the ordered cart revision and opens the authoritative order 47ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > retries an unacknowledged prepare with the identical payload and key after querying absence 46ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > blocks a fresh order when server history contains an unfinished request and never auto-commits it 16ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > discards late prepared receipts after losing focus, leaving only explicit recovery 17ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects mismatched keys, malformed state/order relationships and late account receipts 1ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > restores server review after remount and commits only the reviewed original key on explicit confirmation 31ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > requires a new review after a recovered commit is rejected, without replacing the original key 60ms
+ ✓ apps/mobile/tests/designer-order.test.tsx > rejects crossed review identities and inconsistent line totals 1ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > binds requests to the confirmed source and rejects crossed or malformed prices 5ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > automatically obtains a server price and requotes immediately on quantity changes without ordering 130ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > discards a late quote after focus loss and requotes on return 24ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > never substitutes another SKU for an unavailable saved cart selection 18ms
+ ✓ apps/mobile/tests/designer-purchase.test.tsx > unlocks price refresh after a definitive price rejection but preserves the key for an uncertain add 69ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > only acknowledges add after reading back the same design version, selection and revision 2ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"designVersionId":"80000000-0000-4000-8000-000000000010"} 1ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"revision":"80000000-0000-4000-8000-000000000011"} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > rejects crossed cart readback {"quantity":3} 0ms
+ ✓ apps/mobile/tests/designer-cart.test.tsx > does not acknowledge removal while its exact item is still present 0ms
+
+ Test Files  4 passed (4)
+      Tests  50 passed (50)
+   Start at  04:59:40
+   Duration  8.52s (transform 507ms, setup 0ms, import 930ms, tests 4.27s, environment 2.60s)
+

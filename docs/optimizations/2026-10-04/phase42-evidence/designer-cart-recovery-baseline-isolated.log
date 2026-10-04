@@ -1,0 +1,149 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > confirms one original add after its exact cart authority 87ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost 81ms
+   → expected [ { operation: 'add', …(5) }, …(1) ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED 74ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED 82ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add 78ms
+   → expected [ { operation: 'add', …(5) }, …(1) ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again 151ms
+   → expected [ { operation: 'add', …(5) } ] to have a length of +0 but got 1
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry 81ms
+   → expected { operation: 'add', …(5) } to deeply equal { operation: 'add', …(5) }
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook 237ms
+   → expected [ { operation: 'add', …(5) }, …(1) ] to have a length of 1 but got 2
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost
+AssertionError: expected [ { operation: 'add', …(5) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:66:71
+     64|   expect(hook.result.current.cartState).toBe("error"); expect(writes).…
+     65|   await act(() => hook.result.current.add());
+     66|   expect(hook.result.current.cartState).toBe("added"); expect(writes).…
+       |                                                                       ^
+     67| });
+     68| it.each(["AI_DESIGNER_CART_QUOTE_CHANGED", "AI_DESIGNER_CART_SCHEMA_RE…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:71:45
+     69|   const hook = await ready(); loseWrite = true; await act(() => hook.r…
+     70|   const original = writes[0]; rejection = code; await act(() => hook.r…
+     71|   expect(hook.result.current.cartUncertain).toBe(true); expect(hook.re…
+       |                                             ^
+     72|   act(() => hook.result.current.changeQuantity(2)); expect(hook.result…
+     73|   rejection = ""; await act(() => hook.result.current.add());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add
+AssertionError: expected [ { operation: 'add', …(5) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:79:62
+     77|   const hook = await ready(); readMismatch = true; await act(() => hoo…
+     78|   expect(hook.result.current.cartState).toBe("error"); readMismatch = …
+     79|   await act(() => hook.result.current.add()); expect(writes).toHaveLen…
+       |                                                              ^
+     80| });
+     81| it("does not let an obsolete add callback send when the same screen be…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again
+AssertionError: expected [ { operation: 'add', …(5) } ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:85:47
+     83|   visible = false; hook.rerender(); visible = true; hook.rerender();
+     84|   await waitFor(() => expect(hook.result.current.quote?.quantity).toBe…
+     85|   await act(() => obsolete()); expect(writes).toHaveLength(0);
+       |                                               ^
+     86| });
+     87| it("pins original quote primitives while an unknown add waits for expl…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry
+AssertionError: expected { operation: 'add', …(5) } to deeply equal { operation: 'add', …(5) }
+
+- Expected
++ Received
+
+  {
+    "designVersionId": "80000000-0000-4000-8000-000000000006",
+    "expectedQuoteVersion": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "idempotencyKey": "fa12ff5a-a56d-5072-8175-1ce35b5d9125",
+    "operation": "add",
+-   "quantity": 1,
++   "quantity": 2,
+    "variantId": "80000000-0000-4000-8000-000000000009",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:91:65
+     89|   const original = writes[0]; if (!hook.result.current.quote) throw Er…
+     90|   hook.result.current.quote.quantity = 2;
+     91|   await act(() => hook.result.current.add()); expect(writes[1]).toEqua…
+       |                                                                 ^
+     92| });
+     93| it("retains a receipt when focus closes during its authority query in …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook
+AssertionError: expected [ { operation: 'add', …(5) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:105:62
+    103|   fetcher.mockImplementation(response); visible = true; hook.rerender(…
+    104|   await waitFor(() => expect(hook.result.current.quote?.quantity).toBe…
+    105|   await act(() => hook.result.current.add()); expect(writes).toHaveLen…
+       |                                                              ^
+    106| });
+    107|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 1 passed (8)
+   Start at  04:36:43
+   Duration  1.92s (transform 166ms, setup 0ms, import 296ms, tests 872ms, environment 585ms)
+

@@ -1,0 +1,9 @@
+{
+  "baseline": "phase41-evidence/lint-results.json",
+  "files": 2277,
+  "errors": 0,
+  "warnings": 99,
+  "added": [],
+  "removed": [],
+  "comparison": "Identical file/rule/severity multiplicities."
+}

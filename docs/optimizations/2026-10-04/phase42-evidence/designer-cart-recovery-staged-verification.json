@@ -1,0 +1,94 @@
+{
+  "status": "stage_only_frozen_not_synced",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42",
+  "baselineHead": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "manifest": [
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\apps\\mobile\\src\\shared\\commerce\\designerCartClient.ts",
+      "sha256": "74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c",
+      "baselineSourceSha256": "bbf12dc2f959f164fac598481fd87b812d2d4de75002f24f0ebe3475b06d6eaf",
+      "baselineGitBlob": "54de87e07f1be7a1e7a16472433752756d569317",
+      "baselineNormalizedBytesMatch": true
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/useDesignerProduct.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\apps\\mobile\\src\\features\\commerce\\useDesignerProduct.ts",
+      "sha256": "5e92a797958c02c09f1fd3abf54b6638d6bc9afec128b9577ea98f3cd29c5d6d",
+      "baselineSourceSha256": "a5503913c9ce4a91069f1617e16bb0cfb96950a7ca9096abafd3a390034dc164",
+      "baselineGitBlob": "c684d66e4af9a7193e0eb0dff447a35fadde542a",
+      "baselineNormalizedBytesMatch": true
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/designerCartAddRecovery.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\apps\\mobile\\src\\features\\commerce\\designerCartAddRecovery.ts",
+      "sha256": "2d50aa6e1840add678a44cf828fcbc43f36af534295c4de12e95735ac9c35f05"
+    },
+    {
+      "path": "apps/mobile/tests/designer-cart-recovery.test.tsx",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase42\\apps\\mobile\\tests\\designer-cart-recovery.test.tsx",
+      "sha256": "0fbc25d9296e5e3f2302ea56782c6af25d9b08fa822cc27f9d32765e748d57f1"
+    }
+  ],
+  "baseline": {
+    "rawLog": "designer-cart-recovery-baseline-isolated.log",
+    "metadata": "designer-cart-recovery-baseline-isolated.json",
+    "passed": 1,
+    "failed": 7,
+    "cases": 8,
+    "expandedCasesClaimedRed": false
+  },
+  "validation": {
+    "newRecoveryCases": 31,
+    "existingDesignerPurchase": 5,
+    "existingDesignerCart": 5,
+    "existingDesignerOrder": 9,
+    "uniquePassed": 50,
+    "newIncluded": 31,
+    "rawLog": "designer-cart-recovery-staged-final.log",
+    "checks": [
+      "designer-cart-recovery-staged-final.json",
+      "designer-cart-recovery-types-final.json",
+      "designer-cart-recovery-lint-final.json",
+      "designer-cart-recovery-mobile-types-final.json"
+    ],
+    "strictNoUncheckedDiagnostics": 0,
+    "mobileTypeDiagnostics": 0,
+    "lintErrors": 0,
+    "lintWarnings": 0,
+    "repeatRunsCountedAgain": false
+  },
+  "protocol": {
+    "mutatingAdd": "POST /api/ai/designer/purchase-cart operation:add",
+    "authorityRead": "POST /api/ai/designer/purchase-cart operation:list",
+    "afterVerifiedReceipt": "Only operation:list; never repeat operation:add",
+    "beforeVerifiedReceipt": "Explicit retry uses original immutable quote values and original idempotencyKey",
+    "unknown": "Sticky across later server rejections, focus and same mounted owner Suspense",
+    "firstRejection": "Only exact first-attempt server code/status whitelist on current committed lease may release original command; subsequent new selection needs explicit user action"
+  },
+  "preserved": [
+    "Existing client add combines addReceipt and confirmAdd with identical external result",
+    "Existing remove unchanged",
+    "Typed expectedSessionBinding injection, screen transport, and server authority decoders retained",
+    "No mutation during render or automatic POST add recovery"
+  ],
+  "boundaries": [
+    "ConfirmedProductScreen clears source when focus changes and really unmounts DesignerPurchaseScreen; still-mounted hook focus/Suspense recovery does not prove parent-page or process recovery.",
+    "A new account or confirmation owns a fresh local controller; no cross-account replay or global pending store.",
+    "No persistence across real unmount, app restart, or terminated process is added.",
+    "DesignerCartPanel removal and order-following cart cleanup remain separate work.",
+    "No JSX, layout, style, SDK, dependency, schema, real external service, build or deployment change."
+  ],
+  "nonBusinessIntermediateRecords": [
+    "designer-cart-recovery-baseline.log: initial React 18 Context-as-component fixture error",
+    "designer-cart-recovery-baseline-valid.log: duplicate React runner boundary error",
+    "Initial stdout GBK encoding error retained in original runner evidence",
+    "designer-cart-recovery-types-first.log: test findLast beyond ES2022 and derivative inference; corrected with filter().at(-1), no config relaxation"
+  ],
+  "actualProductionUnmodified": true,
+  "dockerUsed": false,
+  "independentReview": {
+    "agent": "creation_display_audit",
+    "result": "final four-file source and manifest hashes verified; no blocker; did not rerun tests"
+  }
+}

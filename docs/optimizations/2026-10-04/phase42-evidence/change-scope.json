@@ -1,0 +1,38 @@
+{
+  "sourceCommit": "7f2d3b919cec28433a194edd5a236db386ddaec0",
+  "baselineCommit": "d672598debb4073fb737fcea320d8adc605e9e68",
+  "checkpoint": "checkpoint/uiux-42-phase42-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/commerce/designerCartAddRecovery.ts",
+      "sha256": "2d50aa6e1840add678a44cf828fcbc43f36af534295c4de12e95735ac9c35f05",
+      "gitBlob": "3e43b8f8fdc2b90dd095d1d62a2bb2fe404b19e6"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/useDesignerProduct.ts",
+      "sha256": "5e92a797958c02c09f1fd3abf54b6638d6bc9afec128b9577ea98f3cd29c5d6d",
+      "gitBlob": "1e64502f27eb7dc3a6c9ed577d49f22e4b36b070"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/designerCartClient.ts",
+      "sha256": "74633854c31191483831da7bff8275d95ff44d8653516d9fdc2aac9d33a9d63c",
+      "gitBlob": "bce960b0b38968056496a3b4944e76554ddc341e"
+    },
+    {
+      "path": "apps/mobile/tests/designer-cart-recovery.test.tsx",
+      "sha256": "0fbc25d9296e5e3f2302ea56782c6af25d9b08fa822cc27f9d32765e748d57f1",
+      "gitBlob": "780cc1302b3da5a4d903ef31ae10dcc45011a07e"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI/JSX/styles/controls",
+    "cart remove and post-order cleanup",
+    "schema",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real cart writes",
+    "automation"
+  ]
+}

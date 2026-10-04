@@ -1,0 +1,356 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > confirms one original add after its exact cart authority
+Warning: Rendering <Context> directly is not supported and will be removed in a future major release. Did you mean to render <Context.Consumer> instead?
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+TypeError: render is not a function
+    at updateContextConsumer (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21246:19)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21691:14)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+Warning: A context consumer was rendered with multiple children, or a child that isn't a function. A context consumer expects a single child that is a function. If you did pass a function, make sure there is no trailing or leading whitespace around it.
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+The above error occurred in the <Context.Consumer> component:
+
+    at Wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx:83:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > confirms one original add after its exact cart authority 13ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost 2ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED 2ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED 2ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add 2ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again 1ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry 1ms
+   → render is not a function
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook 1ms
+   → render is not a function
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > confirms one original add after its exact cart authority
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > only queries after an add receipt is verified and its first authority read is lost
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_QUOTE_CHANGED
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps an earlier unknown original command after later AI_DESIGNER_CART_SCHEMA_REQUIRED
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > keeps a verified receipt through an authority mismatch without another add
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > does not let an obsolete add callback send when the same screen becomes visible again
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > pins original quote primitives while an unknown add waits for explicit retry
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase42/apps/mobile/tests/designer-cart-recovery.test.tsx > retains a receipt when focus closes during its authority query in a still-mounted hook
+TypeError: render is not a function
+ ❯ updateContextConsumer ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21246:19
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21691:14
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+ ❯ performUnitOfWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26599:12
+ ❯ workLoopSync ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26505:5
+ ❯ renderRootSync ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26473:7
+ ❯ recoverFromConcurrentError ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:25889:20
+ ❯ performConcurrentWorkOnRoot ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:25789:22
+ ❯ flushActQueue ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:2667:24
+ ❯ act ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:2582:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed (8)
+   Start at  04:35:12
+   Duration  1.40s (transform 191ms, setup 0ms, import 356ms, tests 25ms, environment 606ms)
+
