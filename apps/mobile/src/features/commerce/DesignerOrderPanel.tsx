@@ -19,6 +19,10 @@ function isSelectionRejected(error: unknown): boolean {
     "AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE", "AI_DESIGNER_PURCHASE_VARIANT_UNAVAILABLE", "AI_DESIGNER_PURCHASE_VARIANT_REQUIRED",
     "AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE"].includes(error.code);
 }
+function needsSelectionRevalidation(error: unknown): boolean {
+  return isSelectionRejected(error) || error instanceof MobileApiError && error.kind === "server" && error.status === 409
+    && ["AI_DESIGNER_ORDER_ADDRESS_UNAVAILABLE", "AI_DESIGNER_ORDER_STOCK_SHORTAGE"].includes(error.code);
+}
 /** Server history is read first; recovered orders need a fresh review before commit. */
 export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrder, cartItem, autoLoad = false }: { binding: string; quote: PurchaseQuote | null; onLock: () => void; onReset?: () => void; onOpenOrder?: (id: string) => void; cartItem?: DesignerCartItem; autoLoad?: boolean }) {
   const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false), pending = useRef<Pending | null>(null);
@@ -39,7 +43,7 @@ export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrde
     const fence = () => { if (ticket !== epoch.current || !isActive()) throw Error("DESIGNER_ORDER_SCOPE_CHANGED"); };
     const client = createDesignerOrderClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
     flight.current = true; setBusy(true); setError(false);
-    let firstPrepare = false;
+    let firstPrepare = false, invalidationKey: string | null = null;
     const resetSelection = () => {
       if (!onReset) return false;
       pending.current = null; setCaptured(null); setIntent(null); setReview(null); setRestoredKey(null); setUncertain(false);
@@ -49,7 +53,7 @@ export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrde
     const accept = (result: DesignerIntent | null) => {
       // Only a server terminal receipt closes an admitted/unknown request. A
       // missing GET result or local deadline never grants a replacement key.
-      if (result?.state === "expired" && resetSelection()) return;
+      if ((result?.state === "expired" || result?.state === "invalidated") && resetSelection()) return;
       setIntent(result); setUncertain(false);
     };
     try {
@@ -74,6 +78,7 @@ export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrde
       } else if (operation === "review") {
         const target = restoredKey ?? key; if (!target) return;
         setRestoredKey(target); setReview(null); setIntent(null); onLock();
+        invalidationKey = target;
         const result = await client.review(target); fence(); setReview(result.review); accept(result.intent);
       } else if (operation === "inspect") {
         const target = pending.current?.input.idempotencyKey ?? key; if (!target) return;
@@ -82,17 +87,26 @@ export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrde
         if (restoredKey) {
           if (!review || uncertain || intent?.state !== "prepared" || review.idempotencyKey !== restoredKey) return;
           const version = review.reviewVersion; setUncertain(true); setReview(null);
+          invalidationKey = restoredKey;
           const result = await client.commit(restoredKey, version); fence(); accept(result); return;
         }
         const current = pending.current;
         if (!current || uncertain || intent?.state !== "prepared" || intent.idempotencyKey !== current.input.idempotencyKey) return;
+        invalidationKey = current.input.idempotencyKey;
         setUncertain(true); const result = await client.commit(current.input.idempotencyKey); fence(); accept(result);
       }
     } catch (failure) {
       if (ticket === epoch.current && isActive()) {
         // These exact first-attempt rejections occur before intent insertion.
         // A retry may follow a lost receipt, so it must keep its original key.
-        if (!(firstPrepare && isSelectionRejected(failure) && resetSelection())) setError(true);
+        if (firstPrepare && isSelectionRejected(failure) && resetSelection()) return;
+        if (invalidationKey && needsSelectionRevalidation(failure)) {
+          // An explicit commit/review may request server revalidation. The error
+          // itself cannot close the original key; a lost receipt stays uncertain.
+          setUncertain(true);
+          try { const result = await client.invalidate(invalidationKey); fence(); accept(result); }
+          catch { if (ticket === epoch.current && isActive()) setError(true); }
+        } else setError(true);
       }
     }
     finally { if (ticket === epoch.current) { flight.current = false; setBusy(false); } }

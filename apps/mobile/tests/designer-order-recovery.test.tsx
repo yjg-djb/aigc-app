@@ -37,7 +37,7 @@ function keyOf(options: MobileApiRequestOptions): string {
   return options.idempotencyKey;
 }
 type Operation = (key: string) => unknown | Promise<unknown>;
-function server(options: { prepare?: Operation; inspect?: Operation; commit?: Operation; review?: Operation; historical?: boolean } = {}) {
+function server(options: { prepare?: Operation; inspect?: Operation; commit?: Operation; review?: Operation; invalidate?: Operation; historical?: boolean } = {}) {
   let changed = false;
   gate.requestWithMetadata.mockImplementation(async (path, request) => {
     if (path.endsWith("purchase-product")) return reply({ product });
@@ -55,6 +55,10 @@ function server(options: { prepare?: Operation; inspect?: Operation; commit?: Op
     if (path === root) return reply({ intent: await (options.prepare ?? prepared)(keyOf(request)) });
     const key = path.slice(root.length + 1).split("/")[0]!;
     if (path.endsWith("/commit")) return reply({ intent: await (options.commit ?? resolved)(key) });
+    if (path.endsWith("/invalidate")) {
+      if (!options.invalidate) throw Error("Unexpected invalidation");
+      return reply({ intent: await options.invalidate(key) });
+    }
     if (path.endsWith("/review")) return reply(await (options.review ?? (() => ({ intent: expired(key), review: null })))(key));
     if (path.startsWith(`${root}/`)) return reply({ intent: await (options.inspect ?? (() => null))(key) });
     throw Error(`Unexpected request: ${path}`);
@@ -149,16 +153,24 @@ it("does not abandon an earlier unknown prepare after absence and a later defini
 });
 
 it("retains a prepared request after a definitive commit rejection and only retries its original key", async () => {
-  server({ inspect: prepared, commit: () => { throw rejected("AI_DESIGNER_PURCHASE_QUOTE_CHANGED"); } });
+  server({ inspect: prepared, invalidate: prepared, commit: () => { throw rejected("AI_DESIGNER_PURCHASE_QUOTE_CHANGED"); } });
   const { view } = await open(); await send(view);
   await waitFor(() => expect(view.getByRole("button", { name: copy.commit })).toBeTruthy());
   fireEvent.click(view.getByRole("button", { name: copy.commit }));
-  await waitFor(() => expect(view.getByText(copy.error)).toBeTruthy());
+  await waitFor(() => expect(writes()).toHaveLength(3));
   expect(view.queryByText(productCopy.buy)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: copy.inspect }));
   await waitFor(() => expect(view.getByRole("button", { name: copy.commit })).toBeTruthy());
   fireEvent.click(view.getByRole("button", { name: copy.commit }));
-  await waitFor(() => expect(writes()).toHaveLength(3));
+  await waitFor(() => expect(writes()).toHaveLength(5));
+  // A still-prepared server receipt never permits replacement. Each explicit
+  // failed commit now also requests same-key revalidation, without replay.
+  const revalidations = writes().filter(([path]) => path.endsWith("/invalidate"));
+  expect(revalidations).toHaveLength(2);
+  expect(writes().filter(([path]) => !path.endsWith("/invalidate"))).toHaveLength(3);
+  for (const [path, request] of revalidations) expect([path, request]).toEqual([
+    `${root}/${keyOf(writes()[0]![1])}/invalidate`, expect.objectContaining({ idempotencyKey: keyOf(writes()[0]![1]), body: {}, replayPolicy: "never" }),
+  ]);
   expect(new Set(writes().map(([, request]) => keyOf(request))).size).toBe(1);
 });
 

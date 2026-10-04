@@ -7,8 +7,9 @@ import { normalizeAddressInput } from "../context/commerce.ts";
 import { designerOrderFingerprint } from "../context/designer-order-fingerprint.ts";
 import { createDesignerPurchaseCheckoutRepository } from "../storage/postgres/designer-purchase-checkout.ts";
 import { captureDesignerOrderSubmission,createDesignerOrderSubmissionService } from "./designer-order-submission-service.ts";
+import { designerOrderInvalidationCode,verifyDesignerOrderInvalidationSchema } from "../storage/postgres/designer-order-invalidation-schema.ts";
 
-type Intent={idempotency_key:string;request_fingerprint:string;payload:unknown;state:"prepared"|"resolved"|"expired";order_id:string|null;expires_at:Date;expired:boolean};
+type Intent={idempotency_key:string;request_fingerprint:string;payload:unknown;state:"prepared"|"resolved"|"expired"|"invalidated";order_id:string|null;expires_at:Date;expired:boolean};
 type Receipt={id:string;order_no:string;status:string;payment_status:string;checkout_request_fingerprint:string;candidate:unknown};
 const fail=(code:string)=>designerError(`ORDER_INTENT_${code}`,409);
 /** Unregistered 0138 candidate. No automatic purchase/retry, no client-session authority. */
@@ -32,7 +33,7 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
     }
     if(intent.state==="resolved")throw fail("ORDER_MISSING");
     if(intent.expired && intent.state==="prepared")await tx.query("update designer_order_intents set state='expired',payload=null where user_id=$1 and idempotency_key=$2",[userId,intent.idempotency_key]);
-    return Object.freeze({idempotencyKey:intent.idempotency_key,state:intent.expired?"expired" as const:intent.state,expiresAt:intent.expires_at.toISOString(),order:null});
+    return Object.freeze({idempotencyKey:intent.idempotency_key,state:intent.state==="prepared"&&intent.expired?"expired" as const:intent.state,expiresAt:intent.expires_at.toISOString(),order:null});
   }
   async function reviewPrepared(tx:QueryExecutor,userId:string,intent:Intent) {
     const input=captureDesignerOrderSubmission(intent.payload,intent.idempotency_key);
@@ -53,6 +54,32 @@ export function createDesignerOrderIntentsService(database:Database,reader:Priva
     return {...basis,reviewVersion};
   }
   return {
+    invalidate(principal:IdentityPrincipal,keyValue:unknown,signal:AbortSignal) {
+      const userId=owner(principal),key=privateResultId(keyValue);
+      return database.run(async tx=>{
+        signal.throwIfAborted();await lock(tx,userId,key);await authorize(tx,userId);
+        await verifyDesignerOrderInvalidationSchema(tx);signal.throwIfAborted();
+        const saved=await read(tx,userId,key);if(!saved)throw fail("NOT_FOUND");
+        const current=await reconcile(tx,userId,saved);signal.throwIfAborted();
+        if(current.state!=="prepared")return current;
+        const input=captureDesignerOrderSubmission(saved.payload,key);
+        if(designerOrderFingerprint(userId,input)!==saved.request_fingerprint)throw fail("PAYLOAD_MISMATCH");
+        let reason:string|null=null;
+        try {
+          await createDesignerPurchaseCheckoutRepository(scoped(tx)).prepare(userId,input.lines);
+          const address=(await tx.query("select recipient,phone,province,city,district,detail from addresses where id=$1 and user_id=$2 for share",[input.addressId,userId])).rows[0];
+          if(!address)throw fail("ADDRESS_UNAVAILABLE");normalizeAddressInput(address);
+        } catch(error) {
+          reason=designerOrderInvalidationCode(error);if(reason===null)throw error;
+        }
+        signal.throwIfAborted();
+        if(reason===null)return current;
+        // The original key lock spans revalidation and this terminal write.
+        // Unknown failures never discard an intent, and no price/address is edited.
+        await tx.query("update designer_order_intents set state='invalidated',payload=null,invalidation_code=$3 where user_id=$1 and idempotency_key=$2",[userId,key,reason]);
+        signal.throwIfAborted();return reconcile(tx,userId,(await read(tx,userId,key))!);
+      });
+    },
     review(principal:IdentityPrincipal,keyValue:unknown) {
       const userId=owner(principal),key=privateResultId(keyValue);
       return database.run(async tx=>{

@@ -7,10 +7,11 @@ const scheduleTimeout: (handler: () => void, timeoutMs: number) => NodeJS.Timeou
 const root="/api/ai/designer/order-intents";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const reject=(code:string,statusCode=400)=>Object.assign(Error("订单提交请求未完成"),{code,statusCode});
-const httpErrors=new Set(["NOT_FOUND","METHOD","QUERY","DISABLED","CONTENT_TYPE","KEY","TOO_LARGE","JSON","COMMIT_BODY"].map(suffix=>`DESIGNER_ORDER_HTTP_${suffix}`));
+const httpErrors=new Set(["NOT_FOUND","METHOD","QUERY","DISABLED","CONTENT_TYPE","KEY","TOO_LARGE","JSON","COMMIT_BODY","INVALIDATE_BODY"].map(suffix=>`DESIGNER_ORDER_HTTP_${suffix}`));
 const business=new Set([
   "AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",
   "AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE",
+  "AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED",
   "AI_DESIGNER_ORDER_INTENT_REVIEW_CHANGED",
   "AI_PRIVATE_RESULT_INPUT_INVALID","ADDRESS_INPUT_INVALID","AI_DESIGNER_ORDER_CONSUMER_REQUIRED","AI_DESIGNER_ORDER_OWNER_UNAVAILABLE",
   "AI_DESIGNER_ORDER_SUBMISSION_INPUT_INVALID","AI_DESIGNER_ORDER_IDEMPOTENCY_KEY_MISMATCH","AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT",
@@ -30,6 +31,7 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
     prepare(principal:Principal,body:unknown,key:unknown):Promise<unknown>;
     inspect(principal:Principal,key:unknown):Promise<unknown>;
     commit(principal:Principal,key:unknown,signal:AbortSignal,reviewVersion?:string):Promise<unknown>;
+    invalidate?(principal:Principal,key:unknown,signal:AbortSignal):Promise<unknown>;
     review?(principal:Principal,key:unknown):Promise<unknown>;
     recent(principal:Principal,cursor?:unknown):Promise<unknown>;
   };
@@ -53,12 +55,13 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
       const principal=await options.authenticate(req);authenticated=true;controller.signal.throwIfAborted();
       if(principal.accountDomain!=="consumer")throw reject("AI_DESIGNER_ORDER_CONSUMER_REQUIRED",403);
       const parts=url.pathname===root?[]:url.pathname.slice(root.length+1).split("/");
-      if(parts.length>2 || parts.length>0&&!uuid.test(parts[0]!) || parts.length===2&&!["commit","review"].includes(parts[1]!))throw reject("DESIGNER_ORDER_HTTP_NOT_FOUND",404);
-      const commit=parts[1]==="commit",review=parts[1]==="review",list=parts.length===0&&req.method==="GET";
-      if(commit?req.method!=="POST":parts.length>=1?req.method!=="GET":req.method!=="GET"&&req.method!=="POST")throw reject("DESIGNER_ORDER_HTTP_METHOD",405);
+      if(parts.length>2 || parts.length>0&&!uuid.test(parts[0]!) || parts.length===2&&!["commit","review","invalidate"].includes(parts[1]!))throw reject("DESIGNER_ORDER_HTTP_NOT_FOUND",404);
+      const commit=parts[1]==="commit",invalidate=parts[1]==="invalidate",review=parts[1]==="review",list=parts.length===0&&req.method==="GET";
+      if(commit||invalidate?req.method!=="POST":parts.length>=1?req.method!=="GET":req.method!=="GET"&&req.method!=="POST")throw reject("DESIGNER_ORDER_HTTP_METHOD",405);
       const query=[...url.searchParams.keys()];
       if(list?query.some(key=>key!=="beforeKey")||query.length>1:query.length>0)throw reject("DESIGNER_ORDER_HTTP_QUERY");
       if(!options.service)throw reject("DESIGNER_ORDER_HTTP_DISABLED",503);
+      if(invalidate&&!options.service.invalidate)throw reject("DESIGNER_ORDER_HTTP_DISABLED",503);
       let result:unknown;
       if(req.method==="GET") {
         if(review&&!options.service.review)throw reject("DESIGNER_ORDER_HTTP_DISABLED",503);
@@ -67,7 +70,7 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
         if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/iu.test(req.headers["content-type"]??""))throw reject("DESIGNER_ORDER_HTTP_CONTENT_TYPE",415);
         const key=req.headers["idempotency-key"];
         const keyHeaders=req.rawHeaders.filter((_,i)=>i%2===0 && req.rawHeaders[i]!.toLowerCase()==="idempotency-key").length;
-        if(typeof key!=="string"||!uuid.test(key)||keyHeaders!==1 || commit&&key!==parts[0])throw reject("DESIGNER_ORDER_HTTP_KEY");
+        if(typeof key!=="string"||!uuid.test(key)||keyHeaders!==1 || (commit||invalidate)&&key!==parts[0])throw reject("DESIGNER_ORDER_HTTP_KEY");
         if(Number(req.headers["content-length"])>65536)throw reject("DESIGNER_ORDER_HTTP_TOO_LARGE",413);
         let body:unknown;
         try{body=await readJsonBody(req,65536);}catch(error){
@@ -81,14 +84,15 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
           if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(field=>field!=="reviewVersion"))throw reject("DESIGNER_ORDER_HTTP_COMMIT_BODY");
           if("reviewVersion" in body){if(typeof body.reviewVersion!=="string"||!/^[a-f0-9]{64}$/u.test(body.reviewVersion))throw reject("DESIGNER_ORDER_HTTP_COMMIT_BODY");reviewVersion=body.reviewVersion;}
         }
-        result={intent:commit?await options.service.commit(principal,key,controller.signal,reviewVersion):await options.service.prepare(principal,body,key)};
+        if(invalidate&&(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length>0))throw reject("DESIGNER_ORDER_HTTP_INVALIDATE_BODY");
+        result={intent:invalidate?await options.service.invalidate!(principal,key,controller.signal):commit?await options.service.commit(principal,key,controller.signal,reviewVersion):await options.service.prepare(principal,body,key)};
       }
       controller.signal.throwIfAborted();send(res,200,result);
     }catch(error){
       if(!res.destroyed && !res.writableEnded){
         const e=error&&typeof error==="object"?error as {code?:unknown;statusCode?:unknown}:{};
         const own=typeof e.code==="string"&&httpErrors.has(e.code)&&typeof e.statusCode==="number"&&e.statusCode>=400&&e.statusCode<=599;
-        const allowed=typeof e.code==="string"&&business.has(e.code)&&typeof e.statusCode==="number"&&e.statusCode>=400&&(e.statusCode<500||["AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE","AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE"].includes(e.code)&&e.statusCode===503);
+        const allowed=typeof e.code==="string"&&business.has(e.code)&&typeof e.statusCode==="number"&&e.statusCode>=400&&(e.statusCode<500||["AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE","AI_DESIGNER_ORDER_DELIVERY_PREPARATION_UNAVAILABLE","AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED"].includes(e.code)&&e.statusCode===503);
         const auth=!authenticated&&(e.statusCode===401||e.statusCode===403);
         const status=auth?Number(e.statusCode):own||allowed?Number(e.statusCode):500;
         send(res,status,{code:auth?"DESIGNER_ORDER_AUTH_REQUIRED":own||allowed?e.code:"DESIGNER_ORDER_INTERNAL_ERROR",message:"请求未完成，请保留原提交编号查询结果。",retryable:false});

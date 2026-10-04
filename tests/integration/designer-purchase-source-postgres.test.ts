@@ -67,6 +67,7 @@ import { createDesignerPurchaseService } from "../../server/candidates/designer-
 import { installDesignerCart } from "../../server/storage/postgres/designer-cart-schema.ts";
 import { installSavedWorkRetentionSchema, SAVED_WORK_EXPIRY } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { installSavedWorkPurchaseSchema } from "../../server/storage/postgres/saved-work-purchase-schema.ts";
+import { installDesignerOrderInvalidationSchema, verifyDesignerOrderInvalidationSchema } from "../../server/storage/postgres/designer-order-invalidation-schema.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -2470,4 +2471,266 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
     await expect(versions.resolve(t.h.userId, version.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
   }, 30000);
+
+  describe("order invalidation", () => {
+    const signal = () => new AbortController().signal;
+    const rollback = Error("rollback isolated invalidation mutation");
+    async function preparedSetup() {
+      const t = await assemblySetup(), principal = submissionPrincipal(t.h.userId), service = createDesignerOrderIntentsService(database, t.h.object.storage);
+      await service.prepare(principal, t.input, t.input.idempotencyKey);
+      return { ...t, principal, service };
+    }
+    function deferred() { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; }
+    async function changePrice(t: Awaited<ReturnType<typeof preparedSetup>>) {
+      await configureRules(t.product, { version: 1, mode: "fixed", fee_minor: 300, scope: "new merchant price" });
+    }
+    async function withRuntimeClient(t: Awaited<ReturnType<typeof preparedSetup>>, work: (client: ReturnType<typeof createDesignerOrderClient>) => Promise<void>) {
+      const runtime = await createDesignerOrderRuntimeCandidate({ environment: runtimeEnvironment(t.h.object.storage.storageIdentity),
+        openResources: async () => ({ database, reader: t.h.object.storage, authenticate: async () => t.principal, preflight: async () => {}, close: async () => {} }) });
+      if (!runtime) throw Error("Expected synthetic runtime");
+      const http = createServer((req, res) => { void (async () => { for (const route of runtime.routes) if (await route({ req, res, url: new URL(req.url!, "http://localhost") })) return; res.statusCode = 404; res.end(); })(); });
+      await new Promise<void>(resolve => http.listen(0, "127.0.0.1", resolve));
+      try {
+        const api = createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, timeoutMs: 12000 },
+          metadata: { platform: "web", version: "synthetic-invalidation" }, sessionProvider: {
+            readAccessSession: async () => ({ accessToken: "synthetic", sessionBinding: t.h.userId }), recoverAccessSession: async () => null,
+          } });
+        await work(createDesignerOrderClient(api, () => {}));
+      } finally { await runtime.close(); http.closeAllConnections(); await new Promise<void>((resolve, reject) => http.close(error => error ? reject(error) : resolve())); }
+    }
+    it("requires the explicit overlay and rejects baseline drift without changing the historical ledger", async () => {
+      const t = await preparedSetup(), before = (await database.query("select * from app_schema_migrations order by id")).rows;
+      await expect(t.service.invalidate(t.principal, t.input.idempotencyKey, signal())).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED", statusCode: 503 });
+      await withRuntimeClient(t, async client => {
+        await expect(client.invalidate(t.input.idempotencyKey)).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED", status: 503 });
+      });
+      expect(await t.service.inspect(t.principal, t.input.idempotencyKey)).toMatchObject({ state: "prepared" });
+      await expect(database.run(async tx => {
+        await tx.query("create or replace function guard_designer_order_intent() returns trigger language plpgsql as $$ begin return new; end $$");
+        await expect(installDesignerOrderInvalidationSchema(scoped(tx))).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED" });
+        expect((await tx.query("select to_regnamespace('designer_order_invalidation') present")).rows[0]?.present).toBeNull();
+        throw rollback;
+      })).rejects.toBe(rollback);
+      await installDesignerOrderInvalidationSchema(database); await installDesignerOrderInvalidationSchema(database);
+      await verifyDesignerOrderInvalidationSchema(database);
+      expect((await database.query("select * from app_schema_migrations order by id")).rows).toEqual(before);
+      expect(await t.service.invalidate(t.principal, t.input.idempotencyKey, signal())).toMatchObject({ state: "prepared", order: null });
+    });
+    it.each(["price", "stock", "address", "address-input"] as const)("terminates only the original %s-invalid request and permits a newly reviewed key", async fault => {
+      const t = await preparedSetup(), key = t.input.idempotencyKey;
+      const original = (await database.query("select request_fingerprint,created_at,expires_at from designer_order_intents where user_id=$1", [t.h.userId])).rows[0];
+      if (fault === "price") await changePrice(t);
+      if (fault === "stock") await database.query("update product_variants set stock=0 where id=$1", [t.variantId]);
+      if (fault === "address") await database.query("delete from addresses where id=$1", [t.input.addressId]);
+      if (fault === "address-input") await database.query("update addresses set detail=chr(9) where id=$1", [t.input.addressId]);
+      const ended = await t.service.invalidate(t.principal, key, signal());
+      expect(ended).toMatchObject({ idempotencyKey: key, state: "invalidated", order: null });
+      expect(await t.service.inspect(t.principal, key)).toEqual(ended);
+      expect(await t.service.review(t.principal, key)).toEqual({ intent: ended, review: null });
+      expect(await t.service.prepare(t.principal, t.input, key)).toEqual(ended);
+      expect(await t.service.commit(t.principal, key, signal())).toEqual(ended);
+      expect(await t.service.invalidate(t.principal, key, signal())).toEqual(ended);
+      expect((await t.service.recent(t.principal)).items[0]).toMatchObject({ state: "invalidated", orderId: null });
+      const row = (await database.query("select * from designer_order_intents where user_id=$1", [t.h.userId])).rows[0]!;
+      expect(row).toMatchObject({ ...original, state: "invalidated", payload: null, order_id: null });
+      expect(row.invalidated_at).toBeInstanceOf(Date);
+      expect(row.invalidation_code).toBe(fault === "price" ? "AI_DESIGNER_PURCHASE_QUOTE_CHANGED" : fault === "stock" ? "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE" : fault === "address" ? "AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE" : "ADDRESS_INPUT_INVALID");
+      await expect(t.service.prepare(t.principal, { ...t.input, note: "changed" }, key)).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT" });
+      expect((await t.state()).rows[0]).toMatchObject({ orders: 0, movements: 0, snapshots: 0 });
+      await database.query("update product_variants set stock=5 where id=$1", [t.variantId]);
+      const addressId = randomUUID(); await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','new address')", [addressId, t.h.userId]);
+      const quotes = createDesignerPurchaseQuoteRepository(database), lines = await Promise.all(t.lines.map(async line => ({ ...line, expectedQuoteVersion: (await quotes.quote(t.h.userId, line)).quoteVersion })));
+      const next = { ...t.input, idempotencyKey: randomUUID(), addressId, lines };
+      expect(await t.service.prepare(t.principal, next, next.idempotencyKey)).toMatchObject({ state: "prepared" });
+      expect(await t.service.commit(t.principal, next.idempotencyKey, signal())).toMatchObject({ state: "resolved" });
+      expect((await t.state()).rows[0]).toEqual({ orders: 1, snapshots: 2, movements: 1, stock: 2 });
+    });
+    it("keeps valid, aborted and unrecognized failures prepared without granting a new key", async () => {
+      const t = await preparedSetup(), key = t.input.idempotencyKey;
+      expect(await t.service.invalidate(t.principal, key, signal())).toMatchObject({ state: "prepared" });
+      const stop = new AbortController(); stop.abort();
+      await expect(t.service.invalidate(t.principal, key, stop.signal)).rejects.toThrow();
+      await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+      await expect(t.service.invalidate(t.principal, key, signal())).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+      expect(await t.service.inspect(t.principal, key)).toMatchObject({ state: "prepared" });
+      expect((await database.query("select payload is not null present,invalidation_code,invalidated_at from designer_order_intents where user_id=$1", [t.h.userId])).rows[0]).toEqual({ present: true, invalidation_code: null, invalidated_at: null });
+    });
+    it("returns the original authoritative order before considering a now-invalid price or address", async () => {
+      const t = await preparedSetup(), key = t.input.idempotencyKey, order = await t.create();
+      await expect(database.query("update designer_order_intents set state='invalidated',payload=null,invalidation_code='AI_DESIGNER_PURCHASE_QUOTE_CHANGED' where user_id=$1", [t.h.userId]))
+        .rejects.toMatchObject({ code: "23514", message: "DESIGNER_INTENT_INVALIDATION_CONFLICT" });
+      await changePrice(t); await database.query("delete from addresses where id=$1", [t.input.addressId]);
+      const result = await t.service.invalidate(t.principal, key, signal());
+      expect(result).toMatchObject({ state: "resolved", order: { orderId: order.orderId } });
+      expect(await t.service.invalidate(t.principal, key, signal())).toEqual(result);
+      expect((await t.state()).rows[0]).toEqual({ orders: 1, snapshots: 2, movements: 1, stock: 2 });
+    });
+    it("prevents a commit already staging object IO from buying after invalidation", async () => {
+      const t = await preparedSetup(), entered = deferred(), release = deferred();
+      const stage = vi.fn(async () => { entered.resolve(); await release.promise; });
+      const service = createDesignerOrderIntentsService(database, t.h.object.storage, { stageDelivery: stage });
+      const pending = service.commit(t.principal, t.input.idempotencyKey, signal());
+      await entered.promise;
+      try { await changePrice(t); expect(await service.invalidate(t.principal, t.input.idempotencyKey, signal())).toMatchObject({ state: "invalidated" }); }
+      finally { release.resolve(); }
+      expect(await pending).toMatchObject({ state: "invalidated", order: null });
+      expect((await t.state()).rows[0]).toEqual({ orders: 0, snapshots: 0, movements: 0, stock: 5 });
+      const priorCalls = stage.mock.calls.length;
+      expect(await service.commit(t.principal, t.input.idempotencyKey, signal())).toMatchObject({ state: "invalidated" });
+      expect(stage).toHaveBeenCalledTimes(priorCalls);
+    });
+    it("serializes a waiting invalidation behind a committing transaction and returns its order", async () => {
+      const t = await preparedSetup(), entered = deferred(), release = deferred();
+      const committing = database.run(async tx => {
+        const result = await createDesignerOrderIntentsService(scoped(tx), t.h.object.storage).commit(t.principal, t.input.idempotencyKey, signal());
+        entered.resolve(); await release.promise; return result;
+      });
+      await entered.promise;
+      let complete = false;
+      const invalidating = t.service.invalidate(t.principal, t.input.idempotencyKey, signal()).then(value => { complete = true; return value; });
+      try { await new Promise(resolve => setTimeout(resolve, 40)); expect(complete).toBe(false); }
+      finally { release.resolve(); }
+      expect(await invalidating).toEqual(await committing);
+      expect((await t.state()).rows[0]).toEqual({ orders: 1, snapshots: 2, movements: 1, stock: 2 });
+    });
+    it("serializes a waiting old commit behind the terminal transaction without reactivating the intent", async () => {
+      const t = await preparedSetup(), entered = deferred(), release = deferred(); await changePrice(t);
+      const invalidating = database.run(async tx => {
+        const result = await createDesignerOrderIntentsService(scoped(tx), t.h.object.storage).invalidate(t.principal, t.input.idempotencyKey, signal());
+        entered.resolve(); await release.promise; return result;
+      });
+      await entered.promise;
+      let complete = false;
+      const committing = t.service.commit(t.principal, t.input.idempotencyKey, signal()).then(value => { complete = true; return value; });
+      try { await new Promise(resolve => setTimeout(resolve, 40)); expect(complete).toBe(false); }
+      finally { release.resolve(); }
+      expect(await committing).toEqual(await invalidating);
+      expect(await t.service.prepare(t.principal, t.input, t.input.idempotencyKey)).toMatchObject({ state: "invalidated" });
+      expect((await t.state()).rows[0]).toEqual({ orders: 0, snapshots: 0, movements: 0, stock: 5 });
+    });
+    it("blocks direct old assembly and identity updates even with restored valid selection", async () => {
+      const t = await preparedSetup(), key = t.input.idempotencyKey;
+      await database.query("update product_variants set stock=0 where id=$1", [t.variantId]);
+      await t.service.invalidate(t.principal, key, signal()); await database.query("update product_variants set stock=5 where id=$1", [t.variantId]);
+      await expect(t.create()).rejects.toMatchObject({ code: "23514", message: "DESIGNER_INTENT_INVALIDATED" });
+      const other = await t.create({ ...t.input, idempotencyKey: randomUUID() });
+      await expect(database.query("update orders set idempotency_key=$2 where id=$1", [other.orderId, key])).rejects.toMatchObject({ code: "23514", message: "DESIGNER_INTENT_INVALIDATED" });
+      expect((await t.state()).rows[0]).toEqual({ orders: 1, snapshots: 2, movements: 1, stock: 2 });
+    });
+    it("rejects an obsolete repeatable-read transaction instead of letting its prepared snapshot create an order", async () => {
+      const t = await preparedSetup(), entered = deferred(), release = deferred();
+      const old = database.run(async tx => {
+        await tx.query("set transaction isolation level repeatable read");
+        expect((await tx.query("select state from designer_order_intents where user_id=$1", [t.h.userId])).rows[0]?.state).toBe("prepared");
+        entered.resolve(); await release.promise;
+        return tx.query("insert into orders(id,order_no,user_id,subtotal,shipping_fee,total,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,1,0,1,$4,$5)",
+          [randomUUID(), randomUUID(), t.h.userId, t.input.idempotencyKey, "0".repeat(64)]);
+      });
+      const rejectedOld = expect(old).rejects.toMatchObject({ code: "23514", message: "DESIGNER_INTENT_ISOLATION_REQUIRED" }); await entered.promise;
+      try { await database.query("delete from addresses where id=$1", [t.input.addressId]); await t.service.invalidate(t.principal, t.input.idempotencyKey, signal()); }
+      finally { release.resolve(); }
+      await rejectedOld;
+      expect((await t.state()).rows[0]).toEqual({ orders: 0, snapshots: 0, movements: 0, stock: 5 });
+    });
+    it("checks current consumer ownership before missing and repeated invalidations", async () => {
+      const t = await preparedSetup(), key = t.input.idempotencyKey;
+      await expect(t.service.invalidate(submissionPrincipal(t.h.foreign), key, signal())).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INTENT_NOT_FOUND" });
+      await expect(t.service.invalidate(t.principal, randomUUID(), signal())).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INTENT_NOT_FOUND" });
+      await expect(async () => t.service.invalidate({ ...t.principal, accountDomain: "store" }, key, signal())).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_CONSUMER_REQUIRED" });
+      await changePrice(t); await t.service.invalidate(t.principal, key, signal());
+      await database.query("update profiles set account_status='deletion_scheduled' where id=$1", [t.h.userId]);
+      await expect(t.service.invalidate(t.principal, key, signal())).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_OWNER_UNAVAILABLE" });
+    });
+    it("rejects reverse stale-snapshot invalidation after another transaction creates the order", async () => {
+      const t = await preparedSetup(), entered = deferred(), release = deferred();
+      const old = database.run(async tx => {
+        await tx.query("set transaction isolation level repeatable read");
+        expect((await tx.query("select state from designer_order_intents where user_id=$1", [t.h.userId])).rows[0]?.state).toBe("prepared");
+        entered.resolve(); await release.promise;
+        await tx.query("update designer_order_intents set state='invalidated',payload=null,invalidation_code='AI_DESIGNER_PURCHASE_QUOTE_CHANGED' where user_id=$1", [t.h.userId]);
+        throw Error("UNSAFE_STALE_SNAPSHOT_INVALIDATION_ACCEPTED");
+      });
+      const refused = expect(old).rejects.toMatchObject({ code: "23514", message: "DESIGNER_INTENT_ISOLATION_REQUIRED" });
+      await entered.promise;
+      try { await t.create(); } finally { release.resolve(); }
+      await refused;
+      expect(await t.service.inspect(t.principal, t.input.idempotencyKey)).toMatchObject({ state: "resolved" });
+      expect((await t.state()).rows[0]).toEqual({ orders: 1, snapshots: 2, movements: 1, stock: 2 });
+    });
+    it("rejects old empty snapshots that cannot see a subsequently inserted invalidated intent", async () => {
+      const t = await assemblySetup(), principal = submissionPrincipal(t.h.userId), service = createDesignerOrderIntentsService(database, t.h.object.storage);
+      const entered = deferred(), release = deferred();
+      const old = database.run(async tx => {
+        await tx.query("set transaction isolation level repeatable read");
+        expect((await tx.query("select state from designer_order_intents where user_id=$1", [t.h.userId])).rows).toEqual([]);
+        entered.resolve(); await release.promise;
+        await tx.query("insert into orders(id,order_no,user_id,subtotal,shipping_fee,total,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,1,0,1,$4,$5)",
+          [randomUUID(), randomUUID(), t.h.userId, t.input.idempotencyKey, "0".repeat(64)]);
+        throw Error("UNSAFE_EMPTY_SNAPSHOT_ORDER_ACCEPTED");
+      });
+      const refused = expect(old).rejects.toMatchObject({ code: "23514", message: "DESIGNER_INTENT_ISOLATION_REQUIRED" });
+      await entered.promise;
+      try {
+        await service.prepare(principal, t.input, t.input.idempotencyKey);
+        await database.query("delete from addresses where id=$1", [t.input.addressId]);
+        await service.invalidate(principal, t.input.idempotencyKey, signal());
+      } finally { release.resolve(); }
+      await refused;
+      expect((await t.state()).rows[0]).toEqual({ orders: 0, snapshots: 0, movements: 0, stock: 5 });
+    });
+    it("keeps terminal evidence immutable and does not turn invalidated into expired as time passes", async () => {
+      const t = await preparedSetup(), key = t.input.idempotencyKey; await changePrice(t);
+      const ended = await t.service.invalidate(t.principal, key, signal());
+      for (const patch of ["state='prepared',payload='{}',invalidation_code=null,invalidated_at=null", "state='expired',invalidation_code=null,invalidated_at=null", "invalidation_code='ADDRESS_INPUT_INVALID'", "invalidated_at=clock_timestamp()", "expires_at=clock_timestamp()"])
+        await expect(database.query(`update designer_order_intents set ${patch} where user_id=$1`, [t.h.userId])).rejects.toMatchObject({ code: "23514" });
+      await expect(database.query("delete from designer_order_intents where user_id=$1", [t.h.userId])).rejects.toMatchObject({ code: "23514" });
+      await expect(database.run(async tx => {
+        await tx.query("create or replace function designer_order_intent_now() returns timestamptz language sql volatile as $$ select clock_timestamp()+interval '31 minutes' $$");
+        const service = createDesignerOrderIntentsService(scoped(tx), t.h.object.storage);
+        expect(await service.inspect(t.principal, key)).toEqual(ended);
+        expect((await service.recent(t.principal)).items[0]?.state).toBe("invalidated");
+        throw rollback;
+      })).rejects.toBe(rollback);
+    });
+    it("refuses a mismatched stored payload fingerprint instead of discarding the request", async () => {
+      const t = await preparedSetup();
+      await expect(database.run(async tx => {
+        await tx.query("alter table designer_order_intents disable trigger designer_order_intent_guard");
+        await tx.query("update designer_order_intents set payload=jsonb_set(payload,'{note}','\"tampered\"') where user_id=$1", [t.h.userId]);
+        await tx.query("alter table designer_order_intents enable trigger designer_order_intent_guard");
+        await expect(createDesignerOrderIntentsService(scoped(tx), t.h.object.storage).invalidate(t.principal, t.input.idempotencyKey, signal()))
+          .rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INTENT_PAYLOAD_MISMATCH" });
+        expect((await tx.query("select state,invalidation_code from designer_order_intents where user_id=$1", [t.h.userId])).rows[0]).toEqual({ state: "prepared", invalidation_code: null });
+        throw rollback;
+      })).rejects.toBe(rollback);
+    });
+    it("recovers invalidation through the actual typed mobile client, runtime route and PostgreSQL", async () => {
+      const t = await preparedSetup(); await changePrice(t);
+      await withRuntimeClient(t, async client => {
+        const receipt = await client.invalidate(t.input.idempotencyKey);
+        expect(receipt).toMatchObject({ idempotencyKey: t.input.idempotencyKey, state: "invalidated", order: null });
+        expect(await client.inspect(t.input.idempotencyKey)).toEqual(receipt);
+        expect(await client.invalidate(t.input.idempotencyKey)).toEqual(receipt);
+        expect(await client.review(t.input.idempotencyKey)).toEqual({ intent: receipt, review: null });
+        expect((await client.recent()).items[0]?.state).toBe("invalidated");
+        expect((await t.state()).rows[0]).toEqual({ orders: 0, snapshots: 0, movements: 0, stock: 5 });
+      });
+    });
+    it.each(["checksum", "guard", "trigger", "constraint", "columns"] as const)("rejects %s drift on invalidation and reinstall without repairing it", async fault => {
+      const t = await preparedSetup(); await changePrice(t);
+      await expect(database.run(async tx => {
+        if (fault === "checksum") await tx.query("update designer_order_invalidation.schema_version set checksum=$1", ["0".repeat(64)]);
+        if (fault === "guard") await tx.query("create or replace function designer_order_invalidation.guard_order() returns trigger language plpgsql as $$ begin return new; end $$");
+        if (fault === "trigger") await tx.query("alter table orders disable trigger designer_order_invalidation_guard");
+        if (fault === "constraint") await tx.query("alter table designer_order_intents drop constraint designer_order_invalidation_evidence_check");
+        if (fault === "columns") await tx.query("alter table designer_order_intents alter column invalidation_code set default 'ADDRESS_INPUT_INVALID'");
+        const service = createDesignerOrderIntentsService(scoped(tx), t.h.object.storage);
+        await expect(service.invalidate(t.principal, t.input.idempotencyKey, signal())).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED", statusCode: 503 });
+        await expect(installDesignerOrderInvalidationSchema(scoped(tx))).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INVALIDATION_SCHEMA_REQUIRED" });
+        expect((await tx.query("select state from designer_order_intents where user_id=$1", [t.h.userId])).rows[0]?.state).toBe("prepared");
+        throw rollback;
+      })).rejects.toBe(rollback);
+      await verifyDesignerOrderInvalidationSchema(database);
+    });
+  });
 });

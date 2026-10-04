@@ -3,7 +3,7 @@ import { array, boolean, choice, hash, integer, invalid, record, text, timestamp
 import { decodeCommerceAddressList } from "./commerceDecoder.ts";
 export type DesignerOrderInput = { idempotencyKey: string; addressId: string; note: string;
   lines: readonly { designVersionId: string; variantId: string | null; quantity: number; expectedQuoteVersion: string }[] };
-export type DesignerIntent = { idempotencyKey: string; state: "prepared" | "expired" | "resolved"; expiresAt: string;
+export type DesignerIntent = { idempotencyKey: string; state: "prepared" | "expired" | "invalidated" | "resolved"; expiresAt: string;
   order: { orderId: string; orderNo: string; status: string; paymentStatus: string } | null };
 export type DesignerRecent = { idempotencyKey: string; state: DesignerIntent["state"]; orderId: string | null; expiresAt: string; createdAt: string };
 export type DesignerOrderReview = { idempotencyKey: string; reviewVersion: string; address: { recipient: string; phone: string; province: string; city: string; district: string; detail: string };
@@ -31,7 +31,7 @@ function decodeIntent(value: unknown, key: string): DesignerIntent | null {
   const body = record(value, ["intent"]); if (body.intent === null) return null;
   const raw = record(body.intent, ["idempotencyKey", "state", "expiresAt", "order"]);
   if (uuid(raw.idempotencyKey) !== key) return invalid();
-  const state = choice(raw.state, ["prepared", "expired", "resolved"]);
+  const state = choice(raw.state, ["prepared", "expired", "invalidated", "resolved"]);
   let order: DesignerIntent["order"] = null;
   if (raw.order !== null) {
     const row = record(raw.order, ["orderId", "orderNo", "status", "paymentStatus"]);
@@ -59,7 +59,7 @@ export function createDesignerOrderClient(transport: AgentAppTransport, fence: (
       const raw = record(await request(root + (cursor ? `?beforeKey=${uuid(cursor)}` : "")), ["items", "hasMore", "nextKey"]);
       const items = array(raw.items, 20).map(value => {
         const row = record(value, ["idempotencyKey", "state", "expiresAt", "createdAt", "orderId"]);
-        const state = choice(row.state, ["prepared", "expired", "resolved"]), orderId = row.orderId === null ? null : uuid(row.orderId);
+        const state = choice(row.state, ["prepared", "expired", "invalidated", "resolved"]), orderId = row.orderId === null ? null : uuid(row.orderId);
         if ((state === "resolved") !== (orderId !== null)) return invalid();
         return { idempotencyKey: uuid(row.idempotencyKey), state, orderId, expiresAt: timestamp(row.expiresAt), createdAt: timestamp(row.createdAt) };
       });
@@ -83,5 +83,6 @@ export function createDesignerOrderClient(transport: AgentAppTransport, fence: (
       const intent = decodeIntent(await request(root, body, key), key); return intent ?? invalid();
     },
     async commit(key: string, reviewVersion?: string) { const intent = decodeIntent(await request(`${root}/${uuid(key)}/commit`, reviewVersion === undefined ? {} : { reviewVersion: hash(reviewVersion) }, key), key); return intent ?? invalid(); },
+    async invalidate(key: string) { const intent = decodeIntent(await request(`${root}/${uuid(key)}/invalidate`, {}, key), key); return intent ?? invalid(); },
   };
 }
