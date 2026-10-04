@@ -1,0 +1,140 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed filter change 163ms
+   → expected "vi.fn()" to be called 2 times, but got 3 times
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed search change 89ms
+   → expected "vi.fn()" to be called 2 times, but got 3 times
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained retry and shuffle callbacks from previous filters 158ms
+   → expected [ …(3) ] to deeply equal [ …(3) ]
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let an old failed page or finally unlock a new scope's in-flight page 153ms
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while background 78ms
+   → expected [ { …(8) } ] to deeply equal []
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while disabled 77ms
+   → expected [ { …(8) } ] to deeply equal []
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > drops private templates immediately on visitor replacement without reading private filters 79ms
+   → expected [ { …(8) } ] to deeply equal []
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > keeps only the live StrictMode effect owner and accepts its later pages 3ms
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let a suspended, uncommitted filter replace the visible request owner 19ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed filter change
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed search change
+AssertionError: expected "vi.fn()" to be called 2 times, but got 3 times
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:43:30
+     41|   await waitFor(() => expect(hook.result.current.items.map(row => row.…
+     42|   await act(async () => { await oldMore(); });
+     43|   expect(requests.templates).toHaveBeenCalledTimes(2);
+       |                              ^
+     44|   expect(hook.result.current.items.map(row => row.id)).toEqual([item(2…
+     45|   expect(hook.result.current.nextCursor).toBe("new-cursor");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained retry and shuffle callbacks from previous filters
+AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+-   "80000000-0000-4000-8000-000000000002",
+    "80000000-0000-4000-8000-000000000003",
+    "80000000-0000-4000-8000-000000000004",
++   "80000000-0000-4000-8000-000000000002",
+  ]
+
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:58:56
+     56|   const expected = hook.result.current.items.map(row => row.id);
+     57|   act(() => old.shuffle());
+     58|   expect(hook.result.current.items.map(row => row.id)).toEqual(expecte…
+       |                                                        ^
+     59|   act(() => old.retry()); await flush();
+     60|   expect(requests.templates).toHaveBeenCalledTimes(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while background
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while disabled
+AssertionError: expected [ { …(8) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "category": "recommended",
++     "id": "80000000-0000-4000-8000-000000000001",
++     "image": {
++       "uri": "https://synthetic.invalid/1.png",
++     },
++     "productId": "80000000-0000-4000-8000-000000000001",
++     "productType": "服装",
++     "source": "synthetic store",
++     "sourceType": "随机推荐",
++     "title": "template 1",
++   },
++ ]
+
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:92:37
+     90|   if (inactive === "background") focused = false;
+     91|   hook.rerender({ owner: accountB, enabled: inactive !== "disabled" });
+     92|   expect(hook.result.current.items).toEqual([]); expect(hook.result.cu…
+       |                                     ^
+     93|   expect(hook.result.current.loading).toBe(false);
+     94|   const calls = requests.templates.mock.calls.length;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > drops private templates immediately on visitor replacement without reading private filters
+AssertionError: expected [ { …(8) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "category": "recommended",
++     "id": "80000000-0000-4000-8000-000000000001",
++     "image": {
++       "uri": "https://synthetic.invalid/1.png",
++     },
++     "productId": "80000000-0000-4000-8000-000000000001",
++     "productType": "服装",
++     "source": "synthetic store",
++     "sourceType": "随机推荐",
++     "title": "template 1",
++   },
++ ]
+
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:109:91
+    107|   await waitFor(() => expect(hook.result.current.items).toHaveLength(1…
+    108|   focused = false; hook.rerender({ owner: undefined });
+    109|   expect(hook.result.current.requiresLogin).toBe(true); expect(hook.re…
+       |                                                                                           ^
+    110|   const calls = requests.templates.mock.calls.length;
+    111|   focused = true; hook.rerender({ owner: undefined }); await flush();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let a suspended, uncommitted filter replace the visible request owner
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:146:30
+    144|   expect(requests.templates).toHaveBeenCalledTimes(1);
+    145|   await act(async () => { await suspended.more(); });
+    146|   expect(requests.templates).toHaveBeenCalledTimes(1);
+       |                              ^
+    147|   await act(async () => { await committed.more(); });
+    148|   expect(requests.templates.mock.calls[1]).toEqual(["recommended", "",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 2 passed (9)
+   Start at  21:19:52
+   Duration  1.96s (transform 174ms, setup 0ms, import 322ms, tests 819ms, environment 631ms)

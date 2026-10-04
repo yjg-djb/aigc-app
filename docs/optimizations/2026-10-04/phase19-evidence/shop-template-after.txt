@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed filter change 157ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed search change 89ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained retry and shuffle callbacks from previous filters 157ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let an old failed page or finally unlock a new scope's in-flight page 156ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while background 152ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while disabled 152ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > drops private templates immediately on visitor replacement without reading private filters 78ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive old local or network callbacks after the same account becomes active again 153ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > keeps only the live StrictMode effect owner and accepts its later pages 2ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive callbacks captured by the first StrictMode consumer layout effect 1ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let a suspended, uncommitted filter replace the visible request owner 18ms
+ ✓ apps/mobile/tests/shop-template-lifecycle.test.tsx > hides the closed owner's snapshot while Suspense reconnects the same query 19ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > retains actual product/store identity and excludes non-customizable, unowned or inactive stock 2ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > choosing a shop item returns its product binding, with no style-reference or fake personal tabs 99ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > shows fetch failures, retries only on demand and does not fetch when hidden 133ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > discarded focus cannot accept a late product-page response 4ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > switches personal filters against the actual server, resets pagination and rejects a late previous result 150ms
+ ✓ apps/mobile/tests/shop-templates.test.tsx > searches the full server catalogue after debounce and does not request personal data for visitors 465ms
+
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Start at  21:28:35
+   Duration  4.05s (transform 249ms, setup 0ms, import 528ms, tests 1.99s, environment 1.22s)

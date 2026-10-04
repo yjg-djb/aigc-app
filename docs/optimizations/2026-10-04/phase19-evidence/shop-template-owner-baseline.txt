@@ -1,0 +1,35 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed filter change
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed search change
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained retry and shuffle callbacks from previous filters
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let an old failed page or finally unlock a new scope's in-flight page
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while background
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while disabled
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > drops private templates immediately on visitor replacement without reading private filters
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive old local or network callbacks after the same account becomes active again
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > keeps only the live StrictMode effect owner and accepts its later pages
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive callbacks captured by the first StrictMode consumer layout effect 14ms
+   → expected "vi.fn()" to be called 2 times, but got 3 times
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let a suspended, uncommitted filter replace the visible request owner
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive callbacks captured by the first StrictMode consumer layout effect
+AssertionError: expected "vi.fn()" to be called 2 times, but got 3 times
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:161:30
+    159|   await act(async () => liveRead.resolve(page([2, 3], "live-cursor")));
+    160|   await act(async () => { await firstEffect.more(); });
+    161|   expect(requests.templates).toHaveBeenCalledTimes(2);
+       |                              ^
+    162|   act(() => { firstEffect.shuffle(); firstEffect.retry(); }); await fl…
+    163|   expect(requests.templates).toHaveBeenCalledTimes(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+   Start at  21:24:12
+   Duration  1.14s (transform 178ms, setup 0ms, import 331ms, tests 15ms, environment 624ms)

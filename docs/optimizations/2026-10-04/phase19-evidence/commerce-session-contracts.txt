@@ -1,0 +1,47 @@
+✔ checkout listAddresses rejects a closed scope before sending (1.5295ms)
+✔ checkout listAddresses fences token/send callbacks and delayed responses (0.2299ms)
+✔ checkout listCartSnapshot rejects a closed scope before sending (0.1393ms)
+✔ checkout listCartSnapshot fences token/send callbacks and delayed responses (0.1206ms)
+✔ checkout preflightWithMetadata rejects a closed scope before sending (0.3963ms)
+✔ checkout preflightWithMetadata fences token/send callbacks and delayed responses (0.125ms)
+✔ checkout getCurrentOrderSubmissionIntent rejects a closed scope before sending (0.2077ms)
+✔ checkout getCurrentOrderSubmissionIntent fences token/send callbacks and delayed responses (0.1345ms)
+✔ checkout prepareOrderSubmissionIntent rejects a closed scope before sending (0.2832ms)
+✔ checkout prepareOrderSubmissionIntent fences token/send callbacks and delayed responses (0.1969ms)
+✔ checkout commitOrderSubmissionIntent rejects a closed scope before sending (0.1946ms)
+✔ checkout commitOrderSubmissionIntent fences token/send callbacks and delayed responses (0.1334ms)
+✔ checkout consumeOrderSubmissionIntent rejects a closed scope before sending (0.1185ms)
+✔ checkout consumeOrderSubmissionIntent fences token/send callbacks and delayed responses (0.0752ms)
+✔ checkout getOrder rejects a closed scope before sending (0.0797ms)
+✔ checkout getOrder fences token/send callbacks and delayed responses (0.0475ms)
+✔ recovery refuses an unusable or differently bound intent: {"session_binding_id":"80000000-0000-4000-8000-000000000024"} (0.2308ms)
+✔ recovery refuses an unusable or differently bound intent: {"idempotency_key":"not-a-key"} (0.1037ms)
+✔ recovery refuses an unusable or differently bound intent: {"status":"consumed"} (0.0668ms)
+✔ recovery accepts an exact bound reference, including normalized query input (0.1176ms)
+✔ missing durable intent remains null and cannot imply permission to commit (0.0671ms)
+✔ checkout scope excludes direct order creation, address/cart mutations and payment (0.4743ms)
+✔ createAddress cannot send after its originating account scope closes (3.0862ms)
+✔ createAddress checks the session again before accepting a response (0.428ms)
+✔ updateAddress cannot send after its originating account scope closes (1.2118ms)
+✔ updateAddress checks the session again before accepting a response (0.2727ms)
+✔ deleteAddress cannot send after its originating account scope closes (0.2435ms)
+✔ deleteAddress checks the session again before accepting a response (0.1445ms)
+✔ addCartItem cannot send after its originating account scope closes (0.2593ms)
+✔ addCartItem checks the session again before accepting a response (0.556ms)
+✔ updateCartItem cannot send after its originating account scope closes (0.2718ms)
+✔ updateCartItem checks the session again before accepting a response (0.4488ms)
+✔ removeCartItem cannot send after its originating account scope closes (0.2154ms)
+✔ removeCartItem checks the session again before accepting a response (0.1298ms)
+✔ actual HTTP mutation does not use another account during access-token (19.2748ms)
+✔ actual HTTP mutation does not use another account during response (2.893ms)
+✔ actual HTTP mutation does not use another account during recovery (0.7966ms)
+✔ address and cart mutation capability cannot access checkout, orders or payment (0.585ms)
+✔ mutation authority reread is also rejected when the originating scope closes (0.3938ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 230.8918

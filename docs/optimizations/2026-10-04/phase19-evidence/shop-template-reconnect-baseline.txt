@@ -1,0 +1,42 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed filter change
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained pagination after a committed search change
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > fences retained retry and shuffle callbacks from previous filters
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let an old failed page or finally unlock a new scope's in-flight page
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while background
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > returns no old private templates when the account changes while disabled
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > drops private templates immediately on visitor replacement without reading private filters
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive old local or network callbacks after the same account becomes active again
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > keeps only the live StrictMode effect owner and accepts its later pages
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not revive callbacks captured by the first StrictMode consumer layout effect
+ ↓ apps/mobile/tests/shop-template-lifecycle.test.tsx > does not let a suspended, uncommitted filter replace the visible request owner
+ × apps/mobile/tests/shop-template-lifecycle.test.tsx > hides the closed owner's snapshot while Suspense reconnects the same query 40ms
+   → expected '80000000-0000-4000-8000-000000000001' to be '' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/shop-template-lifecycle.test.tsx > hides the closed owner's snapshot while Suspense reconnects the same query
+AssertionError: expected '80000000-0000-4000-8000-000000000001' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ 80000000-0000-4000-8000-000000000001
+
+ ❯ apps/mobile/tests/shop-template-lifecycle.test.tsx:211:49
+    209|   view.rerender(tree(false));
+    210|   expect(requests.templates).toHaveBeenCalledTimes(2);
+    211|   expect(view.getByTestId("items").textContent).toBe("");
+       |                                                 ^
+    212|   expect(view.getByTestId("loading").textContent).toBe("true");
+    213|   await act(async () => freshRead.resolve(page([2])));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 skipped (12)
+   Start at  21:27:53
+   Duration  1.19s (transform 187ms, setup 0ms, import 334ms, tests 41ms, environment 650ms)

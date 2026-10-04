@@ -1,0 +1,20 @@
+{
+  "baselineCommit": "4ad84c11459ed436d41e903679df74a1f3a7cd5d",
+  "productionFiles": [
+    "apps/mobile/src/features/commerce/useCommerceMutationController.ts",
+    "apps/mobile/src/features/content/usePublicContentFeed.ts",
+    "apps/mobile/src/features/create/useShopTemplates.ts"
+  ],
+  "newTestFiles": [
+    "apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx",
+    "apps/mobile/tests/content-feed-lifecycle.test.tsx",
+    "apps/mobile/tests/shop-template-lifecycle.test.tsx"
+  ],
+  "productionUiFilesChanged": false,
+  "packageOrLockfileChanged": false,
+  "compilerOrLintConfigurationChanged": false,
+  "nativeSdkOrConfigurationChanged": false,
+  "networkClientChanged": false,
+  "imageAssetsChanged": false,
+  "sourceCommit": "29a0022d3be63578db6b23603a0db9572938f4f0"
+}

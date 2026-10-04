@@ -1,0 +1,81 @@
+{
+  "baselineCommit": "4ad84c11459ed436d41e903679df74a1f3a7cd5d",
+  "sourceCommit": "29a0022d3be63578db6b23603a0db9572938f4f0",
+  "date": "2026-10-04",
+  "uniquePassedTests": 634,
+  "uniqueNewTests": 42,
+  "newTests": {
+    "shopTemplates": 12,
+    "publicContentFeed": 22,
+    "commerceMutation": 8
+  },
+  "counting": "595 DOM tests plus 39 distinct Node session contracts. Targeted reruns are not added. 42 new tests are included in the 595.",
+  "checks": [
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts --reporter=dot",
+      "exitCode": 0,
+      "files": 59,
+      "passed": 595,
+      "evidence": "mobile-regression.txt"
+    },
+    {
+      "command": "node --test apps/mobile/scripts/commerce-mutation-session.test.mjs apps/mobile/scripts/checkout-session.test.mjs",
+      "exitCode": 0,
+      "passed": 39,
+      "evidence": "commerce-session-contracts.txt"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -b --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "scope": "app/node/server",
+      "evidence": "Recorded result; captured stdout was empty."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --noEmit -p apps/mobile/tsconfig.json --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "evidence": "Recorded result; before/after captured stdout was empty."
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js .",
+      "exitCode": 0,
+      "evidence": "lint-results.json"
+    },
+    {
+      "command": "node scripts/check-mobile-guardrails.mjs",
+      "exitCode": 0,
+      "evidence": "mobile-guardrails.txt"
+    },
+    {
+      "command": "node scripts/check-mobile-staging-build-binding.mjs",
+      "exitCode": 0,
+      "evidence": "staging-binding.txt"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "evidence": "Recorded result; stdout was empty."
+    }
+  ],
+  "newTestStrictChecks": {
+    "allThreePassed": true,
+    "noUncheckedIndexedAccess": true,
+    "description": "Each implementation agent checked its new test standalone under strict TypeScript. Feed exact command/result is preserved in feed-test-strict-recorded-result.json; template and commerce commands returned exit 0 with empty captured logs."
+  },
+  "evidenceNotes": [
+    "Text logs are captured tool output, normalized only for line endings, trailing whitespace and final newline.",
+    "feed-*-recorded-result.json explicitly record earlier tool results; they are not original raw stdout capture. The final full DOM suite has captured output.",
+    "Commerce lifecycle tests pass both before and after; that change preserves invalidation semantics while removing a cleanup-ref lint warning.",
+    "Template initial baseline was 7 failed and 2 passed; StrictMode stale-callback and Suspense reconnect regressions were reproduced separately before their fixes.",
+    "Public feed baseline records six reproduced local regression failures. No production cross-account incident is claimed.",
+    "Expected remote-image error-path stderr occurs in the full DOM log; all 595 tests passed."
+  ],
+  "limitations": [
+    "Local React DOM/synthetic transport tests do not establish iOS/Android real-device or release-binary acceptance.",
+    "No dependency/native configuration changes, installation-package builds, deployment, remote writes or real payments were performed.",
+    "Doctor was not rerun; phase18 result 20/21 with six package patch compatibility mismatches remains open.",
+    "Legacy sealed HTTP test input missing from prior phase remains unavailable; that unrelated test was not rerun.",
+    "B04 still has 102 lint warnings and outstanding native/real-device gates."
+  ]
+}

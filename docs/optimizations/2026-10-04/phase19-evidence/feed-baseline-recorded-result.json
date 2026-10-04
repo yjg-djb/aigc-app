@@ -1,0 +1,47 @@
+{
+  "evidence_type": "recorded_result",
+  "provenance": "Recorded from tool results already returned during Phase 19. Commands were not rerun to create this artifact. This file is not a captured raw stdout file.",
+  "workdir": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "baseline_commit": "4ad84c11459ed436d41e903679df74a1f3a7cd5d",
+  "date": "2026-10-04",
+  "verification_scope": "Local synthetic transport and DOM tests with actual request gates and public-content repository/decoder. No device, deployment, or production-network verification.",
+  "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/content-feed-lifecycle.test.tsx",
+  "implementation": "Original usePublicContentFeed.ts before the Phase 19 lifecycle fix; initial six-case regression suite.",
+  "result": {
+    "status": "failed",
+    "test_files_failed": 1,
+    "tests_total": 6,
+    "tests_failed": 6,
+    "start_at": "21:19:34",
+    "duration_seconds": 1.06,
+    "runner": "Vitest 4.1.10"
+  },
+  "stdout_availability": "Original detailed failure stdout was returned by the tool but was not saved as a file. The observations below are recorded summaries, not verbatim assertion output.",
+  "failures": [
+    {
+      "test": "rejects an old recommendation page after recommend-following-recommend with the same cursor",
+      "observation": "After returning to recommend, the previous visit's page appended obsolete content id 2 to the fresh first page."
+    },
+    {
+      "test": "keeps the current pagination lock and busy state when an obsolete page settles",
+      "observation": "An obsolete page's rejection/finally cleared the current page's busy state: loadingMore was false while the current page was still pending."
+    },
+    {
+      "test": "does not revive old authoritative callbacks after returning to the same mode",
+      "observation": "The previous visit's acceptAuthoritative callback changed the fresh feed title to obsolete authority."
+    },
+    {
+      "test": "fences an old retry callback after the original visit ends",
+      "observation": "The previous visit's retry callback started a fourth feed read, where only the three current-visit reads were expected."
+    },
+    {
+      "test": "cancels old readiness before it can send a request for the previous mode",
+      "observation": "When old readiness resolved after the mode changed, a recommend GET was sent after the current following GET."
+    },
+    {
+      "test": "does not accept account A's previous page after A-B-A in the mounted hook",
+      "observation": "The mounted hook accepted the previous account-A visit's page and authority callback after a synthetic A-B-A transition."
+    }
+  ],
+  "interpretation_limit": "The account transition case establishes a mounted-hook lifecycle defect under synthetic session changes. It does not establish a production cross-account leak; the production app's account-keyed subtree and API session fencing remain separate protections."
+}

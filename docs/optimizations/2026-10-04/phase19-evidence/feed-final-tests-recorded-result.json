@@ -1,0 +1,34 @@
+{
+  "evidence_type": "recorded_result",
+  "provenance": "Recorded from tool results already returned during Phase 19. Commands were not rerun to create this artifact. This file is not a captured raw stdout file.",
+  "workdir": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "baseline_commit": "4ad84c11459ed436d41e903679df74a1f3a7cd5d",
+  "date": "2026-10-04",
+  "verification_scope": "Local synthetic transport and DOM tests with actual request gates and public-content repository/decoder. No device, deployment, or production-network verification.",
+  "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/content-feed-lifecycle.test.tsx apps/mobile/tests/home-feed-return.test.tsx",
+  "result": {
+    "exit_code": 0,
+    "test_files_passed": 2,
+    "tests_passed": 25,
+    "new_content_feed_lifecycle_tests": 22,
+    "existing_home_feed_return_tests": 3,
+    "start_at": "21:26:51",
+    "duration_seconds": 2.51,
+    "runner": "Vitest 4.1.10",
+    "tool_chunk_id": "1f93d5"
+  },
+  "returned_stdout": "\n RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt\n\n\n Test Files  2 passed (2)\n      Tests  25 passed (25)\n   Start at  21:26:51\n   Duration  2.51s (transform 159ms, setup 0ms, import 417ms, tests 484ms, environment 1.29s)\n\n",
+  "coverage": [
+    "Six original red cases now pass.",
+    "StrictMode first setup's callbacks and readiness remain invalid after replay.",
+    "A suspended, uncommitted mode transition sends no feed GET and does not invalidate the committed feed's active page.",
+    "Accepted authority supersedes an in-flight page; stale rendered pagination callbacks cannot send from an older authority snapshot.",
+    "Authority remains current when a page settles in the same React batch.",
+    "Error and empty results retain a valid retry; retry invalidates other callbacks synchronously.",
+    "Blur, background and unmount cancel obsolete transport and suppress late results.",
+    "Current pagination failure retries the same cursor and preserves presentation evidence.",
+    "External authority refresh and resume-anchor changes invalidate previous work.",
+    "The actual repository path retains five-read and 100-work resume limits.",
+    "Following authentication errors issue no anonymous feed GET; unfollow updates all current author rows."
+  ]
+}

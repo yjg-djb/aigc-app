@@ -1,0 +1,16 @@
+{
+  "evidence_type": "recorded_result",
+  "provenance": "Recorded from tool results already returned during Phase 19. Commands were not rerun to create this artifact. This file is not a captured raw stdout file.",
+  "workdir": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "baseline_commit": "4ad84c11459ed436d41e903679df74a1f3a7cd5d",
+  "date": "2026-10-04",
+  "verification_scope": "Local synthetic transport and DOM tests with actual request gates and public-content repository/decoder. No device, deployment, or production-network verification.",
+  "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/content-feed-lifecycle.test.tsx",
+  "result": {
+    "exit_code": 0,
+    "tool_chunk_id": "48858b",
+    "reported_diagnostics": 0
+  },
+  "returned_stdout": "",
+  "explanation": "Independent strict check of the new test and its imports, including noUncheckedIndexedAccess; no production tsconfig or compiler gate was changed. skipLibCheck applies only to external declaration-file checking in this standalone command."
+}
