@@ -87,7 +87,8 @@ it("renders linked product images and prices from the repository and opens the e
   const view = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
   await view.findByRole("button", { name: `查看商品${product.name}` });
   expect(boundary.catalog).toHaveBeenCalledWith("product-A", { variantLimit: 1, reviewLimit: 1 });
-  expect(view.getByText("¥1,280")).toBeDefined(); expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
+  // RemoteImage mounts its image after the asynchronous layout measurement, later than the button.
+  expect(view.getByText("¥1,280")).toBeDefined(); expect((await view.findByAltText(`${product.name}图片`)).getAttribute("src")).toBe(product.coverUrl);
   expect(view.queryByText("product-A")).toBeNull(); expect(view.queryByText(/Request ID|权威|真实发布/)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` })); expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A");
 });
@@ -155,7 +156,7 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   expect(view.getByTestId("public-story-page").contains(view.getByTestId("related-products-bounds"))).toBe(true);
   fireEvent.click(view.getByRole("button", { name: "主导航：创作" })); expect(navigate).toHaveBeenCalledOnce();
   await view.findByRole("button", { name: `查看商品${product.name}` });
-  expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
+  expect((await view.findByAltText(`${product.name}图片`)).getAttribute("src")).toBe(product.coverUrl);
   expect(view.getByText("¥1,280")).toBeDefined(); expect(view.queryByText("商品 1")).toBeNull();
   expect(view.getAllByText("关联商品 · 1")).toHaveLength(1);
   expect(boundary.catalog).toHaveBeenCalledExactlyOnceWith("product-A", { variantLimit: 1, reviewLimit: 1 });
@@ -208,7 +209,7 @@ it("keeps unavailable voice and image search honest without recording or attachi
   let dialog = within(view.getByRole("dialog"));
   expect(dialog.getByText("语音搜索暂未开放，请输入关键词。")).toBeDefined();
   expect(dialog.queryByRole("button", { name: /开始录音|停止录音|完成录音/ })).toBeNull();
-  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]);
+  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]!);
   fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
   dialog = within(view.getByRole("dialog"));
   for (const source of ["拍照搜索", "从相册选择", "从文件选择"]) {
@@ -219,7 +220,7 @@ it("keeps unavailable voice and image search honest without recording or attachi
   }
   expect(boundary.queries.every(query => query.query === "")).toBe(true);
   expect(boundary.catalog).not.toHaveBeenCalled(); expect(openContent).not.toHaveBeenCalled(); expect(openProduct).not.toHaveBeenCalled();
-  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]);
+  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]!);
   fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
   expect(within(view.getByRole("dialog")).queryByText("图片搜索暂未开放，请输入关键词。")).toBeNull();
 });

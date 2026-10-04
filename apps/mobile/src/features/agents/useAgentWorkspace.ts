@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, prepareTryOn, taskReference,
@@ -8,15 +8,16 @@ import { agentWorkspaceCopy as copy } from "../../shared/messages/agentWorkspace
 export type AgentWorkspaceClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
 type State = {
   scopeKey: string;
+  owner: Lease | null; eventVersion: number;
   loading: boolean; busy: boolean; error: string | null; client: AgentWorkspaceClient | null;
   terms: Record<AgentKind, AgentTerms> | null; history: readonly AgentTask[]; historyAfter: string | null;
   drafts: readonly AgentDraft[]; draftsAfter: string | null; models: readonly SystemModel[]; modelsAfter: string | null;
   task: AgentTask | null; draft: AgentDraft | null; confirmed: ConfirmedDesign | null;
   submissionUnconfirmed: boolean;
 };
-const initial = (): State => ({ scopeKey: "", loading: true, busy: false, error: null, client: null, terms: null,
+const initial = (): State => ({ scopeKey: "", owner: null, eventVersion: 0, loading: true, busy: false, error: null, client: null, terms: null,
   history: [], historyAfter: null, drafts: [], draftsAfter: null, models: [], modelsAfter: null, task: null, draft: null, confirmed: null, submissionUnconfirmed: false });
-type Lease = { client: AgentWorkspaceClient | null; active: boolean; busy: boolean; fence(): void };
+type Lease = { client: AgentWorkspaceClient | null; active: boolean; busy: boolean; observation: object; eventVersion: number; fence(): void };
 export function agentWorkspaceError(error: unknown, operation: "read" | "write" = "write"): string {
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
   const code = typeof raw.code === "string" ? raw.code : "";
@@ -60,6 +61,11 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const { active, revision: focusRevision, client: transport, isActive } = useScreenRequestGate(options.enabled !== false);
   const [stored, setState] = useState(initial);
   const [revision, setRevision] = useState(0);
+  // A render may describe a new project/task without ever committing (Suspense).
+  // Only the layout effect can install a lease for this observation.
+  const observation = useMemo(() => ({ binding, agent, active, transport, isActive, canvas, projectScoped, projectId, taskId,
+    taskRevision: options.taskRevision, focusRevision, revision }), [binding, agent, active, transport, isActive, canvas, projectScoped, projectId, taskId,
+    options.taskRevision, focusRevision, revision]);
   const accountScope = `${binding}:${agent}:${projectScoped ? projectId ?? "no-project" : "all"}`;
   // A task change or foreground refresh must renew server state without replacing
   // the whole canvas with its initial loading state. Account/project changes still
@@ -74,14 +80,20 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const rejectedCanvasDrafts = useRef(new Set<string>());
   const uncertainCanvasSubmissions = useRef(new Set<string>());
   const readAttempt = useRef(0);
-  const update = (patch: Partial<State>) => setState(current => ({ ...current, ...patch }));
+  const update = useCallback((owner: Lease, patch: Partial<State>) => {
+    if (!owner.active || lease.current !== owner) return;
+    // Invalidate retained handlers synchronously, including before React commits
+    // busy/unknown/selection updates from another event in the same frame.
+    const eventVersion = ++owner.eventVersion;
+    setState(current => ({ ...current, ...patch, owner, eventVersion }));
+  }, []);
   useLayoutEffect(() => {
     if (!active) return;
     if (selectionScope.current !== accountScope) {
       selectionScope.current = accountScope; selected.current = null; canvasCommand.current = null;
       rejectedCanvasDrafts.current.clear(); uncertainCanvasSubmissions.current.clear(); readAttempt.current = 0;
     }
-    const owner: Lease = { client: null, active: true, busy: false,
+    const owner: Lease = { client: null, active: true, busy: false, observation, eventVersion: 0,
       fence() { if (!owner.active || lease.current !== owner || !isActive()) throw Error("SCREEN_NOT_ACTIVE"); } };
     lease.current = owner;
     void (async () => {
@@ -114,61 +126,72 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           // A saved draft does not say whether a previous mount already submitted it.
           uncertainCanvasSubmissions.current.add(draft.command.body.idempotencyKey);
         }
-        setState(current => ({ ...current, scopeKey, loading: false, busy: false, error: observed.error, confirmed: null, client, terms,
+        const eventVersion = ++owner.eventVersion;
+        setState(current => ({ ...current, scopeKey, owner, eventVersion, loading: false, busy: false, error: observed.error, confirmed: null, client, terms,
           history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter,
           models: models.models, modelsAfter: models.nextAfter, task: recovered,
           ...(canvas ? { draft, submissionUnconfirmed: !!canvasCommand.current } : {}),
           ...(recovered ? { draft: null, submissionUnconfirmed: false } : {}) }));
-      } catch (error) { if (owner.active) setState(current => ({ ...(current.scopeKey === scopeKey ? current : initial()),
-        scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error, "read") })); }
+      } catch (error) { if (owner.active) {
+        const eventVersion = ++owner.eventVersion;
+        setState(current => ({ ...(current.scopeKey === scopeKey ? current : initial()),
+          scopeKey, owner, eventVersion, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error, "read") }));
+      } }
     })();
     return () => { owner.active = false; if (lease.current === owner) lease.current = null; };
   }, [binding, agent, active, transport, isActive, scopeKey, accountScope, canvas, projectScoped, projectId, taskId,
-    options.taskRevision, focusRevision, revision]);
+    options.taskRevision, focusRevision, revision, observation]);
 
-  async function run(operation: (client: AgentWorkspaceClient, owner: Lease) => Promise<void>) {
-    const owner = lease.current;
-    if (!owner?.client || owner.busy || !owner.active || !isActive()) return;
-    owner.busy = true; update({ busy: true, error: null });
+  const currentOwner = useCallback(() => {
+    const owner = state.owner;
+    return active && owner?.active && owner.observation === observation && lease.current === owner
+      && owner.eventVersion === state.eventVersion && isActive() ? owner : null;
+  }, [active, state.owner, state.eventVersion, observation, isActive]);
+  const run = useCallback(async (operation: (client: AgentWorkspaceClient, owner: Lease) => Promise<void>) => {
+    const owner = currentOwner();
+    if (!owner?.client || owner.busy) return;
+    owner.busy = true; update(owner, { busy: true, error: null });
     try { await operation(owner.client, owner); }
-    catch (error) { if (owner.active) update({ error: agentWorkspaceError(error) }); }
-    finally { if (owner.active) { owner.busy = false; update({ busy: false }); } }
-  }
+    catch (error) { if (owner.active) update(owner, { error: agentWorkspaceError(error) }); }
+    finally { if (owner.active) { owner.busy = false; update(owner, { busy: false }); } }
+  }, [currentOwner, update]);
   async function reloadLists(client: AgentWorkspaceClient, owner: Lease) {
     const [history, drafts] = await Promise.all([projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(agent === "display" ? { creative: "confirmed" } : {}),
       projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts()]); owner.fence();
-    update({ history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
+    update(owner, { history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
   }
   function openTask(task: AgentTask) {
     if (state.submissionUnconfirmed && task.id !== selected.current?.id) return;
     void run(async (client, owner) => {
       const reference = taskReference(client.accountId, task), current = await client.get(reference); owner.fence();
       selected.current = reference; readAttempt.current = 0;
-      update({ task: current, draft: null, confirmed: null, submissionUnconfirmed: false });
+      update(owner, { task: current, draft: null, confirmed: null, submissionUnconfirmed: false });
     });
   }
-  const readTask = () => run(async (client, owner) => {
+  const readTask = useCallback(() => run(async (client, owner) => {
     if (!selected.current) return;
     const task = await client.get(selected.current); owner.fence();
     if (canvas) { canvasCommand.current = null; uncertainCanvasSubmissions.current.delete(task.id); }
-    update({ task, submissionUnconfirmed: false });
-  });
-  const readLatest = useRef(readTask);
-  readLatest.current = readTask;
+    update(owner, { task, submissionUnconfirmed: false });
+  }), [run, canvas, update]);
   const [pollTick, setPollTick] = useState(0);
   const shouldPoll = !!(canvas ? canvasPending(state.task) : pending(state.task));
   useEffect(() => {
     if (!active || state.loading || state.busy || state.error || !shouldPoll) return;
-    const timer = setTimeout(() => { readAttempt.current++; void readLatest.current().finally(() => setPollTick(value => value + 1)); }, Math.min(canvas ? 5_000 : 30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
+    const timer = setTimeout(() => {
+      const owner = currentOwner(); if (!owner) return;
+      readAttempt.current++;
+      void readTask().finally(() => { if (owner.active && lease.current === owner) setPollTick(value => value + 1); });
+    }, Math.min(canvas ? 5_000 : 30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
     return () => clearTimeout(timer);
-  }, [active, state.loading, state.busy, state.error, state.task?.id, state.task?.taskVersion, shouldPoll, canvas, pollTick]);
+  }, [active, state.loading, state.busy, state.error, state.task?.id, state.task?.taskVersion, shouldPoll, canvas, pollTick, currentOwner, readTask]);
 
   const saveCreative = (prompt: string, productType: string, constraints?: readonly string[]) => run(async (client, owner) => {
     if (!state.terms) return;
     const command = prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms.creative,
       { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(), ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) });
     const draft = await client.saveDraft(command); owner.fence(); selected.current = null;
-    update({ draft, task: null, confirmed: null }); await reloadLists(client, owner);
+    update(owner, { draft, task: null, confirmed: null }); await reloadLists(client, owner);
   });
   // A canvas Generate click owns the whole transaction. Observation never submits work.
   async function generateCanvas(prepare: (client: AgentWorkspaceClient, owner: Lease) => Promise<CreateCommand> | CreateCommand,
@@ -178,13 +201,13 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
       const command = canvasCommand.current ?? await prepare(client, owner);
       owner.fence(); canvasCommand.current = command;
       selected.current = null;
-      update({ submissionUnconfirmed: true, task: null, draft: null });
+      update(owner, { submissionUnconfirmed: true, task: null, draft: null });
       let stage: "save" | "submit" | "observe" = "save";
       const priorSubmissionUncertain = uncertainCanvasSubmissions.current.has(command.body.idempotencyKey);
       try {
         const draft = await client.saveDraft(command); owner.fence();
         selected.current = commandReference(command);
-        update({ draft });
+        update(owner, { draft });
         stage = "submit";
         // A later rejected retry cannot disprove an earlier request still in flight.
         uncertainCanvasSubmissions.current.add(command.body.idempotencyKey);
@@ -192,7 +215,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         stage = "observe";
         uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
         canvasCommand.current = null; readAttempt.current = 0;
-        update({ task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false });
+        update(owner, { task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false });
         onAccepted?.(receipt.item);
         await reloadLists(client, owner);
       } catch (error) {
@@ -211,8 +234,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           rejectedCanvasDrafts.current.add(command.body.idempotencyKey);
           uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
           canvasCommand.current = null; selected.current = null;
-          update({ draft: null, submissionUnconfirmed: false });
-          if (refreshTerms) { const terms = await client.policies(); owner.fence(); update({ terms }); }
+          update(owner, { draft: null, submissionUnconfirmed: false });
+          if (refreshTerms) { const terms = await client.policies(); owner.fence(); update(owner, { terms }); }
         }
         throw error;
       }
@@ -233,9 +256,9 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   }, onAccepted);
   const confirm = (onConfirmed?: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
     if (!selected.current) return;
-    const task = await client.get(selected.current); owner.fence(); update({ task });
+    const task = await client.get(selected.current); owner.fence(); update(owner, { task });
     // Source admission is immutable. Reusing its UUID recovers the same confirmation after restart.
-    const confirmed = await client.confirm(prepareConfirmation(client.accountId, task.id, task)); owner.fence(); update({ confirmed });
+    const confirmed = await client.confirm(prepareConfirmation(client.accountId, task.id, task)); owner.fence(); update(owner, { confirmed });
     onConfirmed?.(confirmed);
   });
   const confirmWork = (id: string, onConfirmed: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
@@ -247,43 +270,47 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     const command = prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms.display, state.confirmed,
       { modelId, scene: scene.trim(), outputs: modelId ? ["model_display", "scene"] : ["scene"] });
     const draft = await client.saveDraft(command); owner.fence(); selected.current = null;
-    update({ draft, task: null }); await reloadLists(client, owner);
+    update(owner, { draft, task: null }); await reloadLists(client, owner);
   });
   const submit = () => run(async (client, owner) => {
     if (!state.draft) return;
     // Install the known reference before awaiting the receipt, so refresh recovers a committed task.
     selected.current = commandReference(state.draft.command);
-    update({ submissionUnconfirmed: true });
+    update(owner, { submissionUnconfirmed: true });
     let receipt;
     try { receipt = await client.submitDraft(state.draft); }
     catch (error) {
       owner.fence();
       if (error && typeof error === "object" && "code" in error && typeof error.code === "string"
         && ["AI_AGENT_APP_PRICE_CHANGED", "AI_AGENT_DRAFT_UNAVAILABLE", "AI_AGENT_DRAFT_EXPIRED", "AI_CREDITS_INSUFFICIENT"].includes(error.code)) {
-        selected.current = null; update({ submissionUnconfirmed: false });
+        selected.current = null; update(owner, { submissionUnconfirmed: false });
       }
       throw error;
     }
     owner.fence(); readAttempt.current = 0;
-    update({ task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false }); await reloadLists(client, owner);
+    update(owner, { task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false }); await reloadLists(client, owner);
   });
   const cancel = () => run(async (client, owner) => {
     if (!selected.current) return;
-    const receipt = await client.cancel(selected.current, selected.current.id); owner.fence(); update({ task: receipt.item }); await reloadLists(client, owner);
+    const receipt = await client.cancel(selected.current, selected.current.id); owner.fence(); update(owner, { task: receipt.item }); await reloadLists(client, owner);
   });
   const more = (kind: "history" | "drafts" | "models") => run(async (client, owner) => {
     const after = state[`${kind}After`]; if (!after) return;
-    if (kind === "history") { const page = await client.history({ after, ...(agent === "display" ? { creative: "confirmed" as const } : {}) }); owner.fence(); update({ history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
-    if (kind === "drafts") { const page = await client.drafts(after); owner.fence(); update({ drafts: page.items, draftsAfter: page.nextAfter }); }
-    if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
+    if (kind === "history") { const page = await client.history({ after, ...(agent === "display" ? { creative: "confirmed" as const } : {}) }); owner.fence(); update(owner, { history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
+    if (kind === "drafts") { const page = await client.drafts(after); owner.fence(); update(owner, { drafts: page.items, draftsAfter: page.nextAfter }); }
+    if (kind === "models") { const page = await client.models(after); owner.fence(); update(owner, { models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });
   // The previous client is fenced on blur. Never hand that expired lease to
   // image/catalog readers while a fresh connection is still being established.
-  return { ...state, active, client: active && lease.current?.active && lease.current.client === state.client ? state.client : null,
+  return { ...state, active, client: active && state.owner?.active && state.owner.observation === observation ? state.client : null,
     saveCreative, saveDisplay, confirm, confirmWork, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn, resumeGeneration,
-    dismissError() { if (stored.scopeKey === scopeKey) update({ error: null }); },
-    refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },
-    openDraft(draft: AgentDraft) { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft, task: null, confirmed: null }); },
-    newRequest() { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft: null, task: null, confirmed: null, error: null }); },
+    dismissError() { const owner = currentOwner(); if (owner && state.error !== null) update(owner, { error: null }); },
+    refresh() { const owner = currentOwner(); if (!owner || owner.busy) return;
+      if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null;
+      owner.eventVersion++; setRevision(value => value + 1); },
+    openDraft(draft: AgentDraft) { const owner = currentOwner(); if (!owner || owner.busy || state.submissionUnconfirmed) return;
+      selected.current = null; update(owner, { draft, task: null, confirmed: null }); },
+    newRequest() { const owner = currentOwner(); if (!owner || owner.busy || state.submissionUnconfirmed) return;
+      selected.current = null; update(owner, { draft: null, task: null, confirmed: null, error: null }); },
   };
 }

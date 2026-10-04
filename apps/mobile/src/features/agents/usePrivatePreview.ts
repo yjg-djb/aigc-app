@@ -1,11 +1,35 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { AgentImagePreview } from "../../shared/ai/agentClient/index.ts";
 
+type PreviewValue = { owner: object; key: string; scope: PreviewScope; preview?: AgentImagePreview; error?: string };
+type PreviewScope = {
+  isCurrent(value: PreviewValue): boolean;
+  consume(value: PreviewValue): boolean;
+  publish(value: Omit<PreviewValue, "scope">): void;
+  dispose(): void;
+};
+
+// One effect owns the mutable request lease. React snapshots remain immutable.
+function createPreviewScope(notify: (value: PreviewValue) => void): PreviewScope {
+  let active = true, current: PreviewValue | null = null;
+  const scope: PreviewScope = {
+    isCurrent: value => active && current === value,
+    consume(value) { if (!scope.isCurrent(value)) return false; current = null; return true; },
+    publish(value) {
+      if (!active) return;
+      // Fence queued events before React commits the replacement frame.
+      current = { ...value, scope }; notify(current);
+    },
+    dispose() { active = false; current = null; },
+  };
+  return scope;
+}
+
 /** View-owned bytes: renew before expiry without blanking a valid frame. Never cache across owners. */
 export function usePrivatePreview(owner: object | null, key: string, read: (signal: AbortSignal) => Promise<AgentImagePreview>, errorText: string) {
   const reader = useRef(read);
   const [attempt, setAttempt] = useState(0);
-  const [value, setValue] = useState<{ owner: object; key: string; preview?: AgentImagePreview; error?: string } | null>(null);
+  const [value, setValue] = useState<PreviewValue | null>(null);
   const current = owner && value?.owner === owner && value.key === key ? value : null;
   const latest = useRef(current);
   if (value && !current) setValue(null);
@@ -15,6 +39,7 @@ export function usePrivatePreview(owner: object | null, key: string, read: (sign
   useLayoutEffect(() => {
     if (!owner || !key) return;
     const abort = new AbortController();
+    const scope = createPreviewScope(setValue), publish = scope.publish;
     let live = true, deadline = 0, transientRetries = 0, renew: ReturnType<typeof setTimeout> | undefined, expiry: ReturnType<typeof setTimeout> | undefined;
     // Manual refresh may start a new effect, but never grants a new lifetime to
     // the current pixels. Keep their original hard deadline while replacement loads.
@@ -22,8 +47,11 @@ export function usePrivatePreview(owner: object | null, key: string, read: (sign
     if (retained?.owner === owner && retained.key === key && retained.preview) {
       deadline = Date.parse(retained.preview.expiresAt);
       const remaining = deadline - Date.now();
-      if (remaining > 0) expiry = setTimeout(() => setValue({ owner, key, error: errorText }), remaining);
-      else setValue({ owner, key, error: errorText });
+      if (remaining > 0) {
+        // The retained pixels keep their deadline, but events belong to this effect.
+        publish({ owner, key, preview: retained.preview });
+        expiry = setTimeout(() => publish({ owner, key, error: errorText }), remaining);
+      } else publish({ owner, key, error: errorText });
     }
     async function load() {
       try {
@@ -34,9 +62,9 @@ export function usePrivatePreview(owner: object | null, key: string, read: (sign
         if (!Number.isFinite(remaining) || remaining <= 0) throw Error("IMAGE_EXPIRED");
         clearTimeout(expiry);
         transientRetries = 0;
-        setValue({ owner: owner!, key, preview });
+        publish({ owner: owner!, key, preview });
         // Keep the hard authorization deadline even if renewal hangs or fails.
-        expiry = setTimeout(() => setValue({ owner: owner!, key, error: errorText }), remaining);
+        expiry = setTimeout(() => publish({ owner: owner!, key, error: errorText }), remaining);
         // A source with a fixed expiry cannot be renewed indefinitely; avoid a request burst.
         if (nextDeadline > deadline && remaining > 2_000) {
           renew = setTimeout(() => { void load(); }, remaining - Math.min(10_000, remaining / 5));
@@ -51,16 +79,20 @@ export function usePrivatePreview(owner: object | null, key: string, read: (sign
           return;
         }
         // Rejected authorization or an invalid result invalidates private pixels immediately.
-        clearTimeout(expiry); setValue({ owner: owner!, key, error: errorText });
+        clearTimeout(expiry); publish({ owner: owner!, key, error: errorText });
       }
     }
     void load();
-    return () => { live = false; abort.abort(); clearTimeout(renew); clearTimeout(expiry); };
+    return () => { live = false; scope.dispose(); abort.abort(); clearTimeout(renew); clearTimeout(expiry); };
   }, [owner, key, attempt, errorText]);
   return { preview: current?.preview, error: current?.error, loading: !!owner && !!key && !current,
     retry: () => {
+      // A queued event must not borrow a later account, frame or retry attempt.
+      if (!current || latest.current !== current || !current.scope.consume(current)) return;
       setValue(value => value?.owner === owner && value.key === key && value.preview && Date.parse(value.preview.expiresAt) > Date.now() ? value : null);
       setAttempt(value => value + 1);
     },
-    onImageError: () => { if (owner && key) setValue({ owner, key, error: errorText }); } };
+    onImageError: () => {
+      if (current?.preview && latest.current === current && current.scope.isCurrent(current)) current.scope.publish({ owner: current.owner, key, error: errorText });
+    } };
 }
