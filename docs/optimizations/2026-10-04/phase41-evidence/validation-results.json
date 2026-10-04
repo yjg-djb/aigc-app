@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "f4330feb09171074800e295c4a067626052974ba",
+  "uniquePassingChecks": 970,
+  "newChecksIncluded": 25,
+  "breakdown": {
+    "nodeContracts": 940,
+    "newRecoveryHooks": 25,
+    "existingFavoriteTests": 5
+  },
+  "deduplication": "940+25+5=970; stage 30 are the same actual 30, not additional checks.",
+  "baseline": {
+    "failed": 8,
+    "passed": 2
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2275,
+    "errors": 0,
+    "warnings": 99
+  },
+  "limitations": [
+    "Mounted account/product controller only; not persistent across process restart/unmount",
+    "Current GET has no version; preserves existing current active display semantics, not proof that the original desired value remains final",
+    "Synthetic HTTP/credentials only; no live account or device proof",
+    "Account ABA/retained callback tests are also defensive boundaries"
+  ]
+}

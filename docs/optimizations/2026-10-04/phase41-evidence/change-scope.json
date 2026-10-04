@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "f4330feb09171074800e295c4a067626052974ba",
+  "baselineCommit": "0b6144a1f4acb84439c6520b2b051c876ccffa12",
+  "checkpoint": "checkpoint/uiux-42-phase41-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/market/productFavoriteController.ts",
+      "sha256": "2505d0a49aa22f74a8c86f0fc1ac442d91d0bd9d4b06b0e7b8afc7d9fecc32d3",
+      "gitBlob": "2a999b5c29d358b8cbb6f656e2e12373c123c33b"
+    },
+    {
+      "path": "apps/mobile/src/features/market/useProductFavorite.ts",
+      "sha256": "7d966f5e2b58b083d8920e8aa7814b4a3dfa42616663dc21a665a34628c80e74",
+      "gitBlob": "7fdf8602391c54316634b181d6ebb420e709fe08"
+    },
+    {
+      "path": "apps/mobile/tests/product-favorite-recovery.test.tsx",
+      "sha256": "edcc0b23a66344f38601994f0189982911eeb77e32fd9f7295c07cd021925221",
+      "gitBlob": "a978897ed707d3c4ba7ec33c2bc35be592fa093c"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI/JSX/styles",
+    "API protocol",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real favorite/account writes",
+    "automation"
+  ]
+}

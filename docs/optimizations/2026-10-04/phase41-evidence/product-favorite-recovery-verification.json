@@ -1,0 +1,202 @@
+{
+  "kind": "recorded_execution_metadata",
+  "phase": 41,
+  "recordedAt": "2026-10-04T20:51:51.771102+00:00",
+  "status": "staged_only",
+  "sourceManifest": "source-manifest.json",
+  "checkpoint": "Root will checkpoint the actual repository before applying these staged files; baseline owned-file SHA256 identities are recorded separately.",
+  "realCallPath": "PublicProductDetailScreen -> ProductDetailContent -> useProductFavorite -> createProductFavoriteController -> createProductFavorites -> single typed MobileApiClient",
+  "baseline": {
+    "tests": 10,
+    "failed": 8,
+    "passed": 2,
+    "rawLog": "product-favorite-baseline-first.log",
+    "implementation": "Exact two baseline production files overlaid, real typed client and React hook with synthetic fetch. No module or new-interface failures counted."
+  },
+  "finalRegression": {
+    "tests": 30,
+    "passed": 30,
+    "newRecoveryCases": 25,
+    "existingRegressions": 5,
+    "files": 2,
+    "rawLog": "product-favorite-regression-final.log"
+  },
+  "earlierRegressions": [
+    {
+      "rawLog": "product-favorite-regression-first.log",
+      "passed": 15
+    },
+    {
+      "rawLog": "product-favorite-regression-expanded.log",
+      "passed": 27,
+      "failed": 1,
+      "cause": "New uncommitted Suspense fixture initially read an external mutable product variable; a synchronous store render could therefore change the committed target. Corrected Probe to receive productId as a React prop, preserving the real committed-render boundary. Production did not change."
+    },
+    {
+      "rawLog": "product-favorite-regression-suspendedprops.log",
+      "passed": 28
+    }
+  ],
+  "finalStrict": {
+    "metadata": "product-favorite-strict-final.json",
+    "exitCode": 0,
+    "options": "strict and noUncheckedIndexedAccess, virtual compiler host overlays all staged source/tests on actual dependencies"
+  },
+  "finalMobileTypes": {
+    "metadata": "product-favorite-mobiletypes-final.json",
+    "exitCode": 0
+  },
+  "finalTargetLint": {
+    "metadata": "product-favorite-lint-final.json",
+    "exitCode": 0
+  },
+  "executionIndex": [
+    {
+      "metadata": "product-favorite-baseline-first.json",
+      "rawLog": "product-favorite-baseline-first.log",
+      "exitCode": 1,
+      "rawSha256": "5cb9844849e16e60dfb394221a5049bd959a526b3bdbaf259fdfda50912d749b",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-lint-final.json",
+      "rawLog": "product-favorite-lint-final.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-lint-first.json",
+      "rawLog": "product-favorite-lint-first.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-mobiletypes-final.json",
+      "rawLog": "product-favorite-mobiletypes-final.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\check-staged-types.cjs",
+        "mobiletypes"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-regression-expanded.json",
+      "rawLog": "product-favorite-regression-expanded.log",
+      "exitCode": 1,
+      "rawSha256": "ec50b1431555c55ac5902361b12d7c74033b18834610fe888b34d1aaed37ad90",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-regression-final.json",
+      "rawLog": "product-favorite-regression-final.log",
+      "exitCode": 0,
+      "rawSha256": "0eaf0c00462eab62941de953e4de3b8fc92e30f5fffd2331bbde1ffc78abde28",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-regression-first.json",
+      "rawLog": "product-favorite-regression-first.log",
+      "exitCode": 0,
+      "rawSha256": "835826a19fd86c515bdcdbe41705d1f0c0bb1a9732629b9957e79b7bc37d2604",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-regression-suspendedprops.json",
+      "rawLog": "product-favorite-regression-suspendedprops.log",
+      "exitCode": 0,
+      "rawSha256": "32c4651fec2fc8f41ddfc460d26b0603f22c094a0fef6d97444bbe38853a27a8",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-strict-final.json",
+      "rawLog": "product-favorite-strict-final.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "product-favorite-strict-first.json",
+      "rawLog": "product-favorite-strict-first.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    }
+  ],
+  "behavior": [
+    "Cache the complete typed and verified favorite result only after the set call accepts original key/replay/status/product/active. An acknowledged retry only performs GET.",
+    "Keep the original immutable key/active intent after unknown results, including later 403/409 and reconnect-read failures. A first definite write refusal can still release an unsent-or-refused intent without claiming success.",
+    "Keep owner identity on raw account binding plus product. Temporarily unavailable authorization closes and aborts the request lease while preserving local pending state, and reconnect never automatically writes.",
+    "Publish a toggle callback bound to the exact committed observation lease. Old hook callbacks and old promise finalizers cannot act on or release a new lease.",
+    "Continue to use the existing unversioned current-GET active value. Another device may have changed the favorite, so no version advancement or proof of the original final value is fabricated."
+  ],
+  "scopeAndLimits": [
+    "Only two nonvisual production TypeScript files and one new React regression file; no screen/JSX/style/control/layout/i18n changes.",
+    "25 new cases are coverage counts, not a claim of 25 distinct bugs. All five existing product-favorites assertions remain unchanged.",
+    "Pending recovery is in-memory while this account/product controller remains mounted. No durable recovery across process restart or real unmount was added.",
+    "Actual account-keyed navigation may remount on account changes. ABA tests additionally establish defensive hook isolation.",
+    "No API protocol, SDK, native configuration, dependency, build, deployment, external request, real payment or storage operation changed."
+  ]
+}

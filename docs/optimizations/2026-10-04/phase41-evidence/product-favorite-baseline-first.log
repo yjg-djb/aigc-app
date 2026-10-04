@@ -1,0 +1,145 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > saves a visible product only after its typed receipt and current GET 15ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retries only the authority GET after the exact write receipt was accepted 7ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 403 refusal 3ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 409 refusal 2ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account verify without automatic writes 5ms
+   → expected [ …(2) ] to deeply equal [ …(2) ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account refresh without automatic writes 3ms
+   → expected [ …(2) ] to deeply equal [ …(2) ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps acknowledged recovery across offline authorization and then uses GET only 3ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across focus reconnect 2ms
+   → expected "vi.fn()" to be called 2 times, but got 4 times
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across suspense reconnect 4ms
+   → expected "vi.fn()" to be called 2 times, but got 4 times
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > does not revive A callbacks after product A to B to A 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retries only the authority GET after the exact write receipt was accepted
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx:77:68
+     75|   const h = await ready(); fetcher.mockClear(); fetcher.mockImplementa…
+     76|   act(() => h.current().toggle()); await flush(); expect(h.current()).…
+     77|   act(() => h.current().toggle()); await flush(); expect(writes()).toH…
+       |                                                                    ^
+     78|   expect(h.current()).toMatchObject({ saved: true, pending: false, err…
+     79| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 403 refusal
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 409 refusal
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx:84:31
+     82|   act(() => h.current().toggle()); await flush(); const original = key…
+     83|   fetcher.mockResolvedValueOnce(error(status, 'SYNTHETIC_REFUSAL')); a…
+     84|   expect(h.current().pending).toBe(true); act(() => h.current().toggle…
+       |                               ^
+     85|   expect(writes().map(([, init]) => key(init))).toEqual([original, ori…
+     86| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account verify without automatic writes
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "7fb3aeff-b3a6-57a3-8b9a-fb6b511fcb75",
+-   "7fb3aeff-b3a6-57a3-8b9a-fb6b511fcb75",
++   "7f99ff1d-60c6-5b69-82e8-441b284798e5",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx:93:97
+     91|   act(() => { old.toggle(); h.current().toggle(); }); await flush(); e…
+     92|   boundary.session.operation = null; h.rerender(); await flush(); expe…
+     93|   act(() => h.current().toggle()); await flush(); expect(writes().map(…
+       |                                                                                                 ^
+     94| });
+     95| it('keeps acknowledged recovery across offline authorization and then …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account refresh without automatic writes
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "2c83a851-4ac3-599d-8aef-126b039a03e5",
+-   "2c83a851-4ac3-599d-8aef-126b039a03e5",
++   "946a9c27-0130-58cb-8d70-18ebe1e41915",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx:93:97
+     91|   act(() => { old.toggle(); h.current().toggle(); }); await flush(); e…
+     92|   boundary.session.operation = null; h.rerender(); await flush(); expe…
+     93|   act(() => h.current().toggle()); await flush(); expect(writes().map(…
+       |                                                                                                 ^
+     94| });
+     95| it('keeps acknowledged recovery across offline authorization and then …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps acknowledged recovery across offline authorization and then uses GET only
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx:99:68
+     97|   act(() => h.current().toggle()); await flush(); boundary.session.acc…
+     98|   boundary.session.accountRead.status = 'ready'; h.rerender(); await f…
+     99|   act(() => h.current().toggle()); await flush(); expect(writes()).toH…
+       |                                                                    ^
+    100| });
+    101| it.each(['focus', 'suspense'] as const)('closes an effective old callb…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across focus reconnect
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across suspense reconnect
+AssertionError: expected "vi.fn()" to be called 2 times, but got 4 times
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx:105:19
+    103|   if (kind === 'focus') { h.focus(false); h.focus(true); } else { h.hi…
+    104|   await flush(); const count = fetcher.mock.calls.length; act(() => ol…
+    105|   expect(fetcher).toHaveBeenCalledTimes(count); act(() => h.current().…
+       |                   ^
+    106| });
+    107| it('does not revive A callbacks after product A to B to A', async () =…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 2 passed (10)
+   Start at  04:44:25
+   Duration  1.25s (transform 173ms, setup 0ms, import 322ms, tests 46ms, environment 671ms)
+

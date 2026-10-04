@@ -1,0 +1,39 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > saves a visible product only after its typed receipt and current GET 27ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retries only the authority GET after the exact write receipt was accepted 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 403 refusal 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 409 refusal 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account verify without automatic writes 8ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account refresh without automatic writes 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps acknowledged recovery across offline authorization and then uses GET only 8ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across focus reconnect 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across suspense reconnect 11ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > does not revive A callbacks after product A to B to A 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > allows a new explicit intent after a first definite refusal, without claiming success 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps a malformed receipt unconfirmed and retries the same original key 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains an accepted receipt when a subsequent authority GET is forbidden 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > a reconnect GET refusal cannot erase the earlier unknown operation 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > preserves the existing current-GET semantics when another device removes an acknowledged favorite 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > aborts an acknowledged authority read in background and recovers by GET without an automatic write 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > preserves the original in-flight write through temporary authorization loss and ignores its late result 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > discards the old pending operation after a real sign-out rather than retaining it through null ownership 9ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > isolates actual account A to B to A and never lets the old effective callback use new credentials 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps StrictMode explicit writes single-flight and rejects an effective prior lease callback 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > an uncommitted Suspense product change does not close the current product lease 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > does not dispatch requests from a controller after unmount 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps pending memory but blocks both reads and writes for a deleted account 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > does not send A product intent using B credentials that are discovered before dispatch 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > a delayed credential read for a closed lease cannot dispatch or release the next lease flight 7ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > adds, reads, lists and removes a favorite with correct replay receipts and session binding 3ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > lost write receipt stays uncertain, and an explicit retry reuses its original key before authoritative read 2ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > duplicate taps cannot create two writes and a departed account cannot receive a late response 1ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > a save on another device cannot turn a tap on the visible save button into removal 0ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > rejects a mismatched product, missing receipt and inactive item in the private collection 1ms
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  04:50:25
+   Duration  3.55s (transform 325ms, setup 0ms, import 556ms, tests 175ms, environment 2.13s)
+

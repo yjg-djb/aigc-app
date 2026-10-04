@@ -1,0 +1,22 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\staged.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "regression",
+  "startedAt": "2026-10-04T20:46:29.194489+00:00",
+  "finishedAt": "2026-10-04T20:46:31.908523+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase41\\product-favorite-regression-first.log",
+  "sha256": "835826a19fd86c515bdcdbe41705d1f0c0bb1a9732629b9957e79b7bc37d2604",
+  "baselineSha256": {
+    "productFavoriteController.ts": "f16d5960459c983ad1e74dde327fa54200d5c95ad4211f05305c4488b17c5a85",
+    "useProductFavorite.ts": "88f759e584b21ffbace7cb2216cff102438ca59eede11c74dd8230710f3df325"
+  }
+}

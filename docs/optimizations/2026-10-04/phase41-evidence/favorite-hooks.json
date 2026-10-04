@@ -1,0 +1,20 @@
+{
+  "name": "favorite-hooks",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/product-favorite-recovery.test.tsx",
+    "apps/mobile/tests/product-favorites.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "0b6144a1f4acb84439c6520b2b051c876ccffa12",
+  "elapsedSeconds": 3.46,
+  "rawLog": "favorite-hooks.txt",
+  "rawBytes": 4554,
+  "sha256": "27ca1be1660084869627cd35819197798a0d0ac4402d05b7c3e322bad149d0a4"
+}

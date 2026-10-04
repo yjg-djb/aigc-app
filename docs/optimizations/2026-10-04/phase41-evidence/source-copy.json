@@ -1,0 +1,21 @@
+{
+  "baseline": "0b6144a1f4acb84439c6520b2b051c876ccffa12",
+  "checkpoint": "checkpoint/uiux-42-phase41-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/market/productFavoriteController.ts",
+      "stageSha256": "2505d0a49aa22f74a8c86f0fc1ac442d91d0bd9d4b06b0e7b8afc7d9fecc32d3",
+      "actualSha256": "f16d5960459c983ad1e74dde327fa54200d5c95ad4211f05305c4488b17c5a85"
+    },
+    {
+      "path": "apps/mobile/src/features/market/useProductFavorite.ts",
+      "stageSha256": "7d966f5e2b58b083d8920e8aa7814b4a3dfa42616663dc21a665a34628c80e74",
+      "actualSha256": "88f759e584b21ffbace7cb2216cff102438ca59eede11c74dd8230710f3df325"
+    },
+    {
+      "path": "apps/mobile/tests/product-favorite-recovery.test.tsx",
+      "stageSha256": "edcc0b23a66344f38601994f0189982911eeb77e32fd9f7295c07cd021925221",
+      "actualSha256": null
+    }
+  ]
+}

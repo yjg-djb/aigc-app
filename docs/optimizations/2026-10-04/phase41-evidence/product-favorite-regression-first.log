@@ -1,0 +1,24 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > saves a visible product only after its typed receipt and current GET 20ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retries only the authority GET after the exact write receipt was accepted 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 403 refusal 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > retains the original unknown intent after a later 409 refusal 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account verify without automatic writes 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps unknown payload and key through same-account refresh without automatic writes 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > keeps acknowledged recovery across offline authorization and then uses GET only 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across focus reconnect 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > closes an effective old callback across suspense reconnect 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase41/apps/mobile/tests/product-favorite-recovery.test.tsx > does not revive A callbacks after product A to B to A 2ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > adds, reads, lists and removes a favorite with correct replay receipts and session binding 2ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > lost write receipt stays uncertain, and an explicit retry reuses its original key before authoritative read 1ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > duplicate taps cannot create two writes and a departed account cannot receive a late response 0ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > a save on another device cannot turn a tap on the visible save button into removal 0ms
+ ✓ apps/mobile/tests/product-favorites.test.tsx > rejects a mismatched product, missing receipt and inactive item in the private collection 1ms
+
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+   Start at  04:46:29
+   Duration  2.13s (transform 217ms, setup 0ms, import 391ms, tests 56ms, environment 1.31s)
+
