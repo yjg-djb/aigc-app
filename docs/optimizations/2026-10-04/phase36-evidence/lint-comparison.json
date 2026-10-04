@@ -1,0 +1,15 @@
+{
+  "baseline": "phase35-evidence/lint-results.json",
+  "files": 2270,
+  "errors": 0,
+  "warnings": 100,
+  "added": [],
+  "removed": [
+    {
+      "file": "apps/mobile/src/features/commerce/useCommerceReads.ts",
+      "ruleId": "react-hooks/set-state-in-effect",
+      "severity": 1
+    }
+  ],
+  "note": "Original useCommerceReads warning no longer emitted after receiver changes; no lint settings or source exclusions changed."
+}

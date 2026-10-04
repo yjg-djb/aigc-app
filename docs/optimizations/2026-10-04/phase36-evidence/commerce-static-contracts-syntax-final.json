@@ -1,0 +1,14 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "--check",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\apps\\mobile\\scripts\\mobile-contracts.test.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 0.065,
+  "rawLog": "commerce-static-contracts-syntax-final.log",
+  "rawBytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

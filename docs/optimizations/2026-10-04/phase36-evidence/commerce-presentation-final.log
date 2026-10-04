@@ -1,0 +1,34 @@
+[
+  {
+    "relative": "apps/mobile/src/features/commerce/AddressCenterScreen.tsx",
+    "original": {
+      "jsxNodes": 5,
+      "jsxSha256": "ccef3516581b50155f01b276da688ec6239644861e090ef3e2e35e64bf1f848e",
+      "styleNodes": 1,
+      "stylesSha256": "4d703fe691c4a820573e6ecd1223cb850c5ba08533cb115c9541a9e639aa31ad"
+    },
+    "staged": {
+      "jsxNodes": 5,
+      "jsxSha256": "ccef3516581b50155f01b276da688ec6239644861e090ef3e2e35e64bf1f848e",
+      "styleNodes": 1,
+      "stylesSha256": "4d703fe691c4a820573e6ecd1223cb850c5ba08533cb115c9541a9e639aa31ad"
+    },
+    "equal": true
+  },
+  {
+    "relative": "apps/mobile/src/features/commerce/ConnectedCartScreen.tsx",
+    "original": {
+      "jsxNodes": 3,
+      "jsxSha256": "fc0b57b15249a0faa3ccbdcc5821bca1ca201796a0191d3a6128b6623076a4e9",
+      "styleNodes": 1,
+      "stylesSha256": "0ca0d079a65e6c0a951c7a12d7d4b35ba037be2c52d51a9a8390f0e08618fe48"
+    },
+    "staged": {
+      "jsxNodes": 3,
+      "jsxSha256": "fc0b57b15249a0faa3ccbdcc5821bca1ca201796a0191d3a6128b6623076a4e9",
+      "styleNodes": 1,
+      "stylesSha256": "0ca0d079a65e6c0a951c7a12d7d4b35ba037be2c52d51a9a8390f0e08618fe48"
+    },
+    "equal": true
+  }
+]

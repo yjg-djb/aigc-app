@@ -1,0 +1,85 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > binds address and cart receivers and commands to distinct authority types 2ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > updates the actual address read hook only after receipt and matching authority 30ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not claim success when its exact GET receiver was replaced during the read 9ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the unknown original operation 16ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the received original operation 10ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let a delayed empty first read replace newly accepted mutation authority 7ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through focus without automatic write or old callbacks 8ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through background without automatic write or old callbacks 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > publishes a definite refusal before its optional refresh so leaving cannot strand busy state 8ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from receipt 7ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from authority 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps a committed unknown command through an uncommitted Suspense transition 6ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not revive a formerly effective command after the account changes A-B-A 6ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the unknown original command while the same account temporarily verifies 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the received original command while the same account temporarily verifies 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a unknown original add 14ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a received original add 6ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account update-profile 9ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account verify 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account refresh 4ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account offline 4ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not use raw owner identity as authorization when deleted 3ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not use raw owner identity as authorization when signed-out 4ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > aborts authority during temporary verification and its old completion cannot clear the resumed read 5ms
+ ✓ apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let an uncommitted blocked render dispose or borrow the committed authorized lease 3ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads paid/paid from the server when returning to the foreground 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads paid/refunding from the server when returning to the foreground 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads refunded/refunded from the server when returning to the foreground 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads shipped/paid from the server when returning to the foreground 158ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads completed/paid from the server when returning to the foreground 156ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads cancelled/unpaid from the server when returning to the foreground 156ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > defers first read while background and starts once on becoming visible 79ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > defers first read while unfocused and starts once on becoming visible 79ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > cancels and rejects a late detail receipt after background 76ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > cancels and rejects a late detail receipt after unfocused 77ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > fences old responses and retry callbacks after changing account 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > fences old responses and retry callbacks after changing order 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > closes the read on unmount and ignores its delayed response 1ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic offline) 156ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic session) 157ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic missing) 156ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > resets list pagination on foreground recovery and discards the previous page in flight 234ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > stops reads after logout and verifies the account before retrying an account read failure 79ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > waits for the refreshed first page before allowing pagination with its new cursor 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > keeps the payment confirmation owner mounted while refreshing the same order after backgrounding 65ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > preserves checkout address authority across activity changes and fences it after an account change 74ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > keeps the checkout cart snapshot stable across focus changes 79ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":{"schema":"merchant-design-v1","creationId":"work-A"}} as the original or overwrites it 8ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":{"schema":"merchant-design-v2","deliveryId":"delivery-A"}} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":null} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"instructions":"保留已有制作说明"} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > finds the exact original even if a custom line precedes it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > does not confuse another product or another SKU with this selection 7ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > clears a design conflict when selecting a different available SKU 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > allows an original add after an authoritative refresh removes the conflicting line 2ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > explains the conflicting design in the existing purchase panel without advancing 73ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > survives StrictMode replay and confirms one write only after authority verification 14ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed mutation completion on unmount 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed authority completion on unmount 1ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not revive old callbacks or authority after A to B to A 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > an old finally cannot clear the next account's in-flight ticket 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > the real repository from an obsolete scope cannot send after returning to the same account 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > retains the original command and key after an unknown result and blocks replacement writes 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not publish success when the authoritative GET fails after a verified write 1ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority 17ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only 5ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403 5ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409 4ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites 3ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites 2ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account 1ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session 0ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session 0ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session 0ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden 1ms
+ ✓ apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal 6ms
+
+ Test Files  5 passed (5)
+      Tests  76 passed (76)
+   Start at  04:15:59
+   Duration  8.96s (transform 712ms, setup 0ms, import 1.52s, tests 2.92s, environment 3.54s)
+

@@ -1,0 +1,25 @@
+import { readFileSync, existsSync } from "node:fs";
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const stage = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36";
+const credential = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/src/shared/commerce/commerceSessionRepository.ts";
+export default {
+  root: actual,
+  plugins: [{ name: "phase36-stage-overlay", enforce: "pre" as const, load(id: string) {
+    const name = id.replaceAll("\\", "/").split("?")[0];
+    if (name === `${actual}/apps/mobile/src/shared/commerce/commerceSessionRepository.ts`) return readFileSync(credential, "utf8");
+    if (process.env.PHASE36_STAGED === "1" && name?.startsWith(`${actual}/apps/mobile/src/`)) {
+      const target = stage + name.slice(actual.length); if (existsSync(target)) return readFileSync(target, "utf8");
+    }
+    return null;
+  } }],
+  resolve: { alias: [
+    { find: /^\.\.\/src\//, replacement: `${actual}/apps/mobile/src/` },
+    { find: "./native-test-boundary", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: "react-native", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: "react", replacement: `${actual}/node_modules/react` },
+    { find: "react-dom", replacement: `${actual}/node_modules/react-dom` },
+    { find: "@testing-library/react", replacement: `${actual}/node_modules/@testing-library/react` },
+  ] }, esbuild: { jsx: "automatic" },
+  test: { environment: "jsdom", fileParallelism: false, include: [`${stage}/apps/mobile/tests/*.test.tsx`,
+    ...(process.env.PHASE36_REGRESSION === "1" ? ["commerce-read-lifecycle", "public-product-cart-identity"].map(name => `${actual}/apps/mobile/tests/${name}.test.tsx`) : [])] },
+};

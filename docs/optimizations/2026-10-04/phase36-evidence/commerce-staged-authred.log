@@ -1,0 +1,92 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > binds address and cart receivers and commands to distinct authority types
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > updates the actual address read hook only after receipt and matching authority
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not claim success when its exact GET receiver was replaced during the read
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the unknown original operation
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the received original operation
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let a delayed empty first read replace newly accepted mutation authority
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through focus without automatic write or old callbacks
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through background without automatic write or old callbacks
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > publishes a definite refusal before its optional refresh so leaving cannot strand busy state
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from receipt
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from authority
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps a committed unknown command through an uncommitted Suspense transition
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not revive a formerly effective command after the account changes A-B-A
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the unknown original command while the same account temporarily verifies 24ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the received original command while the same account temporarily verifies 4ms
+   → expected false to be true // Object.is equality
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a unknown original add
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a received original add
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during a same-account profile update 10ms
+   → expected false to be true // Object.is equality
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > survives StrictMode replay and confirms one write only after authority verification
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed mutation completion on unmount
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed authority completion on unmount
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not revive old callbacks or authority after A to B to A
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > an old finally cannot clear the next account's in-flight ticket
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > the real repository from an obsolete scope cannot send after returning to the same account 11ms
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > retains the original command and key after an unknown result and blocks replacement writes
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not publish success when the authoritative GET fails after a verified write
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the unknown original command while the same account temporarily verifies
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the received original command while the same account temporarily verifies
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:211:48
+    209|   expect(fetcher).toHaveBeenCalledTimes(before);
+    210|   boundary.operation = null; fetcher.mockResolvedValueOnce(list()); h.…
+    211|   expect(h.current().mutation.canRetrySameKey).toBe(true);
+       |                                                ^
+    212|   await act(async () => { expect(await blocked.retry()).toBe("failure"…
+    213|   if (mode === "unknown") fetcher.mockImplementationOnce(receipt);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during a same-account profile update
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:260:46
+    258|   expect(fetcher).toHaveBeenCalledTimes(before);
+    259|   boundary.operation = null; fetcher.mockResolvedValueOnce(cartList())…
+    260|   expect(current().mutation.canRetrySameKey).toBe(true); fetcher.mockR…
+       |                                              ^
+    261|   await act(async () => { expect(await current().retryMutation()).toBe…
+    262|   expect(view.getByTestId("cart").textContent).toBe(cartWire.id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed | 1 passed | 1 skipped (3)
+      Tests  3 failed | 1 passed | 34 skipped (38)
+   Start at  04:02:09
+   Duration  2.90s (transform 283ms, setup 0ms, import 685ms, tests 51ms, environment 1.71s)
+

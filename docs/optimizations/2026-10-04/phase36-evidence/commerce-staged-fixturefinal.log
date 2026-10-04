@@ -1,0 +1,54 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > binds address and cart receivers and commands to distinct authority types 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > updates the actual address read hook only after receipt and matching authority 25ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not claim success when its exact GET receiver was replaced during the read 12ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the unknown original operation 12ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the received original operation 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let a delayed empty first read replace newly accepted mutation authority 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through focus without automatic write or old callbacks 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through background without automatic write or old callbacks 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > publishes a definite refusal before its optional refresh so leaving cannot strand busy state 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from receipt 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from authority 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps a committed unknown command through an uncommitted Suspense transition 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not revive a formerly effective command after the account changes A-B-A 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the unknown original command while the same account temporarily verifies 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > preserves the received original command while the same account temporarily verifies 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a unknown original add 14ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a received original add 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account update-profile 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account verify 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account refresh 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > retains the actual product add acknowledgement during same-account offline 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not use raw owner identity as authorization when deleted 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not use raw owner identity as authorization when signed-out 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > aborts authority during temporary verification and its old completion cannot clear the resumed read 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let an uncommitted blocked render dispose or borrow the committed authorized lease 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority 18ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal 7ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > survives StrictMode replay and confirms one write only after authority verification 14ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed mutation completion on unmount 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed authority completion on unmount 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not revive old callbacks or authority after A to B to A 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > an old finally cannot clear the next account's in-flight ticket 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > the real repository from an obsolete scope cannot send after returning to the same account 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > retains the original command and key after an unknown result and blocks replacement writes 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not publish success when the authoritative GET fails after a verified write 1ms
+
+ Test Files  3 passed (3)
+      Tests  45 passed (45)
+   Start at  04:07:03
+   Duration  3.51s (transform 311ms, setup 0ms, import 759ms, tests 222ms, environment 2.01s)
+

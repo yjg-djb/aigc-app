@@ -1,0 +1,15 @@
+{
+  "name": "mobile-contracts",
+  "command": [
+    "node",
+    "--test",
+    "apps/mobile/scripts/mobile-contracts.test.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+  "elapsedSeconds": 5.32,
+  "rawLog": "mobile-contracts.txt",
+  "rawBytes": 80574,
+  "sha256": "584cb18d1edc990d5aa9b271beed2d32918070f83642ad5d4fc7d291a82a45ca"
+}

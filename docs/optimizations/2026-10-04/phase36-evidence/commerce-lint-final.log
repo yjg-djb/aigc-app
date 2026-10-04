@@ -1,0 +1,17 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\commerce-mutation-recovery.test.tsx
+  130:5  error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\commerce-mutation-recovery.test.tsx:130:5
+  128 |   const blocker = new Promise<void>(() => {});
+  129 |   function Harness({ suspended }: { suspended: boolean }) {
+> 130 |     observed.controller = useRecoveryController();
+      |     ^^^^^^^^ value cannot be modified
+  131 |     if (suspended) throw blocker;
+  132 |     return null;
+  133 |   }  react-hooks/immutability
+
+✖ 1 problem (1 error, 0 warnings)
+

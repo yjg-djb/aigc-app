@@ -1,0 +1,82 @@
+{
+  "kind": "staged_static_contract_verification",
+  "baseline": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+  "actualSourceUnmodified": true,
+  "file": "apps/mobile/scripts/mobile-contracts.test.mjs",
+  "changes": [
+    "Retain original pending command/key and synchronous ticket lock.",
+    "Require acknowledgement gate, exact committed receiver, boolean acceptance and raw identity separated from authorization.",
+    "Retain conflict refresh and both original write failure and classified authority-read failure."
+  ],
+  "caseCountUnchanged": true,
+  "targetCases": 2,
+  "executionBoundary": "Two exact existing test bodies executed over staged source reads. Full actual-tree Node suite remains root-owned after synchronization.",
+  "files": {
+    "staged": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\apps\\mobile\\scripts\\mobile-contracts.test.mjs",
+      "sha256": "d9bdce3f21520ee32d5bc14c519ac3dcacd293352bcdc063d6004c5f27916ee7",
+      "bytes": 280021
+    },
+    "original": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\original\\apps\\mobile\\scripts\\mobile-contracts.test.mjs",
+      "sha256": "d1f66327589a46c05f29e11e5179c2c6dd330f9b3318630839f51536a3b4d45c",
+      "bytes": 278563
+    },
+    "runner": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\run-static-contracts.py",
+      "sha256": "4ef9e0c1418e34ac56ac490e325610069d4b50b931a86365dc47523184760805",
+      "bytes": 3324
+    },
+    "assertionHarness": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-static-contracts.mjs",
+      "sha256": "e36fcaf4ac3bac2d03ea8f6499e33d69a29920292051b9be6152456399a311ee",
+      "bytes": 1908
+    }
+  },
+  "checks": [
+    {
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--test",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-static-contracts.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.16,
+      "rawLog": "commerce-static-contracts-staged-final.log",
+      "rawBytes": 299,
+      "sha256": "88828fbed0245f4675f0c6185ff0908a94962b4327cd1bea8536a35cd39dd65e"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "--check",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\apps\\mobile\\scripts\\mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.065,
+      "rawLog": "commerce-static-contracts-syntax-final.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "--stdin",
+        "--stdin-filename",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 1.051,
+      "rawLog": "commerce-static-contracts-lint-final.log",
+      "rawBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

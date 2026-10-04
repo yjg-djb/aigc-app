@@ -1,0 +1,67 @@
+{
+  "sourceCommit": "b4372ee90f3739e4515b1650e15e67ae2cd88a8b",
+  "baselineCommit": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+  "checkpoint": "checkpoint/uiux-42-phase36-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "d9bdce3f21520ee32d5bc14c519ac3dcacd293352bcdc063d6004c5f27916ee7",
+      "gitBlob": "a1a3032789037a2825cd450b7f0998cc35b34a62"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/AddressCenterScreen.tsx",
+      "sha256": "24bc78a9d1c4bfe6c89b1ec568fc4a1c2d63f95c7b1018f7571f209cbaed7be6",
+      "gitBlob": "f9d7ddfb638a3a195b56cb29caab625dea348b06"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/ConnectedCartScreen.tsx",
+      "sha256": "c8420fbda84da19ba2db092a725ed1087f9f652c4e80c5c198f58d02347b911c",
+      "gitBlob": "7e0898b0ccbd76878bd2a9b98a6ab5c2e1a8f88c"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/useCommerceMutationController.ts",
+      "sha256": "853698979f8a7c3948d732d45679bb9195856aefca2a2a0c9e7e7d3e5577f82b",
+      "gitBlob": "25889f3e4984f4d0e70e5220039593a977efef4c"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/useCommerceReads.ts",
+      "sha256": "b624d56313df37cc038556de40dcd292a3dabf67549d3451f9fc546061f54ad1",
+      "gitBlob": "9ab732b9d87921f9f322d63b6531adf17a6a1b09"
+    },
+    {
+      "path": "apps/mobile/src/features/market/usePublicProductCart.ts",
+      "sha256": "2ddcaefb032569f4e6a5aa64be01103c7e920b6b383c978ec4bfdc74a4994e82",
+      "gitBlob": "1850572fcb81bbf10b1d53418981968502b910c0"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/commerceMutationReceiver.ts",
+      "sha256": "9472c8816a11b85367030409087984f3e3c7e9f492ade01f50a476b49e05cb0d",
+      "gitBlob": "8b9ebf311024296410b7e6e0f9684c07d6dead9e"
+    },
+    {
+      "path": "apps/mobile/tests/commerce-authority-receiver.test.tsx",
+      "sha256": "793c39bb09dcac749e7f4a93feafe2f771303991f4412a2d2bf60cad5f671699",
+      "gitBlob": "a370c2e0364dc73383bfabcf5073ea799afd44c1"
+    },
+    {
+      "path": "apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx",
+      "sha256": "73e73976ca130f9b472483f6695c20ef1e8303bae5e0bcd3dfceaa66dbab8070",
+      "gitBlob": "077119205474ebf2383935ba9c46a65ffae663cb"
+    },
+    {
+      "path": "apps/mobile/tests/commerce-mutation-recovery.test.tsx",
+      "sha256": "099169b88196c63be3d9c6b439f812a20c11682bd0cfc346c825ebb7198b5d31",
+      "gitBlob": "fdc7ddad7afc545bc12e4862307178993ea2aa03"
+    }
+  ],
+  "notPerformed": [
+    "consumer JSX/styles/controls/presentation changes",
+    "native SDK/config/dependencies",
+    "schema",
+    "build",
+    "OTA",
+    "deployment",
+    "real transactions",
+    "automation"
+  ]
+}

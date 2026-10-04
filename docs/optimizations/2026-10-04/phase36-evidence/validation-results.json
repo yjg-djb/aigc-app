@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "b4372ee90f3739e4515b1650e15e67ae2cd88a8b",
+  "uniquePassingChecks": 1040,
+  "newChecksIncluded": 37,
+  "phase35ControlsIncludedInNewCases": 4,
+  "breakdown": {
+    "nodeContracts": 940,
+    "commerceLifecycle5Files": 76,
+    "credentialAuthorityRecoveryUnit3Files": 24
+  },
+  "deduplication": "940 + 76 + 24 = 1040. Stage reruns and the two adapted static cases already in 940 are not added again. Case count is not defect count.",
+  "types": "Root/mobile plus stage strict/noUnchecked passed; actual synchronized bytes identical to reviewed stage",
+  "lint": {
+    "files": 2270,
+    "errors": 0,
+    "warnings": 100
+  },
+  "limitations": [
+    "Hook-local memory only; true unmount/process restart not durable",
+    "No device or live transaction acceptance",
+    "Authority mismatch retains pending intent, not an advanced-state success inference"
+  ]
+}

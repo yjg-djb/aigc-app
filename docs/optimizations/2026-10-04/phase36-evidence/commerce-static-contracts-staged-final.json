@@ -1,0 +1,14 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "--test",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-static-contracts.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 0.16,
+  "rawLog": "commerce-static-contracts-staged-final.log",
+  "rawBytes": 299,
+  "sha256": "88828fbed0245f4675f0c6185ff0908a94962b4327cd1bea8536a35cd39dd65e"
+}

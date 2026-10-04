@@ -1,0 +1,470 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-04T20:11:05.905414+00:00",
+  "scope": "Phase36 stage-only commerce mutation recovery; no actual source copy, build, deployment, network service or native changes.",
+  "initialAuditHead": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "parentReportedCheckpoint36": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+  "filesManifest": "source-manifest.json",
+  "productionFiles": 6,
+  "testFiles": 4,
+  "sourceArchiveNote": "Some archived original test files normalize CRLF while being read for fixture adaptation. Manifest originalSha256 is the exact unchanged actual-file byte hash, not the normalized archive hash. Original/source comparison also verified text identity.",
+  "prerequisite": {
+    "phase": 35,
+    "sourceCommit": "dd238c63daa694ed39b460ae6b398aed7ce40806",
+    "overlay": "../uiux42-phase35/apps/mobile/src/shared/commerce/commerceSessionRepository.ts",
+    "overlaySha256": "d50614b1c26f2874c421fca216117a96b6b381e399d06614a974ccb8de45275a",
+    "note": "Baseline and staged runs both use the already-fixed credential fence. Four credential controls in the broad harness belong to Phase35 and are not Phase36 defects."
+  },
+  "behaviorEvidence": [
+    {
+      "raw": "commerce-baseline-first.log",
+      "passed": 6,
+      "failed": 13,
+      "total": 19,
+      "note": "Actual baseline commerce hooks with Phase35 credential overlay."
+    },
+    {
+      "raw": "commerce-baseline-expanded.log",
+      "passed": 8,
+      "failed": 18,
+      "total": 26,
+      "note": "Expanded genuine behavior baseline; not an import/API failure."
+    },
+    {
+      "raw": "commerce-staged-expanded.log",
+      "passed": 25,
+      "failed": 1,
+      "total": 26,
+      "note": "Definite409 optional refresh interrupted after pending cleared stranded submitting; fixed by publishing refusal before the optional read."
+    },
+    {
+      "raw": "commerce-staged-second.log",
+      "passed": 26,
+      "failed": 0,
+      "total": 26
+    },
+    {
+      "raw": "commerce-regression-first.log",
+      "passed": 66,
+      "failed": 0,
+      "total": 66,
+      "note": "Preserved before same-account authorization expansion."
+    },
+    {
+      "raw": "commerce-staged-authred.log",
+      "passed": 1,
+      "failed": 3,
+      "skipped": 34,
+      "total": 38,
+      "note": "Real verify/profile transitions lost unknown or acknowledged intent. Matching stage/test source archived in auth-before-apps."
+    },
+    {
+      "raw": "commerce-regression-auth.log",
+      "passed": 75,
+      "failed": 1,
+      "total": 76,
+      "note": "New Suspense fixture let mutable mock provider candidate leak into a later committed render; corrected by cancelling candidate before using old committed callback. Production unchanged by this fixture correction."
+    },
+    {
+      "raw": "commerce-regression-final.log",
+      "passed": 76,
+      "failed": 0,
+      "total": 76
+    },
+    {
+      "raw": "commerce-staged-fixturefinal.log",
+      "passed": 45,
+      "failed": 0,
+      "total": 45,
+      "note": "After test-only layout observation lint fix; other31 and all production unchanged from final76."
+    }
+  ],
+  "finalCounts": {
+    "uniqueReactTests": 76,
+    "newAuthorityReceiver": 25,
+    "newBroadRecovery": 12,
+    "existingController": 8,
+    "existingReadLifecycle": 22,
+    "existingPublicProductCart": 9,
+    "newCases": 37,
+    "phase35CredentialControlsWithinNewCases": 4,
+    "note": "Case count is not defect count."
+  },
+  "finalChecks": {
+    "strictNoUnchecked": {
+      "metadata": "commerce-strict-fixturefinal.json",
+      "exitCode": 0
+    },
+    "mobileTypes": {
+      "metadata": "commerce-mobiletypes-final.json",
+      "exitCode": 0
+    },
+    "targetLint": {
+      "metadata": "commerce-lint-fixturefinal.json",
+      "exitCode": 0
+    },
+    "twoExistingStaticContractCases": {
+      "metadata": "commerce-static-contracts-verification.json",
+      "passed": 2,
+      "note": "Stage source overlay only. Root will run the entire actual Node suite after authorized synchronization."
+    },
+    "jsxAndStyleIdentity": {
+      "metadata": "commerce-presentation-final.json",
+      "exitCode": 0
+    }
+  },
+  "strictConfiguration": {
+    "runner": "check-staged-types.cjs",
+    "configuration": "strict + noUncheckedIndexedAccess, ES2022, Bundler, react-jsx; compiler host maps stage onto actual paths; no actual file output",
+    "exactCommand": [
+      "node",
+      "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/check-staged-types.cjs",
+      "strict"
+    ],
+    "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt"
+  },
+  "earlierCheckFailures": [
+    {
+      "raw": "commerce-lint-first.log",
+      "exitCode": 1,
+      "reason": "One broad test render assignment violated react-hooks/globals."
+    },
+    {
+      "raw": "commerce-lint-final.log",
+      "exitCode": 1,
+      "reason": "Replacing assignment with a holder still violated react-hooks/immutability; fixed with committed useLayoutEffect observation, no disabled checks."
+    },
+    {
+      "raw": "commerce-static-contracts-staged.log",
+      "exitCode": 1,
+      "reason": "Static-case extraction harness did not normalize CRLF and failed before executing either case; corrected harness passed2. This is not a production behavior failure."
+    },
+    {
+      "raw": "commerce-staged-first.log",
+      "rawSha256": "6a2aa4194ab4521e96c6e8293f0c2f0892297552ed942a7e2d2d73f2bebd3b19",
+      "observedVitestSummary": "19 passed",
+      "wrapperExitCode": 1,
+      "childExitCodeMetadata": null,
+      "reason": "Initial runner attempted to hash an archived fixture as an actual source and failed after capturing output. Raw retained; no invented child exit metadata."
+    }
+  ],
+  "semantics": [
+    "Acknowledged means typed key/status/shape, not input field proof. verifyAuthority still runs on every fresh authority response.",
+    "After acknowledged write, explicit retry reads only. Unknown retries retain the original command and idempotency key, including later403/409.",
+    "Each authority GET captures the current committed typed receiver; only the same still-current receiver may accept it and report success.",
+    "Raw session identity owns the in-memory pending intent. Authorized receiver plus foreground/focus lease gates requests. Temporary verification/offline closes and aborts the old request lease without discarding the intent.",
+    "Logout/raw identity change disposes the old owner. Same-account verified return uses a new lease; old callbacks do not revive.",
+    "COMMERCE_AUTHORITY_MISMATCH never broadly releases acknowledged/unknown intent. No advanced-state inference was added.",
+    "Recovery is local to the still-mounted hook, including Suspense reconnection; no durable process/unmount recovery is claimed.",
+    "Both modified TSX JSX subtrees and StyleSheet calls are text-identical after line-ending normalization; no controls, layout, styles or native configuration changed."
+  ],
+  "executions": [
+    {
+      "metadata": "commerce-baseline-expanded.json",
+      "rawLog": "commerce-baseline-expanded.log",
+      "exitCode": 1,
+      "rawBytes": 23091,
+      "rawSha256": "1890a56f347c8fa0f60ce50dd06bed94ef2687f306a72180ddc9f15ed5744053",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-baseline-first.json",
+      "rawLog": "commerce-baseline-first.log",
+      "exitCode": 1,
+      "rawBytes": 17254,
+      "rawSha256": "099c7ecb1255d0e9b022982218e05b7dbf2ebdb90c8fe26814d4bc7d3819b609",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-lint-final.json",
+      "rawLog": "commerce-lint-final.log",
+      "exitCode": 1,
+      "rawBytes": 730,
+      "rawSha256": "7136d11eb54c74b9b0de5e18b371af07ee5ea825df4424469db98e1cfb3a63c6",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-lint.cjs"
+      ]
+    },
+    {
+      "metadata": "commerce-lint-first.json",
+      "rawLog": "commerce-lint-first.log",
+      "exitCode": 1,
+      "rawBytes": 1102,
+      "rawSha256": "2eac072346071f740f050d27501974a11fb5c21e6b5b1d2c600e12cb5e046b30",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-lint.cjs"
+      ]
+    },
+    {
+      "metadata": "commerce-lint-fixturefinal.json",
+      "rawLog": "commerce-lint-fixturefinal.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-lint.cjs"
+      ]
+    },
+    {
+      "metadata": "commerce-mobiletypes-final.json",
+      "rawLog": "commerce-mobiletypes-final.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-types.cjs",
+        "mobiletypes"
+      ]
+    },
+    {
+      "metadata": "commerce-mobiletypes-first.json",
+      "rawLog": "commerce-mobiletypes-first.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-types.cjs",
+        "mobiletypes"
+      ]
+    },
+    {
+      "metadata": "commerce-presentation-final.json",
+      "rawLog": "commerce-presentation-final.log",
+      "exitCode": 0,
+      "rawBytes": 1187,
+      "rawSha256": "92d993aa9dba088d0cf86f1647d2c895547fe8ffa8095c3e4ec55c6b365734f7",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-presentation.cjs"
+      ]
+    },
+    {
+      "metadata": "commerce-presentation-first.json",
+      "rawLog": "commerce-presentation-first.log",
+      "exitCode": 0,
+      "rawBytes": 1187,
+      "rawSha256": "92d993aa9dba088d0cf86f1647d2c895547fe8ffa8095c3e4ec55c6b365734f7",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-presentation.cjs"
+      ]
+    },
+    {
+      "metadata": "commerce-regression-auth.json",
+      "rawLog": "commerce-regression-auth.log",
+      "exitCode": 1,
+      "rawBytes": 16304,
+      "rawSha256": "3b9da3f9c769619b680716924889c5284ce8d82218bf6d1f2359ca36c5aaa865",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-regression-final.json",
+      "rawLog": "commerce-regression-final.log",
+      "exitCode": 0,
+      "rawBytes": 15095,
+      "rawSha256": "8f17de75781bce4016290150da15ec7688bb96d847492decbc7eebf9024a568b",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-regression-first.json",
+      "rawLog": "commerce-regression-first.log",
+      "exitCode": 0,
+      "rawBytes": 12801,
+      "rawSha256": "2fb50b8d47e5c5a56297a94d3a38026fb0b71ff18852d64d4df75ed3f2b6c91b",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-staged-authred.json",
+      "rawLog": "commerce-staged-authred.log",
+      "exitCode": 1,
+      "rawBytes": 11310,
+      "rawSha256": "04582ddac9e722a44c25784bd823238e121dff454542afa5f4307a0e8ef63b81",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose",
+        "-t",
+        "same.account"
+      ]
+    },
+    {
+      "metadata": "commerce-staged-expanded.json",
+      "rawLog": "commerce-staged-expanded.log",
+      "exitCode": 1,
+      "rawBytes": 7279,
+      "rawSha256": "84b2da324eef978dab04c52cb2b30958b134d295253166b59e5aff1cd82fff6e",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-staged-fixturefinal.json",
+      "rawLog": "commerce-staged-fixturefinal.log",
+      "exitCode": 0,
+      "rawBytes": 10537,
+      "rawSha256": "b28c65d495626cece295ddcfe418614d4fcff04ba795bae318d466eacdb36ef6",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-staged-second.json",
+      "rawLog": "commerce-staged-second.log",
+      "exitCode": 0,
+      "rawBytes": 6127,
+      "rawSha256": "b3dc2ed56774ed47fd513846cbf2111cac9452f9e13f2d7edfa344574018014e",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+        "--reporter=verbose"
+      ]
+    },
+    {
+      "metadata": "commerce-static-contracts-lint-final.json",
+      "rawLog": "commerce-static-contracts-lint-final.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "--stdin",
+        "--stdin-filename",
+        "apps/mobile/scripts/mobile-contracts.test.mjs"
+      ]
+    },
+    {
+      "metadata": "commerce-static-contracts-staged-final.json",
+      "rawLog": "commerce-static-contracts-staged-final.log",
+      "exitCode": 0,
+      "rawBytes": 299,
+      "rawSha256": "88828fbed0245f4675f0c6185ff0908a94962b4327cd1bea8536a35cd39dd65e",
+      "argv": [
+        "node",
+        "--test",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-static-contracts.mjs"
+      ]
+    },
+    {
+      "metadata": "commerce-static-contracts-staged.json",
+      "rawLog": "commerce-static-contracts-staged.log",
+      "exitCode": 1,
+      "rawBytes": 1004,
+      "rawSha256": "564afa51cca640eaa54d0c2f25b611a48d78ff9817106c79e2ca640d620155c6",
+      "argv": [
+        "node",
+        "--test",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-static-contracts.mjs"
+      ]
+    },
+    {
+      "metadata": "commerce-static-contracts-syntax-final.json",
+      "rawLog": "commerce-static-contracts-syntax-final.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "--check",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\apps\\mobile\\scripts\\mobile-contracts.test.mjs"
+      ]
+    },
+    {
+      "metadata": "commerce-strict-final.json",
+      "rawLog": "commerce-strict-final.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-types.cjs",
+        "strict"
+      ]
+    },
+    {
+      "metadata": "commerce-strict-first.json",
+      "rawLog": "commerce-strict-first.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-types.cjs",
+        "strict"
+      ]
+    },
+    {
+      "metadata": "commerce-strict-fixturefinal.json",
+      "rawLog": "commerce-strict-fixturefinal.log",
+      "exitCode": 0,
+      "rawBytes": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\check-staged-types.cjs",
+        "strict"
+      ]
+    }
+  ],
+  "emptyLogs": "Successful type/lint commands emit no output. Zero-byte raw files are captured real execution outputs with exit metadata; none were manufactured.",
+  "review": {
+    "agent": "/root/creation_display_audit",
+    "result": "Final76 source/tests independently read; no new business blocker. Static mobile-contract test adaptation is separately owned and indexed in its metadata."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\staged-commerce.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "mode": "regression",
+  "phase35CredentialOverlay": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase35\\apps\\mobile\\src\\shared\\commerce\\commerceSessionRepository.ts",
+  "startedAt": "2026-10-04T20:04:39.004465+00:00",
+  "finishedAt": "2026-10-04T20:04:47.200830+00:00",
+  "exitCode": 1,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase36\\commerce-regression-auth.log",
+  "sha256": "3b9da3f9c769619b680716924889c5284ce8d82218bf6d1f2359ca36c5aaa865",
+  "actualSourceHashes": {
+    "apps\\mobile\\tests\\commerce-mutation-controller-lifecycle.test.tsx": "e17776273914a7b67eb8d2571b5880ba00aeb3827c31452da6083862aaebf8ed",
+    "apps\\mobile\\src\\features\\commerce\\AddressCenterScreen.tsx": "bce35a55df2b833b4fc00e989ef1852e8997feb36f01c27e53f578664856d103",
+    "apps\\mobile\\src\\features\\commerce\\ConnectedCartScreen.tsx": "a200eda556b1f9166026bdc745c17a1adc3634cd5a9e40ef334bed3cacb4e77c",
+    "apps\\mobile\\src\\features\\commerce\\useCommerceMutationController.ts": "2265917246d809f9d99b233ff5b1263e3458ab5701c0de75dcaca1c9705cf3b9",
+    "apps\\mobile\\src\\features\\commerce\\useCommerceReads.ts": "6fab6e4aa52c9d176669cf36906d74b06c4d8a8269b75c7ddf95e3c711a0a405",
+    "apps\\mobile\\src\\features\\market\\usePublicProductCart.ts": "d95287f104c8f8fb9a470260ccacd50ce168cb06ec8c736dac6eef6bec76539a"
+  }
+}

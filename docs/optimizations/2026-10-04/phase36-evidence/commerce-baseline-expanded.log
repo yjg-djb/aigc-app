@@ -1,0 +1,345 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > updates the actual address read hook only after receipt and matching authority 21ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not claim success when its exact GET receiver was replaced during the read 8ms
+   → expected 'success' to be 'failure' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the unknown original operation 9ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the received original operation 4ms
+   → expected false to be true // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let a delayed empty first read replace newly accepted mutation authority 3ms
+   → expected 'failure' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through focus without automatic write or old callbacks 3ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through background without automatic write or old callbacks 2ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > publishes a definite refusal before its optional refresh so leaving cannot strand busy state 2ms
+   → expected true to be false // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from receipt 4ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(3) }
+(11 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from authority 2ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(3) }
+(11 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps a committed unknown command through an uncommitted Suspense transition 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not revive a formerly effective command after the account changes A-B-A 3ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a unknown original add 11ms
+   → expected 'failure' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a received original add 4ms
+   → expected 'failure' to be 'success' // Object.is equality
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority 14ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only 7ms
+   → expected [ 'POST', 'GET', 'POST', 'GET' ] to deeply equal [ 'POST', 'GET', 'GET' ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403 4ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(8 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409 3ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites 3ms
+   → expected [ 'POST', 'GET', 'POST', 'GET' ] to deeply equal [ 'POST', 'GET', 'GET' ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites 1ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session 0ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden 2ms
+   → expected 'success' to be 'failure' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal 4ms
+   → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not claim success when its exact GET receiver was replaced during the read
+AssertionError: expected 'success' to be 'failure' // Object.is equality
+
+Expected: "failure"
+Received: "success"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:92:77
+     90|   act(() => { work = h.current().mutation.execute(command(h.current().…
+     91|   act(() => h.current().addresses.retry()); await flush(); expect(h.vi…
+     92|   await act(async () => { pending.resolve(list([wire])); expect(await …
+       |                                                                             ^
+     93|   expect(h.current().mutation.canRetrySameKey).toBe(true); expect(writ…
+     94|   fetcher.mockResolvedValueOnce(list([wire]));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the unknown original operation
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > uses a new committed read receiver after Suspense with the received original operation
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:107:48
+    105|   h.hide(); fetcher.mockResolvedValueOnce(list()); h.reveal(); await f…
+    106|   expect(h.view.getByTestId("addresses").textContent).toBe("empty");
+    107|   expect(h.current().mutation.canRetrySameKey).toBe(true);
+       |                                                ^
+    108|   if (stage === "unknown") fetcher.mockImplementationOnce(receipt);
+    109|   fetcher.mockResolvedValueOnce(list([wire]));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > does not let a delayed empty first read replace newly accepted mutation authority
+AssertionError: expected 'failure' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "failure"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:123:70
+    121|   h.hide(); const first = deferred<Response>(); fetcher.mockReturnValu…
+    122|   fetcher.mockImplementationOnce(receipt).mockResolvedValueOnce(list([…
+    123|   await act(async () => { expect(await h.current().mutation.retry()).t…
+       |                                                                      ^
+    124|   await act(async () => { first.resolve(list()); await settle(); });
+    125|   expect(h.view.getByTestId("addresses").textContent).toBe(wire.id); e…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through focus without automatic write or old callbacks
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > keeps an unknown command through background without automatic write or old callbacks
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:133:91
+    131|   const originalKey = key(writes()[0]?.[1]);
+    132|   if (mode === "focus") h.focus(false); else act(() => { AppState.curr…
+    133|   await act(async () => { expect(await old.retry()).toBe("failure"); }…
+       |                                                                                           ^
+    134|   if (mode === "focus") h.focus(true); else act(() => { AppState.curre…
+    135|   await flush(); expect(writes()).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > publishes a definite refusal before its optional refresh so leaving cannot strand busy state
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:147:37
+    145|   act(() => { work = h.current().mutation.execute(command(h.current().…
+    146|   h.focus(false); h.focus(true); await flush();
+    147|   expect(h.current().mutation.busy).toBe(false); expect(h.current().mu…
+       |                                     ^
+    148|   fetcher.mockImplementationOnce(receipt).mockResolvedValueOnce(list([…
+    149|   await act(async () => { expect(await h.current().mutation.execute(co…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from receipt
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > never releases an acknowledged command because COMMERCE_AUTHORITY_MISMATCH came from authority
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(3) }
+(11 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "authorityRefreshed": false,
+    "code": "COMMERCE_AUTHORITY_MISMATCH",
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:159:41
+    157|   const h = mount(); await flush();
+    158|   await act(async () => { expect(await h.current().mutation.execute(co…
+    159|   expect(h.current().mutation.feedback).toMatchObject({ status: "failu…
+       |                                         ^
+    160|   expect(h.current().mutation.reset()).toBe(false); expect(h.view.getB…
+    161|   fetcher.mockResolvedValueOnce(list([wrong]));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a unknown original add
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx > restores the actual public-product cart after Suspense with a received original add
+AssertionError: expected 'failure' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "failure"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-authority-receiver.test.tsx:211:67
+    209|   if (mode === "unknown") fetcher.mockImplementationOnce(async (_url, …
+    210|   fetcher.mockResolvedValueOnce(cartList([cartWire]));
+    211|   await act(async () => { expect(await current().retryMutation()).toBe…
+       |                                                                   ^
+    212|   expect(view.getByTestId("cart").textContent).toBe(cartWire.id);
+    213|   expect(writes().map(([, options]) => key(options))).toEqual(mode ===…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only
+AssertionError: expected [ 'POST', 'GET', 'POST', 'GET' ] to deeply equal [ 'POST', 'GET', 'GET' ]
+
+- Expected
++ Received
+
+  [
+    "POST",
+    "GET",
++   "POST",
+    "GET",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:75:21
+     73|   fetcher.mockImplementation(success);
+     74|   await act(async () => { expect(await hook.result.current.retry()).to…
+     75|   expect(methods()).toEqual(['POST', 'GET', 'GET']); expect(accepted).…
+       |                     ^
+     76| });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(8 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "none",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:84:40
+     82|   fetcher.mockImplementationOnce(async () => reject(status));
+     83|   await act(async () => { await hook.result.current.retry(); });
+     84|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+       |                                        ^
+     85|   const before = keys().length;
+     86|   await act(async () => { hook.result.current.reset(); await hook.resu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:84:40
+     82|   fetcher.mockImplementationOnce(async () => reject(status));
+     83|   await act(async () => { await hook.result.current.retry(); });
+     84|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+       |                                        ^
+     85|   const before = keys().length;
+     86|   await act(async () => { hook.result.current.reset(); await hook.resu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites
+AssertionError: expected [ 'POST', 'GET', 'POST', 'GET' ] to deeply equal [ 'POST', 'GET', 'GET' ]
+
+- Expected
++ Received
+
+  [
+    "POST",
+    "GET",
++   "POST",
+    "GET",
+  ]
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:100:21
+     98|   fetcher.mockImplementation(success);
+     99|   await act(async () => { expect(await hook.result.current.retry()).to…
+    100|   expect(methods()).toEqual(['POST', 'GET', 'GET']);
+       |                     ^
+    101| });
+    102|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:97:40
+     95|   const hook = renderHook(useRecoveryController, { wrapper });
+     96|   await act(async () => { await hook.result.current.execute(command())…
+     97|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+       |                                        ^
+     98|   fetcher.mockImplementation(success);
+     99|   await act(async () => { expect(await hook.result.current.retry()).to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden
+AssertionError: expected 'success' to be 'failure' // Object.is equality
+
+Expected: "failure"
+Received: "success"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:122:80
+    120| it('rejects an action while its screen is hidden', async () => {
+    121|   focused = false; fetcher.mockImplementation(success); const hook = r…
+    122|   await act(async () => { expect(await hook.result.current.execute(com…
+       |                                                                                ^
+    123|   expect(fetcher).not.toHaveBeenCalled();
+    124| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase36/apps/mobile/tests/commerce-mutation-recovery.test.tsx:139:37
+    137|   await act(async () => { await current().execute(command()); });
+    138|   const key = keys()[0]; view.rerender(tree(true)); view.rerender(tree…
+    139|   expect(current().canRetrySameKey).toBe(true); fetcher.mockImplementa…
+       |                                     ^
+    140|   await act(async () => { expect(await current().retry()).toBe('succes…
+    141|   expect(keys()).toEqual([key, key]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/18]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  18 failed | 8 passed (26)
+   Start at  03:53:27
+   Duration  2.18s (transform 251ms, setup 0ms, import 537ms, tests 121ms, environment 1.19s)
+

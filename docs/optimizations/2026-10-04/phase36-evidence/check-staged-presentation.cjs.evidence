@@ -1,0 +1,23 @@
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const ts = require(`${actual}/node_modules/typescript`);
+function capture(path) {
+  const source = ts.createSourceFile(path, fs.readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const jsx = [], styles = [];
+  function visit(node) {
+    if (ts.isJsxElement(node) || ts.isJsxFragment(node) || ts.isJsxSelfClosingElement(node)) { jsx.push(node.getText(source).replaceAll('\r\n', '\n')); return; }
+    if (ts.isCallExpression(node) && node.expression.getText(source) === 'StyleSheet.create') styles.push(node.getText(source).replaceAll('\r\n', '\n'));
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  const hash = values => crypto.createHash('sha256').update(JSON.stringify(values)).digest('hex');
+  return { jsxNodes: jsx.length, jsxSha256: hash(jsx), styleNodes: styles.length, stylesSha256: hash(styles) };
+}
+const evidence = ['AddressCenterScreen', 'ConnectedCartScreen'].map(name => {
+  const relative = `apps/mobile/src/features/commerce/${name}.tsx`;
+  const original = capture(`${__dirname}/original/${relative}`), staged = capture(`${__dirname}/${relative}`);
+  if (JSON.stringify(original) !== JSON.stringify(staged)) throw Error(`Presentation changed: ${relative}`);
+  return { relative, original, staged, equal: true };
+});
+process.stdout.write(JSON.stringify(evidence, null, 2) + '\n');

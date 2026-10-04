@@ -1,0 +1,20 @@
+{
+  "name": "full-lint",
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--format",
+    "json"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+  "elapsedSeconds": 73.08,
+  "rawLog": "full-lint.txt",
+  "rawBytes": 1471640,
+  "sha256": "79623e8c7746445820f72fc4a07700fb84b1a28040e1bbde0d306688407bd509",
+  "files": 2270,
+  "errors": 0,
+  "warnings": 100
+}
