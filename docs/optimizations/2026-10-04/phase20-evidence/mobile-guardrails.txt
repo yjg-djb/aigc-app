@@ -1,0 +1,4 @@
+移动端架构门禁警告：
+移动端架构门禁通过：已检查 apps/mobile 依赖、网络入口、文件规模、导入边界和 SDK 状态。
+- apps/mobile/src/platform/auth/mobileOidcAdapter.ts 有 526 行，已超过职责审查阈值 500
+- apps/mobile/App.tsx 有 513 行，已超过职责审查阈值 500

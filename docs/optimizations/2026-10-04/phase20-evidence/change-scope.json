@@ -1,0 +1,19 @@
+{
+  "baselineCommit": "86e0ea96fa3013f7000706a447142e695cf0d1bd",
+  "sourceCommit": "ab31dcc1799643389cadc966a1df3da6c666bfaa",
+  "productionFiles": [
+    "apps/mobile/src/features/create/useAiDesignDraft.ts",
+    "apps/mobile/src/features/create/useAiDesignList.ts"
+  ],
+  "newTestFiles": [
+    "apps/mobile/tests/ai-design-draft-lifecycle.test.tsx",
+    "apps/mobile/tests/ai-design-list-lifecycle.test.tsx"
+  ],
+  "productionUiFilesChanged": false,
+  "sharedControllerChanged": false,
+  "networkClientChanged": false,
+  "packageOrLockfileChanged": false,
+  "compilerOrLintConfigurationChanged": false,
+  "nativeSdkOrConfigurationChanged": false,
+  "imageAssetsChanged": false
+}

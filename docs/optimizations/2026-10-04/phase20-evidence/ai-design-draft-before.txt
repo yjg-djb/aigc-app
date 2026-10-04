@@ -1,0 +1,117 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second create is blocked before a fast focus return 16ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second restore is blocked before a fast focus return 2ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second intent is blocked before a fast focus return 2ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second refresh is blocked before a fast focus return 2ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second retry is blocked before a fast focus return 2ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second lookup is blocked before a fast focus return 1ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > waits for the real pending write across an immediate background/foreground pair 1ms
+   → expected [] to have a length of 1 but got +0
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > rereads a restored session after a blocked operation and immediate focus return 1ms
+   → expected "vi.fn()" to be called 2 times, but got 1 times
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > rereads authority after an interrupted intent without automatically replaying the intent 2ms
+   → expected "vi.fn()" to be called 2 times, but got 1 times
+ × apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > continues waiting when a valid explicit read starts as the old operation settles 1ms
+   → expected "vi.fn()" to be called 3 times, but got 2 times
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > cancels the old resume wait after a second blur 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > cancels the old resume wait after a second account 3ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > cancels the old resume wait after a second unmount 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > restarts an interrupted automatic lookup on the next return without replaying a POST 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > keeps an unverified creation pending and retries only on explicit action with the original key 1ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > does not mount-write under StrictMode or revive a discarded effect's callback 2ms
+ ✓ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > does not let a suspended account replacement disturb the current draft's authority 12ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second create is blocked before a fast focus return
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second restore is blocked before a fast focus return
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second intent is blocked before a fast focus return
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second refresh is blocked before a fast focus return
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second retry is blocked before a fast focus return
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > retains the real creation in flight when a second lookup is blocked before a fast focus return
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx:60:21
+     58|   act(() => { void blocked(hook.result.current); });
+     59|   focused = false; hook.rerender(); focused = true; hook.rerender(); a…
+     60|   expect(lookups()).toHaveLength(1);
+       |                     ^
+     61|   expect(lookups()[0]![0]).toContain(`/by-idempotency/${key}`);
+     62|   expect(posts()).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > waits for the real pending write across an immediate background/foreground pair
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx:72:21
+     70|   act(() => { void hook.result.current.refresh(); });
+     71|   activity("background"); activity("active"); await flush();
+     72|   expect(lookups()).toHaveLength(1); expect(posts()).toHaveLength(1);
+       |                     ^
+     73|   expect(hook.result.current.state.phase).toBe("ready");
+     74| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > rereads a restored session after a blocked operation and immediate focus return
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ ❯ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx:82:29
+     80|   act(() => { void hook.result.current.saveIntent("busy read"); });
+     81|   focused = false; hook.rerender(); focused = true; hook.rerender(); a…
+     82|   expect(transport.request).toHaveBeenCalledTimes(2);
+       |                             ^
+     83|   expect(hook.result.current.state).toMatchObject({ phase: "ready", se…
+     84|   expect(transport.requestWithMetadata).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > rereads authority after an interrupted intent without automatically replaying the intent
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ ❯ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx:96:29
+     94|   act(() => { void hook.result.current.restore(id); });
+     95|   focused = false; hook.rerender(); focused = true; hook.rerender(); a…
+     96|   expect(transport.request).toHaveBeenCalledTimes(2); expect(posts()).…
+       |                             ^
+     97|   expect(hook.result.current.state.pending).toMatchObject({ operation:…
+     98|   expect(hook.result.current.state.phase).toBe("unconfirmed");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+ FAIL  apps/mobile/tests/ai-design-draft-lifecycle.test.tsx > continues waiting when a valid explicit read starts as the old operation settles
+AssertionError: expected "vi.fn()" to be called 3 times, but got 2 times
+ ❯ apps/mobile/tests/ai-design-draft-lifecycle.test.tsx:111:29
+    109|   expect(transport.request).toHaveBeenCalledTimes(2);
+    110|   await act(async () => explicitRead.resolve(session(2))); await flush…
+    111|   expect(transport.request).toHaveBeenCalledTimes(3);
+       |                             ^
+    112|   expect(hook.result.current.state.session?.version).toBe(3);
+    113|   expect(transport.requestWithMetadata).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed | 7 passed (17)
+   Start at  21:41:13
+   Duration  1.17s (transform 200ms, setup 0ms, import 338ms, tests 55ms, environment 607ms)

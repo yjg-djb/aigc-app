@@ -1,0 +1,90 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "86e0ea96fa3013f7000706a447142e695cf0d1bd",
+  "sourceCommit": "ab31dcc1799643389cadc966a1df3da6c666bfaa",
+  "date": "2026-10-04",
+  "uniquePassedTests": 720,
+  "uniqueNewTests": 34,
+  "newTests": {
+    "draftLifecycle": 18,
+    "listLifecycle": 16
+  },
+  "checks": [
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts --reporter=dot",
+      "exitCode": 0,
+      "files": 61,
+      "passed": 629,
+      "evidence": "mobile-regression.txt"
+    },
+    {
+      "command": "node --test apps/mobile/scripts/ai-design-draft.test.mjs apps/mobile/scripts/ai-design-list.test.mjs apps/mobile/scripts/ai-design-create-recovery.test.mjs apps/mobile/scripts/ai-design-draft-presentation.test.mjs",
+      "exitCode": 0,
+      "passed": 91,
+      "evidence": "ai-design-contracts.txt",
+      "note": "Executed before hook edits. These shared controllers, repositories and presentation helpers did not change in this batch."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -b --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --noEmit -p apps/mobile/tsconfig.json --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --skipLibCheck --allowImportingTsExtensions --resolveJsonModule --esModuleInterop --moduleResolution bundler --module esnext --target es2023 --jsx react-jsx --lib es2023,dom,dom.iterable --types vite/client,vitest/globals,node apps/mobile/tests/ai-design-draft-lifecycle.test.tsx",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/ai-design-list-lifecycle.test.tsx",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node scripts/check-mobile-guardrails.mjs",
+      "exitCode": 0,
+      "evidence": "mobile-guardrails.txt"
+    },
+    {
+      "command": "node scripts/check-mobile-staging-build-binding.mjs",
+      "exitCode": 0,
+      "evidence": "staging-binding.txt"
+    },
+    {
+      "command": "git diff --cached --check",
+      "exitCode": 0
+    }
+  ],
+  "counting": "629 mobile DOM tests plus 91 distinct Node contracts. The 34 new tests and targeted reruns (including 12 existing screen-focus tests) are already included; do not add them again.",
+  "baseline": {
+    "draft": {
+      "total": 17,
+      "failed": 10,
+      "passed": 7,
+      "rawLog": "ai-design-draft-before.txt"
+    },
+    "listing": {
+      "total": 5,
+      "failed": 5,
+      "rawLog": "ai-design-list-before-corrected.txt"
+    }
+  },
+  "provenance": [
+    "Copied text logs were captured by redirection when commands ran. Formatting normalization only removes trailing whitespace, standardizes line endings and final newline.",
+    "Metadata records observed executions; it is not reconstructed raw stdout. Successful typechecks and diff checks produced no diagnostics.",
+    "The first list baseline attempt included a test-harness rerender-props error; the corrected five-case pre-fix baseline is archived. An early standalone test typecheck found nullable-props inference; corrected before the final successful strict check.",
+    "The draft baseline had 17 tests; the final 18th test captures callbacks from a real ready controller before unmount and verifies same-account remount isolation.",
+    "StrictMode cases cover mounting and initial unbound callbacks. Effective old scopes are covered separately by ABA/unmount/remount. Suspense cases cover uncommitted account transitions, not synchronous hide/reveal.",
+    "Expected React/mock diagnostics and remote-image error-path stderr remain in DOM test output; all 629 tests passed."
+  ],
+  "limitations": [
+    "Local DOM and synthetic transport evidence does not establish real-device, release-binary, deployment or production business acceptance.",
+    "No APP presentation changes, dependency/native SDK/configuration changes, installation-package builds, remote writes, real payments or paid generation.",
+    "Doctor was not rerun. The prior 20/21 result, six package patch compatibility mismatches and missing legacy sealed HTTP input remain open.",
+    "102 lint warnings remain; this batch fixes reproduced behavior without suppressing warnings or broadening scope just to reduce their count."
+  ]
+}

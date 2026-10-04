@@ -1,0 +1,109 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ apps/mobile/tests/ai-design-list-lifecycle.test.tsx (5 tests | 5 failed) 25ms
+   × requires a new explicit read after account A-B-A even when A had already listed 16ms
+   × does not let an old account refresh enable automatic reads in the new unopened account 3ms
+   × treats disabled binding-null and reenabling as a new explicitly opened list 2ms
+   × does not remember refresh invoked while an unopened list is hidden 2ms
+   × does not let an invalid binding refresh start the next valid account 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/ai-design-list-lifecycle.test.tsx > requires a new explicit read after account A-B-A even when A had already listed
+AssertionError: expected 'ready' to be 'idle' // Object.is equality
+
+Expected: "idle"
+Received: "ready"
+
+ ❯ apps/mobile/tests/ai-design-list-lifecycle.test.tsx:58:96
+     56|   const hook = renderHook(({ binding }) => useAiDesignList(binding), {…
+     57|   expect(readCount()).toBe(0); act(() => { void hook.result.current.re…
+     58|   hook.rerender({ binding: accountB }); await flush(); expect(hook.res…
+       |                                                                                                ^
+     59|   hook.rerender({ binding: accountA }); await flush(); expect(hook.res…
+     60|   act(() => { void hook.result.current.refresh(); }); await flush(); e…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not let an old account refresh enable automatic reads in the new unopened account
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/ai-design-list-lifecycle.test.tsx:68:23
+     66|   hook.rerender({ binding: accountB }); act(() => { void oldRefresh();…
+     67|   focused = false; hook.rerender({ binding: accountB }); focused = tru…
+     68|   expect(readCount()).toBe(0); expect(hook.result.current.state.phase)…
+       |                       ^
+     69| });
+     70|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  apps/mobile/tests/ai-design-list-lifecycle.test.tsx > treats disabled binding-null and reenabling as a new explicitly opened list
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ apps/mobile/tests/ai-design-list-lifecycle.test.tsx:75:76
+     73|   act(() => { void hook.result.current.refresh(); }); await flush(); c…
+     74|   hook.rerender({ binding: null }); act(() => { void old.refresh(); vo…
+     75|   hook.rerender({ binding: accountA }); await flush(); expect(readCoun…
+       |                                                                            ^
+     76| });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not remember refresh invoked while an unopened list is hidden
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/ai-design-list-lifecycle.test.tsx:82:71
+     80|   const hook = renderHook(() => useAiDesignList(accountA), { wrapper }…
+     81|   act(() => { void hook.result.current.refresh(); }); await flush(); e…
+     82|   focused = true; hook.rerender(); await flush(); expect(readCount()).…
+       |                                                                       ^
+     83| });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  apps/mobile/tests/ai-design-list-lifecycle.test.tsx > does not let an invalid binding refresh start the next valid account
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/ai-design-list-lifecycle.test.tsx:88:76
+     86|   const hook = renderHook(({ binding }: { binding: string | null }) =>…
+     87|   const invalid = hook.result.current; act(() => { void invalid.refres…
+     88|   hook.rerender({ binding: accountA }); await flush(); expect(readCoun…
+       |                                                                            ^
+     89| });
+     90|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  21:40:31
+   Duration  1.15s (transform 201ms, setup 0ms, import 343ms, tests 25ms, environment 621ms)

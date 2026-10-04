@@ -1,0 +1,631 @@
+{
+  "baselineCommit": "86e0ea96fa3013f7000706a447142e695cf0d1bd",
+  "sourceCommit": "ab31dcc1799643389cadc966a1df3da6c666bfaa",
+  "command": "node node_modules/eslint/bin/eslint.js . --format json",
+  "exitCode": 0,
+  "before": {
+    "files": 2227,
+    "errors": 0,
+    "warnings": 102
+  },
+  "after": {
+    "files": 2229,
+    "errors": 0,
+    "warnings": 102
+  },
+  "comparison": "Diagnostic multiplicities by file, rule and severity are unchanged. Source line positions can move. The two existing set-state-in-effect warnings remain; no rules or source scope were reduced.",
+  "remainingDiagnostics": [
+    {
+      "file": "apps/mobile/App.tsx",
+      "line": 181,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/spikes/first-party-phone-auth/src/PhoneSignInForm.tsx",
+      "line": 1,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/account/useAccountWriteController.ts",
+      "line": 145,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/afterSales/AfterSalesScreen.tsx",
+      "line": 5,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CheckoutSections.tsx",
+      "line": 115,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CheckoutSections.tsx",
+      "line": 161,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CheckoutSections.tsx",
+      "line": 161,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CommerceFlowScreen.tsx",
+      "line": 74,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CommerceFlowScreen.tsx",
+      "line": 74,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/useCheckoutController.ts",
+      "line": 88,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/useCommerceReads.ts",
+      "line": 52,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/content/ContentFlowScreen.tsx",
+      "line": 52,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/content/CreatorDetailScreen.tsx",
+      "line": 24,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/content/PublicEntityDetailScreen.tsx",
+      "line": 13,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/AiDesignDraftWorkspace.tsx",
+      "line": 19,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateAngleRail.tsx",
+      "line": 8,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateCanvasPreview.tsx",
+      "line": 7,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateConversation.tsx",
+      "line": 65,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateConversation.tsx",
+      "line": 139,
+      "rule": "react-hooks/exhaustive-deps",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreatePanels.tsx",
+      "line": 28,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/useAiDesignDraft.ts",
+      "line": 23,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/create/useAiDesignList.ts",
+      "line": 18,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/creation/CreationFlowScreen.tsx",
+      "line": 45,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/discover/PublicDiscoverScreen.tsx",
+      "line": 31,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/history/ViewingHistoryScreen.tsx",
+      "line": 56,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/ConnectedMarketScreen.tsx",
+      "line": 2,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/ConnectedMarketScreen.tsx",
+      "line": 124,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/ConnectedMarketScreen.tsx",
+      "line": 124,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 32,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 167,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 167,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 202,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/market/useMarketCatalog.ts",
+      "line": 73,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/profile/ProfileScreen.tsx",
+      "line": 27,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/profile/ProfileScreen.tsx",
+      "line": 190,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "line": 82,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/publication/useOwnedContentPublications.ts",
+      "line": 58,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioPanels.tsx",
+      "line": 21,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioPanels.tsx",
+      "line": 27,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioProductMiniCard.tsx",
+      "line": 21,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioSceneSources.tsx",
+      "line": 9,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/features/studio/useStudioTryOn.ts",
+      "line": 54,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/platform/auth/MobileSessionProvider.tsx",
+      "line": 449,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/platform/navigation/ScreenFocus.tsx",
+      "line": 13,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/shared/commerce/commerceOrderAuthority.ts",
+      "line": 43,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/shared/layout/useKeyboardVisible.ts",
+      "line": 10,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/src/shared/ui/ShareSheet.tsx",
+      "line": 30,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "line": 22,
+      "rule": "react-hooks/exhaustive-deps",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "line": 32,
+      "rule": "react-hooks/exhaustive-deps",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/discover-market-presentation.test.tsx",
+      "line": 32,
+      "rule": "react-hooks/exhaustive-deps",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 3,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 4,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 10,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 17,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 21,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 29,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 30,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 40,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 52,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 65,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 69,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 70,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 71,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 79,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 89,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/StoreApplicationPage.tsx",
+      "line": 68,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/badge.tsx",
+      "line": 46,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/button.tsx",
+      "line": 58,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/carousel.tsx",
+      "line": 98,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/form.tsx",
+      "line": 160,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/navigation-menu.tsx",
+      "line": 167,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/sidebar.tsx",
+      "line": 611,
+      "rule": "react-hooks/purity",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/sidebar.tsx",
+      "line": 725,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/toggle.tsx",
+      "line": 47,
+      "rule": "react-refresh/only-export-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/components/ui/use-mobile.ts",
+      "line": 16,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/creation/TemplateFirstCreatePage.tsx",
+      "line": 507,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/creation/TemplateFirstCreatePage.tsx",
+      "line": 777,
+      "rule": "react-hooks/purity",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 114,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 229,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 230,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 231,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 232,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 237,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 241,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 244,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 326,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 394,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 401,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 718,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 927,
+      "rule": "react-hooks/static-components",
+      "severity": 1
+    },
+    {
+      "file": "src/app/features/display/DisplayPage.tsx",
+      "line": 286,
+      "rule": "react-hooks/set-state-in-effect",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 21,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 21,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 28,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 28,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 38,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 38,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 51,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 51,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 56,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 56,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    },
+    {
+      "file": "tests/unit/mobile-candidate-admin-identity.test.ts",
+      "line": 47,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "severity": 1
+    }
+  ]
+}
