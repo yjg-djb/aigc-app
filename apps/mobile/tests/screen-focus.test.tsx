@@ -6,6 +6,8 @@ import { AppState, nativeEvents } from "./native-test-boundary";
 
 const transport = vi.hoisted(() => ({ request: vi.fn(), requestWithMetadata: vi.fn(), session: {
   status: "authenticated", operation: null, sessionBinding: "synthetic-session-account-A", traceId: null,
+  accountRead: { status: "ready" },
+  account: { accountId: "synthetic-account", profile: { accountStatus: "active", displayName: "Synthetic", bio: null, avatarUrl: null } },
 } }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: transport }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
@@ -160,7 +162,7 @@ for (const [name, useRead] of [
 ] as const) {
   it(`${name} cancels hidden reads and restarts only authoritative reads on return`, async () => {
     transport.requestWithMetadata.mockImplementation(() => new Promise(() => undefined));
-    const hook = renderHook(useRead, { wrapper }); await flush();
+    const hook = renderHook(() => useRead(), { wrapper }); await flush();
     const previous = [...transport.requestWithMetadata.mock.calls];
     expect(previous.length).toBeGreaterThan(0);
     focused = false; hook.rerender(); await flush();

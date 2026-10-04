@@ -4771,7 +4771,16 @@ test("renders real notification pagination, session fencing, authority rereads, 
     readFile(new URL("../src/features/profile/ProfileDestinations.tsx",import.meta.url),"utf8"),
   ]);
   assert.match(profile,/onOpenDestination\("messages"\)/);assert.match(destinations,/<ProfileNotifications controller=\{notifications\}/);assert.match(profile,/<NotificationPreferencesSwitches controller=\{notificationCenter\}/);assert.doesNotMatch(profile,/猫爪银戒已进入制作阶段|SF1234567890/);
-  assert.match(controller,/session\.sessionBinding/);assert.match(controller,/scopeRef\.current/);assert.match(controller,/MAX_LOADED=100/);assert.match(controller,/notifications\.listPage/);assert.match(controller,/notifications\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
+  assert.match(controller,/useMemo\(\(\) => createNotificationCenter\(session\.sessionBinding\), \[session\.sessionBinding\]\)/);
+  assert.match(controller,/resolveProfileIdentity\(session\), authorized = identity\.status === "ready"/);
+  assert.match(controller,/useLayoutEffect\(\(\) => store\.observe\(visible && authorized\)/);
+  assert.match(controller,/!!owner\?\.active && owner === lease && owner\.gate\.isActive\(\) && AppState\.currentState === "active"/);
+  assert.match(controller,/request: \(path, options\) => gate\.client\.request\(path, \{ \.\.\.options, expectedSessionBinding: binding \}\)/);
+  assert.match(controller,/requestWithMetadata: \(path, options\) => gate\.client\.requestWithMetadata\(path, \{ \.\.\.options, expectedSessionBinding: binding \}\)/);
+  assert.match(controller,/owner\.active = false; gate\.close\(\); if \(lease !== owner\) return/);
+  assert.match(controller,/const owner = snapshot\.lease, allowed = visible && authorized/);
+  assert.match(controller,/retryRead: \(\) => \{ if \(allowed\) store\.retryRead\(owner\)/);
+  assert.match(controller,/MAX_LOADED\s*=\s*100/);assert.match(controller,/owner\.repository\.listPage/);assert.match(controller,/owner\.repository\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
   assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试保存/);
 });
@@ -4783,10 +4792,17 @@ test("binds notification mutation receipts to bounded authority and visible reco
     readFile(new URL("../src/features/profile/ProfileNotifications.tsx",import.meta.url),"utf8"),
     readFile(new URL("../src/features/profile/NotificationPreferencesSwitches.tsx",import.meta.url),"utf8"),
   ]);
-  assert.match(controller,/verifyNotificationReadReceipt\(command\.ids,receipt\)/);
-  assert.match(controller,/readNotificationMutationAuthority\([^;]+PAGE_SIZE,MAX_LOADED\)/s);
-  assert.match(controller,/verifyNotificationPreferenceReceipt\(command,receipt\)/);
-  assert.match(controller,/compareNotificationPreferenceAuthority\(receipt,authority\)/);
+  assert.match(controller,/if \(!command\.receipt\) \{\s*const receipt = await owner\.repository\.markRead\(command\.ids, command\.key\);\s*if \(!active\(\)\) return;\s*verifyNotificationReadReceipt\(command\.ids, receipt\); command\.receipt = receipt/);
+  assert.match(controller,/readNotificationMutationAuthority\(async input => \{\s*requireCurrent\(owner\); const read = await owner\.repository\.listPage\(input\); requireCurrent\(owner\); return read;\s*\}, command\.ids, PAGE_SIZE, MAX_LOADED\)/);
+  assert.match(controller,/if \(!active\(\) \|\| !acceptList\(owner, authority, authority\)\) return;\s*pendingRead = null/);
+  assert.match(controller,/if \(!command\.receipt\) \{\s*const receipt = await owner\.repository\.updatePreferences\(command\.value, command\.expectedVersion, command\.key\);\s*if \(!active\(\)\) return;\s*verifyNotificationPreferenceReceipt\(command, receipt\); command\.receipt = receipt/);
+  assert.match(controller,/compareNotificationPreferenceAuthority\(command\.receipt, authorityRead\.value\)/);
+  assert.match(controller,/if \(!acceptPreferences\(owner, authorityRead\)\) return;\s*pendingPreferences = null/);
+  assert.match(controller,/command\.uncertain \|\|= !!command\.receipt \|\| unknownResult\(error\)/);
+  assert.match(controller,/error\.kind === "server" && error\.status === 409 && error\.code === "NOTIFICATION_PREFERENCES_VERSION_CONFLICT"/);
+  assert.match(controller,/if \(conflict && !command\.uncertain\)/);
+  assert.match(controller,/if \(command\.refusal\) \{ await recoverRefusal\(command\.refusal\); return; \}/);
+  assert.match(controller,/authorityFailure: recoverable\(readError,/);
   assert.doesNotMatch(controller,/acknowledged\.has\(item\.id\)\?\{\.\.\.item,isRead:true\}/);
   assert.match(authority,/while \(items\.size < maxLoaded\)/);
   assert.match(authority,/NOTIFICATION_READ_AUTHORITY_INCOMPLETE/);
@@ -4805,12 +4821,22 @@ test("isolates notification list and preference reads while rejecting unstable c
     readFile(new URL("../src/shared/notifications/notificationDecoder.ts",import.meta.url),"utf8"),
     readFile(new URL("../src/shared/notifications/notificationPageContinuity.ts",import.meta.url),"utf8"),
   ]);
-  assert.doesNotMatch(controller,/Promise\.all\(\[notifications\.listPage/);
-  assert.match(controller,/setListAttempt/);
-  assert.match(controller,/setPreferenceReadAttempt/);
+  assert.doesNotMatch(controller,/Promise\.all\(\[\s*(?:notifications|owner\.repository)\.listPage/);
+  assert.match(controller,/const readList = \(owner: Lease \| null\) => \{\s*if \(!current\(owner\)\) return;\s*const ticket = \{\}; owner\.listTicket = ticket/);
+  assert.match(controller,/const readPreferences = \(owner: Lease \| null\) => \{\s*if \(!current\(owner\)\) return;\s*const ticket = \{\}; owner\.preferenceTicket = ticket/);
+  assert.match(controller,/if \(!current\(owner\) \|\| owner\.listTicket !== ticket\) return/);
+  assert.match(controller,/if \(!current\(owner\) \|\| owner\.preferenceTicket !== ticket\) return/);
+  assert.match(controller,/retry: readList, retryPreferenceRead: readPreferences/);
   assert.match(controller,/retryPreferenceRead/);
   assert.match(controller,/mergeNotificationAuthorityPage/);
-  assert.match(controller,/pageInFlight\.current\|\|readInFlight\.current/);
+  assert.match(controller,/owner\.pageTicket \|\| owner\.readFlight/);
+  assert.match(controller,/if \(!current\(owner\) \|\| owner\.pageTicket !== ticket\) return/);
+  assert.match(controller,/if \(current\(owner\) && owner\.pageTicket === ticket\) \{ owner\.pageTicket = null/);
+  assert.match(controller,/owner\.listTicket = null; owner\.pageTicket = null/);
+  assert.match(controller,/next\.version < previous\.version/);
+  assert.match(controller,/next\.version === previous\.version && \(next\.updatedAt !== previous\.updatedAt/);
+  assert.match(controller,/NOTIFICATION_PREFERENCES_AUTHORITY_STALE/);
+  assert.match(controller,/NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH/);
   assert.match(preferences,/重新加载/);
   assert.match(preferences,/accessibilityRole="alert"/);
   assert.match(repository,/NOTIFICATION_PAGE_LIMIT_EXCEEDED/);

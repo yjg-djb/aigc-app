@@ -7,7 +7,8 @@ import { AppState } from './native-test-boundary';
 
 const boundary = vi.hoisted(() => ({
   request: vi.fn<MobileApiClient['request']>(), requestWithMetadata: vi.fn<MobileApiClient['requestWithMetadata']>(),
-  session: { status: 'authenticated', operation: null, sessionBinding: 'synthetic-notification-session-A', traceId: null },
+  session: { status: 'authenticated', operation: null, sessionBinding: 'synthetic-notification-session-A', traceId: null,
+    accountRead: { status: 'ready' }, account: { accountId: 'synthetic-account', profile: { accountStatus: 'active', displayName: 'Synthetic', bio: null, avatarUrl: null } } },
 }));
 vi.mock('../src/shared/api/mobileApi.ts', () => ({ mobileApi: boundary }));
 vi.mock('../src/platform/auth/MobileSessionProvider.tsx', () => ({ useMobileSession: () => boundary.session }));
@@ -19,7 +20,7 @@ const date = '2026-10-05T00:00:00.000Z';
 let credential: MobileApiAccessSession;
 let preferences: { follow_enabled: boolean; interaction_enabled: boolean; include_message_preview: boolean; version: number; updated_at: string | null };
 const readAccessSession = vi.fn<() => Promise<MobileApiAccessSession | null>>(), recoverAccessSession = vi.fn<() => Promise<MobileApiAccessSession | null>>();
-const fetcher = vi.fn<typeof fetch>();
+const fetcher = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
 function deferred<T>() { let finish!: (value: T) => void; return { promise: new Promise<T>(resolve => { finish = resolve; }), resolve: (value: T) => finish(value) }; }
 function respond(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = new URL(String(input)).pathname, method = init?.method ?? 'GET';
