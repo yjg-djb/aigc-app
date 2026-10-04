@@ -4,13 +4,14 @@ import type { AgentImagePreview } from "../../shared/ai/agentClient/index.ts";
 /** View-owned bytes: renew before expiry without blanking a valid frame. Never cache across owners. */
 export function usePrivatePreview(owner: object | null, key: string, read: (signal: AbortSignal) => Promise<AgentImagePreview>, errorText: string) {
   const reader = useRef(read);
-  reader.current = read;
   const [attempt, setAttempt] = useState(0);
   const [value, setValue] = useState<{ owner: object; key: string; preview?: AgentImagePreview; error?: string } | null>(null);
   const current = owner && value?.owner === owner && value.key === key ? value : null;
   const latest = useRef(current);
-  latest.current = current;
   if (value && !current) setValue(null);
+  // Only committed renders may change a live renewal's reader or retained frame.
+  // Keep this ahead of the lifecycle effect so retries use the committed snapshot.
+  useLayoutEffect(() => { reader.current = read; latest.current = current; }, [read, current]);
   useLayoutEffect(() => {
     if (!owner || !key) return;
     const abort = new AbortController();

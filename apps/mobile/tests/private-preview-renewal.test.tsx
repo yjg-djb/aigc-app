@@ -1,4 +1,5 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { startTransition, Suspense, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { usePrivatePreview } from "../src/features/agents/usePrivatePreview.ts";
 import type { AgentImagePreview } from "../src/shared/ai/agentClient/index.ts";
@@ -104,4 +105,50 @@ it("a rejected manual retry revokes the previously valid frame immediately", asy
   const hook = renderHook(() => usePrivatePreview(owner, "model-1", read, "failed")); await flush();
   act(() => hook.result.current.retry()); await flush();
   expect(hook.result.current.preview).toBeUndefined(); expect(hook.result.current.error).toBe("failed");
+});
+
+it("uses the latest committed reader for renewal without restarting a valid frame", async () => {
+  const firstRead = vi.fn().mockResolvedValue(preview());
+  const committedRead = vi.fn().mockImplementation(async () => ({ ...preview(), dataUri: "data:image/png;base64,BBBB" }));
+  const hook = renderHook(({ revision }) => usePrivatePreview(owner, "model-1", signal => revision === 0 ? firstRead(signal) : committedRead(signal), "failed"), { initialProps: { revision: 0 } });
+  await flush(); const first = hook.result.current.preview;
+  hook.rerender({ revision: 1 });
+  expect(committedRead).not.toHaveBeenCalled();
+  expect(hook.result.current.preview).toBe(first);
+  await act(() => vi.advanceTimersByTimeAsync(50_000));
+  expect(firstRead).toHaveBeenCalledTimes(1);
+  expect(committedRead).toHaveBeenCalledTimes(1);
+  expect(hook.result.current.preview?.dataUri).toBe("data:image/png;base64,BBBB");
+});
+
+it("does not publish a suspended render's reader to the committed image renewal", async () => {
+  const committedRead = vi.fn().mockImplementation(async () => preview());
+  const suspendedRead = vi.fn().mockImplementation(async () => ({ ...preview(), dataUri: "data:image/png;base64,BBBB" }));
+  const pendingRender = new Promise<never>(() => {});
+  const hook = renderHook(({ suspended }) => {
+    const state = usePrivatePreview(owner, "model-1", suspended ? suspendedRead : committedRead, "failed");
+    if (suspended) throw pendingRender;
+    return state;
+  }, { initialProps: { suspended: false }, wrapper: ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense> });
+  await flush();
+  act(() => startTransition(() => hook.rerender({ suspended: true })));
+  await act(() => vi.advanceTimersByTimeAsync(50_000));
+  expect(committedRead).toHaveBeenCalledTimes(2);
+  expect(suspendedRead).not.toHaveBeenCalled();
+});
+
+it.each(["owner", "key"] as const)("rejects a late previous renewal after changing the %s", async changed => {
+  let finish!: (value: AgentImagePreview) => void;
+  const replacement = { ...preview(), dataUri: "data:image/png;base64,BBBB" };
+  const read = vi.fn().mockResolvedValueOnce(preview())
+    .mockImplementationOnce(() => new Promise<AgentImagePreview>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(replacement);
+  const hook = renderHook(({ identity, imageKey }) => usePrivatePreview(identity, imageKey, read, "failed"), { initialProps: { identity: owner, imageKey: "model-1" } });
+  await flush(); await act(() => vi.advanceTimersByTimeAsync(50_000));
+  hook.rerender({ identity: changed === "owner" ? {} : owner, imageKey: changed === "key" ? "model-2" : "model-1" });
+  expect(hook.result.current.preview).toBeUndefined();
+  expect(read.mock.calls[1]?.[0].aborted).toBe(true);
+  await flush(); expect(hook.result.current.preview).toBe(replacement);
+  await act(async () => finish(preview()));
+  expect(hook.result.current.preview).toBe(replacement);
 });
