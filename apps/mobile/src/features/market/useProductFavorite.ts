@@ -7,8 +7,9 @@ import { createProductFavoriteController } from "./productFavoriteController.ts"
 
 export function useProductFavorite(productId: string, onOpenAccount: () => void) {
   const session = useMobileSession(), binding = resolveCommerceReadSession(session).binding;
+  const ownerBinding = session.sessionBinding;
   const { active, revision, client, isActive } = useScreenRequestGate(!!binding);
-  const controller = useMemo(() => createProductFavoriteController(binding ?? "", productId), [binding, productId]);
+  const controller = useMemo(() => createProductFavoriteController(ownerBinding ?? "", productId), [ownerBinding, productId]);
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
   useLayoutEffect(() => {
     if (!binding || !active) return;
@@ -18,5 +19,5 @@ export function useProductFavorite(productId: string, onOpenAccount: () => void)
     return () => { live = false; controller.suspend(); };
   }, [binding, active, revision, client, isActive, controller]);
   return { ...state, saved: binding ? state.saved === true : false,
-    toggle: () => { if (!binding) { onOpenAccount(); return; } if (active) void controller.toggle(); } };
+    toggle: () => { if (!binding) { onOpenAccount(); return; } if (active) void state.toggle(); } };
 }
