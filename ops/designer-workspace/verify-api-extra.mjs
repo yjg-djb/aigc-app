@@ -1,3 +1,6 @@
+// prepare-delivery.py inserts this fragment into the pinned verify-api.mjs before
+// its final report; the host's imports and lexical bindings supply these names.
+/* global readFileSync:readonly, join:readonly, root:readonly, requireValue:readonly, createHash:readonly */
 const operator = readFileSync(join(root, 'ops/designer-workspace/schema-operation.mjs'));
 requireValue(createHash('sha256').update(operator).digest('hex') === '__OPERATOR_SHA__', 'WORKSPACE_OPERATOR_BYTES');
 const workspace = await import('./server/storage/postgres/designer-workspace-schema.ts');

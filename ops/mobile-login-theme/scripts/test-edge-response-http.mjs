@@ -22,7 +22,7 @@ let scenario = "png", upstreamHits = 0, lastUpstreamEncoding;
 const upstream = http.createServer(async (request, response) => {
   upstreamHits++;
   lastUpstreamEncoding = request.headers["accept-encoding"];
-  for await (const _chunk of request) { /* consume test request only */ }
+  for await (const chunk of request) { void chunk; /* consume test request only */ }
   let body = png;
   if (scenario === "oversize") body = Buffer.concat([png, Buffer.from("x")]);
   if (scenario === "tampered") { body = Buffer.from(png); body[100] ^= 1; }

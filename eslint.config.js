@@ -4,21 +4,36 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const loginThemeScripts = ['ops/mobile-login-theme/ido-consumer/login/resources/js/**/*.js'];
+
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'node_modules', 'playwright-report', 'test-results'],
+    // Local evidence and Python caches are not application source. Prune them
+    // before directory traversal, including caches with restricted permissions.
+    ignores: ['dist', 'coverage', 'node_modules', 'playwright-report', 'test-results', '.tmp/', '**/.pytest_cache/'],
   },
   {
     files: ['**/*.{js,mjs,cjs}'],
+    ignores: loginThemeScripts,
     extends: [js.configs.recommended],
     languageOptions: {
-      ecmaVersion: 2023,
+      // Node 24 supports the JSON import attributes used by existing scripts.
+      ecmaVersion: 2025,
       globals: globals.node,
       sourceType: 'module',
     },
   },
   {
-    files: ['**/*.{ts,tsx}'],
+    files: loginThemeScripts,
+    extends: [js.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2025,
+      globals: globals.browser,
+      sourceType: 'script',
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommended,
@@ -47,7 +62,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['server/**/*.ts'],
+    files: ['server/**/*.{ts,mts,cts}'],
     languageOptions: {
       globals: globals.node,
     },

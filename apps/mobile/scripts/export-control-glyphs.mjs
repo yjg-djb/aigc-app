@@ -20,7 +20,7 @@ for (const name of names) {
 }
 // Existing web dependency; the storefront glyph matches the current store action.
 const { __iconNode } = await import("../../../node_modules/lucide-react/dist/esm/icons/store.js");
-const paths = __iconNode.map(([tag, { key, ...attrs }]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
+const paths = __iconNode.map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).filter(([key]) => key !== "key").map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
 const store = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>\n`;
 await writeFile(new URL("store-glyph.svg", assetRoot), store);
 for (const scale of [1, 2, 3]) await sharp(Buffer.from(store)).resize(24 * scale, 24 * scale).png().toFile(fileURLToPath(new URL(`store-glyph${scale === 1 ? "" : `@${scale}x`}.png`, assetRoot)));
