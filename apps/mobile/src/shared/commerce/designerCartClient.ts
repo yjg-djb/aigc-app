@@ -3,6 +3,7 @@ import { array, hash, integer, invalid, record, text, uuid } from "../ai/agentCl
 import type { PurchaseQuote } from "../ai/designerPurchaseClient.ts";
 
 export type DesignerCartItem = { id: string; revision: string; designVersionId: string; generationId: string; variantId: string | null; quantity: number; productName: string; variantName: string | null };
+export type DesignerCartAddReceipt = Readonly<{ id: string; revision: string }>;
 export function createDesignerCartClient(transport: AgentAppTransport, fence: () => void) {
   async function request(body: unknown) {
     fence();
@@ -21,14 +22,20 @@ export function createDesignerCartClient(transport: AgentAppTransport, fence: ()
     if (new Set(items.map(item => item.id)).size !== items.length) return invalid();
     return items;
   }
-  return { list,
-    async add(quote: PurchaseQuote, key: string) {
-      const input = { operation: "add", designVersionId: uuid(quote.designVersionId), variantId: quote.variantId === null ? null : uuid(quote.variantId), quantity: integer(quote.quantity, 1, 99), expectedQuoteVersion: hash(quote.quoteVersion), idempotencyKey: uuid(key) };
-      const receipt = record(await request(input), ["id", "revision"]), id = uuid(receipt.id), revision = uuid(receipt.revision);
-      const item = (await list()).find(row => row.id === id);
-      if (!item || item.revision !== revision || item.designVersionId !== input.designVersionId || item.variantId !== input.variantId || item.quantity !== input.quantity) return invalid("DESIGNER_CART_READBACK_MISMATCH");
-      return item;
-    },
+  async function addReceipt(quote: PurchaseQuote, key: string): Promise<DesignerCartAddReceipt> {
+    const input = { operation: "add", designVersionId: uuid(quote.designVersionId), variantId: quote.variantId === null ? null : uuid(quote.variantId), quantity: integer(quote.quantity, 1, 99), expectedQuoteVersion: hash(quote.quoteVersion), idempotencyKey: uuid(key) };
+    const receipt = record(await request(input), ["id", "revision"]);
+    return Object.freeze({ id: uuid(receipt.id), revision: uuid(receipt.revision) });
+  }
+  async function confirmAdd(quote: PurchaseQuote, receipt: DesignerCartAddReceipt): Promise<DesignerCartItem> {
+    const expected = { id: uuid(receipt.id), revision: uuid(receipt.revision), designVersionId: uuid(quote.designVersionId),
+      variantId: quote.variantId === null ? null : uuid(quote.variantId), quantity: integer(quote.quantity, 1, 99) };
+    const item = (await list()).find(row => row.id === expected.id);
+    if (!item || item.revision !== expected.revision || item.designVersionId !== expected.designVersionId || item.variantId !== expected.variantId || item.quantity !== expected.quantity) return invalid("DESIGNER_CART_READBACK_MISMATCH");
+    return item;
+  }
+  return { list, addReceipt, confirmAdd,
+    async add(quote: PurchaseQuote, key: string) { return confirmAdd(quote, await addReceipt(quote, key)); },
     async remove(item: Pick<DesignerCartItem, "id" | "revision">, key: string) {
       const result = record(await request({ operation: "remove", id: uuid(item.id), revision: uuid(item.revision), idempotencyKey: uuid(key) }), ["removed"]);
       if (result.removed !== true || (await list()).some(row => row.id === item.id)) return invalid("DESIGNER_CART_READBACK_MISMATCH");

@@ -1,23 +1,32 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
-import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { ConfirmedDesign } from "../../shared/ai/agentClient/types.ts";
 import { createDesignerPurchaseClient, type PurchaseProduct, type PurchaseQuote } from "../../shared/ai/designerPurchaseClient.ts";
 import { createDesignerCartClient, type DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
+
+import { createDesignerCartAddRecovery } from "./designerCartAddRecovery.ts";
 
 export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, cartItem?: DesignerCartItem) {
   const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), [attempt, setAttempt] = useState(0), [priceAttempt, setPriceAttempt] = useState(0);
   const [product, setProduct] = useState<PurchaseProduct | null>(null), [variant, setVariant] = useState<string | null>(cartItem?.variantId ?? null), [quantity, setQuantity] = useState(cartItem?.quantity ?? 1);
   const [quote, setQuote] = useState<PurchaseQuote | null>(null), [error, setError] = useState(false), [quoteError, setQuoteError] = useState(false);
-  const [cartState, setCartState] = useState<"idle" | "adding" | "added" | "error" | "rejected">("idle"), cartFlight = useRef(false);
-  const pending = useRef<{ quote: PurchaseQuote; key: string } | null>(null);
-  const scope = `${binding}:${confirmed.confirmationId}:${focused}:${revision}:${attempt}`, [observed, setObserved] = useState(scope);
-  if (observed !== scope) { setObserved(scope); setProduct(null); setQuote(null); setError(false); setQuoteError(false); setCartState(current => current === "error" || current === "adding" ? "error" : "idle"); }
+  const ownerKey = JSON.stringify([binding, confirmed.confirmationId, confirmed.source.version, confirmed.source.accountId, confirmed.source.projectId, confirmed.source.agent,
+    confirmed.source.id, confirmed.design.taskId, confirmed.design.taskVersion, confirmed.design.identitySha256,
+    cartItem?.id, cartItem?.revision, cartItem?.designVersionId, cartItem?.generationId, cartItem?.variantId, cartItem?.quantity]);
+  const cart = useMemo(() => createDesignerCartAddRecovery(ownerKey), [ownerKey]);
+  const cartSnapshot = useSyncExternalStore(cart.subscribe, cart.snapshot);
+  const lease = cartSnapshot.lease;
+  const [observedOwner, setObservedOwner] = useState(ownerKey);
+  if (observedOwner !== ownerKey) { setObservedOwner(ownerKey); setVariant(cartItem?.variantId ?? null); setQuantity(cartItem?.quantity ?? 1); }
+  const scope = `${ownerKey}:${focused}:${revision}:${attempt}`, [observed, setObserved] = useState(scope);
+  if (observed !== scope) { setObserved(scope); setProduct(null); setQuote(null); setError(false); setQuoteError(false); }
   const quoteScope = `${scope}:${product?.context.designVersionId}:${variant}:${quantity}:${priceAttempt}`, [observedQuote, setObservedQuote] = useState(quoteScope);
   if (observedQuote !== quoteScope) { setObservedQuote(quoteScope); setQuote(null); setQuoteError(false); }
   useLayoutEffect(() => {
-    const ticket = ++epoch.current; cartFlight.current = false;
+    if (focused) return cart.connect();
+  }, [cart, focused, revision, scope]);
+  useLayoutEffect(() => {
+    const ticket = ++epoch.current;
     const fence = () => { if (ticket !== epoch.current || !isActive()) throw Error("PRODUCT_SCOPE_CHANGED"); };
     const client = createDesignerPurchaseClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
     if (focused) void client.product(confirmed).then(value => {
@@ -38,31 +47,19 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
     return () => { active = false; };
   }, [product, variant, quantity, priceAttempt, scope, binding, focused, apiClient, isActive]);
   const shownQuote = focused && quote?.designVersionId === product?.context.designVersionId && quote?.variantId === variant && quote?.quantity === quantity ? quote : null;
+  const owns = () => focused && cart.owns(lease) && isActive();
   async function add() {
-    if (!isActive() || cartFlight.current || !shownQuote && !pending.current) return;
-    pending.current ??= { quote: shownQuote!, key: createSessionBoundIdempotencyKey(binding, "commerce-cart-add") };
-    const intent = pending.current, ticket = epoch.current;
-    const fence = () => { if (ticket !== epoch.current || !isActive()) throw Error("CART_SCOPE_CHANGED"); };
+    if (!owns()) return;
+    const fence = () => { if (!owns()) throw Error("CART_SCOPE_CHANGED"); };
     const client = createDesignerCartClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
-    cartFlight.current = true; setCartState("adding");
-    try { await client.add(intent.quote, intent.key); fence(); pending.current = null; setCartState("added"); }
-    catch (failure) {
-      if (ticket === epoch.current && isActive()) {
-        // Only explicit server rejections prove that the mutation did not commit.
-        const rejected = failure instanceof MobileApiError && failure.kind === "server" && [
-          "AI_DESIGNER_CART_QUOTE_CHANGED", "AI_DESIGNER_CART_SELECTION_EXISTS", "AI_DESIGNER_CART_LIMIT_REACHED",
-          "AI_DESIGNER_CART_SCHEMA_REQUIRED", "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE", "AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE",
-        ].includes(failure.code);
-        if (rejected) { pending.current = null; setQuote(null); setQuoteError(true); }
-        setCartState(rejected ? "rejected" : "error");
-      }
-    }
-    finally { if (ticket === epoch.current) cartFlight.current = false; }
+    const result = await cart.add(lease, shownQuote, binding, client);
+    if (result === "rejected" && owns()) { setQuote(null); setQuoteError(true); }
   }
-  return { product, quote: shownQuote, error, quoteError, variant, quantity, cartState,
-    cartUncertain: cartState === "adding" || cartState === "error", active: focused,
-    choose: (id: string) => { if (!pending.current) { setVariant(id); setQuote(null); setCartState("idle"); } },
-    changeQuantity: (next: number) => { if (!pending.current && Number.isInteger(next) && next >= 1 && next <= 99) { setQuantity(next); setQuote(null); setCartState("idle"); } },
-    retry: () => setAttempt(value => value + 1), refreshPrice: () => { setQuote(null); setPriceAttempt(value => value + 1); }, add,
+  return { product, quote: shownQuote, error, quoteError, variant, quantity, cartState: cartSnapshot.state,
+    cartUncertain: cartSnapshot.uncertain, active: focused,
+    choose: (id: string) => { if (owns() && cart.canEdit(lease)) { setVariant(id); setQuote(null); cart.reset(lease); } },
+    changeQuantity: (next: number) => { if (owns() && cart.canEdit(lease) && Number.isInteger(next) && next >= 1 && next <= 99) { setQuantity(next); setQuote(null); cart.reset(lease); } },
+    retry: () => { if (owns()) setAttempt(value => value + 1); },
+    refreshPrice: () => { if (owns() && cart.canEdit(lease)) { setQuote(null); setPriceAttempt(value => value + 1); } }, add,
   };
 }
