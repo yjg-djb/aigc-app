@@ -1,0 +1,45 @@
+{
+  "baselineCommit": "2a96014d230869c36392091d30e673dcab79d082",
+  "sourceCommit": "35b3fec16a552c03894c82eee69a5d0022671742",
+  "webDiagnosticsBefore": 52,
+  "webDiagnosticsAfter": 0,
+  "results": [
+    {
+      "command": "node node_modules/typescript/bin/tsc -p tsconfig.app.json --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -p tsconfig.node.json --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -p tsconfig.server.json --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -b --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "scope": [
+        "app",
+        "node",
+        "server"
+      ],
+      "verifiedAfterFinalDeclarationCorrection": true
+    }
+  ],
+  "declarations": {
+    "count": 6,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "invalidGenericCallsRejected": 3,
+    "temporaryCompileFixtureExecuted": false
+  },
+  "qualityConfigurationUnchanged": true,
+  "noEmit": true,
+  "installationPackageBuilt": false,
+  "note": "Recorded from successful tool executions in this phase. Successful TypeScript runs emitted no diagnostics. No compiler configuration, dependencies, exclusions or lint rules were weakened."
+}

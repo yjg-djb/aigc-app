@@ -1,0 +1,40 @@
+{
+  "baseline": "2a96014d230869c36392091d30e673dcab79d082",
+  "configuration": [
+    {
+      "file": "tsconfig.json",
+      "unchanged": true,
+      "normalizedSha256": "91434fd9d32940ba5f1347be26f2c7ff676e7c1e203dba03e9986d71915755ff"
+    },
+    {
+      "file": "tsconfig.app.json",
+      "unchanged": true,
+      "normalizedSha256": "0acbf95ff37caf65417ad7214d759be6eb898292ef9672d346c0fc14e733fe81"
+    },
+    {
+      "file": "tsconfig.node.json",
+      "unchanged": true,
+      "normalizedSha256": "3fc82bacb14b8d78530ce327fadd1f43b054cbcdda6a48febd295d8c9d1d4481"
+    },
+    {
+      "file": "tsconfig.server.json",
+      "unchanged": true,
+      "normalizedSha256": "f199e4f3e14bb2328ecb1eefc29fe46934142d6c65bf57b679d2a61e96c2b7e1"
+    },
+    {
+      "file": "package.json",
+      "unchanged": true,
+      "normalizedSha256": "d1e8187d6611cb14c33fa125a597678f39771e8903b6efb4856c9bdc3a889e62"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "unchanged": true,
+      "normalizedSha256": "f17e3464e06d3868d050a4440bab52ad40470757efea5dc340a23b55f46d863f"
+    },
+    {
+      "file": "eslint.config.js",
+      "unchanged": true,
+      "normalizedSha256": "e986da756bd7c5ba59d7c47bf80e2bfce145bbb6d8671b0c20baf61d56be5755"
+    }
+  ]
+}

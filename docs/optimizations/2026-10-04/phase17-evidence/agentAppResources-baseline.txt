@@ -1,0 +1,42 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+·x·································x·
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/agentAppResources.baseline-phase17.test.ts > Agent App explicit deployment resources > selects native OSS explicitly and preserves its destination binding across resource assembly
+Error: Agent 任务需要刷新后核对
+ ❯ aiGenerationError server/context/ai-generation.ts:134:117
+    132| }
+    133|
+    134| export function aiGenerationError(message:string,statusCode=400,code="…
+       |                                                                                                                     ^
+    135| export const AI_IMAGE_TIMEOUT_DEFAULT_MS=120_000;
+    136| export const AI_IMAGE_TIMEOUT_MIN_MS=1_000;
+ ❯ agentAppError server/context/agent-app-task.ts:12:85
+ ❯ Object.preflight server/candidates/agent-app-resources.ts:175:74
+ ❯ tests/unit/agentAppResources.baseline-phase17.test.ts:36:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |ordinary| tests/unit/agentAppResources.baseline-phase17.test.ts > Agent App explicit deployment resources > performs read-only S3/identity/service preflight, rejecting public storage and invalid signing keys
+Error: Agent 任务需要刷新后核对
+ ❯ aiGenerationError server/context/ai-generation.ts:134:117
+    132| }
+    133|
+    134| export function aiGenerationError(message:string,statusCode=400,code="…
+       |                                                                                                                     ^
+    135| export const AI_IMAGE_TIMEOUT_DEFAULT_MS=120_000;
+    136| export const AI_IMAGE_TIMEOUT_MIN_MS=1_000;
+ ❯ agentAppError server/context/agent-app-task.ts:12:85
+ ❯ Object.preflight server/candidates/agent-app-resources.ts:175:74
+ ❯ tests/unit/agentAppResources.baseline-phase17.test.ts:115:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 35 passed (37)
+   Start at  20:43:33
+   Duration  2.18s (transform 1.39s, setup 175ms, import 1.76s, tests 66ms, environment 0ms)
