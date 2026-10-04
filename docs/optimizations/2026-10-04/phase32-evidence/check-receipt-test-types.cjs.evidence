@@ -35,4 +35,3 @@ if (diagnostics.length) process.stdout.write(ts.formatDiagnosticsWithColorAndCon
   getCanonicalFileName: name => name, getCurrentDirectory: () => actual, getNewLine: () => '\n',
 }));
 process.exitCode = diagnostics.length ? 1 : 0;
-

@@ -27,4 +27,3 @@ elif action == "finish":
         if stopped or status or (stage / "pg32-expanded-container-after.log").read_text(encoding="utf-8").strip() != "postgres:16 exited":
             raise RuntimeError("Original stopped fixture state not restored")
 else: raise RuntimeError("Unknown local fixture action")
-

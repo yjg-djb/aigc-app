@@ -33,7 +33,7 @@
 
 草稿大小回归精确验证 PostgreSQL `pg_column_size(payload)=65536`；JSON 请求字节和数据库存储开销并不完全相同，不把这次测试写成所有 64 KiB JSON 都可入库。原历史大小约束未改。
 
-证据见 [phase32-evidence/validation-results.json](phase32-evidence/validation-results.json)，包含原始命令、失败与通过日志、源码及 SHA-256 清单。本地通过不等同线上生效或真机验收。
+证据见 [phase32-evidence/validation-results.json](phase32-evidence/validation-results.json)，包含原始命令、失败与通过日志、源码及 SHA-256 清单。本地通过不等同线上生效或真机验收。 证据归档首次格式检查发现三个辅助脚本末尾空行，单独整理并更新摘要；原始执行输出与测试结果未改。
 
 回退代码前先审查 `git revert af10ad168cb6d1b71e1a7ce3b8e0024e3e5b38cb`。数据库扩展应保留，不能靠删除回执解除冲突；若回退到旧写路径，应暂停相关写入并评估兼容，因为旧代码产生的新事件没有原回执，再升级时会按 legacy 明确拒绝恢复。本轮未执行任何部署或数据库回退。
 

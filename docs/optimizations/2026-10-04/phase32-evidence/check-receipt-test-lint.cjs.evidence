@@ -18,4 +18,3 @@ for (const name of entries) {
   process.stderr.write(result.stderr);
   if (result.status !== 0) process.exitCode = result.status ?? 1;
 }
-
