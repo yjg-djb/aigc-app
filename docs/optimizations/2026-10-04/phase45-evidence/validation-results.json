@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "d11087707cdda1c94f5b33ccce913865de7e3531",
+  "uniquePassingChecks": 955,
+  "newChecksIncluded": 15,
+  "breakdown": {
+    "nodeContractsIncluding33ExistingAccountCases": 940,
+    "newCredentialBinding": 15
+  },
+  "deduplication": "940+15=955; all 33 separately run existing account cases already belong to 940. Stage runs repeat the same cases, not additional checks.",
+  "baseline": {
+    "failed": 8,
+    "passed": 7
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2282,
+    "errors": 0,
+    "warnings": 99
+  },
+  "limitations": [
+    "Synthetic HTTP and credentials; not a real account/device verification",
+    "Same-binding token renewal control is not the complete real 401/refresh handshake",
+    "Receipt recovery is a separate following batch",
+    "Only the summary-to-real-credential capture gap is changed"
+  ]
+}

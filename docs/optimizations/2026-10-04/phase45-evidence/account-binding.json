@@ -1,0 +1,21 @@
+{
+  "name": "account-binding",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "--environment",
+    "node",
+    "apps/mobile/tests/account-write-credential-binding.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "e014b27243e1c44100b5a9e1b4e170fcfc798f25",
+  "elapsedSeconds": 1.24,
+  "rawLog": "account-binding.txt",
+  "rawBytes": 2560,
+  "sha256": "f1bf827ca3bf2c06268efa9b6db55ff03db1113840dddd9507d1aa46dc683ad5"
+}

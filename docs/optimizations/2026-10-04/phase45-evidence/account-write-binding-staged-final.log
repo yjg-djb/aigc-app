@@ -1,0 +1,24 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for profile and preserves strict authority verification 26ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for preferences and preserves strict authority verification 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for verify and preserves strict authority verification 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile before HTTP when summary belongs to A but actual credentials already belong to B 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences before HTTP when summary belongs to A but actual credentials already belong to B 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify before HTTP when summary belongs to A but actual credentials already belong to B 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile when its delayed initial credential snapshot resolves as B 54ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences when its delayed initial credential snapshot resolves as B 61ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify when its delayed initial credential snapshot resolves as B 61ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A profile PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A preferences PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > discards a delayed profile PATCH response after credentials change, with no authority GET 61ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > discards a delayed preferences PATCH response after credentials change, with no authority GET 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > allows token renewal for the same binding between profile receipt and GET 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > allows token renewal for the same binding between preferences receipt and GET 1ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  05:00:59
+   Duration  758ms (transform 144ms, setup 0ms, import 202ms, tests 332ms, environment 0ms)
+

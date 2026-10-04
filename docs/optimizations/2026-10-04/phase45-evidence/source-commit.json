@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "d11087707cdda1c94f5b33ccce913865de7e3531",
+  "baseline": "e014b27243e1c44100b5a9e1b4e170fcfc798f25",
+  "files": [
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "stageSha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9",
+      "actualSha256": "bb3830c7c9a7be0fae78776391329db1f928ec181db8db2433b8b6d9c28b28d3"
+    },
+    {
+      "path": "apps/mobile/tests/account-write-credential-binding.test.tsx",
+      "stageSha256": "f93ae88d9e8378351fb843453c1e17a366e95c733c6504c791d8bec88695549c",
+      "actualSha256": null
+    },
+    {
+      "path": "apps/mobile/scripts/account-write-scope.test.mjs",
+      "stageSha256": "298cbf9c15299f6c61fc8b2b01ad2cfae3eb112689aeb0488094ce73f0b50bf3",
+      "actualSha256": "638b0d672a22e519d24654858bc40363fcca3d97f0ee36dec0e11996c75252b6"
+    }
+  ]
+}

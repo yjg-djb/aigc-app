@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase45\\staged.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "staged",
+  "startedAt": "2026-10-04T21:00:59.259328+00:00",
+  "finishedAt": "2026-10-04T21:01:00.532660+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase45\\account-write-binding-staged-final.log",
+  "sha256": "72bfd511aa7ddd761794d2f649d09acc0c100b3de92df8c31e9572fd1e2ee240",
+  "baselineSha256": "bb3830c7c9a7be0fae78776391329db1f928ec181db8db2433b8b6d9c28b28d3"
+}

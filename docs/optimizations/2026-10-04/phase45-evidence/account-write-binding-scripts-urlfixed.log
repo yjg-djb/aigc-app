@@ -1,0 +1,41 @@
+✔ profile starts only explicitly and captures its scalar content (1.5289ms)
+✔ profile unknown result retains the identical command through changed draft and authority (0.1598ms)
+✔ profile unknown then rejected still cannot discard the original command (0.11ms)
+✔ profile definitive first rejection permits correction but never claims success (0.1661ms)
+✔ preferences starts only explicitly and captures its scalar content (0.115ms)
+✔ preferences unknown result retains the identical command through changed draft and authority (0.0807ms)
+✔ preferences unknown then rejected still cannot discard the original command (0.0749ms)
+✔ preferences definitive first rejection permits correction but never claims success (0.1002ms)
+✔ one pending command blocks the other account section until verified (0.1763ms)
+✔ disabled editor blocks retained actions and resumes without dropping its command (0.1758ms)
+✔ old completion cannot settle or unlock a newer attempt (0.0812ms)
+✔ disposal permanently clears pending private data and closes every retained operation (0.0793ms)
+✔ another account gets a different key for identical content and version (0.0933ms)
+✔ missing or short bindings cannot create account commands (0.0524ms)
+✔ active preserves the existing server permission to edit profile and preferences (0.6309ms)
+✔ deletion_scheduled preserves the existing server permission to edit profile and preferences (0.0679ms)
+✔ deletion_executing closes account editing without treating the current credential as invalid (0.2719ms)
+✔ deleted closes account editing without treating the current credential as invalid (0.0804ms)
+✔ missing or unknown lifecycle values never grant editing permission (0.3263ms)
+✔ lifecycle restrictions describe separate executing and completed states (0.1223ms)
+✔ Provider and editor enforce lifecycle eligibility independently of disabled props (3.5929ms)
+✔ account profile PATCH and authoritative GET share one mounted session scope (1.9437ms)
+✔ account preferences PATCH and authoritative GET share one mounted session scope (0.2196ms)
+✔ closed scope rejects retained write and read callbacks before network (0.4201ms)
+✔ credential mismatch permanently closes the scope even when the same binding returns (0.2054ms)
+✔ unreadable secure summary fails closed before a mutation (0.1966ms)
+✔ late preflight summary cannot reopen a disposed write scope (0.1668ms)
+✔ account change after PATCH prevents the authoritative GET and discards the receipt (0.1822ms)
+✔ account change during authoritative GET cannot publish another account's response (0.201ms)
+✔ conflict reconciliation remains scoped and cannot read for a replacement identity (0.2448ms)
+✔ scope preserves caller keys and inputs for explicit ambiguous retries (0.3388ms)
+✔ send-time API fence prevents a PATCH after disposal while awaiting credentials (17.9589ms)
+✔ disposing a scope aborts an in-flight response and rejects its late result (0.3265ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 194.2789

@@ -1,0 +1,592 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for profile and preserves strict authority verification 21ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for preferences and preserves strict authority verification 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > accepts matching account credentials for verify and preserves strict authority verification 1ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile before HTTP when summary belongs to A but actual credentials already belong to B 4ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/profile",
+      Object {
+        "body": "{"expected_version":1,"display_name":"Synthetic A","bio":"Synthetic bio","avatar_url":null,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences before HTTP when summary belongs to A but actual credentials already belong to B 1ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/preferences",
+      Object {
+        "body": "{"expected_version":1,"auto_save_creations":true,"publish_public_by_default":false,"personalized_recommendations":false,"analytics_consent":false,"discoverable_profile":true,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify before HTTP when summary belongs to A but actual credentials already belong to B 1ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile when its delayed initial credential snapshot resolves as B 53ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/profile",
+      Object {
+        "body": "{"expected_version":1,"display_name":"Synthetic A","bio":"Synthetic bio","avatar_url":null,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences when its delayed initial credential snapshot resolves as B 63ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/preferences",
+      Object {
+        "body": "{"expected_version":1,"auto_save_creations":true,"publish_public_by_default":false,"personalized_recommendations":false,"analytics_consent":false,"discoverable_profile":true,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify when its delayed initial credential snapshot resolves as B 62ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A profile PATCH 1ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A preferences PATCH 1ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > discards a delayed profile PATCH response after credentials change, with no authority GET 59ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > discards a delayed preferences PATCH response after credentials change, with no authority GET 62ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > allows token renewal for the same binding between profile receipt and GET 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > allows token renewal for the same binding between preferences receipt and GET 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile before HTTP when summary belongs to A but actual credentials already belong to B
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/profile",
+      Object {
+        "body": "{"expected_version":1,"display_name":"Synthetic A","bio":"Synthetic bio","avatar_url":null,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:47:25
+     45|   const h = harness(); h.setCredential({ accessToken: 'synthetic-B', s…
+     46|   const result = await h.invoke(operation).then(value => ({ value }), …
+     47|   expect(h.fetcher).not.toHaveBeenCalled(); expect(result).toMatchObje…
+       |                         ^
+     48| });
+     49|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences before HTTP when summary belongs to A but actual credentials already belong to B
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/preferences",
+      Object {
+        "body": "{"expected_version":1,"auto_save_creations":true,"publish_public_by_default":false,"personalized_recommendations":false,"analytics_consent":false,"discoverable_profile":true,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:47:25
+     45|   const h = harness(); h.setCredential({ accessToken: 'synthetic-B', s…
+     46|   const result = await h.invoke(operation).then(value => ({ value }), …
+     47|   expect(h.fetcher).not.toHaveBeenCalled(); expect(result).toMatchObje…
+       |                         ^
+     48| });
+     49|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify before HTTP when summary belongs to A but actual credentials already belong to B
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:47:25
+     45|   const h = harness(); h.setCredential({ accessToken: 'synthetic-B', s…
+     46|   const result = await h.invoke(operation).then(value => ({ value }), …
+     47|   expect(h.fetcher).not.toHaveBeenCalled(); expect(result).toMatchObje…
+       |                         ^
+     48| });
+     49|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks profile when its delayed initial credential snapshot resolves as B
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/profile",
+      Object {
+        "body": "{"expected_version":1,"display_name":"Synthetic A","bio":"Synthetic bio","avatar_url":null,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:56:55
+     54|   await vi.waitFor(() => expect(h.readAccessSession).toHaveBeenCalledT…
+     55|   h.setCredential({ accessToken: 'synthetic-B', sessionBinding: other …
+     56|   const settled = await result; expect(h.fetcher).not.toHaveBeenCalled…
+       |                                                       ^
+     57| });
+     58|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks preferences when its delayed initial credential snapshot resolves as B
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account/preferences",
+      Object {
+        "body": "{"expected_version":1,"auto_save_creations":true,"publish_public_by_default":false,"personalized_recommendations":false,"analytics_consent":false,"discoverable_profile":true,"idempotency_key":"45000000-0000-4000-8000-000000000001"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:56:55
+     54|   await vi.waitFor(() => expect(h.readAccessSession).toHaveBeenCalledT…
+     55|   h.setCredential({ accessToken: 'synthetic-B', sessionBinding: other …
+     56|   const settled = await result; expect(h.fetcher).not.toHaveBeenCalled…
+       |                                                       ^
+     57| });
+     58|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > blocks verify when its delayed initial credential snapshot resolves as B
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/account",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:56:55
+     54|   await vi.waitFor(() => expect(h.readAccessSession).toHaveBeenCalledT…
+     55|   h.setCredential({ accessToken: 'synthetic-B', sessionBinding: other …
+     56|   const settled = await result; expect(h.fetcher).not.toHaveBeenCalled…
+       |                                                       ^
+     57| });
+     58|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A profile PATCH
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx > does not read B authority after an accepted A preferences PATCH
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase45/apps/mobile/tests/account-write-credential-binding.test.tsx:63:21
+     61|   h.readSummary.mockImplementation(async () => { if (++reads === 3) h.…
+     62|   const result = await h.invoke(operation).then(value => ({ value }), …
+     63|   expect(h.fetcher).toHaveBeenCalledTimes(1); expect(result).toMatchOb…
+       |                     ^
+     64|   expect(new Headers(h.fetcher.mock.calls[0]?.[1]?.headers).get('Autho…
+     65| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 7 passed (15)
+   Start at  04:59:42
+   Duration  683ms (transform 141ms, setup 0ms, import 182ms, tests 333ms, environment 0ms)
+

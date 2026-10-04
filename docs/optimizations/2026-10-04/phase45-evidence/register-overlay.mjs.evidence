@@ -1,0 +1,14 @@
+import { registerHooks } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+const stage = fileURLToPath(new URL('.', import.meta.url));
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/';
+registerHooks({ load(url, context, nextLoad) {
+  if (!url.startsWith('file:')) return nextLoad(url, context);
+  const path = fileURLToPath(url).replaceAll('\\', '/');
+  if (!path.startsWith(actual)) return nextLoad(url, context);
+  const relative = path.slice(actual.length), override = join(stage, relative);
+  if (!relative.startsWith('apps/mobile/') || !existsSync(override)) return nextLoad(url, context);
+  return { format: relative.endsWith('.ts') ? 'module-typescript' : 'module', source: readFileSync(override, 'utf8'), shortCircuit: true };
+} });

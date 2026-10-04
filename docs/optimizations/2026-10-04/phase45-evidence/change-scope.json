@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "d11087707cdda1c94f5b33ccce913865de7e3531",
+  "baselineCommit": "e014b27243e1c44100b5a9e1b4e170fcfc798f25",
+  "checkpoint": "checkpoint/uiux-42-phase45-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/account-write-scope.test.mjs",
+      "sha256": "298cbf9c15299f6c61fc8b2b01ad2cfae3eb112689aeb0488094ce73f0b50bf3",
+      "gitBlob": "1a26b4d146f737751758dc334373b47c115c8e14"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "sha256": "93ccfc14eacae0eceb0b56fe57595e0f38df09d3368baa45aa7848baabffc8f9",
+      "gitBlob": "b18c16223ee40fb410fe006ac2a49fb0a3c1f3fb"
+    },
+    {
+      "path": "apps/mobile/tests/account-write-credential-binding.test.tsx",
+      "sha256": "f93ae88d9e8378351fb843453c1e17a366e95c733c6504c791d8bec88695549c",
+      "gitBlob": "7fbca4636a42cbc21e7fa088ddfec1ff5172e9f7"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI/JSX/styles",
+    "API protocol",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real account writes",
+    "automation"
+  ]
+}
