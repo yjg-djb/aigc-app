@@ -149,11 +149,13 @@ describe("content community idempotency receipts",()=>{
   });
 
   it("keeps publication creation callable without an object this binding",async()=>{
-    const publish=vi.fn().mockResolvedValue({status:201,item:{id:"90000000-0000-4000-8000-000000000010"},replayed:false});
-    const service=createContentCommunityService({ensurePrincipal:vi.fn(),getOwnedCreation:vi.fn().mockResolvedValue({}),publish} as never);
+    const publishRequest=vi.fn().mockResolvedValue({status:200,item:{id:"90000000-0000-4000-8000-000000000010"},replayed:false});
+    const service=createContentCommunityService({ensurePrincipal:vi.fn(),publishRequest} as never);
     const {createPublication}=service;
     const key="90000000-0000-4000-8000-000000000011";
     await createPublication(principal,{creation_id:"90000000-0000-4000-8000-000000000010",expected_version:0,content_kind:"product",title:"真实作品",body:"真实作品说明",idempotency_key:key},key);
-    expect(publish).toHaveBeenCalledOnce();
+    expect(publishRequest).toHaveBeenCalledExactlyOnceWith(principal.accountId,
+      "90000000-0000-4000-8000-000000000010",
+      {fields:{expected_version:0,content_kind:"product",title:"真实作品",body:"真实作品说明"}},key);
   });
 });

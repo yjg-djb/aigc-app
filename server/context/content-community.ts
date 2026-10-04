@@ -44,6 +44,7 @@ export interface ContentRepository extends NotificationOutboxDispatcher{
   getPublicCreation(viewerId:string|null,id:string):Promise<Readonly<Record<string,unknown>>|null>;
   listPublications(userId:string,cursor:{readonly at:string;readonly id:string}|null,limit:number):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
   publish(userId:string,id:string,input:PublicationInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<ContentMutationResult>;
+  publishRequest(userId:string,id:string,request:PublicationRequest,key:string):Promise<ContentMutationResult>;
   withdraw(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<ContentMutationResult>;
   reviewPublication(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string,expectedVersion?:number):Promise<Readonly<Record<string,unknown>>>;
   submitPublicationAppeal(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
@@ -62,6 +63,32 @@ export interface ContentRepository extends NotificationOutboxDispatcher{
 }
 
 export interface PublicationInput{readonly expectedVersion:number;readonly contentKind:"product"|"scene"|"video";readonly title:string;readonly body:string;readonly coverAssetRef:string|null;readonly videoAssetRef:string|null;readonly relatedProductIds:readonly string[];}
+export type ContentJson = null | boolean | number | string | readonly ContentJson[] | { readonly [key: string]: ContentJson };
+export interface PublicationRequest { readonly fields: Readonly<Record<string, ContentJson>>; }
+/** Capture JSON intent before any await. Defaults are resolved only under the event lock. */
+export function captureContentJson(value: unknown, maximumBytes = 65536): ContentJson {
+  function capture(item: unknown, depth: number): ContentJson {
+    if (depth > 32) throw contentError("内容结构过深", 400, "CONTENT_INPUT_INVALID");
+    if (item === null || typeof item === "string" || typeof item === "boolean") return item;
+    if (typeof item === "number" && Number.isFinite(item)) return item;
+    if (Array.isArray(item)) return Object.freeze(item.map(entry => capture(entry, depth + 1)));
+    if (item && typeof item === "object" && (Object.getPrototypeOf(item) === Object.prototype || Object.getPrototypeOf(item) === null)) {
+      return Object.freeze(Object.fromEntries(Object.entries(item).filter(([, entry]) => entry !== undefined).map(([key, entry]) => [key, capture(entry, depth + 1)])));
+    }
+    throw contentError("请求内容必须是 JSON", 400, "CONTENT_INPUT_INVALID");
+  }
+  const result = capture(value, 0);
+  if (Buffer.byteLength(JSON.stringify(result), "utf8") > maximumBytes) throw contentError("请求内容过大", 413, "CONTENT_INPUT_TOO_LARGE");
+  return result;
+}
+export function capturePublicationRequest(value: unknown): PublicationRequest {
+  const body = record(value), fields: Record<string, ContentJson> = {};
+  for (const key of ["expected_version", "content_kind", "title", "body", "cover_asset_ref", "video_asset_ref", "related_product_ids"]) {
+    if (Object.hasOwn(body, key) && body[key] !== undefined) fields[key] = captureContentJson(body[key]);
+  }
+  if (Buffer.byteLength(JSON.stringify(fields), "utf8") > 65536) throw contentError("发布请求过大", 413, "CONTENT_INPUT_TOO_LARGE");
+  return Object.freeze({ fields: Object.freeze(fields) });
+}
 export interface CommentInput{readonly body:string;readonly parentId:string|null;}
 export interface ReportInput{readonly resourceType:ContentResourceType;readonly resourceId:string;readonly category:string;readonly details:string;}
 export interface ModerationAppealInput{readonly resourceType:ContentResourceType;readonly resourceId:string;readonly reason:string;}

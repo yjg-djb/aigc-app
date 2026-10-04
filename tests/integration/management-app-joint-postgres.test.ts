@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { randomUUID, generateKeyPairSync, sign } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -22,7 +23,8 @@ import { installDesignerWorkspaceSchema } from '../../server/storage/postgres/de
 const connection = process.env.MANAGEMENT_APP_TEST_DATABASE_URL;
 // Fixed loopback fallback for Windows hosts that reserve the original test port.
 if (connection && !['postgres://postgres:management-local-test@127.0.0.1:56441/postgres',
-  'postgres://postgres:management-local-test@127.0.0.1:25437/postgres'].includes(connection)) throw Error('ISOLATED_MANAGEMENT_APP_DATABASE_REQUIRED');
+  'postgres://postgres:management-local-test@127.0.0.1:25437/postgres',
+  'postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app'].includes(connection)) throw Error('ISOLATED_MANAGEMENT_APP_DATABASE_REQUIRED');
 describe.skipIf(!connection).sequential('current App host + companion + independent management over real HTTP/PostgreSQL', () => {
   const databaseName = `management_app_${randomUUID().replaceAll('-', '')}`;
   const keys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -53,7 +55,7 @@ describe.skipIf(!connection).sequential('current App host + companion + independ
     await db.query(await readFile('ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql','utf8'));
     await applyPostgresMigrations(db,managementAppRuntimeMigrations.slice(0,-2));
     const baseline=(await db.query('select id,checksum from app_schema_migrations order by id')).rows;
-    await applyPostgresMigrations(db,managementAppRuntimeMigrations);
+    await applyPostgresMigrations(db,managementAppRuntimeMigrations);await installContentMutationReceiptSchema(db);
     expect((await db.query('select id,checksum from app_schema_migrations order by id')).rows.slice(0,-2)).toEqual(baseline);
     await new Promise<void>(resolve=>jwks.listen(0,'127.0.0.1',resolve)); const socket=jwks.address(); if(!socket||typeof socket==='string')throw Error('JWKS_REQUIRED');
     issuer=`http://127.0.0.1:${socket.port}/realms`;

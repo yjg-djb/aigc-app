@@ -1,3 +1,4 @@
+import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
@@ -30,11 +31,11 @@ suite.sequential("platform supervision real database", () => {
   const admin = person("admin"), user = person(), operator = person(), merchant = person("merchant"), moderator = person();
   const mutation = (action: string, version: number) => ({ action, expected_version: version, reason: "Integration test change", idempotency_key: randomUUID() });
   const quota = (version: number) => ({ ...mutation("quota", version), daily_limit: 5, active_limit: 1, credit_delta: 10, expires_at: new Date(Date.now() + 86400_000).toISOString() });
-  const change = (actor: IdentityPrincipal, target: string, body: ReturnType<typeof mutation>) => service.mutate(actor, target, body, body.idempotency_key);
+  const change = <Body extends ReturnType<typeof mutation>>(actor: IdentityPrincipal, target: string, body: Body) => service.mutate(actor, target, body, body.idempotency_key);
   const admission = (): GenerationAdmission => ({ id: randomUUID(), kind: "product", prompt: "test only", input: {}, fingerprint: "a".repeat(64), priceVersion: "test-v1", estimatedCredits: 1, provider: "test", model: "test", mode: "live", safety: { decision: "allow", categories: [], ruleIds: [], policyVersion: "test", fingerprint: "a".repeat(64) } });
   beforeAll(async () => {
     db = createPostgresDatabase({ connectionString: process.env.TEST_DATABASE_URL!, applicationName: "supervision-test", maxConnections: 6 });
-    await applyPostgresMigrations(db, [...postgresSchemaMigrations, platformSupervisionMigration]);
+    await applyPostgresMigrations(db, [...postgresSchemaMigrations, platformSupervisionMigration]);await installContentMutationReceiptSchema(db);
     const platform = createPostgresPlatformGovernanceRepository(db);
     for (const principal of [admin, user, operator, merchant, moderator]) await platform.ensurePrincipal(principal);
     for (const [id, role] of [[admin.accountId, "super_admin"], [operator.accountId, "ai_operator"], [moderator.accountId, "content_moderator"]]) await db.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1,$2,'active',$3,'Supervision test role') on conflict(user_id,role) do nothing", [id, role, admin.accountId]);
@@ -106,11 +107,11 @@ suite.sequential("platform supervision real database", () => {
     await service.updateContentSettings(admin, setting, setting.idempotency_key);
     const oldRepository = createPostgresContentRepository(db), oldDraft = { product_id: null, title: "Old runtime submission", payload: {} };
     const oldSaved = await oldRepository.saveCreation(user.accountId, oldDraft, randomUUID(), contentFingerprint(oldDraft));
-    const oldInput = { expectedVersion: 0, contentKind: "design" as const, title: "Old runtime submission", body: "Must not bypass manual review", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
+    const oldInput = { expectedVersion: 0, contentKind: "product" as const, title: "Old runtime submission", body: "Must not bypass manual review", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
     await expect(oldRepository.publish(user.accountId, String(oldSaved.item.id), oldInput, randomUUID(), contentFingerprint(oldInput), "allow")).rejects.toThrow("CONTENT_GOVERNANCE_REQUIRES_REVIEW");
     const draft = { product_id: null, title: "Review this design", payload: {} };
     const saved = await content.saveCreation(user.accountId, draft, randomUUID(), contentFingerprint(draft));
-    const id = String(saved.item.id), input = { expectedVersion: 0, contentKind: "design" as const, title: "Review this design", body: "Original design submission", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
+    const id = String(saved.item.id), input = { expectedVersion: 0, contentKind: "product" as const, title: "Review this design", body: "Original design submission", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
     const result = await content.publish(user.accountId, id, input, randomUUID(), contentFingerprint(input), "allow");
     expect(result.item.publication_status).toBe("pending_review");
     await expect(service.publications(admin, new URLSearchParams())).resolves.toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ id })]) });
@@ -127,7 +128,7 @@ suite.sequential("platform supervision real database", () => {
     const term = `blocked-${randomUUID()}`;
     await governance.createPolicy(admin, "rules", { resource_id: randomUUID(), term, match_mode: "exact", scopes: ["content"], decision: "block", reason: "Block exact test title", idempotency_key: randomUUID() });
     const draft = { product_id: null, title: term, payload: {} }, saved = await content.saveCreation(user.accountId, draft, randomUUID(), contentFingerprint(draft));
-    const input = { expectedVersion: 0, contentKind: "design" as const, title: term, body: "Otherwise permitted text", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
+    const input = { expectedVersion: 0, contentKind: "product" as const, title: term, body: "Otherwise permitted text", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [] };
     await expect(content.publish(user.accountId, String(saved.item.id), input, randomUUID(), contentFingerprint(input), "allow")).rejects.toMatchObject({ code: "SENSITIVE_POLICY_BLOCKED" });
     expect((await db.query("select publication_status from creation_projects where id=$1", [saved.item.id])).rows[0]).toMatchObject({ publication_status: "draft" });
   });

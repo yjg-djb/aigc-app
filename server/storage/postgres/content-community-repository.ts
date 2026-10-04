@@ -1,16 +1,17 @@
 import { readPublicContentEntity } from "./public-content-entity-repository.ts";
+import { contentMutationEventSnapshotSql,verifyContentMutationReceiptSchema } from "./content-mutation-receipt-schema.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { publicationPolicyDecision } from "../../context/publication-policy.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
-import { contentError,encodeContentCaseCursor,encodeContentEventCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,type ContentCaseItem,type ContentMutationResult,type ContentModerationEventItem,type ContentRepository,type ContentResourceType,type PublicationInput } from "../../context/content-community.ts";
+import { assessContent,captureContentJson,capturePublicationRequest,contentError,contentFingerprint,normalizePublication,encodeContentCaseCursor,encodeContentEventCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,type ContentCaseItem,type ContentMutationResult,type ContentModerationEventItem,type ContentRepository,type ContentResourceType,type PublicationInput,type PublicationRequest } from "../../context/content-community.ts";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { dispatchNotificationOutbox } from "./notification-outbox-dispatcher.ts";
 
 type Row=Record<string,unknown>;
 function first<T extends object>(result:{readonly rows:readonly T[]}):T|null{return result.rows[0]??null;}
 function object(value:unknown):Record<string,unknown>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};}
-function iso(value:unknown):string|null{return value?new Date(String(value)).toISOString():null;}
+function iso(value:unknown):string|null{return value?(value instanceof Date?value:new Date(String(value))).toISOString():null;}
 function numeric(value:unknown):number{return Number(value??0);}
 function mutation(item:Readonly<Record<string,unknown>>,replayed:boolean,status:200|201):ContentMutationResult{return{item,replayed,status};}
 function publicCreation(row:Row):Readonly<Record<string,unknown>>{return{id:String(row.id),kind:String(row.content_kind||"product"),title:String(row.public_title||row.title||"未命名作品"),body:String(row.public_body||""),cover_url:row.cover_asset_ref||null,video_url:row.video_asset_ref||null,author:{id:String(row.user_id),name:String(row.author_name||"IDO 创作者"),avatar_url:row.author_avatar_url||null},related_product_ids:row.related_product_ids||[],publication_version:numeric(row.publication_version),published_at:iso(row.published_at),like_count:numeric(row.like_count),save_count:numeric(row.save_count),comment_count:numeric(row.comment_count),share_count:numeric(row.share_count),viewer_liked:Boolean(row.viewer_liked),viewer_saved:Boolean(row.viewer_saved),viewer_following:Boolean(row.viewer_following)};}
@@ -24,8 +25,82 @@ function validModerationAudit(row:Row,actorId:string,type:ContentResourceType,id
 async function ensureActor(tx:QueryExecutor,principal:IdentityPrincipal):Promise<void>{await lockIdentityProfile(tx,principal);await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6) on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,display_name=excluded.display_name,avatar_url=excluded.avatar_url,updated_at=now()`,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);await synchronizeIdentityRole(tx,principal.accountId,principal.role);}
 async function setAccount(tx:QueryExecutor,id:string):Promise<void>{await tx.query("select set_config('app.account_id',$1,true)",[id]);}
 async function lock(tx:QueryExecutor,key:string):Promise<void>{await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[key]);}
+type ConsumerMutationAction = "create" | "publish" | "withdraw";
+interface ConsumerMutationCommand {
+  readonly action: ConsumerMutationAction;
+  readonly userId: string;
+  readonly eventKey: string;
+  readonly targetId: string | null;
+  readonly intent: Readonly<Record<string, unknown>>;
+  readonly fingerprint: string;
+  readonly eventFingerprint: string;
+}
+function consumerCommand(action: ConsumerMutationAction, userId: string, eventKey: string, targetId: string | null,
+  intent: Readonly<Record<string, unknown>>, eventFingerprint?: string): ConsumerMutationCommand {
+  const snapshot = object(captureContentJson(intent, 131072));
+  const fingerprint = contentFingerprint(snapshot);
+  return { action, userId, eventKey, targetId, intent: snapshot, fingerprint, eventFingerprint: eventFingerprint ?? fingerprint };
+}
+function receiptUnavailable(): Error { return contentError("原操作回执不可恢复，请勿更换原操作编号", 409, "CONTENT_MUTATION_RECEIPT_UNAVAILABLE"); }
+function mutationConflict(action: ConsumerMutationAction): Error {
+  return contentError("幂等键已用于其他内容", 409, action === "create" ? "CONTENT_DRAFT_IDEMPOTENCY_CONFLICT" : "CONTENT_PUBLICATION_IDEMPOTENCY_CONFLICT");
+}
+async function prepareConsumerMutation(tx: QueryExecutor, command: ConsumerMutationCommand): Promise<void> {
+  await verifyContentMutationReceiptSchema(tx);
+  await setAccount(tx, command.userId);
+  await lock(tx, command.eventKey);
+  const profile = first(await tx.query<Row>("select account_status from public.profiles where id=$1::uuid for share", [command.userId]));
+  if (!profile || profile.account_status !== "active") throw contentError("账号当前不可操作作品", 403, "CONTENT_ACCOUNT_INACTIVE");
+}
+async function ownedMutationTarget(tx: QueryExecutor, userId: string, id: string): Promise<Row> {
+  const current = first(await tx.query<Row>("select * from public.creation_projects where id=$1::uuid and user_id=$2::uuid for update", [id, userId]));
+  if (!current) throw contentError("作品不存在或无权访问", 404, "CONTENT_PUBLICATION_NOT_FOUND");
+  return current;
+}
+async function consumerMutationReplay(tx: QueryExecutor, command: ConsumerMutationCommand): Promise<ContentMutationResult | null> {
+  const event = first(await tx.query<Row>(command.action === "create"
+    ? `select id,creation_id,user_id actor_id,action,request_fingerprint,0 as to_version,'draft'::text as to_status,${contentMutationEventSnapshotSql} event_snapshot from public.content_creation_events e where source_event_key=$1`
+    : `select id,creation_id,actor_id,actor_role,action,request_fingerprint,to_version,to_status,${contentMutationEventSnapshotSql} event_snapshot from public.content_publication_events e where source_event_key=$1`, [command.eventKey]));
+  const receipt = first(await tx.query<Row>("select * from content_mutation_receipts.receipts where source_event_key=$1", [command.eventKey]));
+  if (!event) {
+    if (receipt) throw receiptUnavailable();
+    return null;
+  }
+  const eventAction = command.action === "withdraw" ? "delete" : command.action;
+  if (String(event.actor_id) !== command.userId || event.action !== eventAction
+    || command.action !== "create" && event.actor_role !== "consumer"
+    || command.targetId !== null && String(event.creation_id) !== command.targetId) throw mutationConflict(command.action);
+  // Authorization concerns current ownership; returned data concerns the original write.
+  await ownedMutationTarget(tx, command.userId, String(event.creation_id));
+  if (!receipt) throw receiptUnavailable();
+  if (event.request_fingerprint !== command.eventFingerprint) throw mutationConflict(command.action);
+  if (receipt.request_fingerprint !== command.fingerprint || contentFingerprint(receipt.request_intent) !== command.fingerprint) throw mutationConflict(command.action);
+  const status = command.action === "create" ? 201 : 200;
+  const item = object(receipt.response_item);
+  if (receipt.action !== command.action || String(receipt.owner_id) !== command.userId
+    || String(receipt.creation_id) !== String(event.creation_id) || receipt.event_fingerprint !== event.request_fingerprint
+    || String(command.action === "create" ? receipt.creation_event_id : receipt.publication_event_id) !== String(event.id)
+    || (command.action === "create" ? receipt.publication_event_id !== null : receipt.creation_event_id !== null)
+    || contentFingerprint(receipt.event_snapshot) !== contentFingerprint(event.event_snapshot)
+    || receipt.response_status !== status || item.id !== String(event.creation_id)
+    || item.publication_version !== numeric(event.to_version) || item.publication_status !== event.to_status) throw receiptUnavailable();
+  return mutation(item, true, status);
+}
+async function recordConsumerReceipt(tx: QueryExecutor, command: ConsumerMutationCommand, eventId: string, row: Row): Promise<ContentMutationResult> {
+  const status = command.action === "create" ? 201 : 200;
+  const item = privateCreation(row);
+  const event = first(await tx.query<{ snapshot: Readonly<Record<string, unknown>> }>(command.action === "create"
+    ? `select ${contentMutationEventSnapshotSql} snapshot from public.content_creation_events e where id=$1::uuid`
+    : `select ${contentMutationEventSnapshotSql} snapshot from public.content_publication_events e where id=$1::uuid`, [eventId]));
+  if (!event) throw receiptUnavailable();
+  await tx.query(`insert into content_mutation_receipts.receipts(source_event_key,owner_id,creation_id,action,creation_event_id,publication_event_id,
+    request_intent,request_fingerprint,event_fingerprint,response_status,response_item,event_snapshot)
+    values($1,$2::uuid,$3::uuid,$4,$5::uuid,$6::uuid,$7::jsonb,$8,$9,$10,$11::jsonb,$12::jsonb)`,
+  [command.eventKey, command.userId, row.id, command.action, command.action === "create" ? eventId : null,
+    command.action === "create" ? null : eventId, JSON.stringify(command.intent), command.fingerprint, command.eventFingerprint, status, JSON.stringify(item), JSON.stringify(event.snapshot)]);
+  return mutation(item, false, status);
+}
 async function enqueue(tx:QueryExecutor,eventKey:string,userId:string,type:string,title:string,body:string,data:Readonly<Record<string,unknown>>,preference="interaction_enabled"):Promise<void>{await tx.query(`insert into commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload) values($1,'notification.content','content',gen_random_uuid(),$2::uuid,$3::jsonb) on conflict(event_key) do nothing`,[eventKey,userId,JSON.stringify({type,title,body,data,preference})]);}
-async function publicationReplay(tx:QueryExecutor,eventKey:string,fingerprint:string):Promise<boolean>{const row=first(await tx.query<Row>("select request_fingerprint from content_publication_events where source_event_key=$1",[eventKey]));if(!row)return false;if(row.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他发布内容",409,"CONTENT_PUBLICATION_IDEMPOTENCY_CONFLICT");return true;}
 async function publicationEvent(tx:QueryExecutor,input:{eventKey:string;fingerprint:string;creationId:string;actorId:string;role:string;action:string;fromStatus:string|null;toStatus:string;fromVersion:number;toVersion:number;reason:string;decision?:string}):Promise<Row>{const row=first(await tx.query<Row>(`insert into content_publication_events(creation_id,actor_id,actor_role,action,from_status,to_status,from_version,to_version,reason,policy_decision,source_event_key,request_fingerprint) values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id,creation_id,actor_id,actor_role,action,from_status,to_status,from_version,to_version,reason,created_at`,[input.creationId,input.actorId,input.role,input.action,input.fromStatus,input.toStatus,input.fromVersion,input.toVersion,input.reason,input.decision||null,input.eventKey,input.fingerprint]));if(!row)throw contentError("发布事件写入失败",409,"CONTENT_PUBLICATION_EVENT_WRITE_FAILED");return row;}
 async function platformContentAudit(tx:QueryExecutor,input:{actorId:string;action:string;resourceType:string;resourceId:string;key:string;reason:string;before:unknown;after:unknown;fingerprint:string;contentEventId:string}):Promise<void>{await tx.query(`insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata) values($1::uuid,'platform.content.moderate',$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb)`,[input.actorId,input.action,input.resourceType,input.resourceId,input.key,input.reason,JSON.stringify(input.before),JSON.stringify(input.after),JSON.stringify({request_fingerprint:input.fingerprint,content_event_id:input.contentEventId})]);}
 async function platformPublicationReplay(tx:QueryExecutor,eventKey:string,auditKey:string,fingerprint:string):Promise<boolean>{const row=first(await tx.query<Row>(`select e.id,e.creation_id,e.actor_id::text,e.action,e.from_status,e.to_status,e.from_version,e.to_version,e.request_fingerprint,a.id audit_id,a.actor_id::text audit_actor_id,a.permission audit_permission,a.action audit_action,a.resource_type audit_resource_type,a.resource_id audit_resource_id,a.before_state audit_before_state,a.after_state audit_after_state,a.metadata audit_metadata from content_publication_events e left join platform_admin_audit_events a on a.source_event_key=$2 where e.source_event_key=$1`,[eventKey,auditKey]));if(!row)return false;if(row.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他发布内容",409,"CONTENT_PUBLICATION_IDEMPOTENCY_CONFLICT");const before=object(row.audit_before_state),after=object(row.audit_after_state),metadata=object(row.audit_metadata),valid=Boolean(row.audit_id)&&row.audit_actor_id===row.actor_id&&row.audit_permission==="platform.content.moderate"&&row.audit_action===`content_publication.${String(row.action)}`&&row.audit_resource_type==="content_creation"&&String(row.audit_resource_id)===String(row.creation_id)&&String(before.publication_status??"")===String(row.from_status??"")&&String(after.publication_status??"")===String(row.to_status??"")&&String(metadata.content_event_id)===String(row.id)&&metadata.request_fingerprint===fingerprint;if(!valid)throw contentError("发布治理事件缺少匹配的不可变平台审计",409,"CONTENT_PUBLICATION_AUDIT_INVALID");return true;}
@@ -35,10 +110,65 @@ async function interactionEvent(tx:QueryExecutor,input:{eventKey:string;fingerpr
 async function available(tx:QueryExecutor,id:string):Promise<Row>{const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and publication_status='published' and moderation_status='active' and visibility='public'",[id]));if(!row)throw contentError("内容不存在或当前不可见",404,"CONTENT_RESOURCE_NOT_FOUND");return row;}
 async function resource(tx:QueryExecutor,type:ContentResourceType,id:string,forUpdate=false):Promise<Row|null>{return first(await tx.query<Row>(type==="creation"?`select id,user_id,moderation_status,publication_status as status from creation_projects where id=$1::uuid${forUpdate?" for update":""}`:`select id,user_id,moderation_status,status from content_comments where id=$1::uuid${forUpdate?" for update":""}`,[id]));}
 
-export function createPostgresContentRepository(database:Database,options:{publicationGovernanceEnabled?:boolean}={}):ContentRepository{return{
+export function createPostgresContentRepository(database:Database,options:{publicationGovernanceEnabled?:boolean}={}):ContentRepository{
+  async function publishCommand(command: ConsumerMutationCommand, id: string,
+    resolve: (current: Row) => { readonly input: PublicationInput; readonly decision: "allow" | "review" }): Promise<ContentMutationResult> {
+    return database.run(async tx => {
+      await prepareConsumerMutation(tx, command);
+      const replay = await consumerMutationReplay(tx, command);
+      if (replay) return replay;
+      const current = await ownedMutationTarget(tx, command.userId, id);
+      // Omitted HTTP fields are normalized once, after the original-event lock.
+      const resolved = resolve(current), input = resolved.input;
+      let decision = resolved.decision;
+      const version = numeric(current.publication_version);
+      if (version !== input.expectedVersion) throw contentError("作品已在其他页面更新", 409, "CONTENT_PUBLICATION_VERSION_CONFLICT");
+      await assertPublicationReferences(tx, command.userId, id, input);
+      if (options.publicationGovernanceEnabled) {
+        const settings = (await tx.query<{ require_publication_review: boolean }>("select require_publication_review from platform_content_settings where singleton=true")).rows[0];
+        if (!settings) throw contentError("平台发布审核配置缺失", 503);
+        const rules = (await tx.query<{ term: string; match_mode: string; decision: string }>("select payload->>'term' term,payload->>'match_mode' match_mode,payload->>'decision' decision from policy_governance_resources where resource_type='sensitive_term' and status='active' and payload->'scopes' ? 'content'")).rows;
+        const governed = publicationPolicyDecision(input.body, publicationPolicyDecision(input.title, decision, false, rules), settings.require_publication_review, rules);
+        if (governed === "block") throw contentError("内容命中平台禁止规则", 422, "SENSITIVE_POLICY_BLOCKED");
+        decision = governed;
+      }
+      const nextVersion = version + 1, status = decision === "review" ? "pending_review" : "published", timestamp = now();
+      await tx.query(`update creation_projects set content_kind=$3,public_title=$4,public_body=$5,cover_asset_ref=$6,video_asset_ref=$7,
+        related_product_ids=$8::uuid[],publication_version=$9,publication_status=$10,publication_policy_decision=$11,visibility='public',
+        published_at=case when $10='published' then $12::timestamptz else null end,status=case when $10='published' then 'published' else 'completed' end,
+        updated_at=$12::timestamptz where id=$1::uuid and user_id=$2::uuid`,
+      [id, command.userId, input.contentKind, input.title, input.body, input.coverAssetRef, input.videoAssetRef, input.relatedProductIds, nextVersion, status, decision, timestamp]);
+      const event = await publicationEvent(tx, { eventKey: command.eventKey, fingerprint: command.eventFingerprint, creationId: id,
+        actorId: command.userId, role: "consumer", action: "publish", fromStatus: String(current.publication_status), toStatus: status,
+        fromVersion: version, toVersion: nextVersion, reason: "", decision });
+      const row = first(await tx.query<Row>("select * from creation_projects where id=$1::uuid", [id]));
+      if (!row) throw receiptUnavailable();
+      return recordConsumerReceipt(tx, command, String(event.id), row);
+    });
+  }
+  return{
   ensurePrincipal(principal){return database.run(tx=>ensureActor(tx,principal));},
   listCreations(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (updated_at,id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select id,product_id,title,payload,status,content_kind,publication_status,publication_version,created_at,updated_at,updated_at::text cursor_at from creation_projects where user_id=$1::uuid ${cursorSql} order by updated_at desc,id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(creationSummary),nextCursor:has&&last?encodeOwnedCollectionCursor("creation",last.cursor_at??last.updated_at,last.id,userId):null};});},
-  saveCreation(userId,input,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-draft:${userId}:${key}`;await lock(tx,eventKey);const replay=first(await tx.query<Row>(`select e.request_fingerprint,c.* from content_creation_events e join creation_projects c on c.id=e.creation_id where e.source_event_key=$1 and e.user_id=$2::uuid`,[eventKey,userId]));if(replay){if(replay.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他草稿内容",409,"CONTENT_DRAFT_IDEMPOTENCY_CONFLICT");return mutation(privateCreation(replay),true,201);}const productId=input.product_id?String(input.product_id):null;if(productId&&!first(await tx.query<Row>("select id from products where id=$1::uuid and status='active'",[productId])))throw contentError("关联商品不存在或已不可用",409,"CREATION_PRODUCT_INVALID");const row=first(await tx.query<Row>(`insert into creation_projects(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility) values($1::uuid,$2::uuid,$3,$4::jsonb,'draft','design','draft','active','private') returning *`,[userId,productId,input.title||null,JSON.stringify(input.payload||{})]));if(!row)throw contentError("作品保存失败",409);await tx.query(`insert into content_creation_events(user_id,creation_id,action,source_event_key,request_fingerprint) values($1::uuid,$2::uuid,'create',$3,$4)`,[userId,row.id,eventKey,fingerprint]);return mutation(privateCreation(row),false,201);});},
+  saveCreation(userId,input,key,fingerprint){
+    // The existing 64 KiB limit applies to payload, not its normalized envelope.
+    const frozen = object(captureContentJson(input, 131072));
+    const command = consumerCommand("create", userId, `content-draft:${userId}:${key}`, null, { version: 1, action: "create", input: frozen }, fingerprint);
+    return database.run(async tx => {
+      await prepareConsumerMutation(tx, command);
+      const replay = await consumerMutationReplay(tx, command);
+      if (replay) return replay;
+      const productId = frozen.product_id ? String(frozen.product_id) : null;
+      if (productId && !first(await tx.query<Row>("select id from products where id=$1::uuid and status='active'", [productId]))) throw contentError("关联商品不存在或已不可用", 409, "CREATION_PRODUCT_INVALID");
+      const row = first(await tx.query<Row>(`insert into creation_projects(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility)
+        values($1::uuid,$2::uuid,$3,$4::jsonb,'draft','design','draft','active','private') returning *`,
+      [userId, productId, frozen.title || null, JSON.stringify(frozen.payload || {})]));
+      if (!row) throw contentError("作品保存失败", 409);
+      const event = first(await tx.query<Row>(`insert into content_creation_events(user_id,creation_id,action,source_event_key,request_fingerprint)
+        values($1::uuid,$2::uuid,'create',$3,$4) returning id`, [userId, row.id, command.eventKey, command.eventFingerprint]));
+      if (!event) throw receiptUnavailable();
+      return recordConsumerReceipt(tx, command, String(event.id), row);
+    });
+  },
   getOwnedCreation(userId,id){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid",[id,userId]));return row?privateCreation(row):null;});},
   listFavorites(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (created_at,product_id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select product_id,created_at,created_at::text cursor_at from product_favorites where user_id=$1::uuid ${cursorSql} order by created_at desc,product_id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(row=>favoriteState(String(row.product_id),row)),nextCursor:has&&last?encodeOwnedCollectionCursor("favorite",last.cursor_at??last.created_at,last.product_id,userId):null};});},
   getProductFavorite(userId,productId){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select product_id,created_at from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]));return favoriteState(productId,row);});},
@@ -47,8 +177,44 @@ export function createPostgresContentRepository(database:Database,options:{publi
   getPublicEntity(viewerId,type,id,query){return readPublicContentEntity(database,viewerId,type,id,query);},
   getPublicCreation(viewerId,id){return database.run(async tx=>{const row=first(await tx.query<Row>(`select c.*,p.display_name author_name,p.avatar_url author_avatar_url,(select count(*) from content_reactions saved where saved.creation_id=c.id and saved.reaction_kind='save') save_count,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$2::uuid and r.reaction_kind='like') viewer_liked,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$2::uuid and r.reaction_kind='save') viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$2::uuid) viewer_following from creation_projects c left join profiles p on p.id=c.user_id where c.id=$1::uuid and c.publication_status='published' and c.moderation_status='active' and c.visibility='public'`,[id,viewerId]));return row?publicCreation(row):null;});},
   listPublications(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (c.updated_at,c.id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select c.*,c.updated_at::text cursor_at,to_jsonb(a.*) publication_appeal from creation_projects c left join lateral(select * from content_publication_appeals where creation_id=c.id order by created_at desc limit 1)a on true where c.user_id=$1::uuid ${cursorSql} order by c.updated_at desc,c.id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(privateCreation),nextCursor:has&&last?encodeOwnedPublicationCursor(last.cursor_at??last.updated_at,last.id,userId):null};});},
-  publish(userId,id,input,key,fingerprint,decision){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-publication:${userId}:${key}`;await lock(tx,eventKey);if(await publicationReplay(tx,eventKey,fingerprint)){const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid",[id,userId]));if(!row)throw contentError("作品不存在",404);return mutation(privateCreation(row),true,200);}const current=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid for update",[id,userId]));if(!current)throw contentError("作品不存在或无权访问",404,"CONTENT_PUBLICATION_NOT_FOUND");const version=numeric(current.publication_version);if(version!==input.expectedVersion)throw contentError("作品已在其他页面更新",409,"CONTENT_PUBLICATION_VERSION_CONFLICT");await assertPublicationReferences(tx,userId,id,input);if(options.publicationGovernanceEnabled){const policySettings=(await tx.query<{require_publication_review:boolean}>("select require_publication_review from platform_content_settings where singleton=true")).rows[0];if(!policySettings)throw contentError("平台发布审核配置缺失",503);const policyRules=(await tx.query<{term:string;match_mode:string;decision:string}>("select payload->>'term' term,payload->>'match_mode' match_mode,payload->>'decision' decision from policy_governance_resources where resource_type='sensitive_term' and status='active' and payload->'scopes' ? 'content'")).rows;const governedDecision=publicationPolicyDecision(input.body,publicationPolicyDecision(input.title,decision,false,policyRules),policySettings.require_publication_review,policyRules);if(governedDecision==="block")throw contentError("内容命中平台禁止规则",422,"SENSITIVE_POLICY_BLOCKED");decision=governedDecision;}const nextVersion=version+1,status=decision==="review"?"pending_review":"published",timestamp=now();await tx.query(`update creation_projects set content_kind=$3,public_title=$4,public_body=$5,cover_asset_ref=$6,video_asset_ref=$7,related_product_ids=$8::uuid[],publication_version=$9,publication_status=$10,publication_policy_decision=$11,visibility='public',published_at=case when $10='published' then $12::timestamptz else null end,status=case when $10='published' then 'published' else 'completed' end,updated_at=$12::timestamptz where id=$1::uuid and user_id=$2::uuid`,[id,userId,input.contentKind,input.title,input.body,input.coverAssetRef,input.videoAssetRef,input.relatedProductIds,nextVersion,status,decision,timestamp]);await publicationEvent(tx,{eventKey,fingerprint,creationId:id,actorId:userId,role:"consumer",action:"publish",fromStatus:String(current.publication_status),toStatus:status,fromVersion:version,toVersion:nextVersion,reason:"",decision});const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));return mutation(privateCreation(row||current),false,200);});},
-  withdraw(userId,id,expectedVersion,reason,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-publication-delete:${userId}:${key}`;await lock(tx,eventKey);if(await publicationReplay(tx,eventKey,fingerprint)){const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));if(!row)throw contentError("作品不存在",404);return mutation(privateCreation(row),true,200);}const current=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid for update",[id,userId]));if(!current)throw contentError("作品不存在",404);const version=numeric(current.publication_version);if(version!==expectedVersion)throw contentError("作品已在其他页面更新",409,"CONTENT_PUBLICATION_VERSION_CONFLICT");await tx.query(`update creation_projects set publication_status='deleted',visibility='private',publication_version=publication_version+1,published_at=null,deleted_at=now(),updated_at=now() where id=$1::uuid`,[id]);await publicationEvent(tx,{eventKey,fingerprint,creationId:id,actorId:userId,role:"consumer",action:"delete",fromStatus:String(current.publication_status),toStatus:"deleted",fromVersion:version,toVersion:version+1,reason});const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));return mutation(privateCreation(row||current),false,200);});},
+  publish(userId,id,input,key,fingerprint,decision){
+    const frozen: PublicationInput = Object.freeze({ ...input, relatedProductIds: Object.freeze([...input.relatedProductIds]) });
+    const command = consumerCommand("publish", userId, `content-publication:${userId}:${key}`, id,
+      { version: 1, action: "publish", mode: "normalized", creationId: id, input: frozen, decision }, fingerprint);
+    return publishCommand(command, id, () => ({ input: frozen, decision }));
+  },
+  publishRequest(userId,id,request: PublicationRequest,key){
+    const frozen = capturePublicationRequest(request.fields);
+    const command = consumerCommand("publish", userId, `content-publication:${userId}:${key}`, id,
+      { version: 1, action: "publish", mode: "request", creationId: id, fields: frozen.fields });
+    return publishCommand(command, id, current => {
+      // Preserve the old service's DTO-based defaults; only their timing changes.
+      const input = normalizePublication(frozen.fields, privateCreation(current));
+      const decision = assessContent(`${input.title}\n${input.body}`);
+      if (decision === "block") throw contentError("内容命中平台禁止规则，请修改后再提交", 422, "SENSITIVE_POLICY_BLOCKED");
+      return { input, decision };
+    });
+  },
+  withdraw(userId,id,expectedVersion,reason,key,fingerprint){
+    const command = consumerCommand("withdraw", userId, `content-publication-delete:${userId}:${key}`, id,
+      { version: 1, action: "withdraw", creationId: id, expectedVersion, reason }, fingerprint);
+    return database.run(async tx => {
+      await prepareConsumerMutation(tx, command);
+      const replay = await consumerMutationReplay(tx, command);
+      if (replay) return replay;
+      const current = await ownedMutationTarget(tx, userId, id);
+      const version = numeric(current.publication_version);
+      if (version !== expectedVersion) throw contentError("作品已在其他页面更新", 409, "CONTENT_PUBLICATION_VERSION_CONFLICT");
+      await tx.query(`update creation_projects set publication_status='deleted',visibility='private',publication_version=publication_version+1,
+        published_at=null,deleted_at=now(),updated_at=now() where id=$1::uuid`, [id]);
+      const event = await publicationEvent(tx, { eventKey: command.eventKey, fingerprint: command.eventFingerprint, creationId: id,
+        actorId: userId, role: "consumer", action: "delete", fromStatus: String(current.publication_status), toStatus: "deleted",
+        fromVersion: version, toVersion: version + 1, reason });
+      const row = first(await tx.query<Row>("select * from creation_projects where id=$1::uuid", [id]));
+      if (!row) throw receiptUnavailable();
+      return recordConsumerReceipt(tx, command, String(event.id), row);
+    });
+  },
   reviewPublication(actorId,id,action,reason,key,fingerprint,expectedVersion){return database.run(async tx=>{const eventKey=`content-publication-review:${actorId}:${key}`,auditKey=`content-publication-review-audit:${actorId}:${key}`;await lock(tx,eventKey);if(await platformPublicationReplay(tx,eventKey,auditKey,fingerprint)){const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));if(!row)throw contentError("作品不存在",404);return privateCreation(row);}if(first(await tx.query<Row>("select id from platform_admin_audit_events where source_event_key=$1",[auditKey])))throw contentError("发布治理审计键已被其他记录占用",409,"CONTENT_PUBLICATION_AUDIT_CONFLICT");const current=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid for update",[id]));if(!current||current.publication_status!=="pending_review"||(expectedVersion!==undefined&&numeric(current.publication_version)!==expectedVersion))throw contentError("审核状态已经变化",409,"CONTENT_PUBLICATION_REVIEW_CONFLICT");const next=action==="approve"?"published":"rejected",timestamp=now(),version=numeric(current.publication_version);await tx.query(`update creation_projects set publication_status=$2,publication_review_note=$3,publication_reviewed_by=$4::uuid,publication_reviewed_at=$5::timestamptz,published_at=case when $2='published' then $5::timestamptz else null end,status=case when $2='published' then 'published' else 'completed' end,updated_at=$5::timestamptz where id=$1::uuid`,[id,next,reason,actorId,timestamp]);const event=await publicationEvent(tx,{eventKey,fingerprint,creationId:id,actorId,role:"platform",action:`review_${action}`,fromStatus:"pending_review",toStatus:next,fromVersion:version,toVersion:version,reason});await platformContentAudit(tx,{actorId,action:`content_publication.review_${action}`,resourceType:"content_creation",resourceId:id,key:auditKey,reason,before:{publication_status:"pending_review",publication_version:version},after:{publication_status:next,publication_version:version},fingerprint,contentEventId:String(event.id)});await enqueue(tx,`${eventKey}:notification`,String(current.user_id),"content_publication",action==="approve"?"你的作品已通过发布审核":"你的作品发布审核未通过",reason,{creation_id:id,action});const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));return privateCreation(row||current);});},
   submitPublicationAppeal(userId,id,version,reason,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-publication-appeal:${userId}:${key}`;await lock(tx,eventKey);const replay=first(await tx.query<Row>("select * from content_publication_appeals where source_event_key=$1",[eventKey]));if(replay){if(replay.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他申诉",409);return replay;}const creation=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid for update",[id,userId]));if(!creation||creation.publication_status!=="rejected"||numeric(creation.publication_version)!==version)throw contentError("当前发布版本不能申诉",409,"CONTENT_PUBLICATION_APPEAL_STATE_CONFLICT");const row=first(await tx.query<Row>(`insert into content_publication_appeals(creation_id,publication_version,submitted_by,reason,request_fingerprint,source_event_key) values($1::uuid,$2,$3::uuid,$4,$5,$6) returning *`,[id,version,userId,reason,fingerprint,eventKey]));if(!row)throw contentError("申诉创建失败",409);return row;});},
   reviewPublicationAppeal(actorId,id,action,reason,key,fingerprint){return database.run(async tx=>{const eventKey=`content-publication-appeal-review:${actorId}:${key}`,auditKey=`content-publication-appeal-review-audit:${actorId}:${key}`;await lock(tx,eventKey);if(await platformPublicationReplay(tx,eventKey,auditKey,fingerprint)){const row=first(await tx.query<Row>("select * from content_publication_appeals where id=$1::uuid",[id]));if(!row)throw contentError("申诉不存在",404);return row;}if(first(await tx.query<Row>("select id from platform_admin_audit_events where source_event_key=$1",[auditKey])))throw contentError("发布申诉审计键已被其他记录占用",409,"CONTENT_PUBLICATION_AUDIT_CONFLICT");const appeal=first(await tx.query<Row>("select * from content_publication_appeals where id=$1::uuid for update",[id]));if(!appeal||appeal.status!=="pending")throw contentError("申诉状态已经变化",409);const creation=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid for update",[appeal.creation_id]));if(!creation||creation.publication_status!=="rejected"||numeric(creation.publication_version)!==numeric(appeal.publication_version))throw contentError("申诉对应作品已变化",409);const next=action==="approve"?"published":"rejected",version=numeric(appeal.publication_version);await tx.query("update content_publication_appeals set status=$2,reviewed_by=$3::uuid,reviewed_at=now(),resolution_note=$4,updated_at=now() where id=$1::uuid",[id,action==="approve"?"approved":"rejected",actorId,reason]);if(action==="approve")await tx.query("update creation_projects set publication_status='published',status='published',published_at=now(),updated_at=now() where id=$1::uuid",[appeal.creation_id]);const event=await publicationEvent(tx,{eventKey,fingerprint,creationId:String(appeal.creation_id),actorId,role:"platform",action:`appeal_${action}`,fromStatus:"rejected",toStatus:next,fromVersion:version,toVersion:version,reason});await platformContentAudit(tx,{actorId,action:`content_publication.appeal_${action}`,resourceType:"content_creation",resourceId:String(appeal.creation_id),key:auditKey,reason,before:{publication_status:"rejected",publication_version:version,appeal_id:id,appeal_status:"pending"},after:{publication_status:next,publication_version:version,appeal_id:id,appeal_status:action==="approve"?"approved":"rejected"},fingerprint,contentEventId:String(event.id)});await enqueue(tx,`${eventKey}:notification`,String(creation.user_id),"content_publication",action==="approve"?"你的发布申诉已通过":"你的发布申诉未通过",reason,{creation_id:appeal.creation_id,appeal_id:id,action});return first(await tx.query<Row>("select * from content_publication_appeals where id=$1::uuid",[id]))||appeal;});},

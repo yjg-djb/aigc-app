@@ -1,7 +1,8 @@
 import { syntheticStorageIdentity } from "../fixtures/private-result-s3.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
-import type { GenerationJob } from "../../server/context/ai-generation.ts";
+import { generationFingerprint, type GenerationJob } from "../../server/context/ai-generation.ts";
+import { GENERATION_SAFETY_POLICY_VERSION } from "../../server/context/ai-generation-safety-text.ts";
 import { privateResultKey, type PrivateResultStore } from "../../server/context/ai-private-result.ts";
 import type { PrivatePublicationRepository } from "../../server/context/ai-private-publication.ts";
 import { createPrivatePublicationService } from "../../server/orchestration/ai-private-publication-service.ts";
@@ -89,8 +90,25 @@ it("refuses a stale fence before marking provider invocation", async () => {
   await expect(s.worker.processNext(fence.workerId, 60)).rejects.toThrow(); expect(s.methods.markProviderInvoked).not.toHaveBeenCalled(); expect(s.engine.generate).not.toHaveBeenCalled();
 });
 it("does not invoke the provider for a safety review decision", async () => {
-  const s = workerSetup(); s.methods.claimNext.mockResolvedValue({ ...job, input: { prompt: "synthetic celebrity likeness" } });
-  await expect(s.worker.processNext(fence.workerId, 60)).rejects.toThrow(); expect(s.engine.generate).not.toHaveBeenCalled(); expect(s.methods.markProviderInvoked).not.toHaveBeenCalled();
+  const s = workerSetup(), input = { prompt: "synthetic forged celebrity endorsement" };
+  const fingerprint = generationFingerprint(input);
+  s.methods.claimNext.mockResolvedValue({ ...job, prompt: input.prompt, input, input_fingerprint: fingerprint });
+  await expect(s.worker.processNext(fence.workerId, 60)).rejects.toMatchObject({
+    code: "AI_PRIVATE_PUBLICATION_RECOVERY_REQUIRED", statusCode: 503, retryable: false,
+    cause: { code: "AI_PRIVATE_WORKER_SAFETY_REVIEW_REQUIRED", statusCode: 422 },
+  });
+  expect(s.methods.recordSafety).toHaveBeenCalledOnce();
+  expect(s.methods.recordSafety).toHaveBeenCalledWith(fence.userId, fence.generationId, "product_worker", "worker", {
+    decision: "review", categories: ["ip_or_likeness"], ruleIds: ["safe-101"],
+    policyVersion: GENERATION_SAFETY_POLICY_VERSION, fingerprint,
+  });
+  expect(s.repository.assertAttempt).not.toHaveBeenCalled();
+  expect(s.methods.markProviderInvoked).not.toHaveBeenCalled();
+  expect(s.engine.generate).not.toHaveBeenCalled();
+  expect(s.repository.prepare).not.toHaveBeenCalled();
+  expect(s.storage.write).not.toHaveBeenCalled();
+  expect(s.repository.complete).not.toHaveBeenCalled();
+  expect(s.methods.fail).not.toHaveBeenCalled();
 });
 it("leaves an empty queue alone", async () => {
   const s = workerSetup(); s.methods.claimNext.mockResolvedValue(null); expect(await s.worker.processNext(fence.workerId, 60)).toBeNull(); expect(s.engine.generate).not.toHaveBeenCalled();
