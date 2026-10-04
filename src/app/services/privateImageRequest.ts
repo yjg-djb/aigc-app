@@ -17,8 +17,9 @@ export async function requestPrivateImage(path: string, scope: ApiRequestScope, 
     check();
     if (response.status !== 200) throw new ApiRequestError(response.status === 401 || response.status === 403 ? "店铺身份或双重验证已失效，请重新登录。" : "订单设计资料暂不可读取，请刷新订单后重试。", response.status, "DESIGNER_MERCHANT_DELIVERY_UNAVAILABLE", null);
     const type = response.headers.get("Content-Type") ?? "";
-    const extension = extensions[type];
-    const length = Number(response.headers.get("Content-Length"));
+    const extension = Object.hasOwn(extensions, type) ? extensions[type] : undefined;
+    const lengthHeader = response.headers.get("Content-Length") ?? "";
+    const length = /^\d+$/u.test(lengthHeader) ? Number(lengthHeader) : NaN;
     if (!extension || !Number.isSafeInteger(length) || length < 1 || length > maxBytes || !response.body) throw Error("订单设计文件格式或大小无效，请重试。");
     reader = response.body.getReader();
     const chunks: Uint8Array<ArrayBuffer>[] = [];
