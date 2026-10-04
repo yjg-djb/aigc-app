@@ -201,6 +201,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/refund-inventory/effects/:refundId",access:"admin",successStatus:200,successShape:"RefundInventoryEffectDetail" },
   { method:"POST",path:"/api/admin/refund-inventory/effects/:refundId/compensations",access:"admin",successStatus:201,successShape:"RefundInventoryCompensation" },
   { method:"POST",path:"/api/admin/refund-inventory/compensations/:compensationId/actions",access:"admin",successStatus:200,successShape:"RefundInventoryCompensation" },
+  { method:"GET",path:"/api/admin/refund-inventory/effects/:refundId/compensation-receipts/:key",access:"admin",successStatus:200,successShape:"RefundInventoryCompensationReceipt" },
   { method:"POST",path:"/api/payments/webhooks/stripe",access:"public",successStatus:200,successShape:"WebhookReceipt" },
   { method:"GET",path:"/api/merchant/settlements?currency&entryLimit&batchLimit",access:"merchant",successStatus:200,successShape:"MerchantSettlementReport" },
   { method:"GET",path:"/api/merchant/settlement-entries?currency&cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: SettlementEntry[], next_cursor: string | null }" },

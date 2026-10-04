@@ -108,8 +108,22 @@ select (select count(*)::integer from updated) as updated_count,(select count(*)
   }catch(error){const constraint=databaseConstraint(error);if(["ric_events_actor_key","ric_events_source_key"].includes(constraint??""))throw afterSaleError("同一库存补偿复核幂等键不能用于其他操作或内容",409,"REFUND_INVENTORY_COMPENSATION_IDEMPOTENCY_CONFLICT");if(error&&typeof error==="object"&&"statusCode" in error)throw error;throw Object.assign(afterSaleError(`库存补偿${nextStatus==="approved"?"批准":"拒绝"}写入失败，库存与权威状态均未改变`,409,"REFUND_INVENTORY_COMPENSATION_ACTION_WRITE_FAILED"),{cause:error});}
 }
 
-export function createPostgresRefundInventoryCompensationRepository(database:Database):Pick<AfterSalesRepository,"createRefundInventoryCompensation"|"transitionRefundInventoryCompensation">{
+export function createPostgresRefundInventoryCompensationRepository(database:Database):Pick<AfterSalesRepository,"createRefundInventoryCompensation"|"transitionRefundInventoryCompensation"|"getRefundInventoryCompensationReceipt">{
   return{
+    getRefundInventoryCompensationReceipt(actorId,refundId,key){return database.run(async tx=>{
+      const rows=(await tx.query<Row>(`select c.refund_id,c.id as compensation_id,e.id as event_id,e.action,e.idempotency_key,e.request_fingerprint,e.created_at
+        from refund_inventory_compensation_events e join refund_inventory_compensations c on c.id=e.compensation_id
+        where e.actor_id=$1::uuid and c.refund_id=$2::uuid and e.idempotency_key=$3::uuid
+          and e.source_event_key=any(array[$4,$5,'refund-inventory-compensation:'||case when e.action='create' then 'create:' else 'action:' end||e.actor_id::text||':'||e.idempotency_key::text])
+          and ((e.action='create' and c.requested_by=e.actor_id and c.idempotency_key=e.idempotency_key
+            and c.request_fingerprint=e.request_fingerprint and c.reason=e.note)
+          or (e.action in('approve','reject') and c.reviewed_by=e.actor_id and c.status=e.to_status
+            and c.review_note=e.note and c.reviewed_at=e.created_at))
+        limit 2`,[actorId,refundId,key,`refund-inventory-compensation:create:${actorId}:${key}`,`refund-inventory-compensation:action:${actorId}:${key}`])).rows;
+      if(rows.length!==1)return null;const row=rows[0]!;
+      return{refundId:String(row.refund_id),compensationId:String(row.compensation_id),eventId:String(row.event_id),
+        action:row.action as "create"|"approve"|"reject",idempotencyKey:String(row.idempotency_key),requestFingerprint:String(row.request_fingerprint),createdAt:iso(row.created_at)};
+    });},
     createRefundInventoryCompensation(actorId,refundId,input,fingerprint){return database.run(async tx=>{await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`refund-inventory-compensation:${actorId}:${input.idempotencyKey}`]);const replay=await receipt(tx,actorId,input.idempotencyKey);if(replay){if(replay.action!=="create"||String(replay.refund_id)!==refundId||String(replay.request_fingerprint)!==fingerprint)throw afterSaleError("同一库存补偿幂等键不能用于其他退款、订单项或内容",409,"REFUND_INVENTORY_COMPENSATION_IDEMPOTENCY_CONFLICT");return loadCompensation(tx,String(replay.id));}const id=await createCompensation(tx,actorId,refundId,input,fingerprint);return loadCompensation(tx,id);});},
     transitionRefundInventoryCompensation(actorId,id,input,fingerprint){return database.run(async tx=>{await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`refund-inventory-compensation:${actorId}:${input.idempotencyKey}`]);const replay=await receipt(tx,actorId,input.idempotencyKey);if(replay){if(replay.action!==input.action||String(replay.id)!==id||String(replay.request_fingerprint)!==fingerprint)throw afterSaleError("同一库存补偿复核幂等键不能用于其他申请、动作或内容",409,"REFUND_INVENTORY_COMPENSATION_IDEMPOTENCY_CONFLICT");return loadCompensation(tx,id);}await transitionCompensation(tx,actorId,id,input,fingerprint);return loadCompensation(tx,id);});},
   };

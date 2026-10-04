@@ -3,7 +3,9 @@ import { getCurrentSession, onAuthStateChange, type AuthSession } from "../../se
 import { createOperationsClient } from "./operationsClient";
 import { createOperationsController, type OperationsController } from "./operationsController";
 import type { OperationRole } from "./operationsContract";
-export interface OperationsConnection { readonly id: number; readonly role: OperationRole; readonly revision: number; readonly isCurrent: () => boolean; readonly controller: OperationsController; }
+import { createInventoryClient } from "./inventoryClient";
+import { createInventoryController, type InventoryController } from "./inventoryController";
+export interface OperationsConnection { readonly id: number; readonly role: OperationRole; readonly revision: number; readonly isCurrent: () => boolean; readonly actorId: string; readonly controller: OperationsController; readonly inventory: InventoryController; }
 export function useOperationsConnection(role: OperationRole) {
   const [connection, setConnection] = useState<OperationsConnection | null>(null), [message, setMessage] = useState("正在核验售后管理身份…"), [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -12,7 +14,10 @@ export function useOperationsConnection(role: OperationRole) {
       revoke(); const id = ++version; setConnection(null);
       if (!session || (role === "platform" ? session.user.app_metadata.role !== "admin" || session.assuranceLevel !== "aal2" : !["merchant", "admin"].includes(session.user.app_metadata.role))) { setMessage(role === "platform" ? "平台售后需要管理身份及双重验证，请重新登录。" : "请使用店铺管理账号登录后处理售后。"); return; }
       let valid = true; revoke = () => { valid = false; }; const isCurrent = () => active && valid;
-      setConnection({ id, role, revision, isCurrent, controller: createOperationsController(createOperationsClient({ accessToken: session.access_token, isCurrent }, role), isCurrent) });
+      const inventoryCurrent = () => isCurrent() && role === "platform";
+      setConnection({ id, role, revision, isCurrent, actorId: session.user.id,
+        controller: createOperationsController(createOperationsClient({ accessToken: session.access_token, isCurrent }, role), isCurrent),
+        inventory: createInventoryController(createInventoryClient({ accessToken: session.access_token, isCurrent: inventoryCurrent }, session.user.id), inventoryCurrent) });
     };
     const unsubscribe = onAuthStateChange(session => { if (active) apply(session); });
     void getCurrentSession().then(session => { if (active && version === 0) apply(session); }).catch(() => { if (active && version === 0) setMessage("售后身份读取失败，请重新核验。"); });
