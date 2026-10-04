@@ -1,0 +1,22 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > mobile favorites traverse the real HTTP routes, receipts and PostgreSQL with account isolation 254ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > isolates private creations and keeps draft creation replay-safe 107ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates private collections with minimal one-query projections, microseconds and account-bound cursors 95ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates owned publications without duplicates and preserves account isolation 65ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > publishes and withdraws with version and idempotency protection 106ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > atomically audits publication review and appeal decisions 100ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > rejects client-injected publication assets and accepts an owned server asset 82ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > keeps likes and comments replay-safe and projects preference-aware notifications 89ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > keeps follow and save activation, removal, and replay bound to exact intents 52ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > supports report, atomic audited moderation, appeal and restoration 57ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > enforces database content roles before reading or moderating 39ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates public feed and comments without duplicates using viewer and target-bound microsecond cursors 113ms
+ ✓ tests/integration/content-community-postgres.test.ts > content community PostgreSQL contract > paginates case and event evidence with one-query minimal projections and actor-bound microsecond cursors 38ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  04:32:20
+   Duration  5.39s (transform 329ms, setup 0ms, import 432ms, tests 4.81s, environment 0ms)
+

@@ -1,0 +1,527 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered image asset as a video reference without writes 158ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered cover asset as a video reference without writes 97ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered Video asset as a video reference without writes 89ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > keeps the video-kind missing-reference rejection 79ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a video URL without a server asset record 80ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a video record from other-account 118ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a video record from same-account-other-work 107ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > publishes a registered video role and exposes its exact reference through the public HTTP read 101ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > preserves product publication with the existing image cover 71ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > preserves scene publication with the existing image cover 95ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > validates a nonempty video reference even when content_kind is product 75ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > replays the original publication receipt after withdrawal and asset deletion 161ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > does not let a fresh publication key reuse a video role that changed to image 98ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects approval of a legacy video publication with image source 89ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects approval of a legacy video publication with null source 71ms
+   → expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > approves a registered video and preserves platform replay after source removal 118ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > still permits platform rejection of an invalid video source 83ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects an appeal approval without changing appeal or creation state when source is an image 108ms
+   → expected { status: 200, body: { …(13) }, …(2) } to match object { status: 409, …(1) }
+(15 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > approves an appeal with video role and preserves replay after source removal 116ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > still permits appeal rejection with an invalid source 104ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects restore that would make an invalid legacy video publicly visible 107ms
+   → expected { status: 200, body: { …(11) }, …(2) } to match object { status: 409, …(1) }
+(13 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects dismiss that would make an invalid legacy video publicly visible 91ms
+   → expected { status: 200, body: { …(11) }, …(2) } to match object { status: 409, …(1) }
+(13 matching properties omitted from actual)
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > permits restore with video role and keeps original moderation replay after source removal 146ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > permits dismiss with video role and keeps original moderation replay after source removal 141ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > still permits hiding a legacy video with the wrong asset role 113ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > does not bypass current platform permission on an otherwise valid approval 65ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > holds the referenced asset stable against concurrent delete until publication commits 70ms
+   → promise resolved "undefined" instead of rejecting
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > holds the referenced asset stable against concurrent change-role until publication commits 67ms
+   → promise resolved "undefined" instead of rejecting
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a source deleted before the publication reference read 76ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered image asset as a video reference without writes
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "body": "Original public description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:10.960Z",
++     "creation_status": "published",
++     "id": "3ef47416-80dc-4338-a2df-ac8da747d56f",
++     "kind": "video",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 1,
++     "published_at": "2026-10-04T20:30:11.049Z",
++     "related_product_ids": [],
++     "review_note": null,
++     "title": "Synthetic public work",
++     "updated_at": "2026-10-04T20:30:11.049Z",
++     "video_asset_ref": "https://assets.example.test/6e3f786c-1ccf-43ee-9512-c7ce37ba7d25.bin",
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:121:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered cover asset as a video reference without writes
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "body": "Original public description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:11.094Z",
++     "creation_status": "published",
++     "id": "06b2b422-41e1-4e6e-96ea-def981e7f584",
++     "kind": "video",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 1,
++     "published_at": "2026-10-04T20:30:11.164Z",
++     "related_product_ids": [],
++     "review_note": null,
++     "title": "Synthetic public work",
++     "updated_at": "2026-10-04T20:30:11.164Z",
++     "video_asset_ref": "https://assets.example.test/6831ff3d-db9c-478a-bf3d-8f7cd7c903a4.bin",
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:121:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered Video asset as a video reference without writes
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "body": "Original public description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:11.192Z",
++     "creation_status": "published",
++     "id": "61748342-cca0-40d3-9bfb-5b10d1e66a8c",
++     "kind": "video",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 1,
++     "published_at": "2026-10-04T20:30:11.252Z",
++     "related_product_ids": [],
++     "review_note": null,
++     "title": "Synthetic public work",
++     "updated_at": "2026-10-04T20:30:11.252Z",
++     "video_asset_ref": "https://assets.example.test/c6af4b29-33d4-4d98-b1f6-64215eb5fee8.bin",
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:121:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > validates a nonempty video reference even when content_kind is product
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "body": "Original public description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:11.926Z",
++     "creation_status": "published",
++     "id": "ccb94262-0960-49a3-be8e-1d2441f9c038",
++     "kind": "product",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 1,
++     "published_at": "2026-10-04T20:30:11.983Z",
++     "related_product_ids": [],
++     "review_note": null,
++     "title": "Synthetic public work",
++     "updated_at": "2026-10-04T20:30:11.983Z",
++     "video_asset_ref": "https://assets.example.test/7df8c9f1-cb06-4a90-9165-03efacacdd4d.bin",
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:145:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > does not let a fresh publication key reuse a video role that changed to image
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "body": "Original public description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:12.164Z",
++     "creation_status": "published",
++     "id": "de66069c-7c95-4727-940d-f96b04782a73",
++     "kind": "video",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 2,
++     "published_at": "2026-10-04T20:30:12.242Z",
++     "related_product_ids": [],
++     "review_note": null,
++     "title": "Synthetic public work",
++     "updated_at": "2026-10-04T20:30:12.242Z",
++     "video_asset_ref": "https://assets.example.test/85886964-ad13-46dc-968a-1a50c45f3482.bin",
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:160:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects approval of a legacy video publication with image source
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "body": "Original legacy description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:12.278Z",
++     "creation_status": "published",
++     "id": "7051b3f6-2983-451d-ad96-fcc208a804e1",
++     "kind": "video",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 1,
++     "published_at": "2026-10-04T20:30:12.329Z",
++     "related_product_ids": [],
++     "review_note": "Synthetic publication role verification",
++     "title": "Legacy video",
++     "updated_at": "2026-10-04T20:30:12.329Z",
++     "video_asset_ref": "https://assets.example.test/a38f5927-e280-493a-b99e-8ad4fac6fb86.bin",
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:164:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects approval of a legacy video publication with null source
+AssertionError: expected { status: 200, body: { …(19) }, …(2) } to match object { status: 409, …(1) }
+(22 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_REQUIRED",
++     "body": "Original legacy description",
++     "cover_asset_ref": null,
++     "created_at": "2026-10-04T20:30:12.351Z",
++     "creation_status": "published",
++     "id": "7c6d2acc-997c-4c36-8cbf-ca117198489d",
++     "kind": "video",
++     "moderation_status": "active",
++     "payload": {
++       "story": "Synthetic original work",
+      },
+-   "status": 409,
++     "policy_decision": "allow",
++     "product_id": null,
++     "publication_status": "published",
++     "publication_version": 1,
++     "published_at": "2026-10-04T20:30:12.404Z",
++     "related_product_ids": [],
++     "review_note": "Synthetic publication role verification",
++     "title": "Legacy video",
++     "updated_at": "2026-10-04T20:30:12.404Z",
++     "video_asset_ref": null,
++     "visibility": "public",
++   },
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:164:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects an appeal approval without changing appeal or creation state when source is an image
+AssertionError: expected { status: 200, body: { …(13) }, …(2) } to match object { status: 409, …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "created_at": "2026-10-04T20:30:12.679Z",
++     "creation_id": "1ff1b405-ad08-457e-96eb-c5d2d1abdc9f",
++     "id": "00188f8d-37c9-4ab5-b824-711fc89302d9",
++     "publication_version": 1,
++     "reason": "Synthetic publication role verification",
++     "request_fingerprint": "5a6b47acbfa339172559b816823c78aaeff9eb9e5331693f9fc731aa82ee8973",
++     "resolution_note": "Synthetic publication role verification",
++     "reviewed_at": "2026-10-04T20:30:12.709Z",
++     "reviewed_by": "a5ea8eca-5374-468c-afbc-9468228f31f8",
++     "source_event_key": "content-publication-appeal:5adc15a0-972d-4f3e-936f-ad51208ebb63:0ed99244-5510-48f8-ad84-3336fdd4d7d8",
++     "status": "approved",
++     "submitted_by": "5adc15a0-972d-4f3e-936f-ad51208ebb63",
++     "updated_at": "2026-10-04T20:30:12.709Z",
+    },
+-   "status": 409,
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:179:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects restore that would make an invalid legacy video publicly visible
+AssertionError: expected { status: 200, body: { …(11) }, …(2) } to match object { status: 409, …(1) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "action": "restore",
++     "actor_role": "platform",
++     "appeal_id": null,
++     "created_at": "2026-10-04T20:30:13.036Z",
++     "from_status": "hidden",
++     "id": "fe519019-db70-45a2-a52a-473c27e661f1",
++     "reason": "Synthetic publication role verification",
++     "report_id": "a5bd50ed-c01f-48ef-94aa-1b2f74d2b8a5",
++     "resource_id": "5c5e00e7-3668-4b37-87ca-f483b5791898",
++     "resource_type": "creation",
++     "to_status": "active",
+    },
+-   "status": 409,
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:196:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects dismiss that would make an invalid legacy video publicly visible
+AssertionError: expected { status: 200, body: { …(11) }, …(2) } to match object { status: 409, …(1) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": {
+-     "code": "CONTENT_VIDEO_ASSET_TYPE_CONFLICT",
++     "action": "dismiss",
++     "actor_role": "platform",
++     "appeal_id": null,
++     "created_at": "2026-10-04T20:30:13.129Z",
++     "from_status": "reviewing",
++     "id": "c01eb2c1-8229-4ed2-ae9e-3a62f8eaac24",
++     "reason": "Synthetic publication role verification",
++     "report_id": "11dd02aa-1aef-468b-9e57-338bd36c39b6",
++     "resource_id": "22624f51-a6f6-49e5-9c1f-7055dd0401f0",
++     "resource_type": "creation",
++     "to_status": "active",
+    },
+-   "status": 409,
++   "status": 200,
+  }
+
+ ❯ rejectsUnchanged ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:66:31
+     64|   async function rejectsUnchanged(id: string, operation: () => ReturnT…
+     65|     const before = await snapshot(id);
+     66|     expect(await operation()).toMatchObject({ status: 409, body: { cod…
+       |                               ^
+     67|     expect(await snapshot(id)).toEqual(before);
+     68|   }
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:196:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > holds the referenced asset stable against concurrent delete until publication commits
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > holds the referenced asset stable against concurrent change-role until publication commits
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40/tests/integration/content-video-asset-role-postgres.test.ts:232:9
+    230|         await tx.query("set local lock_timeout='150ms'");
+    231|         await tx.query(action === "delete" ? "delete from creation_ass…
+    232|       })).rejects.toMatchObject({ code: "55P03" });
+       |         ^
+    233|     } finally { release.resolve(); }
+    234|     expect(await pending).toMatchObject({ item: { publication_status: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  12 failed | 17 passed (29)
+   Start at  04:30:06
+   Duration  7.05s (transform 240ms, setup 0ms, import 328ms, tests 6.57s, environment 0ms)
+

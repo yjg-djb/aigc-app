@@ -1,0 +1,23 @@
+const path = require('node:path');
+const ts = require('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/typescript');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const entries = ['server/storage/postgres/content-community-repository.ts', 'tests/integration/content-video-asset-role-postgres.test.ts'];
+const normalize = name => path.resolve(name).replaceAll('\\', '/').toLowerCase();
+const overrides = new Map(entries.map(name => [normalize(path.join(actual, name)), path.join(__dirname, name)]));
+const options = { noEmit: true, strict: true, noUncheckedIndexedAccess: true, target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+  allowImportingTsExtensions: true, resolveJsonModule: true, skipLibCheck: true, esModuleInterop: true, types: ['node', 'vitest/globals'] };
+const host = ts.createCompilerHost(options), read = host.readFile.bind(host), exists = host.fileExists.bind(host);
+host.readFile = name => read(overrides.get(normalize(name)) ?? name);
+host.fileExists = name => overrides.has(normalize(name)) || exists(name);
+host.getSourceFile = (name, version, onError) => {
+  const contents = host.readFile(name);
+  if (contents === undefined) { onError?.(`Cannot read ${name}`); return undefined; }
+  return ts.createSourceFile(name, contents, version, true);
+};
+const program = ts.createProgram(entries.map(name => path.join(actual, name)), options, host), diagnostics = ts.getPreEmitDiagnostics(program);
+if (diagnostics.length) process.stdout.write(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+  getCanonicalFileName: name => name, getCurrentDirectory: () => actual, getNewLine: () => '\n',
+}));
+console.log(JSON.stringify({ strict: true, noUncheckedIndexedAccess: true, diagnostics: diagnostics.length, entries }));
+process.exitCode = diagnostics.length ? 1 : 0;

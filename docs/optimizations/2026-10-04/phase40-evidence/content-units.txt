@@ -1,0 +1,45 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/unit/content-community.test.ts > content community context > classifies allowed, review and blocked policy inputs 2ms
+ ✓ |ordinary| tests/unit/content-community.test.ts > content community context > normalizes private creation payloads without deriving production types from fixtures 1ms
+ ✓ |ordinary| tests/unit/content-community.test.ts > content community context > normalizes publication versions while preserving only authoritative asset fields 1ms
+ ✓ |ordinary| tests/unit/content-community.test.ts > content community context > accepts GitHub report categories and validates comment input 1ms
+ ✓ |ordinary| tests/unit/content-community.test.ts > content community context > round-trips stable cursors and canonical fingerprints 9ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > keeps omitted defaults unresolved and separate from explicit null and values 4ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > takes a deep frozen copy instead of retaining the caller's changing input 8ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > ignores transport and unused fields but preserves all supplied business fields 0ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > does not apply current defaults until the caller deliberately normalizes 1ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > retains invalid business input so replay capture cannot silently replace it with defaults 1ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: NaN 0ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: Infinity 0ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: () => "value" 0ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > rejects non-JSON values rather than lossy serialization: Mon Oct 05 2026 08:00:00 GMT+0800 (中国标准时间) 0ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > rejects cycles and oversized JSON before retaining an intent 0ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > preserves the existing 64 KiB draft payload allowance inside its larger envelope 1ms
+ ✓ |ordinary| tests/unit/content-publication-request.test.ts > publication request intent capture > still rejects draft payload one byte above the existing 64 KiB limit 0ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > preserves PostgreSQL sub-millisecond precision in content cursors 5ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > forwards private collection pages and rejects loose page limits 3ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > forwards owned-publication cursor pages and rejects invalid page sizes 3ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > returns the validated idempotency key and replay state as response headers 1ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > returns idempotency receipts for draft creation and publication writes 1ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > binds public feed and comment cursors to the optional-auth query scope and rejects loose limits 1ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > reissues repository keysets as scoped public cursors before returning a page 1ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > returns idempotency receipts for favorite set-state and serves exact authority 0ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > fails before writing when the request header and body keys differ 0ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > fails draft creation before writing when request keys differ 0ms
+ ✓ |ordinary| tests/unit/content-community-routes.test.ts > content community idempotency receipts > keeps publication creation callable without an object this binding 0ms
+ ✓ |ordinary| tests/unit/content-safety-authorization.test.ts > content safety platform authorization > uses database permissions instead of the broad identity role 4ms
+ ✓ |ordinary| tests/unit/content-safety-authorization.test.ts > content safety platform authorization > requires AAL2 and exact header/body keys before moderation 10ms
+ ✓ |ordinary| tests/unit/content-safety-authorization.test.ts > content safety platform authorization > forwards platform content idempotency headers through the routes 2ms
+ ✓ |ordinary| tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > returns structured 400 responses for invalid account versions over real loopback HTTP without mutating authority 167ms
+ ✓ |ordinary| tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > verifies account profile/preferences receipts then authoritative GET, including replay and stale versions 155ms
+ ✓ |ordinary| tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > crosses address/cart serializers, checkout intent, pending-order replay and authority recovery 342ms
+ ✓ |ordinary| tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > uses real PostgreSQL content serializers for draft 201 replay, publication 200 and authoritative public/owned GET 142ms
+ ✓ |ordinary| tests/unit/mobile-current-api-payloads.test.ts > current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity) > fails closed on mismatched intent headers, legacy checkout shape and wrong submission scope through real routes 61ms
+
+ Test Files  5 passed (5)
+      Tests  36 passed (36)
+   Start at  04:50:16
+   Duration  3.10s (transform 900ms, setup 1.29s, import 1.02s, tests 936ms, environment 5.39s)
+

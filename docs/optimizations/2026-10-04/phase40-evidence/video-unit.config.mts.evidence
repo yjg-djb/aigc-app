@@ -1,0 +1,7 @@
+import { defineConfig } from 'vitest/config';
+import staged from './video-role.config.mts';
+export default defineConfig({ ...staged, test: { environment: 'node', fileParallelism: false, include: [
+  'tests/unit/content-community.test.ts', 'tests/unit/content-community-routes.test.ts',
+  'tests/unit/content-publication-request.test.ts', 'tests/unit/content-safety-authorization.test.ts',
+  'tests/unit/mobile-current-api-payloads.test.ts',
+] } });

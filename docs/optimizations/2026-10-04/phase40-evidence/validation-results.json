@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "307c0f28079daa04922f3293e86cc76d861c0de6",
+  "uniquePassingChecks": 126,
+  "newChecksIncluded": 29,
+  "breakdown": {
+    "newActualPostgresHTTP": 29,
+    "existingCommunityPostgresStage": 13,
+    "existingReceiptPostgresStage": 48,
+    "actualUnits5Files": 36
+  },
+  "deduplication": "29+13+48+36=126. Actual 29 and 36 repeat the stage cases and are not added again; existing PG stage uses byte-identical production source.",
+  "baseline": {
+    "failed": 12,
+    "passed": 17,
+    "fixtureFailures": 0
+  },
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2274,
+    "errors": 0,
+    "warnings": 99
+  },
+  "database": "Unique local phase40 databases cleaned; catalog unchanged; initially exited container restored exited. Existing agent_app untouched.",
+  "limitations": [
+    "Registered role only, no video byte validation or producer",
+    "No upload/transcode/native playback/live publication evidence",
+    "Existing visible invalid records not automatically repaired",
+    "Asset locks only persist for current transaction"
+  ]
+}

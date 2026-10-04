@@ -1,0 +1,21 @@
+{
+  "name": "content-units",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/content-community.test.ts",
+    "tests/unit/content-community-routes.test.ts",
+    "tests/unit/content-publication-request.test.ts",
+    "tests/unit/content-safety-authorization.test.ts",
+    "tests/unit/mobile-current-api-payloads.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "6ac2e8565a94ca30684ce77dea36ce6ba96fb06c",
+  "elapsedSeconds": 3.85,
+  "rawLog": "content-units.txt",
+  "rawBytes": 7130,
+  "sha256": "b75d785158fa9051b3b070920911e25f010fdabba74ffe35c85676fc9d76e1fb"
+}

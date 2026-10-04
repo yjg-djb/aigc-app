@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "307c0f28079daa04922f3293e86cc76d861c0de6",
+  "baselineCommit": "6ac2e8565a94ca30684ce77dea36ce6ba96fb06c",
+  "checkpoint": "checkpoint/uiux-42-phase40-20261005",
+  "files": [
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "sha256": "b97a8f5c6d70150abcd0e5250447ef7c9cb41b3c254d2359f12c66418a387e0d",
+      "gitBlob": "6ed494f67eebdb55285f6d8882ee26cc3d9a3d87"
+    },
+    {
+      "path": "tests/integration/content-video-asset-role-postgres.test.ts",
+      "sha256": "2e547d5ccceb09168e72a874149902046eb94fb72a74d30acf38ac149f7f814d",
+      "gitBlob": "26ffa148c0de8e0eda32c67a347c55ffbcab2cad"
+    }
+  ],
+  "notPerformed": [
+    "schema",
+    "UI",
+    "SDK/dependencies/config",
+    "video production/upload/transcode/playback",
+    "legacy data mutation",
+    "build",
+    "OTA",
+    "deployment",
+    "real publication"
+  ]
+}

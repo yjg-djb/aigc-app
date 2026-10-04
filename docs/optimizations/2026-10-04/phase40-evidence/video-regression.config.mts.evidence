@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { defineConfig } from 'vitest/config';
+import staged from './video-role.config.mts';
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const file = process.env.PHASE40_REGRESSION_SUITE === 'community' ? 'content-community-postgres.test.ts' : 'content-mutation-receipt-postgres.test.ts';
+export default defineConfig({ ...staged, plugins: [...(staged.plugins ?? []), { name: 'isolated-existing-receipt-fixture', enforce: 'pre',
+  load(id) {
+    if (id.replaceAll('\\', '/').split('?')[0]?.toLowerCase() !== `${actual}/tests/integration/content-mutation-receipt-postgres.test.ts`.toLowerCase()) return;
+    const original = readFileSync(id, 'utf8');
+    const name = process.env.PHASE40_REGRESSION_DATABASE_NAME;
+    if (!name || !/^phase40_[0-9a-f]{32}$/.test(name)) throw Error('ISOLATED_REGRESSION_NAME_REQUIRED');
+    return original.replaceAll('56437/agent_app', '56437/postgres').replace('fixtureUrl.replace(/agent_app$/u, databaseName)', 'fixtureUrl.replace(/postgres$/u, databaseName)')
+      .replace('const databaseName = `phase32_${randomUUID().replaceAll("-", "")}`;', `const databaseName = "${name}";`);
+  },
+}], test: { environment: 'node', fileParallelism: false, include: [`tests/integration/${file}`], testTimeout: 15000, hookTimeout: 60000 } });

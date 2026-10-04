@@ -1,0 +1,197 @@
+{
+  "scope": "Actual source and test video asset role real HTTP and isolated PG",
+  "passed": true,
+  "sourceSha256": "b97a8f5c6d70150abcd0e5250447ef7c9cb41b3c254d2359f12c66418a387e0d",
+  "ownedDatabases": [
+    "phase40_77a5ebeae3c04a63895813cc0160a97b"
+  ],
+  "containerRestoredStopped": true,
+  "noOwnedDatabaseResidual": true,
+  "catalogUnchanged": true,
+  "agentAppDatabaseTouched": false,
+  "steps": [
+    {
+      "name": "container-before",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "inspect",
+        "--format",
+        "{{.Config.Image}} {{.State.Status}}",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.188,
+      "rawLog": "video-role-actual-container-before.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+    },
+    {
+      "name": "container-start",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "start",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 10.656,
+      "rawLog": "video-role-actual-container-start.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+    },
+    {
+      "name": "ready-0",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "pg_isready",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.406,
+      "rawLog": "video-role-actual-ready-0.log",
+      "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614"
+    },
+    {
+      "name": "catalog-before",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select datname from pg_database order by datname"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.297,
+      "rawLog": "video-role-actual-catalog-before.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510"
+    },
+    {
+      "name": "green",
+      "argv": [
+        "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase40\\root-video-role.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 10.781,
+      "rawLog": "video-role-actual-green.log",
+      "sha256": "d5ef0731a115d31339f2d3927ca689672e7018a49808d470204c84852adff892",
+      "environmentOverride": {
+        "PHASE40_IMPL": "actual",
+        "CONTENT_VIDEO_TEST_DATABASE_URL": "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/postgres",
+        "CONTENT_VIDEO_TEST_DATABASE_NAME": "phase40_77a5ebeae3c04a63895813cc0160a97b"
+      }
+    },
+    {
+      "name": "cleanup-phase40_77a5ebeae3c04a63895813cc0160a97b",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select pg_terminate_backend(pid) from pg_stat_activity where datname='phase40_77a5ebeae3c04a63895813cc0160a97b' and pid<>pg_backend_pid()"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.281,
+      "rawLog": "video-role-actual-cleanup-phase40_77a5ebeae3c04a63895813cc0160a97b.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "drop-phase40_77a5ebeae3c04a63895813cc0160a97b",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "drop database if exists phase40_77a5ebeae3c04a63895813cc0160a97b"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.266,
+      "rawLog": "video-role-actual-drop-phase40_77a5ebeae3c04a63895813cc0160a97b.log",
+      "sha256": "93badb21c3c1be7c9e95e5ee999239af41160f7812a7fcbe9d4bd5140fc29bf0"
+    },
+    {
+      "name": "catalog-after",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select datname from pg_database order by datname"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.25,
+      "rawLog": "video-role-actual-catalog-after.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510"
+    },
+    {
+      "name": "container-stop",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "stop",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.516,
+      "rawLog": "video-role-actual-container-stop.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+    },
+    {
+      "name": "container-after",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "inspect",
+        "--format",
+        "{{.Config.Image}} {{.State.Status}}",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.203,
+      "rawLog": "video-role-actual-container-after.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+    }
+  ]
+}

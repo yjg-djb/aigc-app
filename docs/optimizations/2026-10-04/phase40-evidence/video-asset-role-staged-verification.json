@@ -1,0 +1,90 @@
+{
+  "status": "stage_only_frozen_not_synced",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase40",
+  "manifest": [
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase40\\server\\storage\\postgres\\content-community-repository.ts",
+      "sha256": "b97a8f5c6d70150abcd0e5250447ef7c9cb41b3c254d2359f12c66418a387e0d"
+    },
+    {
+      "path": "tests/integration/content-video-asset-role-postgres.test.ts",
+      "stagePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase40\\tests\\integration\\content-video-asset-role-postgres.test.ts",
+      "sha256": "2e547d5ccceb09168e72a874149902046eb94fb72a74d30acf38ac149f7f814d"
+    }
+  ],
+  "actualProductionUnmodified": true,
+  "baselineSourceSha256": "cd74f49f1ada24941cc08d1a8ce79d1757a8640aeff762a30b7ba53e1891478d",
+  "baseline": {
+    "rawLog": "video-role-postgres-first-baseline.log",
+    "failed": 12,
+    "passed": 17,
+    "total": 29,
+    "failures": {
+      "businessRoleOrMissingReferenceBypass": 10,
+      "missingAssetRowLock": 2
+    },
+    "fixtureFailures": 0
+  },
+  "validation": {
+    "newPostgres": 29,
+    "existingCommunityPostgres": 13,
+    "existingReceiptPostgres": 48,
+    "existingUnit": 36,
+    "uniquePassed": 126,
+    "newIncludedInUnique": 29,
+    "strictNoUncheckedDiagnostics": 0,
+    "lintErrors": 0,
+    "lintWarnings": 0,
+    "passedLogs": [
+      "video-role-postgres-first-green.log",
+      "video-role-existing-postgres-community.log",
+      "video-role-existing-postgres-receipts.log",
+      "video-role-staged-unit.log"
+    ],
+    "repeatRunsCountedAgain": false
+  },
+  "databaseRuns": [
+    "video-role-postgres-first-verification.json",
+    "video-role-existing-postgres-verification.json"
+  ],
+  "staticRuns": [
+    "video-role-staged-types.json",
+    "video-role-staged-lint.json",
+    "video-role-staged-unit.json"
+  ],
+  "testOnlyExistingFixtureAdaptation": "Existing receipt suite keeps all business assertions; only synthetic admin DB agent_app becomes postgres and its unique temporary database name is pinned to phase40_UUID for cleanup. Community suite uses unchanged code with a runner-created phase40_UUID database.",
+  "cleanup": {
+    "container": "ido-designer-flow-20260924",
+    "initial": "postgres:16 exited",
+    "final": "postgres:16 exited",
+    "ownedDatabases": [
+      "phase40_000a609b088b4e40baf03f9d4e4a059e",
+      "phase40_d88e145fca1c4d49805bbae57e47d485",
+      "phase40_63a5358b07d64a1d9c154a9a04dec3ea",
+      "phase40_31105372ad934ed4a778bc74a91ff76a"
+    ],
+    "noOwnedDatabaseResidual": true,
+    "catalogUnchanged": true,
+    "agentAppDatabaseTouched": false,
+    "dockerOwnershipReleased": true
+  },
+  "semantics": [
+    "Every new nonempty video reference must have an exact video role on the same creation and current owner.",
+    "Video kind still requires a nonempty video reference; cover roles are unchanged.",
+    "Consumer publication, platform approval/appeal approval, and published creation restore/dismiss share the role check.",
+    "Original consumer receipts and platform event/audit replays return before current asset reference validation.",
+    "Creation row precedes deterministic asset FOR SHARE locks; missing/change/delete cannot bypass the current publication transaction."
+  ],
+  "limitations": [
+    "No video producer exists in the inspected repository; video role positive fixtures are synthetic server registrations.",
+    "This is not video byte validation, transcoding, upload, native playback, sharing, or real-device acceptance.",
+    "Existing already-visible invalid video records are not automatically backfilled or hidden.",
+    "The row lock lasts through this transaction, not against arbitrary later SQL changes.",
+    "No schema, UI, dependency, SDK registry, deployment, build or remote service change."
+  ],
+  "independentReview": {
+    "agent": "creation_display_audit",
+    "result": "no blocker in stage production and real HTTP/PG test source; did not rerun tests"
+  }
+}

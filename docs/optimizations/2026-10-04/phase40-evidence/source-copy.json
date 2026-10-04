@@ -1,0 +1,16 @@
+{
+  "baseline": "6ac2e8565a94ca30684ce77dea36ce6ba96fb06c",
+  "checkpoint": "checkpoint/uiux-42-phase40-20261005",
+  "files": [
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "stageSha256": "b97a8f5c6d70150abcd0e5250447ef7c9cb41b3c254d2359f12c66418a387e0d",
+      "actualSha256": "cd74f49f1ada24941cc08d1a8ce79d1757a8640aeff762a30b7ba53e1891478d"
+    },
+    {
+      "path": "tests/integration/content-video-asset-role-postgres.test.ts",
+      "stageSha256": "2e547d5ccceb09168e72a874149902046eb94fb72a74d30acf38ac149f7f814d",
+      "actualSha256": null
+    }
+  ]
+}

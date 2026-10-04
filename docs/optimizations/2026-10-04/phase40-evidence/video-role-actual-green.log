@@ -1,0 +1,38 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered image asset as a video reference without writes 171ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered cover asset as a video reference without writes 123ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a registered Video asset as a video reference without writes 113ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > keeps the video-kind missing-reference rejection 104ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a video URL without a server asset record 110ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a video record from other-account 176ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a video record from same-account-other-work 181ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > publishes a registered video role and exposes its exact reference through the public HTTP read 184ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > preserves product publication with the existing image cover 145ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > preserves scene publication with the existing image cover 188ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > validates a nonempty video reference even when content_kind is product 157ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > replays the original publication receipt after withdrawal and asset deletion 353ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > does not let a fresh publication key reuse a video role that changed to image 196ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects approval of a legacy video publication with image source 118ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects approval of a legacy video publication with null source 102ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > approves a registered video and preserves platform replay after source removal 177ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > still permits platform rejection of an invalid video source 116ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects an appeal approval without changing appeal or creation state when source is an image 186ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > approves an appeal with video role and preserves replay after source removal 213ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > still permits appeal rejection with an invalid source 134ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects restore that would make an invalid legacy video publicly visible 160ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects dismiss that would make an invalid legacy video publicly visible 159ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > permits restore with video role and keeps original moderation replay after source removal 186ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > permits dismiss with video role and keeps original moderation replay after source removal 172ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > still permits hiding a legacy video with the wrong asset role 139ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > does not bypass current platform permission on an otherwise valid approval 78ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > holds the referenced asset stable against concurrent delete until publication commits 284ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > holds the referenced asset stable against concurrent change-role until publication commits 265ms
+ ✓ tests/integration/content-video-asset-role-postgres.test.ts > video publication asset role through real HTTP and PostgreSQL > rejects a source deleted before the publication reference read 143ms
+
+ Test Files  1 passed (1)
+      Tests  29 passed (29)
+   Start at  04:50:29
+   Duration  9.94s (transform 319ms, setup 0ms, import 429ms, tests 9.34s, environment 0ms)
+

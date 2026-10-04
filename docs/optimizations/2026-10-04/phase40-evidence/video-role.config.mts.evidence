@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { defineConfig } from 'vitest/config';
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const stage = 'C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase40';
+const relative = '/server/storage/postgres/content-community-repository.ts';
+export default defineConfig({ root: actual, resolve: { alias: [
+  { find: /^\.\.\/\.\.\/server\//, replacement: `${actual}/server/` },
+] }, plugins: [{ name: 'video-role-stage-overlay', enforce: 'pre',
+  load(id) { if (id.replaceAll('\\', '/').split('?')[0]?.toLowerCase() === (actual + relative).toLowerCase()) return readFileSync(stage + (process.env.PHASE40_IMPL === 'baseline' ? '/original' : '') + relative, 'utf8'); },
+}], test: { environment: 'node', include: [`${stage}/tests/integration/content-video-asset-role-postgres.test.ts`],
+  fileParallelism: false, testTimeout: 15000, hookTimeout: 60000 } });
