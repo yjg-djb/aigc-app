@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "viewports": [
+    "1280x1000",
+    "390x844",
+    "390x844 200% text"
+  ],
+  "flow": [
+    "lookup",
+    "exact amounts",
+    "lost POST",
+    "same-key retry",
+    "self-review blocked",
+    "independent approve",
+    "read-only",
+    "schema unavailable"
+  ],
+  "writes": 3,
+  "axeViolations": 0,
+  "unexpectedBrowserErrors": 0,
+  "requestCount": 16
+}

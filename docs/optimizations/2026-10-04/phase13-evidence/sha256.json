@@ -1,0 +1,32 @@
+[
+  {
+    "file": "allocation-desktop.png",
+    "bytes": 86152,
+    "sha256": "a2b8fdaf7019d311264cb6b5e9b06d46fee73ee3c9ac7bc557a879c70c307ff6"
+  },
+  {
+    "file": "allocation-narrow.png",
+    "bytes": 81531,
+    "sha256": "2da025c397afbe45bc8c86874b115c5547e22c6de57af3142ae92cf6841b12c7"
+  },
+  {
+    "file": "allocation-review.png",
+    "bytes": 85326,
+    "sha256": "e2464f584e583bfd206c673151d6d2e17c990ade66c274cbc2bd1aca7eb2bc16"
+  },
+  {
+    "file": "allocation-text200.png",
+    "bytes": 316460,
+    "sha256": "c624e11494c9a83438d0aaa6081d64f2ed8eccb7f6a10f7b16623c945c541db0"
+  },
+  {
+    "file": "browser-results.json",
+    "bytes": 376,
+    "sha256": "c653ed613a8e7c951c8b8c20e63883c280f4b45901bda5ca73902702f854ec78"
+  },
+  {
+    "file": "typecheck-baseline-comparison.json",
+    "bytes": 76,
+    "sha256": "0bada10ec210e46ea98033ccb297bfd2997c6374f6bf2c6a9168f8f57851b216"
+  }
+]
