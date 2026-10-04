@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "19d225983d3c1c50066b0ec804f545b776cf74c5",
+  "uniquePassingChecks": 1025,
+  "newChecksIncluded": 18,
+  "breakdown": {
+    "nodeContracts": 940,
+    "designerLifecycle5Files": 85
+  },
+  "deduplication": "940 + 85 = 1025; 18 new tests are included, staged and repeated runs are not added.",
+  "types": "Root/mobile and staged final-file strict/noUnchecked passed",
+  "lint": {
+    "files": 2266,
+    "errors": 0,
+    "warnings": 101
+  },
+  "actualEntry": "ProductAttributePanel remains selectable while the selected draft restores; the main composer already has its existing loading lock.",
+  "limitations": [
+    "No deployment/device acceptance",
+    "Main composer text-edit tests are lower-layer controls only",
+    "No new process-durable local storage or paid task recovery"
+  ]
+}

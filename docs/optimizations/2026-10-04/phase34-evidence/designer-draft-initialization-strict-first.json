@@ -1,0 +1,17 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\check-staged-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "sourceMode": "strict",
+  "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+  "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+  "startedAt": "2026-10-04T19:28:45.752011+00:00",
+  "finishedAt": "2026-10-04T19:28:47.669238+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-strict-first.log",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

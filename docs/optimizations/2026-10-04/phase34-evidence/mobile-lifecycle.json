@@ -1,0 +1,23 @@
+{
+  "name": "mobile-lifecycle",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/designer-draft-initialization.test.tsx",
+    "apps/mobile/tests/designer-drafts.test.tsx",
+    "apps/mobile/tests/designer-controller.test.tsx",
+    "apps/mobile/tests/designer-session-lifecycle.test.tsx",
+    "apps/mobile/tests/product-attributes.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "c7eb193a01e20be43564fb1ec7a7ec80b9a75c92",
+  "elapsedSeconds": 7.18,
+  "rawLog": "mobile-lifecycle.txt",
+  "rawBytes": 12686,
+  "sha256": "46f5295fb2b5ea146eb1134b3c22769fd64c4e207eedad04def18a93b70b83df"
+}

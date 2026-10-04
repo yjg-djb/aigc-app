@@ -1,0 +1,219 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-04T19:30:52.912758+00:00",
+  "status": "stage_only_reviewed_pending_checkpoint34",
+  "actualHeadObservedAfterStageChecks": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "actualSourceUnchanged": true,
+  "files": [
+    {
+      "path": "apps/mobile/src/features/create/designerDraftWorkspace.ts",
+      "stagedSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "actualAndOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49"
+    },
+    {
+      "path": "apps/mobile/tests/designer-draft-initialization.test.tsx",
+      "stagedSha256": "e98a4a44e992813ea91b92c84238e3f86f6c8f80ce6dafd7b3aa7d46058c2c6e",
+      "actualExists": false
+    }
+  ],
+  "results": {
+    "initialBaseline": {
+      "tests": 16,
+      "failed": 13,
+      "passed": 3
+    },
+    "expandedBaseline": {
+      "tests": 18,
+      "failed": 13,
+      "passed": 5
+    },
+    "finalStagedNewTests": {
+      "tests": 18,
+      "passed": 18
+    },
+    "relatedRegression": {
+      "tests": 85,
+      "passed": 85,
+      "new": 18,
+      "existing": 67,
+      "existingBreakdown": {
+        "designer-drafts": 6,
+        "designer-controller": 34,
+        "designer-session-lifecycle": 23,
+        "product-attributes": 4
+      }
+    },
+    "strictWithNoUncheckedIndexedAccess": {
+      "exitCode": 0,
+      "method": "Read-only TypeScript compiler host maps staged content to eventual actual paths; options retained in check-staged-types.cjs"
+    },
+    "targetLint": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "retainedFailureExplanation": "The first staged run passed 15/16. The account-isolation fixture used synthetic-A/B shorter than the existing 16-character session-binding requirement, so the unchanged write gate rejected save. Only fixture binding strings were corrected; the same expanded original-source baseline remains 13 failures, 5 controls passing. Two null-draft controls were added to preserve later authoritative session attribute restoration.",
+  "realEntryProvenance": [
+    "CreateScreen.tsx:315 already locks the text composer while restoring a selected draft. This is not reported as a reachable text-input UI bug.",
+    "CreateScreen.tsx:303 product-attributes button and :370 ProductAttributePanel do not use designer.loading to disable attribute selection.",
+    "ProductAttributePanel reads product variants independently. The integration-style test uses that unchanged real panel, useDesignerSession, workspace, and real controller; a gold attribute selection made while draft read is pending is overwritten on baseline. Native DOM and transport boundaries are synthetic.",
+    "Lower-level text edit cases verify the workspace API contract only; they do not assert the main composer is unlocked.",
+    "The new pending-turn test calls an unactivated controller directly. It proves initialization rejection/no write, not an independently exercised network submit gate. The unchanged hook activates only after successful initialization; its existing lifecycle tests also pass."
+  ],
+  "independentReview": {
+    "reviewer": "/root/aftersales_contract_audit",
+    "method": "Read-only review of staged workspace and all 18 tests",
+    "result": "No blocking finding; clarified the pending-turn test evidence boundary"
+  },
+  "behavior": "Only explicitly changed text/attribute keys survive initialization. Untouched fields, revision and pendingTurnId come from the draft read. Pending turns still block initialization/flush/submit; successful dirty initialization resumes the existing 450ms save. Cleanup persistence and view callback ownership are retained. No paid command or automatic generation is introduced.",
+  "limitations": "Stage-only local evidence; no deployment, device, production backend, native build, Docker or UI presentation changes. Full mobile types/guards and actual-path checks belong to checkpoint34 synchronization.",
+  "checks": [
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-baseline-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\staged-workspace.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "baseline",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "startedAt": "2026-10-04T19:24:11.903085+00:00",
+      "finishedAt": "2026-10-04T19:24:13.624395+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-baseline-first.log",
+      "bytes": 20430,
+      "sha256": "d69277a46195a94f474252b9a87599d9f5d14a009434843b6e3c6a3ff84bc0ce"
+    },
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-staged-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\staged-workspace.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "staged",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "7ac033ecc8ec29d3be1a2d8b8259d1c21c86d8fcb081bf555c321ddb7ed86496",
+      "startedAt": "2026-10-04T19:25:28.665545+00:00",
+      "finishedAt": "2026-10-04T19:25:30.670817+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-staged-first.log",
+      "bytes": 5271,
+      "sha256": "778289b205f483fd98d0607f289bd03333d32d8c071dc173b1483bef02b4eb32"
+    },
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-baseline-expanded.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\staged-workspace.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "baseline",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "startedAt": "2026-10-04T19:26:24.229566+00:00",
+      "finishedAt": "2026-10-04T19:26:25.964446+00:00",
+      "exitCode": 1,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-baseline-expanded.log",
+      "bytes": 20911,
+      "sha256": "97021d56ef3eb04f67d742af7fe27bcedec7a8fc1c25c4f4799c39a84d02bd8f"
+    },
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-staged-second.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\staged-workspace.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "staged",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "startedAt": "2026-10-04T19:26:37.727920+00:00",
+      "finishedAt": "2026-10-04T19:26:39.461018+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-staged-second.log",
+      "bytes": 4492,
+      "sha256": "f381e0c6de6939c49864b70cc2084f37cb7a823132209c688ea15be199e0c85c"
+    },
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-regression-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\staged-workspace.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "regression",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "startedAt": "2026-10-04T19:28:46.265670+00:00",
+      "finishedAt": "2026-10-04T19:28:52.029133+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-regression-first.log",
+      "bytes": 14194,
+      "sha256": "e15526a337bb564ab3a8a0c3c9eb3e8b2bb3f59aebe4c860d5e381f9b3a22170"
+    },
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-strict-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\check-staged-types.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "strict",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "startedAt": "2026-10-04T19:28:45.752011+00:00",
+      "finishedAt": "2026-10-04T19:28:47.669238+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-strict-first.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "metadata": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-lint-first.json",
+      "kind": "recorded_execution_metadata",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "sourceMode": "lint",
+      "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+      "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "startedAt": "2026-10-04T19:28:45.403355+00:00",
+      "finishedAt": "2026-10-04T19:28:47.799069+00:00",
+      "exitCode": 0,
+      "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-lint-first.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

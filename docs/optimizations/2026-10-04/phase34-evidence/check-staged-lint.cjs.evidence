@@ -1,0 +1,12 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+for (const name of ['apps/mobile/src/features/create/designerDraftWorkspace.ts', 'apps/mobile/tests/designer-draft-initialization.test.tsx']) {
+  const result = spawnSync(process.execPath, ['node_modules/eslint/bin/eslint.js', '--stdin', '--stdin-filename', name], {
+    cwd: actual, input: fs.readFileSync(path.join(__dirname, name)), encoding: 'utf8',
+  });
+  if (result.error) throw result.error;
+  process.stdout.write(result.stdout); process.stderr.write(result.stderr);
+  if (result.status !== 0) process.exitCode = result.status ?? 1;
+}

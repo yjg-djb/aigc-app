@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "19d225983d3c1c50066b0ec804f545b776cf74c5",
+  "baselineCommit": "c7eb193a01e20be43564fb1ec7a7ec80b9a75c92",
+  "checkpoint": "checkpoint/uiux-42-phase34-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/create/designerDraftWorkspace.ts",
+      "sha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+      "gitBlob": "7ae40fd5c8449283a226c026a3ea527c3d65498b"
+    },
+    {
+      "path": "apps/mobile/tests/designer-draft-initialization.test.tsx",
+      "sha256": "e98a4a44e992813ea91b92c84238e3f86f6c8f80ce6dafd7b3aa7d46058c2c6e",
+      "gitBlob": "e9822423ead91a650a90bc2fc8c101c6810d5144"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI presentation",
+    "native SDK/config/dependencies",
+    "schema",
+    "build",
+    "OTA",
+    "deployment",
+    "live generation",
+    "automation"
+  ]
+}

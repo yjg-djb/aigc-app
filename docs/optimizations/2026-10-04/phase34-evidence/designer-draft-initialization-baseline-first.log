@@ -1,0 +1,358 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > restores untouched fields without producing a save or paid command 4ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves a local text edit made during a pending read while restoring untouched attributes 5ms
+   → expected { session: null, loading: true, …(7) } to match object { Object (draft, attributes) }
+(7 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps only changed local attribute keys and adopts untouched server fields 1ms
+   → expected { session: null, loading: true, …(7) } to match object { draft: '服务端原描述', …(1) }
+(7 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > retains an explicit text clear after typing before restoration finishes 1ms
+   → expected '服务端原描述' to be '' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > retains actual attribute removal and empty-value edits without removing untouched keys 1ms
+   → expected { tone: '银色', material: '925银', …(2) } to deeply equal { material: '925银', size: '', …(1) }
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > does not treat no-op setter calls as local changes 0ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > saves edits after an authoritative null draft with revision zero without creating another session 1ms
+   → expected "vi.fn()" to be called once with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps edits made before initialization starts and after a failed read across explicit retry 1ms
+   → expected undefined to match object { text: '重试前的新描述', …(2) }
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > coalesces initialization reads and treats remote hydration as no local mutation 1ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves local display edits while an authoritative pending turn still blocks initialization and writes 1ms
+   → expected { tone: '银色', material: '925银', …(2) } to match object { tone: '金色', material: '925银' }
+(2 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > uses fresh retry authority for untouched fields instead of treating prior hydration as user input 1ms
+   → expected undefined to match object { expectedRevision: 8, …(3) }
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > starts the existing 450 ms autosave only after restoration completes 1ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > allows cleanup flush to retain edited input after a suspended view's restoration completes 0ms
+   → expected undefined to match object { attributes: { tone: '金色' }, …(1) }
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > isolates field patches and server revisions between separately owned workspaces 1ms
+   → expected undefined to deeply equal [ …(2) ]
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves current disabled-view attribute edits when networking later enables restoration 11ms
+   → expected { session: { …(11) }, …(18) } to match object { …(3) }
+(29 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps an actual product-attribute selection made while the selected draft's read is still pending 81ms
+   → expected { session: { …(11) }, …(8) } to match object { draft: '服务端原描述', …(1) }
+(18 matching properties omitted from actual)
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves a local text edit made during a pending read while restoring untouched attributes
+AssertionError: expected { session: null, loading: true, …(7) } to match object { Object (draft, attributes) }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+@@ -3,7 +3,7 @@
+      "detail": "保留原细节",
+      "material": "925银",
+      "size": "12号",
+      "tone": "银色",
+    },
+-   "draft": "本次新描述",
++   "draft": "服务端原描述",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:62:45
+     60|   const initializing = h.workspace.initialize(); h.workspace.controlle…
+     61|   read.resolve(saved(h.workspace.id)); await initializing;
+     62|   expect(h.workspace.controller.snapshot()).toMatchObject({ draft: "本次…
+       |                                             ^
+     63|   expect(h.workspace.needsSync()).toBe(true); await h.workspace.flush(…
+     64|   expect(h.storage.saveDraft).toHaveBeenCalledExactlyOnceWith(h.worksp…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps only changed local attribute keys and adopts untouched server fields
+AssertionError: expected { session: null, loading: true, …(7) } to match object { draft: '服务端原描述', …(1) }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+      "detail": "保留原细节",
+      "material": "925银",
+      "size": "12号",
+-     "tone": "金色",
++     "tone": "银色",
+    },
+    "draft": "服务端原描述",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:70:45
+     68|   const initializing = h.workspace.initialize(); h.workspace.controlle…
+     69|   read.resolve(saved(h.workspace.id)); await initializing;
+     70|   expect(h.workspace.controller.snapshot()).toMatchObject({ draft: "服务…
+       |                                             ^
+     71|   await h.workspace.flush(); expect(h.storage.saveDraft.mock.calls[0]?…
+     72| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > retains an explicit text clear after typing before restoration finishes
+AssertionError: expected '服务端原描述' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ 服务端原描述
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:77:51
+     75|   const initializing = h.workspace.initialize(); h.workspace.controlle…
+     76|   read.resolve(saved(h.workspace.id)); await initializing; await h.wor…
+     77|   expect(h.workspace.controller.snapshot().draft).toBe(""); expect(h.s…
+       |                                                   ^
+     78| });
+     79| it("retains actual attribute removal and empty-value edits without rem…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > retains actual attribute removal and empty-value edits without removing untouched keys
+AssertionError: expected { tone: '银色', material: '925银', …(2) } to deeply equal { material: '925银', size: '', …(1) }
+
+- Expected
++ Received
+
+  {
+    "detail": "保留原细节",
+    "material": "925银",
+-   "size": "",
++   "size": "12号",
++   "tone": "银色",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:83:56
+     81|   const initializing = h.workspace.initialize(); h.workspace.controlle…
+     82|   read.resolve(saved(h.workspace.id)); await initializing;
+     83|   expect(h.workspace.controller.snapshot().attributes).toEqual({ mater…
+       |                                                        ^
+     84| });
+     85| it("does not treat no-op setter calls as local changes", async () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > saves edits after an authoritative null draft with revision zero without creating another session
+AssertionError: expected "vi.fn()" to be called once with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:97:31
+     95|   expect(await h.workspace.flush()).toBe(false); expect(h.storage.save…
+     96|   read.resolve(null); await initializing; expect(await h.workspace.flu…
+     97|   expect(h.storage.saveDraft).toHaveBeenCalledExactlyOnceWith(h.worksp…
+       |                               ^
+     98|   expect(h.client.create).not.toHaveBeenCalled(); expect(h.client.turn…
+     99| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps edits made before initialization starts and after a failed read across explicit retry
+AssertionError: expected undefined to match object { text: '重试前的新描述', …(2) }
+
+- Expected:
+{
+  "attributes": {
+    "material": "925银",
+    "tone": "金色",
+  },
+  "expectedRevision": 11,
+  "text": "重试前的新描述",
+}
+
++ Received:
+undefined
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:106:50
+    104|   h.workspace.controller.setDraft("重试前的新描述");
+    105|   expect(await h.workspace.flush()).toBe(false); await h.workspace.ini…
+    106|   expect(h.storage.saveDraft.mock.calls[0]?.[1]).toMatchObject({ text:…
+       |                                                  ^
+    107|   expect(h.storage.readDraft).toHaveBeenCalledTimes(2); expect(h.clien…
+    108| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves local display edits while an authoritative pending turn still blocks initialization and writes
+AssertionError: expected { tone: '银色', material: '925银', …(2) } to match object { tone: '金色', material: '925银' }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "material": "925银",
+-   "tone": "金色",
++   "tone": "银色",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:120:56
+    118|   const rejection = expect(initializing).rejects.toThrow("DRAFT_TURN_U…
+    119|   read.resolve(saved(h.workspace.id, { pendingTurnId: designerUuid(602…
+    120|   expect(h.workspace.controller.snapshot().attributes).toMatchObject({…
+       |                                                        ^
+    121|   expect(h.workspace.initialized()).toBe(false); expect(h.workspace.sn…
+    122|   await vi.advanceTimersByTimeAsync(1000); expect(await h.workspace.fl…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > uses fresh retry authority for untouched fields instead of treating prior hydration as user input
+AssertionError: expected undefined to match object { expectedRevision: 8, …(3) }
+
+- Expected:
+{
+  "attributes": {
+    "material": "新材质",
+    "size": "新尺寸",
+    "tone": "金色",
+  },
+  "expectedRevision": 8,
+  "pendingTurnId": null,
+  "text": "服务端随后描述",
+}
+
++ Received:
+undefined
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:131:50
+    129|   h.workspace.controller.setAttributes({ ...h.workspace.controller.sna…
+    130|   await h.workspace.initialize(); await h.workspace.flush();
+    131|   expect(h.storage.saveDraft.mock.calls[0]?.[1]).toMatchObject({ expec…
+       |                                                  ^
+    132|   expect(h.workspace.controller.snapshot().attributes).not.toHavePrope…
+    133| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > starts the existing 450 ms autosave only after restoration completes
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:140:69
+    138|   read.resolve(saved(h.workspace.id)); await initializing;
+    139|   await vi.advanceTimersByTimeAsync(449); expect(h.storage.saveDraft).…
+    140|   await vi.advanceTimersByTimeAsync(1); expect(h.storage.saveDraft).to…
+       |                                                                     ^
+    141|   expect(h.client.turn).not.toHaveBeenCalled(); expect(h.client.genera…
+    142| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > allows cleanup flush to retain edited input after a suspended view's restoration completes
+AssertionError: expected undefined to match object { attributes: { tone: '金色' }, …(1) }
+
+- Expected:
+{
+  "attributes": {
+    "tone": "金色",
+  },
+  "expectedRevision": 7,
+}
+
++ Received:
+undefined
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:147:96
+    145|   const initializing = h.workspace.initialize(); h.workspace.controlle…
+    146|   expect(await h.workspace.flush()).toBe(false); read.resolve(saved(h.…
+    147|   expect(await h.workspace.flush()).toBe(true); expect(h.storage.saveD…
+       |                                                                                                ^
+    148|   expect(h.client.get).not.toHaveBeenCalled(); expect(h.client.turn).n…
+    149| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > isolates field patches and server revisions between separately owned workspaces
+AssertionError: expected undefined to deeply equal [ …(2) ]
+
+- Expected:
+[
+  "80000000-0000-4000-8000-000000000611",
+  ObjectContaining {
+    "attributes": ObjectContaining {
+      "tone": "A金色",
+    },
+    "expectedRevision": 33,
+  },
+]
+
++ Received:
+undefined
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:157:45
+    155|   bRead.resolve(saved(b.workspace.id, { revision: 22 })); await bInit;…
+    156|   aRead.resolve(saved(a.workspace.id, { revision: 33 })); await aInit;…
+    157|   expect(a.storage.saveDraft.mock.calls[0]).toEqual([a.workspace.id, e…
+       |                                             ^
+    158|   expect(b.storage.saveDraft.mock.calls[0]).toEqual([b.workspace.id, e…
+    159| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves current disabled-view attribute edits when networking later enables restoration
+AssertionError: expected { session: { …(11) }, …(18) } to match object { …(3) }
+(29 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+      "material": "925银",
+-     "tone": "金色",
++     "tone": "银色",
+    },
+    "draft": "服务端原描述",
+    "loading": false,
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:166:31
+    164|   expect(h.storage.readDraft).not.toHaveBeenCalled(); hook.rerender({ …
+    165|   await act(async () => { read.resolve(saved(h.workspace.id)); await s…
+    166|   expect(hook.result.current).toMatchObject({ attributes: { tone: "金色"…
+       |                               ^
+    167|   expect(h.client.get).toHaveBeenCalledTimes(1); expect(h.client.turn)…
+    168| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps an actual product-attribute selection made while the selected draft's read is still pending
+AssertionError: expected { session: { …(11) }, …(8) } to match object { draft: '服务端原描述', …(1) }
+(18 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+      "detail": "保留原细节",
+-     "material": "18K金",
+-     "size": "14号",
+-     "tone": "金色",
++     "material": "925银",
++     "size": "12号",
++     "tone": "银色",
+    },
+    "draft": "服务端原描述",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx:195:45
+    193|   expect(h.workspace.controller.snapshot().attributes).toEqual({ mater…
+    194|   await act(async () => { read.resolve(saved(h.workspace.id)); await s…
+    195|   expect(h.workspace.controller.snapshot()).toMatchObject({ draft: "服务…
+       |                                             ^
+    196|   expect(view.getByTestId("restoring").textContent).toBe("false");
+    197|   expect(h.client.turn).not.toHaveBeenCalled(); expect(h.client.genera…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 3 passed (16)
+   Start at  03:24:12
+   Duration  1.27s (transform 275ms, setup 0ms, import 434ms, tests 110ms, environment 573ms)
+

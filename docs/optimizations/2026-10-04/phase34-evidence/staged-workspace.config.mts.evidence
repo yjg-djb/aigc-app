@@ -1,0 +1,23 @@
+import fs from "node:fs";
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const stage = "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34";
+const source = "/apps/mobile/src/features/create/designerDraftWorkspace.ts";
+export default {
+  root: actual,
+  plugins: [{ name: "phase34-staged-workspace", enforce: "pre" as const, load(id: string) {
+    if (process.env.PHASE34_STAGED_SOURCE === "1" && id.replaceAll("\\", "/") === actual + source) return fs.readFileSync(stage + source, "utf8");
+    return null;
+  } }],
+  resolve: { alias: [
+    { find: /^\.\.\/src\//, replacement: `${actual}/apps/mobile/src/` },
+    { find: "./native-test-boundary", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: "./designer-fixtures", replacement: `${actual}/apps/mobile/tests/designer-fixtures.ts` },
+    { find: "react-native", replacement: `${actual}/apps/mobile/tests/native-test-boundary.tsx` },
+    { find: "react", replacement: `${actual}/node_modules/react` },
+    { find: "react-dom", replacement: `${actual}/node_modules/react-dom` },
+    { find: "@testing-library/react", replacement: `${actual}/node_modules/@testing-library/react` },
+  ] },
+  esbuild: { jsx: "automatic" },
+  test: { environment: "jsdom", include: [`${stage}/apps/mobile/tests/designer-draft-initialization.test.tsx`,
+    ...(process.env.PHASE34_REGRESSION === "1" ? ["designer-drafts", "designer-session-lifecycle", "designer-controller", "product-attributes"].map(name => `${actual}/apps/mobile/tests/${name}.test.tsx`) : [])], fileParallelism: false },
+};

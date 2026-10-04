@@ -1,0 +1,21 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\staged-workspace.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "sourceMode": "regression",
+  "actualOriginalSha256": "a4161c68d3a94f07e901ca3925ed3ec782e1ea06ee5d94a3aaf343f910a17b49",
+  "stagedSourceSha256": "15544aae2d50ac94563b98d4a723e27761059786499999fa7096298de5d21d5a",
+  "startedAt": "2026-10-04T19:28:46.265670+00:00",
+  "finishedAt": "2026-10-04T19:28:52.029133+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase34\\designer-draft-initialization-regression-first.log",
+  "bytes": 14194,
+  "sha256": "e15526a337bb564ab3a8a0c3c9eb3e8b2bb3f59aebe4c860d5e381f9b3a22170"
+}

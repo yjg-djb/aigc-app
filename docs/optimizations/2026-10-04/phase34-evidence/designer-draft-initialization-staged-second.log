@@ -1,0 +1,27 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > restores untouched fields without producing a save or paid command 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves a local text edit made during a pending read while restoring untouched attributes 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps only changed local attribute keys and adopts untouched server fields 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > retains an explicit text clear after typing before restoration finishes 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > retains actual attribute removal and empty-value edits without removing untouched keys 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > does not treat no-op setter calls as local changes 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > saves edits after an authoritative null draft with revision zero without creating another session 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps edits made before initialization starts and after a failed read across explicit retry 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > coalesces initialization reads and treats remote hydration as no local mutation 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves local display edits while an authoritative pending turn still blocks initialization and writes 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > uses fresh retry authority for untouched fields instead of treating prior hydration as user input 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > starts the existing 450 ms autosave only after restoration completes 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > allows cleanup flush to retain edited input after a suspended view's restoration completes 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > isolates field patches and server revisions between separately owned workspaces 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > preserves current disabled-view attribute edits when networking later enables restoration 9ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps session attribute restoration available after a null draft with text editing false 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps session attribute restoration available after a null draft with text editing true 0ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase34/apps/mobile/tests/designer-draft-initialization.test.tsx > keeps an actual product-attribute selection made while the selected draft's read is still pending 81ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  03:26:38
+   Duration  1.29s (transform 285ms, setup 0ms, import 450ms, tests 105ms, environment 583ms)
+

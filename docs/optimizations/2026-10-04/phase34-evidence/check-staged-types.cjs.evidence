@@ -1,0 +1,28 @@
+// Virtual source overlay: no actual repository file is written.
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/node_modules/typescript');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const entries = ['apps/mobile/src/features/create/designerDraftWorkspace.ts', 'apps/mobile/tests/designer-draft-initialization.test.tsx'];
+const normalize = name => path.resolve(name).replaceAll('\\', '/').toLowerCase();
+const overrides = new Map(entries.map(name => [normalize(path.join(actual, name)), path.join(__dirname, name)]));
+const options = { noEmit: true, strict: true, noUncheckedIndexedAccess: true,
+  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+  jsx: ts.JsxEmit.ReactJSX, lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+  allowImportingTsExtensions: true, resolveJsonModule: true, skipLibCheck: true, esModuleInterop: true,
+  types: ['node', 'vite/client', 'vitest/globals'] };
+const host = ts.createCompilerHost(options);
+const read = host.readFile.bind(host), exists = host.fileExists.bind(host);
+host.readFile = name => read(overrides.get(normalize(name)) ?? name);
+host.fileExists = name => overrides.has(normalize(name)) || exists(name);
+host.getSourceFile = (name, languageVersion, onError) => {
+  const contents = host.readFile(name);
+  if (contents === undefined) { onError?.(`Cannot read ${name}`); return undefined; }
+  return ts.createSourceFile(name, contents, languageVersion, true);
+};
+const program = ts.createProgram(entries.map(name => path.join(actual, name)), options, host);
+const diagnostics = ts.getPreEmitDiagnostics(program);
+if (diagnostics.length) process.stdout.write(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+  getCanonicalFileName: name => name, getCurrentDirectory: () => actual, getNewLine: () => '\n',
+}));
+process.exitCode = diagnostics.length ? 1 : 0;
