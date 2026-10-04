@@ -20,7 +20,7 @@ for (const [method, args] of methods) {
   test(`${method} checks the session again before accepting a response`, async () => {
     let current = binding, sends = 0;
     const repository = createSessionBoundCommerceMutationRepository({ async requestWithMetadata(_path, options) {
-      sends++; assert.equal(options.auth, "required"); assert.equal(options.idempotencyKey, key); options.assertSessionBinding();
+      sends++; assert.equal(options.auth, "required"); assert.equal(options.expectedSessionBinding, binding); assert.equal(options.idempotencyKey, key); options.assertSessionBinding();
       current = null; assert.throws(() => options.assertSessionBinding(), { code: "COMMERCE_MUTATION_SESSION_CHANGED" }); return {};
     } }, binding, () => current);
     await assert.rejects(repository[method](...args), { code: "COMMERCE_MUTATION_SESSION_CHANGED" }); assert.equal(sends, 1);
@@ -31,7 +31,7 @@ for (const switchAt of ["access-token", "response", "recovery"]) {
   test(`actual HTTP mutation does not use another account during ${switchAt}`, async () => {
     let current = binding, sends = 0, recoveries = 0;
     const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "synthetic" },
-      sessionProvider: syntheticSessionProvider({ async readAccessToken() { if (switchAt === "access-token") current = null; return "synthetic-token"; }, async recoverAccessToken() { recoveries++; current = null; return "synthetic-other-token"; } }),
+      sessionProvider: syntheticSessionProvider({ async readAccessToken() { if (switchAt === "access-token") current = null; return "synthetic-token"; }, async recoverAccessToken() { recoveries++; current = null; return "synthetic-other-token"; } }, () => binding),
       async fetchImplementation() { sends++; if (switchAt === "response") current = null; return new Response("{}", { status: 401 }); },
     });
     const repository = createSessionBoundCommerceMutationRepository(client, binding, () => current);

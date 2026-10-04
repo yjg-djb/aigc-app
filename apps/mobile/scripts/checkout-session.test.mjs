@@ -17,7 +17,7 @@ for (const [method, args] of methods) {
   });
   test(`checkout ${method} fences token/send callbacks and delayed responses`, async () => {
     let current = binding, sends = 0;
-    async function request(_path, options) { sends++; assert.equal(options.auth, "required"); options.assertSessionBinding(); current = null;
+    async function request(_path, options) { sends++; assert.equal(options.auth, "required"); assert.equal(options.expectedSessionBinding, binding); options.assertSessionBinding(); current = null;
       assert.throws(() => options.assertSessionBinding(), { code: "COMMERCE_MUTATION_SESSION_CHANGED" }); return {}; }
     const repository = createSessionBoundCommerceCheckoutRepository({ request, requestWithMetadata: request }, binding, () => current);
     await assert.rejects(repository[method](...args), { code: "COMMERCE_MUTATION_SESSION_CHANGED" }); assert.equal(sends, 1);

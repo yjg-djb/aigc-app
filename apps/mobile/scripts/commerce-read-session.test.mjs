@@ -47,7 +47,7 @@ for (const [method, args] of methods) {
   test(`${method} rejects late responses and carries a send-time session fence`, async () => {
     let current = binding;
     const repository = createSessionBoundCommerceReadRepository({ async request(_path, options) {
-      assert.equal(options.auth, "required"); options.assertSessionBinding(); current = null;
+      assert.equal(options.auth, "required"); assert.equal(options.expectedSessionBinding, binding); options.assertSessionBinding(); current = null;
       assert.throws(() => options.assertSessionBinding(), { code: "COMMERCE_READ_SESSION_CHANGED" }); return {};
     } }, binding, () => current);
     await assert.rejects(repository[method](...args), { code: "COMMERCE_READ_SESSION_CHANGED" });
@@ -63,7 +63,7 @@ for (const switchAt of ["access-token", "response", "recovery"]) {
   test(`actual HTTP commerce fence prevents new-account requests during ${switchAt}`, async () => {
     let current = binding, sends = 0, recoveries = 0;
     const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "synthetic" },
-      sessionProvider: syntheticSessionProvider({ async readAccessToken() { if (switchAt === "access-token") current = null; return "synthetic-token"; }, async recoverAccessToken() { recoveries++; current = null; return "synthetic-other-token"; } }),
+      sessionProvider: syntheticSessionProvider({ async readAccessToken() { if (switchAt === "access-token") current = null; return "synthetic-token"; }, async recoverAccessToken() { recoveries++; current = null; return "synthetic-other-token"; } }, () => binding),
       async fetchImplementation() { sends++; if (switchAt === "response") current = null; return new Response("{}", { status: 401 }); },
     });
     const repository = createSessionBoundCommerceReadRepository(client, binding, () => current);

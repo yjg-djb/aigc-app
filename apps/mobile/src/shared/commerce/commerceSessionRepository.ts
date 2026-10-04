@@ -48,7 +48,7 @@ function sessionClient(client: MobileApiClient, binding: string, currentBinding:
   }
   function options(value?: MobileApiRequestOptions): MobileApiRequestOptions {
     if (readOnly && value?.method && value.method !== "GET") throw new MobileApiError({ kind: "configuration", code: "COMMERCE_READ_ONLY", message: "该入口仅用于读取交易记录。" });
-    return { ...value, auth: "required", assertSessionBinding: () => { assertSession(); value?.assertSessionBinding?.(); } };
+    return { ...value, auth: "required", expectedSessionBinding: binding, assertSessionBinding: () => { assertSession(); value?.assertSessionBinding?.(); } };
   }
   return {
     async request<T>(path: string, value?: MobileApiRequestOptions) {
