@@ -54,7 +54,11 @@ export function useNotificationCenter(){
   const session=useMobileSession();
   const activity=useScreenRequestGate();
   const {isActive}=activity;
-  const notifications=useMemo(()=>createMobileNotificationRepository(activity.client),[activity.client]);
+  const binding=session.sessionBinding??"";
+  const notifications=useMemo(()=>createMobileNotificationRepository({
+    request:(path,options)=>activity.client.request(path,{...options,expectedSessionBinding:binding}),
+    requestWithMetadata:(path,options)=>activity.client.requestWithMetadata(path,{...options,expectedSessionBinding:binding}),
+  }),[activity.client,binding]);
   const [listAttempt,setListAttempt]=useState(0);
   const [preferenceReadAttempt,setPreferenceReadAttempt]=useState(0);
   const accountScope=`${session.status}:${session.sessionBinding??"none"}`;
