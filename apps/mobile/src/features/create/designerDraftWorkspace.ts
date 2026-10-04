@@ -12,6 +12,8 @@ export function createDesignerDraftWorkspace(binding: string, template: Designer
   let creating: Promise<DesignerSession> | null = null;
   let pendingTurnId: string | null = null;
   let text = "", attributes: DesignerAttributes = {}, revision = 0, dirty = false, saved = false;
+  let textEdited = false;
+  const attributeEdits = new Set<string>();
   let pending: { idempotencyKey: string; expectedRevision: number; text: string; attributes: DesignerAttributes; pendingTurnId: string | null } | null = null;
   let writing: Promise<boolean> | null = null, timer: ReturnType<typeof setTimeout> | undefined;
   let state = { error: null as string | null, saving: false, updatedAt: new Date().toISOString() };
@@ -23,9 +25,33 @@ export function createDesignerDraftWorkspace(binding: string, template: Designer
     creating ??= client.create(template, {}, id).then(session => { created = true; return session; }).finally(() => { creating = null; });
     return creating;
   }
-  const controller = createDesignerSessionController(binding, template, {}, {
+  const sessionController = createDesignerSessionController(binding, template, {}, {
     read: () => created ? client.get(id, template) : Promise.resolve(null), ensure,
   });
+  // Only explicit edits made before restoration own a field. Hydration and
+  // controller lifecycle updates must not turn untouched fields into patches.
+  const controller = {
+    ...sessionController,
+    setDraft(next: string) {
+      const changed = !initialized && next !== sessionController.snapshot().draft;
+      if (changed) textEdited = true;
+      sessionController.setDraft(next);
+      if (changed) { text = next; dirty = true; update({ updatedAt: new Date().toISOString() }); }
+    },
+    setAttributes(next: DesignerAttributes) {
+      const previous = sessionController.snapshot().attributes;
+      const changed = !initialized && !equal(previous, next);
+      if (changed) for (const key of Object.keys({ ...previous, ...next })) {
+        if (previous[key] !== next[key]) attributeEdits.add(key);
+      }
+      sessionController.setAttributes(next);
+      if (changed) { attributes = next; dirty = true; update({ updatedAt: new Date().toISOString() }); }
+    },
+  };
+  function scheduleSave() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { timer = undefined; void flush(); }, 450);
+  }
   async function flush(): Promise<boolean> {
     if (timer) clearTimeout(timer); timer = undefined;
     if (!initialized) return false;
@@ -60,8 +86,7 @@ export function createDesignerDraftWorkspace(binding: string, template: Designer
     pendingTurnId = turn;
     text = nextText; attributes = next.attributes;
     dirty = true; update({ updatedAt: new Date().toISOString() });
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { timer = undefined; void flush(); }, 450);
+    scheduleSave();
   });
   return {
     id, template, controller, client, flush,
@@ -74,10 +99,21 @@ export function createDesignerDraftWorkspace(binding: string, template: Designer
     initialize() {
       if (initialized) return Promise.resolve();
       initializing ??= storage.readDraft(id).then(draft => {
-        if (draft) { text = draft.text; attributes = draft.attributes; revision = draft.revision; saved = true;
-          controller.setDraft(text); controller.setAttributes(attributes); update({ updatedAt: draft.updatedAt }); }
+        const local = sessionController.snapshot(), restoredText = draft?.text ?? "", restoredAttributes = draft?.attributes ?? {};
+        const merged = { ...restoredAttributes };
+        for (const key of attributeEdits) {
+          const value = local.attributes[key];
+          if (value === undefined) delete merged[key]; else merged[key] = value;
+        }
+        text = textEdited ? local.draft : restoredText; attributes = merged;
+        revision = draft?.revision ?? 0; pendingTurnId = draft?.pendingTurnId ?? null; saved = !!draft;
+        dirty = text !== restoredText || !equal(attributes, restoredAttributes);
+        if (draft || textEdited) sessionController.setDraft(text);
+        if (draft || attributeEdits.size) sessionController.setAttributes(attributes);
+        if (draft) update({ updatedAt: draft.updatedAt });
         if (draft?.pendingTurnId) throw Error("DRAFT_TURN_UNCONFIRMED");
-        initialized = true; update({ error: null });
+        initialized = true; textEdited = false; attributeEdits.clear(); update({ error: null });
+        if (dirty) scheduleSave();
       }).catch(error => { update({ error: error instanceof Error && error.message === "DRAFT_TURN_UNCONFIRMED" ? copy.pending : copy.error }); throw error; }).finally(() => { initializing = null; });
       return initializing;
     },
