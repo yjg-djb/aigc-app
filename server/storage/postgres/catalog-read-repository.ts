@@ -461,6 +461,10 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
             order by creation.published_at desc,creation.id desc limit 1
           ) latest on true
           where $2 in ('all','creator') and lower(concat_ws(' ',profile.display_name,profile.bio)) like '%'||lower($1)||'%'
+            -- Legacy profiles without preferences retain the schema's discovery default (true).
+            and not exists (
+              select 1 from account_preferences preference
+              where preference.user_id=profile.id and preference.discoverable_profile=false)
         )
         select resource_type,resource_id,title,subtitle,image_ref,badge,score,sort_at,metadata
         from candidates
