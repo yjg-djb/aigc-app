@@ -8,6 +8,7 @@ import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessReposit
 import { createPublicContentRepository } from "../../shared/content/publicContentRepository.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
 import {
   assertPublicContentFeedRevision,
   applyPublicContentAuthority,
@@ -22,6 +23,26 @@ export type PublicContentFeedView = PublicContentFeedPage & {
 };
 
 const MAX_LOADED = 100;
+
+function createFeedLifetime(owner: ReturnType<typeof createScreenRequestGate>) {
+  let active = true;
+  let authorityRevision = 0;
+  return {
+    owner,
+    isActive: () => active && owner.isActive(),
+    invalidate() { active = false; owner.close(); },
+    getAuthorityRevision: () => authorityRevision,
+    advanceAuthorityRevision: () => ++authorityRevision,
+  };
+}
+
+type FeedLifetime = ReturnType<typeof createFeedLifetime>;
+
+type FeedResult = {
+  readonly lifetime: FeedLifetime;
+  readonly authorityRevision: number;
+  readonly state: PublicReadState<PublicContentFeedView>;
+};
 
 function presentationEvidence<T>({ auth, scope, clientRequestId, requestId, traceId }: PublicContentPresentationRead<T>): PublicContentPresentationEvidence {
   return { auth, scope, clientRequestId, requestId, traceId };
@@ -38,24 +59,24 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
 } {
   const session = useMobileSession();
   const activity = useScreenRequestGate();
-  const { isActive } = activity;
-  const publicContent = useMemo(() => createPublicContentRepository(activity.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [activity.client]);
-  const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(activity.client), [activity.client]);
   const [attempt, setAttempt] = useState(0);
-  const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}:${activity.revision}:${resumeContentId??""}`;
-  const scopeRef = useRef(scope);
-  const paginationInFlight = useRef<string | null>(null);
-  const acceptedAuthorityRevision = useRef(0);
-  const [result, setResult] = useState<{ readonly scope: string; readonly state: PublicReadState<PublicContentFeedView> }>({ scope,state:publicReadLoading });
-  const [pageActivity, setPageActivity] = useState<{ readonly scope: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ scope,loading:false,error:null });
+  const key = JSON.stringify([mode, session.status, session.sessionBinding, authorityRevision, attempt, activity.revision, resumeContentId]);
+  const owner = useMemo(() => ({ key, ...createScreenRequestGate(activity.client) }), [activity.client, key]);
+  const publicContent = useMemo(() => createPublicContentRepository(owner.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [owner.client]);
+  const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(owner.client), [owner.client]);
+  const committed = useRef<FeedLifetime | null>(null);
+  const paginationInFlight = useRef<{ readonly lifetime: FeedLifetime; readonly cursor: string } | null>(null);
+  const [result, setResult] = useState<FeedResult | null>(null);
+  const [pageActivity, setPageActivity] = useState<{ readonly lifetime: FeedLifetime; readonly loading: boolean; readonly error: MobileApiError | null } | null>(null);
+  const isCurrent = useCallback((lifetime: FeedLifetime | null): lifetime is FeedLifetime =>
+    lifetime !== null && lifetime.isActive() && committed.current === lifetime, []);
 
   useLayoutEffect(() => {
-    let active = true;
-    scopeRef.current = scope;
-    paginationInFlight.current = null;
-    acceptedAuthorityRevision.current = 0;
-    setResult({ scope, state: publicReadLoading });
-    if (!activity.active) return () => { scopeRef.current = "closed"; };
+    if (!activity.active) return;
+    // A commit gets its own lifetime even when StrictMode replays the same owner.
+    const lifetime = createFeedLifetime(owner);
+    committed.current = lifetime;
+    owner.open();
     void settlePublicRead(async () => {
       if (mode === "following" && session.status !== "authenticated") {
         throw new MobileApiError({
@@ -66,6 +87,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
         });
       }
       const snapshots = await runtimeReadinessRepository.getSnapshots();
+      if (!isCurrent(lifetime)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: "页面已离开" });
       const assessment = assessRuntimeReadiness(snapshots, "public-read");
       if (assessment.status === "blocked") {
         throw new MobileApiError({
@@ -81,65 +103,73 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
       let page={...read.value,capped:false};
       // Revalidate on return, loading at most the same 100-work window; retain only an ID as the anchor.
       for(let requests=1;resumeContentId&&!page.items.some(item=>item.id===resumeContentId)&&page.nextCursor&&!page.capped&&requests<5;requests+=1){
-        if(!active)throw new MobileApiError({kind:"cancelled",code:"SCREEN_NOT_ACTIVE",message:"页面已离开"});
+        if (!isCurrent(lifetime)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: "页面已离开" });
         const cursor=page.nextCursor;
         read=await (mode==="following"?publicContent.listFollowing({cursor,limit:20}):publicContent.listRecommended({cursor,limit:20}));
         page=mergePublicContentFeedPage(page.items,cursor,read.value,MAX_LOADED);
       }
       return { ...page, presentationEvidence: presentationEvidence(read) };
     }, (page) => page.items.length === 0).then((next) => {
-      if (active) setResult({ scope,state:next });
+      if (isCurrent(lifetime)) setResult({ lifetime, authorityRevision: 0, state: next });
     });
-    return () => { active = false; scopeRef.current = "closed"; };
-  }, [activity.active, mode, publicContent, runtimeReadinessRepository, scope, session.status,resumeContentId]);
+    return () => {
+      lifetime.invalidate();
+      if (committed.current === lifetime) committed.current = null;
+      if (paginationInFlight.current?.lifetime === lifetime) paginationInFlight.current = null;
+    };
+  }, [activity.active, isCurrent, mode, owner, publicContent, runtimeReadinessRepository, session.status, resumeContentId]);
 
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  const state = result.scope === scope ? result.state : publicReadLoading;
-  const loadingMore = pageActivity.scope === scope && pageActivity.loading;
-  const loadMoreError = pageActivity.scope === scope ? pageActivity.error : null;
+  const lifetime = result?.lifetime.owner === owner && result.lifetime.isActive() && activity.active ? result.lifetime : null;
+  const retry = useCallback(() => {
+    if (!isCurrent(lifetime)) return;
+    lifetime.invalidate();
+    setAttempt((current) => current + 1);
+  }, [isCurrent, lifetime]);
+  const state = lifetime && result ? result.state : publicReadLoading;
+  const loadingMore = lifetime !== null && pageActivity?.lifetime === lifetime && pageActivity.loading;
+  const loadMoreError = lifetime !== null && pageActivity?.lifetime === lifetime ? pageActivity.error : null;
   const loadMore = useCallback(() => {
-    if (!isActive() || scopeRef.current !== scope) return;
-    if (result.scope !== scope || paginationInFlight.current === scope || state.status !== "content" || state.data.capped || !state.data.nextCursor) return;
+    if (!isCurrent(lifetime)) return;
+    if (paginationInFlight.current?.lifetime === lifetime || result?.authorityRevision !== lifetime.getAuthorityRevision() || state.status !== "content" || state.data.capped || !state.data.nextCursor) return;
     const cursor = state.data.nextCursor;
-    const requestScope = scope;
-    const requestedAuthorityRevision = acceptedAuthorityRevision.current;
-    paginationInFlight.current = requestScope;
-    setPageActivity({ scope:requestScope,loading:true,error:null });
+    const ticket = { lifetime, cursor };
+    const requestedAuthorityRevision = lifetime.getAuthorityRevision();
+    paginationInFlight.current = ticket;
+    setPageActivity({ lifetime, loading: true, error: null });
     const request = mode === "following"
       ? publicContent.listFollowing({ cursor, limit: 20 })
       : publicContent.listRecommended({ cursor, limit: 20 });
     void request.then((read) => {
-      if (scopeRef.current !== requestScope) return;
-      assertPublicContentFeedRevision(requestedAuthorityRevision, acceptedAuthorityRevision.current);
+      if (!isCurrent(lifetime) || paginationInFlight.current !== ticket) return;
+      assertPublicContentFeedRevision(requestedAuthorityRevision, lifetime.getAuthorityRevision());
       const merged = mergePublicContentFeedPage(state.data.items, cursor, read.value, MAX_LOADED);
       setResult((current) => {
-        if (current.scope !== requestScope || current.state.status !== "content" || current.state.data.nextCursor !== cursor) return current;
-        return { scope:requestScope,state:{ status: "content", data: { ...merged, presentationEvidence: presentationEvidence(read) } } };
+        if (!lifetime.isActive() || requestedAuthorityRevision !== lifetime.getAuthorityRevision() || current?.lifetime !== lifetime || current.state.status !== "content" || current.state.data.nextCursor !== cursor) return current;
+        return { lifetime, authorityRevision: requestedAuthorityRevision, state: { status: "content", data: { ...merged, presentationEvidence: presentationEvidence(read) } } };
       });
     }).catch((error: unknown) => {
-      if (scopeRef.current !== requestScope) return;
-      setPageActivity({ scope:requestScope,loading:false,error:isMobileApiError(error) ? error : new MobileApiError({
+      if (!isCurrent(lifetime) || paginationInFlight.current !== ticket) return;
+      setPageActivity({ lifetime,loading:false,error:isMobileApiError(error) ? error : new MobileApiError({
         kind: "protocol",
         code: "CONTENT_FEED_PAGE_FAILED",
         message: "更多真实内容读取失败，请稍后重试。",
         cause: error,
       }) });
     }).finally(() => {
-      if (paginationInFlight.current === requestScope) paginationInFlight.current = null;
-      if (scopeRef.current === requestScope) {
-        setPageActivity((current) => current.scope === requestScope ? { ...current,loading:false } : current);
-      }
+      if (!isCurrent(lifetime) || paginationInFlight.current !== ticket) return;
+      paginationInFlight.current = null;
+      setPageActivity((current) => current?.lifetime === lifetime ? { ...current,loading:false } : current);
     });
-  }, [isActive, mode, publicContent, result.scope, scope, state]);
+  }, [isCurrent, lifetime, mode, publicContent, result?.authorityRevision, state]);
   const acceptAuthoritative = useCallback((content: PublicContent) => {
-    if(!isActive()||scopeRef.current!==scope)return;
-    acceptedAuthorityRevision.current += 1;
+    if (!isCurrent(lifetime)) return;
+    const nextAuthorityRevision = lifetime.advanceAuthorityRevision();
     setResult((current) => {
-      if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
+      if (!lifetime.isActive() || current?.lifetime !== lifetime || (current.state.status !== "content" && current.state.status !== "empty")) return current;
       const items = applyPublicContentAuthority(current.state.data.items,content,mode==="following");
       const data = { ...current.state.data, items };
-      return { scope,state:items.length ? { status: "content", data } : { status: "empty", data } };
+      return { lifetime, authorityRevision: nextAuthorityRevision, state: items.length ? { status: "content", data } : { status: "empty", data } };
     });
-  }, [isActive, mode, scope]);
+  }, [isCurrent, lifetime, mode]);
   return { state, retry, acceptAuthoritative, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED };
 }

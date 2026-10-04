@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import { createDesignerWorkspaceClient, type TemplateMode } from "../../shared/ai/designerWorkspaceClient.ts";
@@ -7,6 +7,9 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { shopTemplateCopy as copy } from "../../shared/messages/shopTemplates.ts";
 import type { CreateTemplate } from "./CreatePanels.tsx";
 import { shopTemplatesFromProducts, shuffleShopTemplates } from "./shopTemplates.ts";
+
+type TemplateState = { items: CreateTemplate[]; nextCursor: string | null; loading: boolean; error: string | null };
+type TemplateOwner = { readonly scope: object; state: TemplateState; busy: boolean; active: boolean };
 
 export function useShopTemplates(enabled: boolean, binding?: string) {
   const gate = useScreenRequestGate(enabled);
@@ -17,8 +20,8 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
   const [mode, setMode] = useState<TemplateMode>("recommended");
   const [query, setQuery] = useState(""), [search, setSearch] = useState("");
   useEffect(() => { const timer = setTimeout(() => setSearch(query.trim()), 300); return () => clearTimeout(timer); }, [query]);
-  const [revision, setRevision] = useState(0), owner = useRef<object | null>(null), loading = useRef(false);
-  const [state, setState] = useState({ items: [] as CreateTemplate[], nextCursor: null as string | null, loading: enabled, error: null as string | null });
+  const [revision, setRevision] = useState(0), owner = useRef<TemplateOwner | null>(null);
+  const [snapshot, setSnapshot] = useState<{ owner: TemplateOwner; state: TemplateState } | null>(null);
   const requiresLogin = mode !== "recommended" && !binding;
   const read = useMemo(() => async (after?: string) => {
     if (!binding && mode === "recommended" && !search) {
@@ -29,27 +32,55 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
     return { items: page.items.map((item): CreateTemplate => ({ id: item.id, productId: item.id, title: item.title, productType: item.productType,
       category: "recommended", source: item.storeName, sourceType: copy.recommendation, image: { uri: normalizePublicAssetUrl(item.coverUrl, origin ?? null)! } })), nextCursor: page.nextCursor };
   }, [binding, mode, search, repository, workspace, origin]);
+  // Render only describes a query. Its owner is installed after commit, so an
+  // abandoned Suspense render cannot replace the visible query's request owner.
+  const scope = useMemo(() => ({ read, active: gate.active, focusRevision: gate.revision, revision, requiresLogin,
+    initial: { items: [], nextCursor: null, loading: gate.active && !requiresLogin, error: null } as TemplateState,
+  }), [read, gate.active, gate.revision, revision, requiresLogin]);
+  const visible = snapshot?.owner.active && snapshot.owner.scope === scope ? snapshot : null;
+  const state = visible?.state ?? scope.initial;
+  const publish = useCallback((current: TemplateOwner, next: TemplateState) => {
+    if (owner.current !== current || !current.active) return;
+    current.state = next;
+    setSnapshot({ owner: current, state: next });
+  }, []);
   useLayoutEffect(() => {
-    if (!gate.active) return;
-    const current = {}; owner.current = current;
-    loading.current = !requiresLogin;
-    setState({ items: [], nextCursor: null, loading: !requiresLogin, error: null });
-    if (!requiresLogin) void read().then(page => {
-      if (owner.current === current) setState({ ...page, loading: false, error: null });
+    if (!scope.active || scope.requiresLogin) return;
+    const current: TemplateOwner = { scope, state: scope.initial, busy: true, active: true };
+    owner.current = current;
+    void scope.read().then(page => {
+      publish(current, { ...page, loading: false, error: null });
     }).catch(() => {
-      if (owner.current === current) setState({ items: [], nextCursor: null, loading: false, error: copy.error });
-    }).finally(() => { if (owner.current === current) loading.current = false; });
-    return () => { owner.current = null; };
-  }, [gate.active, gate.revision, read, requiresLogin, revision]);
+      publish(current, { items: [], nextCursor: null, loading: false, error: copy.error });
+    }).finally(() => { if (owner.current === current) current.busy = false; });
+    return () => { current.active = false; if (owner.current === current) owner.current = null; };
+  }, [scope, publish]);
+  // StrictMode can replay an effect for the same query; callbacks retain the
+  // specific owner observed in their snapshot instead of adopting its replacement.
+  const currentOwner = () => {
+    const current = owner.current;
+    return current && current === visible?.owner && current.scope === scope && gate.isActive() ? current : null;
+  };
   const more = async () => {
-    if (!gate.active || !owner.current || loading.current || !state.nextCursor || requiresLogin) return;
-    const current = owner.current; loading.current = true; setState(prior => ({ ...prior, loading: true, error: null }));
-    try { const page = await read(state.nextCursor);
-      if (owner.current === current) setState(prior => ({ items: [...prior.items, ...page.items.filter(item => !prior.items.some(existing => existing.id === item.id))], nextCursor: page.nextCursor, loading: false, error: null }));
-    } catch { if (owner.current === current) setState(prior => ({ ...prior, loading: false, error: copy.error })); }
-    finally { if (owner.current === current) loading.current = false; }
+    const current = currentOwner();
+    if (!current || current.busy || !current.state.nextCursor) return;
+    const cursor = current.state.nextCursor;
+    current.busy = true; publish(current, { ...current.state, loading: true, error: null });
+    try {
+      const page = await scope.read(cursor), prior = current.state;
+      publish(current, { items: [...prior.items, ...page.items.filter(item => !prior.items.some(existing => existing.id === item.id))], nextCursor: page.nextCursor, loading: false, error: null });
+    } catch { publish(current, { ...current.state, loading: false, error: copy.error }); }
+    finally { if (owner.current === current) current.busy = false; }
   };
   return { ...state, mode, setMode, query, setQuery, requiresLogin, more,
-    retry: () => state.items.length && state.nextCursor ? void more() : setRevision(value => value + 1),
-    shuffle: () => setState(prior => ({ ...prior, items: shuffleShopTemplates(prior.items) })) };
+    retry: () => {
+      const current = currentOwner();
+      if (!current || current.busy) return;
+      if (current.state.items.length && current.state.nextCursor) void more();
+      else setRevision(value => value + 1);
+    },
+    shuffle: () => {
+      const current = currentOwner();
+      if (current) publish(current, { ...current.state, items: shuffleShopTemplates(current.state.items) });
+    } };
 }

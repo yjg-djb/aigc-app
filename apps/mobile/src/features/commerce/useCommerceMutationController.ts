@@ -67,14 +67,16 @@ export function useCommerceMutationController(sessionBinding: string | null) {
 
   useLayoutEffect(() => {
     mounted.current = true;
-    lifetime.current++;
-    setScope({ binding: sessionBinding, lifetime: lifetime.current });
+    const effectLifetime = lifetime.current + 1;
+    lifetime.current = effectLifetime;
+    setScope({ binding: sessionBinding, lifetime: effectLifetime });
     binding.current = sessionBinding;
     pending.current = null;
     retryCommand.current = null;
     inFlight.current = null;
     setBoundFeedback({ sessionBinding, value: { status: "idle" } });
-    return () => { mounted.current = false; lifetime.current++; binding.current = null; pending.current = null; retryCommand.current = null; };
+    // Cleanup invalidates this committed scope, including retained reset/retry callbacks.
+    return () => { mounted.current = false; lifetime.current = effectLifetime + 1; binding.current = null; pending.current = null; retryCommand.current = null; };
   }, [sessionBinding]);
 
   const publishFeedback = useCallback((value: CommerceMutationFeedback) => {
