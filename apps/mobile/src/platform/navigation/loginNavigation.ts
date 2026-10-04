@@ -1,5 +1,6 @@
 import type { ProductEntryKey } from "./contract.ts";
 import type { ConsumerRoute } from "../../shared/navigation/routes.ts";
+import { createConsumerRouteEntry, type ConsumerRouteEntry } from "./consumerNavigationStack.ts";
 
 const protectedRoutes: readonly ConsumerRoute[] = [
   "account-center", "address-center", "cart", "checkout", "order-center",
@@ -13,10 +14,27 @@ export function routeRequiresLogin(route: ConsumerRoute): boolean {
 
 export type LoginDestination = {
   readonly entry: ProductEntryKey;
-  readonly routes: readonly ConsumerRoute[];
-  readonly publicProductId: string | null;
-  readonly publicContentId: string | null;
+  readonly routes: readonly ConsumerRouteEntry[];
 };
+
+function loginReturnEntry(entry: ConsumerRouteEntry): ConsumerRouteEntry {
+  switch (entry.route) {
+    // Only explicitly public resource selections survive the account-owned tree.
+    case "public-product-detail": return { route: entry.route, publicProductId: entry.publicProductId };
+    case "public-content-detail": return { route: entry.route, publicContentId: entry.publicContentId };
+    case "product-detail": return { route: entry.route, productId: entry.productId };
+    case "store-detail": return { route: entry.route, storeId: entry.storeId };
+    case "order-detail":
+    case "after-sales": return { route: "order-center" };
+    default: return createConsumerRouteEntry(entry.route);
+  }
+}
+
+function loginReturnDestination(destination: LoginDestination): LoginDestination {
+  return { ...destination, routes: destination.routes
+    .filter(entry => entry.route !== "login")
+    .map(loginReturnEntry) };
+}
 
 /** Only navigation metadata survives the account-owned tree. Never replay a mutation. */
 export function createLoginNavigation(now: () => number = Date.now) {
@@ -24,12 +42,15 @@ export function createLoginNavigation(now: () => number = Date.now) {
   return {
     remember(destination: LoginDestination, binding: string | null) {
       pending = {
-        destination: { ...destination, routes: destination.routes
-          .filter(route => route !== "login")
-          // Private order selections are intentionally not carried through authentication.
-          .map(route => route === "order-detail" || route === "after-sales" ? "order-center" : route) },
+        destination: loginReturnDestination(destination),
         binding, expires: now() + 10 * 60_000,
       };
+    },
+    // A newly accepted public link replaces an existing login return without renewing it.
+    supersede(destination: LoginDestination) {
+      if (!pending) return;
+      if (now() >= pending.expires) { pending = null; return; }
+      pending = { ...pending, destination: loginReturnDestination(destination) };
     },
     clear() { pending = null; },
     consume(status: string, binding: string | null): LoginDestination | null {

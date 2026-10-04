@@ -896,8 +896,8 @@ test("wires Android system back and incoming links into the main navigation shel
   assert.match(app, /BackHandler\.addEventListener\("hardwareBackPress"/);
   assert.match(app, /resolveConsumerSystemBack\(routeStack\)/);
   assert.match(app, /if \(!decision\.handled\) return false/);
-  assert.match(app, /replaceConsumerRouteStack\("public-product-detail"\)/);
-  assert.match(app, /replaceConsumerRouteStack\("public-content-detail"\)/);
+  assert.match(app, /replaceConsumerRouteStack\(\{ route: "public-product-detail", publicProductId: decision\.target\.id \}\)/);
+  assert.match(app, /replaceConsumerRouteStack\(\{ route: "public-content-detail", publicContentId: decision\.target\.id \}\)/);
 });
 
 test("recovers protected links and surfaces invalid links without consuming reserved OIDC callbacks", async () => {
@@ -911,7 +911,7 @@ test("recovers protected links and surfaces invalid links without consuming rese
   assert.match(app, /linkStorage\.store\(pending, sessionRef\.current\.sessionBinding\)/);
   assert.match(app, /linkStorage\.consume\(\(\) => active && mounted\.current, continuation\.pending\.rawUrl, session\.sessionBinding\)/);
   assert.match(app, /linkStorage\.read\(\)/);
-  assert.match(app, /replaceConsumerRouteStack\("account-center"\)/);
+  assert.match(app, /replaceConsumerRouteStack\(\{ route: "account-center" \}\)/);
   assert.match(app, /pendingDestination=\{pendingProtectedLink/);
   assert.match(app, /setNavigationNotice\(\{ title: zhCN\.navigation\.invalidLinkTitle/);
   assert.match(app, /initialLinkErrorTitle/);
@@ -2065,7 +2065,9 @@ test("opens real public products with explicit authoritative cart-add boundaries
   const cartPanel = await readFile(new URL("../src/features/market/PublicProductCartPanel.tsx", import.meta.url), "utf8");
 
   assert.match(routes, /"public-product-detail"/);
-  assert.match(app, /setSelectedPublicProductId\(id\)/);
+  assert.match(app, /pushRouteEntry\(\{ route: "public-product-detail", publicProductId: id \}\)/);
+  assert.match(app, /const selectedPublicProductId = activeRouteEntry\?\.route === "public-product-detail" \? activeRouteEntry\.publicProductId : null/);
+  assert.doesNotMatch(app, /setSelectedPublicProductId/);
   assertJsxBindings(app, "PublicProductDetailScreen", {
     productId: "selectedPublicProductId",
     onOpenProduct: "openProduct",
@@ -2137,7 +2139,9 @@ test("opens real public content from search with authenticated authoritative int
   const screen = await readFile(new URL("../src/features/content/PublicContentDetailScreen.tsx", import.meta.url), "utf8");
 
   assert.match(routes, /"public-content-detail"/);
-  assert.match(app, /setSelectedPublicContentId\(id\)/);
+  assert.match(app, /pushRouteEntry\(\{ route: "public-content-detail", publicContentId: id \}\)/);
+  assert.match(app, /const selectedPublicContentId = activeRouteEntry\?\.route === "public-content-detail" \? activeRouteEntry\.publicContentId : null/);
+  assert.doesNotMatch(app, /setSelectedPublicContentId/);
   assertJsxBindings(app, "PublicContentDetailScreen", {
     contentId: "selectedPublicContentId",
     onOpenContent: "openContent",
@@ -3898,7 +3902,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.doesNotMatch(orderCenter, /orderAction: \{ position: "absolute"/);
   assert.doesNotMatch(orderCenter, /\bfetch\s*\(/);
   assert.doesNotMatch(orderCenter, /demoOrders|DemoOrder/);
-  assert.match(app, /replaceConsumerRouteStack\("order-center", "order-detail"\)/);
+  assert.match(app, /replaceConsumerRouteStack<ConsumerRouteEntry>\(\{ route: "order-center" \}, \{ route: "order-detail", orderId: pending\.target\.id \}\)/);
   assert.match(app, /<OrderCenterScreen/);
   assert.match(app, /请从真实购物车发起结算/);
   assert.match(app, /当前购买入口属于本地设计预览/);

@@ -31,7 +31,7 @@ import { ProfileScreen } from "./src/features/profile/ProfileScreen";
 import { ProfileDestinations } from "./src/features/profile/ProfileDestinations";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
-import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
+import { createConsumerRouteEntry, popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack, type ConsumerRouteEntry } from "./src/platform/navigation/consumerNavigationStack";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
 import { ScreenFocusContext } from "./src/platform/navigation/ScreenFocus.tsx";
 import { RetainedEntry } from "./src/platform/navigation/RetainedEntry.tsx";
@@ -49,8 +49,8 @@ import {
   resolveConsumerProtectedLinkContinuation,
   type PendingConsumerProtectedLink,
 } from "./src/platform/navigation/protectedLinkRecovery.ts";
-import { initialCartProductIds, initialSavedProductIds, isDemoProductId, type DemoProductId } from "./src/shared/catalog/demoCatalog";
-import { isDemoStoreId, type DemoStoreId } from "./src/shared/catalog/demoStores";
+import { initialCartProductIds, initialSavedProductIds, isDemoProductId } from "./src/shared/catalog/demoCatalog";
+import { isDemoStoreId } from "./src/shared/catalog/demoStores";
 import { mobileApiConfiguration } from "./src/shared/config/mobileRuntime.ts";
 import { commerceRoutes, creationRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
 import { zhCN } from "./src/shared/messages/zh-CN";
@@ -107,28 +107,30 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [creationReference, setCreationReference] = useState<CreateTemplate>();
   const [confirmedStudioDesign, setConfirmedStudioDesign] = useState<ConfirmedDesign>();
-  const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
+  const [routeStack, setRouteStack] = useState<ConsumerRouteEntry[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
     mobileApiConfiguration.status === "configured" ? [] : [...initialCartProductIds]
   ));
   const [cartQuantities, setCartQuantities] = useState<Record<string, number>>({ lava: 1, polar: 1, bag: 1 });
   const [savedProductIds, setSavedProductIds] = useState<string[]>([...initialSavedProductIds]);
-  const [selectedProductId, setSelectedProductId] = useState<DemoProductId>("lava");
-  const [selectedPublicProductId, setSelectedPublicProductId] = useState<string | null>(null);
-  const [selectedPublicContentId, setSelectedPublicContentId] = useState<string | null>(null);
   const [contentFeedRevision, setContentFeedRevision] = useState(0);
-  const [selectedStoreId, setSelectedStoreId] = useState<DemoStoreId>("snowline");
-  const [selectedOrderId, setSelectedOrderId] = useState("");
   const [profileInitialTab, setProfileInitialTab] = useState<0 | 2>(0);
   const [viewingHistoryState, setViewingHistoryState] = useState(initialViewingHistoryState);
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const sessionRef = useRef({ status: session.status, sessionBinding: session.sessionBinding });
+  const activeEntryRef = useRef(activeEntry);
   const mounted = useRef(false);
   const continuationInFlight = useRef<string | null>(null);
   const protectedLinkStatePresent = useRef(false);
-  const activeRoute = routeStack.at(-1);
+  const activeRouteEntry = routeStack.at(-1);
+  const activeRoute = activeRouteEntry?.route;
+  const selectedProductId = activeRouteEntry?.route === "product-detail" ? activeRouteEntry.productId : "lava";
+  const selectedPublicProductId = activeRouteEntry?.route === "public-product-detail" ? activeRouteEntry.publicProductId : null;
+  const selectedPublicContentId = activeRouteEntry?.route === "public-content-detail" ? activeRouteEntry.publicContentId : null;
+  const selectedStoreId = activeRouteEntry?.route === "store-detail" ? activeRouteEntry.storeId : "snowline";
+  const selectedOrderId = activeRouteEntry?.route === "order-detail" || activeRouteEntry?.route === "after-sales" ? activeRouteEntry.orderId : "";
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
 
   useLayoutEffect(() => {
@@ -138,6 +140,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   useLayoutEffect(() => {
     sessionRef.current = { status: session.operation === "sign-out" ? "signed-out" : session.status, sessionBinding: session.sessionBinding };
   }, [session.operation, session.sessionBinding, session.status]);
+  useLayoutEffect(() => { activeEntryRef.current = activeEntry; }, [activeEntry]);
 
   const reportContinuationStorageFailure = useCallback(() => {
     if (!mounted.current) return;
@@ -148,21 +151,22 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   }, []);
 
   const clearProtectedLinkState = useCallback(() => {
-    const shouldClearStoredContinuation = protectedLinkStatePresent.current;
     protectedLinkStatePresent.current = false;
     continuationInFlight.current = null;
     setPendingProtectedLink(null);
-    if (shouldClearStoredContinuation) {
-      void linkStorage.clear().catch(reportContinuationStorageFailure);
-    }
+    const clearing = linkStorage.clear();
+    const storageRevision = linkStorage.revision();
+    void clearing.catch(() => {
+      if (storageRevision === linkStorage.revision()) reportContinuationStorageFailure();
+    });
   }, [linkStorage, reportContinuationStorageFailure]);
 
-  const requestSignIn = useCallback((destination: LoginDestination = { entry: activeEntry, routes: routeStack, publicProductId: selectedPublicProductId, publicContentId: selectedPublicContentId }) => {
+  const requestSignIn = useCallback((destination: LoginDestination = { entry: activeEntry, routes: routeStack }) => {
     if (!mounted.current || signingOut) return;
     clearProtectedLinkState();
     loginNavigation.remember(destination, session.sessionBinding);
-    setRouteStack(current => current.at(-1) === "login" ? current : pushConsumerRoute(current, "login"));
-  }, [activeEntry, clearProtectedLinkState, loginNavigation, routeStack, selectedPublicContentId, selectedPublicProductId, session.sessionBinding, signingOut]);
+    setRouteStack(current => current.at(-1)?.route === "login" ? current : pushConsumerRoute(current, { route: "login" }));
+  }, [activeEntry, clearProtectedLinkState, loginNavigation, routeStack, session.sessionBinding, signingOut]);
   useLayoutEffect(() => {
     if (signingOut || session.status === "authenticated" || session.status === "booting" || activeRoute === "login" || protectedLinkStatePresent.current) return;
     if ((activeRoute && routeRequiresLogin(activeRoute)) || (!activeRoute && activeEntry === "profile")) requestSignIn();
@@ -172,15 +176,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     const destination = loginNavigation.consume(session.status, session.sessionBinding);
     if (!destination) return;
     setActiveEntry(destination.entry);
-    setSelectedPublicProductId(destination.publicProductId);
-    setSelectedPublicContentId(destination.publicContentId);
     setRouteStack([...destination.routes]);
   }, [loginNavigation, session.status, session.sessionBinding, signingOut]);
 
   const navigateEntry = (entry: ProductEntryKey) => {
     if (!mounted.current || signingOut) return;
     if (entry === "profile" && session.status !== "authenticated") {
-      requestSignIn({ entry, routes: [], publicProductId: null, publicContentId: null });
+      requestSignIn({ entry, routes: [] });
       return;
     }
     loginNavigation.clear();
@@ -189,16 +191,21 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     if (entry === "profile") setProfileInitialTab(0);
     setActiveEntry(entry);
   };
-  const pushRoute = (route: ConsumerRoute) => {
+  const pushRouteEntry = (entry: ConsumerRouteEntry) => {
     if (!mounted.current || signingOut) return;
-    if (routeRequiresLogin(route) && session.status !== "authenticated") {
-      requestSignIn({ entry: activeEntry, routes: [...routeStack, route], publicProductId: selectedPublicProductId, publicContentId: selectedPublicContentId });
+    if (routeRequiresLogin(entry.route) && session.status !== "authenticated") {
+      requestSignIn({ entry: activeEntry, routes: [...routeStack, entry] });
       return;
     }
-    setRouteStack((current) => pushConsumerRoute(current, route));
+    setRouteStack((current) => pushConsumerRoute(current, entry));
+  };
+  const pushRoute = (route: ConsumerRoute) => {
+    const sourceStore = route === "store-detail" ? [...routeStack].reverse().find(entry => entry.route === "store-detail") : undefined;
+    pushRouteEntry(route === "after-sales" ? { route, orderId: selectedOrderId } : sourceStore ? { ...sourceStore } : createConsumerRouteEntry(route));
   };
   const openAccount = () => session.status === "authenticated" ? pushRoute("account-center") : requestSignIn();
   const popRoute = () => {
+    if (!mounted.current || signingOut) return;
     if (activeRoute === "login") loginNavigation.clear();
     if (activeRoute === "account-center") clearProtectedLinkState();
     setRouteStack((current) => popConsumerRoute(current));
@@ -212,21 +219,17 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const cartCount = cartItemIds.reduce((sum, id) => sum + (cartQuantities[id] ?? 1), 0);
   const openProduct = (id: string) => {
     if (isDemoProductId(id)) {
-      setSelectedProductId(id);
-      pushRoute("product-detail");
+      pushRouteEntry({ route: "product-detail", productId: id });
       return;
     }
-    setSelectedPublicProductId(id);
-    pushRoute("public-product-detail");
+    pushRouteEntry({ route: "public-product-detail", publicProductId: id });
   };
   const openContent = (id: string) => {
-    setSelectedPublicContentId(id);
-    pushRoute("public-content-detail");
+    pushRouteEntry({ route: "public-content-detail", publicContentId: id });
   };
   const openStore = (id: string) => {
     if (!isDemoStoreId(id)) return;
-    setSelectedStoreId(id);
-    pushRoute("store-detail");
+    pushRouteEntry({ route: "store-detail", storeId: id });
   };
   const startCheckout = (ids: readonly string[], requestedQuantities: Record<string, number> = {}) => {
     void ids;
@@ -238,12 +241,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     navigateEntry("market");
   };
   const openOrder = (orderId: string) => {
-    setSelectedOrderId(orderId);
-    pushRoute("order-detail");
+    pushRouteEntry({ route: "order-detail", orderId });
   };
   const openAfterSales = () => {
-    setSelectedOrderId("");
-    pushRoute("after-sales");
+    pushRouteEntry({ route: "after-sales", orderId: "" });
   };
 
   const resumeProtectedLink = useCallback((pending: PendingConsumerProtectedLink) => {
@@ -251,10 +252,9 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     setPendingProtectedLink(null);
     setActiveEntry("profile");
     if (pending.target.kind === "order") {
-      setSelectedOrderId(pending.target.id);
-      setRouteStack(replaceConsumerRouteStack("order-center", "order-detail"));
+      setRouteStack(replaceConsumerRouteStack<ConsumerRouteEntry>({ route: "order-center" }, { route: "order-detail", orderId: pending.target.id }));
     } else {
-      setRouteStack(replaceConsumerRouteStack("order-center"));
+      setRouteStack(replaceConsumerRouteStack({ route: "order-center" }));
     }
     setNavigationNotice(null);
   }, []);
@@ -269,24 +269,27 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         if (!linkReplayGuard.accept(rawUrl)) return;
         const pending = createPendingConsumerProtectedLink(rawUrl, decision);
         if (!pending) return;
+        loginNavigation.clear();
+        clearProtectedLinkState();
         if (sessionRef.current.status === "authenticated") {
-          if (protectedLinkStatePresent.current) {
-            void linkStorage.clear().catch(reportContinuationStorageFailure);
-          }
           resumeProtectedLink(pending);
           return;
         }
+        protectedLinkStatePresent.current = true;
+        const storing = linkStorage.store(pending, sessionRef.current.sessionBinding);
+        const storageRevision = linkStorage.revision();
         try {
-          await linkStorage.store(pending, sessionRef.current.sessionBinding);
+          await storing;
         } catch {
+          if (!mounted.current || storageRevision !== linkStorage.revision()) return;
           reportContinuationStorageFailure();
           return;
         }
-        if (!mounted.current) return;
+        if (!mounted.current || storageRevision !== linkStorage.revision()) return;
         protectedLinkStatePresent.current = true;
         setPendingProtectedLink(pending);
         setActiveEntry("profile");
-        setRouteStack(replaceConsumerRouteStack("account-center"));
+        setRouteStack(replaceConsumerRouteStack({ route: "account-center" }));
         setNavigationNotice(null);
         return;
       }
@@ -298,18 +301,21 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     setNavigationNotice(null);
 
     if (decision.target.kind === "entry") {
+      loginNavigation.supersede({ entry: decision.target.entry, routes: [] });
       setActiveEntry(decision.target.entry);
       setRouteStack(replaceConsumerRouteStack());
       return;
     }
     if (decision.target.kind === "public-product") {
-      setSelectedPublicProductId(decision.target.id);
-      setRouteStack(replaceConsumerRouteStack("public-product-detail"));
+      const routes = replaceConsumerRouteStack({ route: "public-product-detail", publicProductId: decision.target.id });
+      loginNavigation.supersede({ entry: activeEntryRef.current, routes });
+      setRouteStack(routes);
       return;
     }
-    setSelectedPublicContentId(decision.target.id);
-    setRouteStack(replaceConsumerRouteStack("public-content-detail"));
-  }, [clearProtectedLinkState, linkReplayGuard, linkStorage, reportContinuationStorageFailure, resumeProtectedLink]);
+    const routes = replaceConsumerRouteStack({ route: "public-content-detail", publicContentId: decision.target.id });
+    loginNavigation.supersede({ entry: activeEntryRef.current, routes });
+    setRouteStack(routes);
+  }, [clearProtectedLinkState, linkReplayGuard, linkStorage, loginNavigation, reportContinuationStorageFailure, resumeProtectedLink]);
 
   useEffect(() => {
     if (signingOut) return;
@@ -317,9 +323,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     if (continuation.status !== "ready" || continuationInFlight.current === continuation.pending.rawUrl) return;
     continuationInFlight.current = continuation.pending.rawUrl;
     let active = true;
+    const storageRevision = linkStorage.revision();
     void linkStorage.consume(() => active && mounted.current, continuation.pending.rawUrl, session.sessionBinding)
       .then((result) => {
-        if (!active || !mounted.current) return;
+        if (!active || !mounted.current || storageRevision !== linkStorage.revision()) return;
         continuationInFlight.current = null;
         if (result.status === "ready") {
           resumeProtectedLink(result.pending);
@@ -342,7 +349,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         });
       })
       .catch(() => {
-        if (!active) return;
+        if (!active || storageRevision !== linkStorage.revision()) return;
         continuationInFlight.current = null;
         reportContinuationStorageFailure();
       });
@@ -356,22 +363,23 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     if (signingOut) return;
     let active = true;
     void (async () => {
+      const storageRevision = linkStorage.revision();
       try {
         const stored = await linkStorage.read();
-        if (active && stored.status === "ready") {
+        if (active && storageRevision === linkStorage.revision() && stored.status === "ready") {
           protectedLinkStatePresent.current = true;
           setPendingProtectedLink(stored.pending);
           setActiveEntry("profile");
-          setRouteStack(replaceConsumerRouteStack("account-center"));
+          setRouteStack(replaceConsumerRouteStack({ route: "account-center" }));
         }
       } catch {
-        if (active) reportContinuationStorageFailure();
+        if (active && storageRevision === linkStorage.revision()) reportContinuationStorageFailure();
       }
       try {
         const url = await readInitialUrl();
-        if (active && url && claimInitialUrl()) await handleIncomingUrl(url);
+        if (active && url && claimInitialUrl() && storageRevision === linkStorage.revision()) await handleIncomingUrl(url);
       } catch {
-        if (active) {
+        if (active && storageRevision === linkStorage.revision()) {
           setNavigationNotice({
             title: zhCN.navigation.initialLinkErrorTitle,
             body: zhCN.navigation.initialLinkErrorBody,

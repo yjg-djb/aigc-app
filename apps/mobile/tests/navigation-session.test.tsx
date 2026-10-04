@@ -1,7 +1,7 @@
 import { createElement, useContext, useState, type ReactNode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners } from "./native-test-boundary";
+import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners, Linking } from "./native-test-boundary";
 import type { useMobileSession } from "../src/platform/auth/MobileSessionProvider";
 vi.mock("../src/platform/payments/mainAlipayBridge.ts", () => ({ mainAlipayBridge: null }));
 
@@ -33,6 +33,7 @@ const harness = vi.hoisted(() => {
     data: new Map<string, string>(),
     writeGate: null as Promise<void> | null,
     consumeGate: null as Promise<void> | null,
+    deleteError: null as Error | null,
     readCount: 0,
     gateAt: 0,
   };
@@ -63,7 +64,7 @@ vi.mock("expo-secure-store", () => ({
     return harness.data.get(key) ?? null;
   },
   setItemAsync: async (key: string, value: string) => { await harness.writeGate; harness.data.set(key, value); },
-  deleteItemAsync: async (key: string) => { harness.data.delete(key); },
+  deleteItemAsync: async (key: string) => { if (harness.deleteError) throw harness.deleteError; harness.data.delete(key); },
 }));
 vi.mock("../src/shared/api/mobileApi", () => ({ registerPrivateImageTransport: () => undefined,
   mobileApi: { request() { throw new Error("Navigation test must not request payment"); }, requestWithMetadata() { throw new Error("Navigation test must not create payment"); } } }));
@@ -111,6 +112,7 @@ beforeEach(() => {
   harness.os = "ios";
   harness.session = harness.createSession("signed-out", null);
   harness.props = {}; harness.data.clear(); harness.writeGate = null; harness.consumeGate = null;
+  harness.deleteError = null;
   harness.readCount = 0; harness.gateAt = 0;
   nativeEvents.initialUrl = null;
   Keyboard.visible = false;
@@ -407,4 +409,319 @@ it("keeps the main screen mounted but unfocused and inaccessible under detail, t
   expect(view.container.querySelector('[data-hidden="true"][data-accessibility="no-hide-descendants"]')).not.toBeNull();
   invoke("product", "onBack");
   expect(harness.props.discover?.focused).toBe(true);
+});
+
+for (const back of ["button", "system"] as const) {
+  function goBack(screen: string) {
+    if (back === "button") invoke(screen, "onBack");
+    else act(() => { expect(nativeEvents.back?.()).toBe(true); });
+  }
+
+  it(`restores content A after the author opens content B, using ${back} back`, async () => {
+    const view = render(<App />); await flush();
+    invoke("discover", "onOpenContent", "content-A");
+    // PublicEntityDetailScreen forwards the selected author's content through this callback.
+    invoke("publicContent", "onOpenContent", "content-B");
+    expect(harness.props.publicContent?.contentId).toBe("content-B");
+    goBack("publicContent");
+    expect(harness.props.publicContent?.contentId).toBe("content-A");
+    expect(view.container.querySelector('[data-screen="publicContent"]')).not.toBeNull();
+    goBack("publicContent");
+    expect(view.container.querySelector('[data-screen="publicContent"]')).toBeNull();
+    expect(harness.props.discover?.focused).toBe(true);
+  });
+
+  it(`restores each product and content ID through mixed nested details using ${back} back`, async () => {
+    render(<App />); await flush();
+    invoke("discover", "onOpenContent", "content-A");
+    invoke("publicContent", "onOpenContent", "content-B");
+    invoke("publicContent", "onOpenProduct", "product-A");
+    invoke("product", "onOpenProduct", "product-B");
+    expect(harness.props.product?.productId).toBe("product-B");
+    goBack("product"); expect(harness.props.product?.productId).toBe("product-A");
+    goBack("product"); expect(harness.props.publicContent?.contentId).toBe("content-B");
+    goBack("publicContent"); expect(harness.props.publicContent?.contentId).toBe("content-A");
+  });
+}
+
+it("restores the complete public detail stack after login without replaying private actions", async () => {
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenContent", "content-A");
+  invoke("publicContent", "onOpenContent", "content-B");
+  invoke("publicContent", "onOpenProduct", "product-A");
+  invoke("product", "onOpenProduct", "product-B");
+  invoke("product", "onOpenAccount");
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(harness.props.product?.productId).toBe("product-B");
+  invoke("product", "onBack"); expect(harness.props.product?.productId).toBe("product-A");
+  invoke("product", "onBack"); expect(harness.props.publicContent?.contentId).toBe("content-B");
+  invoke("publicContent", "onBack"); expect(harness.props.publicContent?.contentId).toBe("content-A");
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+});
+
+it("retains a demo product's selection below cart and checkout without making it transaction state", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  render(<App />); await flush();
+  invoke("discover", "onOpenProduct", "polar");
+  expect(harness.props.commerce?.selectedProductId).toBe("polar");
+  invoke("commerce", "onPush", "cart");
+  invoke("commerce", "onPush", "checkout");
+  invoke("commerce", "onBack"); expect(harness.props.commerce?.route).toBe("cart");
+  invoke("commerce", "onBack");
+  expect(harness.props.commerce?.route).toBe("product-detail");
+  expect(harness.props.commerce?.selectedProductId).toBe("polar");
+});
+
+it("keeps order selections within their own stack entries and carries only the current order into after-sales", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  render(<App />); await flush(); await link(orderUrl);
+  invoke("commerce", "onOpenOrder", "order-B");
+  invoke("commerce", "onAfterSales");
+  expect(harness.props.afterSales?.orderId).toBe("order-B");
+  invoke("afterSales", "onBack"); expect(harness.props.commerce?.selectedOrderId).toBe("order-B");
+  invoke("commerce", "onBack"); expect(harness.props.commerce?.selectedOrderId).toBe(order);
+  invoke("commerce", "onBack");
+  invoke("orders", "onAfterSales"); expect(harness.props.afterSales?.orderId).toBe("");
+});
+
+it("drops private order and after-sales selections on reauthentication while retaining the public return path", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenContent", "content-A");
+  invoke("publicContent", "onOpenProduct", "product-A");
+  invoke("product", "onOpenCart");
+  invoke("commerce", "onOpenOrder", order);
+  invoke("commerce", "onAfterSales");
+  expect(harness.props.afterSales?.orderId).toBe(order);
+  harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="orders"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="afterSales"]')).toBeNull();
+  invoke("orders", "onBack"); invoke("orders", "onBack");
+  expect(harness.props.commerce?.route).toBe("cart");
+  expect(harness.props.commerce?.selectedOrderId).toBe("");
+  invoke("commerce", "onPush", "order-detail"); expect(harness.props.commerce?.selectedOrderId).toBe("");
+  invoke("commerce", "onBack"); invoke("commerce", "onBack");
+  expect(harness.props.product?.productId).toBe("product-A");
+  invoke("product", "onBack"); expect(harness.props.publicContent?.contentId).toBe("content-A");
+});
+
+it("rejects A's pending return and late public/detail callbacks after a direct switch to B", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenContent", "content-A");
+  const lateOpenContent = harness.props.publicContent!.onOpenContent as (id: string) => void;
+  invoke("publicContent", "onOpenProduct", "product-A");
+  const lateOpenProduct = harness.props.product!.onOpenProduct as (id: string) => void;
+  const lateBack = harness.props.product!.onBack as () => void;
+  invoke("product", "onOpenCart");
+  invoke("commerce", "onOpenOrder", order);
+  const lateOpenOrder = harness.props.commerce!.onOpenOrder as (id: string) => void;
+  harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
+  invoke("discover", "onOpenProduct", "product-B");
+  act(() => { lateOpenContent("content-A"); lateOpenProduct("product-A"); lateOpenOrder(order); lateBack(); });
+  expect(harness.props.product?.productId).toBe("product-B");
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  invoke("product", "onBack");
+  invoke("discover", "onOpen", "order-detail"); expect(harness.props.commerce?.selectedOrderId).toBe("");
+});
+
+it("replaces the public stack for an incoming public link and returns through later nested details", async () => {
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenContent", "content-before-link");
+  const publicProduct = "80000000-0000-4000-8000-000000000101";
+  await link(`fcztcx://app/product/${publicProduct}`);
+  expect(harness.props.product?.productId).toBe(publicProduct);
+  invoke("product", "onOpenProduct", "product-B");
+  invoke("product", "onBack"); expect(harness.props.product?.productId).toBe(publicProduct);
+  invoke("product", "onBack");
+  expect(view.container.querySelector('[data-screen="publicContent"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="product"]')).toBeNull();
+  const publicContent = "80000000-0000-4000-8000-000000000102";
+  await link(`fcztcx://app/content/${publicContent}`);
+  expect(harness.props.publicContent?.contentId).toBe(publicContent);
+  invoke("publicContent", "onOpenContent", "content-B");
+  invoke("publicContent", "onBack"); expect(harness.props.publicContent?.contentId).toBe(publicContent);
+});
+
+it.each(["urban", "zdy"])("preserves the source store %s through product navigation and a login return", async storeId => {
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "market");
+  invoke("market", "onOpenStore", storeId);
+  invoke("store", "onOpenProduct", "shell");
+  invoke("commerce", "onPush", "store-detail");
+  expect(harness.props.store?.storeId).toBe(storeId);
+  invoke("store", "onBack");
+  expect(harness.props.commerce?.selectedProductId).toBe("shell");
+  invoke("commerce", "onPush", "cart");
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(harness.props.commerce?.route).toBe("cart");
+  invoke("commerce", "onBack");
+  invoke("commerce", "onPush", "store-detail");
+  expect(harness.props.store?.storeId).toBe(storeId);
+});
+
+it.each(["product", "content", "entry"])("replaces an in-flight login return with an accepted %s link", async kind => {
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenProduct", "product-A");
+  invoke("product", "onOpenAccount");
+  const id = "80000000-0000-4000-8000-000000000103";
+  await link(kind === "entry" ? "fcztcx://app/market" : `fcztcx://app/${kind}/${id}`);
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  if (kind === "entry") {
+    expect(view.container.querySelector('[data-screen="market"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-screen="product"]')).toBeNull();
+  } else if (kind === "product") {
+    expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+    expect(harness.props.product?.productId).toBe(id);
+  } else {
+    expect(view.container.querySelector('[data-screen="publicContent"]')).not.toBeNull();
+    expect(harness.props.publicContent?.contentId).toBe(id);
+  }
+});
+
+it("preserves a pending login return when an invalid or duplicate link is received", async () => {
+  const view = render(<App />); await flush();
+  const url = "fcztcx://app/product/80000000-0000-4000-8000-000000000104";
+  await link(url);
+  invoke("product", "onOpenProduct", "nested-product-B");
+  invoke("product", "onOpenAccount");
+  await link("https://untrusted.invalid/order/private");
+  await link(url);
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(harness.props.product?.productId).toBe("nested-product-B");
+  invoke("product", "onBack");
+  expect(harness.props.product?.productId).toBe("80000000-0000-4000-8000-000000000104");
+});
+
+it("lets a new protected continuation supersede the old public login return", async () => {
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenProduct", "product-A");
+  invoke("product", "onOpenAccount");
+  await link(orderUrl);
+  expect(view.container.querySelector('[data-screen="account"]')).not.toBeNull();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(harness.props.commerce?.route).toBe("order-detail");
+  expect(harness.props.commerce?.selectedOrderId).toBe(order);
+  invoke("commerce", "onBack"); invoke("orders", "onBack");
+  expect(view.container.querySelector('[data-screen="product"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+});
+
+it("discards a delayed protected-link store after a newer public link and does not restore it on login", async () => {
+  let finish!: () => void;
+  harness.writeGate = new Promise(resolve => { finish = resolve; });
+  const view = render(<App />); await flush();
+  await link(orderUrl);
+  const productId = "80000000-0000-4000-8000-000000000105";
+  await link(`fcztcx://app/product/${productId}`);
+  expect(harness.props.product?.productId).toBe(productId);
+  finish(); await flush();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="account"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+  invoke("product", "onOpenAccount");
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(harness.props.product?.productId).toBe(productId);
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+});
+
+it("invalidates an old subtree's pending store when the replacement account tree accepts a public link", async () => {
+  let finish!: () => void;
+  harness.writeGate = new Promise(resolve => { finish = resolve; });
+  const view = render(<App />); await flush(); await link(orderUrl);
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  const productId = "80000000-0000-4000-8000-000000000106";
+  await link(`fcztcx://app/product/${productId}`);
+  finish(); await flush();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe(productId);
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="account"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+});
+
+it("does not let a delayed initial secure read replace a newer public link", async () => {
+  const initial = render(<App />); await flush(); await link(orderUrl);
+  expect(harness.data.size).toBe(1);
+  initial.unmount();
+  let finish!: () => void;
+  harness.consumeGate = new Promise(resolve => { finish = resolve; });
+  harness.gateAt = harness.readCount + 1;
+  const view = render(<App />); await flush();
+  const productId = "80000000-0000-4000-8000-000000000107";
+  await link(`fcztcx://app/product/${productId}`);
+  finish(); await flush();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe(productId);
+  expect(view.container.querySelector('[data-screen="account"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+});
+
+it("does not surface a superseded protected-store failure over a newer public page", async () => {
+  let fail!: (error: Error) => void;
+  harness.writeGate = new Promise((_, reject) => { fail = reject; });
+  const view = render(<App />); await flush(); await link(orderUrl);
+  const productId = "80000000-0000-4000-8000-000000000108";
+  await link(`fcztcx://app/product/${productId}`);
+  fail(new Error("Synthetic superseded secure-store failure")); await flush();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe(productId);
+  expect(view.container.querySelector('[data-screen="notice"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+});
+
+it("does not revive a cancelled protected link across account-tree remount when secure deletion fails", async () => {
+  const view = render(<App />); await flush(); await link(orderUrl);
+  harness.deleteError = new Error("Synthetic secure deletion failure");
+  const productId = "80000000-0000-4000-8000-000000000109";
+  await link(`fcztcx://app/product/${productId}`);
+  expect(view.container.querySelector('[data-screen="notice"]')).not.toBeNull();
+  expect(harness.data.size).toBe(1);
+  invoke("product", "onOpenAccount");
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe(productId);
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="notice"]')).not.toBeNull();
+  harness.deleteError = null;
+  await link("fcztcx://app/content/80000000-0000-4000-8000-000000000110");
+  expect(harness.data.size).toBe(0);
+  expect(view.container.querySelector('[data-screen="publicContent"]')).not.toBeNull();
+});
+
+it("ignores a delayed initial URL after a newer public link even when secure storage is empty", async () => {
+  let finish!: (url: string) => void;
+  vi.spyOn(Linking, "getInitialURL").mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  const view = render(<App />); await flush();
+  const productId = "80000000-0000-4000-8000-000000000111";
+  await link(`fcztcx://app/product/${productId}`);
+  finish("fcztcx://app/content/80000000-0000-4000-8000-000000000112"); await flush();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe(productId);
+  expect(view.container.querySelector('[data-screen="publicContent"]')).toBeNull();
+});
+
+it("does not re-adopt a cancelled record when both deletion and its replacement store fail before remount", async () => {
+  const view = render(<App />); await flush(); await link(orderUrl);
+  harness.deleteError = new Error("Synthetic secure deletion failure");
+  await link("fcztcx://app/product/80000000-0000-4000-8000-000000000113");
+  expect(harness.data.size).toBe(1);
+  let failStore!: (error: Error) => void;
+  harness.writeGate = new Promise((_, reject) => { failStore = reject; });
+  await link("fcztcx://app/order/80000000-0000-4000-8000-000000000114");
+  failStore(new Error("Synthetic replacement store failure")); await flush();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="account"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="notice"]')).not.toBeNull();
+  expect(harness.data.size).toBe(1);
+  harness.deleteError = null;
+  await link("fcztcx://app/market");
+  expect(harness.data.size).toBe(0);
 });

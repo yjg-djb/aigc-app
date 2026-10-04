@@ -1,23 +1,49 @@
 import type { ConsumerRoute } from "../../shared/navigation/routes";
+import type { DemoProductId } from "../../shared/catalog/demoCatalog";
+import type { DemoStoreId } from "../../shared/catalog/demoStores";
 
-export type ConsumerBackDecision = {
+/** Each stack entry owns its selection; popping restores that entry's resource. */
+export type ConsumerRouteEntry =
+  | { readonly route: "public-product-detail"; readonly publicProductId: string | null }
+  | { readonly route: "public-content-detail"; readonly publicContentId: string | null }
+  | { readonly route: "product-detail"; readonly productId: DemoProductId }
+  | { readonly route: "store-detail"; readonly storeId: DemoStoreId }
+  | { readonly route: "order-detail" | "after-sales"; readonly orderId: string }
+  | { readonly route: Exclude<ConsumerRoute, "public-product-detail" | "public-content-detail" | "product-detail" | "store-detail" | "order-detail" | "after-sales"> };
+
+/** Generic route actions start without a public/private resource selection. */
+export function createConsumerRouteEntry(route: ConsumerRoute): ConsumerRouteEntry {
+  switch (route) {
+    case "public-product-detail": return { route, publicProductId: null };
+    case "public-content-detail": return { route, publicContentId: null };
+    case "product-detail": return { route, productId: "lava" };
+    case "store-detail": return { route, storeId: "snowline" };
+    case "order-detail":
+    case "after-sales": return { route, orderId: "" };
+    default: return { route };
+  }
+}
+
+type ConsumerStackItem = ConsumerRoute | ConsumerRouteEntry;
+
+export type ConsumerBackDecision<T extends ConsumerStackItem = ConsumerRoute> = {
   readonly handled: boolean;
-  readonly stack: ConsumerRoute[];
+  readonly stack: T[];
 };
 
-export function pushConsumerRoute(stack: readonly ConsumerRoute[], route: ConsumerRoute): ConsumerRoute[] {
+export function pushConsumerRoute<T extends ConsumerStackItem>(stack: readonly T[], route: T): T[] {
   return [...stack, route];
 }
 
-export function popConsumerRoute(stack: readonly ConsumerRoute[]): ConsumerRoute[] {
+export function popConsumerRoute<T extends ConsumerStackItem>(stack: readonly T[]): T[] {
   return stack.slice(0, -1);
 }
 
-export function replaceConsumerRouteStack(...routes: readonly ConsumerRoute[]): ConsumerRoute[] {
+export function replaceConsumerRouteStack<T extends ConsumerStackItem = ConsumerRouteEntry>(...routes: readonly T[]): T[] {
   return [...routes];
 }
 
-export function resolveConsumerSystemBack(stack: readonly ConsumerRoute[]): ConsumerBackDecision {
+export function resolveConsumerSystemBack<T extends ConsumerStackItem>(stack: readonly T[]): ConsumerBackDecision<T> {
   return stack.length
     ? { handled: true, stack: popConsumerRoute(stack) }
     : { handled: false, stack: [] };
