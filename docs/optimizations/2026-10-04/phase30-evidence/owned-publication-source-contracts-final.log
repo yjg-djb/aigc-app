@@ -1,0 +1,15 @@
+✔ profile wires authoritative presentation and segregates samples without extra counting requests (7.9183ms)
+✔ bounds public-content feed continuation and fences stale pages after authority changes (3.7307ms)
+✔ keeps after-sales local while publishing uses authoritative typed services (2.8788ms)
+✔ keeps owned-publication conflict recovery exact, session-fenced, and observable (0.8389ms)
+✔ binds owned-publication receipts to intent before accepting exact authority (0.828ms)
+✔ bounds owned-publication continuation and fences concurrent authority updates (0.9233ms)
+✔ profile wires authoritative presentation and segregates samples without extra counting requests (3.9277ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 655.4312

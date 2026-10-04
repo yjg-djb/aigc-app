@@ -1,0 +1,54 @@
+{
+  "sourceCommit": "c27c4d7261ce187402face5dd02214b3aca55192",
+  "baselineCommit": "70b35e514b3e8579a7c5a5de8893d5e84511c2f1",
+  "checkpoint": "checkpoint/uiux-42-phase30-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "workingTreeSha256": "65faf9e3807b1ccab8bea8ff0b753fa23fb7091e0ce4afcc8c6e3b02134aba33",
+      "gitBlob": "c41dd3ffa5d7c96d7b9e58d60acfcfeb3117dd3a"
+    },
+    {
+      "path": "apps/mobile/scripts/profile-presentation.test.mjs",
+      "workingTreeSha256": "b4e9e105c872b7f4e39dff1b784973395ce16f2a0bc08674e1b928d106ce2a53",
+      "gitBlob": "6ea06391792f719a83da39e6d96561cc2c79a3b7"
+    },
+    {
+      "path": "apps/mobile/src/features/publication/useOwnedContentMutationController.ts",
+      "workingTreeSha256": "e7b7282ce4be81f5247facbec8b7ed4e6c9e863922ab98ceb2eb297b384e1178",
+      "gitBlob": "dbc605a6cdaa4d5cb44b30573fa3102e2cd7279d"
+    },
+    {
+      "path": "apps/mobile/src/features/publication/useOwnedContentPublications.ts",
+      "workingTreeSha256": "7bf4b55ea63574de043c3383b2bf848d22ce21b1362c20432c03e22a81958277",
+      "gitBlob": "1736c2107f866378e4956af0344895158d2016eb"
+    },
+    {
+      "path": "apps/mobile/tests/owned-publication-lifecycle.test.tsx",
+      "workingTreeSha256": "d446966be9c1af534dff547f830ad808af9d1a7c8de1244df2bab658294f21c9",
+      "gitBlob": "0a02172b60502002bfd6e941be06b1a0dd12e38a"
+    },
+    {
+      "path": "apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "workingTreeSha256": "7d119fdf9f0b107c9d1fa381a57589c7f5acda4a860d6a90cb584ef873acdca5",
+      "gitBlob": "70dc0a12d7b13ea8465fe91c7a9daa7e967dbbbd"
+    }
+  ],
+  "unchanged": [
+    "APP components/JSX/styles/layout/presentation",
+    "public feed production hook",
+    "shared authority helper/decoder",
+    "server production/schema",
+    "dependencies/native SDKs/configuration"
+  ],
+  "notPerformed": [
+    "build",
+    "OTA",
+    "deployment",
+    "real publication or private-media copy",
+    "real provider/payment/refund",
+    "PostgreSQL run",
+    "real-device acceptance",
+    "automation/reminder"
+  ]
+}

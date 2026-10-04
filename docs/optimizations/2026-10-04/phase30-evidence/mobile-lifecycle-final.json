@@ -1,0 +1,25 @@
+{
+  "kind": "execution_metadata",
+  "name": "mobile-lifecycle-final",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/owned-publication-lifecycle.test.tsx",
+    "apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+    "apps/mobile/tests/profile-owned-works.test.tsx",
+    "apps/mobile/tests/content-mutation-lifecycle.test.tsx",
+    "apps/mobile/tests/content-feed-lifecycle.test.tsx",
+    "apps/mobile/tests/screen-focus.test.tsx",
+    "apps/mobile/tests/navigation-session.test.tsx",
+    "--reporter=dot"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 9.71,
+  "rawLog": "mobile-lifecycle-final.txt",
+  "rawBytes": 552,
+  "sha256": "05d218d095d4e9f622e990bb1a58e8c02663f6bef05c10a2a1914b73c049f5f5"
+}

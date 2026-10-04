@@ -1,0 +1,52 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a proved withdrawal that finishes before the older first list response
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > merges a proved new private draft while the first list is still loading
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not hide first-list failure behind a successful mutation and preserves its authority during explicit read retry
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > locks pagination synchronously and preserves the previous page on transport failure
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let an old page response or finally unlock returned-account pagination
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > invalidates a current page when current authoritative withdrawal arrives without losing that authority
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > ignores stale hidden callbacks after returning and refreshes only the current visible first page
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a ready account-A owner through an uncommitted Suspense account change
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > accepts the server's same-version pending_review review or appeal progression
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > accepts the server's same-version rejected review or appeal progression
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > accepts later platform moderation and refuses a same-time contradictory state
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps the existing cursor continuity refusal instead of replacing overlapping pages
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > stops pagination at the existing 100-work cap and bounds accepted additions
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > allows explicit retry from an empty state without adopting callbacks from a replaced ready lease
+ ↓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > invalidates a valid ready lease across same-account Suspense hide/reveal
+ × apps/mobile/tests/owned-publication-lifecycle.test.tsx > uses verified mutation memory only for versions, preserving first and next page membership on retry 52ms
+   → expected [ { …(17) }, { …(17) }, …(38) ] to have a length of 20 but got 40
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/owned-publication-lifecycle.test.tsx > uses verified mutation memory only for versions, preserving first and next page membership on retry
+AssertionError: expected [ { …(17) }, { …(17) }, …(38) ] to have a length of 20 but got 40
+
+- Expected
++ Received
+
+- 20
++ 40
+
+ ❯ apps/mobile/tests/owned-publication-lifecycle.test.tsx:323:27
+    321|   act(() => hook.result.current.list.retry()); await flush();
+    322|   const firstPage = hook.result.current.list.state; if (firstPage.stat…
+    323|   expect(firstPage.items).toHaveLength(20);
+       |                           ^
+    324|   expect(firstPage.items.every(item => item.publicationVersion === 3 &…
+    325|   act(() => hook.result.current.list.loadMore()); await flush();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 skipped (20)
+   Start at  02:11:03
+   Duration  1.15s (transform 213ms, setup 0ms, import 348ms, tests 53ms, environment 581ms)
+

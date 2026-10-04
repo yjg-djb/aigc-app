@@ -1,0 +1,41 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\owned-publication-lifecycle.test.tsx
+  208:20  error  Error: Cannot reassign variables declared outside of the component/hook
+
+Variable `suspended` is declared outside of the component/hook. Reassigning this value during render is a form of side effect, which can cause unpredictable behavior depending on when the component happens to re-render. If this variable is used in rendering, use useState instead. Otherwise, consider updating it in an effect. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#side-effects-must-run-outside-of-render).
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\owned-publication-lifecycle.test.tsx:208:20
+  206 |   function Consumer({ waiting }: { waiting: boolean }) {
+  207 |     const value = useOwnedContentPublications();
+> 208 |     if (waiting) { suspended = value; throw never; }
+      |                    ^^^^^^^^^ `suspended` cannot be reassigned
+  209 |     latest = value; return null;
+  210 |   }
+  211 |   const tree = (waiting: boolean) => <StrictMode><Suspense fallback={<span>Waiting</span>}><Consumer waiting={waiting} /></Suspense></StrictMode>;  react-hooks/globals
+  209:5   error  Error: Cannot reassign variables declared outside of the component/hook
+
+Variable `latest` is declared outside of the component/hook. Reassigning this value during render is a form of side effect, which can cause unpredictable behavior depending on when the component happens to re-render. If this variable is used in rendering, use useState instead. Otherwise, consider updating it in an effect. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#side-effects-must-run-outside-of-render).
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\owned-publication-lifecycle.test.tsx:209:5
+  207 |     const value = useOwnedContentPublications();
+  208 |     if (waiting) { suspended = value; throw never; }
+> 209 |     latest = value; return null;
+      |     ^^^^^^ `latest` cannot be reassigned
+  210 |   }
+  211 |   const tree = (waiting: boolean) => <StrictMode><Suspense fallback={<span>Waiting</span>}><Consumer waiting={waiting} /></Suspense></StrictMode>;
+  212 |   const view = render(tree(false)); await flush();                                 react-hooks/globals
+  290:5   error  Error: Cannot reassign variables declared outside of the component/hook
+
+Variable `latest` is declared outside of the component/hook. Reassigning this value during render is a form of side effect, which can cause unpredictable behavior depending on when the component happens to re-render. If this variable is used in rendering, use useState instead. Otherwise, consider updating it in an effect. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#side-effects-must-run-outside-of-render).
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\owned-publication-lifecycle.test.tsx:290:5
+  288 |     const value = useOwnedContentPublications();
+  289 |     if (hidden) throw never;
+> 290 |     latest = value; return null;
+      |     ^^^^^^ `latest` cannot be reassigned
+  291 |   }
+  292 |   const tree = (hidden: boolean) => <StrictMode><Suspense fallback={<span>Hidden</span>}><Consumer hidden={hidden} /></Suspense></StrictMode>;
+  293 |   const view = render(tree(false)); await flush();                                                             react-hooks/globals
+
+✖ 3 problems (3 errors, 0 warnings)
+

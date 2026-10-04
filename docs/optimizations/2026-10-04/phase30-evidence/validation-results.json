@@ -1,0 +1,97 @@
+{
+  "sourceCommit": "c27c4d7261ce187402face5dd02214b3aca55192",
+  "baselineCommit": "70b35e514b3e8579a7c5a5de8893d5e84511c2f1",
+  "uniquePassingTests": 1111,
+  "newTestsIncluded": 50,
+  "newTestBreakdown": {
+    "publicationList": 20,
+    "publicationMutation": 30
+  },
+  "breakdown": [
+    {
+      "suite": "mobile Node source/contracts aggregate",
+      "passed": 940,
+      "rawLog": "mobile-contracts-final.txt"
+    },
+    {
+      "suite": "mobile lifecycle integration",
+      "files": 7,
+      "passed": 158,
+      "newIncluded": 50,
+      "rawLog": "mobile-lifecycle-final.txt"
+    },
+    {
+      "suite": "owned-content repository/authority/continuity units",
+      "files": 4,
+      "passed": 13,
+      "rawLog": "content-units.txt"
+    }
+  ],
+  "deduplication": "940 + 158 + 13 = 1111. Focused 50, earlier repeated runs and seven source-contract registrations (six distinct titles) are subsets, not additions. Counts are not added across phases.",
+  "baseline": {
+    "passed": 2,
+    "failed": 15,
+    "rawLog": "owned-publication-baseline-protocol-corrected.log",
+    "provenance": "owned-publication-baseline-verification.json",
+    "note": "Only the corrected 17-case baseline is the principal original-behavior reproduction. Early runner/protocol-fixture failures are separately retained; later expanded cases were not all run red."
+  },
+  "implementationRegression": {
+    "failed": 1,
+    "skipped": 19,
+    "rawLog": "owned-publication-memory-pagination-red.log",
+    "note": "New in-memory protection incorrectly broadened a 20-item server page to 40. Fixed by limiting old memory to returned IDs and keeping only current-first-GET additions; original duplicate/cursor guard unchanged."
+  },
+  "types": {
+    "root": "root-types-final.json",
+    "mobile": "mobile-types-final.json",
+    "newTestsStrictNoUnchecked": "owned-publication-verification.json",
+    "allPassed": true
+  },
+  "lint": {
+    "files": 2254,
+    "errors": 0,
+    "warnings": 101,
+    "addedWarnings": 0,
+    "removedExistingWarnings": 1,
+    "targetErrors": 0,
+    "targetWarnings": 0
+  },
+  "guards": {
+    "mobile": "passed with two existing size warnings",
+    "stagingBinding": "passed",
+    "serverArchitecture": "passed"
+  },
+  "executions": {
+    "mobile-contracts-final": "mobile-contracts-final.json",
+    "mobile-lifecycle-final": "mobile-lifecycle-final.json",
+    "content-units": "content-units.json",
+    "root-types-final": "root-types-final.json",
+    "mobile-types-final": "mobile-types-final.json",
+    "mobile-guardrails-final": "mobile-guardrails-final.json",
+    "staging-binding": "staging-binding.json",
+    "architecture": "architecture.json",
+    "full-lint-final": "full-lint-final.json"
+  },
+  "review": {
+    "reviewers": [
+      "root",
+      "aftersales_contract_audit",
+      "aftersales_lifecycle_review"
+    ],
+    "result": "No remaining blocker in final two hooks; independent reviewer confirmed final pagination repair. Reviewer read-only checks are not test executions."
+  },
+  "retainedFailures": [
+    "Initial React linked-runner/protocol-fixture failures are not claimed as valid behavior red evidence.",
+    "Intermediate lint immutability/test-hook naming/render-global assignment and strict test narrowing errors are retained and fixed without suppression.",
+    "The first 940-contract run had 937 passes and three stale source-form assertions. git-show baseline evidence proves these already disagreed with unchanged UI/feed source; equivalent semantic guards replaced them, without changing UI."
+  ],
+  "limitations": [
+    "All tests use synthetic local transport responses and the real client/repository/decoder/gate. No online writes, provider, PostgreSQL, SDK, native-device, build or deployment acceptance was performed.",
+    "The first-list/write overlap cases prove the two-hook contract. The current screen normally renders its composer after the list is ready; these are not claims of a newly exposed loading-state UI action.",
+    "StrictMode evidence includes valid-owner Suspense hide/reveal and account changes. It is not described as capturing an already-ready callback from the first StrictMode effect setup.",
+    "The existing server idempotent replay returns a mutable current publication. If the original exact receipt was lost and the publication subsequently advanced, the strict client cannot reconstruct that original receipt. This phase does not weaken the receipt check; durable server receipts remain a separate follow-up.",
+    "The server's current timestamp conversion may lose sub-second precision. Same-timestamp contradictions remain rejected, so a same-version moderation change that loses timestamp precision may still require later server-side repair; this phase does not relax ordering.",
+    "Pending commands and verified list facts are local in-memory account state. This does not add durable recovery across process death or a completely new hook instance, and does not complete the separate private-AI-to-public-publication bridge.",
+    "UI components, JSX, styles, native SDKs, dependencies, app configuration, shared authority decoders/helpers, and server production files were not changed by this phase."
+  ]
+}

@@ -1,0 +1,434 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:51:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:51:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+    at wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+    at wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:71:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:71:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+    at wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:86:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1618:21)
+    at useScreenActivity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19)
+    at useScreenRequestGate (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24)
+    at Module.useOwnedContentPublications (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:86:33)
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+    at wrapper (C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal 14ms
+   → Cannot read properties of null (reading 'useContext')
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit 2ms
+   → Cannot read properties of null (reading 'useContext')
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback 2ms
+   → Cannot read properties of null (reading 'useContext')
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version 2ms
+   → Cannot read properties of null (reading 'useContext')
+TypeError: Cannot read properties of null (reading 'useState')
+    at useState (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1622:21)
+    at Module.useOwnedContentMutationController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentMutationController.ts:78:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:24:49
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+TypeError: Cannot read properties of null (reading 'useState')
+    at useState (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1622:21)
+    at Module.useOwnedContentMutationController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentMutationController.ts:78:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:24:49
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: Cannot read properties of null (reading 'useState')
+    at useState (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1622:21)
+    at Module.useOwnedContentMutationController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentMutationController.ts:78:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:24:49
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+TypeError: Cannot read properties of null (reading 'useState')
+    at useState (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react@18.3.1\node_modules\react\cjs\react.development.js:1622:21)
+    at Module.useOwnedContentMutationController (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/publication/useOwnedContentMutationController.ts:78:45)
+    at C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:24:49
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+stderr | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry 14ms
+   → Cannot read properties of null (reading 'useState')
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command 2ms
+   → Cannot read properties of null (reading 'useState')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal
+TypeError: Cannot read properties of null (reading 'useContext')
+ ❯ useContext ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:1618:21
+ ❯ useScreenActivity apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19
+      8| /** Navigation focus and process foreground are independent requiremen…
+      9| export function useScreenActivity() {
+     10|   const focused = useContext(ScreenFocusContext);
+       |                   ^
+     11|   const [foreground, setForeground] = useState(AppState.currentState =…
+     12|   useLayoutEffect(() => {
+ ❯ useScreenRequestGate apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24
+ ❯ Module.useOwnedContentPublications apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20
+ ❯ renderHook.wrapper.wrapper ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:51:33
+ ❯ TestComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit
+TypeError: Cannot read properties of null (reading 'useContext')
+ ❯ useContext ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:1618:21
+ ❯ useScreenActivity apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19
+      8| /** Navigation focus and process foreground are independent requiremen…
+      9| export function useScreenActivity() {
+     10|   const focused = useContext(ScreenFocusContext);
+       |                   ^
+     11|   const [foreground, setForeground] = useState(AppState.currentState =…
+     12|   useLayoutEffect(() => {
+ ❯ useScreenRequestGate apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24
+ ❯ Module.useOwnedContentPublications apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20
+ ❯ renderHook.wrapper.wrapper ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:62:33
+ ❯ TestComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback
+TypeError: Cannot read properties of null (reading 'useContext')
+ ❯ useContext ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:1618:21
+ ❯ useScreenActivity apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19
+      8| /** Navigation focus and process foreground are independent requiremen…
+      9| export function useScreenActivity() {
+     10|   const focused = useContext(ScreenFocusContext);
+       |                   ^
+     11|   const [foreground, setForeground] = useState(AppState.currentState =…
+     12|   useLayoutEffect(() => {
+ ❯ useScreenRequestGate apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24
+ ❯ Module.useOwnedContentPublications apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20
+ ❯ renderHook.wrapper.wrapper ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:71:33
+ ❯ TestComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version
+TypeError: Cannot read properties of null (reading 'useContext')
+ ❯ useContext ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:1618:21
+ ❯ useScreenActivity apps/mobile/src/platform/navigation/ScreenFocus.tsx:10:19
+      8| /** Navigation focus and process foreground are independent requiremen…
+      9| export function useScreenActivity() {
+     10|   const focused = useContext(ScreenFocusContext);
+       |                   ^
+     11|   const [foreground, setForeground] = useState(AppState.currentState =…
+     12|   useLayoutEffect(() => {
+ ❯ useScreenRequestGate apps/mobile/src/platform/navigation/ScreenFocus.tsx:21:24
+ ❯ Module.useOwnedContentPublications apps/mobile/src/features/publication/useOwnedContentPublications.ts:36:20
+ ❯ renderHook.wrapper.wrapper ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:86:33
+ ❯ TestComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command
+TypeError: Cannot read properties of null (reading 'useState')
+ ❯ useState ../../f53f/app-ui-opt/node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:1622:21
+ ❯ Module.useOwnedContentMutationController apps/mobile/src/features/publication/useOwnedContentMutationController.ts:78:45
+     76|   refreshAuthority(): void;
+     77| }) {
+     78|   const [boundFeedback, setBoundFeedback] = useState<{ readonly bindin…
+       |                                             ^
+     79|   const [pendingState, setPendingState] = useState<{ readonly binding:…
+     80|   const pending = useRef<PendingMutation | null>(null);
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:24:49
+ ❯ TestComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+ ❯ performUnitOfWork ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26599:12
+ ❯ workLoopSync ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26505:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  6 failed (6)
+   Start at  01:37:05
+   Duration  2.13s (transform 203ms, setup 0ms, import 480ms, tests 37ms, environment 1.19s)
+

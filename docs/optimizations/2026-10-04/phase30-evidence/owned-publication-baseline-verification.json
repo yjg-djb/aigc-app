@@ -1,0 +1,58 @@
+{
+  "kind": "recorded_execution_metadata",
+  "stage": "phase30 pre-implementation reproduction; phase29 production remains independently owned",
+  "baselineCommit": "5089a7ce3aad83eb8e7d0bcc1ce37b418650f716",
+  "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "sourceHashes": {
+    "apps/mobile/src/features/publication/useOwnedContentPublications.ts": "B0C1CC1D56A2A6BB05B47168C0E85F20A7D9E2C54A845326C62E697F9610D329",
+    "apps/mobile/src/features/publication/useOwnedContentMutationController.ts": "807E8759995AB461652265C9ED112A45B4A9FFCDB3C9EE75FF0795F0BF49EB76"
+  },
+  "command": "node node_modules/vitest/vitest.mjs run --config C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/staged-mobile.config.ts --reporter=verbose",
+  "testBoundary": "Staged React hook tests against unchanged actual hooks, the real MobileApiClient, typed owned-content repository and decoder. Synthetic fetch responses only. The listing suite also uses the real screen request gate. No online, provider, database, SDK or native acceptance run.",
+  "runs": [
+    {
+      "rawLog": "owned-publication-baseline-probe.log",
+      "exitCode": 1,
+      "meaning": "Tooling failure, not behavior-red evidence: staged tests resolved a different React renderer from actual source. The temporary stage-only runner was corrected to use the actual React, react-dom and testing-library packages. No production configuration changed.",
+      "bytes": 52677,
+      "sha256": "53A82088AB68D3427FE6698B06CE7D92CD3D7FC3C423D3037DCD5BB730307FD6"
+    },
+    {
+      "rawLog": "owned-publication-baseline.log",
+      "exitCode": 1,
+      "tests": 6,
+      "failed": 6,
+      "passed": 0,
+      "meaning": "Initial four list ownership/version failures and two uncertain-command replacement failures, after runner correction.",
+      "bytes": 10889,
+      "sha256": "A242F365BA665A37A8158D8E76667F81DEEE0AD83D5BBA9AD49667DF9A06ECA8"
+    },
+    {
+      "rawLog": "owned-publication-baseline-expanded.log",
+      "exitCode": 1,
+      "tests": 10,
+      "failed": 9,
+      "passed": 1,
+      "meaning": "Intermediate expansion. A late-receipt fixture used incorrect Idempotency headers instead of X-Idempotency headers; do not use this intermediate run as proof that a valid receipt was exercised. The final corrected run supersedes it.",
+      "bytes": 18109,
+      "sha256": "FA915FF48762DD514981E6ABC66E026271D83DD949C54B57969583E2B2BCED0D"
+    },
+    {
+      "rawLog": "owned-publication-baseline-protocol-corrected.log",
+      "exitCode": 1,
+      "tests": 17,
+      "failed": 15,
+      "passed": 2,
+      "meaning": "Correct X-Idempotency-Key/X-Idempotency-Replayed fixtures and a positive exact-receipt-plus-authority control. Final pre-implementation baseline: four list failures, eleven mutation failures. The second positive control proves current MobileApiClient already rejects a late A response while B remains active; the failing ABA and unmount cases are distinct.",
+      "bytes": 25670,
+      "sha256": "E2439C65AB9C37E46210A77BFD1F7A7F9B371CD819B1C1F6098BF8DAB327EB66"
+    }
+  ],
+  "scopeConstraints": [
+    "Only staged tests and their temporary runner were written. No phase30 file has been synchronized into the actual repository.",
+    "No source, UI JSX/styles, shared content protocol, native dependency or application configuration was changed.",
+    "These results are local synthetic reproduction, not deployment or device evidence and not completion of the private-AI-to-public-publication bridge.",
+    "Standalone strict types and lint have not yet been run for these staged tests. They must be checked during implementation/final validation.",
+    "No intermediate run is added to a future final unique test count. Raw files are retained unchanged."
+  ]
+}

@@ -1,0 +1,3 @@
+apps/mobile/src/features/publication/useOwnedContentPublications.ts(86,75): error TS2339: Property 'items' does not exist on type 'OwnedContentReadState'.
+  Property 'items' does not exist on type '{ readonly status: "loading"; }'.
+apps/mobile/src/features/publication/useOwnedContentPublications.ts(86,86): error TS7006: Parameter 'item' implicitly has an 'any' type.

@@ -1,0 +1,51 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > confirms a valid withdrawal only after a matching authoritative GET 21ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry 3ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=false) 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=true) 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not follow a previous account's valid write receipt with a GET using the new account credential 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not follow an old visit's valid receipt with a GET after the account returns A-B-A 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not issue a receipt follow-up GET after the submitting controller unmounts 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not let a previous account's pending request block or clear the current account's uncertainty 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > retries the immutable original withdrawal payload when the caller mutates its input object 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > retains a verified receipt and retries only GET when authority was temporarily unavailable 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not discard a previously uncertain command after a later 403 rejection 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not discard a previously uncertain command after a later 409 rejection 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > admits only one synchronous withdrawal and preserves its key 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > allows a fresh operation after a definite first refusal while keeping the refusal visible 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > refreshes an initial version conflict through the same typed account without claiming write success 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > releases the proved operation for verified 'higher publication version' with refreshed failure feedback 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > releases the proved operation for verified 'later moderation' with refreshed failure feedback 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > accepts a same-version platform review reaching published after a proved pending publication 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > accepts a same-version platform review reaching rejected after a proved pending publication 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'older version' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'same-version changed content' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'same-version resurrection' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps the exact receipt locked for 'same timestamp conflicting moderation' and restores using GET only 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not treat an ADVANCED error code without a valid receipt as authority proof 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects a cross-key receipt and explicitly retries the unchanged original key 1ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > retains the original uncertain intent across focus loss, never auto-writes, and rejects old visibility callbacks 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > aborts observation on background while preserving the original intent for explicit foreground retry 2ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > preserves the pending operation across same-account Suspense hide/reveal without reviving the hidden lease 4ms
+ ✓ apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not adopt callbacks from an uncommitted account transition 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal 16ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version 9ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a proved withdrawal that finishes before the older first list response 4ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > merges a proved new private draft while the first list is still loading 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not hide first-list failure behind a successful mutation and preserves its authority during explicit read retry 4ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > locks pagination synchronously and preserves the previous page on transport failure 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let an old page response or finally unlock returned-account pagination 3ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > invalidates a current page when current authoritative withdrawal arrives without losing that authority 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > ignores stale hidden callbacks after returning and refreshes only the current visible first page 2ms
+ ✓ apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a ready account-A owner through an uncommitted Suspense account change 5ms
+
+ Test Files  2 passed (2)
+      Tests  42 passed (42)
+   Start at  01:59:27
+   Duration  2.12s (transform 233ms, setup 0ms, import 496ms, tests 126ms, environment 1.17s)
+

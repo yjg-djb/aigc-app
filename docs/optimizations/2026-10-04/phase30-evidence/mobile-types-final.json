@@ -1,0 +1,19 @@
+{
+  "kind": "execution_metadata",
+  "name": "mobile-types-final",
+  "command": [
+    "node",
+    "node_modules/typescript/bin/tsc",
+    "--noEmit",
+    "-p",
+    "apps/mobile/tsconfig.json",
+    "--pretty",
+    "false"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 8.86,
+  "rawLog": "mobile-types-final.txt",
+  "rawBytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

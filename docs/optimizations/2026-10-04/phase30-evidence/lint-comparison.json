@@ -1,0 +1,19 @@
+{
+  "baseline": "phase29-evidence/lint-results.json",
+  "current": "lint-results-final.json",
+  "comparison": "file/rule/severity/message, line ignored",
+  "baselineFiles": 2252,
+  "currentFiles": 2254,
+  "errors": 0,
+  "warnings": 101,
+  "added": [],
+  "removed": [
+    {
+      "file": "apps/mobile/src/features/publication/useOwnedContentPublications.ts",
+      "ruleId": "react-hooks/set-state-in-effect",
+      "severity": 1,
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\publication\\useOwnedContentPublications.ts:58:5\n  56 |     paginationInFlight.current = false;\n  57 |     paginationOwner.current = null;\n> 58 |     setSnapshot({ scope, state: { status: \"loading\" } });\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  59 |     if (!activity.active || session.status !== \"authenticated\") return () => { active = false; };\n  60 |     void ownedContent.listPublicationPage({ limit: 20 }).then((read) => {\n  61 |       if (!active || scopeRef.current !== scope) return;"
+    }
+  ],
+  "note": "One existing hook set-state-in-effect warning removed; no configuration/rule relaxation and no new warnings."
+}

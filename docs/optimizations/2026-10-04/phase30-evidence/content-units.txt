@@ -1,0 +1,10 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+·············
+
+ Test Files  4 passed (4)
+      Tests  13 passed (13)
+   Start at  02:07:28
+   Duration  1.74s (transform 244ms, setup 988ms, import 235ms, tests 38ms, environment 4.41s)
+

@@ -1,0 +1,268 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "70b35e514b3e8579a7c5a5de8893d5e84511c2f1",
+  "checkpoint": "checkpoint/uiux-42-phase30-20261005",
+  "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "ownedFiles": [
+    "apps/mobile/src/features/publication/useOwnedContentPublications.ts",
+    "apps/mobile/src/features/publication/useOwnedContentMutationController.ts",
+    "apps/mobile/tests/owned-publication-lifecycle.test.tsx",
+    "apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+    "apps/mobile/scripts/mobile-contracts.test.mjs",
+    "apps/mobile/scripts/profile-presentation.test.mjs"
+  ],
+  "baselineEvidence": "owned-publication-baseline-verification.json",
+  "baselineNote": "Behavior reproduction ran while phase29 was still staged at HEAD5089a7ce. The two publication hooks were unchanged then. No phase30 actual file was synchronized until root confirmed the phase30 checkpoint. The earlier JSON records that historical stage-only condition.",
+  "summary": {
+    "newUniqueTests": 50,
+    "listTests": 20,
+    "mutationTests": 30,
+    "existingSourceContractRegistrationsPassed": 7,
+    "existingSourceContractDistinctTitles": 6,
+    "standaloneStrictDiagnostics": 0,
+    "targetLintErrors": 0,
+    "targetLintWarnings": 0
+  },
+  "runs": [
+    {
+      "rawLog": "owned-publication-first-green-attempt.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx --reporter=verbose",
+      "exitCode": 0,
+      "passed": 34,
+      "stage": "First implementation before first-list/write overlap protection"
+    },
+    {
+      "rawLog": "owned-publication-overlap-attempt.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx --reporter=verbose",
+      "exitCode": 0,
+      "passed": 42,
+      "stage": "Expanded first-list/write overlap, read failure/retry and lifecycle cases"
+    },
+    {
+      "rawLog": "owned-publication-types-first.log",
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "stage": "42-test implementation before encapsulating mutable lifetime fields"
+    },
+    {
+      "rawLog": "owned-publication-lint-first.log",
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/publication/useOwnedContentPublications.ts apps/mobile/src/features/publication/useOwnedContentMutationController.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "exitCode": 1,
+      "errors": 6,
+      "stage": "Detected React snapshot-field immutability errors and test custom-hook naming errors; corrected by encapsulating lifecycle state in its owner and using a correctly named custom test hook"
+    },
+    {
+      "rawLog": "owned-publication-final-tests.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx --reporter=verbose",
+      "exitCode": 0,
+      "passed": 49,
+      "stage": "49 behavior cases before final static-check repairs"
+    },
+    {
+      "rawLog": "owned-publication-types-final.log",
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "exitCode": 2,
+      "diagnostics": 2,
+      "stage": "Detected mutable-union narrowing error and implicit callback parameter type; fixed with a local immutable state snapshot, not a cast"
+    },
+    {
+      "rawLog": "owned-publication-lint-final.log",
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/publication/useOwnedContentPublications.ts apps/mobile/src/features/publication/useOwnedContentMutationController.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx apps/mobile/scripts/mobile-contracts.test.mjs",
+      "exitCode": 1,
+      "errors": 3,
+      "stage": "Detected test render assignments to captured globals; replaced with explicit vi.fn observation of attempted render and useLayoutEffect observation of committed values"
+    },
+    {
+      "rawLog": "owned-publication-source-contracts.log",
+      "command": "node --test --test-name-pattern='owned-publication' apps/mobile/scripts/mobile-contracts.test.mjs",
+      "exitCode": 0,
+      "passed": 3,
+      "stage": "Existing exact proof/authority/cursor guards retained; old ref-expression assertions replaced with concrete committed-account, session and ticket assertions"
+    },
+    {
+      "rawLog": "owned-publication-final-49.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx --reporter=verbose",
+      "exitCode": 0,
+      "passed": 49,
+      "stage": "Final frozen five-file implementation (initial freeze, superseded after independent pagination review below)"
+    },
+    {
+      "rawLog": "owned-publication-types-repaired.log",
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "stage": "Final frozen source/tests; standalone strict and noUncheckedIndexedAccess (initial freeze, superseded after independent pagination review below)"
+    },
+    {
+      "rawLog": "owned-publication-lint-repaired.log",
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/publication/useOwnedContentPublications.ts apps/mobile/src/features/publication/useOwnedContentMutationController.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx apps/mobile/scripts/mobile-contracts.test.mjs",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "stage": "Final frozen five files; no lint disables or compiler changes (initial freeze, superseded after independent pagination review below)"
+    },
+    {
+      "rawLog": "owned-publication-memory-pagination-red.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx -t 'uses verified mutation memory only for versions' --reporter=verbose",
+      "exitCode": 1,
+      "failed": 1,
+      "skipped": 19,
+      "stage": "Independent review identified a regression in the new authority-memory implementation. Forty successful synthetic typed withdrawals followed by first-page retry showed forty items instead of the server's twenty. This is an implementation-regression red, not a claim about the original unchanged baseline."
+    },
+    {
+      "rawLog": "preexisting-source-shape-baseline.log",
+      "command": "git show 70b35e514b3e8579a7c5a5de8893d5e84511c2f1:<path>, filtered to the relevant lines of ProfileScreen.tsx, usePublicContentFeed.ts and ProfileOwnedWorks.tsx",
+      "exitCode": 0,
+      "stage": "Read-only source baseline verification: the three stale source-form expectations already disagreed with the checkpoint's unchanged UI/feed implementation. Equivalent identity gating, public-only sharing and lifetime authority-revision assertions replace them; production UI/feed remains untouched."
+    },
+    {
+      "rawLog": "owned-publication-final-50.log",
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx --reporter=verbose",
+      "exitCode": 0,
+      "passed": 50,
+      "stage": "Final six-file implementation after pagination review repair"
+    },
+    {
+      "rawLog": "owned-publication-types-pagination-final.log",
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "stage": "Final standalone strict and noUncheckedIndexedAccess validation"
+    },
+    {
+      "rawLog": "owned-publication-lint-pagination-final.log",
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/publication/useOwnedContentPublications.ts apps/mobile/src/features/publication/useOwnedContentMutationController.ts apps/mobile/tests/owned-publication-lifecycle.test.tsx apps/mobile/tests/owned-publication-mutation-recovery.test.tsx apps/mobile/scripts/mobile-contracts.test.mjs apps/mobile/scripts/profile-presentation.test.mjs",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "stage": "Final six-file target lint"
+    },
+    {
+      "rawLog": "owned-publication-source-contracts-final.log",
+      "command": "node --test --test-name-pattern='owned-publication|profile wires|bounds public-content|keeps after-sales local while publishing' apps/mobile/scripts/mobile-contracts.test.mjs apps/mobile/scripts/profile-presentation.test.mjs",
+      "exitCode": 0,
+      "passedRegistrations": 7,
+      "distinctTestTitles": 6,
+      "stage": "Six distinct existing contracts passed. Profile presentation is registered both by the aggregate script import and the explicitly selected script, so seven registrations must not be represented as seven new or distinct tests."
+    }
+  ],
+  "implementation": [
+    "Only committed account/visibility leases admit requests; the typed client binds the originating session and checks lifecycle around every transport step. Old callbacks, response continuations and finally blocks cannot adopt a later lease.",
+    "The mutation owner retains a frozen exact command/key and any strictly verified receipt. Different commands and reset cannot replace an unresolved operation. Before a receipt, explicit retry uses the original command/key; after a receipt it only GETs authority. Focus return never auto-writes.",
+    "A later refusal cannot disprove an earlier unknown write. Release on authority advancement requires the exact retained receipt and the current verified GET; no standalone error code can release the key. Exact helper proof behavior is unchanged.",
+    "The list exposes its loading lease only after commit. Bounded same-account memory protects versions only for IDs in the server's returned page. Only authorities accepted during that exact first GET may add an item to its first response. Previously cached IDs do not become first-page membership. A failed list remains an explicit error; a single mutation never masquerades as a successful whole collection.",
+    "Pagination ticket, authority revision, cursor continuity and the 100-item cap remain enforced. Same-version review/appeal/moderation advancement is checked against immutable content fields and later timestamps."
+  ],
+  "review": {
+    "independentReviewer": "/root/aftersales_contract_audit",
+    "result": "Read-only final actual implementation and 49 tests: no material blocker; no repeated test execution by the reviewer.",
+    "additionalReview": "/root/aftersales_lifecycle_review read the first committed-owner implementation without finding a blocker before returning to the independent phase31 task.",
+    "paginationFollowup": "Root and the independent reviewer identified cached-ID membership crossing server page boundaries after the initial freeze. A real two-hook, typed-client 40-withdrawal regression was added and observed red before the lifetime-only first-read additions and page-local version overlay repair. Existing overlap and duplicate-page rejection tests remain green."
+  },
+  "limitations": [
+    "All tests use synthetic local transport responses and the real client/repository/decoder/gate. No online writes, provider, PostgreSQL, SDK, native-device, build or deployment acceptance was performed.",
+    "The first-list/write overlap cases prove the two-hook contract. The current screen normally renders its composer after the list is ready; these are not claims of a newly exposed loading-state UI action.",
+    "StrictMode evidence includes valid-owner Suspense hide/reveal and account changes. It is not described as capturing an already-ready callback from the first StrictMode effect setup.",
+    "The existing server idempotent replay returns a mutable current publication. If the original exact receipt was lost and the publication subsequently advanced, the strict client cannot reconstruct that original receipt. This phase does not weaken the receipt check; durable server receipts remain a separate follow-up.",
+    "The server's current timestamp conversion may lose sub-second precision. Same-timestamp contradictions remain rejected, so a same-version moderation change that loses timestamp precision may still require later server-side repair; this phase does not relax ordering.",
+    "Pending commands and verified list facts are local in-memory account state. This does not add durable recovery across process death or a completely new hook instance, and does not complete the separate private-AI-to-public-publication bridge.",
+    "UI components, JSX, styles, native SDKs, dependencies, app configuration, shared authority decoders/helpers, and server production files were not changed by this phase.",
+    "Root coordinates full mobile types, whole-suite regression, full lint and guardrails. This agent did not run root tsc or repeat those global checks."
+  ],
+  "rawOutputNote": "Every named raw log was directly redirected from the actual tool command. Logs with misleading historical 'final' names that contain failures are retained and explicitly classified above. Empty successful type/lint logs have zero bytes; their exit codes were observed in tool results. Repeated passes are not added to the unique test count.",
+  "hashes": [
+    {
+      "file": "owned-publication-final-49.log",
+      "bytes": 8042,
+      "sha256": "FA746D00072CD3F3674A339EF7F7EDBE5F4362CECC6C28560DE7590489AC179D"
+    },
+    {
+      "file": "owned-publication-types-repaired.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "file": "owned-publication-lint-repaired.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "file": "owned-publication-source-contracts.log",
+      "bytes": 402,
+      "sha256": "9DDD1085E87C394D56ADD75D86DD5D61B7683655C6F503AFF37937C11495A21E"
+    },
+    {
+      "file": "owned-publication-memory-pagination-red.log",
+      "bytes": 4267,
+      "sha256": "466C755101A62A11D01F993EA1CDB5D447A6A38F1B701D87B9BAB6D1D35C23C7"
+    },
+    {
+      "file": "preexisting-source-shape-baseline.log",
+      "bytes": 4700,
+      "sha256": "315AD60C321B7B605A7284C71265F7117F4ACFE2AECD52813B56ED0A4598923D"
+    },
+    {
+      "file": "owned-publication-final-50.log",
+      "bytes": 8209,
+      "sha256": "22D5208C9888A5DDCB3D21CFC23AD5F48252051ABAA7FD101B869D9268C5BA8D"
+    },
+    {
+      "file": "owned-publication-types-pagination-final.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "file": "owned-publication-lint-pagination-final.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "file": "owned-publication-source-contracts-final.log",
+      "bytes": 820,
+      "sha256": "CCF2A9B924DF5285C3CF96D9B06B9089A053A4F948F1EAFEC62379EACFD75DC2"
+    },
+    {
+      "file": "apps/mobile/src/features/publication/useOwnedContentPublications.ts",
+      "bytes": 17102,
+      "sha256": "7BF4B55EA63574DE043C3383B2BF848D22CE21B1362C20432C03E22A81958277",
+      "stageMatchesActual": true
+    },
+    {
+      "file": "apps/mobile/src/features/publication/useOwnedContentMutationController.ts",
+      "bytes": 15551,
+      "sha256": "E7B7282CE4BE81F5247FACBEC8B7ED4E6C9E863922AB98CEB2EB297B384E1178",
+      "stageMatchesActual": true
+    },
+    {
+      "file": "apps/mobile/tests/owned-publication-lifecycle.test.tsx",
+      "bytes": 24574,
+      "sha256": "D446966BE9C1AF534DFF547F830AD808AF9D1A7C8DE1244DF2BAB658294F21C9",
+      "stageMatchesActual": true
+    },
+    {
+      "file": "apps/mobile/tests/owned-publication-mutation-recovery.test.tsx",
+      "bytes": 25738,
+      "sha256": "7D119FDF9F0B107C9D1FA381A57589C7F5ACDA4A860D6A90CB584EF873ACDCA5",
+      "stageMatchesActual": true
+    },
+    {
+      "file": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "bytes": 277531,
+      "sha256": "65FAF9E3807B1CCAB8BEA8FF0B753FA23FB7091E0CE4AFCC8C6E3B02134ABA33",
+      "stageMatchesActual": true
+    },
+    {
+      "file": "apps/mobile/scripts/profile-presentation.test.mjs",
+      "bytes": 9427,
+      "sha256": "B4E9E105C872B7F4E39DFF1B784973395CE16F2A0BC08674E1B928D106CE2A53",
+      "stageMatchesActual": true
+    }
+  ],
+  "finalRawLogs": [
+    "owned-publication-final-50.log",
+    "owned-publication-types-pagination-final.log",
+    "owned-publication-lint-pagination-final.log",
+    "owned-publication-source-contracts-final.log"
+  ]
+}

@@ -1,0 +1,57 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\src\features\publication\useOwnedContentPublications.ts
+  137:5   error  Error: This value cannot be modified
+
+Modifying a value returned from a hook is not allowed. Consider moving the modification into the hook where the value is constructed.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\src\features\publication\useOwnedContentPublications.ts:137:5
+  135 |   const retry = useCallback(() => {
+  136 |     if (!isCurrent(lifetime)) return;
+> 137 |     lifetime.active = false; lifetime.owner.gate.close();
+      |     ^^^^^^^^ `lifetime_3` cannot be modified
+  138 |     setAttempt(value => value + 1);
+  139 |   }, [isCurrent, lifetime]);
+  140 |   const loadMore = useCallback(() => {                                                                                                                                                                                                                                                                                                                                                                                                                         react-hooks/immutability
+  145:5   error  Error: This value cannot be modified
+
+Modifying a value returned from a hook is not allowed. Consider moving the modification into the hook where the value is constructed.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\src\features\publication\useOwnedContentPublications.ts:145:5
+  143 |     if (lifetime.pagination || state.status !== "content" || !state.nextCursor || state.capped) return;
+  144 |     const cursor = state.nextCursor, requestedRevision = lifetime.authorityRevision, ticket = {};
+> 145 |     lifetime.pagination = ticket; setPageActivity({ lifetime, loading: true, failure: null });
+      |     ^^^^^^^^ `lifetime_3` cannot be modified
+  146 |     void repository(lifetime).listPublicationPage({ cursor, limit: 20 }).then(read => {
+  147 |       if (!isCurrent(lifetime) || lifetime.pagination !== ticket) return;
+  148 |       if (lifetime.authorityRevision !== requestedRevision) throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_PAGE_SUPERSEDED", message: "作品状态已在续页期间更新，请从最新权威列表继续。" });  react-hooks/immutability
+  171:57  error  Error: This value cannot be modified
+
+Modifying a value returned from a hook is not allowed. Consider moving the modification into the hook where the value is constructed.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\src\features\publication\useOwnedContentPublications.ts:171:57
+  169 |     const previous = lifetime.verified.get(publication.id) ?? (ready ? state.items.find(item => item.id === publication.id) : undefined);
+  170 |     if (previous && ownedPublicationProgress(previous, publication) !== "advanced") return;
+> 171 |     lifetime.verified.set(publication.id, publication); lifetime.authority = authority; owner.memory.evidence = authority;
+      |                                                         ^^^^^^^^ `lifetime_3` cannot be modified
+  172 |     lifetime.authorityRevision += 1;
+  173 |     if (!ready) return;
+  174 |     const ordered = sorted([publication, ...state.items.filter(item => item.id !== publication.id)]);                                                                            react-hooks/immutability
+  171:89  error  Error: This value cannot be modified
+
+Modifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\src\features\publication\useOwnedContentPublications.ts:171:89
+  169 |     const previous = lifetime.verified.get(publication.id) ?? (ready ? state.items.find(item => item.id === publication.id) : undefined);
+  170 |     if (previous && ownedPublicationProgress(previous, publication) !== "advanced") return;
+> 171 |     lifetime.verified.set(publication.id, publication); lifetime.authority = authority; owner.memory.evidence = authority;
+      |                                                                                         ^^^^^^^^^^^^ `owner` cannot be modified
+  172 |     lifetime.authorityRevision += 1;
+  173 |     if (!ready) return;
+  174 |     const ordered = sorted([publication, ...state.items.filter(item => item.id !== publication.id)]);                                            react-hooks/immutability
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\owned-publication-lifecycle.test.tsx
+  46:16  error  React Hook "useOwnedContentPublications" is called in function "combined" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"        react-hooks/rules-of-hooks
+  47:20  error  React Hook "useOwnedContentMutationController" is called in function "combined" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 6 problems (6 errors, 0 warnings)
+

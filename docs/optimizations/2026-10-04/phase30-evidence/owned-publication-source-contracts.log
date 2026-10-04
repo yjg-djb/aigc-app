@@ -1,0 +1,11 @@
+✔ keeps owned-publication conflict recovery exact, session-fenced, and observable (9.4187ms)
+✔ binds owned-publication receipts to intent before accepting exact authority (1.1083ms)
+✔ bounds owned-publication continuation and fences concurrent authority updates (1.5827ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 702.897

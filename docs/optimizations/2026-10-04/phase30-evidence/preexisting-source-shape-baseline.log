@@ -1,0 +1,28 @@
+baseline_file=apps/mobile/src/features/profile/ProfileScreen.tsx
+
+import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
+  const identityReady = identity.status === "ready";
+  const worksNeedVerification = identityReady && ownedWorks.state.status === "authentication-required";
+  const unread = profileUnreadCount(notificationCenter.state, identityReady);
+            {identityReady ? <>
+        {!identityReady ? <View accessibilityLiveRegion="polite" style={styles.identityAction}>
+            {identityReady ? workFilter === "creation" && onOpenConfirmedProduct && ownedWorks.session.sessionBinding
+              : <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenSharedWork={onOpenSharedWork} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} />
+              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint="管理收货地址" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>收货地址</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              {identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null}
+              <Pressable accessibilityRole="button" accessibilityHint={accountCopy.profileHint} onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{accountCopy.preferencesTitle}</Text><Text style={styles.accountCenterBody}>{accountCopy.preferencesBody}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+          {onToggleSave ? <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`从本地收藏预览移除${work.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(work.id)} style={({ pressed }) => [styles.unsaveButton, pressed && styles.pressed]}><AppIcon color={colors.inverse} filled name="favorite" size={14} /></Pressable> : null}
+
+baseline_file=apps/mobile/src/features/content/usePublicContentFeed.ts
+
+  assertPublicContentFeedRevision,
+      assertPublicContentFeedRevision(requestedAuthorityRevision, lifetime.getAuthorityRevision());
+
+baseline_file=apps/mobile/src/features/profile/ProfileOwnedWorks.tsx
+
+export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSignIn, filter, onOpenSharedWork, sessionAuthenticated = false }: {
+          <Pressable key={work.id} accessibilityHint={openShared ? confirmedProductCopy.shared : copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={() => openShared ? onOpenSharedWork(work.id) : onOpenPublishing()} style={({ pressed }) => [styles.card, singleColumn && styles.singleCard, pressed && styles.pressed]}>
+      {state.nextCursor || state.items.length > visibleItems.length ? <Pressable accessibilityHint={state.nextCursor ? copy.loadedHint.replace("{count}", String(state.items.length)) : copy.remainingHint.replace("{count}", String(state.items.length - visibleItems.length))} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{state.nextCursor ? copy.all : copy.allCount.replace("{count}", String(state.items.length))}</Text></Pressable> : null}
+

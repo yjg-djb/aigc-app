@@ -1,0 +1,380 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal 21ms
+   → expected { …(17) } to match object { publicationStatus: 'deleted', …(1) }
+(15 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit 4ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/mine?limit=20&cursor=synthetic_cursor",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/mine?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback 3ms
+   → expected { …(4) } to be null
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version 2ms
+   → expected { …(17) } to match object { publicationStatus: 'deleted', …(1) }
+(15 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry 24ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command 3ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=false) 3ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/99000000-0000-4000-8000-000000000001",
+      Object {
+        "body": "{"expected_version":2,"reason":"Synthetic withdrawal","idempotency_key":"2b00dbf0-54e5-5892-8f85-879fe66d6ced"}",
+        "headers": Headers {},
+        "method": "DELETE",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=true) 3ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/99000000-0000-4000-8000-000000000001",
+      Object {
+        "body": "{"expected_version":2,"reason":"Synthetic withdrawal","idempotency_key":"a5bbe92e-97e2-5b68-817f-7683c0235229"}",
+        "headers": Headers {},
+        "method": "DELETE",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not follow a previous account's valid write receipt with a GET using the new account credential 4ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not let a previous account's pending request block or clear the current account's uncertainty 3ms
+   → expected 1 to be 2 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not revive a previous account-A authority callback after A-B-A and undo withdrawal
+AssertionError: expected { …(17) } to match object { publicationStatus: 'deleted', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "publicationStatus": "deleted",
+-   "publicationVersion": 3,
++   "publicationStatus": "published",
++   "publicationVersion": 2,
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:58:38
+     56|   expect(first(hook.result.current).publicationStatus).toBe("deleted");
+     57|   act(() => staleAccept(original, evidence));
+     58|   expect(first(hook.result.current)).toMatchObject({ publicationStatus…
+       |                                      ^
+     59| });
+     60|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not let old retry or pagination callbacks issue reads for the returned account-A visit
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/mine?limit=20&cursor=synthetic_cursor",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/mine?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:67:23
+     65|   boundary.session.sessionBinding = "synthetic-publication-A"; hook.re…
+     66|   fetcher.mockClear(); act(() => { staleMore(); staleRetry(); }); awai…
+     67|   expect(fetcher).not.toHaveBeenCalled();
+       |                       ^
+     68| });
+     69|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > does not invalidate current pagination with an old account's authority callback
+AssertionError: expected { …(4) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "code": "OWNED_CONTENT_PAGE_SUPERSEDED",
+  "message": "作品状态已在续页期间更新，请从最新权威列表继续。",
+  "retryable": false,
+  "traceId": null,
+}
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:81:43
+     79|   finish(new Response(JSON.stringify({ items: [], next_cursor: null })…
+     80|     headers: { "Content-Type": "application/json", "X-Request-Id": "sy…
+     81|   expect(hook.result.current.pageFailure).toBeNull();
+       |                                           ^
+     82|   expect(hook.result.current.state).toMatchObject({ status: "content",…
+     83| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx > keeps a current authoritative withdrawal when an old callback from the same visit carries a lower version
+AssertionError: expected { …(17) } to match object { publicationStatus: 'deleted', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "publicationStatus": "deleted",
+-   "publicationVersion": 3,
++   "publicationStatus": "published",
++   "publicationVersion": 2,
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-lifecycle.test.tsx:90:38
+     88|   act(() => accept(decodeOwnedContentPublication(wire(3, true)), evide…
+     89|   act(() => accept(old, evidence));
+     90|   expect(first(hook.result.current)).toMatchObject({ publicationStatus…
+       |                                      ^
+     91| });
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > keeps an uncertain withdrawal's original key when another work is withdrawn before retry
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:46:19
+     44|   const original = keys()[0]; expect(original).toBeTruthy();
+     45|   await act(async () => { await hook.result.current.withdraw({ ...with…
+     46|   expect(fetcher).toHaveBeenCalledTimes(1);
+       |                   ^
+     47|   await act(async () => { await hook.result.current.retry(); });
+     48|   expect(keys()).toEqual([original, original]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > cannot dismiss an uncertain write and silently admit another publication command
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:58:19
+     56|   act(() => hook.result.current.reset());
+     57|   await act(async () => { await hook.result.current.createDraft({ titl…
+     58|   expect(fetcher).toHaveBeenCalledTimes(1); expect(hook.result.current…
+       |                   ^
+     59|   await act(async () => { await hook.result.current.retry(); });
+     60|   expect(keys()).toEqual([original, original]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=false)
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/99000000-0000-4000-8000-000000000001",
+      Object {
+        "body": "{"expected_version":2,"reason":"Synthetic withdrawal","idempotency_key":"2b00dbf0-54e5-5892-8f85-879fe66d6ced"}",
+        "headers": Headers {},
+        "method": "DELETE",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:68:23
+     66|   if (returnToA) { activeBinding = binding; hook.rerender({ account: a…
+     67|   await act(async () => { await staleWithdraw(withdraw); });
+     68|   expect(fetcher).not.toHaveBeenCalled();
+       |                       ^
+     69|   expect(hook.result.current).toMatchObject({ payloadLocked: false, fe…
+     70| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > rejects old account-A write callbacks after switching account (returnToA=true)
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/content/publications/99000000-0000-4000-8000-000000000001",
+      Object {
+        "body": "{"expected_version":2,"reason":"Synthetic withdrawal","idempotency_key":"a5bbe92e-97e2-5b68-817f-7683c0235229"}",
+        "headers": Headers {},
+        "method": "DELETE",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:68:23
+     66|   if (returnToA) { activeBinding = binding; hook.rerender({ account: a…
+     67|   await act(async () => { await staleWithdraw(withdraw); });
+     68|   expect(fetcher).not.toHaveBeenCalled();
+       |                       ^
+     69|   expect(hook.result.current).toMatchObject({ payloadLocked: false, fe…
+     70| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx > does not let a previous account's pending request block or clear the current account's uncertainty
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase30/apps/mobile/tests/owned-publication-mutation-recovery.test.tsx:94:34
+     92|   await act(async () => { delayed.resolve(new Response(JSON.stringify(…
+     93|     { status: 409, headers: { "Content-Type": "application/json" } }))…
+     94|   expect(callsBeforeOldFinishes).toBe(2);
+       |                                  ^
+     95|   expect(hook.result.current).toMatchObject({ payloadLocked: true, fee…
+     96|   const previous = keys(); await act(async () => { await hook.result.c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  9 failed | 1 passed (10)
+   Start at  01:38:45
+   Duration  2.17s (transform 215ms, setup 0ms, import 474ms, tests 73ms, environment 1.27s)
+
