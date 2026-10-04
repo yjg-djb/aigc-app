@@ -1,0 +1,4 @@
+apps/mobile/tests/content-subpages-presentation.test.tsx(212,19): error TS2345: Argument of type 'HTMLElement | undefined' is not assignable to parameter of type 'Element | Node | Document | Window'.
+  Type 'undefined' is not assignable to type 'Element | Node | Document | Window'.
+apps/mobile/tests/content-subpages-presentation.test.tsx(223,19): error TS2345: Argument of type 'HTMLElement | undefined' is not assignable to parameter of type 'Element | Node | Document | Window'.
+  Type 'undefined' is not assignable to type 'Element | Node | Document | Window'.

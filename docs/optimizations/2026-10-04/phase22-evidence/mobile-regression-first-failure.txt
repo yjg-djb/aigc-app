@@ -1,0 +1,208 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+······················stderr | apps/mobile/tests/ai-canvas-generation.test.tsx > does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible
+Warning: validateDOMNesting(...): <button> cannot appear as a descendant of <button>.
+    at button
+    at Pressable (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:21:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at button
+    at Pressable (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:21:17)
+    at DesignChoice (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/CanvasDisplayControls.tsx:17:25)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at div
+    at FlatList (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:90:21)
+    at CanvasDisplayControls (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/CanvasDisplayControls.tsx:123:34)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at StudioCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/StudioScreen.tsx:65:25)
+    at StudioScreen (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/StudioScreen.tsx:57:24)
+
+··················stderr | apps/mobile/tests/ai-canvas-generation.test.tsx > saves the unsent draft on blur, returns to a clean canvas and resumes only from drafts
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at RetainedEntry (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/RetainedEntry.tsx:6:26)
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at RetainedEntry (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/RetainedEntry.tsx:6:26)
+
+················································································································stderr | apps/mobile/tests/create-canvas.test.tsx > keeps all four selected viewpoints without replacing the front image or issuing a render
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+stderr | apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+····xx···························································································································································································································xx·······································stderr | apps/mobile/tests/remote-image.test.tsx > uses measured native pixel bounds, exposes failed loads and resets for another product
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > ignores callbacks from the failed request after retry and reloads the native cache
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > falls back once to the original if the thumbnail is missing, without changing the product URI
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'thumbnail' }
+public_image_load_failed { width: 390, height: 720, attempt: 1, usage: 'thumbnail' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > offers retry for a stalled image without starting an automatic retry loop
+public_image_timeout { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > keeps public canvas load, decode failure and cache reload on the same recovery path
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+····································································································································································································································································································································
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails
+AssertionError: expected '' to be '我有一段经历想放进设计里，但还不知道该用什么图案表达' // Object.is equality
+
+- Expected
++ Received
+
+- 我有一段经历想放进设计里，但还不知道该用什么图案表达
+
+ ❯ apps/mobile/tests/create-canvas.test.tsx:112:67
+    110|   const prompt = zhCN.entries.create.quickPrompts[0];
+    111|   fireEvent.click(view.getByRole("button", { name: prompt }));
+    112|   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe…
+       |                                                                   ^
+    113|   fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key…
+    114|   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  apps/mobile/tests/create-canvas.test.tsx > never opens task tools and clears canvas input on account change
+AssertionError: expected '' to be '仅属于 A 的描述' // Object.is equality
+
+- Expected
++ Received
+
+- 仅属于 A 的描述
+
+ ❯ apps/mobile/tests/create-canvas.test.tsx:131:67
+    129|   fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confir…
+    130|   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
+    131|   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe…
+       |                                                                   ^
+    132|   state.status = "authenticated"; state.binding = "synthetic-session-a…
+    133|   view.rerender(<CreateScreen {...props} />);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  apps/mobile/tests/create-keyboard-dismiss.test.tsx > tapping above the composer restores the canvas and conversation without clearing the draft
+AssertionError: expected '' to be '保留版型，调整配色' // Object.is equality
+
+- Expected
++ Received
+
+- 保留版型，调整配色
+
+ ❯ apps/mobile/tests/create-keyboard-dismiss.test.tsx:56:48
+     54|   expect(view.getByTestId("preview").getAttribute("data-editing")).toB…
+     55|   expect(view.getByText("AI 设计师")).toBeDefined();
+     56|   expect((input as HTMLTextAreaElement).value).toBe("保留版型，调整配色");
+       |                                                ^
+     57|   expect(view.queryByRole("button", { name: "收起键盘，返回创作" })).toBeNull();
+     58| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  apps/mobile/tests/create-keyboard-dismiss.test.tsx > dismisses on a downward app gesture without stealing taps, small movements, text selection or multiple touches
+AssertionError: expected '' to be '草稿保留' // Object.is equality
+
+- Expected
++ Received
+
+- 草稿保留
+
+ ❯ apps/mobile/tests/create-keyboard-dismiss.test.tsx:67:48
+     65|   fireEvent.click(input); expect(native.dismiss).not.toHaveBeenCalled(…
+     66|   expect(drag(3, 42)).toBe(true); expect(native.dismiss).toHaveBeenCal…
+     67|   expect((input as HTMLTextAreaElement).value).toBe("草稿保留");
+       |                                                ^
+     68|   expect(view.getByText("AI 设计师")).toBeDefined();
+     69| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed | 64 passed (66)
+      Tests  4 failed | 738 passed (742)
+   Start at  22:25:35
+   Duration  91.66s (transform 3.41s, setup 0ms, import 13.08s, tests 18.18s, environment 48.04s)

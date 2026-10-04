@@ -1,0 +1,373 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives focus 16ms
+   → expected "activate" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st activate call:
+
+    Array [
+      Object {
+        "create": [Function Mock],
+        "generate": [Function Mock],
+        "generation": [Function Mock],
+        "get": [Function Mock],
+        "latest": [Function Mock],
+        "turn": [Function Mock],
+      },
+    ]
+
+
+Number of calls: 1
+
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives foreground 2ms
+   → expected "activate" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st activate call:
+
+    Array [
+      Object {
+        "create": [Function Mock],
+        "generate": [Function Mock],
+        "generation": [Function Mock],
+        "get": [Function Mock],
+        "latest": [Function Mock],
+        "turn": [Function Mock],
+      },
+    ]
+
+
+Number of calls: 1
+
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives enabled 2ms
+   → expected "activate" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st activate call:
+
+    Array [
+      Object {
+        "create": [Function Mock],
+        "generate": [Function Mock],
+        "generation": [Function Mock],
+        "get": [Function Mock],
+        "latest": [Function Mock],
+        "turn": [Function Mock],
+      },
+    ]
+
+
+Number of calls: 1
+
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives workspace 2ms
+   → expected "activate" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st activate call:
+
+    Array [
+      Object {
+        "create": [Function Mock],
+        "generate": [Function Mock],
+        "generation": [Function Mock],
+        "get": [Function Mock],
+        "latest": [Function Mock],
+        "turn": [Function Mock],
+      },
+    ]
+
+
+Number of calls: 1
+
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives unmount 2ms
+   → expected "activate" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st activate call:
+
+    Array [
+      Object {
+        "create": [Function Mock],
+        "generate": [Function Mock],
+        "generation": [Function Mock],
+        "get": [Function Mock],
+        "latest": [Function Mock],
+        "turn": [Function Mock],
+      },
+    ]
+
+
+Number of calls: 1
+
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setDraft across a workspace A-B-A visit while preserving A's draft 5ms
+   → expected { session: { …(12) }, …(8) } to match object { draft: 'A未发送的输入', …(1) }
+(19 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setAttributes across a workspace A-B-A visit while preserving A's draft 3ms
+   → expected { session: { …(12) }, …(8) } to match object { draft: 'A未发送的输入', …(1) }
+(19 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective submit across a workspace A-B-A visit while preserving A's draft 3ms
+   → expected { session: { …(13) }, …(8) } to match object { draft: 'A未发送的输入', …(1) }
+(20 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective refresh across a workspace A-B-A visit while preserving A's draft 2ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after focus while cleanup persists the latest legitimate input 2ms
+   → expected { session: null, loading: false, …(7) } to match object { draft: '离开前输入', …(1) }
+(7 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after foreground while cleanup persists the latest legitimate input 1ms
+   → expected { session: null, loading: false, …(7) } to match object { draft: '离开前输入', …(1) }
+(7 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after enabled while cleanup persists the latest legitimate input 1ms
+   → expected { session: null, loading: false, …(7) } to match object { draft: '离开前输入', …(1) }
+(7 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after unmount while cleanup persists the latest legitimate input 1ms
+   → expected { session: null, loading: false, …(7) } to match object { draft: '离开前输入', …(1) }
+(7 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps a disabled render's callbacks inert after the same workspace becomes enabled 2ms
+   → expected '' to be '当前草稿' // Object.is equality
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > preserves debounce, cleanup flush and same-workspace remount without reviving the old view's callbacks 3ms
+   → expected '' to be '退出前新输入' // Object.is equality
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > retains initialize errors and retries through the current view without a paid command 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps unresolved pending-turn drafts blocked and flushes only already initialized drafts 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > lets only the current view submit once with its retained draft and attributes 1ms
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense workspace render edit the active workspace 5ms
+   → expected '过期修改' to be '' // Object.is equality
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense enabled render edit the active workspace 2ms
+   → expected '' to be '可见草稿' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives focus
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives foreground
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives enabled
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives workspace
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives unmount
+AssertionError: expected "activate" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st activate call:
+
+    Array [
+      Object {
+        "create": [Function Mock],
+        "generate": [Function Mock],
+        "generation": [Function Mock],
+        "get": [Function Mock],
+        "latest": [Function Mock],
+        "turn": [Function Mock],
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:81:24
+     79|   expect(h.workspace.controller.snapshot().draft).toBe("已存草稿");
+     80|   expect(h.workspace.initialized()).toBe(true);
+     81|   expect(activate).not.toHaveBeenCalled(); expect(h.client.get).not.to…
+       |                        ^
+     82|   expect(h.client.turn).not.toHaveBeenCalled(); expect(h.client.genera…
+     83| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setDraft across a workspace A-B-A visit while preserving A's draft
+AssertionError: expected { session: { …(12) }, …(8) } to match object { draft: 'A未发送的输入', …(1) }
+(19 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+      "tone": "银色",
+    },
+-   "draft": "A未发送的输入",
++   "draft": "过期修改",
+  }
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:99:45
+     97|   const reads = a.client.get.mock.calls.length, writes = a.storage.sav…
+     98|   await act(async () => { await invoke(old); }); await flush();
+     99|   expect(a.workspace.controller.snapshot()).toMatchObject({ draft: "A未…
+       |                                             ^
+    100|   expect(b.workspace.controller.snapshot().draft).toBe("B未发送的输入");
+    101|   expect(a.client.get).toHaveBeenCalledTimes(reads); expect(a.storage.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setAttributes across a workspace A-B-A visit while preserving A's draft
+AssertionError: expected { session: { …(12) }, …(8) } to match object { draft: 'A未发送的输入', …(1) }
+(19 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+-     "tone": "银色",
++     "tone": "过期属性",
+    },
+    "draft": "A未发送的输入",
+  }
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:99:45
+     97|   const reads = a.client.get.mock.calls.length, writes = a.storage.sav…
+     98|   await act(async () => { await invoke(old); }); await flush();
+     99|   expect(a.workspace.controller.snapshot()).toMatchObject({ draft: "A未…
+       |                                             ^
+    100|   expect(b.workspace.controller.snapshot().draft).toBe("B未发送的输入");
+    101|   expect(a.client.get).toHaveBeenCalledTimes(reads); expect(a.storage.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective submit across a workspace A-B-A visit while preserving A's draft
+AssertionError: expected { session: { …(13) }, …(8) } to match object { draft: 'A未发送的输入', …(1) }
+(20 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+      "tone": "银色",
+    },
+-   "draft": "A未发送的输入",
++   "draft": "",
+  }
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:99:45
+     97|   const reads = a.client.get.mock.calls.length, writes = a.storage.sav…
+     98|   await act(async () => { await invoke(old); }); await flush();
+     99|   expect(a.workspace.controller.snapshot()).toMatchObject({ draft: "A未…
+       |                                             ^
+    100|   expect(b.workspace.controller.snapshot().draft).toBe("B未发送的输入");
+    101|   expect(a.client.get).toHaveBeenCalledTimes(reads); expect(a.storage.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective refresh across a workspace A-B-A visit while preserving A's draft
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:101:24
+     99|   expect(a.workspace.controller.snapshot()).toMatchObject({ draft: "A未…
+    100|   expect(b.workspace.controller.snapshot().draft).toBe("B未发送的输入");
+    101|   expect(a.client.get).toHaveBeenCalledTimes(reads); expect(a.storage.…
+       |                        ^
+    102|   expect(a.client.turn).not.toHaveBeenCalled(); expect(a.client.genera…
+    103|   act(() => hook.result.current.setDraft("A当前编辑")); expect(hook.result…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after focus while cleanup persists the latest legitimate input
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after foreground while cleanup persists the latest legitimate input
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after enabled while cleanup persists the latest legitimate input
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after unmount while cleanup persists the latest legitimate input
+AssertionError: expected { session: null, loading: false, …(7) } to match object { draft: '离开前输入', …(1) }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attributes": {
+-     "tone": "蓝色",
++     "tone": "过期属性",
+    },
+-   "draft": "离开前输入",
++   "draft": "过期修改",
+  }
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:118:45
+    116|   for (const [, invoke] of staleActions) await act(async () => { await…
+    117|   await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    118|   expect(h.workspace.controller.snapshot()).toMatchObject({ draft: "离开…
+       |                                             ^
+    119|   expect(h.storage.saveDraft).toHaveBeenCalledTimes(writes); expect(h.…
+    120| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps a disabled render's callbacks inert after the same workspace becomes enabled
+AssertionError: expected '' to be '当前草稿' // Object.is equality
+
+- Expected
++ Received
+
+- 当前草稿
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:128:51
+    126|   act(() => hook.result.current.setDraft("当前草稿"));
+    127|   for (const [, invoke] of staleActions) await act(async () => { await…
+    128|   expect(h.workspace.controller.snapshot().draft).toBe("当前草稿"); expect…
+       |                                                   ^
+    129| });
+    130|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > preserves debounce, cleanup flush and same-workspace remount without reviving the old view's callbacks
+AssertionError: expected '' to be '退出前新输入' // Object.is equality
+
+- Expected
++ Received
+
+- 退出前新输入
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:145:39
+    143|   expect(second.result.current.draft).toBe("退出前新输入");
+    144|   for (const [, invoke] of staleActions) await act(async () => { await…
+    145|   expect(second.result.current.draft).toBe("退出前新输入"); expect(h.client.…
+       |                                       ^
+    146|   act(() => second.result.current.setDraft("当前会话可继续编辑")); expect(secon…
+    147| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense workspace render edit the active workspace
+AssertionError: expected '过期修改' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ 过期修改
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:192:113
+    190|   const stale = observations.mock.calls.findLast(([workspace, active])…
+    191|   for (const [, invoke] of staleActions) await act(async () => { await…
+    192|   expect(a.workspace.controller.snapshot().draft).toBe("可见草稿"); expect…
+       |                                                                                                                 ^
+    193|   expect(a.client.turn).not.toHaveBeenCalled(); expect(b.client.turn).…
+    194|   act(() => startTransition(() => view.rerender(tree(a.workspace)))); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense enabled render edit the active workspace
+AssertionError: expected '' to be '可见草稿' // Object.is equality
+
+- Expected
++ Received
+
+- 可见草稿
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:192:51
+    190|   const stale = observations.mock.calls.findLast(([workspace, active])…
+    191|   for (const [, invoke] of staleActions) await act(async () => { await…
+    192|   expect(a.workspace.controller.snapshot().draft).toBe("可见草稿"); expect…
+       |                                                   ^
+    193|   expect(a.client.turn).not.toHaveBeenCalled(); expect(b.client.turn).…
+    194|   act(() => startTransition(() => view.rerender(tree(a.workspace)))); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  17 failed | 3 passed (20)
+   Start at  22:17:46
+   Duration  1.21s (transform 220ms, setup 0ms, import 363ms, tests 58ms, environment 612ms)

@@ -1,0 +1,5 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\src\features\agents\useAgentWorkspace.ts
+  66:43  warning  React Hook useMemo has unnecessary dependencies: 'active', 'agent', 'binding', 'canvas', 'focusRevision', 'isActive', 'options.taskRevision', 'projectId', 'projectScoped', 'revision', 'taskId', and 'transport'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)

@@ -1,0 +1,102 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx
+  159:41  error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:159:41
+  157 |   function Consumer({ props }: { props: Props }) {
+  158 |     const current = useWorkspace(props);
+> 159 |     if (props.projectId === projectB) { observed.suspended = current; throw wait.promise; }
+      |                                         ^^^^^^^^ value cannot be modified
+  160 |     observed.committed = current; return null;
+  161 |   }
+  162 |   function Host() { const [props, set] = useState(initialProps); setProps = set; return <Suspense fallback={null}><Consumer props={props} /></Suspense>; }                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      react-hooks/immutability
+  160:5   error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:160:5
+  158 |     const current = useWorkspace(props);
+  159 |     if (props.projectId === projectB) { observed.suspended = current; throw wait.promise; }
+> 160 |     observed.committed = current; return null;
+      |     ^^^^^^^^ value cannot be modified
+  161 |   }
+  162 |   function Host() { const [props, set] = useState(initialProps); setProps = set; return <Suspense fallback={null}><Consumer props={props} /></Suspense>; }
+  163 |   render(<Host />); await flush(); expect(observed.committed?.task?.id).toBe(taskA);                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         react-hooks/immutability
+  162:66  error  Error: Cannot reassign variables declared outside of the component/hook
+
+Variable `setProps` is declared outside of the component/hook. Reassigning this value during render is a form of side effect, which can cause unpredictable behavior depending on when the component happens to re-render. If this variable is used in rendering, use useState instead. Otherwise, consider updating it in an effect. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#side-effects-must-run-outside-of-render).
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:162:66
+  160 |     observed.committed = current; return null;
+  161 |   }
+> 162 |   function Host() { const [props, set] = useState(initialProps); setProps = set; return <Suspense fallback={null}><Consumer props={props} /></Suspense>; }
+      |                                                                  ^^^^^^^^ `setProps` cannot be reassigned
+  163 |   render(<Host />); await flush(); expect(observed.committed?.task?.id).toBe(taskA);
+  164 |   act(() => startTransition(() => setProps({ ...initialProps, projectId: projectB, taskId: taskB })));
+  165 |   const staged = requireValue(observed.suspended), count = fetcher.mock.calls.length;       react-hooks/globals
+  203:20  error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:203:20
+  201 |   function Consumer({ changed }: { changed: boolean }) {
+  202 |     const value = useWorkspace(changed ? { ...initialProps, taskId: taskB, taskRevision: 2 } : initialProps);
+> 203 |     if (changed) { observed.suspended = value; throw wait.promise; }
+      |                    ^^^^^^^^ value cannot be modified
+  204 |     observed.committed = value; return null;
+  205 |   }
+  206 |   function Host() { const [changed, setChanged] = useState(false); change = () => setChanged(true); return <Suspense fallback={null}><Consumer changed={changed} /></Suspense>; }                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/immutability
+  204:5   error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:204:5
+  202 |     const value = useWorkspace(changed ? { ...initialProps, taskId: taskB, taskRevision: 2 } : initialProps);
+  203 |     if (changed) { observed.suspended = value; throw wait.promise; }
+> 204 |     observed.committed = value; return null;
+      |     ^^^^^^^^ value cannot be modified
+  205 |   }
+  206 |   function Host() { const [changed, setChanged] = useState(false); change = () => setChanged(true); return <Suspense fallback={null}><Consumer changed={changed} /></Suspense>; }
+  207 |   render(<Host />); await flush(); act(() => startTransition(change));                                                                                                                                                                                                                                                                                                                                                                                                                                                                    react-hooks/immutability
+  206:68  error  Error: Cannot reassign variables declared outside of the component/hook
+
+Variable `change` is declared outside of the component/hook. Reassigning this value during render is a form of side effect, which can cause unpredictable behavior depending on when the component happens to re-render. If this variable is used in rendering, use useState instead. Otherwise, consider updating it in an effect. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#side-effects-must-run-outside-of-render).
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:206:68
+  204 |     observed.committed = value; return null;
+  205 |   }
+> 206 |   function Host() { const [changed, setChanged] = useState(false); change = () => setChanged(true); return <Suspense fallback={null}><Consumer changed={changed} /></Suspense>; }
+      |                                                                    ^^^^^^ `change` cannot be reassigned
+  207 |   render(<Host />); await flush(); act(() => startTransition(change));
+  208 |   const staged = requireValue(observed.suspended); expect(staged.client).toBeNull();
+  209 |   await act(() => staged.cancel()); act(staged.refresh); await flush(); expect(writes()).toHaveLength(0);  react-hooks/globals
+  311:47  error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:311:47
+  309 |   const wait = deferred<void>(), connection = deferred<Response>(); const observed: { current?: Workspace } = {}; let setHidden!: (hidden: boolean) => void;
+  310 |   function Consumer({ hidden }: { hidden: boolean }) {
+> 311 |     const value = useWorkspace(initialProps); observed.current = value;
+      |                                               ^^^^^^^^ value cannot be modified
+  312 |     if (hidden) throw wait.promise; return null;
+  313 |   }
+  314 |   function Host() { const [hidden, set] = useState(false); setHidden = set; return <Suspense fallback={<span>hidden</span>}><Consumer hidden={hidden} /></Suspense>; }
+
+Hint: If this value is a Ref (value returned by `useRef()`), rename the variable to end in "Ref"                                                                                                                                                                                                                                                                                            react-hooks/immutability
+  314:60  error  Error: Cannot reassign variables declared outside of the component/hook
+
+Variable `setHidden` is declared outside of the component/hook. Reassigning this value during render is a form of side effect, which can cause unpredictable behavior depending on when the component happens to re-render. If this variable is used in rendering, use useState instead. Otherwise, consider updating it in an effect. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#side-effects-must-run-outside-of-render).
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\agent-workspace-lifecycle.test.tsx:314:60
+  312 |     if (hidden) throw wait.promise; return null;
+  313 |   }
+> 314 |   function Host() { const [hidden, set] = useState(false); setHidden = set; return <Suspense fallback={<span>hidden</span>}><Consumer hidden={hidden} /></Suspense>; }
+      |                                                            ^^^^^^^^^ `setHidden` cannot be reassigned
+  315 |   render(<Host />); await flush(); expect(observed.current?.client).not.toBeNull();
+  316 |   act(() => setHidden(true)); await flush();
+  317 |   fetcher.mockImplementation((input, options) => String(input).endsWith("/session") ? connection.promise : server(input, options));         react-hooks/globals
+
+✖ 8 problems (8 errors, 0 warnings)

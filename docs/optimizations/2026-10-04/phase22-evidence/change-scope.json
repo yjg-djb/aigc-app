@@ -1,0 +1,46 @@
+{
+  "baselineCommit": "b3a1d165247ec07f20a2f3da4b14a2f34f6103cd",
+  "sourceCommit": "3481d4fed941bd3f26750b85ffdf313dd9b0e062",
+  "files": [
+    {
+      "file": "apps/mobile/src/features/agents/useAgentWorkspace.ts",
+      "workingFileSha256": "6b89447519535b1027fe26bc500f252a13e4ab4968b46a4fbb75a03ec8cf15fc"
+    },
+    {
+      "file": "apps/mobile/src/features/agents/usePrivatePreview.ts",
+      "workingFileSha256": "11673c32ab6a722db0c8a61898dbf2986ebe46048b1ad160f4306e23b8dd3df8"
+    },
+    {
+      "file": "apps/mobile/src/features/create/useDesignerSession.ts",
+      "workingFileSha256": "d3ee8a2e1cfa18c8f2fdc1c172f2ef23082e4fab0fa932f98bfdb65c137852bc"
+    },
+    {
+      "file": "apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+      "workingFileSha256": "f3c820c1f1bf9426fdbb8f42b2d622382061b92eef885b163ece61125457f118"
+    },
+    {
+      "file": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "workingFileSha256": "5b912371194c1dff250029390b979bdf66b0d82c7ae9b0aa56413d7e48d6f053"
+    },
+    {
+      "file": "apps/mobile/tests/designer-session-lifecycle.test.tsx",
+      "workingFileSha256": "5673cc1087864e1912d2f32b222ba48be68578ad2875ce69e609f63ba2857303"
+    },
+    {
+      "file": "apps/mobile/tests/private-preview-ownership.test.tsx",
+      "workingFileSha256": "812d5a977e71c8a9cf19bc46879586c93ba93db1fb7d19143bd451eda3a7b0b5"
+    }
+  ],
+  "unchanged": [
+    "UI JSX/layout/styles/assets",
+    "shared controllers",
+    "workspace/registry",
+    "typed API clients",
+    "dependencies/config/native SDKs"
+  ],
+  "preservedUntracked": [
+    "ops/designer-workspace/__pycache__/",
+    "ops/display-repair/__pycache__/",
+    "scripts/experience-catalog/__pycache__/"
+  ]
+}

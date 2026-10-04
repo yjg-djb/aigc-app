@@ -1,0 +1,61 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > read-only confirmed work contract > reads the exact saved work with GET and keeps confirmation writes separate 18ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > read-only confirmed work contract > rejects foreign-id without a fallback confirmation 2ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > read-only confirmed work contract > rejects expired without a fallback confirmation 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > read-only confirmed work contract > rejects pending without a fallback confirmation 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > read-only confirmed work contract > rejects receipt-invalid without a fallback confirmation 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > read-only confirmed work contract > preserves the confirmed-creative filter on continuation pages and rejects unsupported filter values 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > reads exact display source separately without changing legacy task payloads or submitting 2ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > persists an immutable creation command and sends only the original wire body and key 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > keeps the original design identity distinct from the App task when preparing display 2ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > does not automatically resubmit a creation after network 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > does not automatically resubmit a creation after authentication 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > does not automatically resubmit a creation after price changed 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > recovers only by GET with the saved reference; a missing task remains unresolved 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > allows authentication refresh only for safe reads 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects commands and references from another account before network access 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > discards a late true response after the bound session ends 54ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: null 19ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: 7 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: {} 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀" 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: "\u0007" 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > rejects malformed draft text instead of coercing or truncating it: "" 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > keeps required template metadata strict even when a draft summary contains whitespace 1ms
+ ✓ |ordinary| tests/unit/designer-workspace-client.test.ts > accepts the exact draft length boundary without changing its content 2ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > discards a late false response after the bound session ends 63ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > honors an already aborted request without sending 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects a mismatched or malformed creation acknowledgement 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects a mismatched or malformed creation acknowledgement 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects a mismatched or malformed creation acknowledgement 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects a mismatched or malformed creation acknowledgement 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects a mismatched or malformed creation acknowledgement 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects a mismatched or malformed creation acknowledgement 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > accepts a replay that is already completed without assuming it is a new queued task 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects unbound private image paths: https://example.invalid/image.png 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects unbound private image paths: //example.invalid/image.png 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects unbound private image paths: /api/ai/private-results/f7a0ffcb-c31f-4a2c-98aa-9c75aa024abc/content 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects unbound private image paths: /api/ai/private-results/82147922-8ec0-465a-91ab-3954ad567656/content?access_token=secret 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects unbound private image paths: /api/ai/private-results/82147922-8ec0-465a-91ab-3954ad567656/content#fragment 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > validates display assets, terminal state, and design version before showing results 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > validates cancellation release against the same task and credits 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > decodes policy, project list and ordered model pages without inventing pagination 3ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > rejects hostile persisted structures and overlong input without executing getters 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > reads account history and an explicit project page through the existing authenticated GET 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > checks history lookahead cursors without confusing update time with admission order 3ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > App dual Agent client through the existing mobile network boundary > discards late history responses after logout and keeps cursor errors without restarting pagination 64ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > sends one authenticated DELETE for the generation ID and accepts only an empty 204 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > does not treat status 200 as successful deletion or replay the request 1ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > does not treat status 202 as successful deletion or replay the request 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > does not treat status 404 as successful deletion or replay the request 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > does not treat status 500 as successful deletion or replay the request 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > rejects malformed IDs before making a request 0ms
+ ✓ |agent-app-client| tests/unit/agent-app-client.test.ts > explicit saved work deletion > fences an otherwise successful receipt after the session is replaced 0ms
+
+ Test Files  2 passed (2)
+      Tests  53 passed (53)
+   Start at  22:18:42
+   Duration  569ms (transform 245ms, setup 165ms, import 284ms, tests 255ms, environment 0ms)

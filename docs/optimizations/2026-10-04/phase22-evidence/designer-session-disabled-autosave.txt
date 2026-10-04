@@ -1,0 +1,31 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > accepts synchronous local input before initial activation completes
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > allows current visible local edits while networking is disabled without enabling submit or refresh 14ms
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives focus
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives foreground
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives enabled
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives workspace
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives unmount
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setDraft across a workspace A-B-A visit while preserving A's draft
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setAttributes across a workspace A-B-A visit while preserving A's draft
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective submit across a workspace A-B-A visit while preserving A's draft
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective refresh across a workspace A-B-A visit while preserving A's draft
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after focus while cleanup persists the latest legitimate input
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after foreground while cleanup persists the latest legitimate input
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after enabled while cleanup persists the latest legitimate input
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after unmount while cleanup persists the latest legitimate input
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps a disabled render's callbacks inert after the same workspace becomes enabled
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > preserves debounce, cleanup flush and same-workspace remount without reviving the old view's callbacks
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > retains initialize errors and retries through the current view without a paid command
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not flush or overwrite a new visit when an older authority refresh completes late
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps unresolved pending-turn drafts blocked and flushes only already initialized drafts
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > lets only the current view submit once with its retained draft and attributes
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense workspace render edit the active workspace
+ ↓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense enabled render edit the active workspace
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 22 skipped (23)
+   Start at  22:31:53
+   Duration  1.14s (transform 221ms, setup 0ms, import 367ms, tests 14ms, environment 597ms)

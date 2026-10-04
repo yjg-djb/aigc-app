@@ -1,0 +1,6 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\apps\mobile\tests\content-subpages-presentation.test.tsx
+  22:96  warning  React Hook useEffect has a missing dependency: 'onLayout'. Either include it or remove the dependency array. If 'onLayout' changes too often, find the parent component that defines it and wrap that definition in useCallback  react-hooks/exhaustive-deps
+  32:53  warning  React Hook useEffect has a missing dependency: 'onShow'. Either include it or remove the dependency array. If 'onShow' changes too often, find the parent component that defines it and wrap that definition in useCallback      react-hooks/exhaustive-deps
+
+✖ 2 problems (0 errors, 2 warnings)

@@ -1,0 +1,218 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after owner changes 17ms
+   → expected undefined to be { …(2) } // Object.is equality
+ × apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after key changes 4ms
+   → expected undefined to be { …(2) } // Object.is equality
+ × apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after blur changes 3ms
+   → expected undefined to be { …(2) } // Object.is equality
+ × apps/mobile/tests/private-preview-ownership.test.tsx > an old owner callback stays expired after A to B to A 4ms
+   → expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+ × apps/mobile/tests/private-preview-ownership.test.tsx > an old key callback stays expired after A to B to A 2ms
+   → expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+ × apps/mobile/tests/private-preview-ownership.test.tsx > a late image error cannot revoke a renewed grant even when its data URI is identical 2ms
+   → expected undefined to be { …(2) } // Object.is equality
+ × apps/mobile/tests/private-preview-ownership.test.tsx > the previous retry callback cannot restart the replacement request while it retains the same frame 1ms
+   → expected "vi.fn()" to be called 2 times, but got 3 times
+ × apps/mobile/tests/private-preview-ownership.test.tsx > callbacks retained during a disabled preview cannot clear or restart a later active preview 1ms
+   → expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+ × apps/mobile/tests/private-preview-ownership.test.tsx > uncommitted replacement callbacks cannot affect the committed preview or its renewal 3ms
+   → expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > current callbacks remain effective under StrictMode and disposed callbacks cannot affect a remount 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after owner changes
+AssertionError: expected undefined to be { …(2) } // Object.is equality
+
+- Expected:
+{
+  "dataUri": "data:image/png;base64,AAAA",
+  "expiresAt": "2026-10-04T14:16:42.148Z",
+}
+
++ Received:
+undefined
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:25:39
+     23|   expect(current).toBeDefined();
+     24|   act(() => old.onImageError());
+     25|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     26|   act(() => old.retry()); await flush();
+     27|   expect(read).toHaveBeenCalledTimes(reads);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after key changes
+AssertionError: expected undefined to be { …(2) } // Object.is equality
+
+- Expected:
+{
+  "dataUri": "data:image/png;base64,AAAA",
+  "expiresAt": "2026-10-04T14:16:42.164Z",
+}
+
++ Received:
+undefined
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:25:39
+     23|   expect(current).toBeDefined();
+     24|   act(() => old.onImageError());
+     25|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     26|   act(() => old.retry()); await flush();
+     27|   expect(read).toHaveBeenCalledTimes(reads);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after blur changes
+AssertionError: expected undefined to be { …(2) } // Object.is equality
+
+- Expected:
+{
+  "dataUri": "data:image/png;base64,AAAA",
+  "expiresAt": "2026-10-04T14:16:42.168Z",
+}
+
++ Received:
+undefined
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:25:39
+     23|   expect(current).toBeDefined();
+     24|   act(() => old.onImageError());
+     25|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     26|   act(() => old.retry()); await flush();
+     27|   expect(read).toHaveBeenCalledTimes(reads);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > an old owner callback stays expired after A to B to A
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > an old key callback stays expired after A to B to A
+AssertionError: expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+
+Compared values have no visual difference.
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:40:39
+     38|   const current = hook.result.current.preview;
+     39|   act(() => { old.onImageError(); old.retry(); }); await flush();
+     40|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     41|   expect(read).toHaveBeenCalledTimes(3);
+     42| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > a late image error cannot revoke a renewed grant even when its data URI is identical
+AssertionError: expected undefined to be { …(2) } // Object.is equality
+
+- Expected:
+{
+  "dataUri": "data:image/png;base64,AAAA",
+  "expiresAt": "2026-10-04T14:17:32.176Z",
+}
+
++ Received:
+undefined
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:53:39
+     51|   expect(current?.expiresAt).not.toBe(old.preview?.expiresAt);
+     52|   act(() => old.onImageError());
+     53|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     54|   act(() => old.retry()); await flush();
+     55|   expect(read).toHaveBeenCalledTimes(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > the previous retry callback cannot restart the replacement request while it retains the same frame
+AssertionError: expected "vi.fn()" to be called 2 times, but got 3 times
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:66:16
+     64|   expect(hook.result.current.preview).toBe(old.preview);
+     65|   act(() => old.retry()); await flush();
+     66|   expect(read).toHaveBeenCalledTimes(2);
+       |                ^
+     67|   const next = preview(); await act(async () => finish(next));
+     68|   expect(hook.result.current.preview).toBe(next);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > callbacks retained during a disabled preview cannot clear or restart a later active preview
+AssertionError: expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+
+Compared values have no visual difference.
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:78:39
+     76|   const current = hook.result.current.preview;
+     77|   act(() => { disabled.onImageError(); disabled.retry(); }); await flu…
+     78|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     79|   expect(read).toHaveBeenCalledTimes(1);
+     80| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > uncommitted replacement callbacks cannot affect the committed preview or its renewal
+AssertionError: expected { …(2) } to be { …(2) } // Object.is equality
+
+If it should pass with deep equality, replace "toBe" with "toStrictEqual"
+
+Expected: { …(2) }
+Received: serializes to the same string
+
+
+Compared values have no visual difference.
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:95:39
+     93|   expect(uncommitted).toBeDefined();
+     94|   act(() => { uncommitted?.onImageError(); uncommitted?.retry(); }); a…
+     95|   expect(hook.result.current.preview).toBe(current);
+       |                                       ^
+     96|   expect(read).toHaveBeenCalledTimes(1);
+     97|   await act(() => vi.advanceTimersByTimeAsync(50_000));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+   Start at  22:15:41
+   Duration  985ms (transform 53ms, setup 0ms, import 177ms, tests 40ms, environment 604ms)

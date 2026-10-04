@@ -1,0 +1,69 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives focus 14ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives foreground 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives enabled 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives workspace 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives unmount 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setDraft across a workspace A-B-A visit while preserving A's draft 3ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setAttributes across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective submit across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective refresh across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after focus while cleanup persists the latest legitimate input 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after foreground while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after enabled while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after unmount while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps a disabled render's callbacks inert after the same workspace becomes enabled 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > preserves debounce, cleanup flush and same-workspace remount without reviving the old view's callbacks 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > retains initialize errors and retries through the current view without a paid command 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not flush or overwrite a new visit when an older authority refresh completes late 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps unresolved pending-turn drafts blocked and flushes only already initialized drafts 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > lets only the current view submit once with its retained draft and attributes 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense workspace render edit the active workspace 8ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense enabled render edit the active workspace 2ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > keeps input and stops paid continuation when the server rejects expired or exhausted allowance 4ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > one submitted turn follows the AI decision, clarification=false 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > one submitted turn follows the AI decision, clarification=true 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > reconciles a lost turn receipt before continuing its one image intent 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > recovers uncertain image admission using its persisted turn key without another POST 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > leaving during preparation stops the local continuation; restoring alone does not spend 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > new text while waiting prevents generation of an outdated design 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > sends cleared attributes to the AI and generates only the returned revision 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > bounds unresolved reads without guessing that an unacknowledged turn succeeded 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > an unrelated newer version cannot consume the pending turn's image intent 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not retry or claim admission for AI_DESIGNER_GENERATION_DISABLED 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not retry or claim admission for AI_DESIGNER_PRODUCT_CHANGED 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not retry or claim admission for AI_DESIGNER_REVISION_TOO_LARGE 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not spend when restore fails or the price is missing 1ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > preserves new typing while a submitted turn is awaiting admission 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_AGENT_INPUT_REVIEW_REQUIRED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_CREDITS_EXPIRED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_DAILY_QUOTA_EXCEEDED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases a documented pre-admission AI_ACTIVE_LIMIT_EXCEEDED response without polling a nonexistent task 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > retains uncertainty when a rejection code lacks a matching admission status (undefined) 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > retains uncertainty when a rejection code lacks a matching admission status (500) 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > hands one explicit generation intent to a capable server and resumes it without another paid POST 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > keeps server continuation after leaving and restores pending work using reads only 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > shows the server's rejected continuation outcome without indefinite unknown state 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > shows the server's needs_clarification continuation outcome without indefinite unknown state 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > shows a confirmed invalid designer response as failed, without polling or resubmitting 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > never downgrades a lost server-owned turn receipt into a legacy generation request 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > treats a capable server omitting the matching intent as an uncertain receipt without fallback 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases the definitely refused server turn AI_DESIGNER_GENERATION_PENDING without phantom recovery 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > releases the definitely refused server turn AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE without phantom recovery 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > returns the draft after an explicit input-review refusal of a server-owned turn 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not mistake an unverified review response for a refused server-owned turn 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > does not treat an unverified continuation refusal as proof that no turn was admitted 0ms
+ ✓ apps/mobile/tests/designer-controller.test.tsx > recovers its lost receipt after another device has finished it and admitted a newer turn 0ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > starts clean for the same template, persists separate entries on blur, and restores only the selected draft 5ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > serializes a newer input behind an in-flight save and never overwrites it with an old receipt 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > replays the same failed save key before advancing to a changed input 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > retains the creation key after a lost create response and does not start paid work 1ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > reports multi-device conflict without overwriting the remote revision or discarding local input 0ms
+ ✓ apps/mobile/tests/designer-drafts.test.tsx > does not submit from a restored draft whose original send is still uncertain 1ms
+
+ Test Files  3 passed (3)
+      Tests  61 passed (61)
+   Start at  22:19:42
+   Duration  3.02s (transform 258ms, setup 0ms, import 481ms, tests 85ms, environment 1.95s)

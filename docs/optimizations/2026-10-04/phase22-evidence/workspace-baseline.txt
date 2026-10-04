@@ -1,0 +1,210 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx (8 tests | 8 failed) 56ms
+   × does not confirm a new project task through a retained valid old confirm 24ms
+   × does not cancel a new task through an old taskRevision callback 4ms
+   × keeps a valid old account callback inert after account A-B-A 6ms
+   × an old idle newRequest cannot change the later unknown command 4ms
+   × an old idle openDraft cannot change the later unknown command 4ms
+   × an old idle refresh cannot change the later unknown command 3ms
+   × does not let old confirmation select another task opened within the same lease 4ms
+   × does not let a suspended uncommitted project render refresh the committed project 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not confirm a new project task through a retained valid old confirm
+AssertionError: expected [ [ …(2) ] ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:114:67
+    112|   const hook = mount(); await flush(); expect(hook.result.current.task…
+    113|   hook.rerender({ ...initialProps, projectId: projectB, taskId: taskB …
+    114|   await act(() => old.confirm()); await flush(); expect(writes()).toHa…
+       |                                                                   ^
+    115|   await act(() => hook.result.current.confirm()); await flush(); expec…
+    116| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not cancel a new task through an old taskRevision callback
+AssertionError: expected [ [ …(2) ] ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:122:66
+    120|   const hook = mount(); await flush(); const old = hook.result.current;
+    121|   hook.rerender({ ...initialProps, taskId: taskB, taskRevision: 2 }); …
+    122|   await act(() => old.cancel()); await flush(); expect(writes()).toHav…
+       |                                                                  ^
+    123|   await act(() => hook.result.current.cancel()); await flush(); expect…
+    124| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > keeps a valid old account callback inert after account A-B-A
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of +0 but got 2
+
+- Expected
++ Received
+
+- 0
++ 2
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:130:93
+    128|   sessionBinding = bindingB; hook.rerender({ ...initialProps, binding:…
+    129|   sessionBinding = bindingA; hook.rerender(initialProps); await flush(…
+    130|   await act(() => old.generateCreative("old request", "")); await flus…
+       |                                                                                             ^
+    131|   await act(() => hook.result.current.generateCreative("current reques…
+    132| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > an old idle newRequest cannot change the later unknown command
+AssertionError: expected null to deeply equal { command: { version: 1, …(4) }, …(2) }
+
+- Expected:
+{
+  "command": {
+    "accountId": "98000000-0000-4000-8000-000000000001",
+    "agent": "creative",
+    "body": {
+      "expectedPriceVersion": "creative-v1",
+      "idempotencyKey": "c9795416-de53-5404-8cc8-fb5fbef25415",
+      "input": {
+        "projectId": "8a675021-3d91-56e9-8c24-f2bf6d8317c9",
+        "requestText": "preserve exact intent",
+      },
+    },
+    "terms": {
+      "credits": 1,
+      "dispatchTtlSeconds": 300,
+      "priceVersion": "creative-v1",
+      "undeliveredPolicy": "release_undelivered_v1",
+    },
+    "version": 1,
+  },
+  "createdAt": "2026-10-04T14:19:14.843Z",
+  "expiresAt": "2026-10-11T14:19:14.843Z",
+}
+
++ Received:
+null
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:140:99
+    138|   const reads = fetcher.mock.calls.length;
+    139|   act(() => action === "openDraft" ? old.openDraft(makeDraft()) : old[…
+    140|   expect(hook.result.current.submissionUnconfirmed).toBe(true); expect…
+       |                                                                                                   ^
+    141|   expect(fetcher.mock.calls).toHaveLength(reads);
+    142|   await act(() => hook.result.current.resumeGeneration()); await flush…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > an old idle openDraft cannot change the later unknown command
+AssertionError: expected { command: { version: 1, …(4) }, …(2) } to deeply equal { command: { version: 1, …(4) }, …(2) }
+
+- Expected
++ Received
+
+@@ -2,14 +2,14 @@
+    "command": {
+      "accountId": "98000000-0000-4000-8000-000000000001",
+      "agent": "creative",
+      "body": {
+        "expectedPriceVersion": "creative-v1",
+-       "idempotencyKey": "ff147c90-2b51-5e6e-85c0-8bd7c6924c55",
++       "idempotencyKey": "98000000-0000-4000-8000-000000000040",
+        "input": {
+-         "projectId": "54cc27a7-2e89-5ff3-8023-53dfa60732e9",
+-         "requestText": "preserve exact intent",
++         "projectId": "98000000-0000-4000-8000-000000000020",
++         "requestText": "synthetic design",
+        },
+      },
+      "terms": {
+        "credits": 1,
+        "dispatchTtlSeconds": 300,
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:140:99
+    138|   const reads = fetcher.mock.calls.length;
+    139|   act(() => action === "openDraft" ? old.openDraft(makeDraft()) : old[…
+    140|   expect(hook.result.current.submissionUnconfirmed).toBe(true); expect…
+       |                                                                                                   ^
+    141|   expect(fetcher.mock.calls).toHaveLength(reads);
+    142|   await act(() => hook.result.current.resumeGeneration()); await flush…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > an old idle refresh cannot change the later unknown command
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:140:53
+    138|   const reads = fetcher.mock.calls.length;
+    139|   act(() => action === "openDraft" ? old.openDraft(makeDraft()) : old[…
+    140|   expect(hook.result.current.submissionUnconfirmed).toBe(true); expect…
+       |                                                     ^
+    141|   expect(fetcher.mock.calls).toHaveLength(reads);
+    142|   await act(() => hook.result.current.resumeGeneration()); await flush…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not let old confirmation select another task opened within the same lease
+AssertionError: expected [ [ …(2) ] ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:152:67
+    150|   act(() => hook.result.current.openTask(requireValue(tasks.get(taskA)…
+    151|   act(() => hook.result.current.openTask(requireValue(tasks.get(taskB)…
+    152|   await act(() => old.confirm()); await flush(); expect(writes()).toHa…
+       |                                                                   ^
+    153| });
+    154|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  apps/mobile/tests/agent-workspace-lifecycle.test.tsx > does not let a suspended uncommitted project render refresh the committed project
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(3) ] to have a length of 3 but got 6
+
+- Expected
++ Received
+
+- 3
++ 6
+
+ ❯ apps/mobile/tests/agent-workspace-lifecycle.test.tsx:166:66
+    164|   act(() => startTransition(() => setProps({ ...initialProps, projectI…
+    165|   const staged = requireValue(suspended ?? undefined), count = fetcher…
+    166|   act(staged.refresh); await flush(); expect(fetcher.mock.calls).toHav…
+       |                                                                  ^
+    167| });
+    168|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed (8)
+   Start at  22:19:13
+   Duration  1.20s (transform 201ms, setup 0ms, import 351ms, tests 56ms, environment 608ms)

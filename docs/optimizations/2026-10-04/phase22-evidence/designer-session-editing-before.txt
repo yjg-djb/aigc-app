@@ -1,0 +1,219 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stderr | apps/mobile/tests/create-canvas.test.tsx > keeps all four selected viewpoints without replacing the front image or issuing a render
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+stderr | apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+ ✓ apps/mobile/tests/create-canvas.test.tsx > keeps all four selected viewpoints without replacing the front image or issuing a render 154ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > saves a designer display note only on save, and discards a cancelled edit 52ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > keeps the canvas browsable and redirects a signed-out save action to login 13ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > asks for login before a visitor writes a draft so authentication cannot discard typed text 10ms
+ × apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails 20ms
+   → expected '' to be '我有一段经历想放进设计里，但还不知道该用什么图案表达' // Object.is equality
+ × apps/mobile/tests/create-canvas.test.tsx > never opens task tools and clears canvas input on account change 14ms
+   → expected '' to be '仅属于 A 的描述' // Object.is equality
+ ✓ apps/mobile/tests/create-canvas.test.tsx > shows shop templates with their source and no fake owned-work inventory 21ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > moves canvas text into an existing draft only explicitly and respects an unresolved save (false) 11ms
+ ✓ apps/mobile/tests/create-canvas.test.tsx > moves canvas text into an existing draft only explicitly and respects an unresolved save (true) 5ms
+ × apps/mobile/tests/create-keyboard-dismiss.test.tsx > tapping above the composer restores the canvas and conversation without clearing the draft 151ms
+   → expected '' to be '保留版型，调整配色' // Object.is equality
+ × apps/mobile/tests/create-keyboard-dismiss.test.tsx > dismisses on a downward app gesture without stealing taps, small movements, text selection or multiple touches 12ms
+   → expected '' to be '草稿保留' // Object.is equality
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > accepts synchronous local input before initial activation completes 21ms
+   → expected { session: null, loading: true, …(17) } to match object { draft: '立即输入的新描述', …(1) }
+(17 matching properties omitted from actual)
+ × apps/mobile/tests/designer-session-lifecycle.test.tsx > allows current visible local edits while networking is disabled without enabling submit or refresh 2ms
+   → expected { session: null, loading: true, …(17) } to match object { active: false, …(2) }
+(16 matching properties omitted from actual)
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives focus 3ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives foreground 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives enabled 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives workspace 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not reactivate after refresh initialization outlives unmount 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setDraft across a workspace A-B-A visit while preserving A's draft 3ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective setAttributes across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective submit across a workspace A-B-A visit while preserving A's draft 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > fences a previously effective refresh across a workspace A-B-A visit while preserving A's draft 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after focus while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after foreground while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after enabled while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > rejects all old UI actions after unmount while cleanup persists the latest legitimate input 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps a disabled render's callbacks inert after the same workspace becomes enabled 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > preserves debounce, cleanup flush and same-workspace remount without reviving the old view's callbacks 2ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > retains initialize errors and retries through the current view without a paid command 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not flush or overwrite a new visit when an older authority refresh completes late 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > keeps unresolved pending-turn drafts blocked and flushes only already initialized drafts 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > lets only the current view submit once with its retained draft and attributes 1ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense workspace render edit the active workspace 9ms
+ ✓ apps/mobile/tests/designer-session-lifecycle.test.tsx > does not let an uncommitted Suspense enabled render edit the active workspace 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails
+AssertionError: expected '' to be '我有一段经历想放进设计里，但还不知道该用什么图案表达' // Object.is equality
+
+- Expected
++ Received
+
+- 我有一段经历想放进设计里，但还不知道该用什么图案表达
+
+ ❯ apps/mobile/tests/create-canvas.test.tsx:112:67
+    110|   const prompt = zhCN.entries.create.quickPrompts[0];
+    111|   fireEvent.click(view.getByRole("button", { name: prompt }));
+    112|   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe…
+       |                                                                   ^
+    113|   fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key…
+    114|   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  apps/mobile/tests/create-canvas.test.tsx > never opens task tools and clears canvas input on account change
+AssertionError: expected '' to be '仅属于 A 的描述' // Object.is equality
+
+- Expected
++ Received
+
+- 仅属于 A 的描述
+
+ ❯ apps/mobile/tests/create-canvas.test.tsx:131:67
+    129|   fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confir…
+    130|   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
+    131|   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe…
+       |                                                                   ^
+    132|   state.status = "authenticated"; state.binding = "synthetic-session-a…
+    133|   view.rerender(<CreateScreen {...props} />);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  apps/mobile/tests/create-keyboard-dismiss.test.tsx > tapping above the composer restores the canvas and conversation without clearing the draft
+AssertionError: expected '' to be '保留版型，调整配色' // Object.is equality
+
+- Expected
++ Received
+
+- 保留版型，调整配色
+
+ ❯ apps/mobile/tests/create-keyboard-dismiss.test.tsx:56:48
+     54|   expect(view.getByTestId("preview").getAttribute("data-editing")).toB…
+     55|   expect(view.getByText("AI 设计师")).toBeDefined();
+     56|   expect((input as HTMLTextAreaElement).value).toBe("保留版型，调整配色");
+       |                                                ^
+     57|   expect(view.queryByRole("button", { name: "收起键盘，返回创作" })).toBeNull();
+     58| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  apps/mobile/tests/create-keyboard-dismiss.test.tsx > dismisses on a downward app gesture without stealing taps, small movements, text selection or multiple touches
+AssertionError: expected '' to be '草稿保留' // Object.is equality
+
+- Expected
++ Received
+
+- 草稿保留
+
+ ❯ apps/mobile/tests/create-keyboard-dismiss.test.tsx:67:48
+     65|   fireEvent.click(input); expect(native.dismiss).not.toHaveBeenCalled(…
+     66|   expect(drag(3, 42)).toBe(true); expect(native.dismiss).toHaveBeenCal…
+     67|   expect((input as HTMLTextAreaElement).value).toBe("草稿保留");
+       |                                                ^
+     68|   expect(view.getByText("AI 设计师")).toBeDefined();
+     69| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > accepts synchronous local input before initial activation completes
+AssertionError: expected { session: null, loading: true, …(17) } to match object { draft: '立即输入的新描述', …(1) }
+(17 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "attributes": {
+-     "tone": "蓝色",
+-   },
+-   "draft": "立即输入的新描述",
++   "attributes": {},
++   "draft": "",
+  }
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:68:31
+     66|   expect(hook.result.current.loading).toBe(true);
+     67|   act(() => { hook.result.current.setDraft("立即输入的新描述"); hook.result.cu…
+     68|   expect(hook.result.current).toMatchObject({ draft: "立即输入的新描述", attri…
+       |                               ^
+     69|   expect(h.client.turn).not.toHaveBeenCalled(); expect(h.client.genera…
+     70| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  apps/mobile/tests/designer-session-lifecycle.test.tsx > allows current visible local edits while networking is disabled without enabling submit or refresh
+AssertionError: expected { session: null, loading: true, …(17) } to match object { active: false, …(2) }
+(16 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "active": false,
+-   "attributes": {
+-     "tone": "灰色",
+-   },
+-   "draft": "等待模板时继续输入",
++   "attributes": {},
++   "draft": "",
+  }
+
+ ❯ apps/mobile/tests/designer-session-lifecycle.test.tsx:76:31
+     74|   const hook = renderHook(() => useDesignerSession(h.workspace, false)…
+     75|   act(() => { hook.result.current.setDraft("等待模板时继续输入"); hook.result.c…
+     76|   expect(hook.result.current).toMatchObject({ active: false, draft: "等…
+       |                               ^
+     77|   await act(async () => { await hook.result.current.submit("creative-v…
+     78|   expect(h.storage.readDraft).not.toHaveBeenCalled(); expect(h.client.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  6 failed | 28 passed (34)
+   Start at  22:30:23
+   Duration  4.41s (transform 671ms, setup 0ms, import 1.26s, tests 528ms, environment 2.11s)

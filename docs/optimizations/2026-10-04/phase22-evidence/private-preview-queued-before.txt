@@ -1,0 +1,70 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after owner changes 13ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after key changes 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > old image and retry callbacks cannot clear or reload a replacement after blur changes 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > an old owner callback stays expired after A to B to A 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > an old key callback stays expired after A to B to A 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > a late image error cannot revoke a renewed grant even when its data URI is identical 2ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > the previous retry callback cannot restart the replacement request while it retains the same frame 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > callbacks retained during a disabled preview cannot clear or restart a later active preview 1ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > uncommitted replacement callbacks cannot affect the committed preview or its renewal 3ms
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > current callbacks remain effective under StrictMode and disposed callbacks cannot affect a remount 2ms
+ × apps/mobile/tests/private-preview-ownership.test.tsx > rejects old onImageError after a renewal resolves but before React commits its new frame 4ms
+   → expected undefined to be { …(2) } // Object.is equality
+ × apps/mobile/tests/private-preview-ownership.test.tsx > rejects old retry after a renewal resolves but before React commits its new frame 2ms
+   → expected undefined to be { …(2) } // Object.is equality
+ ✓ apps/mobile/tests/private-preview-ownership.test.tsx > a save-triggered retry while the first image is loading waits for that request 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > rejects old onImageError after a renewal resolves but before React commits its new frame
+AssertionError: expected undefined to be { …(2) } // Object.is equality
+
+- Expected:
+{
+  "dataUri": "data:image/png;base64,AAAA",
+  "expiresAt": "2026-10-04T14:21:32.813Z",
+}
+
++ Received:
+undefined
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:128:39
+    126|   const next = preview();
+    127|   await act(async () => { finish(next); await Promise.resolve(); old[o…
+    128|   expect(hook.result.current.preview).toBe(next);
+       |                                       ^
+    129|   expect(read).toHaveBeenCalledTimes(2);
+    130| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  apps/mobile/tests/private-preview-ownership.test.tsx > rejects old retry after a renewal resolves but before React commits its new frame
+AssertionError: expected undefined to be { …(2) } // Object.is equality
+
+- Expected:
+{
+  "dataUri": "data:image/png;base64,AAAA",
+  "expiresAt": "2026-10-04T14:21:32.818Z",
+}
+
++ Received:
+undefined
+
+ ❯ apps/mobile/tests/private-preview-ownership.test.tsx:128:39
+    126|   const next = preview();
+    127|   await act(async () => { finish(next); await Promise.resolve(); old[o…
+    128|   expect(hook.result.current.preview).toBe(next);
+       |                                       ^
+    129|   expect(read).toHaveBeenCalledTimes(2);
+    130| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 11 passed (13)
+   Start at  22:19:41
+   Duration  1.23s (transform 48ms, setup 0ms, import 186ms, tests 36ms, environment 785ms)

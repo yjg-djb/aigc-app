@@ -1,0 +1,329 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stderr | apps/mobile/tests/ai-canvas-generation.test.tsx > does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible
+Warning: validateDOMNesting(...): <button> cannot appear as a descendant of <button>.
+    at button
+    at Pressable (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:21:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at button
+    at Pressable (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:21:17)
+    at DesignChoice (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/CanvasDisplayControls.tsx:17:25)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at div
+    at FlatList (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:90:21)
+    at CanvasDisplayControls (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/CanvasDisplayControls.tsx:123:34)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at StudioCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/StudioScreen.tsx:65:25)
+    at StudioScreen (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/studio/StudioScreen.tsx:57:24)
+
+······················stderr | apps/mobile/tests/ai-canvas-generation.test.tsx > saves the unsent draft on blur, returns to a clean canvas and resumes only from drafts
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at RetainedEntry (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/RetainedEntry.tsx:6:26)
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/ai-canvas-generation.test.tsx:16:12)
+    at RetainedEntry (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/platform/navigation/RetainedEntry.tsx:6:26)
+
+·································································································x·····························································································stderr | apps/mobile/tests/create-canvas.test.tsx > keeps all four selected viewpoints without replacing the front image or issuing a render
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreateConversation`.
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+··stderr | apps/mobile/tests/create-canvas.test.tsx > keeps the original canvas and description when service connection fails
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `CreatePromptComposer`.
+    at TextInput (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:102:22)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreatePromptComposer (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreatePromptComposer.tsx:12:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreateConversation (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateConversation.tsx:39:3)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at div
+    at View (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/native-test-boundary.tsx:57:17)
+    at CreationCanvas (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:104:27)
+    at CreationWorkspace (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/create/CreateScreen.tsx:69:30)
+    at CreateScreen
+
+····················································································································································stderr | apps/mobile/tests/remote-image.test.tsx > uses measured native pixel bounds, exposes failed loads and resets for another product
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > ignores callbacks from the failed request after retry and reloads the native cache
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > falls back once to the original if the thumbnail is missing, without changing the product URI
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'thumbnail' }
+public_image_load_failed { width: 390, height: 720, attempt: 1, usage: 'thumbnail' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > offers retry for a stalled image without starting an automatic retry loop
+public_image_timeout { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+stderr | apps/mobile/tests/remote-image.test.tsx > keeps public canvas load, decode failure and cache reload on the same recovery path
+public_image_load_failed { width: 390, height: 720, attempt: 0, usage: 'original' }
+
+·····························································································································································································································································································································································································
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/content-subpages-presentation.test.tsx > renders linked product images and prices from the repository and opens the exact product ID
+TestingLibraryElementError: Unable to find an element with the alt text: 熔岩雪脊滑雪服图片
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div>
+        <div>
+          <div>
+            <img
+              alt="雪线跃迁作品封面"
+              src="https://assets.example/content.webp"
+            />
+            <div>
+              <span>
+                loading
+              </span>
+              <span>
+                图片加载中…
+              </span>
+            </div>
+          </div>
+          <div />
+          <div>
+            <div>
+              <span>
+                设计作品
+              </span>
+            </div>
+            <span>
+              雪线跃迁
+            </span>
+            <span>
+              设计师甲
+               ·
+              2026/9/9
+            </span>
+          </div>
+          <button
+            aria-label="返回"
+          >
+            <img
+              alt=""
+            />
+          </button>
+          <button
+            aria-label="分享作品"
+          >
+            <img
+              alt=""
+            />
+          </button>
+        </div>
+        <div>
+          <button
+            aria-label="查看创作者设计师甲"
+          >
+            <img
+              alt="设计师甲头像"
+              src="https://assets.example/avatar.webp"
+            />
+            <div>
+              <span>
+                设计师甲
+              </span>
+              <span>
+                创作者
+              </span>
+            </div>
+          </button>
+          <button
+            aria-label="关注创作者"
+            aria-pressed="false"
+          >
+            <span>
+              关注
+            </span>
+          </button>
+        </div>
+        <div>
+          <span>
+            作品说明
+          </span>
+          <span>
+            两套雪服的运动细节
+          </span>
+        </div>
+        <div>
+          <button
+            aria-label="点赞，7"
+            aria-pressed="false"
+          >
+            <img
+              alt=""
+            />
+            <span>
+              7
+            </span>
+          </button>
+          <button
+            aria-label="查看评论，2"
+          >
+            <img
+              alt=""
+            />
+            <span>
+              2
+            </span>
+          </button>
+          <button
+            aria-label="收藏作品"
+            aria-pressed="false"
+          >
+            <img
+              alt=""
+            />
+            <span>
+              收藏
+            </span>
+          </button>
+        </div>
+        <div>
+          <span>
+            关联商品
+          </span>
+          <button
+            aria-label="查看商品熔岩雪脊滑雪服"
+          >
+            <div>
+              <div>
+                <span>
+                  loading
+                </span>
+                <span>
+                  图片加载中…
+                </span>
+              </div>
+            </div>
+            <div>
+              <span>
+                熔岩雪脊滑雪服
+              </span>
+              <span>
+                滑雪服
+                 · 可定制
+              </span>
+              <span>
+                ¥
+                1,280
+              </span>
+            </div>
+            <div>
+              <div />
+              <div />
+            </div>
+          </button>
+        </div>
+      </div>
+      <div>
+        <button>
+          <span>
+            说点什么…
+          </span>
+        </button>
+        <button>
+          <span>
+            查看商品
+          </span>
+        </button>
+        <button>
+          <span>
+            分享
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ apps/mobile/tests/content-subpages-presentation.test.tsx:90:63
+     88|   await view.findByRole("button", { name: `查看商品${product.name}` });
+     89|   expect(boundary.catalog).toHaveBeenCalledWith("product-A", { variant…
+     90|   expect(view.getByText("¥1,280")).toBeDefined(); expect(view.getByAlt…
+       |                                                               ^
+     91|   expect(view.queryByText("product-A")).toBeNull(); expect(view.queryB…
+     92|   fireEvent.click(view.getByRole("button", { name: `查看商品${product.name…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 65 passed (66)
+      Tests  1 failed | 743 passed (744)
+   Start at  22:32:25
+   Duration  93.37s (transform 3.80s, setup 0ms, import 13.74s, tests 19.19s, environment 48.27s)

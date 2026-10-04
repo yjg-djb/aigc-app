@@ -1,0 +1,49 @@
+apps/mobile/src\features\studio\CanvasDisplayControls.tsx:3:import { useCanvasImage } from "../agents/useCanvasImage.ts";
+apps/mobile/src\features\studio\CanvasDisplayControls.tsx:8:import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\CanvasDisplayControls.tsx:28:  const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
+apps/mobile/src\features\studio\StudioSceneSources.tsx:3:import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\StudioSceneSources.tsx:5:import { useCanvasImage } from "../agents/useCanvasImage.ts";
+apps/mobile/src\features\studio\StudioSceneSources.tsx:15:  const asset = task.assets.find(value => value.kind === "design"), image = useCanvasImage(client, task, asset?.id);
+apps/mobile/src\features\studio\StudioScreen.tsx:19:import { useAgentWorkspace, canvasFailureHeld } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\StudioScreen.tsx:20:import { useCanvasImage } from "../agents/useCanvasImage.ts";
+apps/mobile/src\features\studio\StudioScreen.tsx:74:  const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
+apps/mobile/src\features\studio\StudioScreen.tsx:89:  const result = useCanvasImage(live.client, shownTask, output?.id);
+apps/mobile/src\features\studio\StudioScreen.tsx:90:  const modelPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
+apps/mobile/src\features\studio\StudioScreen.tsx:91:  const scenePreview = useCanvasImage(singleWork ? live.client : null, sceneState.selected, sceneState.selected?.assets.find(asset => asset.kind === "design")?.id);
+apps/mobile/src\features\studio\useDisplayWork.ts:3:import { agentWorkspaceError, type AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useFavoriteProductPreview.ts:5:import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useSavedWorkRemoval.ts:2:import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useStudioScene.ts:3:import { canvasPending, type useAgentWorkspace } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useStudioScene.ts:8:export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene: string, source?: TaskReference, modelId: string | null = null, workId?: string | null, restored?: DisplaySource | null, awaitingSource = false) {
+apps/mobile/src\features\studio\useStudioTryOn.ts:2:import { agentWorkspaceError, canvasPending, type useAgentWorkspace } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useStudioTryOn.ts:8:type Workspace = ReturnType<typeof useAgentWorkspace>;
+apps/mobile/src\features\studio\useTryOnCatalog.ts:2:import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useTryOnCatalog.ts:6:import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useTryOnSourceImage.ts:1:import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\studio\useTryOnSourceImage.ts:4:import { usePrivatePreview } from "../agents/usePrivatePreview.ts";
+apps/mobile/src\features\studio\useTryOnSourceImage.ts:9:  return usePrivatePreview(client, key, signal => client!.tryOnSourceImage(source!, signal), copy.previewError);
+apps/mobile/src\features\create\CreateScreen.tsx:12:import { useAgentWorkspace, canvasPending, canvasFailureHeld } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\create\CreateScreen.tsx:13:import { useCanvasImage } from "../agents/useCanvasImage.ts";
+apps/mobile/src\features\create\CreateScreen.tsx:16:import { useDesignerSession } from "./useDesignerSession.ts";
+apps/mobile/src\features\create\CreateScreen.tsx:75:  return <CreationWorkspace key={session.sessionBinding ?? "signed-out"} {...props} binding={session.sessionBinding ?? ""} />;
+apps/mobile/src\features\create\CreateScreen.tsx:88:  return <CreationCanvas key={selection.key} {...props} initialTemplate={selection.template} registry={registry} workspaceKey={String(selection.key)} resumeId={selection.draftId} initialNotice={selection.notice} designerName={designerName} onDesignerName={setDesignerName}
+apps/mobile/src\features\create\CreateScreen.tsx:104:  const designer = useDesignerSession(workspace, !localPreview && templateReady && boundary.status === "ready");
+apps/mobile/src\features\create\CreateScreen.tsx:105:  const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready",
+apps/mobile/src\features\create\CreateScreen.tsx:110:  const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
+apps/mobile/src\features\create\CreateScreen.tsx:115:  const retained = useCanvasImage(live.client, lastCompletedTask, lastCompletedTask?.assets.find(asset => asset.kind === "design")?.id);
+apps/mobile/src\features\profile\ProfileConfirmedWorks.tsx:4:import { useCanvasImage } from "../agents/useCanvasImage.ts";
+apps/mobile/src\features\profile\ProfileConfirmedWorks.tsx:21:  const image = useCanvasImage(client, item, item.assets.find(asset => asset.kind === "design")?.id);
+apps/mobile/src\features\create\designerSessionController.ts:4:import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
+apps/mobile/src\features\create\useDesignerSession.ts:7:export function useDesignerSession(workspace: DesignerDraftWorkspace, enabled: boolean) {
+apps/mobile/src\features\agents\AgentWorkspaceScreen.tsx:11:import { useAgentWorkspace } from "./useAgentWorkspace.ts";
+apps/mobile/src\features\agents\AgentWorkspaceScreen.tsx:38:  const work = useAgentWorkspace(binding, props.agent, props.source);
+apps/mobile/src\features\agents\CanvasGenerationStatus.tsx:8:import { canvasFailureHeld } from "./useAgentWorkspace";
+apps/mobile/src\features\agents\AgentWorkspaceParts.tsx:6:import type { AgentWorkspaceClient } from "./useAgentWorkspace.ts";
+apps/mobile/src\features\agents\useCanvasImage.ts:2:import type { AgentWorkspaceClient } from "./useAgentWorkspace.ts";
+apps/mobile/src\features\agents\useCanvasImage.ts:4:import { usePrivatePreview } from "./usePrivatePreview.ts";
+apps/mobile/src\features\agents\useCanvasImage.ts:6:export function useCanvasImage(client: AgentWorkspaceClient | null, task?: AgentTask | null, assetId?: string, model?: SystemModel) {
+apps/mobile/src\features\agents\useCanvasImage.ts:10:  return usePrivatePreview(client, key, signal => asset && task
+apps/mobile/src\features\agents\useAgentWorkspace.ts:56:export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: {
+apps/mobile/src\features\agents\usePrivatePreview.ts:29:export function usePrivatePreview(owner: object | null, key: string, read: (signal: AbortSignal) => Promise<AgentImagePreview>, errorText: string) {
+apps/mobile/src\features\commerce\ConfirmedProductScreen.tsx:8:import { useCanvasImage } from "../agents/useCanvasImage.ts";
+apps/mobile/src\features\commerce\ConfirmedProductScreen.tsx:30:  const preview = useCanvasImage(source?.client ?? null, source?.item, source?.item.assets.find(asset => asset.kind === "design")?.id);

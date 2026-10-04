@@ -1,0 +1,789 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baselineCommit": "b3a1d165247ec07f20a2f3da4b14a2f34f6103cd",
+  "sourceCommit": "3481d4fed941bd3f26750b85ffdf313dd9b0e062",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase22",
+  "evidenceBoundary": "Commands/exit codes recorded from completed executions. Original logs remain in the local rawLogDirectory; selected outputs are normalized into this evidence directory with original SHA-256 provenance. No executions are inferred from filenames.",
+  "totals": {
+    "mobileFiles": 66,
+    "mobilePassed": 744,
+    "clientContractPassed": 53,
+    "uniquePassed": 797,
+    "new": {
+      "designerSession": 23,
+      "agentWorkspace": 25,
+      "privatePreview": 13,
+      "total": 61
+    }
+  },
+  "counting": "744 full mobile tests include all 61 new tests and all targeted screen/controller/preview suites. Add only the separate 53 client contracts; never add targeted totals again. Workspace related 118 run contained 24 new + 94 existing, not final 25.",
+  "checks": [
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-regression",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "apps/mobile/tests/navigation-lifecycle.config.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 88.25,
+      "rawLog": "mobile-regression.txt",
+      "rawBytes": 10997
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "root-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 21.44,
+      "rawLog": "root-types.txt",
+      "rawBytes": 0
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "-p",
+        "apps/mobile/tsconfig.json",
+        "--pretty",
+        "false"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 6.64,
+      "rawLog": "mobile-types.txt",
+      "rawBytes": 0
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "full-lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--format",
+        "json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 37.62,
+      "rawLog": "full-lint.txt",
+      "rawBytes": 1483141
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "mobile-guardrails",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 2.65,
+      "rawLog": "mobile-guardrails.txt",
+      "rawBytes": 319
+    },
+    {
+      "kind": "execution_metadata",
+      "name": "staging-binding",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "rawLog": "staging-binding.txt",
+      "rawBytes": 111
+    }
+  ],
+  "agentExecutionMetadata": {
+    "designer-session": {
+      "kind": "recorded_execution_metadata",
+      "phase": 22,
+      "baselineCommit": "b3a1d165247ec07f20a2f3da4b14a2f34f6103cd",
+      "executionWorkingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "rawLogDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase22",
+      "description": "Metadata recorded after completed local executions. Raw stdout/stderr was captured during each execution with PowerShell direct redirection (*>), including genuinely empty successful static-check output. This metadata is not raw output or a new execution.",
+      "currentImplementation": "A per-hook ownership subscription adapter publishes a cached committed-view snapshot synchronously in layout effects. Current visible local edits are allowed independently of networking enabled. Submit/refresh still require active networking; callbacks are bound to the exact workspace, enabled value and committed visit. No initialization microtask is required before local editing.",
+      "regressionCorrection": "The initial owner publication after initialize passed the focused 61 tests but regressed four existing page input tests in root's full mobile suite. The implementation was corrected without modifying those page tests. Two additional hook tests reproduce synchronous input loss and disabled local-edit loss; disabled autosave at 450ms is explicitly preserved.",
+      "modifiedFiles": [
+        "apps/mobile/src/features/create/useDesignerSession.ts",
+        "apps/mobile/tests/designer-session-lifecycle.test.tsx"
+      ],
+      "scope": {
+        "productionCallSite": "CreateScreen.tsx:104 invokes useDesignerSession in CreationCanvas.",
+        "productionLifecycle": "Account changes and most explicit template/draft navigation replace the keyed canvas. AppState transitions can retain the same hook. Registry entries intentionally survive canvas navigation; initial template resolution can replace the workspace within one canvas.",
+        "tests": "Real useDesignerSession, useScreenActivity, createDesignerDraftWorkspace and createDesignerSessionController. React Native is replaced at the existing native test boundary; DesignerClient and DesignerWorkspaceClient are typed synthetic test doubles. Workspace A-B-A prop tests verify the isolation contract and do not claim every production navigation reuses one hook instance.",
+        "preserved": "Registry-owned drafts, cleanup flush, 450ms save debounce, unresolved pendingTurnId behavior, explicit submit semantics and existing controller authority checks.",
+        "unchanged": "UI/JSX presentation, shared controllers, workspace/registry implementation, API clients, dependencies, native configuration, builds and deployment. No Git commit or real external request was performed."
+      },
+      "runs": [
+        {
+          "name": "baseline",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-session-lifecycle.test.tsx --reporter=verbose",
+          "rawLog": "designer-session-before.log",
+          "toolResultChunkId": "06de1a",
+          "exitCode": 1,
+          "tests": {
+            "total": 20,
+            "passed": 3,
+            "failed": 17
+          },
+          "note": "Production hook was unchanged. A later additional late-authority-refresh/flush test was not part of this baseline."
+        },
+        {
+          "name": "first_green_regression",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-session-lifecycle.test.tsx apps/mobile/tests/designer-drafts.test.tsx apps/mobile/tests/designer-controller.test.tsx --reporter=verbose",
+          "rawLog": "designer-session-after.log",
+          "toolResultChunkId": "ee9388",
+          "exitCode": 0,
+          "tests": {
+            "total": 60,
+            "passed": 60,
+            "failed": 0,
+            "newLifecycle": 20,
+            "existingController": 34,
+            "existingDrafts": 6
+          }
+        },
+        {
+          "name": "intermediate_regression_before_full_suite_findings",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-session-lifecycle.test.tsx apps/mobile/tests/designer-drafts.test.tsx apps/mobile/tests/designer-controller.test.tsx --reporter=verbose",
+          "rawLog": "designer-session-after-final.log",
+          "toolResultChunkId": "8922bf",
+          "exitCode": 0,
+          "tests": {
+            "total": 61,
+            "passed": 61,
+            "failed": 0,
+            "newLifecycle": 21,
+            "existingController": 34,
+            "existingDrafts": 6
+          },
+          "note": "Includes an additional test that an older authority refresh cannot flush again or overwrite a new visit after the original cleanup already flushed. This intermediate run predates the synchronous local-edit regression correction and is not the final implementation's validation."
+        },
+        {
+          "name": "intermediate_mobile_strict_types",
+          "command": "node node_modules/typescript/bin/tsc -p apps/mobile/tsconfig.json --noEmit --pretty false",
+          "rawLog": "designer-session-mobile-typecheck.log",
+          "toolResultChunkId": "c6d8fc",
+          "exitCode": 0,
+          "output": ""
+        },
+        {
+          "name": "intermediate_standalone_test_strict_noUncheckedIndexedAccess",
+          "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --skipLibCheck --allowImportingTsExtensions --resolveJsonModule --esModuleInterop --moduleResolution bundler --module esnext --target es2023 --jsx react-jsx --lib es2023,dom,dom.iterable --types vite/client,vitest/globals,node apps/mobile/tests/designer-session-lifecycle.test.tsx",
+          "rawLog": "designer-session-test-typecheck.log",
+          "toolResultChunkId": "d96f98",
+          "exitCode": 0,
+          "output": ""
+        },
+        {
+          "name": "intermediate_target_lint",
+          "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/create/useDesignerSession.ts apps/mobile/tests/designer-session-lifecycle.test.tsx",
+          "rawLog": "designer-session-lint.log",
+          "toolResultChunkId": "71cf66",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 0,
+          "output": ""
+        },
+        {
+          "name": "local_edit_regression_reproduction",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-session-lifecycle.test.tsx apps/mobile/tests/create-canvas.test.tsx apps/mobile/tests/create-keyboard-dismiss.test.tsx --reporter=verbose",
+          "rawLog": "designer-session-editing-before.log",
+          "toolResultChunkId": "d17c62",
+          "exitCode": 1,
+          "tests": {
+            "total": 34,
+            "passed": 28,
+            "failed": 6
+          },
+          "note": "Reproduced the four existing page failures and two added hook failures against the initial implementation. Existing page tests and fixtures were not changed."
+        },
+        {
+          "name": "corrected_local_edit_regression",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-session-lifecycle.test.tsx apps/mobile/tests/create-canvas.test.tsx apps/mobile/tests/create-keyboard-dismiss.test.tsx apps/mobile/tests/designer-drafts.test.tsx apps/mobile/tests/designer-controller.test.tsx --reporter=verbose",
+          "rawLog": "designer-session-editing-after.log",
+          "toolResultChunkId": "359732",
+          "exitCode": 0,
+          "tests": {
+            "total": 74,
+            "passed": 74,
+            "failed": 0,
+            "newLifecycle": 23,
+            "existingCreateCanvas": 9,
+            "existingKeyboard": 2,
+            "existingController": 34,
+            "existingDrafts": 6
+          },
+          "note": "Final production adapter implementation. The subsequent edit only added explicit disabled 449/450ms autosave assertions to one existing new hook test."
+        },
+        {
+          "name": "final_disabled_autosave_assertions",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/designer-session-lifecycle.test.tsx -t 'allows current visible local edits' --reporter=verbose",
+          "rawLog": "designer-session-disabled-autosave.log",
+          "toolResultChunkId": "13dc5b",
+          "exitCode": 0,
+          "tests": {
+            "total": 23,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 22
+          },
+          "note": "Verifies current visible disabled-network editing plus unchanged 450ms autosave, while submit/refresh remain disabled."
+        },
+        {
+          "name": "final_standalone_test_strict_noUncheckedIndexedAccess",
+          "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --skipLibCheck --allowImportingTsExtensions --resolveJsonModule --esModuleInterop --moduleResolution bundler --module esnext --target es2023 --jsx react-jsx --lib es2023,dom,dom.iterable --types vite/client,vitest/globals,node apps/mobile/tests/designer-session-lifecycle.test.tsx",
+          "rawLog": "designer-session-test-typecheck-editing.log",
+          "toolResultChunkId": "992416",
+          "exitCode": 0,
+          "output": ""
+        }
+      ],
+      "rawFiles": [
+        {
+          "name": "designer-session-before.log",
+          "bytes": 17557,
+          "sha256": "A1BB375CC84635D56514897EFA69681486E1C5F5637D4B0469F340AF3B46F0E3"
+        },
+        {
+          "name": "designer-session-after.log",
+          "bytes": 8953,
+          "sha256": "46B742F6DFAED43A482A9AE3CD9B13E061B7D7E2336DDF87FBB1C3AC88E9800C"
+        },
+        {
+          "name": "designer-session-after-final.log",
+          "bytes": 9106,
+          "sha256": "710759CAE367B78A343CD31498784C356FD0434E191B6AC495FF2C777287CF82"
+        },
+        {
+          "name": "designer-session-mobile-typecheck.log",
+          "bytes": 0,
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+        },
+        {
+          "name": "designer-session-test-typecheck.log",
+          "bytes": 0,
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+        },
+        {
+          "name": "designer-session-lint.log",
+          "bytes": 0,
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+        },
+        {
+          "name": "designer-session-editing-before.log",
+          "bytes": 14737,
+          "sha256": "43D1B7061032D408D744F385C5FD97BBE84D832228FE4883EF115B26CE25E870"
+        },
+        {
+          "name": "designer-session-editing-after.log",
+          "bytes": 13982,
+          "sha256": "5E316FDEA626B19D49459A08405C4546C89094BBF94A094464CA09D8DE67F28A"
+        },
+        {
+          "name": "designer-session-disabled-autosave.log",
+          "bytes": 3627,
+          "sha256": "92158B6E2579254722D0BDBBAE75671765339E950CABBCE8EDDA80052111A88F"
+        },
+        {
+          "name": "designer-session-test-typecheck-editing.log",
+          "bytes": 0,
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+        }
+      ],
+      "independentReview": "Final ownership adapter and all 23 new tests reviewed read-only: no remaining blocking findings. Synchronous local ownership, disabled-network editing and autosave, exact visit/enable ownership, both post-await fences, cleanup flush/suspend and unresolved pendingTurnId protection confirmed. Existing page tests were not relaxed. Reviewer did not rerun tests.",
+      "finalProjectWideChecks": "Root agent owns the final full mobile regression, project types, lint and guardrails after the implementation correction; intermediate static checks above are retained as historical evidence, not mislabelled as the final corrected source checks.",
+      "diffCheck": {
+        "exitCode": 0,
+        "note": "Intermediate source check: only Git's LF-to-CRLF informational warning; no whitespace errors. Root performs final source review/checks."
+      },
+      "recordingOnly": {
+        "sourceChanges": false,
+        "verificationRerun": false,
+        "rawLogsModified": false
+      }
+    },
+    "workspace": {
+      "kind": "recorded_execution_metadata",
+      "date": "2026-10-04",
+      "baseline": "b3a1d165247ec07f20a2f3da4b14a2f34f6103cd",
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "ownedFiles": [
+        "apps/mobile/src/features/agents/useAgentWorkspace.ts",
+        "apps/mobile/tests/agent-workspace-lifecycle.test.tsx"
+      ],
+      "evidenceBoundary": "All commands executed locally using installed dependencies and synthetic fetch/native event boundaries. Real useAgentWorkspace, screen request gate, mobile typed API client and agent protocol decoding were exercised. These are not device, production, payment or actual AI-generation evidence. Raw logs were redirected at execution time; this file records returned exit/results afterward.",
+      "commands": [
+        {
+          "phase": "baseline_red",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-baseline.log",
+          "exitCode": 1,
+          "tests": 8,
+          "failed": 8,
+          "note": "Before production edits: old project confirm/new taskRevision cancel each sent an unintended POST; account A-B-A old generate sent save+submit; stale same-lease confirmation used a later task; old newRequest/openDraft changed an unknown draft; old refresh changed unknown state and triggered reads; suspended uncommitted project refresh reread the committed project."
+        },
+        {
+          "phase": "first_fix",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-first-fix.log",
+          "exitCode": 0,
+          "tests": 8,
+          "passed": 8
+        },
+        {
+          "phase": "review_boundary_red",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-expanded-before-boundary-fix.log",
+          "exitCode": 1,
+          "tests": 24,
+          "passed": 22,
+          "failed": 2,
+          "note": "The in-progress fix exposed a disposed client during synchronous Suspense hide/reveal reconnect and postponed polling when dismissError was called with no error. Both failures were reproduced before the two-line production correction."
+        },
+        {
+          "phase": "related_screens_on_final_production_source",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx apps/mobile/tests/connected-create-focus.test.tsx apps/mobile/tests/ai-canvas-generation.test.tsx",
+          "rawLog": "workspace-related-final.log",
+          "exitCode": 0,
+          "files": 3,
+          "tests": 118,
+          "passed": 118,
+          "note": "24 new workspace tests plus both complete existing integration files. Production hook was final at this run. Subsequently only test observers were adjusted for lint and one initial-connection-failure recovery case was added."
+        },
+        {
+          "phase": "final_new_suite",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-25-final.log",
+          "exitCode": 0,
+          "tests": 25,
+          "passed": 25
+        },
+        {
+          "phase": "baseline_hook_lint",
+          "command": "git show b3a1d165247ec07f20a2f3da4b14a2f34f6103cd:apps/mobile/src/features/agents/useAgentWorkspace.ts | node node_modules/eslint/bin/eslint.js --stdin --stdin-filename apps/mobile/src/features/agents/useAgentWorkspace.ts",
+          "rawLog": "workspace-baseline-lint.log",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "phase": "intermediate_hook_lint",
+          "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/agents/useAgentWorkspace.ts",
+          "rawLog": "workspace-first-lint.log",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 1,
+          "note": "A new exhaustive-deps warning for an empty memo descriptor was corrected by making the descriptor contain its actual observation inputs; it was not a baseline warning."
+        },
+        {
+          "phase": "intermediate_test_lint",
+          "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/agents/useAgentWorkspace.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-target-lint.log",
+          "exitCode": 1,
+          "errors": 8,
+          "warnings": 0,
+          "note": "Only test observer mutations/setter capture violated React lint. Final tests use explicit vi.fn render probes and layout-effect capture. No rules were disabled."
+        },
+        {
+          "phase": "final_target_lint",
+          "command": "node node_modules/eslint/bin/eslint.js apps/mobile/src/features/agents/useAgentWorkspace.ts apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-target-lint-final.log",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "phase": "mobile_strict_types",
+          "command": "node node_modules/typescript/bin/tsc --project apps/mobile/tsconfig.json --noEmit",
+          "rawLog": "workspace-mobile-types.log",
+          "exitCode": 0,
+          "diagnostics": 0
+        },
+        {
+          "phase": "initial_test_strict_types",
+          "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-test-types.log",
+          "exitCode": 0,
+          "diagnostics": 0
+        },
+        {
+          "phase": "final_test_strict_types",
+          "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/agent-workspace-lifecycle.test.tsx",
+          "rawLog": "workspace-test-types-final.log",
+          "exitCode": 0,
+          "diagnostics": 0
+        }
+      ],
+      "coverageNotes": [
+        "StrictMode first-setup callback is a loading snapshot; valid committed leases are independently covered by account A-B-A, task/project switches, focus/foreground return and identical unmount/remount.",
+        "Both uncommitted Suspense transition and synchronous hide/reveal are explicitly exercised; committed polling continues on its original task during an uncommitted taskRevision transition.",
+        "Unknown save/submit tests verify no automatic POST on focus return and exact same serialized command on explicit retry, including a definitive rejection after an earlier unknown submission.",
+        "Same-frame generation/clear locking, late old write finally, pagination late response/account ABA and previous-page callbacks are covered.",
+        "No UI/JSX/styles, dependencies, shared controller, network client or gate changes; no build, production request or commit was performed by this agent."
+      ],
+      "finalSha256": {
+        "apps/mobile/src/features/agents/useAgentWorkspace.ts": "6B89447519535B1027FE26BC500F252A13E4AB4968B46A4FBB75A03EC8CF15FC",
+        "apps/mobile/tests/agent-workspace-lifecycle.test.tsx": "F3C820C1F1BF9426FDBB8F42B2D622382061B92EEF885B163ECE61125457F118"
+      },
+      "stageExactCopy": "Both final SHA256 hashes matched stage and actual files. git diff --check returned exit 0 (only normal LF-to-CRLF worktree notices).",
+      "rootFollowup": "Root owns full mobile suite, guardrails, unified lint/types, delivery docs and eventual commit."
+    },
+    "content-subpages": {
+      "kind": "recorded_execution_metadata",
+      "date": "2026-10-04",
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "file": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "trigger": "Root's second full mobile run: 743/744 passed; the linked product image assertion failed. First full run had passed this test.",
+      "rootFailureLog": "mobile-regression-second-failure.txt",
+      "diagnosis": "RemoteImage starts with zero dimensions and renders Image only after onLayout updates size. This test's native View boundary calls onLayout in useEffect. A linked product button and price can be present before that subsequent measurement render. The failure DOM contains the button and price while the image frame contains only loading text. Waiting for the button alone did not synchronize the image assertion.",
+      "changes": [
+        "Two same-pattern assertions now await findByAltText before checking the unchanged exact product.coverUrl; all price, repository-call and exact navigation assertions remain.",
+        "A comment explains asynchronous measurement at the first assertion.",
+        "Two existing getAllByRole(...)[0] usages now use [0]! for standalone noUncheckedIndexedAccess. getAllByRole itself throws for an empty result; no runtime behavior was changed.",
+        "No production source, UI, image behavior, mocks, waits of fixed duration or lint/compiler rules changed."
+      ],
+      "commands": [
+        {
+          "phase": "unchanged_isolated",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-baseline-isolated.log",
+          "exitCode": 0,
+          "passed": 16,
+          "note": "The timing-dependent full-suite failure did not reproduce in isolation. No claim of deterministic baseline failure is made."
+        },
+        {
+          "phase": "first_image_wait",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-final.log",
+          "exitCode": 0,
+          "passed": 16
+        },
+        {
+          "phase": "both_image_waits",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-final-two-waits.log",
+          "exitCode": 0,
+          "passed": 16
+        },
+        {
+          "phase": "final_all_authorized_changes",
+          "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-final-verified.log",
+          "exitCode": 0,
+          "passed": 16
+        },
+        {
+          "phase": "test_types_before_nonempty_annotations",
+          "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-test-types.log",
+          "exitCode": 2,
+          "diagnostics": 2,
+          "note": "Both diagnostics concern untouched preexisting getAllByRole()[0] statements. Root separately retained the baseline type diagnostics in content-subpages-types-before.log."
+        },
+        {
+          "phase": "final_test_types",
+          "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-test-types-final.log",
+          "exitCode": 0,
+          "diagnostics": 0
+        },
+        {
+          "phase": "baseline_lint",
+          "command": "git show b3a1d165247ec07f20a2f3da4b14a2f34f6103cd:apps/mobile/tests/content-subpages-presentation.test.tsx | node node_modules/eslint/bin/eslint.js --stdin --stdin-filename apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-baseline-lint.log",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 2
+        },
+        {
+          "phase": "first_image_wait_lint",
+          "command": "node node_modules/eslint/bin/eslint.js apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-target-lint.log",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 2
+        },
+        {
+          "phase": "final_target_lint",
+          "command": "node node_modules/eslint/bin/eslint.js apps/mobile/tests/content-subpages-presentation.test.tsx",
+          "rawLog": "content-subpages-target-lint-final.log",
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 2,
+          "note": "Same baseline exhaustive-deps warnings for onLayout and onShow in the existing native boundary; no new diagnostics."
+        }
+      ],
+      "finalLogSelection": "Use final-verified.log, test-types-final.log and target-lint-final.log for the final test file. Earlier final.log was recorded before the later authorized second await and nonempty annotations.",
+      "rootFollowup": "Root owns final full-suite rerun and delivery evidence; the test file is frozen."
+    }
+  },
+  "firstFullRegression": {
+    "tests": 742,
+    "failed": 4,
+    "passed": 738,
+    "exitCode": 1,
+    "rawLog": "mobile-regression-first-failure.txt",
+    "cause": "First designer ownership patch made current local input wait for async initialization/network availability. Four preexisting canvas/keyboard tests exposed lost input. The implementation was corrected without changing those existing tests."
+  },
+  "secondFullRegression": {
+    "tests": 744,
+    "failed": 1,
+    "passed": 743,
+    "exitCode": 1,
+    "rawLog": "mobile-regression-second-failure.txt",
+    "cause": "Existing linked-product test awaited the button but immediately queried an image that mounts only after onLayout. Failed DOM contained the button/price but loading image frame. Isolated original file passed 16/16; await findByAltText now synchronizes with the asserted image while preserving exact src/price/navigation assertions. Production public-image component and native mock unchanged."
+  },
+  "rootPreview": {
+    "baseline": {
+      "tests": 10,
+      "failed": 9,
+      "passed": 1,
+      "chunkId": "4b9bd6"
+    },
+    "reviewQueueCases": {
+      "tests": 13,
+      "failed": 2,
+      "passed": 11,
+      "chunkId": "9f4ccc"
+    },
+    "final": {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/private-preview-ownership.test.tsx apps/mobile/tests/private-preview-renewal.test.tsx --reporter=verbose",
+      "tests": 26,
+      "exitCode": 0,
+      "chunkId": "b10261"
+    },
+    "standaloneTypes": {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/private-preview-ownership.test.tsx",
+      "exitCode": 0,
+      "chunkId": "dab1b9",
+      "rawLog": "private-preview-types.txt",
+      "rawBytes": 0
+    },
+    "targetLint": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "chunkId": "5fbfc1"
+    },
+    "correction": "Intermediate queued-event fix assigned to a scope object reached via React state, triggering two immutability errors. Final effect-owned closure keeps mutable request state internal; no rule suppression."
+  },
+  "clientContracts": {
+    "command": "node node_modules/vitest/vitest.mjs run tests/unit/agent-app-client.test.ts tests/unit/designer-workspace-client.test.ts --reporter=verbose",
+    "exitCode": 0,
+    "tests": 53,
+    "chunkId": "981480",
+    "unchangedSinceExecution": "Both underlying clients and protocol code unchanged throughout phase22."
+  },
+  "rawProvenance": [
+    {
+      "original": "mobile-regression.txt",
+      "evidence": "mobile-regression.txt",
+      "rawBytes": 10997,
+      "rawSha256": "960eba615ecebd792d6044340589399c6b432f514ca3ca7fdcb90b2c1204804e",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "mobile-regression-first-failure.txt",
+      "evidence": "mobile-regression-first-failure.txt",
+      "rawBytes": 14539,
+      "rawSha256": "25ce527c7b59ca852bf80ae82134f1514b94325b40ce58c5de98600da083c7c5",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "mobile-regression-second-failure.txt",
+      "evidence": "mobile-regression-second-failure.txt",
+      "rawBytes": 18147,
+      "rawSha256": "3ad6c6b765316f9e400e180280081f3b16c8f8702d2ec95295ff4d014654ce06",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "client-contracts.txt",
+      "evidence": "client-contracts.txt",
+      "rawBytes": 10943,
+      "rawSha256": "bcf95569cda6393d9c6bca76b108c7eb97d140ab50593e66c3516a73583c85cb",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "designer-session-before.log",
+      "evidence": "designer-session-before.txt",
+      "rawBytes": 17557,
+      "rawSha256": "a1bb375cc84635d56514897efa69681486e1c5f5637d4b0469f340af3b46f0e3",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "designer-session-after-final.log",
+      "evidence": "designer-session-after-final.txt",
+      "rawBytes": 9106,
+      "rawSha256": "710759cae367b78a343cd31498784c356fd0434e191b6ac495ff2c777287cf82",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "designer-session-editing-before.log",
+      "evidence": "designer-session-editing-before.txt",
+      "rawBytes": 14737,
+      "rawSha256": "43d1b7061032d408d744f385c5fd97bbe84d832228fe4883ef115b26ce25e870",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "designer-session-editing-after.log",
+      "evidence": "designer-session-editing-after.txt",
+      "rawBytes": 13982,
+      "rawSha256": "5e316fdea626b19d49459a08405c4546c89094bbf94a094464ca09d8de67f28a",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "designer-session-disabled-autosave.log",
+      "evidence": "designer-session-disabled-autosave.txt",
+      "rawBytes": 3627,
+      "rawSha256": "92158b6e2579254722d0bdbbae75671765339e950cabbce8edda80052111a88f",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "content-subpages-baseline-isolated.log",
+      "evidence": "content-subpages-baseline-isolated.txt",
+      "rawBytes": 242,
+      "rawSha256": "f064618d7fea63f073bdb5bc85c35ad8374a407081bc05644cd7ea66e33f8f5d",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "content-subpages-final-verified.log",
+      "evidence": "content-subpages-final-verified.txt",
+      "rawBytes": 242,
+      "rawSha256": "afa3676fb67afd7b129cb6622a8dc578fd0f00140dfd29dcd40ea30d309e0614",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "content-subpages-types-before.log",
+      "evidence": "content-subpages-types-before.txt",
+      "rawBytes": 570,
+      "rawSha256": "b56ab4897d69cf1ebfd5f93257b2a44d72b9c2ee1a68f22634d3a485380e6281",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "content-subpages-target-lint-final.log",
+      "evidence": "content-subpages-target-lint-final.txt",
+      "rawBytes": 692,
+      "rawSha256": "c0547f5fe835519d8c85420206341f76f1ccf85281062de4646f21f8f2a0cf8f",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "workspace-baseline.log",
+      "evidence": "workspace-baseline.txt",
+      "rawBytes": 9023,
+      "rawSha256": "a17b5562cb16d2cc8f473d1bc1fbd7d7487b4fa587c3a8105e665b11a35d0585",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "workspace-expanded-before-boundary-fix.log",
+      "evidence": "workspace-expanded-before-boundary-fix.txt",
+      "rawBytes": 3230,
+      "rawSha256": "476e4f61958d7e67d86df8accb329f7dc4f4245dfa01f8a1a834b2ff0216f798",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "workspace-25-final.log",
+      "evidence": "workspace-25-final.txt",
+      "rawBytes": 242,
+      "rawSha256": "9e65a85d0d528c9490410f6b8d4973db10e9ecc16cf29d809254f02fb8297910",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "workspace-related-final.log",
+      "evidence": "workspace-related-final.txt",
+      "rawBytes": 244,
+      "rawSha256": "4a62defc7681e8e1e03584f45b5df2e104b9f2ee8b4cd932fab790beff58e052",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "private-preview-before.txt",
+      "evidence": "private-preview-before.txt",
+      "rawBytes": 9745,
+      "rawSha256": "51cf4bc5948a6aacea8369c0e4c2d39f7487936dd3fddbd62d4f4fc326d9e5f4",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "private-preview-queued-before.txt",
+      "evidence": "private-preview-queued-before.txt",
+      "rawBytes": 3980,
+      "rawSha256": "fc2ac61c70536527866a0c723613ace9535d075e691dab6181a455106db1776d",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "private-preview-after.txt",
+      "evidence": "private-preview-after.txt",
+      "rawBytes": 3936,
+      "rawSha256": "382ba3de454b61ff881c8d0d155ea75f9314b92ac80b31b403a2284dfb571bff",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "mobile-guardrails.txt",
+      "evidence": "mobile-guardrails.txt",
+      "rawBytes": 319,
+      "rawSha256": "e73b7efc85c83750f5d75033fb072a29e2a316eb73176982887f9740c9c5db0c",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "staging-binding.txt",
+      "evidence": "staging-binding.txt",
+      "rawBytes": 111,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "creation-hook-references.txt",
+      "evidence": "creation-hook-references.txt",
+      "rawBytes": 7554,
+      "rawSha256": "f5c875c1a667bd84199625eb26b593e61362897d3e04c6873230acb981a8f5e6",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "private-preview-intermediate-lint.json",
+      "evidence": "private-preview-intermediate-lint.json",
+      "rawBytes": 7427,
+      "rawSha256": "53d9bbe3b35d1d0766a44637b8377d80578e9581098f211830de79863f967634",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "workspace-first-lint.log",
+      "evidence": "workspace-first-lint.txt",
+      "rawBytes": 452,
+      "rawSha256": "13edca13952043bbc65072c0938a66da8be9d20365bd34b64818b4ac10ad1374",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    },
+    {
+      "original": "workspace-target-lint.log",
+      "evidence": "workspace-target-lint.txt",
+      "rawBytes": 10675,
+      "rawSha256": "da36e6aaf1a1c031cf17e99c9ca4a3d8e2ed9e5c4a07247189c1d3b36412e45a",
+      "normalization": "UTF-8/BOM, line endings, ANSI terminal colors, trailing whitespace and final newline only."
+    }
+  ],
+  "review": "Root and independent read-only reviewer checked final three hooks, tests, call reachability, retained pending command semantics, and scope. Reviewer did not claim another test execution.",
+  "limits": [
+    "Local React DOM and synthetic network/native boundaries; not real-device or production acceptance.",
+    "No package build, installation, deployment or actual generation/deletion/payment.",
+    "Existing expected React/native-test-boundary/error-path stderr retained in mobile raw log.",
+    "Doctor not rerun: prior 20/21 and six package patch-compatibility prompts remain open.",
+    "Historic sealed HTTP input and release/device gates remain open."
+  ]
+}
