@@ -1,0 +1,21 @@
+setUpClass (__main__.EdgeResponseTests) ... ERROR
+
+======================================================================
+ERROR: setUpClass (__main__.EdgeResponseTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ops\mobile-login-theme\scripts\test-edge-response.py", line 28, in setUpClass
+    cls.original = (RELEASE / 'remote-edge.mjs').read_bytes()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\login-theme-20260909\\candidate-update\\package\\release\\34bcd68236c945dcaa6c181b1d505867\\remote-edge.mjs'
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.006s
+
+FAILED (errors=1)

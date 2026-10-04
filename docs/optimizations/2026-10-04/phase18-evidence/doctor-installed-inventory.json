@@ -1,0 +1,89 @@
+{
+  "checkedAt": "2026-10-04T13:02:32.001Z",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile",
+  "node": {
+    "version": "v24.19.0",
+    "path": "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe"
+  },
+  "pnpm": {
+    "path": "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/pnpm/package.json",
+    "installed": "11.19.0",
+    "projectExpected": "pnpm@11.9.0"
+  },
+  "packages": [
+    {
+      "name": "expo",
+      "declared": "57.0.10",
+      "installed": "57.0.10",
+      "bundledRange": null,
+      "matchesDeclared": true,
+      "matchesBundled": null
+    },
+    {
+      "name": "expo-auth-session",
+      "declared": "57.0.6",
+      "installed": "57.0.6",
+      "bundledRange": "~57.0.6",
+      "matchesDeclared": true,
+      "matchesBundled": true
+    },
+    {
+      "name": "expo-dev-client",
+      "declared": "57.0.10",
+      "installed": "57.0.10",
+      "bundledRange": "~57.0.10",
+      "matchesDeclared": true,
+      "matchesBundled": true
+    },
+    {
+      "name": "expo-secure-store",
+      "declared": "57.0.1",
+      "installed": "57.0.1",
+      "bundledRange": "~57.0.1",
+      "matchesDeclared": true,
+      "matchesBundled": true
+    },
+    {
+      "name": "expo-web-browser",
+      "declared": "57.0.2",
+      "installed": "57.0.2",
+      "bundledRange": "~57.0.2",
+      "matchesDeclared": true,
+      "matchesBundled": true
+    },
+    {
+      "name": "react",
+      "declared": "19.2.3",
+      "installed": "19.2.3",
+      "bundledRange": "19.2.3",
+      "matchesDeclared": true,
+      "matchesBundled": true
+    },
+    {
+      "name": "react-native",
+      "declared": "0.86.2",
+      "installed": "0.86.2",
+      "bundledRange": "0.86.2",
+      "matchesDeclared": true,
+      "matchesBundled": true
+    },
+    {
+      "name": "@types/react",
+      "declared": "19.2.18",
+      "installed": "19.2.18",
+      "bundledRange": null,
+      "matchesDeclared": true,
+      "matchesBundled": null
+    },
+    {
+      "name": "typescript",
+      "declared": "6.0.3",
+      "installed": "6.0.3",
+      "bundledRange": null,
+      "matchesDeclared": true,
+      "matchesBundled": null
+    }
+  ],
+  "bundledSource": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\node_modules\\expo\\bundledNativeModules.json",
+  "note": "Local bundledNativeModules does not contain expo, @types/react or typescript; null is not a compatibility pass. Online Doctor is separately recorded."
+}

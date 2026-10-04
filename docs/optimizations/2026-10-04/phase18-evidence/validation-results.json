@@ -1,0 +1,41 @@
+{
+  "baselineCommit": "a881a45144e428aa4a25f7387c77b28e8e5a3bbf",
+  "sourceCommit": "34bc795a3f8dc6176055a113a4f2dc9d0a7fd4b7",
+  "typecheck": {
+    "command": "node node_modules/typescript/bin/tsc -b --pretty false",
+    "exitCode": 0,
+    "projects": [
+      "app",
+      "node",
+      "server"
+    ],
+    "diagnostics": 0,
+    "noEmit": true
+  },
+  "unitTests": {
+    "eslintCoverage": 13,
+    "workspaceDeliveryOffline": 12,
+    "total": 25,
+    "failed": 0
+  },
+  "legacyEdgeResponseTest": {
+    "executedCases": 0,
+    "passed": false,
+    "reason": "Historical sealed remote-edge.mjs input is missing; suite failed during setup. No substitute artifact was generated."
+  },
+  "uiSourceOrAssetsChanged": false,
+  "packageOrLockfileChanged": false,
+  "nativeConfigOrRegistryChanged": false,
+  "lintRulesDisabled": false,
+  "architectureModulesChecked": 522,
+  "mobileGuardrailsPassed": true,
+  "existingMobileSizeWarnings": [
+    526,
+    513
+  ],
+  "stagingBindingPassed": true,
+  "ciWorkflowExecuted": false,
+  "installationPackageBuilt": false,
+  "deployed": false,
+  "fullProductionReleaseGatesPassed": false
+}

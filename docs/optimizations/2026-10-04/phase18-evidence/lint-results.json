@@ -1,0 +1,784 @@
+{
+  "baselineCommit": "a881a45144e428aa4a25f7387c77b28e8e5a3bbf",
+  "originalEntryFailures": [
+    "eslint .: EPERM scanning .pytest_cache (exit 2)",
+    "eslint . with Python cache ignored: EPERM scanning .tmp (exit 2)"
+  ],
+  "before": {
+    "command": "node node_modules/eslint/bin/eslint.js . --ignore-pattern **/.pytest_cache/** --ignore-pattern **/.tmp/**",
+    "files": 2201,
+    "errors": 11.0,
+    "warnings": 105.0,
+    "exitCode": 1
+  },
+  "after": {
+    "command": "node node_modules/eslint/bin/eslint.js .",
+    "files": 2224,
+    "errors": 0.0,
+    "warnings": 105.0,
+    "exitCode": 0
+  },
+  "droppedSourceFiles": [],
+  "additionalFiles": [
+    "apps/mobile/config/alipay-main-candidate.d.cts",
+    "apps/mobile/spikes/alipay-app-sdk/configuration.d.cts",
+    "ops/management/web-assets.d.mts",
+    "scripts/agent-app-upgrade.d.mts",
+    "scripts/assemble-mobile-candidate-source.d.mts",
+    "scripts/management-app-upgrade.d.mts",
+    "scripts/management-identity-package.d.mts",
+    "scripts/verify-bundle-budget.d.mts",
+    "scripts/verify-media-budget.d.mts",
+    "scripts/verify-release-evidence.d.mts",
+    "server/api/errors.d.mts",
+    "server/api/http.d.mts",
+    "server/api/routes/system-routes.d.mts",
+    "server/bootstrap.d.mts",
+    "server/candidates/agent-app-api-configuration.d.mts",
+    "server/candidates/agent-app-api-entry.d.mts",
+    "server/candidates/agent-app-experience-entry.d.mts",
+    "server/candidates/alipay-local-material.d.mts",
+    "server/candidates/designer-deployment-profile.d.mts",
+    "server/candidates/management-app-configuration.d.mts",
+    "server/candidates/private-operations-configuration.d.mts",
+    "server/candidates/private-operations-entry.d.mts",
+    "tests/unit/eslint-coverage.test.ts"
+  ],
+  "remainingDiagnostics": [
+    {
+      "file": "apps/mobile/App.tsx",
+      "line": 181,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\App.tsx:181:5\n  179 |     const destination = loginNavigation.consume(session.status, session.sessionBinding);\n  180 |     if (!destination) return;\n> 181 |     setActiveEntry(destination.entry);\n      |     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  182 |     setRouteStack([...destination.routes]);\n  183 |   }, [loginNavigation, session.status, session.sessionBinding, signingOut]);\n  184 |"
+    },
+    {
+      "file": "apps/mobile/spikes/first-party-phone-auth/src/PhoneSignInForm.tsx",
+      "line": 1,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "This rule can't verify that `export *` only exports components."
+    },
+    {
+      "file": "apps/mobile/src/features/account/useAccountWriteController.ts",
+      "line": 145,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\account\\useAccountWriteController.ts:145:5\n  143 |   useLayoutEffect(() => {\n  144 |     const session = createAccountEditSession(input.sessionBinding ?? \"\");\n> 145 |     setScope({ binding: input.sessionBinding, session });\n      |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  146 |     return () => session.dispose();\n  147 |   }, [input.sessionBinding, editingAllowed]);\n  148 |   useLayoutEffect(() => { scope?.session.setEnabled(!disabled); }, [scope, disabled]);"
+    },
+    {
+      "file": "apps/mobile/src/features/afterSales/AfterSalesScreen.tsx",
+      "line": 5,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'touchTargets' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CheckoutSections.tsx",
+      "line": 115,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'requestId' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CheckoutSections.tsx",
+      "line": 161,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'requestId' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CheckoutSections.tsx",
+      "line": 161,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'replayed' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CommerceFlowScreen.tsx",
+      "line": 74,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'inCart' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/CommerceFlowScreen.tsx",
+      "line": 74,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'onAddCart' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/useCheckoutController.ts",
+      "line": 88,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\commerce\\useCheckoutController.ts:88:5\n  86 |     preflightInFlight.current = null; actionInFlight.current = null;\n  87 |     const eligible = sessionBinding !== null && sessionBinding.length >= 16;\n> 88 |     setState(eligible ? { status: \"recovering\" } : { status: \"idle\" });\n     |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  89 |     setHasPendingCreate(eligible);\n  90 |     setScope(eligible ? { binding: sessionBinding, active: () => active,\n  91 |       repository: createSessionBoundCommerceCheckoutRepository(mobileApi, sessionBinding, () => active ? sessionBinding : null, {"
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/useCommerceMutationController.ts",
+      "line": 77,
+      "severity": 1,
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "The ref value 'lifetime.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'lifetime.current' to a variable inside the effect, and use that variable in the cleanup function."
+    },
+    {
+      "file": "apps/mobile/src/features/commerce/useCommerceReads.ts",
+      "line": 52,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\commerce\\useCommerceReads.ts:52:5\n  50 |       setBound(current => current.scope === scope ? { ...current, value: content(data) } : current);\n  51 |     } };\n> 52 |     setBound(previous => ({ key, identity, scope, value: previous.identity === identity ? previous.value : { status: \"loading\" } }));\n     |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  53 |     void read(repository).then(data => {\n  54 |       if (current() && revision === 0) { loaded = true; setBound({ key, identity, scope, value: content(data) }); }\n  55 |     }).catch((error: unknown) => {"
+    },
+    {
+      "file": "apps/mobile/src/features/content/ContentFlowScreen.tsx",
+      "line": 52,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\content\\ContentFlowScreen.tsx:52:5\n  50 |   const hasResults = normalized.length > 0 && !empty && !error && !loading;\n  51 |   useEffect(() => {\n> 52 |     setExpanded(false);\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  53 |     if (!normalized || empty || error) { setLoading(false); return; }\n  54 |     setLoading(true);\n  55 |     const timer = setTimeout(() => setLoading(false), 280);"
+    },
+    {
+      "file": "apps/mobile/src/features/content/CreatorDetailScreen.tsx",
+      "line": 24,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/content/PublicEntityDetailScreen.tsx",
+      "line": 13,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/content/usePublicContentFeed.ts",
+      "line": 57,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\content\\usePublicContentFeed.ts:57:5\n  55 |     paginationInFlight.current = null;\n  56 |     acceptedAuthorityRevision.current = 0;\n> 57 |     setResult({ scope, state: publicReadLoading });\n     |     ^^^^^^^^^ Avoid calling setState() directly within an effect\n  58 |     if (!activity.active) return () => { scopeRef.current = \"closed\"; };\n  59 |     void settlePublicRead(async () => {\n  60 |       if (mode === \"following\" && session.status !== \"authenticated\") {"
+    },
+    {
+      "file": "apps/mobile/src/features/create/AiDesignDraftWorkspace.tsx",
+      "line": 19,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\create\\AiDesignDraftWorkspace.tsx:19:5\n  17 |   const [editor, setEditor] = useState<Editor>({ id: null, version: null, prompt: \"\", dirty: false });\n  18 |   useLayoutEffect(() => {\n> 19 |     setEditor(previous => {\n     |     ^^^^^^^^^ Avoid calling setState() directly within an effect\n  20 |       if (previous.id !== state.sessionId || !previous.dirty || previous.prompt === view.prompt) {\n  21 |         if (previous.id === state.sessionId && previous.version === view.version && previous.prompt === view.prompt && !previous.dirty) return previous;\n  22 |         return { id: state.sessionId, version: view.version, prompt: view.prompt, dirty: false };"
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateAngleRail.tsx",
+      "line": 8,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateCanvasPreview.tsx",
+      "line": 7,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateConversation.tsx",
+      "line": 65,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreateConversation.tsx",
+      "line": 139,
+      "severity": 1,
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useLayoutEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked."
+    },
+    {
+      "file": "apps/mobile/src/features/create/CreatePanels.tsx",
+      "line": 28,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/create/useAiDesignDraft.ts",
+      "line": 22,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\create\\useAiDesignDraft.ts:22:5\n  20 |   useLayoutEffect(() => {\n  21 |     let active = true;\n> 22 |     setSnapshot({ binding, state: initialAiDesignDraftState });\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  23 |     if (!binding || binding.length < 16) { setScope(null); return () => { active = false; }; }\n  24 |     const controller = createAiDesignDraftController({ client: activity.client, sessionBinding: binding, currentSessionBinding: () => active ? binding : null });\n  25 |     let pending: Promise<unknown> | undefined;"
+    },
+    {
+      "file": "apps/mobile/src/features/create/useAiDesignList.ts",
+      "line": 17,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\create\\useAiDesignList.ts:17:5\n  15 |   useLayoutEffect(() => {\n  16 |     let active = true;\n> 17 |     setSnapshot({ binding, state: initialAiDesignListState });\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  18 |     if (!binding || binding.length < 16) { setScope(null); return () => { active = false; }; }\n  19 |     const controller = createAiDesignListController({ client: activity.client, binding, currentBinding: () => active ? binding : null });\n  20 |     setScope({ controller, binding, active: () => active });"
+    },
+    {
+      "file": "apps/mobile/src/features/create/useShopTemplates.ts",
+      "line": 36,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\create\\useShopTemplates.ts:36:5\n  34 |     const current = {}; owner.current = current;\n  35 |     loading.current = !requiresLogin;\n> 36 |     setState({ items: [], nextCursor: null, loading: !requiresLogin, error: null });\n     |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  37 |     if (!requiresLogin) void read().then(page => {\n  38 |       if (owner.current === current) setState({ ...page, loading: false, error: null });\n  39 |     }).catch(() => {"
+    },
+    {
+      "file": "apps/mobile/src/features/creation/CreationFlowScreen.tsx",
+      "line": 45,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\creation\\CreationFlowScreen.tsx:45:5\n  43 |     if (route === \"production-check\") return;\n  44 |     cancelTimeout(\"optimize\");\n> 45 |     setOptimizing(false);\n     |     ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  46 |   }, [cancelTimeout, route]);\n  47 |\n  48 |   if (route === \"ai-results\") {"
+    },
+    {
+      "file": "apps/mobile/src/features/discover/PublicDiscoverScreen.tsx",
+      "line": 31,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\discover\\PublicDiscoverScreen.tsx:31:21\n  29 |   const [resume,setResume]=useState<{scope:string;id:string}|null>(null);\n  30 |   if(resume&&resume.scope!==resumeScope)setResume(null);\n> 31 |   useEffect(() => { setProductMode(null); }, [mode, session.sessionBinding, session.status]);\n     |                     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  32 |   const resumeContentId=resume?.scope===resumeScope?resume.id:null;\n  33 |   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);\n  34 |   const refresh=()=>{setResume(null);feed.retry();};"
+    },
+    {
+      "file": "apps/mobile/src/features/history/ViewingHistoryScreen.tsx",
+      "line": 56,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/market/ConnectedMarketScreen.tsx",
+      "line": 2,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'TextInput' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/ConnectedMarketScreen.tsx",
+      "line": 124,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'onOpenProduct' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/ConnectedMarketScreen.tsx",
+      "line": 124,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'experiencePagination' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 32,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'ProductDetailRow' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 167,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'requestId' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 167,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'traceId' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+      "line": 202,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'VariantSectionHeader' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/market/useMarketCatalog.ts",
+      "line": 73,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\market\\useMarketCatalog.ts:73:5\n  71 |       return undefined;\n  72 |     }\n> 73 |     setState(publicReadLoading);\n     |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  74 |     if (!activity.active) return () => { scopeRef.current = \"closed\"; };\n  75 |     let active = true;\n  76 |     void settlePublicRead(async () => {"
+    },
+    {
+      "file": "apps/mobile/src/features/profile/ProfileScreen.tsx",
+      "line": 27,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'copy' is assigned a value but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/profile/ProfileScreen.tsx",
+      "line": 190,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'SettingsGlyph' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "line": 82,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\profile\\useNotificationCenter.ts:82:5\n  80 |     scopeRef.current=scope;\n  81 |     pageInFlight.current=false;pageOwner.current=null;readInFlight.current=false;readOwner.current=null;preferenceInFlight.current=false;preferenceOwner.current=null;\n> 82 |     setSnapshot({scope,state:{status:\"loading\"},preferences:null});\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  83 |     const paused=failure(new MobileApiError({kind:\"cancelled\",code:\"SCREEN_NOT_ACTIVE\",message:zhCN.screenFocus.unconfirmed}),zhCN.screenFocus.unconfirmed);\n  84 |     if(pendingRead.current)setReadMutationState({scope,value:{status:\"error\",failure:paused}});\n  85 |     if(pendingPreferences.current)setPreferenceMutationState({scope,value:{status:\"error\",failure:paused}});"
+    },
+    {
+      "file": "apps/mobile/src/features/publication/useOwnedContentPublications.ts",
+      "line": 58,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\publication\\useOwnedContentPublications.ts:58:5\n  56 |     paginationInFlight.current = false;\n  57 |     paginationOwner.current = null;\n> 58 |     setSnapshot({ scope, state: { status: \"loading\" } });\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  59 |     if (!activity.active || session.status !== \"authenticated\") return () => { active = false; };\n  60 |     void ownedContent.listPublicationPage({ limit: 20 }).then((read) => {\n  61 |       if (!active || scopeRef.current !== scope) return;"
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioPanels.tsx",
+      "line": 21,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioPanels.tsx",
+      "line": 27,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioProductMiniCard.tsx",
+      "line": 21,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\studio\\StudioProductMiniCard.tsx:21:18\n  19 |   const copy = createStudioOverlays.products;\n  20 |   useEffect(() => {\n> 21 |     if (visible) setRendered(true);\n     |                  ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  22 |     const animation = Animated.timing(progress, {\n  23 |       toValue: visible ? 1 : 0,\n  24 |       duration: reduced ? 0 : visible ? motion.standardNavigation : motion.quickFeedback,"
+    },
+    {
+      "file": "apps/mobile/src/features/studio/StudioSceneSources.tsx",
+      "line": 9,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/features/studio/useStudioTryOn.ts",
+      "line": 54,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\features\\studio\\useStudioTryOn.ts:54:7\n  52 |       let active = true;\n  53 |       const abort = new AbortController();\n> 54 |       setRestoredWorkDisplay(true);\n     |       ^^^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  55 |       void live.client.displaySource(taskReference(live.client.accountId, live.task), abort.signal).then(value => {\n  56 |         if (!active || edited.current) return;\n  57 |         initialized.current = true; setSourceReady(true); setRestoredSource(value); setWorkId(value.workId);"
+    },
+    {
+      "file": "apps/mobile/src/platform/auth/MobileSessionProvider.tsx",
+      "line": 449,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/src/platform/navigation/ScreenFocus.tsx",
+      "line": 13,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\platform\\navigation\\ScreenFocus.tsx:13:5\n  11 |   const [foreground, setForeground] = useState(AppState.currentState === \"active\");\n  12 |   useLayoutEffect(() => {\n> 13 |     setForeground(AppState.currentState === \"active\");\n     |     ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  14 |     const subscription = AppState.addEventListener(\"change\", state => setForeground(state === \"active\"));\n  15 |     return () => subscription.remove();\n  16 |   }, []);"
+    },
+    {
+      "file": "apps/mobile/src/shared/commerce/commerceOrderAuthority.ts",
+      "line": 43,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_image' is defined but never used."
+    },
+    {
+      "file": "apps/mobile/src/shared/layout/useKeyboardVisible.ts",
+      "line": 10,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\shared\\layout\\useKeyboardVisible.ts:10:5\n   8 |     const show = Keyboard.addListener(Platform.OS === \"ios\" ? \"keyboardWillShow\" : \"keyboardDidShow\", () => setVisible(true));\n   9 |     const hide = Keyboard.addListener(Platform.OS === \"ios\" ? \"keyboardWillHide\" : \"keyboardDidHide\", () => setVisible(false));\n> 10 |     setVisible(Keyboard.isVisible());\n     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect\n  11 |     return () => { show.remove(); hide.remove(); };\n  12 |   }, []);\n  13 |   return visible;"
+    },
+    {
+      "file": "apps/mobile/src/shared/ui/ShareSheet.tsx",
+      "line": 30,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\src\\shared\\ui\\ShareSheet.tsx:30:19\n  28 |   const [notice, setNotice] = useState(\"\");\n  29 |   useEffect(() => {\n> 30 |     if (!visible) setNotice(\"\");\n     |                   ^^^^^^^^^ Avoid calling setState() directly within an effect\n  31 |   }, [visible]);\n  32 |\n  33 |   return ("
+    },
+    {
+      "file": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "line": 22,
+      "severity": 1,
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useEffect has a missing dependency: 'onLayout'. Either include it or remove the dependency array. If 'onLayout' changes too often, find the parent component that defines it and wrap that definition in useCallback."
+    },
+    {
+      "file": "apps/mobile/tests/content-subpages-presentation.test.tsx",
+      "line": 32,
+      "severity": 1,
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useEffect has a missing dependency: 'onShow'. Either include it or remove the dependency array. If 'onShow' changes too often, find the parent component that defines it and wrap that definition in useCallback."
+    },
+    {
+      "file": "apps/mobile/tests/discover-market-presentation.test.tsx",
+      "line": 32,
+      "severity": 1,
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useEffect has a missing dependency: 'onShow'. Either include it or remove the dependency array. If 'onShow' changes too often, find the parent component that defines it and wrap that definition in useCallback."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 3,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 4,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 10,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 17,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 21,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 29,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 30,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 40,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 52,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 65,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 69,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 70,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 71,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 79,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "apps/mobile/tests/native-test-boundary.tsx",
+      "line": 89,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/StoreApplicationPage.tsx",
+      "line": 68,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\components\\StoreApplicationPage.tsx:68:26\n  66 |   }, [onStoreChanged]);\n  67 |\n> 68 |   useEffect(() => { void load(); }, [load]);\n     |                          ^^^^ Avoid calling setState() directly within an effect\n  69 |\n  70 |   const update = <K extends keyof StoreApplicationInput>(key: K, value: StoreApplicationInput[K]) => {\n  71 |     setForm(current => ({ ...current, [key]: value }));"
+    },
+    {
+      "file": "src/app/components/ui/badge.tsx",
+      "line": 46,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/ui/button.tsx",
+      "line": 58,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/ui/carousel.tsx",
+      "line": 98,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\components\\ui\\carousel.tsx:98:5\n   96 |   React.useEffect(() => {\n   97 |     if (!api) return;\n>  98 |     onSelect(api);\n      |     ^^^^^^^^ Avoid calling setState() directly within an effect\n   99 |     api.on(\"reInit\", onSelect);\n  100 |     api.on(\"select\", onSelect);\n  101 |"
+    },
+    {
+      "file": "src/app/components/ui/form.tsx",
+      "line": 160,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/ui/navigation-menu.tsx",
+      "line": 167,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/ui/sidebar.tsx",
+      "line": 611,
+      "severity": 1,
+      "rule": "react-hooks/purity",
+      "message": "Error: Cannot call impure function during render\n\n`Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\components\\ui\\sidebar.tsx:611:26\n  609 |   // Random width between 50 to 90%.\n  610 |   const width = React.useMemo(() => {\n> 611 |     return `${Math.floor(Math.random() * 40) + 50}%`;\n      |                          ^^^^^^^^^^^^^ Cannot call impure function\n  612 |   }, []);\n  613 |\n  614 |   return ("
+    },
+    {
+      "file": "src/app/components/ui/sidebar.tsx",
+      "line": 725,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/ui/toggle.tsx",
+      "line": 47,
+      "severity": 1,
+      "rule": "react-refresh/only-export-components",
+      "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+    },
+    {
+      "file": "src/app/components/ui/use-mobile.ts",
+      "line": 16,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\components\\ui\\use-mobile.ts:16:5\n  14 |     };\n  15 |     mql.addEventListener(\"change\", onChange);\n> 16 |     setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  17 |     return () => mql.removeEventListener(\"change\", onChange);\n  18 |   }, []);\n  19 |"
+    },
+    {
+      "file": "src/app/features/creation/TemplateFirstCreatePage.tsx",
+      "line": 507,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'setDesignMode' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/creation/TemplateFirstCreatePage.tsx",
+      "line": 777,
+      "severity": 1,
+      "rule": "react-hooks/purity",
+      "message": "Error: Cannot call impure function during render\n\n`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\features\\creation\\TemplateFirstCreatePage.tsx:777:19\n  775 |       : submittedPrompt;\n  776 |     const userItem: AiConversationItem = {\n> 777 |       id: `user-${Date.now()}`,\n      |                   ^^^^^^^^^^ Cannot call impure function\n  778 |       role: \"user\",\n  779 |       content: submittedPrompt,\n  780 |       quote: quoteContent || undefined,"
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 114,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'contentTabs' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 229,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'filteredPosts' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 230,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'showProductModules' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 231,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'showSceneModules' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 232,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'sceneInspirations' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 237,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'featuredPosts' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 241,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'communityShares' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 244,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'storyCreators' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 326,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\features\\discover\\DiscoverPage.tsx:326:25\n  324 |   }, []);\n  325 |   useEffect(() => {\n> 326 |     if (hasFlowOverlay) setGestureStart(null);\n      |                         ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  327 |   }, [hasFlowOverlay]);\n  328 |   useEffect(() => {\n  329 |     const video = storyVideoRef.current;"
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 394,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openPublish' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 401,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'kindLabel' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 718,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'renderShareCard' is assigned a value but never used."
+    },
+    {
+      "file": "src/app/features/discover/DiscoverPage.tsx",
+      "line": 927,
+      "severity": 1,
+      "rule": "react-hooks/static-components",
+      "message": "Error: Cannot create components during render\n\nComponents created during render will reset their state each time they are created. Declare components outside of render.\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\features\\discover\\DiscoverPage.tsx:927:16\n  925 |               </div>\n  926 |\n> 927 |               <RelatedProductSheet state={heroSheetState} setState={setHeroSheetState} products={currentProducts} variant=\"hero\" />\n      |                ^^^^^^^^^^^^^^^^^^^ This component is created during render\n  928 |             </div>\n  929 |           </section>\n  930 |         )}\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\features\\discover\\DiscoverPage.tsx:416:31\n  414 |   ];\n  415 |\n> 416 |   const RelatedProductSheet = ({ state, setState, products, variant = \"compact\" }: { state: SheetState; setState: (state: SheetState) => void; products: ProductItem[]; variant?: \"hero\" | \"compact\" }) => {\n      |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 417 |     const [dragStartY, setDragStartY] = useState<number | null>(null);\n      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 418 |     const [productIndex, setProductIndex] = useState(0);\n      …\n      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 585 |     );\n      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 586 |   };\n      | ^^^^ The component is created during render here\n  587 |\n  588 |   const ProductCard = ({ item }: { item: ShareItem }) => {\n  589 |     const product = item.product;"
+    },
+    {
+      "file": "src/app/features/display/DisplayPage.tsx",
+      "line": 286,
+      "severity": 1,
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\src\\app\\features\\display\\DisplayPage.tsx:286:5\n  284 |\n  285 |   useEffect(() => {\n> 286 |     setDisplayAngle(\"front\");\n      |     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  287 |   }, [primaryWork?.id]);\n  288 |\n  289 |   const toggleWorkSelection = (work: DisplayWork) => {"
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 21,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_client' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 21,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_input' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 28,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_client' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 28,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_input' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 38,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_client' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 38,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_input' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 51,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_client' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 51,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_input' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 56,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_client' is defined but never used."
+    },
+    {
+      "file": "tests/unit/eas-ios-single-build.test.ts",
+      "line": 56,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_input' is defined but never used."
+    },
+    {
+      "file": "tests/unit/mobile-candidate-admin-identity.test.ts",
+      "line": 47,
+      "severity": 1,
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_description' is defined but never used."
+    }
+  ]
+}

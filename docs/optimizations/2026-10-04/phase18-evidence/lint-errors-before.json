@@ -1,0 +1,79 @@
+[
+  {
+    "file": "apps\\mobile\\scripts\\export-control-glyphs.mjs",
+    "line": 23,
+    "severity": 2,
+    "rule": "no-unused-vars",
+    "message": "'key' is defined but never used."
+  },
+  {
+    "file": "apps\\mobile\\spikes\\alipay-app-sdk\\app.config.mjs",
+    "line": 1,
+    "severity": 2,
+    "rule": null,
+    "message": "Parsing error: Unexpected token with"
+  },
+  {
+    "file": "ops\\designer-workspace\\verify-api-extra.mjs",
+    "line": 1,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'readFileSync' is not defined."
+  },
+  {
+    "file": "ops\\designer-workspace\\verify-api-extra.mjs",
+    "line": 1,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'join' is not defined."
+  },
+  {
+    "file": "ops\\designer-workspace\\verify-api-extra.mjs",
+    "line": 1,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'root' is not defined."
+  },
+  {
+    "file": "ops\\designer-workspace\\verify-api-extra.mjs",
+    "line": 2,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'requireValue' is not defined."
+  },
+  {
+    "file": "ops\\designer-workspace\\verify-api-extra.mjs",
+    "line": 2,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'createHash' is not defined."
+  },
+  {
+    "file": "ops\\designer-workspace\\verify-api-extra.mjs",
+    "line": 4,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'requireValue' is not defined."
+  },
+  {
+    "file": "ops\\mobile-login-theme\\ido-consumer\\login\\resources\\js\\ido-login.js",
+    "line": 5,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'document' is not defined."
+  },
+  {
+    "file": "ops\\mobile-login-theme\\ido-consumer\\login\\resources\\js\\ido-login.js",
+    "line": 10,
+    "severity": 2,
+    "rule": "no-undef",
+    "message": "'document' is not defined."
+  },
+  {
+    "file": "ops\\mobile-login-theme\\scripts\\test-edge-response-http.mjs",
+    "line": 25,
+    "severity": 2,
+    "rule": "no-unused-vars",
+    "message": "'_chunk' is assigned a value but never used."
+  }
+]

@@ -1,0 +1,41 @@
+Running 21 checks on your project...
+16/21 checks passed. 5 checks failed. Possible issues detected:
+Use the --verbose flag to see more details about passed checks.
+
+✖ Check npm/yarn versions
+Warning: Could not determine npm version. Make sure your version is >= 3.0.0 - we recommend latest.
+Advice:
+Update your package manager to a supported version.
+
+✖ Check that native modules do not use incompatible support packages
+✖ Check for legacy global CLI installed locally
+✖ Check that @expo/vector-icons package is not installed together with other potentially conflicting icon packages.
+✖ Check that packages match versions required by installed Expo SDK
+
+🔧 Patch version mismatches
+package            expected  found
+expo               ~57.0.26  57.0.10
+expo-auth-session  ~57.0.13  57.0.6
+expo-dev-client    ~57.0.19  57.0.10
+expo-secure-store  ~57.0.4   57.0.1
+expo-web-browser   ~57.0.3   57.0.2
+react-native       0.86.3    0.86.2
+
+Changelogs:
+- expo-auth-session → https://github.com/expo/expo/blob/sdk-57/packages/expo-auth-session/CHANGELOG.md
+- expo-dev-client → https://github.com/expo/expo/blob/sdk-57/packages/expo-dev-client/CHANGELOG.md
+- expo-secure-store → https://github.com/expo/expo/blob/sdk-57/packages/expo-secure-store/CHANGELOG.md
+- expo-web-browser → https://github.com/expo/expo/blob/sdk-57/packages/expo-web-browser/CHANGELOG.md
+
+6 packages out of date.
+Advice:
+Use 'npx expo install --check' to review and upgrade your dependencies.
+To ignore specific packages, add them to "expo.install.exclude" in package.json. Learn more: https://expo.fyi/dependency-validation
+
+Unexpected error while running 'Check that native modules do not use incompatible support packages' check:
+Error: Failed to find dependency tree for @unimodules/core: spawn npm ENOENT
+Unexpected error while running 'Check for legacy global CLI installed locally' check:
+Error: Failed to find dependency tree for expo-cli: spawn npm ENOENT
+Unexpected error while running 'Check that @expo/vector-icons package is not installed together with other potentially conflicting icon packages.' check:
+Error: Failed to find dependency tree for @react-native-vector-icons/common: spawn npm ENOENT
+5 checks failed, indicating possible issues with the project.

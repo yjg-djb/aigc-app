@@ -1,0 +1,9 @@
+{
+  "ciNode": "24.19.0",
+  "localValidatedNode": "v24.19.0",
+  "nodeEngine": ">=24.14 <25",
+  "ciPnpm": "11.9.0",
+  "packageManager": "pnpm@11.9.0",
+  "yamlParsed": true,
+  "workflowExecuted": false
+}

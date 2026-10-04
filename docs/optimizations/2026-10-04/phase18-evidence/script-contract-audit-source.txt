@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+
+const root = process.argv[2];
+const output = dirname(fileURLToPath(import.meta.url));
+const baseline = 'a881a45144e428aa4a25f7387c77b28e8e5a3bbf';
+const require = createRequire(join(root, 'package.json'));
+const { ESLint } = require('eslint');
+const eslint = new ESLint({ cwd: root });
+const hash = value => createHash('sha256').update(value).digest('hex');
+const read = relative => readFile(join(root, relative), 'utf8');
+const normalizeLines = value => value.replace(/\r\n/g, '\n');
+const before = relative => execFileSync('git', ['show', `${baseline}:${relative}`], { cwd: root, encoding: 'utf8' });
+
+const glyphPath = 'apps/mobile/scripts/export-control-glyphs.mjs';
+const glyphBefore = normalizeLines(before(glyphPath)), glyphAfter = normalizeLines(await read(glyphPath));
+const expression = source => source.match(/^const paths = (.+);$/m)?.[1];
+assert.ok(expression(glyphBefore));
+assert.ok(expression(glyphAfter));
+assert.equal(glyphBefore.replace(expression(glyphBefore), expression(glyphAfter)), glyphAfter);
+const { __iconNode } = await import(pathToFileURL(join(root, 'node_modules/lucide-react/dist/esm/icons/store.js')).href);
+const render = source => vm.runInNewContext(expression(source), { __iconNode });
+const oldPaths = render(glyphBefore), newPaths = render(glyphAfter);
+assert.equal(oldPaths, newPaths);
+assert.ok(!newPaths.includes('key='));
+
+const edgePath = 'ops/mobile-login-theme/scripts/test-edge-response-http.mjs';
+const edgeBefore = normalizeLines(before(edgePath)), edgeAfter = normalizeLines(await read(edgePath));
+assert.equal(edgeBefore.replace('for await (const _chunk of request) { /* consume test request only */ }',
+  'for await (const chunk of request) { void chunk; /* consume test request only */ }'), edgeAfter);
+const loop = source => source.match(/for await \(const (?:_chunk|chunk) of request\) \{[^\n]+\}/)?.[0];
+async function consume(source, failure) {
+  const events = [];
+  async function* request() {
+    try {
+      events.push('first'); yield Buffer.from('first');
+      if (failure) throw Error('synthetic request failed');
+      events.push('second'); yield Buffer.from('second');
+    } finally { events.push('closed'); }
+  }
+  const run = vm.runInNewContext(`(async request => { ${loop(source)} })`);
+  try { await run(request()); events.push('completed'); }
+  catch (error) { events.push(error.message); }
+  return events;
+}
+for (const failure of [false, true]) assert.deepEqual(await consume(edgeBefore, failure), await consume(edgeAfter, failure));
+
+const parentRelative = '.tmp/designer-flow-7fe4a77f5535/source/api/verify-api.mjs';
+const parent = await read(parentRelative);
+const parentDigest = '1a5f0e2edabc784dfe8f50810055ae49457eacff8f3404be612124f4cfdc2695';
+assert.equal(hash(parent), parentDigest);
+const fragmentPath = 'ops/designer-workspace/verify-api-extra.mjs';
+const originalFragment = normalizeLines(before(fragmentPath)), fragment = normalizeLines(await read(fragmentPath));
+assert.equal(fragment.slice(fragment.indexOf('const operator =')), originalFragment);
+const declarations = fragment.match(/\/\* global [^*]+\*\//g);
+assert.equal(declarations.length, 1);
+const dependencies = ['readFileSync', 'join', 'root', 'requireValue', 'createHash'];
+assert.deepEqual(declarations[0].match(/\b\w+(?=:readonly)/g), dependencies);
+const cleaned = fragment.replace(declarations[0], '');
+const insertion = 'console.log(JSON.stringify(';
+assert.equal(parent.split(insertion).length - 1, 1);
+assert.equal(parent.split('files: found.size, schemaChecksum:').length - 1, 1);
+const operator = execFileSync('git', ['show', 'fc06ed76c98b7c72bf79a0f83b9e37302a7f4a10:ops/designer-workspace/schema-operation.mjs'], { cwd: root });
+const assembled = parent.replace(insertion, cleaned.replace('__OPERATOR_SHA__', hash(operator)) + '\n' + insertion)
+  .replace('files: found.size, schemaChecksum:', 'files: found.size, workspaceSchemaChecksum: workspace.designerWorkspaceChecksum, workspaceOperatorVerified: true, schemaChecksum:');
+assert.ok(!assembled.includes('/* global'));
+const virtualPath = join(root, 'ops/designer-workspace/verify-api-assembled.audit.mjs');
+const cleanResult = await eslint.lintText(assembled, { filePath: virtualPath });
+assert.deepEqual(cleanResult.flatMap(result => result.messages), []);
+const misspelled = assembled.replace('const operator = readFileSync(', 'const operator = readFileSyncc(');
+const rejected = await eslint.lintText(misspelled, { filePath: virtualPath });
+const undefinedNames = rejected.flatMap(result => result.messages).filter(message => message.ruleId === 'no-undef');
+assert.equal(undefinedNames.length, 1);
+assert.match(undefinedNames[0].message, /readFileSyncc/);
+const report = {
+  baseline,
+  glyphs: { sourceUnchangedExceptExpression: true, lucideStorePathOutputEquivalent: true, pathSha256: hash(newPaths), assetsWritten: false },
+  edge: { onlyUnusedBindingChanged: true, consumptionAndFailureEquivalent: true },
+  fragment: { pinnedParentSha256: parentDigest, dependencies, runtimeSourceUnchanged: true,
+    assembledWithoutGlobalsLintErrors: 0, assembledWithoutGlobalsLintWarnings: 0,
+    misspelledIdentifierRejected: undefinedNames[0].message },
+  externalNetworkAccessed: false, deliveryRun: false, packagesBuilt: false,
+};
+await writeFile(join(output, 'script-contract-audit.json'), JSON.stringify(report, null, 2) + '\n');
+console.log(JSON.stringify(report));

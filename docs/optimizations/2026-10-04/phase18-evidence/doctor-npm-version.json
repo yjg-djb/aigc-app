@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-10-04T13:01:58.944Z",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile",
+  "executable": "C:\\WINDOWS\\system32\\cmd.exe",
+  "args": [
+    "/d",
+    "/s",
+    "/c",
+    "npm --version"
+  ],
+  "nodeVersion": "v24.19.0",
+  "toolVersions": {
+    "npm": "11.6.2",
+    "doctor": "1.20.2"
+  },
+  "toolPaths": {
+    "npmPackage": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/f54a76b1c96d92ad5e6c9af29106f5df/mta8x2eh-njw/node_modules/npm",
+    "npmShim": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/f54a76b1c96d92ad5e6c9af29106f5df/mta8x2eh-njw/node_modules/.bin",
+    "doctorPackage": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/5b29a18e487c07349d79457044a45a37/mt8lvmcu-pes/node_modules/expo-doctor",
+    "expoCli": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\node_modules\\expo\\bin\\cli"
+  },
+  "environment": {
+    "CI": "1",
+    "EXPO_NO_DOTENV": "1",
+    "EXPO_NO_TELEMETRY": "1",
+    "MOBILE_ENV": "development",
+    "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
+    "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
+    "MOBILE_APP_SCHEME": "fcztcx",
+    "MOBILE_DEVELOPMENT_CLIENT": "true",
+    "npm_config_offline": "true",
+    "npm_config_update_notifier": "false",
+    "npm_config_logs_max": "0"
+  },
+  "exitCode": 0,
+  "signal": null,
+  "stdout": "11.6.2\n",
+  "stderr": "",
+  "error": null
+}

@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-10-04T13:06:00.073Z",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "executable": "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+  "nodeVersion": "v24.19.0",
+  "args": [
+    "C:\\Users\\pp\\AppData\\Local\\pnpm-cache\\dlx\\a5370029657c293a53ae5f30de654b21\\mttns0vm-88c\\node_modules\\pnpm\\bin\\pnpm.mjs",
+    "--version"
+  ],
+  "packagePath": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/a5370029657c293a53ae5f30de654b21/mttns0vm-88c/node_modules/pnpm/package.json",
+  "packageRealPath": "C:\\Users\\pp\\AppData\\Local\\pnpm\\store\\v11\\links\\@\\pnpm\\11.9.0\\f80eb40cc3f42f171d98d3d35ff673040d259b9f485d524198b21f3f2ab865c0\\node_modules\\pnpm\\package.json",
+  "entryRealPath": "C:\\Users\\pp\\AppData\\Local\\pnpm\\store\\v11\\links\\@\\pnpm\\11.9.0\\f80eb40cc3f42f171d98d3d35ff673040d259b9f485d524198b21f3f2ab865c0\\node_modules\\pnpm\\bin\\pnpm.mjs",
+  "entrySha256": "ff3224d46b47fbb24a7e9fe15fededef7e00892d07d4e376b6762d4899906bfd",
+  "declaredPackageName": "pnpm",
+  "declaredPackageVersion": "11.9.0",
+  "environment": {
+    "CI": "1",
+    "pnpm_config_pm_on_fail": "ignore",
+    "npm_config_offline": "true",
+    "npm_config_update_notifier": "false"
+  },
+  "exitCode": 0,
+  "signal": null,
+  "stdout": "11.9.0\n",
+  "stderr": "",
+  "error": null
+}

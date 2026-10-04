@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-10-04T12:58:58.324Z",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile",
+  "executable": "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+  "nodeVersion": "v24.19.0",
+  "args": [
+    "node_modules/expo/bin/cli",
+    "--version"
+  ],
+  "environment": {
+    "CI": "1",
+    "EXPO_OFFLINE": "1",
+    "EXPO_NO_DOTENV": "1",
+    "EXPO_NO_TELEMETRY": "1",
+    "MOBILE_ENV": "development",
+    "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
+    "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
+    "MOBILE_APP_SCHEME": "fcztcx",
+    "MOBILE_DEVELOPMENT_CLIENT": "true"
+  },
+  "exitCode": 0,
+  "signal": null,
+  "stdout": "57.0.14\n",
+  "stderr": "",
+  "error": null
+}

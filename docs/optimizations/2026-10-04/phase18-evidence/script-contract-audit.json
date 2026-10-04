@@ -1,0 +1,30 @@
+{
+  "baseline": "a881a45144e428aa4a25f7387c77b28e8e5a3bbf",
+  "glyphs": {
+    "sourceUnchangedExceptExpression": true,
+    "lucideStorePathOutputEquivalent": true,
+    "pathSha256": "6894c6a2ab0ef055f8a30ac122f4131c29b65b8e4324e9e2bf7da554421ac241",
+    "assetsWritten": false
+  },
+  "edge": {
+    "onlyUnusedBindingChanged": true,
+    "consumptionAndFailureEquivalent": true
+  },
+  "fragment": {
+    "pinnedParentSha256": "1a5f0e2edabc784dfe8f50810055ae49457eacff8f3404be612124f4cfdc2695",
+    "dependencies": [
+      "readFileSync",
+      "join",
+      "root",
+      "requireValue",
+      "createHash"
+    ],
+    "runtimeSourceUnchanged": true,
+    "assembledWithoutGlobalsLintErrors": 0,
+    "assembledWithoutGlobalsLintWarnings": 0,
+    "misspelledIdentifierRejected": "'readFileSyncc' is not defined."
+  },
+  "externalNetworkAccessed": false,
+  "deliveryRun": false,
+  "packagesBuilt": false
+}

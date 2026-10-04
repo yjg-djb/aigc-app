@@ -1,0 +1,39 @@
+{
+  "checkedAt": "2026-10-04T13:02:09.030Z",
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile",
+  "executable": "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+  "args": [
+    "C:\\Users\\pp\\AppData\\Local\\pnpm-cache\\dlx\\5b29a18e487c07349d79457044a45a37\\mt8lvmcu-pes\\node_modules\\expo-doctor\\bin\\expo-doctor.js",
+    ".",
+    "--verbose"
+  ],
+  "nodeVersion": "v24.19.0",
+  "toolVersions": {
+    "npm": "11.6.2",
+    "doctor": "1.20.2"
+  },
+  "toolPaths": {
+    "npmPackage": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/f54a76b1c96d92ad5e6c9af29106f5df/mta8x2eh-njw/node_modules/npm",
+    "npmShim": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/f54a76b1c96d92ad5e6c9af29106f5df/mta8x2eh-njw/node_modules/.bin",
+    "doctorPackage": "C:/Users/pp/AppData/Local/pnpm-cache/dlx/5b29a18e487c07349d79457044a45a37/mt8lvmcu-pes/node_modules/expo-doctor",
+    "expoCli": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\apps\\mobile\\node_modules\\expo\\bin\\cli"
+  },
+  "environment": {
+    "CI": "1",
+    "EXPO_NO_DOTENV": "1",
+    "EXPO_NO_TELEMETRY": "1",
+    "MOBILE_ENV": "development",
+    "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
+    "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
+    "MOBILE_APP_SCHEME": "fcztcx",
+    "MOBILE_DEVELOPMENT_CLIENT": "true",
+    "npm_config_offline": "true",
+    "npm_config_update_notifier": "false",
+    "npm_config_logs_max": "0"
+  },
+  "exitCode": 1,
+  "signal": null,
+  "stdout": "expo-doctor: v1.20.2\nRunning 21 checks on your project...\n✔ Check that local environment files are not committed\n✔ Check package.json for common issues\n✔ Check Expo config for common issues\n✔ Check for overridden dependencies\n✔ Check for Expo SDK versions affected by Hermes V1 regressions\n✔ Check if the project meets version requirements for submission to app stores\n✔ Check for lock file\n✔ Check dependencies for packages that should not be installed directly\n✔ Check for app config fields that may not be synced in a non-CNG project\n✔ Check for issues with Metro config\n✔ Check npm/yarn versions\n✔ Check native tooling versions\n✔ Check for common project setup issues\n✔ Check Expo config (app.json/ app.config.js) schema\n✔ Check that required peer dependencies are installed\n✔ Check that no duplicate dependencies are installed\n✖ Check that packages match versions required by installed Expo SDK\n✔ Validate packages against React Native Directory package metadata\n✔ Check that @expo/vector-icons package is not installed together with other potentially conflicting icon packages.\n✔ Check that native modules do not use incompatible support packages\n✔ Check for legacy global CLI installed locally\n\n20/21 checks passed. 1 checks failed. Possible issues detected:\n\n✖ Check that packages match versions required by installed Expo SDK\n\n🔧 Patch version mismatches\npackage            expected  found    \nexpo               ~57.0.26  57.0.10  \nexpo-auth-session  ~57.0.13  57.0.6   \nexpo-dev-client    ~57.0.19  57.0.10  \nexpo-secure-store  ~57.0.4   57.0.1   \nexpo-web-browser   ~57.0.3   57.0.2   \nreact-native       0.86.3    0.86.2   \n\nChangelogs:\n- expo-auth-session → https://github.com/expo/expo/blob/sdk-57/packages/expo-auth-session/CHANGELOG.md\n- expo-dev-client → https://github.com/expo/expo/blob/sdk-57/packages/expo-dev-client/CHANGELOG.md\n- expo-secure-store → https://github.com/expo/expo/blob/sdk-57/packages/expo-secure-store/CHANGELOG.md\n- expo-web-browser → https://github.com/expo/expo/blob/sdk-57/packages/expo-web-browser/CHANGELOG.md\n\n6 packages out of date.\nAdvice:\nUse 'npx expo install --check' to review and upgrade your dependencies.\nTo ignore specific packages, add them to \"expo.install.exclude\" in package.json. Learn more: https://expo.fyi/dependency-validation\n\n",
+  "stderr": "1 check failed, indicating possible issues with the project.\n",
+  "error": null
+}
