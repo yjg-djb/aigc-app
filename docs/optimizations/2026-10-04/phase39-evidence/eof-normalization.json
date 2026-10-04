@@ -1,0 +1,7 @@
+{
+  "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+  "beforeSha256": "1e94524cc97b3a3f64cf35fd30f21d5b9af69dadeebd9c1b34bdff393014bc2f",
+  "afterSha256": "454367e0a33c5a0c487f6ec0c116cb78b039e5806383947d5509cc9f61687def",
+  "changedOnlyTrailingNewlines": true,
+  "reason": "git diff --cached --check rejected one new blank line at EOF; no tokens changed"
+}

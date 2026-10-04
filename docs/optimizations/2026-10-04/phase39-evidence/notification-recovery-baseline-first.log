@@ -1,0 +1,428 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > confirms current preferences only after their exact receipt and authority GET 16ms
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated preferences receipt and retries a failed authority read without another PATCH 7ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated read receipt and retries a failed authority read without another PATCH 4ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains an unknown original preference through same-account unverified and verified status 4ms
+   → expected 'error' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the preference acknowledgement across foreground focus return without rewriting 4ms
+   → expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains unknown preferences across committed Suspense hide and reconnect 5ms
+   → expected 'error' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an effective A callback operate the new A owner after A-B-A 4ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": "{"follow_enabled":false,"interaction_enabled":true,"include_message_preview":false,"expected_version":1,"idempotency_key":"f303809c-6180-5d8e-8e67-cf272426e395"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a pre-mutation preference reread overwrite confirmed authority 2ms
+   → expected 1 to be 2 // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps unknown intent locked after a later version conflict and successful GET 3ms
+   → expected [ [ …(2) ], [ …(2) ], [ …(2) ] ] to have a length of 2 but got 3
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not dispatch mutation while the same raw account is undergoing verification 2ms
+   → expected "vi.fn()" to not be called at all, but actually been called 4 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/read",
+      Object {
+        "body": "{"ids":["98000000-0000-4000-8000-000000000001"],"idempotency_key":"64a2d5ce-7a49-51dc-8395-ca53260c1149"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": "{"follow_enabled":false,"interaction_enabled":true,"include_message_preview":false,"expected_version":1,"idempotency_key":"f303809c-6180-5d8e-8e67-cf272426e395"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  3rd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  4th vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 4
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated preferences receipt and retries a failed authority read without another PATCH
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated read receipt and retries a failed authority read without another PATCH
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:84:21
+     82|   act(() => kind === 'preferences' ? h.current().retryPreferences() : …
+     83|   expect(kind === 'preferences' ? h.current().preferenceMutation.statu…
+     84|   expect(patches()).toHaveLength(1);
+       |                     ^
+     85| });
+     86|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains an unknown original preference through same-account unverified and verified status
+AssertionError: expected 'error' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "error"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:93:49
+     91|   act(() => h.current().retryPreferences()); await flush(); expect(fet…
+     92|   boundary.session.status = 'authenticated'; h.rerender(); await flush…
+     93|   expect(h.current().preferenceMutation.status).toBe('success'); expec…
+       |                                                 ^
+     94| });
+     95|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the preference acknowledgement across foreground focus return without rewriting
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:100:84
+     98|   act(() => h.current().updatePreferences(desired)); await flush(); h.…
+     99|   expect(patches()).toHaveLength(1); act(() => h.current().retryPrefer…
+    100|   expect(h.current().preferenceMutation.status).toBe('success'); expec…
+       |                                                                                    ^
+    101| });
+    102|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains unknown preferences across committed Suspense hide and reconnect
+AssertionError: expected 'error' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "error"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:107:49
+    105|   act(() => h.current().updatePreferences(desired)); await flush(); co…
+    106|   h.hide(); h.reveal(); await flush(); act(() => h.current().retryPref…
+    107|   expect(h.current().preferenceMutation.status).toBe('success'); expec…
+       |                                                 ^
+    108| });
+    109|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an effective A callback operate the new A owner after A-B-A
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": "{"follow_enabled":false,"interaction_enabled":true,"include_message_preview":false,"expected_version":1,"idempotency_key":"f303809c-6180-5d8e-8e67-cf272426e395"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:113:102
+    111|   const h = await ready(); const old = h.current();
+    112|   boundary.session.sessionBinding = bindingB; h.rerender(); await flus…
+    113|   fetcher.mockClear(); act(() => old.updatePreferences(desired)); awai…
+       |                                                                                                      ^
+    114| });
+    115|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a pre-mutation preference reread overwrite confirmed authority
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:120:119
+    118|   fetcher.mockReturnValueOnce(late.promise); act(() => h.current().ret…
+    119|   act(() => h.current().updatePreferences(desired)); await flush(); ex…
+    120|   await act(async () => { late.resolve(response(stale)); await settle(…
+       |                                                                                                                       ^
+    121| });
+    122|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps unknown intent locked after a later version conflict and successful GET
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ] ] to have a length of 2 but got 3
+
+- Expected
++ Received
+
+- 2
++ 3
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:129:21
+    127|   act(() => h.current().retryPreferences()); await flush();
+    128|   act(() => h.current().updatePreferences({ ...desired, includeMessage…
+    129|   expect(patches()).toHaveLength(2); expect(patches().map(([, init]) =…
+       |                     ^
+    130| });
+    131|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not dispatch mutation while the same raw account is undergoing verification
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 4 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/read",
+      Object {
+        "body": "{"ids":["98000000-0000-4000-8000-000000000001"],"idempotency_key":"64a2d5ce-7a49-51dc-8395-ca53260c1149"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": "{"follow_enabled":false,"interaction_enabled":true,"include_message_preview":false,"expected_version":1,"idempotency_key":"f303809c-6180-5d8e-8e67-cf272426e395"}",
+        "headers": Headers {},
+        "method": "PATCH",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  3rd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications?limit=20",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  4th vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/notifications/preferences",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 4
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx:134:139
+    132| it('does not dispatch mutation while the same raw account is undergoin…
+    133|   const h = await ready(); const old = h.current(); boundary.session.o…
+    134|   fetcher.mockClear(); act(() => { old.markLoadedUnread(); h.current()…
+       |                                                                                                                                           ^
+    135| });
+    136|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+   Start at  04:21:12
+   Duration  1.12s (transform 192ms, setup 0ms, import 334ms, tests 52ms, environment 571ms)
+

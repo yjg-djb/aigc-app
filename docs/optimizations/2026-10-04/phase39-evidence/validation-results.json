@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "d8095853b9c114afd7b3981db451603cfed20074",
+  "uniquePassingChecks": 1017,
+  "newChecksIncluded": 35,
+  "breakdown": {
+    "nodeContracts": 940,
+    "notificationAndFocusHooks3Files": 57,
+    "notificationUnits5Files": 20
+  },
+  "deduplication": "940 + 57 + 20 = 1017. Stage 77 are the same 57+20. Three adapted static cases remain within the original 940; their additional targeted runs are not added.",
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2273,
+    "errors": 0,
+    "warnings": 99
+  },
+  "limitations": [
+    "Local mounted-store recovery only, no durable offline or process-restart recovery",
+    "Same-lease authority version guard, no historical cross-lease version store",
+    "Synthetic HTTP and credential boundaries; no live notification or device acceptance",
+    "Account-keyed app navigation commonly remounts; defensive hook ABA tests do not establish an actual navigation defect"
+  ]
+}

@@ -1,0 +1,52 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > confirms current preferences only after their exact receipt and authority GET 19ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated preferences receipt and retries a failed authority read without another PATCH 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated read receipt and retries a failed authority read without another PATCH 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains an unknown original preference through same-account unverified and verified status 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the preference acknowledgement across foreground focus return without rewriting 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains unknown preferences across committed Suspense hide and reconnect 6ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an effective A callback operate the new A owner after A-B-A 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a pre-mutation preference reread overwrite confirmed authority 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps unknown intent locked after a later version conflict and successful GET 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not dispatch mutation while the same raw account is undergoing verification 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > recovers an original definite version refusal using only GET after its failed refresh (retry) 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > recovers an original definite version refusal using only GET after its failed refresh (focus) 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a later 403 release an unknown read intent or accept replacement identifiers 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a later 409 release an unknown read intent or accept replacement identifiers 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > copies preference input so an unknown retry keeps the original payload 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > reports advanced preferences only with an exact original receipt and a newer current GET 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains the original receipt after stale preference authority, without another PATCH 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains the original receipt after mismatch preference authority, without another PATCH 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not treat a wrong preference receipt as valid even if the following GET could match 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not accept unread target authority after a valid read receipt and retries using GET only 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not clear the original read intent when a refreshed visible page is already read 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > ignores a late failed preference reread after mutation authority is confirmed 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > lets matching read authority supersede an older list reload still in flight 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > aborts a pending preference authority request on background and ignores its late completion 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not revive effective callbacks after unmount 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > supports StrictMode with one explicit preference write and verified authority 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not regress a newer accepted preference GET when mutation authority arrives later 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps pagination loading owned by its current visit when an old page settles 8ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > refuses a repeated page without changing the already loaded notification list 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps a refused intent read-only if its authority refresh is interrupted by verification 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an old write completion clear the new same-account recovery flight 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > pauses the retained preference intent while the account is offline 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > pauses the retained preference intent while the account is deleted 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > reads and decodes notifications and preferences for matching credentials 100ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not send initial GETs with B credentials while the committed page still belongs to A 74ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > rejects B returned by an in-flight first credential read before any HTTP dispatch 14ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not accept B notifications on an explicit A-page reload 154ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not send an A preference intent as B even when their preference versions match 153ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not send A notification identifiers to the read endpoint using B credentials 153ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > keeps a renewed token with the same binding valid for PATCH then authority GET 154ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > retains the existing guard against a credential change after a PATCH has been sent 156ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > creates a newly bound notification repository once B is committed 230ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not read notification data for an unverified or signed-out visible session 2ms
+
+ Test Files  2 passed (2)
+      Tests  43 passed (43)
+   Start at  04:32:30
+   Duration  3.49s (transform 246ms, setup 0ms, import 610ms, tests 1.30s, environment 1.25s)
+

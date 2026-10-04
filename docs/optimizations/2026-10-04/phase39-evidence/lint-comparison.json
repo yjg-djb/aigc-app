@@ -1,0 +1,16 @@
+{
+  "baseline": "phase38-evidence/lint-results.json",
+  "files": 2273,
+  "errors": 0,
+  "warnings": 99,
+  "added": [],
+  "removed": [
+    {
+      "file": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "ruleId": "react-hooks/set-state-in-effect",
+      "severity": 1,
+      "count": 1
+    }
+  ],
+  "note": "Hook-local store lifecycle removes the former effect setState warning without changing lint rules; remaining file/rule/severity multiplicities match."
+}

@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "d8095853b9c114afd7b3981db451603cfed20074",
+  "baseline": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "files": [
+    {
+      "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "stageSha256": "454367e0a33c5a0c487f6ec0c116cb78b039e5806383947d5509cc9f61687def",
+      "actualSha256": "99069112ce311a0d0367ff23d902c133f4dabf21f9029c710ea0b4100bf4a152"
+    },
+    {
+      "path": "apps/mobile/tests/notification-recovery-lifecycle.test.tsx",
+      "stageSha256": "c8cf3f2cc07b8d276a6b6d27ce2b7cb85cb5121e5dc13927467c0b6b6a6709a7",
+      "actualSha256": null
+    },
+    {
+      "path": "apps/mobile/tests/notification-credential-binding.test.tsx",
+      "stageSha256": "5300f4889f860a36eaa9b1546ef106d079c0ef5c21b8deb13ec7545f653809f0",
+      "actualSha256": "3919acf863eeabec3e22fdf37c00f3b5b6704bc257cc0ca09cc978426715fea2"
+    },
+    {
+      "path": "apps/mobile/tests/screen-focus.test.tsx",
+      "stageSha256": "f661f6a0d0725ea3f6de0ba426b65f15da948db027ae321466037a4c67daa615",
+      "actualSha256": "60431a54024248dc6819ce9bdb2a90f8d73ab639af39ed7de80bdaf808d5f4b3"
+    },
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "stageSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+      "actualSha256": "d9bdce3f21520ee32d5bc14c519ac3dcacd293352bcdc063d6004c5f27916ee7"
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > confirms current preferences only after their exact receipt and authority GET 23ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated preferences receipt and retries a failed authority read without another PATCH 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the validated read receipt and retries a failed authority read without another PATCH 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains an unknown original preference through same-account unverified and verified status 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the preference acknowledgement across foreground focus return without rewriting 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains unknown preferences across committed Suspense hide and reconnect 9ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an effective A callback operate the new A owner after A-B-A 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a pre-mutation preference reread overwrite confirmed authority 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps unknown intent locked after a later version conflict and successful GET 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not dispatch mutation while the same raw account is undergoing verification 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > recovers an original definite version refusal using only GET after its failed refresh (retry) 5ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > recovers an original definite version refusal using only GET after its failed refresh (focus) 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the existing retry control usable after a definite refusal and forbidden authority failure 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps the existing retry control usable after a definite refusal and protocol authority failure 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a later 403 release an unknown read intent or accept replacement identifiers 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let a later 409 release an unknown read intent or accept replacement identifiers 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > copies preference input so an unknown retry keeps the original payload 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > reports advanced preferences only with an exact original receipt and a newer current GET 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains the original receipt after stale preference authority, without another PATCH 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > retains the original receipt after mismatch preference authority, without another PATCH 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not treat a wrong preference receipt as valid even if the following GET could match 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not accept unread target authority after a valid read receipt and retries using GET only 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not clear the original read intent when a refreshed visible page is already read 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > ignores a late failed preference reread after mutation authority is confirmed 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > lets matching read authority supersede an older list reload still in flight 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > aborts a pending preference authority request on background and ignores its late completion 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not revive effective callbacks after unmount 1ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > supports StrictMode with one explicit preference write and verified authority 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not regress a newer accepted preference GET when mutation authority arrives later 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps pagination loading owned by its current visit when an old page settles 12ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > refuses a repeated page without changing the already loaded notification list 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > keeps a refused intent read-only if its authority refresh is interrupted by verification 3ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > does not let an old write completion clear the new same-account recovery flight 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > pauses the retained preference intent while the account is offline 4ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-recovery-lifecycle.test.tsx > pauses the retained preference intent while the account is deleted 2ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > reads and decodes notifications and preferences for matching credentials 90ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not send initial GETs with B credentials while the committed page still belongs to A 71ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > rejects B returned by an in-flight first credential read before any HTTP dispatch 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not accept B notifications on an explicit A-page reload 159ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not send an A preference intent as B even when their preference versions match 156ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not send A notification identifiers to the read endpoint using B credentials 156ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > keeps a renewed token with the same binding valid for PATCH then authority GET 155ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > retains the existing guard against a credential change after a PATCH has been sent 141ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > creates a newly bound notification repository once B is committed 230ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/apps/mobile/tests/notification-credential-binding.test.tsx > does not read notification data for an unverified or signed-out visible session 2ms
+TypeError: Cannot read properties of undefined (reading 'status')
+    at resolveProfileIdentity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/profilePresentation.ts:38:89)
+    at Module.useNotificationCenter (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/useNotificationCenter.ts:246:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/screen-focus.test.tsx:131:33)
+    at TestComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+TypeError: Cannot read properties of undefined (reading 'status')
+    at resolveProfileIdentity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/profilePresentation.ts:38:89)
+    at Module.useNotificationCenter (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/useNotificationCenter.ts:246:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/screen-focus.test.tsx:131:33)
+    at TestComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+stderr | apps/mobile/tests/screen-focus.test.tsx > hides profile private reads, aborts them, and rereads authority without a write on return
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+    at wrapper (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/screen-focus.test.tsx:62:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+TypeError: Cannot read properties of undefined (reading 'status')
+    at resolveProfileIdentity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/profilePresentation.ts:38:89)
+    at Module.useNotificationCenter (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/useNotificationCenter.ts:246:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/screen-focus.test.tsx:180:33)
+    at TestComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+TypeError: Cannot read properties of undefined (reading 'status')
+    at resolveProfileIdentity (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/profilePresentation.ts:38:89)
+    at Module.useNotificationCenter (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/src/features/profile/useNotificationCenter.ts:246:20)
+    at __vi_import_1__.renderHook.wrapper.wrapper (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/screen-focus.test.tsx:180:33)
+    at TestComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:330:27)
+    at renderWithHooks (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\jsdom@29.1.1\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+stderr | apps/mobile/tests/screen-focus.test.tsx > retains a pending notification preference's key while focus changes and never retries it automatically
+The above error occurred in the <TestComponent> component:
+
+    at TestComponent (C:\Users\pp\.codex\worktrees\f53f\app-ui-opt\node_modules\.pnpm\@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482\node_modules\@testing-library\react\dist\pure.js:328:5)
+    at wrapper (C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/apps/mobile/tests/screen-focus.test.tsx:62:20)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+
+ ✓ apps/mobile/tests/screen-focus.test.tsx > aborts in-flight reads, fences late results and reopens a fresh lease on return 11ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > pauses actual AI polling under a detail and returns by GET only 5ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > rereads after an immediate detail round trip while the initial AI read is still pending 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > drops private preview bytes on blur/background and rejects a late image without auto-reloading 3ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retains the original draft command on blur and only looks it up on return 4ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > disposes A's actual draft hook and does not accept its delayed authority for B 1ms
+ × apps/mobile/tests/screen-focus.test.tsx > hides profile private reads, aborts them, and rereads authority without a write on return 7ms
+   → Cannot read properties of undefined (reading 'status')
+ ✓ apps/mobile/tests/screen-focus.test.tsx > retries a rejected owned-works read with the existing session and retains server request evidence 3ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > content feed cancels hidden reads and restarts only authoritative reads on return 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > market cancels hidden reads and restarts only authoritative reads on return 2ms
+ ✓ apps/mobile/tests/screen-focus.test.tsx > owned publications cancels hidden reads and restarts only authoritative reads on return 1ms
+ × apps/mobile/tests/screen-focus.test.tsx > retains a pending notification preference's key while focus changes and never retries it automatically 2ms
+   → Cannot read properties of undefined (reading 'status')
+ ✓ tests/unit/mobile-notification-page-continuity.test.ts > mobile notification page continuity > appends one disjoint page and preserves its continuation authority 7ms
+ ✓ tests/unit/mobile-notification-page-continuity.test.ts > mobile notification page continuity > rejects cross-page duplicates and a non-advancing cursor 0ms
+ ✓ tests/unit/mobile-notification-page-continuity.test.ts > mobile notification page continuity > caps the retained set without exposing a cursor that would exceed memory 0ms
+ ✓ tests/unit/mobile-notification-repository.test.ts > mobile notification repository > decodes a bounded authoritative page and rejects inconsistent continuation state 4ms
+ ✓ tests/unit/mobile-notification-repository.test.ts > mobile notification repository > sends exact ids and validates the idempotency receipt 1ms
+ ✓ tests/unit/mobile-notification-repository.test.ts > mobile notification repository > requires expected version and returns versioned preferences only with a receipt 0ms
+ ✓ tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > accepts only changed read IDs that belong to the caller intent 2ms
+ ✓ tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > performs a bounded paginated authority reread instead of trusting local rows 1ms
+ ✓ tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > fails visibly when a bounded reread misses or does not confirm a target 0ms
+ ✓ tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > rejects duplicate rows across authority pages 0ms
+ ✓ tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > binds a preference receipt to exact fields and the next version 0ms
+ ✓ tests/unit/mobile-notification-mutation-authority.test.ts > mobile notification mutation authority > separates exact preference confirmation, later authority, and stale reads 0ms
+ ✓ tests/unit/notification-authority.test.ts > notification read and write authority > binds strict microsecond cursors to one account and enforces 1 to 50 pages 2ms
+ ✓ tests/unit/notification-authority.test.ts > notification read and write authority > requires explicit unique ids and one exact caller-owned key 0ms
+ ✓ tests/unit/notification-authority.test.ts > notification read and write authority > requires boolean preferences, a positive expected version and exact key 1ms
+ ✓ tests/unit/notification-authority.test.ts > notification read and write authority > adds bounded payload, read-state, unread-index and version constraints 1ms
+ ✓ tests/unit/notification-authority.test.ts > notification read and write authority > adds leased delivery outcomes, dead letters and independent worker dispatch 1ms
+ ✓ tests/unit/notification-api.test.ts > web notification api authority > forwards cursor and strict page size 2ms
+ ✓ tests/unit/notification-api.test.ts > web notification api authority > requires a matching read receipt 2ms
+ ✓ tests/unit/notification-api.test.ts > web notification api authority > sends expected version and validates preference receipt 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/screen-focus.test.tsx > hides profile private reads, aborts them, and rereads authority without a write on return
+TypeError: Cannot read properties of undefined (reading 'status')
+ ❯ resolveProfileIdentity apps/mobile/src/features/profile/profilePresentation.ts:38:89
+     36|     { status, name, description, action, avatarUrl: null, accountId: n…
+     37|   );
+     38|   if (session.status === "booting" || session.operation !== null || se…
+       |                                                                                         ^
+     39|     return result("loading", copy.loadingName, copy.loadingBody, null);
+     40|   }
+ ❯ Module.useNotificationCenter apps/mobile/src/features/profile/useNotificationCenter.ts:246:20
+ ❯ renderHook.wrapper.wrapper apps/mobile/tests/screen-focus.test.tsx:131:33
+ ❯ TestComponent ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+ ❯ performUnitOfWork ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26599:12
+ ❯ workLoopSync ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26505:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  apps/mobile/tests/screen-focus.test.tsx > retains a pending notification preference's key while focus changes and never retries it automatically
+TypeError: Cannot read properties of undefined (reading 'status')
+ ❯ resolveProfileIdentity apps/mobile/src/features/profile/profilePresentation.ts:38:89
+     36|     { status, name, description, action, avatarUrl: null, accountId: n…
+     37|   );
+     38|   if (session.status === "booting" || session.operation !== null || se…
+       |                                                                                         ^
+     39|     return result("loading", copy.loadingName, copy.loadingBody, null);
+     40|   }
+ ❯ Module.useNotificationCenter apps/mobile/src/features/profile/useNotificationCenter.ts:246:20
+ ❯ renderHook.wrapper.wrapper apps/mobile/tests/screen-focus.test.tsx:180:33
+ ❯ TestComponent ../../f53f/app-ui-opt/node_modules/.pnpm/@testing-library+react@16.3_c42e5eb202832ffa86b5874d54c32482/node_modules/@testing-library/react/dist/pure.js:330:27
+ ❯ renderWithHooks ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:15486:18
+ ❯ mountIndeterminateComponent ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:20103:13
+ ❯ beginWork ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:21626:16
+ ❯ beginWork$1 ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:27465:14
+ ❯ performUnitOfWork ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26599:12
+ ❯ workLoopSync ../../f53f/app-ui-opt/node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom/cjs/react-dom.development.js:26505:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 7 passed (8)
+      Tests  2 failed | 75 passed (77)
+   Start at  04:33:33
+   Duration  9.95s (transform 1.08s, setup 0ms, import 1.77s, tests 1.40s, environment 5.26s)
+

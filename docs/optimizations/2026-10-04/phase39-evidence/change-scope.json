@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "d8095853b9c114afd7b3981db451603cfed20074",
+  "baselineCommit": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "checkpoint": "checkpoint/uiux-42-phase39-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "sha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+      "gitBlob": "321d9033d5f888c373fd99d7e1aa870f1a093f7e"
+    },
+    {
+      "path": "apps/mobile/src/features/profile/useNotificationCenter.ts",
+      "sha256": "454367e0a33c5a0c487f6ec0c116cb78b039e5806383947d5509cc9f61687def",
+      "gitBlob": "618777fd2a3a93474afee4cac9a140d365fba0af"
+    },
+    {
+      "path": "apps/mobile/tests/notification-credential-binding.test.tsx",
+      "sha256": "5300f4889f860a36eaa9b1546ef106d079c0ef5c21b8deb13ec7545f653809f0",
+      "gitBlob": "737fc6a94072e8112004b600032486a3a90e924b"
+    },
+    {
+      "path": "apps/mobile/tests/notification-recovery-lifecycle.test.tsx",
+      "sha256": "c8cf3f2cc07b8d276a6b6d27ce2b7cb85cb5121e5dc13927467c0b6b6a6709a7",
+      "gitBlob": "32a32f9a91fc9ffc7a2b9f8ec3ea657b8016f4e1"
+    },
+    {
+      "path": "apps/mobile/tests/screen-focus.test.tsx",
+      "sha256": "f661f6a0d0725ea3f6de0ba426b65f15da948db027ae321466037a4c67daa615",
+      "gitBlob": "288bd328a66f68dc5eb271354a699f6da1feff22"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI/JSX/styles/controls",
+    "schema",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real notification or account writes",
+    "automation"
+  ]
+}

@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+
+const actual = "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt";
+const stage = path.dirname(fileURLToPath(import.meta.url));
+const relative = "apps/mobile/scripts/mobile-contracts.test.mjs";
+const baseline = process.argv.includes("--baseline");
+const source = (await readFile(path.join(stage, ...(baseline ? ["baseline"] : []), relative), "utf8")).replaceAll("\r\n", "\n");
+const original = await readFile(path.join(stage, "baseline", relative), "utf8");
+const targetNames = [
+  "renders real notification pagination, session fencing, authority rereads, and accessible failures",
+  "binds notification mutation receipts to bounded authority and visible recovery evidence",
+  "isolates notification list and preference reads while rejecting unstable continuation",
+];
+assert.equal((source.match(/^test\(/gmu) ?? []).length, (original.match(/^test\(/gmu) ?? []).length);
+// Execute the unchanged existing case bodies (or their staged adaptations)
+// against source reads overlaid at the actual paths. This is not the full suite.
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+for (const name of targetNames) {
+  const prefix = `test(${JSON.stringify(name)},async()=>{\n`;
+  const start = source.indexOf(prefix);
+  assert.ok(start >= 0, `Missing case: ${name}`);
+  const end = source.indexOf("\n});", start + prefix.length);
+  assert.ok(end > start, `Unclosed case: ${name}`);
+  const body = source.slice(start + prefix.length, end).replaceAll("import.meta.url", "moduleUrl");
+  const run = new AsyncFunction("assert", "readFile", "moduleUrl", body);
+  test(name, () => run(assert, async (url, encoding) => {
+    const filename = fileURLToPath(url);
+    const staged = path.join(stage, path.relative(actual, filename));
+    return readFile(existsSync(staged) ? staged : filename, encoding);
+  }, pathToFileURL(path.join(actual, relative)).href));
+}

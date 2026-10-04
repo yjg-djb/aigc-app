@@ -1,0 +1,406 @@
+✖ renders real notification pagination, session fencing, authority rereads, and accessible failures (3.1947ms)
+✖ binds notification mutation receipts to bounded authority and visible recovery evidence (3.2004ms)
+✖ isolates notification list and preference reads while rejecting unstable continuation (3.112ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.4349
+
+✖ failing tests:
+
+test at ..\..\..\..\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\uiux42-phase39\check-static-contracts.mjs:31:3
+✖ renders real notification pagination, session fencing, authority rereads, and accessible failures (3.1947ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /scopeRef\.current/. Input:
+  
+  'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\r\n' +
+    'import { AppState } from "react-native";\r\n' +
+    'import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\n' +
+    'import { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";\r\n' +
+    'import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";\r\n' +
+    'import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";\r\n' +
+    'import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";\r\n' +
+    'import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\r\n' +
+    'import { mobileApi } from "../../shared/api/mobileApi.ts";\r\n' +
+    'import { compareNotificationPreferenceAuthority, readNotificationMutationAuthority,\r\n' +
+    '  verifyNotificationPreferenceReceipt, verifyNotificationReadReceipt } from "../../shared/notifications/notificationMutationAuthority.ts";\r\n' +
+    'import { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";\r\n' +
+    'import { createMobileNotificationRepository, type MobileNotificationRepository } from "../../shared/notifications/notificationRepository.ts";\r\n' +
+    'import type { MobileNotification, MobileNotificationPreferences, MobileNotificationMutationReceipt,\r\n' +
+    '  MobileNotificationReadResult, MobileNotificationAuthorityRead, MobileNotificationPage } from "../../shared/notifications/notificationTypes.ts";\r\n' +
+    'import { zhCN } from "../../shared/messages/zh-CN.ts";\r\n' +
+    'import { resolveProfileIdentity } from "./profilePresentation.ts";\r\n' +
+    '\r\n' +
+    'const PAGE_SIZE = 20, MAX_LOADED = 100;\r\n' +
+    'export type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};\r\n' +
+    'export type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};\r\n' +
+    'export type NotificationCenterState=\r\n' +
+    '  | {readonly status:"loading"}\r\n' +
+    '  | {readonly status:"authentication-required";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"offline";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"error";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};\r\n' +
+    'export type NotificationMutationState=\r\n' +
+    '  | {readonly status:"idle"}\r\n' +
+    '  | {readonly status:"submitting";readonly message:string}\r\n' +
+    '  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};\r\n' +
+    'export type NotificationPreferenceReadState=\n' +
+    '  | {readonly status:"loading"}\r\n' +
+    '  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};\n' +
+    '\n' +
+    'type PreferenceValue = Omit<MobileNotificationPreferences, "version" | "updatedAt">;\n' +
+    'type PendingRead = { readonly ids: readonly string[]; readonly key: string;\n' +
+    '  receipt: MobileNotificationMutationReceipt<MobileNotificationReadResult> | null; uncertain: boolean };\n' +
+    'type PendingPreferences = { readonly value: PreferenceValue; readonly expectedVersion: number; readonly key: string;\n' +
+    '  receipt: MobileNotificationMutationReceipt<MobileNotificationPreferences> | null; uncertain: boolean; refusal: NotificationFailure | null };\n' +
+    'type Lease = { active: boolean; readonly gate: ReturnType<typeof createScreenRequestGate>; readonly repository: MobileNotificationRepository;\n' +
+    '  listTicket: object | null; preferenceTicket: object | null; pageTicket: object | null; readFlight: object | null; preferenceFlight: object | null };\n' +
+    'type Snapshot = { readonly lease: Lease | null; readonly state: NotificationCenterState; readonly preferences: MobileNotificationPreferences | null;\n' +
+    '  readonly preferenceReadState: NotificationPreferenceReadState; readonly loadingMore: boolean; readonly pageFailure: NotificationFailure | null;\n' +
+    '  readonly readMutation: NotificationMutationState; readonly preferenceMutation: NotificationMutationState };\n' +
+    'const initialSnapshot = (): Snapshot => ({ lease: null, state: { status: "loading" }, preferences: null,\n' +
+    '  preferenceReadState: { status: "loading" }, loadingMore: false, pageFailure: null, readMutation: { status: "idle" }, preferenceMutation: { status: "idle" } });\n' +
+    'function failure(error: unknown, message: string): NotificationFailure {\n' +
+    '  const state = classifyMobileAccountReadFailure(error, message);\n' +
+    '  if (state.status === "loading" || state.status === "ready") return { status: "error", message, code: "NOTIFICATION_OPERATION_FAILED", traceId: null, retryable: true };\n' +
+    '  return { status: state.status, message: state.message, code: state.code, traceId: state.traceId, retryable: state.retryable };\n' +
+    '}\n' +
+    'const evidence = (read: NotificationReceiptEvidence): NotificationReceiptEvidence => ({ requestId: read.requestId, traceId: read.traceId });\n' +
+    'const sort = (items: readonly MobileNotification[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));\n' +
+    'const unknownResult = (error: unknown) => !isMobileApiError(error) || ["network", "timeout", "protocol", "cancelled"].includes(error.kind) || (error.status ?? 0) >= 500;\n' +
+    'function recoverable(error: unknown, message: string): NotificationFailure {\n' +
+    '  const result = failure(error, message);\n' +
+    '  return result.status === "authentication-required" ? result : { ...result, retryable: true };\n' +
+    '}\n' +
+    'function paused(receipt: NotificationReceiptEvidence | null): NotificationMutationState {\n' +
+    '  return { status: "error", failure: recoverable(new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }), zhCN.screenFocus.unconfirmed),\n' +
+    '    ...(receipt ? { receipt: evidence(receipt) } : {}) };\n' +
+    '}\n' +
+    '\n' +
+    '/** Local raw-account intent is retained through visibility/auth reconnection, not process restart. */\n' +
+    'function createNotificationCenter(binding: string | null) {\n' +
+    '  let snapshot = initialSnapshot(), lease: Lease | null = null;\n' +
+    '  let pendingRead: PendingRead | null = null, pendingPreferences: PendingPreferences | null = null;\n' +
+    '  const listeners = new Set<() => void>();\n' +
+    '  const publish = (patch: Partial<Snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };\n' +
+    '  const current = (owner: Lease | null): owner is Lease => !!owner?.active && owner === lease && owner.gate.isActive() && AppState.currentState === "active";\n' +
+    '  const requireCurrent = (owner: Lease) => { if (!current(owner)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }); };\n' +
+    '  const acceptList = (owner: Lease, page: Pick<MobileNotificationPage, "items" | "unreadCount" | "nextCursor"> & { capped?: boolean }, authority: NotificationReceiptEvidence) => {\n' +
+    '    if (!current(owner)) return false;\n' +
+    '    owner.listTicket = null; owner.pageTicket = null;\n' +
+    '    const items = sort(page.items).slice(0, MAX_LOADED), capped = page.capped ?? false;\n' +
+    '    publish({ loadingMore: false, pageFailure: null, state: items.length\n' +
+    '      ? { status: "content", items, unreadCount: page.unreadCount, nextCursor: capped ? null : page.nextCursor, capped, authority: evidence(authority) }\n' +
+    '      : { status: "empty", items: [], unreadCount: page.unreadCount, nextCursor: null, capped: false, authority: evidence(authority) } });\n' +
+    '    return true;\n' +
+    '  };\n' +
+    '  const acceptPreferences = (owner: Lease, read: MobileNotificationAuthorityRead<MobileNotificationPreferences>) => {\n' +
+    '    if (!current(owner)) return false;\n' +
+    '    const previous = snapshot.preferences, next = read.value;\n' +
+    '    if (previous && (next.version < previous.version || previous.updatedAt !== null && (next.updatedAt === null || next.updatedAt < previous.updatedAt))) {\n' +
+    '      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_STALE", message: "通知偏好权威读取落后于写入回执，请复用同一意图重新核对。", traceId: read.traceId });\n' +
+    '    }\n' +
+    '    if (previous && next.version === previous.version && (next.updatedAt !== previous.updatedAt || next.followEnabled !== previous.followEnabled\n' +
+    '      || next.interactionEnabled !== previous.interactionEnabled || next.includeMessagePreview !== previous.includeMessagePreview)) {\n' +
+    '      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH", message: "通知偏好权威重读与写入回执不一致。", traceId: read.traceId });\n' +
+    '    }\n' +
+    '    owner.preferenceTicket = null;\n' +
+    '    publish({ preferences: read.value, preferenceReadState: { status: "ready", authority: evidence(read) } }); return true;\n' +
+    '  };\n' +
+    '  const readList = (owner: Lease | null) => {\n' +
+    '    if (!current(owner)) return;\n' +
+    '    const ticket = {}; owner.listTicket = ticket; owner.pageTicket = null;\n' +
+    '    publish({ state: { status: "loading" }, loadingMore: false, pageFailure: null });\n' +
+    '    void owner.repository.listPage({ limit: PAGE_SIZE }).then(read => {\n' +
+    '      if (current(owner) && owner.listTicket === ticket) acceptList(owner, read.value, read);\n' +
+    '    }).catch((error: unknown) => {\n' +
+    '      if (!current(owner) || owner.listTicket !== ticket) return;\n' +
+    '      const result = failure(error, "通知中心读取失败，请稍后重试。"); publish({ state: { status: result.status, failure: result } });\n' +
+    '    });\n' +
+    '  };\n' +
+    '  const readPreferences = (owner: Lease | null) => {\n' +
+    '    if (!current(owner)) return;\n' +
+    '    const ticket = {}; owner.preferenceTicket = ticket; publish({ preferenceReadState: { status: "loading" } });\n' +
+    '    void owner.repository.getPreferences().then(read => {\n' +
+    '      if (current(owner) && owner.preferenceTicket === ticket) acceptPreferences(owner, read);\n' +
+    '    }).catch((error: unknown) => {\n' +
+    '      if (!'... 11693 more characters
+  
+      at eval (eval at <anonymous> (file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/check-static-contracts.mjs:30:15), <anonymous>:12:61)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\r\nimport { AppState } from "react-native";\r\nimport { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\nimport { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";\r\nimport { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";\r\nimport { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";\r\nimport { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";\r\nimport { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\r\nimport { mobileApi } from "../../shared/api/mobileApi.ts";\r\nimport { compareNotificationPreferenceAuthority, readNotificationMutationAuthority,\r\n  verifyNotificationPreferenceReceipt, verifyNotificationReadReceipt } from "../../shared/notifications/notificationMutationAuthority.ts";\r\nimport { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";\r\nimport { createMobileNotificationRepository, type MobileNotificationRepository } from "../../shared/notifications/notificationRepository.ts";\r\nimport type { MobileNotification, MobileNotificationPreferences, MobileNotificationMutationReceipt,\r\n  MobileNotificationReadResult, MobileNotificationAuthorityRead, MobileNotificationPage } from "../../shared/notifications/notificationTypes.ts";\r\nimport { zhCN } from "../../shared/messages/zh-CN.ts";\r\nimport { resolveProfileIdentity } from "./profilePresentation.ts";\r\n\r\nconst PAGE_SIZE = 20, MAX_LOADED = 100;\r\nexport type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};\r\nexport type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};\r\nexport type NotificationCenterState=\r\n  | {readonly status:"loading"}\r\n  | {readonly status:"authentication-required";readonly failure:NotificationFailure}\r\n  | {readonly status:"offline";readonly failure:NotificationFailure}\r\n  | {readonly status:"error";readonly failure:NotificationFailure}\r\n  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}\r\n  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};\r\nexport type NotificationMutationState=\r\n  | {readonly status:"idle"}\r\n  | {readonly status:"submitting";readonly message:string}\r\n  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}\r\n  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};\r\nexport type NotificationPreferenceReadState=\n  | {readonly status:"loading"}\r\n  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}\r\n  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};\n\ntype PreferenceValue = Omit<MobileNotificationPreferences, "version" | "updatedAt">;\ntype PendingRead = { readonly ids: readonly string[]; readonly key: string;\n  receipt: MobileNotificationMutationReceipt<MobileNotificationReadResult> | null; uncertain: boolean };\ntype PendingPreferences = { readonly value: PreferenceValue; readonly expectedVersion: number; readonly key: string;\n  receipt: MobileNotificationMutationReceipt<MobileNotificationPreferences> | null; uncertain: boolean; refusal: NotificationFailure | null };\ntype Lease = { active: boolean; readonly gate: ReturnType<typeof createScreenRequestGate>; readonly repository: MobileNotificationRepository;\n  listTicket: object | null; preferenceTicket: object | null; pageTicket: object | null; readFlight: object | null; preferenceFlight: object | null };\ntype Snapshot = { readonly lease: Lease | null; readonly state: NotificationCenterState; readonly preferences: MobileNotificationPreferences | null;\n  readonly preferenceReadState: NotificationPreferenceReadState; readonly loadingMore: boolean; readonly pageFailure: NotificationFailure | null;\n  readonly readMutation: NotificationMutationState; readonly preferenceMutation: NotificationMutationState };\nconst initialSnapshot = (): Snapshot => ({ lease: null, state: { status: "loading" }, preferences: null,\n  preferenceReadState: { status: "loading" }, loadingMore: false, pageFailure: null, readMutation: { status: "idle" }, preferenceMutation: { status: "idle" } });\nfunction failure(error: unknown, message: string): NotificationFailure {\n  const state = classifyMobileAccountReadFailure(error, message);\n  if (state.status === "loading" || state.status === "ready") return { status: "error", message, code: "NOTIFICATION_OPERATION_FAILED", traceId: null, retryable: true };\n  return { status: state.status, message: state.message, code: state.code, traceId: state.traceId, retryable: state.retryable };\n}\nconst evidence = (read: NotificationReceiptEvidence): NotificationReceiptEvidence => ({ requestId: read.requestId, traceId: read.traceId });\nconst sort = (items: readonly MobileNotification[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));\nconst unknownResult = (error: unknown) => !isMobileApiError(error) || ["network", "timeout", "protocol", "cancelled"].includes(error.kind) || (error.status ?? 0) >= 500;\nfunction recoverable(error: unknown, message: string): NotificationFailure {\n  const result = failure(error, message);\n  return result.status === "authentication-required" ? result : { ...result, retryable: true };\n}\nfunction paused(receipt: NotificationReceiptEvidence | null): NotificationMutationState {\n  return { status: "error", failure: recoverable(new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }), zhCN.screenFocus.unconfirmed),\n    ...(receipt ? { receipt: evidence(receipt) } : {}) };\n}\n\n/** Local raw-account intent is retained through visibility/auth reconnection, not process restart. */\nfunction createNotificationCenter(binding: string | null) {\n  let snapshot = initialSnapshot(), lease: Lease | null = null;\n  let pendingRead: PendingRead | null = null, pendingPreferences: PendingPreferences | null = null;\n  const listeners = new Set<() => void>();\n  const publish = (patch: Partial<Snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };\n  const current = (owner: Lease | null): owner is Lease => !!owner?.active && owner === lease && owner.gate.isActive() && AppState.currentState === "active";\n  const requireCurrent = (owner: Lease) => { if (!current(owner)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }); };\n  const acceptList = (owner: Lease, page: Pick<MobileNotificationPage, "items" | "unreadCount" | "nextCursor"> & { capped?: boolean }, authority: NotificationReceiptEvidence) => {\n    if (!current(owner)) return false;\n    owner.listTicket = null; owner.pageTicket = null;\n    const items = sort(page.items).slice(0, MAX_LOADED), capped = page.capped ?? false;\n    publish({ loadingMore: false, pageFailure: null, state: items.length\n      ? { status: "content", items, unreadCount: page.unreadCount, nextCursor: capped ? null : page.nextCursor, capped, authority: evidence(authority) }\n      : { status: "empty", items: [], unreadCount: page.unreadCount, nextCursor: null, capped: false, authority: evidence(authority) } });\n    return true;\n  };\n  const acceptPreferences = (owner: Lease, read: MobileNotificationAuthorityRead<MobileNotificationPreferences>) => {\n    if (!current(owner)) return false;\n    const previous = snapshot.preferences, next = read.value;\n    if (previous && (next.version < previous.version || previous.updatedAt !== null && (next.updatedAt === null || next.updatedAt < previous.updatedAt))) {\n      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_STALE", message: "通知偏好权威读取落后于写入回执，请复用同一意图重新核对。", traceId: read.traceId });\n    }\n    if (previous && next.version === previous.version && (next.updatedAt !== previous.updatedAt || next.followEnabled !== previous.followEnabled\n      || next.interactionEnabled !== previous.interactionEnabled || next.includeMessagePreview !== previous.includeMessagePreview)) {\n      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH", message: "通知偏好权威重读与写入回执不一致。", traceId: read.traceId });\n    }\n    owner.preferenceTicket = null;\n    publish({ preferences: read.value, preferenceReadState: { status: "ready", authority: evidence(read) } }); return true;\n  };\n  const readList = (owner: Lease | null) => {\n    if (!current(owner)) return;\n    const ticket = {}; owner.listTicket = ticket; owner.pageTicket = null;\n    publish({ state: { status: "loading" }, loadingMore: false, pageFailure: null });\n    void owner.repository.listPage({ limit: PAGE_SIZE }).then(read => {\n      if (current(owner) && owner.listTicket === ticket) acceptList(owner, read.value, read);\n    }).catch((error: unknown) => {\n      if (!current(owner) || owner.listTicket !== ticket) return;\n      const result = failure(error, "通知中心读取失败，请稍后重试。"); publish({ state: { status: result.status, failure: result } });\n    });\n  };\n  const readPreferences = (owner: Lease | null) => {\n    if (!current(owner)) return;\n    const ticket = {}; owner.preferenceTicket = ticket; publish({ preferenceReadState: { status: "loading" } });\n    void owner.repository.getPreferences().then(read => {\n      if (current(owner) && owner.preferenceTicket === ticket) acceptPreferences(owner, read);\n    }).catch((error: unknown) => {\n      if (!'... 11693 more characters,
+    expected: /scopeRef\.current/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at ..\..\..\..\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\uiux42-phase39\check-static-contracts.mjs:31:3
+✖ binds notification mutation receipts to bounded authority and visible recovery evidence (3.2004ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /verifyNotificationReadReceipt\(command\.ids,receipt\)/. Input:
+  
+  'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\r\n' +
+    'import { AppState } from "react-native";\r\n' +
+    'import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\n' +
+    'import { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";\r\n' +
+    'import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";\r\n' +
+    'import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";\r\n' +
+    'import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";\r\n' +
+    'import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\r\n' +
+    'import { mobileApi } from "../../shared/api/mobileApi.ts";\r\n' +
+    'import { compareNotificationPreferenceAuthority, readNotificationMutationAuthority,\r\n' +
+    '  verifyNotificationPreferenceReceipt, verifyNotificationReadReceipt } from "../../shared/notifications/notificationMutationAuthority.ts";\r\n' +
+    'import { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";\r\n' +
+    'import { createMobileNotificationRepository, type MobileNotificationRepository } from "../../shared/notifications/notificationRepository.ts";\r\n' +
+    'import type { MobileNotification, MobileNotificationPreferences, MobileNotificationMutationReceipt,\r\n' +
+    '  MobileNotificationReadResult, MobileNotificationAuthorityRead, MobileNotificationPage } from "../../shared/notifications/notificationTypes.ts";\r\n' +
+    'import { zhCN } from "../../shared/messages/zh-CN.ts";\r\n' +
+    'import { resolveProfileIdentity } from "./profilePresentation.ts";\r\n' +
+    '\r\n' +
+    'const PAGE_SIZE = 20, MAX_LOADED = 100;\r\n' +
+    'export type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};\r\n' +
+    'export type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};\r\n' +
+    'export type NotificationCenterState=\r\n' +
+    '  | {readonly status:"loading"}\r\n' +
+    '  | {readonly status:"authentication-required";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"offline";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"error";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};\r\n' +
+    'export type NotificationMutationState=\r\n' +
+    '  | {readonly status:"idle"}\r\n' +
+    '  | {readonly status:"submitting";readonly message:string}\r\n' +
+    '  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};\r\n' +
+    'export type NotificationPreferenceReadState=\n' +
+    '  | {readonly status:"loading"}\r\n' +
+    '  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};\n' +
+    '\n' +
+    'type PreferenceValue = Omit<MobileNotificationPreferences, "version" | "updatedAt">;\n' +
+    'type PendingRead = { readonly ids: readonly string[]; readonly key: string;\n' +
+    '  receipt: MobileNotificationMutationReceipt<MobileNotificationReadResult> | null; uncertain: boolean };\n' +
+    'type PendingPreferences = { readonly value: PreferenceValue; readonly expectedVersion: number; readonly key: string;\n' +
+    '  receipt: MobileNotificationMutationReceipt<MobileNotificationPreferences> | null; uncertain: boolean; refusal: NotificationFailure | null };\n' +
+    'type Lease = { active: boolean; readonly gate: ReturnType<typeof createScreenRequestGate>; readonly repository: MobileNotificationRepository;\n' +
+    '  listTicket: object | null; preferenceTicket: object | null; pageTicket: object | null; readFlight: object | null; preferenceFlight: object | null };\n' +
+    'type Snapshot = { readonly lease: Lease | null; readonly state: NotificationCenterState; readonly preferences: MobileNotificationPreferences | null;\n' +
+    '  readonly preferenceReadState: NotificationPreferenceReadState; readonly loadingMore: boolean; readonly pageFailure: NotificationFailure | null;\n' +
+    '  readonly readMutation: NotificationMutationState; readonly preferenceMutation: NotificationMutationState };\n' +
+    'const initialSnapshot = (): Snapshot => ({ lease: null, state: { status: "loading" }, preferences: null,\n' +
+    '  preferenceReadState: { status: "loading" }, loadingMore: false, pageFailure: null, readMutation: { status: "idle" }, preferenceMutation: { status: "idle" } });\n' +
+    'function failure(error: unknown, message: string): NotificationFailure {\n' +
+    '  const state = classifyMobileAccountReadFailure(error, message);\n' +
+    '  if (state.status === "loading" || state.status === "ready") return { status: "error", message, code: "NOTIFICATION_OPERATION_FAILED", traceId: null, retryable: true };\n' +
+    '  return { status: state.status, message: state.message, code: state.code, traceId: state.traceId, retryable: state.retryable };\n' +
+    '}\n' +
+    'const evidence = (read: NotificationReceiptEvidence): NotificationReceiptEvidence => ({ requestId: read.requestId, traceId: read.traceId });\n' +
+    'const sort = (items: readonly MobileNotification[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));\n' +
+    'const unknownResult = (error: unknown) => !isMobileApiError(error) || ["network", "timeout", "protocol", "cancelled"].includes(error.kind) || (error.status ?? 0) >= 500;\n' +
+    'function recoverable(error: unknown, message: string): NotificationFailure {\n' +
+    '  const result = failure(error, message);\n' +
+    '  return result.status === "authentication-required" ? result : { ...result, retryable: true };\n' +
+    '}\n' +
+    'function paused(receipt: NotificationReceiptEvidence | null): NotificationMutationState {\n' +
+    '  return { status: "error", failure: recoverable(new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }), zhCN.screenFocus.unconfirmed),\n' +
+    '    ...(receipt ? { receipt: evidence(receipt) } : {}) };\n' +
+    '}\n' +
+    '\n' +
+    '/** Local raw-account intent is retained through visibility/auth reconnection, not process restart. */\n' +
+    'function createNotificationCenter(binding: string | null) {\n' +
+    '  let snapshot = initialSnapshot(), lease: Lease | null = null;\n' +
+    '  let pendingRead: PendingRead | null = null, pendingPreferences: PendingPreferences | null = null;\n' +
+    '  const listeners = new Set<() => void>();\n' +
+    '  const publish = (patch: Partial<Snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };\n' +
+    '  const current = (owner: Lease | null): owner is Lease => !!owner?.active && owner === lease && owner.gate.isActive() && AppState.currentState === "active";\n' +
+    '  const requireCurrent = (owner: Lease) => { if (!current(owner)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }); };\n' +
+    '  const acceptList = (owner: Lease, page: Pick<MobileNotificationPage, "items" | "unreadCount" | "nextCursor"> & { capped?: boolean }, authority: NotificationReceiptEvidence) => {\n' +
+    '    if (!current(owner)) return false;\n' +
+    '    owner.listTicket = null; owner.pageTicket = null;\n' +
+    '    const items = sort(page.items).slice(0, MAX_LOADED), capped = page.capped ?? false;\n' +
+    '    publish({ loadingMore: false, pageFailure: null, state: items.length\n' +
+    '      ? { status: "content", items, unreadCount: page.unreadCount, nextCursor: capped ? null : page.nextCursor, capped, authority: evidence(authority) }\n' +
+    '      : { status: "empty", items: [], unreadCount: page.unreadCount, nextCursor: null, capped: false, authority: evidence(authority) } });\n' +
+    '    return true;\n' +
+    '  };\n' +
+    '  const acceptPreferences = (owner: Lease, read: MobileNotificationAuthorityRead<MobileNotificationPreferences>) => {\n' +
+    '    if (!current(owner)) return false;\n' +
+    '    const previous = snapshot.preferences, next = read.value;\n' +
+    '    if (previous && (next.version < previous.version || previous.updatedAt !== null && (next.updatedAt === null || next.updatedAt < previous.updatedAt))) {\n' +
+    '      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_STALE", message: "通知偏好权威读取落后于写入回执，请复用同一意图重新核对。", traceId: read.traceId });\n' +
+    '    }\n' +
+    '    if (previous && next.version === previous.version && (next.updatedAt !== previous.updatedAt || next.followEnabled !== previous.followEnabled\n' +
+    '      || next.interactionEnabled !== previous.interactionEnabled || next.includeMessagePreview !== previous.includeMessagePreview)) {\n' +
+    '      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH", message: "通知偏好权威重读与写入回执不一致。", traceId: read.traceId });\n' +
+    '    }\n' +
+    '    owner.preferenceTicket = null;\n' +
+    '    publish({ preferences: read.value, preferenceReadState: { status: "ready", authority: evidence(read) } }); return true;\n' +
+    '  };\n' +
+    '  const readList = (owner: Lease | null) => {\n' +
+    '    if (!current(owner)) return;\n' +
+    '    const ticket = {}; owner.listTicket = ticket; owner.pageTicket = null;\n' +
+    '    publish({ state: { status: "loading" }, loadingMore: false, pageFailure: null });\n' +
+    '    void owner.repository.listPage({ limit: PAGE_SIZE }).then(read => {\n' +
+    '      if (current(owner) && owner.listTicket === ticket) acceptList(owner, read.value, read);\n' +
+    '    }).catch((error: unknown) => {\n' +
+    '      if (!current(owner) || owner.listTicket !== ticket) return;\n' +
+    '      const result = failure(error, "通知中心读取失败，请稍后重试。"); publish({ state: { status: result.status, failure: result } });\n' +
+    '    });\n' +
+    '  };\n' +
+    '  const readPreferences = (owner: Lease | null) => {\n' +
+    '    if (!current(owner)) return;\n' +
+    '    const ticket = {}; owner.preferenceTicket = ticket; publish({ preferenceReadState: { status: "loading" } });\n' +
+    '    void owner.repository.getPreferences().then(read => {\n' +
+    '      if (current(owner) && owner.preferenceTicket === ticket) acceptPreferences(owner, read);\n' +
+    '    }).catch((error: unknown) => {\n' +
+    '      if (!'... 11693 more characters
+  
+      at eval (eval at <anonymous> (file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/check-static-contracts.mjs:30:15), <anonymous>:9:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\r\nimport { AppState } from "react-native";\r\nimport { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\nimport { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";\r\nimport { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";\r\nimport { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";\r\nimport { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";\r\nimport { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\r\nimport { mobileApi } from "../../shared/api/mobileApi.ts";\r\nimport { compareNotificationPreferenceAuthority, readNotificationMutationAuthority,\r\n  verifyNotificationPreferenceReceipt, verifyNotificationReadReceipt } from "../../shared/notifications/notificationMutationAuthority.ts";\r\nimport { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";\r\nimport { createMobileNotificationRepository, type MobileNotificationRepository } from "../../shared/notifications/notificationRepository.ts";\r\nimport type { MobileNotification, MobileNotificationPreferences, MobileNotificationMutationReceipt,\r\n  MobileNotificationReadResult, MobileNotificationAuthorityRead, MobileNotificationPage } from "../../shared/notifications/notificationTypes.ts";\r\nimport { zhCN } from "../../shared/messages/zh-CN.ts";\r\nimport { resolveProfileIdentity } from "./profilePresentation.ts";\r\n\r\nconst PAGE_SIZE = 20, MAX_LOADED = 100;\r\nexport type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};\r\nexport type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};\r\nexport type NotificationCenterState=\r\n  | {readonly status:"loading"}\r\n  | {readonly status:"authentication-required";readonly failure:NotificationFailure}\r\n  | {readonly status:"offline";readonly failure:NotificationFailure}\r\n  | {readonly status:"error";readonly failure:NotificationFailure}\r\n  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}\r\n  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};\r\nexport type NotificationMutationState=\r\n  | {readonly status:"idle"}\r\n  | {readonly status:"submitting";readonly message:string}\r\n  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}\r\n  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};\r\nexport type NotificationPreferenceReadState=\n  | {readonly status:"loading"}\r\n  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}\r\n  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};\n\ntype PreferenceValue = Omit<MobileNotificationPreferences, "version" | "updatedAt">;\ntype PendingRead = { readonly ids: readonly string[]; readonly key: string;\n  receipt: MobileNotificationMutationReceipt<MobileNotificationReadResult> | null; uncertain: boolean };\ntype PendingPreferences = { readonly value: PreferenceValue; readonly expectedVersion: number; readonly key: string;\n  receipt: MobileNotificationMutationReceipt<MobileNotificationPreferences> | null; uncertain: boolean; refusal: NotificationFailure | null };\ntype Lease = { active: boolean; readonly gate: ReturnType<typeof createScreenRequestGate>; readonly repository: MobileNotificationRepository;\n  listTicket: object | null; preferenceTicket: object | null; pageTicket: object | null; readFlight: object | null; preferenceFlight: object | null };\ntype Snapshot = { readonly lease: Lease | null; readonly state: NotificationCenterState; readonly preferences: MobileNotificationPreferences | null;\n  readonly preferenceReadState: NotificationPreferenceReadState; readonly loadingMore: boolean; readonly pageFailure: NotificationFailure | null;\n  readonly readMutation: NotificationMutationState; readonly preferenceMutation: NotificationMutationState };\nconst initialSnapshot = (): Snapshot => ({ lease: null, state: { status: "loading" }, preferences: null,\n  preferenceReadState: { status: "loading" }, loadingMore: false, pageFailure: null, readMutation: { status: "idle" }, preferenceMutation: { status: "idle" } });\nfunction failure(error: unknown, message: string): NotificationFailure {\n  const state = classifyMobileAccountReadFailure(error, message);\n  if (state.status === "loading" || state.status === "ready") return { status: "error", message, code: "NOTIFICATION_OPERATION_FAILED", traceId: null, retryable: true };\n  return { status: state.status, message: state.message, code: state.code, traceId: state.traceId, retryable: state.retryable };\n}\nconst evidence = (read: NotificationReceiptEvidence): NotificationReceiptEvidence => ({ requestId: read.requestId, traceId: read.traceId });\nconst sort = (items: readonly MobileNotification[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));\nconst unknownResult = (error: unknown) => !isMobileApiError(error) || ["network", "timeout", "protocol", "cancelled"].includes(error.kind) || (error.status ?? 0) >= 500;\nfunction recoverable(error: unknown, message: string): NotificationFailure {\n  const result = failure(error, message);\n  return result.status === "authentication-required" ? result : { ...result, retryable: true };\n}\nfunction paused(receipt: NotificationReceiptEvidence | null): NotificationMutationState {\n  return { status: "error", failure: recoverable(new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }), zhCN.screenFocus.unconfirmed),\n    ...(receipt ? { receipt: evidence(receipt) } : {}) };\n}\n\n/** Local raw-account intent is retained through visibility/auth reconnection, not process restart. */\nfunction createNotificationCenter(binding: string | null) {\n  let snapshot = initialSnapshot(), lease: Lease | null = null;\n  let pendingRead: PendingRead | null = null, pendingPreferences: PendingPreferences | null = null;\n  const listeners = new Set<() => void>();\n  const publish = (patch: Partial<Snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };\n  const current = (owner: Lease | null): owner is Lease => !!owner?.active && owner === lease && owner.gate.isActive() && AppState.currentState === "active";\n  const requireCurrent = (owner: Lease) => { if (!current(owner)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }); };\n  const acceptList = (owner: Lease, page: Pick<MobileNotificationPage, "items" | "unreadCount" | "nextCursor"> & { capped?: boolean }, authority: NotificationReceiptEvidence) => {\n    if (!current(owner)) return false;\n    owner.listTicket = null; owner.pageTicket = null;\n    const items = sort(page.items).slice(0, MAX_LOADED), capped = page.capped ?? false;\n    publish({ loadingMore: false, pageFailure: null, state: items.length\n      ? { status: "content", items, unreadCount: page.unreadCount, nextCursor: capped ? null : page.nextCursor, capped, authority: evidence(authority) }\n      : { status: "empty", items: [], unreadCount: page.unreadCount, nextCursor: null, capped: false, authority: evidence(authority) } });\n    return true;\n  };\n  const acceptPreferences = (owner: Lease, read: MobileNotificationAuthorityRead<MobileNotificationPreferences>) => {\n    if (!current(owner)) return false;\n    const previous = snapshot.preferences, next = read.value;\n    if (previous && (next.version < previous.version || previous.updatedAt !== null && (next.updatedAt === null || next.updatedAt < previous.updatedAt))) {\n      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_STALE", message: "通知偏好权威读取落后于写入回执，请复用同一意图重新核对。", traceId: read.traceId });\n    }\n    if (previous && next.version === previous.version && (next.updatedAt !== previous.updatedAt || next.followEnabled !== previous.followEnabled\n      || next.interactionEnabled !== previous.interactionEnabled || next.includeMessagePreview !== previous.includeMessagePreview)) {\n      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH", message: "通知偏好权威重读与写入回执不一致。", traceId: read.traceId });\n    }\n    owner.preferenceTicket = null;\n    publish({ preferences: read.value, preferenceReadState: { status: "ready", authority: evidence(read) } }); return true;\n  };\n  const readList = (owner: Lease | null) => {\n    if (!current(owner)) return;\n    const ticket = {}; owner.listTicket = ticket; owner.pageTicket = null;\n    publish({ state: { status: "loading" }, loadingMore: false, pageFailure: null });\n    void owner.repository.listPage({ limit: PAGE_SIZE }).then(read => {\n      if (current(owner) && owner.listTicket === ticket) acceptList(owner, read.value, read);\n    }).catch((error: unknown) => {\n      if (!current(owner) || owner.listTicket !== ticket) return;\n      const result = failure(error, "通知中心读取失败，请稍后重试。"); publish({ state: { status: result.status, failure: result } });\n    });\n  };\n  const readPreferences = (owner: Lease | null) => {\n    if (!current(owner)) return;\n    const ticket = {}; owner.preferenceTicket = ticket; publish({ preferenceReadState: { status: "loading" } });\n    void owner.repository.getPreferences().then(read => {\n      if (current(owner) && owner.preferenceTicket === ticket) acceptPreferences(owner, read);\n    }).catch((error: unknown) => {\n      if (!'... 11693 more characters,
+    expected: /verifyNotificationReadReceipt\(command\.ids,receipt\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at ..\..\..\..\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\uiux42-phase39\check-static-contracts.mjs:31:3
+✖ isolates notification list and preference reads while rejecting unstable continuation (3.112ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /setListAttempt/. Input:
+  
+  'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\r\n' +
+    'import { AppState } from "react-native";\r\n' +
+    'import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\n' +
+    'import { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";\r\n' +
+    'import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";\r\n' +
+    'import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";\r\n' +
+    'import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";\r\n' +
+    'import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\r\n' +
+    'import { mobileApi } from "../../shared/api/mobileApi.ts";\r\n' +
+    'import { compareNotificationPreferenceAuthority, readNotificationMutationAuthority,\r\n' +
+    '  verifyNotificationPreferenceReceipt, verifyNotificationReadReceipt } from "../../shared/notifications/notificationMutationAuthority.ts";\r\n' +
+    'import { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";\r\n' +
+    'import { createMobileNotificationRepository, type MobileNotificationRepository } from "../../shared/notifications/notificationRepository.ts";\r\n' +
+    'import type { MobileNotification, MobileNotificationPreferences, MobileNotificationMutationReceipt,\r\n' +
+    '  MobileNotificationReadResult, MobileNotificationAuthorityRead, MobileNotificationPage } from "../../shared/notifications/notificationTypes.ts";\r\n' +
+    'import { zhCN } from "../../shared/messages/zh-CN.ts";\r\n' +
+    'import { resolveProfileIdentity } from "./profilePresentation.ts";\r\n' +
+    '\r\n' +
+    'const PAGE_SIZE = 20, MAX_LOADED = 100;\r\n' +
+    'export type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};\r\n' +
+    'export type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};\r\n' +
+    'export type NotificationCenterState=\r\n' +
+    '  | {readonly status:"loading"}\r\n' +
+    '  | {readonly status:"authentication-required";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"offline";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"error";readonly failure:NotificationFailure}\r\n' +
+    '  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};\r\n' +
+    'export type NotificationMutationState=\r\n' +
+    '  | {readonly status:"idle"}\r\n' +
+    '  | {readonly status:"submitting";readonly message:string}\r\n' +
+    '  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};\r\n' +
+    'export type NotificationPreferenceReadState=\n' +
+    '  | {readonly status:"loading"}\r\n' +
+    '  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}\r\n' +
+    '  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};\n' +
+    '\n' +
+    'type PreferenceValue = Omit<MobileNotificationPreferences, "version" | "updatedAt">;\n' +
+    'type PendingRead = { readonly ids: readonly string[]; readonly key: string;\n' +
+    '  receipt: MobileNotificationMutationReceipt<MobileNotificationReadResult> | null; uncertain: boolean };\n' +
+    'type PendingPreferences = { readonly value: PreferenceValue; readonly expectedVersion: number; readonly key: string;\n' +
+    '  receipt: MobileNotificationMutationReceipt<MobileNotificationPreferences> | null; uncertain: boolean; refusal: NotificationFailure | null };\n' +
+    'type Lease = { active: boolean; readonly gate: ReturnType<typeof createScreenRequestGate>; readonly repository: MobileNotificationRepository;\n' +
+    '  listTicket: object | null; preferenceTicket: object | null; pageTicket: object | null; readFlight: object | null; preferenceFlight: object | null };\n' +
+    'type Snapshot = { readonly lease: Lease | null; readonly state: NotificationCenterState; readonly preferences: MobileNotificationPreferences | null;\n' +
+    '  readonly preferenceReadState: NotificationPreferenceReadState; readonly loadingMore: boolean; readonly pageFailure: NotificationFailure | null;\n' +
+    '  readonly readMutation: NotificationMutationState; readonly preferenceMutation: NotificationMutationState };\n' +
+    'const initialSnapshot = (): Snapshot => ({ lease: null, state: { status: "loading" }, preferences: null,\n' +
+    '  preferenceReadState: { status: "loading" }, loadingMore: false, pageFailure: null, readMutation: { status: "idle" }, preferenceMutation: { status: "idle" } });\n' +
+    'function failure(error: unknown, message: string): NotificationFailure {\n' +
+    '  const state = classifyMobileAccountReadFailure(error, message);\n' +
+    '  if (state.status === "loading" || state.status === "ready") return { status: "error", message, code: "NOTIFICATION_OPERATION_FAILED", traceId: null, retryable: true };\n' +
+    '  return { status: state.status, message: state.message, code: state.code, traceId: state.traceId, retryable: state.retryable };\n' +
+    '}\n' +
+    'const evidence = (read: NotificationReceiptEvidence): NotificationReceiptEvidence => ({ requestId: read.requestId, traceId: read.traceId });\n' +
+    'const sort = (items: readonly MobileNotification[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));\n' +
+    'const unknownResult = (error: unknown) => !isMobileApiError(error) || ["network", "timeout", "protocol", "cancelled"].includes(error.kind) || (error.status ?? 0) >= 500;\n' +
+    'function recoverable(error: unknown, message: string): NotificationFailure {\n' +
+    '  const result = failure(error, message);\n' +
+    '  return result.status === "authentication-required" ? result : { ...result, retryable: true };\n' +
+    '}\n' +
+    'function paused(receipt: NotificationReceiptEvidence | null): NotificationMutationState {\n' +
+    '  return { status: "error", failure: recoverable(new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }), zhCN.screenFocus.unconfirmed),\n' +
+    '    ...(receipt ? { receipt: evidence(receipt) } : {}) };\n' +
+    '}\n' +
+    '\n' +
+    '/** Local raw-account intent is retained through visibility/auth reconnection, not process restart. */\n' +
+    'function createNotificationCenter(binding: string | null) {\n' +
+    '  let snapshot = initialSnapshot(), lease: Lease | null = null;\n' +
+    '  let pendingRead: PendingRead | null = null, pendingPreferences: PendingPreferences | null = null;\n' +
+    '  const listeners = new Set<() => void>();\n' +
+    '  const publish = (patch: Partial<Snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };\n' +
+    '  const current = (owner: Lease | null): owner is Lease => !!owner?.active && owner === lease && owner.gate.isActive() && AppState.currentState === "active";\n' +
+    '  const requireCurrent = (owner: Lease) => { if (!current(owner)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }); };\n' +
+    '  const acceptList = (owner: Lease, page: Pick<MobileNotificationPage, "items" | "unreadCount" | "nextCursor"> & { capped?: boolean }, authority: NotificationReceiptEvidence) => {\n' +
+    '    if (!current(owner)) return false;\n' +
+    '    owner.listTicket = null; owner.pageTicket = null;\n' +
+    '    const items = sort(page.items).slice(0, MAX_LOADED), capped = page.capped ?? false;\n' +
+    '    publish({ loadingMore: false, pageFailure: null, state: items.length\n' +
+    '      ? { status: "content", items, unreadCount: page.unreadCount, nextCursor: capped ? null : page.nextCursor, capped, authority: evidence(authority) }\n' +
+    '      : { status: "empty", items: [], unreadCount: page.unreadCount, nextCursor: null, capped: false, authority: evidence(authority) } });\n' +
+    '    return true;\n' +
+    '  };\n' +
+    '  const acceptPreferences = (owner: Lease, read: MobileNotificationAuthorityRead<MobileNotificationPreferences>) => {\n' +
+    '    if (!current(owner)) return false;\n' +
+    '    const previous = snapshot.preferences, next = read.value;\n' +
+    '    if (previous && (next.version < previous.version || previous.updatedAt !== null && (next.updatedAt === null || next.updatedAt < previous.updatedAt))) {\n' +
+    '      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_STALE", message: "通知偏好权威读取落后于写入回执，请复用同一意图重新核对。", traceId: read.traceId });\n' +
+    '    }\n' +
+    '    if (previous && next.version === previous.version && (next.updatedAt !== previous.updatedAt || next.followEnabled !== previous.followEnabled\n' +
+    '      || next.interactionEnabled !== previous.interactionEnabled || next.includeMessagePreview !== previous.includeMessagePreview)) {\n' +
+    '      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH", message: "通知偏好权威重读与写入回执不一致。", traceId: read.traceId });\n' +
+    '    }\n' +
+    '    owner.preferenceTicket = null;\n' +
+    '    publish({ preferences: read.value, preferenceReadState: { status: "ready", authority: evidence(read) } }); return true;\n' +
+    '  };\n' +
+    '  const readList = (owner: Lease | null) => {\n' +
+    '    if (!current(owner)) return;\n' +
+    '    const ticket = {}; owner.listTicket = ticket; owner.pageTicket = null;\n' +
+    '    publish({ state: { status: "loading" }, loadingMore: false, pageFailure: null });\n' +
+    '    void owner.repository.listPage({ limit: PAGE_SIZE }).then(read => {\n' +
+    '      if (current(owner) && owner.listTicket === ticket) acceptList(owner, read.value, read);\n' +
+    '    }).catch((error: unknown) => {\n' +
+    '      if (!current(owner) || owner.listTicket !== ticket) return;\n' +
+    '      const result = failure(error, "通知中心读取失败，请稍后重试。"); publish({ state: { status: result.status, failure: result } });\n' +
+    '    });\n' +
+    '  };\n' +
+    '  const readPreferences = (owner: Lease | null) => {\n' +
+    '    if (!current(owner)) return;\n' +
+    '    const ticket = {}; owner.preferenceTicket = ticket; publish({ preferenceReadState: { status: "loading" } });\n' +
+    '    void owner.repository.getPreferences().then(read => {\n' +
+    '      if (current(owner) && owner.preferenceTicket === ticket) acceptPreferences(owner, read);\n' +
+    '    }).catch((error: unknown) => {\n' +
+    '      if (!'... 11693 more characters
+  
+      at eval (eval at <anonymous> (file:///C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase39/check-static-contracts.mjs:30:15), <anonymous>:11:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";\r\nimport { AppState } from "react-native";\r\nimport { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";\r\nimport { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";\r\nimport { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";\r\nimport { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";\r\nimport { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";\r\nimport { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";\r\nimport { mobileApi } from "../../shared/api/mobileApi.ts";\r\nimport { compareNotificationPreferenceAuthority, readNotificationMutationAuthority,\r\n  verifyNotificationPreferenceReceipt, verifyNotificationReadReceipt } from "../../shared/notifications/notificationMutationAuthority.ts";\r\nimport { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";\r\nimport { createMobileNotificationRepository, type MobileNotificationRepository } from "../../shared/notifications/notificationRepository.ts";\r\nimport type { MobileNotification, MobileNotificationPreferences, MobileNotificationMutationReceipt,\r\n  MobileNotificationReadResult, MobileNotificationAuthorityRead, MobileNotificationPage } from "../../shared/notifications/notificationTypes.ts";\r\nimport { zhCN } from "../../shared/messages/zh-CN.ts";\r\nimport { resolveProfileIdentity } from "./profilePresentation.ts";\r\n\r\nconst PAGE_SIZE = 20, MAX_LOADED = 100;\r\nexport type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};\r\nexport type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};\r\nexport type NotificationCenterState=\r\n  | {readonly status:"loading"}\r\n  | {readonly status:"authentication-required";readonly failure:NotificationFailure}\r\n  | {readonly status:"offline";readonly failure:NotificationFailure}\r\n  | {readonly status:"error";readonly failure:NotificationFailure}\r\n  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}\r\n  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};\r\nexport type NotificationMutationState=\r\n  | {readonly status:"idle"}\r\n  | {readonly status:"submitting";readonly message:string}\r\n  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}\r\n  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};\r\nexport type NotificationPreferenceReadState=\n  | {readonly status:"loading"}\r\n  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}\r\n  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};\n\ntype PreferenceValue = Omit<MobileNotificationPreferences, "version" | "updatedAt">;\ntype PendingRead = { readonly ids: readonly string[]; readonly key: string;\n  receipt: MobileNotificationMutationReceipt<MobileNotificationReadResult> | null; uncertain: boolean };\ntype PendingPreferences = { readonly value: PreferenceValue; readonly expectedVersion: number; readonly key: string;\n  receipt: MobileNotificationMutationReceipt<MobileNotificationPreferences> | null; uncertain: boolean; refusal: NotificationFailure | null };\ntype Lease = { active: boolean; readonly gate: ReturnType<typeof createScreenRequestGate>; readonly repository: MobileNotificationRepository;\n  listTicket: object | null; preferenceTicket: object | null; pageTicket: object | null; readFlight: object | null; preferenceFlight: object | null };\ntype Snapshot = { readonly lease: Lease | null; readonly state: NotificationCenterState; readonly preferences: MobileNotificationPreferences | null;\n  readonly preferenceReadState: NotificationPreferenceReadState; readonly loadingMore: boolean; readonly pageFailure: NotificationFailure | null;\n  readonly readMutation: NotificationMutationState; readonly preferenceMutation: NotificationMutationState };\nconst initialSnapshot = (): Snapshot => ({ lease: null, state: { status: "loading" }, preferences: null,\n  preferenceReadState: { status: "loading" }, loadingMore: false, pageFailure: null, readMutation: { status: "idle" }, preferenceMutation: { status: "idle" } });\nfunction failure(error: unknown, message: string): NotificationFailure {\n  const state = classifyMobileAccountReadFailure(error, message);\n  if (state.status === "loading" || state.status === "ready") return { status: "error", message, code: "NOTIFICATION_OPERATION_FAILED", traceId: null, retryable: true };\n  return { status: state.status, message: state.message, code: state.code, traceId: state.traceId, retryable: state.retryable };\n}\nconst evidence = (read: NotificationReceiptEvidence): NotificationReceiptEvidence => ({ requestId: read.requestId, traceId: read.traceId });\nconst sort = (items: readonly MobileNotification[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));\nconst unknownResult = (error: unknown) => !isMobileApiError(error) || ["network", "timeout", "protocol", "cancelled"].includes(error.kind) || (error.status ?? 0) >= 500;\nfunction recoverable(error: unknown, message: string): NotificationFailure {\n  const result = failure(error, message);\n  return result.status === "authentication-required" ? result : { ...result, retryable: true };\n}\nfunction paused(receipt: NotificationReceiptEvidence | null): NotificationMutationState {\n  return { status: "error", failure: recoverable(new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }), zhCN.screenFocus.unconfirmed),\n    ...(receipt ? { receipt: evidence(receipt) } : {}) };\n}\n\n/** Local raw-account intent is retained through visibility/auth reconnection, not process restart. */\nfunction createNotificationCenter(binding: string | null) {\n  let snapshot = initialSnapshot(), lease: Lease | null = null;\n  let pendingRead: PendingRead | null = null, pendingPreferences: PendingPreferences | null = null;\n  const listeners = new Set<() => void>();\n  const publish = (patch: Partial<Snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };\n  const current = (owner: Lease | null): owner is Lease => !!owner?.active && owner === lease && owner.gate.isActive() && AppState.currentState === "active";\n  const requireCurrent = (owner: Lease) => { if (!current(owner)) throw new MobileApiError({ kind: "cancelled", code: "SCREEN_NOT_ACTIVE", message: zhCN.screenFocus.unconfirmed }); };\n  const acceptList = (owner: Lease, page: Pick<MobileNotificationPage, "items" | "unreadCount" | "nextCursor"> & { capped?: boolean }, authority: NotificationReceiptEvidence) => {\n    if (!current(owner)) return false;\n    owner.listTicket = null; owner.pageTicket = null;\n    const items = sort(page.items).slice(0, MAX_LOADED), capped = page.capped ?? false;\n    publish({ loadingMore: false, pageFailure: null, state: items.length\n      ? { status: "content", items, unreadCount: page.unreadCount, nextCursor: capped ? null : page.nextCursor, capped, authority: evidence(authority) }\n      : { status: "empty", items: [], unreadCount: page.unreadCount, nextCursor: null, capped: false, authority: evidence(authority) } });\n    return true;\n  };\n  const acceptPreferences = (owner: Lease, read: MobileNotificationAuthorityRead<MobileNotificationPreferences>) => {\n    if (!current(owner)) return false;\n    const previous = snapshot.preferences, next = read.value;\n    if (previous && (next.version < previous.version || previous.updatedAt !== null && (next.updatedAt === null || next.updatedAt < previous.updatedAt))) {\n      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_STALE", message: "通知偏好权威读取落后于写入回执，请复用同一意图重新核对。", traceId: read.traceId });\n    }\n    if (previous && next.version === previous.version && (next.updatedAt !== previous.updatedAt || next.followEnabled !== previous.followEnabled\n      || next.interactionEnabled !== previous.interactionEnabled || next.includeMessagePreview !== previous.includeMessagePreview)) {\n      throw new MobileApiError({ kind: "protocol", code: "NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH", message: "通知偏好权威重读与写入回执不一致。", traceId: read.traceId });\n    }\n    owner.preferenceTicket = null;\n    publish({ preferences: read.value, preferenceReadState: { status: "ready", authority: evidence(read) } }); return true;\n  };\n  const readList = (owner: Lease | null) => {\n    if (!current(owner)) return;\n    const ticket = {}; owner.listTicket = ticket; owner.pageTicket = null;\n    publish({ state: { status: "loading" }, loadingMore: false, pageFailure: null });\n    void owner.repository.listPage({ limit: PAGE_SIZE }).then(read => {\n      if (current(owner) && owner.listTicket === ticket) acceptList(owner, read.value, read);\n    }).catch((error: unknown) => {\n      if (!current(owner) || owner.listTicket !== ticket) return;\n      const result = failure(error, "通知中心读取失败，请稍后重试。"); publish({ state: { status: result.status, failure: result } });\n    });\n  };\n  const readPreferences = (owner: Lease | null) => {\n    if (!current(owner)) return;\n    const ticket = {}; owner.preferenceTicket = ticket; publish({ preferenceReadState: { status: "loading" } });\n    void owner.repository.getPreferences().then(read => {\n      if (current(owner) && owner.preferenceTicket === ticket) acceptPreferences(owner, read);\n    }).catch((error: unknown) => {\n      if (!'... 11693 more characters,
+    expected: /setListAttempt/,
+    operator: 'match',
+    diff: 'simple'
+  }

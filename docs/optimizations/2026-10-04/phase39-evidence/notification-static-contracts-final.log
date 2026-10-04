@@ -1,0 +1,11 @@
+✔ renders real notification pagination, session fencing, authority rereads, and accessible failures (2.7739ms)
+✔ binds notification mutation receipts to bounded authority and visible recovery evidence (1.8273ms)
+✔ isolates notification list and preference reads while rejecting unstable continuation (1.8925ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.0472

@@ -1,0 +1,13 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+for (const relative of fs.readdirSync(path.join(__dirname, 'apps'), { recursive: true }).filter(name => /\.tsx?$/u.test(name))) {
+  const name = `apps/${relative.replaceAll('\\', '/')}`;
+  const result = spawnSync(process.execPath, ['node_modules/eslint/bin/eslint.js', '--stdin', '--stdin-filename', name], {
+    cwd: actual, input: fs.readFileSync(path.join(__dirname, name)), encoding: 'utf8',
+  });
+  if (result.error) throw result.error;
+  process.stdout.write(result.stdout); process.stderr.write(result.stderr);
+  if (result.status !== 0) process.exitCode = result.status ?? 1;
+}

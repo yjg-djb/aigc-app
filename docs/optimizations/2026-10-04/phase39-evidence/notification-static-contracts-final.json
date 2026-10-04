@@ -1,0 +1,16 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "--test",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-static-contracts.mjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 0.15,
+  "rawLog": "notification-static-contracts-final.log",
+  "rawBytes": 429,
+  "sha256": "74157417e47ae3bdc10ea0983c1296bef90d779ea6619fcf7355104c262dcbff",
+  "scriptSha256": "77750ac2e745c785fc8337018fb397d3e510161d9c6fe5ccbcf73913a5413c25",
+  "notificationSourceSha256": "1e94524cc97b3a3f64cf35fd30f21d5b9af69dadeebd9c1b34bdff393014bc2f"
+}

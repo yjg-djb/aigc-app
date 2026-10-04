@@ -1,0 +1,19 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "staged",
+  "startedAt": "2026-10-04T20:25:19.270400+00:00",
+  "finishedAt": "2026-10-04T20:25:20.854266+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\notification-recovery-staged-first.log",
+  "sha256": "5b0333658c799a958ba46894a838118a75b973efb2bfecb143f9269f48a273a4",
+  "baselineHookSha256": "99069112ce311a0d0367ff23d902c133f4dabf21f9029c710ea0b4100bf4a152"
+}

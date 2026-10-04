@@ -1,0 +1,15 @@
+{
+  "kind": "recorded_execution_metadata",
+  "argv": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-lint.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "implementation": "lint",
+  "startedAt": "2026-10-04T20:38:00.673127+00:00",
+  "finishedAt": "2026-10-04T20:38:05.171472+00:00",
+  "exitCode": 0,
+  "rawLog": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\notification-recovery-lint-fixturefinal.log",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "baselineHookSha256": "99069112ce311a0d0367ff23d902c133f4dabf21f9029c710ea0b4100bf4a152"
+}

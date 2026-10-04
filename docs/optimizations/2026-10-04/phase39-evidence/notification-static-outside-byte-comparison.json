@@ -1,0 +1,6 @@
+{
+  "kind": "recorded_file_comparison",
+  "outsideThreeCaseBodiesByteIdentical": true,
+  "outsideBeforeSha256": "636b4a2420a7dfda6741e126fe911aea85846d3197c2be7e36c13a3444dc989d",
+  "outsideAfterSha256": "636b4a2420a7dfda6741e126fe911aea85846d3197c2be7e36c13a3444dc989d"
+}

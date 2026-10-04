@@ -1,0 +1,301 @@
+{
+  "kind": "recorded_execution_metadata",
+  "recordedAt": "2026-10-04T20:44:44.233280+00:00",
+  "phase": 39,
+  "status": "staged_only",
+  "prerequisite": "Phase38 credential binding source 49422b06d47d35cf39e067983fc183f3b369173a",
+  "checkpoint": "9e01a6ecace376b103511983b9486d6bd46878df",
+  "sourceManifest": "source-manifest.json",
+  "baseline": {
+    "tests": 10,
+    "failed": 9,
+    "passed": 1,
+    "rawLog": "notification-recovery-baseline-first.log",
+    "implementation": "Exact Phase38 hook copy; real typed notification repository, API client, screen gate, React hook. These are behavior failures, not missing modules or new-interface compilation failures."
+  },
+  "additionalAuthorityRed": {
+    "tests": 43,
+    "failed": 1,
+    "passed": 42,
+    "rawLog": "notification-recovery-staged-authorityred.log",
+    "cause": "A mutation authority GET could regress a higher preference version already accepted by a current read in the same lease."
+  },
+  "finalRegression": {
+    "tests": 77,
+    "passed": 77,
+    "files": 8,
+    "rawLog": "notification-recovery-regression-fixturefinal.log",
+    "breakdown": {
+      "newRecovery": 35,
+      "phase38CredentialRegression": 10,
+      "existingScreenFocus": 12,
+      "existingNotificationUnits": 20
+    }
+  },
+  "fixtureFailuresRetained": [
+    {
+      "rawLog": "notification-recovery-regression-final.log",
+      "passed": 75,
+      "failed": 2,
+      "cause": "Existing screen-focus fixture omitted accountRead and profile required by the real authorization model; restored complete ready session fixture without weakening production or assertions."
+    },
+    {
+      "rawLog": "notification-recovery-strict-fixturefinal.log",
+      "diagnostics": 1,
+      "cause": "Existing screen-focus renderHook(useRead) inferred one heterogeneous hook return type. Explicit () => useRead() preserves execution and allows its union return to be inferred."
+    }
+  ],
+  "finalStrict": {
+    "metadata": "notification-recovery-strict-fixturetyped.json",
+    "exitCode": 0,
+    "options": "strict + noUncheckedIndexedAccess; virtual compiler host overlays staged source/tests on unchanged actual dependencies"
+  },
+  "finalMobileTypes": {
+    "metadata": "notification-recovery-mobiletypes-final.json",
+    "exitCode": 0,
+    "note": "Production frozen at this run; only existing test fixtures and static assertions changed afterward."
+  },
+  "finalTargetLint": {
+    "metadata": "notification-recovery-lint-fixturetyped.json",
+    "exitCode": 0
+  },
+  "executionIndex": [
+    {
+      "metadata": "notification-recovery-baseline-first.json",
+      "rawLog": "notification-recovery-baseline-first.log",
+      "exitCode": 1,
+      "rawSha256": "618e05461b83aa6fffda9c27852b9617391fdbf18dd5cb8d3023e6b117a7adf3",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-lint-final.json",
+      "rawLog": "notification-recovery-lint-final.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-lint-first.json",
+      "rawLog": "notification-recovery-lint-first.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-lint-fixturefinal.json",
+      "rawLog": "notification-recovery-lint-fixturefinal.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-lint-fixturetyped.json",
+      "rawLog": "notification-recovery-lint-fixturetyped.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-lint.cjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-mobiletypes-final.json",
+      "rawLog": "notification-recovery-mobiletypes-final.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-types.cjs",
+        "mobiletypes"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-mobiletypes-first.json",
+      "rawLog": "notification-recovery-mobiletypes-first.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-types.cjs",
+        "mobiletypes"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-regression-final.json",
+      "rawLog": "notification-recovery-regression-final.log",
+      "exitCode": 1,
+      "rawSha256": "3d3e7600a635b4737d6ff762429f9c91b8e3224bde905a78e0881b0709e9407f",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-regression-fixturefinal.json",
+      "rawLog": "notification-recovery-regression-fixturefinal.log",
+      "exitCode": 0,
+      "rawSha256": "b4f5a7045f7c4aa855ad0ca3f79665c00da96eff49da2d7f7bf6fc16a3dfa110",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-staged-authorityfinal.json",
+      "rawLog": "notification-recovery-staged-authorityfinal.log",
+      "exitCode": 0,
+      "rawSha256": "f2e2b71ebbdade535f88e849e0f1c9d12731a9bb0daf07b8ddffb67f5c1bc940",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-staged-authorityred.json",
+      "rawLog": "notification-recovery-staged-authorityred.log",
+      "exitCode": 1,
+      "rawSha256": "80198c5a23c30fc89213801bb7e0fae1898851c08494cfa9ca0261170bfd4982",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-staged-expanded.json",
+      "rawLog": "notification-recovery-staged-expanded.log",
+      "exitCode": 0,
+      "rawSha256": "5473f9a22185401a03bb8e8dc32e76f623ee118ba5eaf8dbe718548a2dbbe254",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-staged-first.json",
+      "rawLog": "notification-recovery-staged-first.log",
+      "exitCode": 0,
+      "rawSha256": "5b0333658c799a958ba46894a838118a75b973efb2bfecb143f9269f48a273a4",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\staged.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-strict-final.json",
+      "rawLog": "notification-recovery-strict-final.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-strict-first.json",
+      "rawLog": "notification-recovery-strict-first.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-strict-fixturefinal.json",
+      "rawLog": "notification-recovery-strict-fixturefinal.log",
+      "exitCode": 1,
+      "rawSha256": "b6584169caa7ba38a636f872ff346ea0f37c71b4bafed4307178b23d2ea8f195",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    },
+    {
+      "metadata": "notification-recovery-strict-fixturetyped.json",
+      "rawLog": "notification-recovery-strict-fixturetyped.log",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "node",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase39\\check-staged-types.cjs",
+        "strict"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt"
+    }
+  ],
+  "behavior": [
+    "Only exact verified receipts are cached; after acknowledgment retry uses authority GET without another PATCH.",
+    "Unknown results retain the original key and immutable payload even after a later refusal; no 409 is treated as mutation success.",
+    "A first exact version-conflict refusal enters a read-only refresh phase; failures retain an existing visible retry path and never resend the refused write.",
+    "Raw account owner and authorized visible lease are distinct. Temporary verification/offline/deleted state closes and aborts requests while retaining in-memory intent for the same raw owner.",
+    "Current callbacks capture the committed lease. Old callbacks, late reads, pagination finalizers, and stale same-lease preference authorities cannot overwrite the current accepted result."
+  ],
+  "limits": [
+    "35 new cases are test cases, not a claim of 35 distinct bugs; Phase38 credential cases are prerequisite regressions.",
+    "Intent retention is local to the mounted hook store. No cross-process or durable offline recovery was added.",
+    "Preference monotonicity compares the current lease snapshot; observation reconnect clears private display state, so no global historical monotonicity is claimed.",
+    "Actual account-keyed navigation often remounts on account change; hook ABA tests additionally verify defensive isolation.",
+    "No new history service, notification UI, JSX, styles, controls, layout, i18n, native SDK, dependencies, build, deployment or real request was added.",
+    "The final test-only union-return wrapper was checked by strict TypeScript and ESLint after the 77-case runtime pass; it invokes the identical useRead function and changes no assertion."
+  ],
+  "staticContracts": "notification-static-contracts-verification.json"
+}
