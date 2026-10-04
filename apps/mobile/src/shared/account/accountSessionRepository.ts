@@ -245,9 +245,33 @@ function decodeAccountCenter(value: unknown): MobileAccountCenter {
   };
 }
 
-export function createAccountSessionRepository(client: MobileApiClient): MobileAccountSessionRepository {
+type AccountMutationReceipt = {
+  readonly kind: "profile" | "preferences";
+  readonly key: string;
+  readonly fingerprint: string;
+  readonly value: MobileAccountProfile | MobileAccountPreferences;
+  readonly requestId: string;
+  readonly traceId: string | null;
+  readonly replayed: boolean;
+};
+
+export function createAccountSessionRepository(
+  client: MobileApiClient,
+  options: { readonly signal?: AbortSignal } = {},
+): MobileAccountSessionRepository {
+  // The mounted write scope retains only its one acknowledged, unfinished operation.
+  let receipt: AccountMutationReceipt | null = null;
+  let flight: object | null = null;
+  options.signal?.addEventListener("abort", () => { receipt = null; }, { once: true });
+  function assertActive() {
+    if (options.signal?.aborted) {
+      throw new MobileApiError({ kind: "authentication", code: "ACCOUNT_SESSION_CHANGED", message: "账号保存所属的会话已结束，请重新验证账号。" });
+    }
+  }
   async function verify(): Promise<VerifiedMobileAccount> {
-    const response = await client.requestWithMetadata<unknown>("/api/account", { auth: "required" });
+    assertActive();
+    const response = await client.requestWithMetadata<unknown>("/api/account", { auth: "required", signal: options.signal });
+    assertActive();
     if (response.status !== 200 || !response.requestId) {
       throw new MobileApiError({
         kind: "protocol",
@@ -264,26 +288,60 @@ export function createAccountSessionRepository(client: MobileApiClient): MobileA
     };
   }
 
-  async function authoritativeResult(
-    response: MobileApiResponse<unknown>,
-    operation: string,
-    mutationVersion: number,
-    selectVersion: (account: MobileAccountCenter) => number,
+  async function mutate(
+    kind: AccountMutationReceipt["kind"],
+    body: Readonly<Record<string, unknown>>,
     key: string,
-    replayed: boolean,
+    operation: string,
+    send: () => Promise<{ readonly response: MobileApiResponse<unknown>; readonly value: AccountMutationReceipt["value"]; readonly replayed: boolean }>,
+    selectVersion: (account: MobileAccountCenter) => number,
   ): Promise<VerifiedMobileAccountMutation> {
-    const mutationRequestId = requiredRequestId(response, operation);
-    const verified = await verify();
-    if (selectVersion(verified.account) < mutationVersion) {
-      throw protocolError(`${operation}后的权威账号版本落后于写入响应。`);
+    assertActive();
+    if (flight) throw configurationError("ACCOUNT_MUTATION_IN_PROGRESS", "上一项账号保存仍在确认中，请稍后再试。");
+    const fingerprint = JSON.stringify(body);
+    if (receipt && (receipt.kind !== kind || receipt.key !== key || receipt.fingerprint !== fingerprint)) {
+      throw configurationError("ACCOUNT_MUTATION_RECOVERY_CONFLICT", "请先确认上一项账号保存结果，再发起新的修改。");
     }
-    return {
-      ...verified,
-      mutationRequestId,
-      mutationTraceId: response.traceId,
-      idempotencyKey: key,
-      replayed,
-    };
+    const ticket = {};
+    flight = ticket;
+    try {
+      if (!receipt) {
+        const { response, value, replayed } = await send();
+        assertActive();
+        const requestId = requiredRequestId(response, operation);
+        receipt = Object.freeze({ kind, key, fingerprint, value: Object.freeze(value), requestId, traceId: response.traceId, replayed });
+      }
+      const acknowledged = receipt;
+      let verified: VerifiedMobileAccount;
+      try { verified = await verify(); }
+      catch (cause) {
+        // A read refusal cannot revoke an already validated mutation receipt.
+        // Do not expose its 409 as a rejected PATCH to the editor's retry policy.
+        if (cause instanceof MobileApiError && cause.kind === "server" && cause.status !== 401) {
+          throw new MobileApiError({
+            kind: "protocol", code: "ACCOUNT_MUTATION_AUTHORITY_UNCONFIRMED",
+            message: "账号写入已收到回执，但当前账号状态尚未读回，请重试确认。",
+            traceId: cause.traceId, requestId: cause.requestId, retryable: true,
+            details: { mutationRequestId: acknowledged.requestId, readStatus: cause.status, readCode: cause.code }, cause,
+          });
+        }
+        throw cause;
+      }
+      assertActive();
+      if (selectVersion(verified.account) < acknowledged.value.version) {
+        throw protocolError(`${operation}后的权威账号版本落后于写入响应。`);
+      }
+      if (receipt === acknowledged) receipt = null;
+      return {
+        ...verified,
+        mutationRequestId: acknowledged.requestId,
+        mutationTraceId: acknowledged.traceId,
+        idempotencyKey: acknowledged.key,
+        replayed: acknowledged.replayed,
+      };
+    } finally {
+      if (flight === ticket) flight = null;
+    }
   }
 
   return {
@@ -291,46 +349,46 @@ export function createAccountSessionRepository(client: MobileApiClient): MobileA
     async updateProfile(input) {
       const body = normalizedProfile(input);
       const key = idempotencyKey(input.idempotencyKey);
-      const response = await client.requestWithMetadata<unknown>("/api/account/profile", {
-        method: "PATCH",
-        auth: "required",
-        idempotencyKey: key,
-        body,
-      });
-      const replayed = requiredIdempotencyReceipt(response, key, "资料写入");
-      const profile = decodeProfile(response.data);
-      if (
-        profile.version !== input.expectedVersion + 1
-        || profile.displayName !== body.display_name
-        || profile.bio !== body.bio
-        || profile.avatarUrl !== body.avatar_url
-      ) {
-        throw protocolError("资料写入响应未绑定当前输入或递增后的版本。");
-      }
-      return authoritativeResult(response, "资料写入", profile.version, (account) => account.profile.version, key, replayed);
+      const expectedVersion = positiveVersion(input.expectedVersion);
+      return mutate("profile", body, key, "资料写入", async () => {
+        const response = await client.requestWithMetadata<unknown>("/api/account/profile", {
+          method: "PATCH", auth: "required", idempotencyKey: key, body, signal: options.signal,
+        });
+        const replayed = requiredIdempotencyReceipt(response, key, "资料写入");
+        const profile = decodeProfile(response.data);
+        if (
+          profile.version !== expectedVersion + 1
+          || profile.displayName !== body.display_name
+          || profile.bio !== body.bio
+          || profile.avatarUrl !== body.avatar_url
+        ) {
+          throw protocolError("资料写入响应未绑定当前输入或递增后的版本。");
+        }
+        return { response, value: profile, replayed };
+      }, (account) => account.profile.version);
     },
     async updatePreferences(input) {
       const body = normalizedPreferences(input);
       const key = idempotencyKey(input.idempotencyKey);
-      const response = await client.requestWithMetadata<unknown>("/api/account/preferences", {
-        method: "PATCH",
-        auth: "required",
-        idempotencyKey: key,
-        body,
-      });
-      const replayed = requiredIdempotencyReceipt(response, key, "偏好写入");
-      const preferences = decodePreferences(response.data);
-      if (
-        preferences.version !== input.expectedVersion + 1
-        || preferences.autoSaveCreations !== body.auto_save_creations
-        || preferences.publishPublicByDefault !== body.publish_public_by_default
-        || preferences.personalizedRecommendations !== body.personalized_recommendations
-        || preferences.analyticsConsent !== body.analytics_consent
-        || preferences.discoverableProfile !== body.discoverable_profile
-      ) {
-        throw protocolError("偏好写入响应未绑定当前输入或递增后的版本。");
-      }
-      return authoritativeResult(response, "偏好写入", preferences.version, (account) => account.preferences.version, key, replayed);
+      const expectedVersion = positiveVersion(input.expectedVersion);
+      return mutate("preferences", body, key, "偏好写入", async () => {
+        const response = await client.requestWithMetadata<unknown>("/api/account/preferences", {
+          method: "PATCH", auth: "required", idempotencyKey: key, body, signal: options.signal,
+        });
+        const replayed = requiredIdempotencyReceipt(response, key, "偏好写入");
+        const preferences = decodePreferences(response.data);
+        if (
+          preferences.version !== expectedVersion + 1
+          || preferences.autoSaveCreations !== body.auto_save_creations
+          || preferences.publishPublicByDefault !== body.publish_public_by_default
+          || preferences.personalizedRecommendations !== body.personalized_recommendations
+          || preferences.analyticsConsent !== body.analytics_consent
+          || preferences.discoverableProfile !== body.discoverable_profile
+        ) {
+          throw protocolError("偏好写入响应未绑定当前输入或递增后的版本。");
+        }
+        return { response, value: preferences, replayed };
+      }, (account) => account.preferences.version);
     },
   };
 }

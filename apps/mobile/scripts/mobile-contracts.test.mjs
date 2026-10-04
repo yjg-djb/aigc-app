@@ -677,7 +677,8 @@ test("writes account profile with version and idempotency before an authoritativ
       };
     },
   };
-  const repository = createAccountSessionRepository(client);
+  const lifetime = new AbortController();
+  const repository = createAccountSessionRepository(client, { signal: lifetime.signal });
   const result = await repository.updateProfile({
     displayName: "  测试用户  ",
     bio: " 移动端真实资料 ",
@@ -692,6 +693,7 @@ test("writes account profile with version and idempotency before an authoritativ
     options: {
       method: "PATCH",
       auth: "required",
+      signal: lifetime.signal,
       idempotencyKey,
       body: {
         expected_version: 1,
@@ -703,6 +705,8 @@ test("writes account profile with version and idempotency before an authoritativ
     },
   });
   assert.equal(calls[1].path, "/api/account");
+  assert.equal(calls[1].options.auth, "required");
+  assert.equal(calls[1].options.signal, lifetime.signal);
   assert.equal(result.mutationRequestId, "server-write");
   assert.equal(result.idempotencyKey, idempotencyKey);
   assert.equal(result.replayed, false);
@@ -4208,7 +4212,11 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(repository, /idempotency_key/);
   assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account\/profile"/);
   assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account\/preferences"/);
-  assert.match(repository, /const verified = await verify\(\)/);
+  assert.match(repository, /if \(!receipt\) \{[\s\S]*?await send\(\)[\s\S]*?requiredRequestId\(response, operation\)[\s\S]*?receipt = Object\.freeze/);
+  assert.match(repository, /try \{ verified = await verify\(\); \}/);
+  assert.match(repository, /selectVersion\(verified\.account\) < acknowledged\.value\.version/);
+  assert.match(repository, /if \(receipt === acknowledged\) receipt = null/);
+  assert.match(repository, /code: "ACCOUNT_MUTATION_AUTHORITY_UNCONFIRMED"/);
   assert.match(provider, /isAccountVersionConflict/);
   assert.match(provider, /检测到其他设备的更新，已重读服务端/);
   assert.match(provider, /currentSummary\.sessionBinding !== expectedSessionBinding/);
@@ -4304,7 +4312,7 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(provider, /\? "unverified" :/);
   assert.match(provider, /scope\.repository\.verify\(\)/);
   assert.match(provider, /lifecycle\.own\(lease, cleanup\)/);
-  assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account", \{ auth: "required" \}\)/);
+  assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account", \{ auth: "required", signal: options\.signal \}\)/);
   assert.match(wiredRepository, /createAccountWriteScope\(\{ client: mobileApi, sessionBinding, readSummary \}\)/);
   assert.match(repository, /ACCOUNT_REQUEST_ID_MISSING/);
   assert.match(repository, /decodeAccountCenter/);

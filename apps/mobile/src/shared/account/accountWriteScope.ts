@@ -43,5 +43,5 @@ export function createAccountWriteScope(options: {
       await assertSession(); return result;
     },
   };
-  return { repository: createAccountSessionRepository(client), assertSession, isActive: () => active, dispose };
+  return { repository: createAccountSessionRepository(client, { signal: abort.signal }), assertSession, isActive: () => active, dispose };
 }
