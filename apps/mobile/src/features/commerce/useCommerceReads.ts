@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
 import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -9,45 +10,61 @@ import { createSessionBoundCommerceReadRepository, type CommerceReadRepository }
 import type { CommerceAddress, CommerceCartSnapshot, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 
-type ReadScope<T> = { readonly repository: CommerceReadRepository; readonly active: () => boolean; readonly accept: (value: T) => void };
-type BoundRead<T> = { readonly key: string; readonly scope: ReadScope<T> | null; readonly value: CommerceReadState<T> };
+type ReadScope<T> = { readonly repository: CommerceReadRepository; readonly active: () => boolean; readonly ready: () => boolean; readonly accept: (value: T) => void };
+type BoundRead<T> = { readonly key: string; readonly identity: string; readonly scope: ReadScope<T> | null; readonly value: CommerceReadState<T> };
 const publicAssetOrigin = mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined;
+type ReadActivity = Pick<ReturnType<typeof useScreenRequestGate>, "active" | "revision" | "client" | "isActive">;
+// Checkout owns its mutation/recovery lifetime; order observation opts into focus separately.
+const continuousRead: ReadActivity = { active: true, revision: 0, client: mobileApi, isActive: () => true };
 
-/** One screen-local lifetime per verified account, resource and retry. Old callbacks retain a closed scope. */
-function useCommerceRead<T>(read: (repository: CommerceReadRepository) => Promise<T>, resource: string, isEmpty: (value: T) => boolean, notFoundIsEmpty = false) {
+/** One lifetime per account, resource and visible foreground visit. Old callbacks retain a closed scope. */
+function useCommerceRead<T>(read: (repository: CommerceReadRepository) => Promise<T>, resource: string, isEmpty: (value: T) => boolean, notFoundIsEmpty = false, activity: ReadActivity = continuousRead) {
   const session = useMobileSession();
+  const verify = session.verify;
+  const { active: screenActive, revision: visit, client, isActive } = activity;
   const boundary = resolveCommerceReadSession(session);
   const binding = boundary.binding;
   const [attempt, setAttempt] = useState(0);
-  const key = `${binding ?? "closed"}:${resource}:${attempt}`;
-  const [bound, setBound] = useState<BoundRead<T>>({ key: "", scope: null, value: { status: "loading" } });
-  if (bound.key !== key) setBound({ key, scope: null, value: { status: "loading" } });
+  const identity = `${binding ?? "closed"}:${resource}:${attempt}`;
+  const key = `${identity}:${visit}`;
+  const liveKey = useRef<string | null>(null);
+  const [bound, setBound] = useState<BoundRead<T>>({ key: "", identity: "", scope: null, value: { status: "loading" } });
+  // Keep the same order's mounted payment controller through foreground rereads.
+  // The snapshot is replaced by the server result (including failures); account/resource changes clear it.
+  if (bound.key !== key) setBound({ key, identity, scope: null, value: bound.identity === identity ? bound.value : { status: "loading" } });
 
   useLayoutEffect(() => {
-    if (!binding) return undefined;
-    let active = true, revision = 0;
-    const repository = createSessionBoundCommerceReadRepository(mobileApi, binding, () => active ? binding : null, { publicAssetOrigin });
+    liveKey.current = key;
+    return () => { liveKey.current = null; };
+  }, [key]);
+
+  useLayoutEffect(() => {
+    if (!binding || !screenActive) return undefined;
+    let active = true, revision = 0, loaded = false;
+    const current = () => active && isActive();
+    const repository = createSessionBoundCommerceReadRepository(client, binding, () => current() ? binding : null, { publicAssetOrigin });
     const content = (data: T): CommerceReadState<T> => isEmpty(data) ? { status: "empty" } : { status: "content", data };
-    const scope: ReadScope<T> = { repository, active: () => active, accept(data) {
-      if (!active) return;
-      revision++;
+    const scope: ReadScope<T> = { repository, active: current, ready: () => current() && loaded, accept(data) {
+      if (!current()) return;
+      revision++; loaded = true;
       setBound(current => current.scope === scope ? { ...current, value: content(data) } : current);
     } };
-    setBound({ key, scope, value: { status: "loading" } });
+    setBound(previous => ({ key, identity, scope, value: previous.identity === identity ? previous.value : { status: "loading" } }));
     void read(repository).then(data => {
-      if (active && revision === 0) setBound({ key, scope, value: content(data) });
+      if (current() && revision === 0) { loaded = true; setBound({ key, identity, scope, value: content(data) }); }
     }).catch((error: unknown) => {
-      if (active && revision === 0) setBound({ key, scope, value: notFoundIsEmpty && isMobileApiError(error) && error.status === 404
+      if (current() && revision === 0) setBound({ key, identity, scope, value: notFoundIsEmpty && isMobileApiError(error) && error.status === 404
         ? { status: "empty" } : classifyCommerceReadFailure(error) });
     });
     return () => { active = false; };
-  }, [binding, key, read, isEmpty, notFoundIsEmpty]);
+  }, [binding, key, identity, read, isEmpty, notFoundIsEmpty, screenActive, client, isActive]);
 
   const retry = useCallback(() => {
-    if (boundary.verifyOnRetry) { void session.verify(); return; }
+    if (liveKey.current !== key || !isActive()) return;
+    if (boundary.verifyOnRetry) { void verify(); return; }
     setAttempt(value => value + 1);
-  }, [boundary.verifyOnRetry, session.verify]);
-  const scope = bound.key === key && binding ? bound.scope : null;
+  }, [key, isActive, boundary.verifyOnRetry, verify]);
+  const scope = bound.key === key && binding && screenActive ? bound.scope : null;
   const acceptAuthoritative = useCallback((data: T) => { scope?.accept(data); }, [scope]);
   const state: CommerceReadState<T> = boundary.state ?? (bound.key === key ? bound.value : { status: "loading" });
   return { state, retry, acceptAuthoritative, scope };
@@ -70,14 +87,16 @@ export function useCommerceCart() {
   return { state, retry, acceptAuthoritative };
 }
 export function useCommerceOrder(orderId: string) {
+  const activity = useScreenRequestGate();
   const read = useCallback((repository: CommerceReadRepository) => repository.getOrder(orderId), [orderId]);
-  const { state, retry } = useCommerceRead(read, `order:${orderId}`, neverEmpty, true);
+  const { state, retry } = useCommerceRead(read, `order:${orderId}`, neverEmpty, true, activity);
   return { state, retry };
 }
 
 type PageTicket = { readonly scope: ReadScope<CommerceOrderPage>; readonly cursor: string };
 export function useCommerceOrders() {
-  const firstPage = useCommerceRead(readOrders, "orders", ordersEmpty);
+  const activityGate = useScreenRequestGate();
+  const firstPage = useCommerceRead(readOrders, "orders", ordersEmpty, false, activityGate);
   const inFlight = useRef<PageTicket | null>(null);
   const seenCursors = useRef(new Set<string>());
   const [activity, setActivity] = useState<{ readonly ticket: PageTicket | null; readonly loading: boolean; readonly failure: ReturnType<typeof classifyCommerceReadFailure> | null }>({ ticket: null, loading: false, failure: null });
@@ -88,7 +107,7 @@ export function useCommerceOrders() {
   }, [scope]);
 
   const loadMore = useCallback(() => {
-    if (!scope?.active() || firstPage.state.status !== "content" || !firstPage.state.data.nextCursor || inFlight.current) return;
+    if (!scope?.ready() || firstPage.state.status !== "content" || !firstPage.state.data.nextCursor || inFlight.current) return;
     const currentPage = firstPage.state.data;
     const cursor = currentPage.nextCursor!;
     const ticket = { scope, cursor };
