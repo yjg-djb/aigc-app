@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "viewports": [
+    "1280x950",
+    "390x844"
+  ],
+  "flow": [
+    "typed detail",
+    "shipping input",
+    "lost write",
+    "locked intent",
+    "same-key retry",
+    "stale GET blocks confirmation",
+    "GET-only recovery",
+    "explicit read-only refresh"
+  ],
+  "syntheticWrites": 2,
+  "requests": 10,
+  "unexpectedBrowserErrors": 0
+}
