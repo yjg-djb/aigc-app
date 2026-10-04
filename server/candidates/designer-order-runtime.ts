@@ -90,6 +90,8 @@ export async function createDesignerOrderRuntimeCandidate(options:{
   });
   const purchase=createDesignerPurchaseService(database);
   const purchaseRoute=createDesignerPurchaseRoutes({authenticate:req=>resources.authenticate(req),service:{
+    product:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.product(principal,body,combined);},
+    cart:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.cart(principal,body,combined);},
     context:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.context(principal,body,combined);},
     quote:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.quote(principal,body,combined);},
   }});

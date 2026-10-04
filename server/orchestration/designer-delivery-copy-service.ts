@@ -20,12 +20,13 @@ export function createDesignerDeliveryCopyService(versions: DesignerDeliveryCopy
         const resolved = await versions.resolve(userId, designVersionId);
         signal.throwIfAborted();
         const asset = validatePrivateResult(resolved.source.asset);
+        const authorizedUntil = resolved.authorizedUntil ?? asset.expiresAt;
         if (resolved.designVersionId !== designVersionId || resolved.source.userId !== userId || asset.userId !== userId ||
-          resolved.source.asset.objectKey !== privateResultKey(asset) || Date.parse(asset.expiresAt) <= Date.now()) throw conflict();
+          resolved.source.asset.objectKey !== privateResultKey(asset) || !Number.isFinite(Date.parse(authorizedUntil)) || Date.parse(authorizedUntil) <= Date.now()) throw conflict();
         assertPrivateStorageIdentity(asset.storageIdentity, storage.storageIdentity);
         const copy = captureDesignerDeliveryCopy({ userId, designVersionId, sourceSha256: resolved.sourceSha256,
           storageIdentity: requirePrivateStorageIdentity(asset.storageIdentity), sha256: asset.sha256, byteLength: asset.byteLength, contentType: asset.contentType });
-        return { copy, sourceKey: privateResultKey(asset), expiresAt: asset.expiresAt };
+        return { copy, sourceKey: privateResultKey(asset), expiresAt: authorizedUntil };
       }
       const original = await authorize();
       const reauthorize = async () => { if (JSON.stringify(await authorize()) !== JSON.stringify(original)) throw conflict(); };

@@ -63,6 +63,10 @@ import { createDesignerPurchaseClient } from "../../apps/mobile/src/shared/ai/de
 import { createDesignerOrderClient } from "../../apps/mobile/src/shared/commerce/designerOrderClient.ts";
 import { createAlipayServerRuntime } from "../../server/candidates/alipay-server-runtime.ts";
 import { createAlipayCandidateFixture } from "../fixtures/alipay-candidate.ts";
+import { createDesignerPurchaseService } from "../../server/candidates/designer-purchase-service.ts";
+import { installDesignerCart } from "../../server/storage/postgres/designer-cart-schema.ts";
+import { installSavedWorkRetentionSchema, SAVED_WORK_EXPIRY } from "../../server/storage/postgres/saved-work-retention-schema.ts";
+import { installSavedWorkPurchaseSchema } from "../../server/storage/postgres/saved-work-purchase-schema.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -91,8 +95,16 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); }
   });
 
-  async function setup(merchant = true, existing?: { store: string; product: string }) {
+  async function setup(merchant = true, existing?: { store: string; product: string }, remainingMs?: number) {
     const h = await agentAppFixture(database); cleanups.push(h.close);
+    if (remainingMs !== undefined) {
+      const create = h.creative.createTask.getMockImplementation()!, read = h.creative.task.getMockImplementation()!, times = new Map<string, string>();
+      h.creative.createTask.mockImplementation(async (user, input) => {
+        const task = await create(user, input), updatedAt = new Date(Date.now() - 3600000 + remainingMs).toISOString();
+        times.set(task.taskId, updatedAt); return { ...task, updatedAt };
+      });
+      h.creative.task.mockImplementation(async id => ({ ...await read(id), updatedAt: times.get(id)! }));
+    }
     const store = existing?.store ?? randomUUID(), product = existing?.product ?? randomUUID(), category = randomUUID();
     if (merchant && !existing) {
       await database.query("insert into product_categories(id,name,slug) values($1::uuid,'服装',$1)", [category]);
@@ -2364,4 +2376,68 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       await database.query(`drop role ${role}`);
     }
   });
+
+  it("designer cart requires its explicit schema and never installs it during a request", async () => {
+    const t = await checkoutSetup(), service = createDesignerPurchaseService(database), signal = new AbortController().signal;
+    await expect(service.cart(submissionPrincipal(t.h.userId), { operation: "list" }, signal)).rejects.toMatchObject({ code: "AI_DESIGNER_CART_SCHEMA_REQUIRED" });
+    expect((await database.query("select to_regnamespace('designer_cart') present")).rows[0]?.present).toBeNull();
+    await installDesignerCart(database); await installDesignerCart(database);
+  });
+  it("designer cart preserves distinct designs, replays adds, and does not reserve or order", async () => {
+    await installDesignerCart(database);
+    const t = await checkoutSetup(), service = createDesignerPurchaseService(database), signal = new AbortController().signal, principal = submissionPrincipal(t.h.userId);
+    const before = (await database.query("select (select count(*) from orders)::int orders,(select count(*) from cart_items)::int ordinary,(select stock from product_variants where id=$1) stock", [t.variantId])).rows;
+    const input = { operation: "add", ...t.lines[0], idempotencyKey: randomUUID() };
+    const first = await service.cart(principal, input, signal);
+    expect(await service.cart(principal, input, signal)).toEqual(first);
+    expect(await service.cart(principal, { ...input, idempotencyKey: randomUUID() }, signal)).toEqual(first);
+    await service.cart(principal, { operation: "add", ...t.lines[1], idempotencyKey: randomUUID() }, signal);
+    const cart = await service.cart(principal, { operation: "list" }, signal) as { items: { designVersionId: string; quantity: number }[] };
+    expect(cart.items).toHaveLength(2); expect(new Set(cart.items.map(item => item.designVersionId)).size).toBe(2);
+    expect(await service.cart(submissionPrincipal(t.h.foreign), { operation: "list" }, signal)).toEqual({ items: [] });
+    await expect(service.cart(principal, { ...input, quantity: 2 }, signal)).rejects.toMatchObject({ code: "AI_DESIGNER_CART_IDEMPOTENCY_CONFLICT" });
+    expect((await database.query("select (select count(*) from orders)::int orders,(select count(*) from cart_items)::int ordinary,(select stock from product_variants where id=$1) stock", [t.variantId])).rows).toEqual(before);
+    expect(await service.product(principal, t.choice, signal)).toMatchObject({ context: { designVersionId: t.version.designVersionId }, product: { name: "原商品", storeName: "原店铺" } });
+  });
+  it("designer cart rejects stale prices, foreign or revoked designs and fenced removals", async () => {
+    await installDesignerCart(database);
+    const t = await checkoutSetup(), service = createDesignerPurchaseService(database), signal = new AbortController().signal, principal = submissionPrincipal(t.h.userId);
+    const input = { operation: "add", ...t.lines[0], idempotencyKey: randomUUID() };
+    await expect(service.cart(principal, { ...input, expectedQuoteVersion: "0".repeat(64) }, signal)).rejects.toMatchObject({ code: "AI_DESIGNER_CART_QUOTE_CHANGED" });
+    await expect(service.cart(submissionPrincipal(t.h.foreign), input, signal)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_VERSION_UNAVAILABLE" });
+    const item = await service.cart(principal, input, signal) as { id: string; revision: string };
+    const removal = { operation: "remove", ...item, idempotencyKey: randomUUID() };
+    await expect(service.cart(principal, { ...removal, revision: randomUUID() }, signal)).rejects.toMatchObject({ code: "AI_DESIGNER_CART_VERSION_CONFLICT" });
+    expect(await service.cart(submissionPrincipal(t.h.foreign), removal, signal)).toEqual({ removed: true });
+    expect((await service.cart(principal, { operation: "list" }, signal) as { items: unknown[] }).items).toHaveLength(1);
+    expect(await service.cart(principal, removal, signal)).toEqual({ removed: true });
+    expect(await service.cart(principal, removal, signal)).toEqual({ removed: true });
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(service.cart(principal, { ...input, idempotencyKey: randomUUID() }, signal)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+  });
+  it("saved purchase retains immutable versions and completes a private order after original expiry", async () => {
+    // Legacy version captured before retention; replay must keep its original fingerprint.
+    const legacy = await jobSetup(), versions = createDesignerPurchaseVersionRepository(database);
+    const snapshot = await versions.resolve(legacy.h.userId, legacy.version.designVersionId);
+    await installSavedWorkRetentionSchema(database); await installSavedWorkPurchaseSchema(database); await installSavedWorkPurchaseSchema(database);
+    await createPostgresConfirmedDesignRepository(database).confirm(legacy.h.userId, { ...legacy.choice, idempotencyKey: randomUUID() });
+    expect(await versions.capture(legacy.h.userId, legacy.choice)).toMatchObject({ designVersionId: legacy.version.designVersionId, sourceSha256: snapshot.sourceSha256 });
+    const t = await setup(true, undefined, 7000); await configureRules(t.product);
+    const version = await versions.capture(t.h.userId, t.choice), source = await versions.resolve(t.h.userId, version.designVersionId);
+    expect(source.authorizedUntil).toBe(SAVED_WORK_EXPIRY);
+    expect(source.source.asset.expiresAt).not.toBe(SAVED_WORK_EXPIRY);
+    const wait = Math.max(0, Date.parse(source.source.asset.expiresAt) - Date.now()); expect(wait).toBeLessThan(8000);
+    await new Promise(resolve => setTimeout(resolve, wait + 80));
+    const signal = new AbortController().signal;
+    const quote = await createDesignerPurchaseQuoteRepository(database).quote(t.h.userId, { designVersionId: version.designVersionId, variantId: null, quantity: 1 });
+    const addressId = randomUUID(); await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')", [addressId, t.h.userId]);
+    const input = { idempotencyKey: randomUUID(), addressId, note: "", lines: [{ designVersionId: version.designVersionId, variantId: null, quantity: 1, expectedQuoteVersion: quote.quoteVersion }] };
+    const jobs = createDesignerDeliveryJobsService(database, t.h.object.storage);
+    const service = createDesignerOrderIntentsService(database, t.h.object.storage, { stageDelivery: (user, version, signal) => jobs.stage(user, version, signal) }), principal = submissionPrincipal(t.h.userId);
+    await service.prepare(principal, input, input.idempotencyKey);
+    expect(await service.commit(principal, input.idempotencyKey, signal)).toMatchObject({ state: "resolved", order: { status: "pending_payment", paymentStatus: "unpaid" } });
+    expect((await database.query("select source_sha256 from designer_purchase_versions where id=$1", [version.designVersionId])).rows[0]?.source_sha256).toBe(source.sourceSha256);
+    await createPostgresPrivateResultRepository(database).revoke(t.h.userId, t.choice.generationId);
+    await expect(versions.resolve(t.h.userId, version.designVersionId)).rejects.toMatchObject({ code: "AI_DESIGNER_PURCHASE_SOURCE_UNAVAILABLE" });
+  }, 30000);
 });

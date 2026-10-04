@@ -3,6 +3,7 @@ import type { createDesignerPurchaseService } from "../../candidates/designer-pu
 import { readJsonBody, send } from "../http.mjs";
 
 const codes = new Set([
+  ...["INPUT_INVALID", "IDEMPOTENCY_CONFLICT", "QUOTE_CHANGED", "SELECTION_EXISTS", "LIMIT_REACHED", "VERSION_CONFLICT", "SCHEMA_REQUIRED"].map(code => `AI_DESIGNER_CART_${code}`),
   "AI_PRIVATE_RESULT_INPUT_INVALID", "AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE", "AI_DESIGNER_ORDER_CONSUMER_REQUIRED", "AI_DESIGNER_ORDER_OWNER_UNAVAILABLE",
   ...["INPUT_INVALID", "SOURCE_UNAVAILABLE", "SOURCE_CONFLICT", "VERSION_UNAVAILABLE", "VERSION_CONFLICT", "PRODUCT_UNAVAILABLE",
     "VARIANT_REQUIRED", "VARIANT_UNAVAILABLE", "QUANTITY_INVALID", "STOCK_SHORTAGE", "AMOUNT_INVALID", "CURRENCY_UNSUPPORTED", "RULES_INVALID", "RULES_REQUIRED"]
@@ -13,7 +14,8 @@ export function createDesignerPurchaseRoutes(options: {
   service: ReturnType<typeof createDesignerPurchaseService>;
 }) {
   return async ({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }): Promise<boolean> => {
-    const action = url.pathname === "/api/ai/designer/purchase-context" ? "context" : url.pathname === "/api/ai/designer/purchase-quote" ? "quote" : null;
+    const action = url.pathname === "/api/ai/designer/purchase-context" ? "context" : url.pathname === "/api/ai/designer/purchase-quote" ? "quote"
+      : url.pathname === "/api/ai/designer/purchase-product" ? "product" : url.pathname === "/api/ai/designer/purchase-cart" ? "cart" : null;
     if (!action) return false;
     res.setHeader("Cache-Control", "no-store"); res.setHeader("Pragma", "no-cache"); res.setHeader("X-Content-Type-Options", "nosniff");
     const controller = new AbortController(), stop = () => controller.abort();
@@ -46,7 +48,7 @@ export function createDesignerPurchaseRoutes(options: {
       if (!res.destroyed && !res.writableEnded) {
         const e = error && typeof error === "object" ? error as { code?: unknown; statusCode?: unknown } : {};
         const known = typeof e.code === "string" && codes.has(e.code) && typeof e.statusCode === "number" &&
-          e.statusCode >= 400 && (e.statusCode < 500 || e.code === "AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE" && e.statusCode === 503);
+          e.statusCode >= 400 && (e.statusCode < 500 || ["AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE", "AI_DESIGNER_CART_SCHEMA_REQUIRED"].includes(e.code) && e.statusCode === 503);
         const auth = !authenticated && (e.statusCode === 401 || e.statusCode === 403);
         send(res, known || auth ? Number(e.statusCode) : 500, { code: auth ? "DESIGNER_PURCHASE_AUTH_REQUIRED" : known ? e.code : "DESIGNER_PURCHASE_INTERNAL_ERROR", message: "暂时无法准备购买，请重新获取作品和报价。" });
       }

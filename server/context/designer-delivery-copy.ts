@@ -25,6 +25,7 @@ export interface DesignerDeliveryCopyVersions {
   /** Must reauthorize the immutable persisted version and active source on every call. */
   resolve(userId: string, designVersionId: string): Promise<{
     readonly designVersionId: string; readonly sourceSha256: string;
+    readonly authorizedUntil?: string;
     readonly source: { readonly userId: string; readonly asset: PrivateResultRecord };
   }>;
 }

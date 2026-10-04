@@ -4,6 +4,7 @@ import { privateResultId } from "../context/ai-private-result.ts";
 import { designerError } from "../context/designer-session.ts";
 import { createDesignerPurchaseVersionRepository } from "../storage/postgres/designer-purchase-version-repository.ts";
 import { createDesignerPurchaseQuoteRepository } from "../storage/postgres/designer-purchase-quote.ts";
+import { createDesignerCartService } from "./designer-cart-service.ts";
 
 function fields(body: unknown, keys: readonly string[]) {
   if (!body || typeof body !== "object" || Array.isArray(body) ||
@@ -31,7 +32,7 @@ export function createDesignerPurchaseService(database: Database) {
       return result;
     });
   }
-  return {
+  const service = {
     context(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
       const input = fields(body, ["confirmationId", "generationId", "taskId", "taskVersion", "identitySha256"]);
       const selection = { confirmationId: privateResultId(input.confirmationId), generationId: privateResultId(input.generationId),
@@ -63,6 +64,15 @@ export function createDesignerPurchaseService(database: Database) {
           subtotalMinor: quote.subtotalMinor, shippingFeeMinor: quote.shippingFeeMinor, totalMinor: quote.totalMinor,
           delivery: quote.delivery, validity: quote.validity };
       });
+    },
+  };
+  return { ...service, cart: createDesignerCartService(database),
+    async product(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
+      const context = await service.context(principal, body, signal);
+      const row = (await database.query("select p.name,p.description,s.name store_name from products p join stores s on s.id=p.store_id where p.id=$1 and s.id=$2", [context.productId, context.storeId])).rows[0];
+      signal.throwIfAborted();
+      if (!row) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 404);
+      return { context, product: { name: String(row.name), description: String(row.description ?? ""), storeName: String(row.store_name) } };
     },
   };
 }

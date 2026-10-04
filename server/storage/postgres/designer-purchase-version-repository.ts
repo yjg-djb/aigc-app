@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Database } from "../../core/database.ts";
 import { designerError } from "../../context/designer-session.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
+import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { resolveDesignerPurchaseSource, type DesignerPurchaseSelection, type DesignerPurchaseSource } from "./designer-purchase-source.ts";
 
 type VersionRow = { id: string; user_id: string; confirmation_id: string; generation_id: string;
@@ -51,7 +52,11 @@ export function createDesignerPurchaseVersionRepository(database: Database) {
         const saved = JSON.parse(row.source_json) as DesignerPurchaseSelection;
         const source = await resolveDesignerPurchaseSource(tx, userId, saved);
         if (!matches(row, source)) throw conflict();
-        return Object.freeze({ ...receipt(row), source });
+        // Keep the immutable source fingerprint unchanged when private retention is enabled.
+        // Authorization lifetime is a fresh observation, never part of the stored snapshot.
+        const authorized = (await tx.query<{ expires_at: Date }>(`select expires_at from ${await savedWorkReadTable(tx)} where generation_id=$1 and user_id=$2 and state='active' and expires_at>clock_timestamp()`, [source.generationId, userId])).rows[0];
+        if (!authorized) throw designerError("PURCHASE_SOURCE_UNAVAILABLE", 404);
+        return Object.freeze({ ...receipt(row), source, authorizedUntil: authorized.expires_at.toISOString() });
       });
     },
   };
