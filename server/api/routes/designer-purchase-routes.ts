@@ -1,6 +1,9 @@
+import { clearTimeout, setTimeout } from "node:timers";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { createDesignerPurchaseService } from "../../candidates/designer-purchase-service.ts";
 import { readJsonBody, send } from "../http.mjs";
+
+const scheduleTimeout: (handler: () => void, timeoutMs: number) => NodeJS.Timeout = setTimeout;
 
 const codes = new Set([
   ...["INPUT_INVALID", "IDEMPOTENCY_CONFLICT", "QUOTE_CHANGED", "SELECTION_EXISTS", "LIMIT_REACHED", "VERSION_CONFLICT", "SCHEMA_REQUIRED"].map(code => `AI_DESIGNER_CART_${code}`),
@@ -21,7 +24,7 @@ export function createDesignerPurchaseRoutes(options: {
     const controller = new AbortController(), stop = () => controller.abort();
     req.once("aborted", stop); res.once("close", stop);
     if (req.aborted || res.destroyed) stop();
-    const timer = setTimeout(() => {
+    const timer = scheduleTimeout(() => {
       stop();
       if (!res.destroyed && !res.writableEnded) send(res, 504, { code: "DESIGNER_PURCHASE_TIMEOUT", message: "准备购买超时，请重新获取。" });
       if (!req.complete) req.destroy();

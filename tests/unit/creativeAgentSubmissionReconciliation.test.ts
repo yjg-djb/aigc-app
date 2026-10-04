@@ -1,3 +1,4 @@
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { randomUUID } from "node:crypto";
 import { describe,expect,it,vi } from "vitest";
 import { captureAgentSubmission,type AgentSubmission } from "../../server/context/creative-agent-submission.ts";
@@ -11,7 +12,7 @@ function harness(){
   const task={task_id:taskId,task_version:3,status:"completed",context:{task_id:taskId,user_id:user,project_id:project},result:{}};
   let row:AgentSubmission;
   const reply={user_id:user,project_id:project,operation:"production.create",idempotency_key:key,request_sha256:"",task};
-  const fetcher=vi.fn<typeof fetch>(async url=>new Response(JSON.stringify(String(url).endsWith("manifest")?manifest:reply)));
+  const fetcher=vi.fn<TestFetch>(async url=>new Response(JSON.stringify(String(url).endsWith("manifest")?manifest:reply)));
   const adapter=createAiEngineStagingAdapter({AI_ENGINE_ENABLED:"true",AI_ENGINE_BASE_URL:"https://synthetic.invalid/api/v1",AI_ENGINE_API_TOKEN:"synthetic-only-token",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false"},fetcher);
   row={...captureAgentSubmission(adapter.submissionScope!,user,{project_id:project,idempotency_key:key,creative:{text:"blue jacket"},skip_presentation:true}),
     userId:user,projectId:project,generationId:generation,state:"outcome_unknown",taskId:null,dispatchToken:randomUUID(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { captureRuntimeProgress } from "../../server/context/agent-app-progress.ts";
@@ -23,7 +24,7 @@ const reader = (fetcher: typeof fetch, agent: "creative" | "display" = "creative
 
 describe("strict runtime progress read adapter", () => {
   it.each(["creative", "display"] as const)("uses one scoped GET for %s without request or result reads", async agent => {
-    const fetcher = vi.fn<typeof fetch>(async (address, init) => {
+    const fetcher = vi.fn<TestFetch>(async (address, init) => {
       const url = new URL(String(address));
       expect(url.pathname).toBe(`/api/v1/${agent === "creative" ? "tasks" : "presentations"}/${taskId}/progress`);
       expect(Object.fromEntries(url.searchParams)).toEqual({ user_id: userId, project_id: projectId });
@@ -57,13 +58,13 @@ describe("strict runtime progress read adapter", () => {
     expect(() => captureRuntimeProgress(wire, taskId)).toThrow(); expect(getter).not.toHaveBeenCalled();
   });
   it("rejects scope mismatch or caller cancellation before transport", async () => {
-    const fetcher = vi.fn<typeof fetch>(), port = reader(fetcher);
+    const fetcher = vi.fn<TestFetch>(), port = reader(fetcher);
     await expect(port.read({ ...binding, scopeHash: "b".repeat(64) }, signal())).rejects.toMatchObject({ code: "AI_AGENT_PROGRESS_SCOPE_MISMATCH" });
     const controller = new AbortController(); controller.abort();
     await expect(port.read(binding, controller.signal)).rejects.toThrow(); expect(fetcher).not.toHaveBeenCalled();
   });
   it("bounds a stalled transport and makes no retry", async () => {
-    const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+    const fetcher = vi.fn<TestFetch>(() => new Promise(() => {}));
     await expect(reader(fetcher, "creative", 20).read(binding, signal())).rejects.toMatchObject({ code: "AI_ENGINE_TIMEOUT" });
     expect(fetcher).toHaveBeenCalledOnce();
   });

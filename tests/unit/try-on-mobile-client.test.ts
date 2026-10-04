@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
@@ -9,10 +10,10 @@ const id = randomUUID(), accountId = randomUUID(), modelId = randomUUID(), proje
 const status = { id, state: "uploading", contentType: "image/png", byteLength: 16,
   expiresAt: new Date(Date.now() + 86400000).toISOString(), uploadExpiresAt: new Date(Date.now() + 900000).toISOString(),
   consentVersion: "personal-try-on-v1", purpose: "personal_try_on", deletionPending: false };
-function fixture(handler: typeof fetch = async () => Response.json(status)) {
+function fixture(handler: TestFetch = async () => Response.json(status)) {
   let active = true;
   const fence = () => { if (!active) throw Error("SESSION_CHANGED"); };
-  const fetcher = vi.fn(handler), recover = vi.fn(async () => ({ accessToken: "fixture-only", sessionBinding: "fixture-account-session-1" }));
+  const fetcher = vi.fn<TestFetch>(handler), recover = vi.fn(async () => ({ accessToken: "fixture-only", sessionBinding: "fixture-account-session-1" }));
   const transport = createMobileApiClient({ configuration: { status: "configured", baseUrl: "http://127.0.0.1:1", timeoutMs: 1000 },
     metadata: { platform: "ios", version: "fixture" }, fetchImplementation: (input, init) => fetcher(input, init),
     sessionProvider: { readAccessSession: recover, recoverAccessSession: recover } });

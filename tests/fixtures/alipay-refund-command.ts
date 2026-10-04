@@ -17,6 +17,7 @@ export function alipayRefundCommandFixture(refundId: string, outTradeNo: string)
       Object.defineProperty(response, "url", { value: url }); return response;
     } };
   const hash = (pem: string) => createHash("sha256").update(createPublicKey(pem).export({ type: "spki", format: "der" })).digest("hex");
+  if (!options.appPrivateKeyPem) throw new Error("Synthetic refund fixture requires a local signing key");
   const policy = { appId: options.appId, sellerId: options.sellerId, keyMode: options.keyMode, reason: "Synthetic refund",
     signatureKeySha256: hash(options.alipayPublicKeyPem), signingKeySha256: hash(options.appPrivateKeyPem) };
   return { options, policy, calls, lose: () => { lost = true; }, advance: () => { observedAt += 1000; } };

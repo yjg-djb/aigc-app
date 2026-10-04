@@ -33,7 +33,7 @@ describe("Aliyun Green private byte review", () => {
     expect(h.moderations).toHaveBeenCalledTimes(1);
   });
   it("keeps the secret out of RPC fields and signs the exact body including STS", () => {
-    const fields = new URLSearchParams(aliyunRpcBody({ accessKeyId: "syntheticKey", secretAccessKey: "syntheticSecret", sessionToken: "syntheticToken" }, "DescribeUploadToken", {}, new Date("2026-09-10T00:00:00Z"), "synthetic-nonce"));
+    const fields = new URLSearchParams(aliyunRpcBody({ accessKeyId: "syntheticKey", secretAccessKey: "syntheticSecret", sessionToken: "syntheticToken" }, "DescribeUploadToken", {}, new Date("2026-09-10T00:00:00Z"), "10000000-0000-4000-8000-000000000001"));
     const signature = fields.get("Signature"); fields.delete("Signature");
     const encoded = [...fields].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join("&");
     expect(signature).toBe(createHmac("sha1", "syntheticSecret&").update(`POST&%2F&${encodeURIComponent(encoded)}`).digest("base64"));

@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { createHash, randomUUID } from "node:crypto";
-import { EventEmitter } from "node:events";
-import { PassThrough } from "node:stream";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { createTryOnRoutes, type TryOnRouteServices } from "../../server/api/routes/try-on-routes.ts";
 import { createTryOnMediaService } from "../../server/orchestration/try-on-media-service.ts";
@@ -12,13 +11,15 @@ import { createTryOnCatalogImageReader } from "../../server/integrations/try-on-
 import { loadTryOnConfiguration } from "../../server/candidates/try-on-configuration.ts";
 import { tryOnError, type TryOnResolvedSource } from "../../server/context/display-try-on.ts";
 import { privateResultKey } from "../../server/context/ai-private-result.ts";
-import { PERSON_PHOTO_MAX_BYTES } from "../../server/context/try-on-person-media.ts";
+import { PERSON_PHOTO_MAX_BYTES, type PersonPhotoStatus } from "../../server/context/try-on-person-media.ts";
 import type { AgentSystemModel } from "../../server/context/agent-app-media.ts";
 import { safetyPng } from "../fixtures/agent-safety-review.ts";
 
 const user = randomUUID(), id = randomUUID(), modelId = randomUUID(), root = "/api/ai/try-on";
 const digest = createHash("sha256").update(safetyPng).digest("hex"), expiresAt = new Date(Date.now() + 3600_000).toISOString();
 const signal = () => new AbortController().signal;
+type MediaServices = Parameters<typeof createTryOnMediaService>[0];
+const unexpectedCall = async (): Promise<never> => { throw new Error("Unexpected media service fixture call"); };
 function fixture(kind: "private_result" | "catalog" = "private_result") {
   const record = { generationId: id, userId: user, sha256: digest, byteLength: safetyPng.length, contentType: "image/png" as const,
     expiresAt, storageIdentity: `oss-v1:${"c".repeat(64)}` };
@@ -30,35 +31,44 @@ function fixture(kind: "private_result" | "catalog" = "private_result") {
   const catalog = vi.fn<ReturnType<typeof createTryOnCatalogImageReader>>(async () => ({ bytes: safetyPng, contentType: "image/png" as const, sha256: digest }));
   const issuer = { issue: vi.fn(async () => ({ url: "https://gateway.example.test/authorized?token=synthetic", expiresAt })) };
   const privateMedia = { issuer, models: { resolve: vi.fn(async () => ({ url: "https://gateway.example.test/model?token=synthetic", expiresAt })) },
-    readModel: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt })) };
-  const personal = { begin: vi.fn(async () => ({ id })), status: vi.fn(async () => ({ id, contentType: "image/png", state: "uploading" })),
-    upload: vi.fn(async () => ({ id, state: "uploading" })), complete: vi.fn(async () => ({ id, state: "available" })),
-    revoke: vi.fn(async () => ({ id, state: "revoked" })),
+    readModel: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt })),
+    listModels: vi.fn<MediaServices["media"]["listModels"]>(unexpectedCall),
+    preflight: vi.fn<MediaServices["media"]["preflight"]>(unexpectedCall),
+    read: vi.fn<MediaServices["media"]["read"]>(unexpectedCall) } satisfies MediaServices["media"];
+  const photoStatus = (state: PersonPhotoStatus["state"]): PersonPhotoStatus => ({ id, state, contentType: "image/png",
+    byteLength: safetyPng.length, expiresAt, uploadExpiresAt: expiresAt, consentVersion: "synthetic-consent-v1",
+    purpose: "personal_try_on", deletionPending: state === "revoked" });
+  const personal = { begin: vi.fn(async () => photoStatus("uploading")), status: vi.fn(async () => photoStatus("uploading")),
+    upload: vi.fn(async () => photoStatus("uploading")), complete: vi.fn(async () => photoStatus("available")),
+    revoke: vi.fn(async () => photoStatus("revoked")),
     readAuthorized: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, sha256: digest, expiresAt })),
     readGrant: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, sha256: digest, expiresAt })),
-    issueReadGrant: vi.fn(async () => ({ token: "t".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt })) };
+    issueReadGrant: vi.fn(async () => ({ token: "t".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt })),
+    authorize: vi.fn<MediaServices["personal"]["authorize"]>(unexpectedCall),
+    cleanupNext: vi.fn<MediaServices["personal"]["cleanupNext"]>(unexpectedCall) } satisfies MediaServices["personal"];
   const sourceGrants = { issue: vi.fn<ReturnType<typeof createTryOnSourceGrantService>["issue"]>(async () => ({ token: "s".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt })),
     readGrant: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, sha256: digest, expiresAt })) };
   const models = { model: vi.fn<(...args: [string, string]) => Promise<AgentSystemModel | null>>(async () => null) };
   const media = createTryOnMediaService({ inspect, storage, catalog, issueSourceGrant: sourceGrants.issue,
-    media: privateMedia as unknown as Parameters<typeof createTryOnMediaService>[0]["media"],
-    models, personal: personal as unknown as TryOnRouteServices["personal"],
+    media: privateMedia, models, personal,
     origin: "https://gateway.example.test", pathPrefix: "/mobile-candidate/app-api", ttlMs: 60000 });
   const sources = { inspect, list: vi.fn(async () => ({ items: [], nextAfter: null })), resolve: vi.fn(async () => source), admitted: vi.fn(async () => [source]) };
-  const service: TryOnRouteServices = { sources, media, personal: personal as unknown as TryOnRouteServices["personal"], sourceGrants };
+  const service: TryOnRouteServices = { sources, media, personal, sourceGrants };
   return { source, inspect, storage, catalog, privateMedia, personal, media, models, sources, sourceGrants, service };
 }
-class ResponseRecorder extends EventEmitter {
-  headers = new Map<string, string>(); statusCode = 0; writableEnded = false; body: unknown;
-  setHeader(name: string, value: string) { this.headers.set(name.toLowerCase(), value); }
-  writeHead(status: number, headers: Record<string, string>) { this.statusCode = status; Object.entries(headers).forEach(([key, value]) => this.setHeader(key, value)); }
-  end(value: unknown) { this.body = value; this.writableEnded = true; }
-}
 function request(path: string, method = "GET", headers: Record<string, string> = {}, body?: Buffer) {
-  const stream = new PassThrough();
-  const req = Object.assign(stream, { method, headers, complete: method === "GET" }) as unknown as IncomingMessage;
-  if (body !== undefined) stream.end(body); else if (method === "GET") stream.end();
-  const recorded = new ResponseRecorder(), res = recorded as unknown as ServerResponse;
+  const req = new IncomingMessage(new Socket());
+  req.method = method; req.headers = headers; req.complete = body !== undefined || method === "GET";
+  if (body !== undefined) req.push(body);
+  if (req.complete) req.push(null);
+  const res = new ServerResponse(req), end = vi.spyOn(res, "end");
+  const recorded = {
+    get headers() { return new Map(Object.entries(res.getHeaders()).map(([key, value]) => [key, String(value)])); },
+    get statusCode() { return res.statusCode; },
+    get writableEnded() { return res.writableEnded; },
+    get body(): unknown { return end.mock.calls.at(-1)?.[0]; },
+    emit: res.emit.bind(res), listenerCount: res.listenerCount.bind(res),
+  };
   return { req, res, recorded, url: new URL(path, "https://gateway.example.test") };
 }
 describe("try-on source authorization and immutable bytes", () => {

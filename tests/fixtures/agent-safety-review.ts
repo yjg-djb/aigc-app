@@ -1,3 +1,4 @@
+import type { TestFetch } from "./fetch.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { vi } from "vitest";
 
@@ -9,7 +10,7 @@ export function safetyEnvironment() { return {
 }; }
 export function safetyTransport() {
   const controls = { suggestion: "Pass", loseResponse: false, mutate: (value: Record<string, unknown>) => value };
-  const fetcher = vi.fn<typeof fetch>(async (address, options) => {
+  const fetcher = vi.fn<TestFetch>(async (address, options) => {
     if (String(address) !== "https://ims.tencentcloudapi.com/" || options?.method !== "POST") throw Error("synthetic safety endpoint required");
     const input = JSON.parse(String(options.body)) as { DataId: string; BizType: string; FileContent: string };
     if (controls.loseResponse) throw Error("synthetic reply lost");

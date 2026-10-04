@@ -1,3 +1,4 @@
+import type { TestFetch } from "./fetch.ts";
 import { randomUUID } from "node:crypto";
 import { vi } from "vitest";
 import { captureDisplayAgentCommand,displayIdentityDigest } from "../../server/context/display-agent-command.ts";
@@ -25,7 +26,7 @@ export function displayWire(){
 export function displayTransport(){
  const controls={loseReceipt:false,notFound:false,wrongDigest:false},taskId=randomUUID();
  let stored:{body:string;key:string}|null=null;
- const fetcher=vi.fn<typeof fetch>(async(address,options)=>{
+ const fetcher=vi.fn<TestFetch>(async(address,options)=>{
   const path=new URL(String(address)).pathname;
   if(path.endsWith("manifest"))return Response.json(displayManifest);
   if(options?.method==="POST"){

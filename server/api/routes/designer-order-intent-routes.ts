@@ -1,5 +1,8 @@
+import { clearTimeout, setTimeout } from "node:timers";
 import type { IncomingMessage,ServerResponse } from "node:http";
 import { readJsonBody,send } from "../http.mjs";
+
+const scheduleTimeout: (handler: () => void, timeoutMs: number) => NodeJS.Timeout = setTimeout;
 
 const root="/api/ai/designer/order-intents";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
@@ -40,7 +43,7 @@ export function createDesignerOrderIntentRoutes<Principal extends {readonly acco
     const controller=new AbortController(),stop=()=>controller.abort();
     req.once("aborted",stop);res.once("close",stop);
     if(req.aborted||res.destroyed)stop();
-    const timer=setTimeout(()=>{
+    const timer=scheduleTimeout(()=>{
       stop();
       if(!res.destroyed&&!res.writableEnded)send(res,504,{code:"DESIGNER_ORDER_HTTP_TIMEOUT",message:"请求超时，订单结果尚未确认，请保留原提交编号查询。",retryable:false});
       if(!req.complete)req.destroy();

@@ -4,7 +4,8 @@ import { assertPrivateStorageIdentity, ossPrivateStorageIdentity, privateStorage
 const config = { endpoint: "https://PRIVATE.invalid:443/", region: "us-east-1", bucket: "private-bucket", expectedBucketOwner: "123456789012" };
 it("keeps OSS routing and credentials independent of the immutable native destination", () => {
   const native = { region: "cn-shenzhen", bucket: "private-oss", expectedBucketOwner: "1234567890123456", internal: true };
-  expect(ossPrivateStorageIdentity(native)).toBe(ossPrivateStorageIdentity({ ...native, internal: false }));
+  const publicRouting = { ...native, internal: false };
+  expect(ossPrivateStorageIdentity(native)).toBe(ossPrivateStorageIdentity(publicRouting));
   expect(() => assertPrivateStorageIdentity(ossPrivateStorageIdentity(native), privateStorageIdentity(config))).toThrow();
   for (const change of [{ bucket: "other-private" }, { expectedBucketOwner: "1234567890123457" }]) {
     expect(() => assertPrivateStorageIdentity(ossPrivateStorageIdentity(native), ossPrivateStorageIdentity({ ...native, ...change }))).toThrow();

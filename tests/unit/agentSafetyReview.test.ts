@@ -1,3 +1,4 @@
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { loadTencentSafetyConfiguration as loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
@@ -35,7 +36,7 @@ describe("Tencent IMS explicit candidate adapter", () => {
     expect((await createTencentImageSafetyProvider(loadAgentSafetyConfiguration(safetyEnvironment()), h.fetcher).review(dataId, safetyPng, signal())).decision).toBe("allow");
   });
   it.each(["http-error", "wrong-type", "invalid-json", "missing-response", "too-large", "chunked-too-large"])("rejects %s responses", async fault => {
-    const fetcher = vi.fn<typeof fetch>(async () => {
+    const fetcher = vi.fn<TestFetch>(async () => {
       if (fault === "http-error") return new Response("DO_NOT_LEAK", { status: 429 });
       if (fault === "wrong-type") return new Response("{}", { headers: { "content-type": "text/html" } });
       if (fault === "missing-response") return Response.json({ ok: true });
@@ -45,7 +46,7 @@ describe("Tencent IMS explicit candidate adapter", () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
   it("bounds hanging transports and observes cancellation without automatic retries", async () => {
-    const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+    const fetcher = vi.fn<TestFetch>(() => new Promise(() => {}));
     const provider = createTencentImageSafetyProvider({ ...loadAgentSafetyConfiguration(safetyEnvironment()), timeoutMs: 30 }, fetcher);
     await expect(provider.review(dataId, safetyPng, signal())).rejects.toMatchObject({ code: "AI_SAFETY_RESPONSE_UNKNOWN" }); expect(fetcher).toHaveBeenCalledOnce();
     fetcher.mockClear(); const controller = new AbortController(); controller.abort();

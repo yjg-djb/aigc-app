@@ -15,7 +15,9 @@ it('produces two isolated HTTPS realms and matching API/browser bindings without
     expect(realm.clients[0].directAccessGrantsEnabled).toBe(false);
     expect(realm.clients[0].attributes['minimum.acr.value']).toBe('2');
     expect(realm.clients[0].redirectUris).toEqual([`${options.managementOrigin}/manage/${domain}`,`${options.managementOrigin}/manage/${domain}/*`]);
-    expect(realm.clients[0].protocolMappers.find((m:{protocolMapper:string})=>m.protocolMapper==='oidc-audience-mapper').config['included.custom.audience']).toBe(`ido-${domain}-api`);
+    const audienceMapper=realm.clients[0].protocolMappers.find(m=>m.protocolMapper==='oidc-audience-mapper');
+    if(!audienceMapper)throw Error('Expected management audience mapper');
+    expect(audienceMapper.config['included.custom.audience']).toBe(`ido-${domain}-api`);
     expect(pack.apiEnvironment[`${domain.toUpperCase()}_OIDC_ISSUER_URL`]).toBe(`${options.identityBaseUrl}/realms/ido-${domain}`);
   }
 });

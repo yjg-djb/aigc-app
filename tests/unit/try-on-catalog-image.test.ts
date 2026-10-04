@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { createTryOnCatalogImageReader } from "../../server/integrations/try-on-catalog-image.ts";
@@ -13,7 +14,7 @@ function fixture(body: BodyInit = safetyPng, headers: HeadersInit = { "content-t
 }
 describe("authorized catalog image transport", () => {
   it("resolves same-origin catalog paths only against the configured allowed public origin", async () => {
-    const transport = vi.fn<typeof fetch>(async () => new Response(safetyPng, { headers: { "content-type": "image/png" } }));
+    const transport = vi.fn<TestFetch>(async () => new Response(safetyPng, { headers: { "content-type": "image/png" } }));
     const read = createTryOnCatalogImageReader([origin], transport, origin);
     await expect(read("/mobile-candidate/static/product.png", signal())).resolves.toMatchObject({ contentType: "image/png" });
     expect(transport.mock.calls[0]?.[0]).toBe(`${origin}/mobile-candidate/static/product.png`);
@@ -21,7 +22,7 @@ describe("authorized catalog image transport", () => {
     expect(transport).toHaveBeenCalledTimes(1);
   });
   it.each(["//evil.test/a.png", "/\\evil.test/a.png", "/../a.png", "/%2e%2e/a.png", "/product.png#fragment", "/a\n.png"])("does not resolve ambiguous relative addresses %s", async address => {
-    const transport = vi.fn<typeof fetch>(async () => new Response(safetyPng, { headers: { "content-type": "image/png" } }));
+    const transport = vi.fn<TestFetch>(async () => new Response(safetyPng, { headers: { "content-type": "image/png" } }));
     await expect(createTryOnCatalogImageReader([origin], transport, origin)(address, signal())).rejects.toMatchObject({ code: "AI_TRY_ON_IMAGE_ORIGIN_UNAVAILABLE" });
     expect(transport).not.toHaveBeenCalled();
   });

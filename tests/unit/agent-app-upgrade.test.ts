@@ -12,7 +12,7 @@ describe("Agent upgrade input and public plan", () => {
     expect(plan.source.at(-1)?.id).toBe("0102_ai_private_storage_identity_candidate");
     expect(plan.target.at(-1)?.id).toBe("0116_oss_private_storage_candidate");
   });
-  it.each([["--apply"], ["--rehearse"], ["--plan", "--apply"], ["--apply", "--expected-plan", "private-input"]])("rejects incomplete or ambiguous operation %j", args => {
+  it.each([["--apply"], ["--rehearse"], ["--plan", "--apply"], ["--apply", "--expected-plan", "private-input"]].map(args => ({ args })))("rejects incomplete or ambiguous operation $args", ({ args }) => {
     expect(() => parseAgentUpgradeArguments(args)).toThrow("AGENT_UPGRADE_ARGUMENT_INVALID");
   });
   const environment = { APP_RUNTIME_MODE: "staging", SKIP_LOCAL_ENV_FILE: "true", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false", AI_ENGINE_ENABLED: "false",

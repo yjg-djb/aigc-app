@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { loadAgentAppHostConfiguration } from "../../server/candidates/agent-app-configuration.ts";
 import { diagnoseAgentAppResources, loadAgentAppResourceConfiguration } from "../../server/candidates/agent-app-resource-configuration.ts";
@@ -8,6 +9,21 @@ import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { safetyEnvironment } from "../fixtures/agent-safety-review.ts";
 import { ossStorageEnvironment, ossStorageFixture } from "../fixtures/oss-private-storage.ts";
 import { ossPrivateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
+import type { QueryExecutor } from "../../server/core/database.ts";
+import { managedCompanyAssetsChecksum } from "../../server/storage/postgres/managed-company-assets-candidate.ts";
+
+const managedAssetStatements = [
+  "select to_regnamespace('company_asset_lifecycle') is not null present",
+  "select version,checksum from company_asset_lifecycle.schema_version",
+] as const;
+function managedAssetsDatabaseFixture(database: QueryExecutor, preflights = 1) {
+  const query = vi.spyOn(database, "query").mockRejectedValue(Error("unexpected preflight database query"));
+  for (let index = 0; index < preflights; index += 1) {
+    query.mockResolvedValueOnce({ rows: [{ present: true }], rowCount: 1 });
+    query.mockResolvedValueOnce({ rows: [{ version: 1, checksum: managedCompanyAssetsChecksum }], rowCount: 1 });
+  }
+  return query;
+}
 
 const fixture = agentAppResourceFixture("postgresql://synthetic:DO_NOT_LEAK@127.0.0.1:1/unused");
 const policy = { provider: "synthetic", model: "synthetic", credits: 1, priceVersion: "synthetic-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" as const };
@@ -33,7 +49,12 @@ describe("Agent App explicit deployment resources", () => {
     const factory = createAgentAppResourceFactory({ environment, services, transports: { ...fixture.transports, oss: oss.fetcher } });
     await expect(factory(configuration())).rejects.toThrow(); expect(oss.calls).toHaveLength(0);
     const resource = await factory({ ...configuration(), storageIdentity: ossPrivateStorageIdentity(oss.config) });
-    try { await resource.preflight(new AbortController().signal); expect(oss.calls.length).toBeGreaterThan(0); }
+    const query = managedAssetsDatabaseFixture(resource.database);
+    try {
+      await resource.preflight(new AbortController().signal);
+      expect(query.mock.calls).toEqual(managedAssetStatements.map(statement => [statement]));
+      expect(oss.calls.length).toBeGreaterThan(0);
+    }
     finally { await resource.close(); }
     for (const change of [{ AGENT_APP_S3_BUCKET: "stale-s3" }, { AGENT_APP_STORAGE_PROVIDER: "oss-compatible" }, { AGENT_APP_OSS_REGION: "cn-beijing" }, { AGENT_APP_OSS_INTERNAL: "yes" }, { AGENT_APP_OSS_SECRET_ACCESS_KEY: "DO_NOT_LEAK" }]) {
       const report = diagnoseAgentAppResources({ ...environment, ...change }); expect(report.ready).toBe(false); expect(JSON.stringify(report)).not.toContain("DO_NOT_LEAK");
@@ -91,7 +112,7 @@ describe("Agent App explicit deployment resources", () => {
     expect(() => createAgentAppResourceFactory({ environment, services })).toThrow();
   });
   it("captures independent scopes and credentials once, and rejects host scope/destination changes", async () => {
-    const environment = { ...fixture.environment }, fetcher = vi.fn<typeof fetch>(async address => String(address).endsWith("/manifest")
+    const environment = { ...fixture.environment }, fetcher = vi.fn<TestFetch>(async address => String(address).endsWith("/manifest")
       ? Response.json({ contract_version: "1.0.0", release_scope: "pre_integration_only", real_user_traffic_allowed: false,
         creative_submission_lookup: { version: "1.0.0", durable: true, request_digest: "sha256_raw_http_body" } }) : Response.json({}, { status: 404 }));
     const factory = createAgentAppResourceFactory({ environment, services, transports: { agent: fetcher } });
@@ -111,16 +132,37 @@ describe("Agent App explicit deployment resources", () => {
   it("performs read-only S3/identity/service preflight, rejecting public storage and invalid signing keys", async () => {
     const open = createAgentAppResourceFactory({ environment: fixture.environment, services, transports: fixture.transports });
     const resource = await open(configuration());
+    const query = managedAssetsDatabaseFixture(resource.database, 2);
     try {
       await resource.preflight(new AbortController().signal);
+      expect(query.mock.calls).toEqual(managedAssetStatements.map(statement => [statement]));
       expect(fixture.object.calls.length).toBeGreaterThan(0);
       expect(fixture.object.calls.every(call => !["put", "get", "head", "delete"].includes(call.operation))).toBe(true);
       fixture.object.controls.public = true;
       await expect(resource.preflight(new AbortController().signal)).rejects.toMatchObject({ code: "AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED" });
+      expect(query.mock.calls).toEqual([...managedAssetStatements, ...managedAssetStatements].map(statement => [statement]));
     } finally { fixture.object.controls.public = false; await resource.close(); }
     const invalidKeys = createAgentAppResourceFactory({ environment: fixture.environment, services, transports: { ...fixture.transports, identity: async () => Response.json({ keys: [{ kid: "unusable", kty: "RSA", n: "invalid", e: "AQAB" }] }) } });
     const bad = await invalidKeys(configuration());
-    try { await expect(bad.preflight(new AbortController().signal)).rejects.toThrow(); } finally { await bad.close(); }
+    const badQuery = managedAssetsDatabaseFixture(bad.database);
+    try {
+      await expect(bad.preflight(new AbortController().signal)).rejects.toThrow();
+      expect(badQuery.mock.calls).toEqual(managedAssetStatements.map(statement => [statement]));
+    } finally { await bad.close(); }
+  });
+  it.each([
+    { reason: "unavailable database", results: [], statements: managedAssetStatements.slice(0, 1) },
+    { reason: "missing namespace probe", results: [{ rows: [], rowCount: 0 }], statements: managedAssetStatements.slice(0, 1) },
+    { reason: "missing installed schema version", results: [{ rows: [{ present: true }], rowCount: 1 }, { rows: [], rowCount: 0 }], statements: managedAssetStatements },
+    { reason: "incorrect installed schema checksum", results: [{ rows: [{ present: true }], rowCount: 1 }, { rows: [{ version: 1, checksum: "0".repeat(64) }], rowCount: 1 }], statements: managedAssetStatements },
+  ])("rejects $reason despite otherwise valid resource preflights", async ({ results, statements }) => {
+    const resource = await createAgentAppResourceFactory({ environment: fixture.environment, services, transports: fixture.transports })(configuration());
+    const query = managedAssetsDatabaseFixture(resource.database, 0);
+    for (const result of results) query.mockResolvedValueOnce(result);
+    try {
+      await expect(resource.preflight(new AbortController().signal)).rejects.toMatchObject({ code: "AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED" });
+      expect(query.mock.calls).toEqual(statements.map(statement => [statement]));
+    } finally { await resource.close(); }
   });
   it("does not confuse a public manifest with valid Agent credentials or durable creative lookup", async () => {
     let durable = true, allowed = false;

@@ -1,3 +1,4 @@
+import type { TestFetch } from "./fetch.ts";
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
 
@@ -11,7 +12,7 @@ export function aliyunSafetyTransport() {
   const controls = { risk: "none", label: "nonLabel", dataId: "", tokenEndpoint: "oss-cn-shenzhen.aliyuncs.com", prefix: "synthetic/upload/", expiration: 3600,
     uploadStatus: 200, reviewStatus: 200, tokenStatus: 200, loseReview: false, temporaryAccessKeyId: "STS.syntheticTemporaryKey", temporaryToken: "syntheticTemporaryToken" };
   const moderations = vi.fn();
-  const fetcher = vi.fn<typeof fetch>(async (address, init) => {
+  const fetcher = vi.fn<TestFetch>(async (address, init) => {
     if (init?.redirect !== "error") throw Error("REDIRECT_POLICY_REQUIRED");
     const url = new URL(String(address));
     if (url.origin === "https://synthetic-green-temp.oss-cn-shenzhen.aliyuncs.com") {

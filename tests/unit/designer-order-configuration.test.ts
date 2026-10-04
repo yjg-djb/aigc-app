@@ -44,7 +44,7 @@ describe("designer order explicit configuration",()=>{
   it("preserves the exact issuer path and permits only same-origin HTTPS keys",()=>{
     expect(captureDesignerOrderIdentityConfiguration({issuer:"https://identity.synthetic.invalid/consumer/",audience:"consumer",jwksUrl:"https://identity.synthetic.invalid/keys"}).issuer).toBe("https://identity.synthetic.invalid/consumer/");
   });
-  const enabled=()=>({...environment(),CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents"});
+  const enabled=():Record<string,string>=>({...environment(),CANDIDATE_DESIGNER_ORDERS_ENABLED:"local-acceptance-only",APP_RUNTIME_MODE:"staging",SKIP_LOCAL_ENV_FILE:"true",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false",APP_SCHEMA_VERSION:"0138_designer_order_intents"});
   it("keeps disabled inspection separate from validated configuration",()=>{
     expect(inspectDesignerOrderOfflineConfiguration({DESIGNER_ORDERS_DATABASE_URL:"invalid"})).toMatchObject({status:"disabled",configurationChecked:false,releaseReady:false,networkRequests:0,issues:[]});
     expect(inspectDesignerOrderOfflineConfiguration({...enabled(),APP_RUNTIME_MODE:"production"})).toMatchObject({status:"blocked",configurationChecked:false,issues:[{component:"activation",code:"CONFIGURATION_INVALID"}]});

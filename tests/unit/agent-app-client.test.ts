@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
@@ -24,7 +25,7 @@ function completed(): AgentTask {
 function fixture(handler: (url: string, init?: RequestInit) => Promise<Response> = async () => Response.json(task())) {
   let active = true;
   const fence = () => { if (!active) throw new AgentAppClientError("TEST_SESSION_CHANGED"); };
-  const fetcher = vi.fn<typeof fetch>(async (url, init) => handler(String(url), init));
+  const fetcher = vi.fn<TestFetch>(async (url, init) => handler(String(url), init));
   const session = { accessToken: "synthetic-only", sessionBinding: "synthetic-account-session-1" };
   const recover = vi.fn(async () => session);
   const transport = createMobileApiClient({ configuration: { status: "configured", baseUrl: "http://127.0.0.1:1", timeoutMs: 1000 },

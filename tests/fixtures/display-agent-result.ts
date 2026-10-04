@@ -1,3 +1,4 @@
+import type { TestFetch } from "./fetch.ts";
 import { createHash,randomUUID } from "node:crypto";
 import { vi } from "vitest";
 import { displayIntentOutputs,validateDisplaySubmission,type DisplaySubmission } from "../../server/context/display-agent-submission.ts";
@@ -17,6 +18,6 @@ export function displayResultWire(submission:DisplaySubmission){
   score:0.95,aesthetic_coherence:0.95,scene_compliance_score:0.95,product_fidelity_score:0.95,missing_requirements:[],violations:[]}));
  const result={completion_state:"complete",generated_assets:assets,reviews,failed_assets:[],decision:{primary_asset_id:assets[0]!.asset_id}};
  const snapshot:DisplayResultSnapshot={taskId:submission.taskId!,taskVersion:3,updatedAt:new Date().toISOString(),result};
- const fetcher=vi.fn<typeof fetch>(async address=>new Response(new Uint8Array(data.get(String(address))!),{headers:{"Content-Type":"image/png"}}));
+ const fetcher=vi.fn<TestFetch>(async address=>new Response(new Uint8Array(data.get(String(address))!),{headers:{"Content-Type":"image/png"}}));
  return {snapshot,result,data,fetcher};
 }

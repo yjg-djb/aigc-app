@@ -1,5 +1,6 @@
 // @vitest-environment node
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
 import { expect, it, vi } from "vitest";
 import { createStoreOnboardingRoutes, isStoreOnboardingRequest } from "../../server/api/routes/store-onboarding-routes.ts";
 it("restricts the onboarding exception to exact GET/POST requests", () => {
@@ -10,10 +11,13 @@ it("restricts the onboarding exception to exact GET/POST requests", () => {
 it("authenticates before reads or writes and does not trust a principal supplied in the body", async () => {
   const authenticated = { id: "verified-store-principal" }, read = vi.fn(), submit = vi.fn();
   const authenticate = vi.fn().mockRejectedValueOnce(new Error("wrong identity domain")).mockResolvedValue(authenticated);
-  const req = { url: "/api/merchant/onboarding", method: "POST", headers: { "idempotency-key": "synthetic-key" } } as IncomingMessage;
-  const res = { setHeader: vi.fn() } as unknown as ServerResponse;
+  const req = new IncomingMessage(new Socket());
+  req.url = "/api/merchant/onboarding"; req.method = "POST"; req.headers = { "idempotency-key": "synthetic-key" };
+  const res = new ServerResponse(req);
   const route = createStoreOnboardingRoutes({ authenticate, read, submit, readJsonBody: async () => ({ id: "untrusted" }), send: vi.fn() });
   await expect(route({ req, res })).rejects.toThrow("wrong identity domain"); expect(submit).not.toHaveBeenCalled(); expect(read).not.toHaveBeenCalled();
   expect(await route({ req, res })).toBe(true);
   expect(submit).toHaveBeenCalledWith(authenticated, { id: "untrusted" }, "synthetic-key");
+  expect(res.getHeader("cache-control")).toBe("no-store");
+  req.destroy(); res.destroy();
 });

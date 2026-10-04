@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -141,7 +142,7 @@ describe("existing mobile private-image transport compatibility", () => {
   }
   it("reads creative pixels through real auth, stream, signature and expiry checks", async () => {
     const value = task();
-    const handler = vi.fn<typeof fetch>(async (_url, init) => {
+    const handler = vi.fn<TestFetch>(async (_url, init) => {
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer synthetic-only");
       if (new Headers(init?.headers).get("Accept")?.includes("image/png")) {
         expect(init).toMatchObject({ redirect: "error", credentials: "omit", cache: "no-store" });
@@ -153,7 +154,7 @@ describe("existing mobile private-image transport compatibility", () => {
     expect((await client.taskImage(ref, id)).dataUri).toBe(preview().dataUri); expect(handler).toHaveBeenCalledTimes(3);
   });
   it("reads display and system model images through the same bounded mobile transport", async () => {
-    const value = task("display"), handler = vi.fn<typeof fetch>(async (url, init) => {
+    const value = task("display"), handler = vi.fn<TestFetch>(async (url, init) => {
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer synthetic-only");
       return String(url).endsWith("/content") ? new Response(png, { headers: { "Content-Type": "image/png", "Content-Length": String(png.length), "Cache-Control": "private, no-store", "X-AI-Result-Expires-At": future() } }) : Response.json(value);
     });
@@ -163,7 +164,7 @@ describe("existing mobile private-image transport compatibility", () => {
     expect(handler).toHaveBeenCalledTimes(4);
   });
   it("rejects a view from an earlier login before any network request", async () => {
-    const handler = vi.fn<typeof fetch>();
+    const handler = vi.fn<TestFetch>();
     await expect(mobile(handler).request("/api/ai/agent-tasks/session", { expectedSessionBinding: "another-account-session" })).rejects.toMatchObject({ code: "REQUEST_SESSION_CHANGED" });
     expect(handler).not.toHaveBeenCalled();
   });

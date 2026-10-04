@@ -1,3 +1,4 @@
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { createHash,randomUUID } from "node:crypto";
 import { describe,expect,it,vi } from "vitest";
 import { captureAgentSubmission,type AgentSubmission } from "../../server/context/creative-agent-submission.ts";
@@ -59,7 +60,7 @@ describe("original Agent reviewed design ingestion",()=>{
 describe("original Agent reviewed image download",()=>{
   function setup(){
     const h=fixture();h.task={...h.task,updatedAt:new Date().toISOString()};
-    const fetcher=vi.fn<typeof fetch>(async()=>new Response(h.bytes,{headers:{"content-type":"image/png"}}));
+    const fetcher=vi.fn<TestFetch>(async()=>new Response(h.bytes,{headers:{"content-type":"image/png"}}));
     const port=createCreativeAgentArtifactAdapter({scopeHash:h.submission.scopeHash,allowedOrigins:["https://synthetic.invalid"],retentionMs:3600000,fetcher});
     return {...h,fetcher,port};
   }

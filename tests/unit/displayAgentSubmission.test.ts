@@ -1,3 +1,4 @@
+import type { TestFetch } from "../fixtures/fetch.ts";
 import { describe,expect,it,vi } from "vitest";
 import { createDisplayAgentStagingAdapter } from "../../server/integrations/display-agent-staging-adapter.ts";
 import { validateDisplaySubmission } from "../../server/context/display-agent-submission.ts";
@@ -17,7 +18,7 @@ describe("independent DisplayAgent HTTP contract",()=>{
  it.each(["user_id","project_id","idempotency_key","operation","request_sha256","task-owner","task-version","task-id","task-status"])("rejects mismatched %s in original receipt",async field=>{
   const h=displayTransport(),s={...displayWire().submission,scopeHash:h.agent.submissionScope!};
   await h.agent.createTask(s);
-  const wrapped=vi.fn<typeof fetch>(async(a,o)=>{
+  const wrapped=vi.fn<TestFetch>(async(a,o)=>{
    const response=await h.fetcher(a,o);if(String(a).endsWith("manifest"))return response;
    const body=await response.json() as Record<string,unknown>,task=body.task as Record<string,unknown>;
    if(field==="task-owner")(task.request as Record<string,unknown>).user_id="other";
@@ -36,7 +37,7 @@ describe("independent DisplayAgent HTTP contract",()=>{
   if(fault==="digest")manifest.presentation_submission_lookup.request_digest="unknown";
   if(fault==="traffic")manifest.real_user_traffic_allowed=true;
   if(fault==="scope")manifest.release_scope="production";
-  const fetcher=vi.fn<typeof fetch>(async()=>Response.json(manifest));
+  const fetcher=vi.fn<TestFetch>(async()=>Response.json(manifest));
   await expect(createDisplayAgentStagingAdapter(h.environment,fetcher).preflightSubmission()).rejects.toMatchObject({code:"AI_ENGINE_CONTRACT_MISMATCH"});
   expect(fetcher).toHaveBeenCalledOnce();
  });
