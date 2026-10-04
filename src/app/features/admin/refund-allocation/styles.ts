@@ -1,0 +1,2 @@
+export const allocationButton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
+export const allocationInput = "min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white p-3 text-base text-slate-950 disabled:bg-slate-100 focus-visible:outline-indigo-600";
