@@ -1,0 +1,17 @@
+{
+  "name": "root-types",
+  "command": [
+    "node",
+    "node_modules/typescript/bin/tsc",
+    "-b",
+    "--pretty",
+    "false"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 2,
+  "head": "43a8b3b9077bf6b3030a02276915b402c5d41643",
+  "elapsedSeconds": 39.11,
+  "rawLog": "root-types.txt",
+  "rawBytes": 1428,
+  "sha256": "20ac7025252e8329389293fcad169ae392072487a091f9bf9280c7273ca2b34b"
+}

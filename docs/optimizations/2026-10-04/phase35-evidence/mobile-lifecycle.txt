@@ -1,0 +1,48 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads paid/paid from the server when returning to the foreground 171ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads paid/refunding from the server when returning to the foreground 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads refunded/refunded from the server when returning to the foreground 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads shipped/paid from the server when returning to the foreground 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads completed/paid from the server when returning to the foreground 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > rereads cancelled/unpaid from the server when returning to the foreground 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > defers first read while background and starts once on becoming visible 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > defers first read while unfocused and starts once on becoming visible 77ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > cancels and rejects a late detail receipt after background 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > cancels and rejects a late detail receipt after unfocused 77ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > fences old responses and retry callbacks after changing account 78ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > fences old responses and retry callbacks after changing order 82ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > closes the read on unmount and ignores its delayed response 3ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic offline) 149ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic session) 154ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > shows the authoritative reread failure instead of retaining old order success (MobileApiError: synthetic missing) 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > resets list pagination on foreground recovery and discards the previous page in flight 235ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > stops reads after logout and verifies the account before retrying an account read failure 77ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > waits for the refreshed first page before allowing pagination with its new cursor 155ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > keeps the payment confirmation owner mounted while refreshing the same order after backgrounding 65ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > preserves checkout address authority across activity changes and fences it after an account change 75ms
+ ✓ apps/mobile/tests/commerce-read-lifecycle.test.tsx > keeps the checkout cart snapshot stable across focus changes 79ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":{"schema":"merchant-design-v1","creationId":"work-A"}} as the original or overwrites it 9ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":{"schema":"merchant-design-v2","deliveryId":"delivery-A"}} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"design":null} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > never treats existing customization {"instructions":"保留已有制作说明"} as the original or overwrites it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > finds the exact original even if a custom line precedes it 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > does not confuse another product or another SKU with this selection 7ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > clears a design conflict when selecting a different available SKU 1ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > allows an original add after an authoritative refresh removes the conflicting line 2ms
+ ✓ apps/mobile/tests/public-product-cart-identity.test.tsx > explains the conflicting design in the existing purchase panel without advancing 75ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > survives StrictMode replay and confirms one write only after authority verification 12ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed mutation completion on unmount 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > invalidates callbacks and delayed authority completion on unmount 1ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not revive old callbacks or authority after A to B to A 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > an old finally cannot clear the next account's in-flight ticket 1ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > the real repository from an obsolete scope cannot send after returning to the same account 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > retains the original command and key after an unknown result and blocks replacement writes 2ms
+ ✓ apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx > does not publish success when the authoritative GET fails after a verified write 1ms
+
+ Test Files  3 passed (3)
+      Tests  39 passed (39)
+   Start at  03:54:05
+   Duration  7.35s (transform 599ms, setup 0ms, import 1.12s, tests 2.69s, environment 2.84s)
+

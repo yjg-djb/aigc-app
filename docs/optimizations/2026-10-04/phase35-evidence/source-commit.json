@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "dd238c63daa694ed39b460ae6b398aed7ce40806",
+  "baseline": "43a8b3b9077bf6b3030a02276915b402c5d41643",
+  "files": [
+    {
+      "path": "apps/mobile/src/shared/commerce/commerceSessionRepository.ts",
+      "kind": "production",
+      "sha256": "d50614b1c26f2874c421fca216117a96b6b381e399d06614a974ccb8de45275a",
+      "baselineSha256": "186a19e7b2f89016e8898d5e1ee093726f2ee7e9ec2005390a21a15bf2742dbc"
+    },
+    {
+      "path": "tests/unit/mobile-commerce-credential-binding.test.ts",
+      "kind": "new-unit",
+      "sha256": "dbeccbbed0ac2f3b6c22d44ae76356cd64574612a11614cc3da88bd651017e86",
+      "tests": 18,
+      "baselineSha256": null
+    },
+    {
+      "path": "apps/mobile/scripts/commerce-read-session.test.mjs",
+      "kind": "existing-node",
+      "sha256": "2d645788e31c5a7c7f532cbf09787f2a3f16ebb7e669e9f22c75cffebdc148b2",
+      "tests": 32,
+      "baselineSha256": "de444ebad75c1360afb5f54328be783ad159a7e80220ea356a951ab0be1aff7e"
+    },
+    {
+      "path": "apps/mobile/scripts/commerce-mutation-session.test.mjs",
+      "kind": "existing-node",
+      "sha256": "6f90bbaa8a554425eb679cb62a7fe619bc9cbe67b22be5f3565f7f99133c3b5b",
+      "tests": 17,
+      "baselineSha256": "83c4dfb0122bd03f6c91dc6e0e57d732428d03ebf415fbdf0c60f79fdf3d8b7f"
+    },
+    {
+      "path": "apps/mobile/scripts/checkout-session.test.mjs",
+      "kind": "existing-node",
+      "sha256": "99f26ed124b3845d5b7799f27bcd86fbdf6486b4d39d60e86048082475f77256",
+      "tests": 22,
+      "baselineSha256": "a40aea66034274c17adf1e6d0dd1075e3f197f1183ccabb51d559d8618465a31"
+    }
+  ]
+}

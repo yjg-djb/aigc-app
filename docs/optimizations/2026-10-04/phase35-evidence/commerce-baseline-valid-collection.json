@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase35\\baseline.config.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 1.88,
+  "rawLog": "commerce-baseline-valid-collection.log",
+  "sha256": "9b5c6f265686af10c8152cbbb2f6b8ccca26a7c903f882c3347de6482fc055ff",
+  "head": "73236d10b6e958b16b37097bc24e7aecd063801d",
+  "sourceHashes": {
+    "apps/mobile/src/features/commerce/useCommerceMutationController.ts": "2265917246d809f9d99b233ff5b1263e3458ab5701c0de75dcaca1c9705cf3b9",
+    "apps/mobile/src/shared/commerce/commerceSessionRepository.ts": "186a19e7b2f89016e8898d5e1ee093726f2ee7e9ec2005390a21a15bf2742dbc"
+  }
+}

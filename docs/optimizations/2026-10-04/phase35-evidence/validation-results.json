@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "dd238c63daa694ed39b460ae6b398aed7ce40806",
+  "uniquePassingChecks": 997,
+  "newChecksIncluded": 18,
+  "breakdown": {
+    "nodeContracts": 940,
+    "commerceLifecycle3Files": 39,
+    "credentialBindingUnit": 18
+  },
+  "deduplication": "940 + 39 + 18 = 997. The 71 existing script cases are included in the 940, not added again.",
+  "excluded": "The broad 12-case controller baseline is preserved only as phase36 research; its recovery defects are not closed here.",
+  "types": "Root/mobile plus new unit strict/noUnchecked passed",
+  "lint": {
+    "files": 2267,
+    "errors": 0,
+    "warnings": 101
+  },
+  "limitations": [
+    "Synthetic credentials/transport; no real device or live checkout",
+    "Same-binding token cases accept a renewed credential; they are not 401 refresh-handshake proof",
+    "Controller original-operation and current-receiver recovery belongs to phase36"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "sourceCommit": "dd238c63daa694ed39b460ae6b398aed7ce40806",
+  "baselineCommit": "43a8b3b9077bf6b3030a02276915b402c5d41643",
+  "checkpoint": "checkpoint/uiux-42-phase35-20261005",
+  "files": [
+    {
+      "path": "apps/mobile/scripts/checkout-session.test.mjs",
+      "sha256": "99f26ed124b3845d5b7799f27bcd86fbdf6486b4d39d60e86048082475f77256",
+      "gitBlob": "a8bbccdc5f7651abf2010e0b8a6e3a6667e59d5d"
+    },
+    {
+      "path": "apps/mobile/scripts/commerce-mutation-session.test.mjs",
+      "sha256": "6f90bbaa8a554425eb679cb62a7fe619bc9cbe67b22be5f3565f7f99133c3b5b",
+      "gitBlob": "71052312953086f584f58aaad7f9a2703ab3e0fc"
+    },
+    {
+      "path": "apps/mobile/scripts/commerce-read-session.test.mjs",
+      "sha256": "2d645788e31c5a7c7f532cbf09787f2a3f16ebb7e669e9f22c75cffebdc148b2",
+      "gitBlob": "39c796027d04621e16faee5175ca0ea8dfe03da6"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/commerceSessionRepository.ts",
+      "sha256": "d50614b1c26f2874c421fca216117a96b6b381e399d06614a974ccb8de45275a",
+      "gitBlob": "1899cf5a0ecb640958e98757aeac3dc4b7a4c602"
+    },
+    {
+      "path": "tests/unit/mobile-commerce-credential-binding.test.ts",
+      "sha256": "dbeccbbed0ac2f3b6c22d44ae76356cd64574612a11614cc3da88bd651017e86",
+      "gitBlob": "df52ea6c31cef54f67de73db95b6fd150981b7ce"
+    }
+  ],
+  "notPerformed": [
+    "consumer UI presentation",
+    "global API/auth SDK changes",
+    "native SDK/config/dependencies",
+    "schema",
+    "build",
+    "OTA",
+    "deployment",
+    "real transactions",
+    "automation"
+  ]
+}

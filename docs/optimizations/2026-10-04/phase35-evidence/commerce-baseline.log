@@ -1,0 +1,538 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority 18ms
+   → expected 'failure' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only 3ms
+   → expected 'failure' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403 4ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(8 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409 2ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites 2ms
+   → expected 'failure' to be 'success' // Object.is equality
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites 2ms
+   → expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account 2ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": "{"recipient":"Synthetic recipient","phone":"13800000000","province":"Synthetic","city":"Synthetic","district":"","detail":"Synthetic local test only","isDefault":true}",
+        "headers": Headers {},
+        "method": "POST",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session 1ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session 1ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": "{"recipient":"Synthetic recipient","phone":"13800000000","province":"Synthetic","city":"Synthetic","district":"","detail":"Synthetic local test only","isDefault":true}",
+        "headers": Headers {},
+        "method": "POST",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session 1ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden 2ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": "{"recipient":"Synthetic recipient","phone":"13800000000","province":"Synthetic","city":"Synthetic","district":"","detail":"Synthetic local test only","isDefault":true}",
+        "headers": Headers {},
+        "method": "POST",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal 4ms
+   → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > accepts one verified address write only after its matching authority
+AssertionError: expected 'failure' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "failure"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:60:80
+     58| it('accepts one verified address write only after its matching authori…
+     59|   fetcher.mockImplementation(success); const hook = renderHook(() => u…
+     60|   await act(async () => { expect(await hook.result.current.execute(com…
+       |                                                                                ^
+     61|   expect(methods()).toEqual(['POST', 'GET']); expect(accepted).toHaveB…
+     62| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an address receipt and recovers a failed read using GET only
+AssertionError: expected 'failure' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "failure"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:69:69
+     67|   expect(methods()).toEqual(['POST', 'GET']);
+     68|   fetcher.mockImplementation(success);
+     69|   await act(async () => { expect(await hook.result.current.retry()).to…
+       |                                                                     ^
+     70|   expect(methods()).toEqual(['POST', 'GET', 'GET']); expect(accepted).…
+     71| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 403
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(8 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "none",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:79:40
+     77|   fetcher.mockImplementationOnce(async () => reject(status));
+     78|   await act(async () => { await hook.result.current.retry(); });
+     79|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+       |                                        ^
+     80|   const before = keys().length;
+     81|   await act(async () => { hook.result.current.reset(); await hook.resu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not forget an unknown address creation after a later 409
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:79:40
+     77|   fetcher.mockImplementationOnce(async () => reject(status));
+     78|   await act(async () => { await hook.result.current.retry(); });
+     79|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+       |                                        ^
+     80|   const before = keys().length;
+     81|   await act(async () => { hook.result.current.reset(); await hook.resu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 403 and never rewrites
+AssertionError: expected 'failure' to be 'success' // Object.is equality
+
+Expected: "success"
+Received: "failure"
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:94:69
+     92|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+     93|   fetcher.mockImplementation(success);
+     94|   await act(async () => { expect(await hook.result.current.retry()).to…
+       |                                                                     ^
+     95|   expect(methods()).toEqual(['POST', 'GET', 'GET']);
+     96| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > keeps the received write proof through authority 409 and never rewrites
+AssertionError: expected { status: 'failure', …(9) } to match object { status: 'failure', …(1) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "retryPolicy": "same-key",
++   "retryPolicy": "refresh",
+    "status": "failure",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:92:40
+     90|   const hook = renderHook(() => useCommerceMutationController(binding)…
+     91|   await act(async () => { await hook.result.current.execute(command())…
+     92|   expect(hook.result.current.feedback).toMatchObject({ status: 'failur…
+       |                                        ^
+     93|   fetcher.mockImplementation(success);
+     94|   await act(async () => { expect(await hook.result.current.retry()).to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > does not send an old view address under credentials that already belong to another account
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": "{"recipient":"Synthetic recipient","phone":"13800000000","province":"Synthetic","city":"Synthetic","district":"","detail":"Synthetic local test only","isDefault":true}",
+        "headers": Headers {},
+        "method": "POST",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:102:23
+    100|   credential = other;
+    101|   await act(async () => { await hook.result.current.execute(command())…
+    102|   expect(fetcher).not.toHaveBeenCalled(); expect(accepted).not.toHaveB…
+       |                       ^
+    103| });
+    104|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the read capability to its expected actual credential session
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the checkout capability to its expected actual credential session
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:112:23
+    110|     : () => createSessionBoundCommerceCheckoutRepository(client, bindi…
+    111|   const outcome = await run().then(() => null, (error: unknown) => err…
+    112|   expect(fetcher).not.toHaveBeenCalled(); expect(outcome).toMatchObjec…
+       |                       ^
+    113| });
+    114|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > binds the mutation capability to its expected actual credential session
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": "{"recipient":"Synthetic recipient","phone":"13800000000","province":"Synthetic","city":"Synthetic","district":"","detail":"Synthetic local test only","isDefault":true}",
+        "headers": Headers {},
+        "method": "POST",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:112:23
+    110|     : () => createSessionBoundCommerceCheckoutRepository(client, bindi…
+    111|   const outcome = await run().then(() => null, (error: unknown) => err…
+    112|   expect(fetcher).not.toHaveBeenCalled(); expect(outcome).toMatchObjec…
+       |                       ^
+    113| });
+    114|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > rejects an action while its screen is hidden
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": "{"recipient":"Synthetic recipient","phone":"13800000000","province":"Synthetic","city":"Synthetic","district":"","detail":"Synthetic local test only","isDefault":true}",
+        "headers": Headers {},
+        "method": "POST",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "https://synthetic.invalid/api/addresses",
+      Object {
+        "body": undefined,
+        "headers": Headers {},
+        "method": "GET",
+        "signal": AbortSignal {
+          Symbol(kEvents): Map {},
+          Symbol(events.maxEventTargetListeners): 0,
+          Symbol(events.maxEventTargetListenersWarned): false,
+          Symbol(kHandlers): undefined,
+          Symbol(kAborted): true,
+          Symbol(kReason): [AbortError: This operation was aborted],
+          Symbol(kComposite): false,
+        },
+      },
+    ]
+
+
+Number of calls: 2
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:118:23
+    116|   focused = false; fetcher.mockImplementation(success); const hook = r…
+    117|   await act(async () => { expect(await hook.result.current.execute(com…
+    118|   expect(fetcher).not.toHaveBeenCalled();
+       |                       ^
+    119| });
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx > retains an unknown original request across Suspense hide and reveal
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase35/apps/mobile/tests/commerce-mutation-recovery.test.tsx:134:37
+    132|   await act(async () => { await current().execute(command()); });
+    133|   const key = keys()[0]; view.rerender(tree(true)); view.rerender(tree…
+    134|   expect(current().canRetrySameKey).toBe(true); fetcher.mockImplementa…
+       |                                     ^
+    135|   await act(async () => { expect(await current().retry()).toBe('succes…
+    136|   expect(keys()).toEqual([key, key]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  12 failed (12)
+   Start at  03:21:50
+   Duration  1.11s (transform 183ms, setup 0ms, import 314ms, tests 42ms, environment 580ms)
+

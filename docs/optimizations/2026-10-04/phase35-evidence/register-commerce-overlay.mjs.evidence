@@ -1,0 +1,19 @@
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const stage = path.dirname(fileURLToPath(import.meta.url));
+const entries = ['apps/mobile/src/shared/commerce/commerceSessionRepository.ts'];
+if (process.env.PHASE35_ALIGNMENT === 'after') entries.push(...[
+  'commerce-read-session.test.mjs', 'commerce-mutation-session.test.mjs', 'checkout-session.test.mjs',
+].map(name => `apps/mobile/scripts/${name}`));
+const normalize = name => path.resolve(name).replaceAll('\\', '/').toLowerCase();
+const overlays = new Map(entries.map(name => [normalize(path.join(actual, name)), path.join(stage, name)]));
+registerHooks({ load(url, context, nextLoad) {
+  const original = nextLoad(url, context);
+  if (!url.startsWith('file:')) return original;
+  const replacement = overlays.get(normalize(fileURLToPath(url)));
+  return replacement ? { ...original, source: readFileSync(replacement, 'utf8') } : original;
+} });

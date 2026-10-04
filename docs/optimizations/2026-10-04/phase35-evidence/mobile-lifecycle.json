@@ -1,0 +1,21 @@
+{
+  "name": "mobile-lifecycle",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "apps/mobile/tests/navigation-lifecycle.config.ts",
+    "apps/mobile/tests/commerce-read-lifecycle.test.tsx",
+    "apps/mobile/tests/commerce-mutation-controller-lifecycle.test.tsx",
+    "apps/mobile/tests/public-product-cart-identity.test.tsx",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "43a8b3b9077bf6b3030a02276915b402c5d41643",
+  "elapsedSeconds": 7.95,
+  "rawLog": "mobile-lifecycle.txt",
+  "rawBytes": 6012,
+  "sha256": "bf98d798014d0c29b47d7a7c255f986380d0b5112dcd794abd4c5e67a9a5aefe"
+}
