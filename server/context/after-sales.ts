@@ -20,6 +20,7 @@ export interface AfterSaleMessageListCursor{readonly at:string;readonly id:strin
 export interface AfterSaleMessageListQuery{readonly cursor:AfterSaleMessageListCursor|null;readonly limit:number;}
 export interface AfterSaleMessagePage{readonly items:readonly AfterSaleMessage[];readonly nextCursor:string|null;}
 export interface AfterSaleMutationResult{readonly item:AfterSaleRequest;readonly replayed:boolean;}
+export interface AfterSaleActionReceipt{readonly idempotency_key:string;readonly request_id:string;readonly request_fingerprint:string;readonly kind:"transition"|"refund_command";readonly created_at:string;}
 export interface AfterSaleMessageMutationResult{readonly item:AfterSaleMessage;readonly replayed:boolean;}
 export interface AfterSaleMessageReadMutationResult{readonly item:AfterSaleMessageReadState;readonly replayed:boolean;}
 export type RefundCommandStatus="scheduled"|"leased"|"retry_wait"|"completed"|"dead_letter";
@@ -52,6 +53,7 @@ export interface AfterSalesRepository{
   refundEligibility(actorId:string,fulfillmentId:string):Promise<AfterSaleRefundEligibility|null>;
   list(actorId:string,role:AfterSaleRole,query:AfterSaleListQuery):Promise<AfterSalePage>;
   get(actorId:string,role:AfterSaleRole,requestId:string):Promise<AfterSaleRequest|null>;
+  getActionReceipt(actorId:string,role:Exclude<AfterSaleRole,"consumer">,requestId:string,key:string):Promise<AfterSaleActionReceipt|null>;
   create(actorId:string,input:AfterSaleCreateInput,fingerprint:string):Promise<{readonly item:AfterSaleRequest;readonly replayed:boolean}>;
   transition(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleActionInput,fingerprint:string):Promise<AfterSaleMutationResult>;
   prepareRefund(actorId:string,requestId:string,input:AfterSaleActionInput,fingerprint:string):Promise<AfterSaleRequest>;

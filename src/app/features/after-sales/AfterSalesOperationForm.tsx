@@ -1,0 +1,21 @@
+import { useRef, useState } from "react";
+import type { OperationsController } from "./operationsController";
+import type { OperationAction } from "./operationsContract";
+import type { AfterSaleRequest } from "./types";
+import { operationLabels } from "./operationsLabels";
+
+const inputClass = "mt-1 min-h-11 w-full rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:bg-slate-100";
+export function AfterSalesOperationForm({ row, action, controller, locked, error }: { row: AfterSaleRequest; action: OperationAction; controller: OperationsController; locked: boolean; error: string }) {
+  const [note, setNote] = useState(""), [approvedAmount, setApprovedAmount] = useState(""), [carrier, setCarrier] = useState(""), [trackingNo, setTrackingNo] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  return <form aria-label="售后处理确认" onSubmit={async event => { event.preventDefault(); await controller.submit({ action, note, approvedAmount, carrier, trackingNo }); if (controller.getSnapshot().detailError) errorRef.current?.focus(); }} className="space-y-4">
+    <h3 className="text-base font-extrabold text-slate-950">确认{operationLabels[action]}</h3>
+    <p className="text-sm leading-6 text-slate-600">已读取当前售后详情。请核对订单和相关证据，填写本次处理依据后提交。</p>
+    <label className="block text-sm font-semibold text-slate-800">处理说明<textarea required minLength={4} maxLength={1000} disabled={locked} value={note} onChange={event => setNote(event.target.value)} aria-describedby="after-sale-note-help after-sale-operation-error" className={`${inputClass} min-h-24 resize-y`}/><span id="after-sale-note-help" className="mt-1 block text-xs font-normal text-slate-500">说明 4 至 1000 字；填写实际核对结果。</span></label>
+    {action === "approve" && <label className="block text-sm font-semibold text-slate-800">核准金额（元）<input required disabled={locked} value={approvedAmount} inputMode="decimal" maxLength={18} onChange={event => setApprovedAmount(event.target.value)} aria-describedby="after-sale-amount-help after-sale-operation-error" className={inputClass}/><span id="after-sale-amount-help" className="mt-1 block text-xs font-normal text-slate-500">请明确填写，最多两位小数；不得超过申请金额 ¥{row.requested_amount.toFixed(2)}。批准售后不代表退款到账。</span></label>}
+    {action === "ship_replacement" && <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-800">物流公司<input required maxLength={100} disabled={locked} value={carrier} onChange={event => setCarrier(event.target.value)} aria-describedby="after-sale-operation-error" className={inputClass}/></label><label className="block text-sm font-semibold text-slate-800">运单号<input required minLength={5} maxLength={120} disabled={locked} value={trackingNo} onChange={event => setTrackingNo(event.target.value)} aria-describedby="after-sale-operation-error" className={inputClass}/></label></div>}
+    {(action === "prepare_refund" || action === "retry_refund") && <p className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950">本操作提交退款任务。渠道处理与到账结果需继续读取服务端状态，不能凭任务受理认定退款成功。</p>}
+    <p id="after-sale-operation-error" ref={errorRef} tabIndex={-1} role={error ? "alert" : undefined} className={error ? "rounded-xl bg-rose-50 p-3 text-sm leading-6 text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500" : "sr-only"}>{error}</p>
+    <div className="flex flex-wrap gap-3"><button type="submit" disabled={locked} className="min-h-11 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">{locked ? "等待结果确认" : `提交${operationLabels[action]}`}</button><button type="button" disabled={locked} onClick={controller.close} className="min-h-11 rounded-xl bg-white px-4 text-sm ring-1 ring-slate-300 disabled:opacity-50">取消本次处理</button></div>
+  </form>;
+}

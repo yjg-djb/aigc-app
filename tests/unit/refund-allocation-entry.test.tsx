@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { refundId } from "../fixtures/refund-allocation";
 
 vi.mock("../../src/app/features/after-sales/useAfterSalesOperations", () => ({ useAfterSalesOperations: () => ({ summary: null }) }));
+vi.mock("../../src/app/features/after-sales/useOperationsConnection", () => ({ useOperationsConnection: (role: "merchant" | "platform") => ({ connection: { id: 1, role }, revision: 0 }) }));
 vi.mock("../../src/app/features/after-sales/AfterSalesOperationsSections", () => ({
   AfterSalesQueueSection: () => <p>售后队列内容</p>,
   RefundInventoryOperationsSection: ({ onAllocate }: { onAllocate: (id: string) => void }) => <button onClick={() => onAllocate(refundId)}>查看该退款的金额分配</button>,
