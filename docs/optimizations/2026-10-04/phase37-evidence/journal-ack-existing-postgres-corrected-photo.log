@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > recovers an allowed journal after restart through existing authenticated HTTP complete and original content 390ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > restores committed Review as rejected without object publication or new supplier request 128ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > restores committed Block as rejected without object publication or new supplier request 121ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > reads completed proof without mutating the photo, journal, budget or claim token 112ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > keeps missing review unavailable and never reacquires a supplier dispatch 87ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > keeps started review unavailable and never reacquires a supplier dispatch 90ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > keeps uncertain review unavailable and never reacquires a supplier dispatch 104ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > refuses a completed journal with mismatched dataId 86ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > refuses a completed journal with mismatched scopeHash 92ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > refuses a completed journal with mismatched inputSha256 95ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > refuses a completed journal with mismatched sha256 86ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > refuses a completed journal with mismatched purpose 82ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > refuses a completed journal with mismatched policyVersion 84ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > requires the original photo claim and entire captured immutable source 114ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > keeps review_unknown closed even if a completed journal exists 110ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > does not recover revoked ownership after a completed review 104ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > does not recover inactive ownership after a completed review 126ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > does not recover expired ownership after a completed review 95ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > recovers the original completed policy without invoking a newly configured provider 159ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > recovers a lost approved PUT acknowledgement by reading the same object without a second PUT 199ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > does not publish or rereview a corrupt quarantine after finding an allow proof 150ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > lets only one concurrent original-claim CAS reach publication 221ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > respects revoked while completed proof read is pending 153ms
+ ✓ tests/integration/person-photo-review-recovery-postgres.test.ts > personal photo completion recovers only its durable completed safety proof > respects aborted while completed proof read is pending 145ms
+
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+   Start at  03:59:03
+   Duration  8.37s (transform 549ms, setup 0ms, import 756ms, tests 7.47s, environment 0ms)
+

@@ -1,0 +1,2 @@
+import { defineConfig } from 'vitest/config';
+export default defineConfig({ root: 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt', test: { environment: 'node', include: ['tests/integration/person-photo-journal-ack-postgres.test.ts'], fileParallelism: false, testTimeout: 15000, hookTimeout: 30000 } });

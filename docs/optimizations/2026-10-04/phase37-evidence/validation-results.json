@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "889592bc682fb6916ba95de9a94e1bb534f4cc9b",
+  "uniquePassingChecks": 120,
+  "newChecksIncluded": 23,
+  "breakdown": {
+    "newActualPostgresHttp": 23,
+    "existingUnit3Files": 64,
+    "existingPostgresSafety": 9,
+    "existingPostgresPhoto": 24
+  },
+  "deduplication": "Actual 23 + actual 64 + stage same-source existing 33 = 120. Stage/actual repeated runs are not added again.",
+  "types": "Root/mobile and strict/noUnchecked passed",
+  "lint": {
+    "files": 2271,
+    "errors": 0,
+    "warnings": 100
+  },
+  "limitations": [
+    "Exact completed evidence must be visible at exceptional read time",
+    "No reopening already uncertain/review_unknown work",
+    "Publishing before first approved PUT remains unresolved",
+    "Synthetic provider/storage; no deployment or real-device acceptance"
+  ]
+}

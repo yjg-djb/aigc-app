@@ -1,0 +1,38 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stdout | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery
+{"isolatedDatabaseCreated":"phase37_d4539ac420ed4a27808ed14d7e95aa92"}
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > recovers an allowed committed journal acknowledgement through real HTTP without another review or PUT 315ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > retains committed Review after a lost journal acknowledgement without publication 127ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > retains committed Block after a lost journal acknowledgement without publication 103ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > keeps a normal zero-row exact replay a conflict without a confirmation read 14ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > preserves the original error and cause when proof reading fails after a real commit 12ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a started journal when UPDATE failed before committing 8ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a uncertain journal when UPDATE failed before committing 11ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a missing journal when UPDATE failed before committing 8ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed dataId 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed scopeHash 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed inputSha256 13ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed sha256 17ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed purpose 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed policyVersion 17ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed token 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed decision 18ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed reviewId 17ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not accept a completion timestamp later than the authority clock 12ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > pins caller input and result before an asynchronous UPDATE acknowledgement is lost 15ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not publish after abort while the journal acknowledgement is unknown 108ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not publish after revoke while the journal acknowledgement is unknown 105ms
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not reinterpret an uncertain supplier response or reopen review_unknown 110ms
+stdout | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery
+{"isolatedDatabaseDropped":"phase37_d4539ac420ed4a27808ed14d7e95aa92"}
+
+ ✓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > lets a concurrent original-claim recovery publish once before the first acknowledgement resumes 159ms
+
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Start at  03:51:49
+   Duration  6.29s (transform 503ms, setup 0ms, import 709ms, tests 5.44s, environment 0ms)
+

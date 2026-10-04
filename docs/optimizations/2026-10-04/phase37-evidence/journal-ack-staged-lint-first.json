@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase37\\check-staged-lint.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 1,
+  "elapsedSeconds": 2.204,
+  "rawLog": "journal-ack-staged-lint-first.log",
+  "sha256": "c94e8dba78086ac7d043f84e9ec352be6649faf2ab5ef32e352c2ad7e05cefa0"
+}

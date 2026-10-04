@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase37\\check-staged-types.cjs"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 1.938,
+  "rawLog": "journal-ack-staged-types-first.log",
+  "sha256": "dfcc5e852fede956db319c476683beec3a51f9d6a3de38e10a772fc067d12fcc"
+}

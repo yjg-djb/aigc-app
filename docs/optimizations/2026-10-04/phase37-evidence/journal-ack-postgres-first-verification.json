@@ -1,0 +1,265 @@
+{
+  "scope": "stage-only real isolated PG acknowledgement fault injection",
+  "passed": true,
+  "sourceSha256": "9078206a7b29cb1c1c292f274741720b42c0caab7ced43619acdfe63ba2f8c56",
+  "ownedDatabases": [
+    "phase37_b72063067f7e40f7b449983d9b6c4467",
+    "phase37_d4539ac420ed4a27808ed14d7e95aa92"
+  ],
+  "containerRestoredStopped": true,
+  "noOwnedDatabaseResidual": true,
+  "catalogUnchanged": true,
+  "agentAppDatabaseTouched": false,
+  "steps": [
+    {
+      "name": "container-before",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "inspect",
+        "--format",
+        "{{.Config.Image}} {{.State.Status}}",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.172,
+      "rawLog": "journal-ack-postgres-first-container-before.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+    },
+    {
+      "name": "container-start",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "start",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 6.797,
+      "rawLog": "journal-ack-postgres-first-container-start.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+    },
+    {
+      "name": "ready-0",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "pg_isready",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.297,
+      "rawLog": "journal-ack-postgres-first-ready-0.log",
+      "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614"
+    },
+    {
+      "name": "catalog-before",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select datname from pg_database order by datname"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.281,
+      "rawLog": "journal-ack-postgres-first-catalog-before.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510"
+    },
+    {
+      "name": "baseline",
+      "argv": [
+        "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase37\\journal-ack.config.mts",
+        "--reporter=verbose",
+        "--testNamePattern",
+        "recovers an allowed committed journal acknowledgement"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "elapsedSeconds": 6.469,
+      "rawLog": "journal-ack-postgres-first-baseline.log",
+      "sha256": "c8c6b516caf3b499b297511e205f150f9d7df0617817ba83753e2c705af2ecfe",
+      "environmentOverride": {
+        "PHASE37_IMPL": "baseline",
+        "PERSON_PHOTO_ACK_TEST_DATABASE_URL": "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/postgres",
+        "PERSON_PHOTO_ACK_TEST_DATABASE_NAME": "phase37_b72063067f7e40f7b449983d9b6c4467"
+      }
+    },
+    {
+      "name": "green",
+      "argv": [
+        "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase37\\journal-ack.config.mts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 6.922,
+      "rawLog": "journal-ack-postgres-first-green.log",
+      "sha256": "8d6aaaba593135b040b1916d7905b2398132116f1a8081fc9957c86834f98b18",
+      "environmentOverride": {
+        "PHASE37_IMPL": "staged",
+        "PERSON_PHOTO_ACK_TEST_DATABASE_URL": "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/postgres",
+        "PERSON_PHOTO_ACK_TEST_DATABASE_NAME": "phase37_d4539ac420ed4a27808ed14d7e95aa92"
+      }
+    },
+    {
+      "name": "cleanup-phase37_b72063067f7e40f7b449983d9b6c4467",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select pg_terminate_backend(pid) from pg_stat_activity where datname='phase37_b72063067f7e40f7b449983d9b6c4467' and pid<>pg_backend_pid()"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.25,
+      "rawLog": "journal-ack-postgres-first-cleanup-phase37_b72063067f7e40f7b449983d9b6c4467.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "drop-phase37_b72063067f7e40f7b449983d9b6c4467",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "drop database if exists phase37_b72063067f7e40f7b449983d9b6c4467"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.219,
+      "rawLog": "journal-ack-postgres-first-drop-phase37_b72063067f7e40f7b449983d9b6c4467.log",
+      "sha256": "61a77cb90ce4a4cdb350071b276d34eb57a5ff02ed7660d27495b1a70bbb8cf3"
+    },
+    {
+      "name": "cleanup-phase37_d4539ac420ed4a27808ed14d7e95aa92",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select pg_terminate_backend(pid) from pg_stat_activity where datname='phase37_d4539ac420ed4a27808ed14d7e95aa92' and pid<>pg_backend_pid()"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.234,
+      "rawLog": "journal-ack-postgres-first-cleanup-phase37_d4539ac420ed4a27808ed14d7e95aa92.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "drop-phase37_d4539ac420ed4a27808ed14d7e95aa92",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "drop database if exists phase37_d4539ac420ed4a27808ed14d7e95aa92"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.234,
+      "rawLog": "journal-ack-postgres-first-drop-phase37_d4539ac420ed4a27808ed14d7e95aa92.log",
+      "sha256": "38274fecad0e3e5b2d9db52d5fca28a30860b4a6d5e8501d36f78414d183bccc"
+    },
+    {
+      "name": "catalog-after",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "exec",
+        "ido-designer-flow-20260924",
+        "psql",
+        "-U",
+        "agent_app_test",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        "select datname from pg_database order by datname"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.219,
+      "rawLog": "journal-ack-postgres-first-catalog-after.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510"
+    },
+    {
+      "name": "container-stop",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "stop",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.484,
+      "rawLog": "journal-ack-postgres-first-container-stop.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6"
+    },
+    {
+      "name": "container-after",
+      "argv": [
+        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+        "inspect",
+        "--format",
+        "{{.Config.Image}} {{.State.Status}}",
+        "ido-designer-flow-20260924"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "elapsedSeconds": 0.188,
+      "rawLog": "journal-ack-postgres-first-container-after.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd"
+    }
+  ]
+}

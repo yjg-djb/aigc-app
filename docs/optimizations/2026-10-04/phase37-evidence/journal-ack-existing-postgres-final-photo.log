@@ -1,0 +1,24 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/person-photo-review-recovery-postgres.test.ts [ tests/integration/person-photo-review-recovery-postgres.test.ts ]
+Error: ISOLATED_PERSON_PHOTO_DATABASE_REQUIRED
+ ❯ tests/integration/person-photo-review-recovery-postgres.test.ts:26:111
+     24|
+     25| const url = process.env.TRY_ON_TEST_DATABASE_URL;
+     26| if (url !== undefined && url !== "postgresql://agent_app_test:syntheti…
+       |                                                                                                               ^
+     27| const signal = () => new AbortController().signal;
+     28| const deferred = () => { let resolve!: () => void; const promise = new…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  03:58:33
+   Duration  914ms (transform 547ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+

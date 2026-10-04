@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "889592bc682fb6916ba95de9a94e1bb534f4cc9b",
+  "baselineCommit": "0f88cc10705cb2c78063f1f9517be01b2a787684",
+  "checkpoint": "checkpoint/uiux-42-phase37-20261005",
+  "files": [
+    {
+      "path": "server/storage/postgres/agent-safety-review-repository.ts",
+      "sha256": "9078206a7b29cb1c1c292f274741720b42c0caab7ced43619acdfe63ba2f8c56",
+      "gitBlob": "38d1afbe9f9aabc719466832dede00771aa3d605"
+    },
+    {
+      "path": "tests/integration/person-photo-journal-ack-postgres.test.ts",
+      "sha256": "97bb11da6dfc8ebe957bb7cd9fd0419fb05615fba82380348e959e5e6a93d5f8",
+      "gitBlob": "2f4089edf195f1b5bd746c40a6f7ea26ab739045"
+    }
+  ],
+  "notPerformed": [
+    "person service state-machine changes",
+    "reopening review_unknown",
+    "provider replay",
+    "consumer UI",
+    "schema",
+    "native SDK/config/dependencies",
+    "build",
+    "OTA",
+    "deployment",
+    "real provider calls",
+    "automation"
+  ]
+}

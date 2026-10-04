@@ -1,0 +1,73 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers after journal completion and media transition loss without another paid review or claim 14ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed review as rejected without any approved write 2ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > recovers a committed block as rejected without any approved write 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > uses the original completed policy evidence after provider configuration changes without dispatching under the new policy 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is missing instead of inventing approval 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is started instead of inventing approval 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps reviewing when the journal is uncertain instead of inventing approval 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not recover review_unknown, and status GET does not perform recovery 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > status alone leaves a recoverable reviewing photo unchanged 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > rejects a mismatched completed dataId before transition or object writes 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a foreign photo 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a expired photo 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a inactive photo 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > does not revive a revoked photo 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > keeps the original reviewing state when quarantine bytes no longer match the approved digest 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a revoked photo after evidence lookup fails the original claim CAS before any approved write 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a expired photo after evidence lookup fails the original claim CAS before any approved write 2ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a inactive photo after evidence lookup fails the original claim CAS before any approved write 2ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > preserves reviewing when completed evidence cannot be read, with no fallback review call 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > aborting after completed evidence lookup does not transition or publish 1ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > concurrent recovery grants only the winning original claim an approved object write 2ms
+ ✓ tests/unit/person-photo-review-recovery.test.ts > original completed personal-photo review recovery > a lost recovered approved PUT reply uses the existing read-only publishing recovery 2ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > requires an explicit validator capability at construction 5ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > validates the original bytes before quarantine and again before the one-time review claim 3ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not quarantine an image when validation is invalid 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not quarantine an image when validation is unavailable 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not quarantine an image when validation is timeout 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > retains an immutable original byte snapshot while validation is pending 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > rechecks abort after slow upload validation before writing quarantine 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > rechecks revoke after slow upload validation before writing quarantine 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > rechecks expired-upload after slow upload validation before writing quarantine 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot reserve or send moderation for bytes rejected during completion validation 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not claim review when the request is aborted during completion validation 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > preserves the repository claim gate after revoke during completion decoding 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > preserves the repository claim gate after expire-upload during completion decoding 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > validates original quarantine on recovered allow before original-token CAS and publication 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > retains reviewing when recovered allow bytes cannot be fully decoded 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot publish recovered allow after abort during decoding 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot publish recovered allow after revoke during decoding 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot publish recovered allow after expire during decoding 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > keeps committed review rejecting without requiring image availability or decode 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > keeps committed block rejecting without requiring image availability or decode 0ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > validates approved readback before publishing recovery without another PUT or moderation 0ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not publish approved bytes when the required decoder is unavailable 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot publish approved readback after abort during decoding 1ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot publish approved readback after revoke during decoding 0ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > cannot publish approved readback after expire during decoding 0ms
+ ✓ tests/unit/person-photo-image-validation.test.ts > personal photo requires full decoding before durable effects > does not add decoding to an already available authorized read 1ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > S3 writes distinct immutable quarantine/approved keys with encryption, checksum, no-store and owner assertion 82ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > OSS uses native private ACL/forbid-overwrite and validates both namespaces before read/deletion 45ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > S3 refuses malformed/rebound descriptors, corrupt bytes and changed destination before IO 2ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > OSS refuses malformed/rebound descriptors, corrupt bytes and changed destination before IO 1ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses actual private storage adapters > OSS lost upload reply causes one conditional PUT; explicit same-ticket retry can verify but cannot overwrite 9ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > passes the fixed shared scope and maximum to the journal and commits the exact receipt 3ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > freezes input and bytes before waiting on acceptance 1ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed scopeHash before acceptance/journal/provider 1ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed policyVersion before acceptance/journal/provider 0ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed purpose before acceptance/journal/provider 0ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed dataId before acceptance/journal/provider 0ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed inputSha256 before acceptance/journal/provider 0ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects a changed sha256 before acceptance/journal/provider 0ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > rejects non-image bytes even if the hash matches 0ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > cannot send when acceptance, shared quota or a prior unknown claim fails 1ms
+ ✓ tests/unit/try-on-person-media-adapters.test.ts > personal photo uses existing durable safety service > reuses a completed receipt without another POST and records an unknown reply once 0ms
+
+ Test Files  3 passed (3)
+      Tests  64 passed (64)
+   Start at  03:54:07
+   Duration  1.47s (transform 318ms, setup 0ms, import 546ms, tests 220ms, environment 0ms)
+

@@ -1,0 +1,493 @@
+{
+  "phase": 37,
+  "status": "stage-only frozen; awaiting parent checkpoint and authorization for actual synchronization",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase37",
+  "actualRepository": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "actualHeadAtFinalEvidence": "cedd37a3f8db2047cb0f57545fe25c0d17cf67da",
+  "sourceFiles": [
+    {
+      "path": "server/storage/postgres/agent-safety-review-repository.ts",
+      "stageSha256": "9078206a7b29cb1c1c292f274741720b42c0caab7ced43619acdfe63ba2f8c56",
+      "actualSha256": "738832ebb588ab5e89a1d5cb04a923fc1c63a22aa50cd95c6b5ffbcd134eac84"
+    },
+    {
+      "path": "tests/integration/person-photo-journal-ack-postgres.test.ts",
+      "stageSha256": "97bb11da6dfc8ebe957bb7cd9fd0419fb05615fba82380348e959e5e6a93d5f8",
+      "actualSha256": null
+    }
+  ],
+  "scope": {
+    "productionFiles": 1,
+    "newIntegrationTestFiles": 1,
+    "schemaChanges": false,
+    "personServiceChanged": false,
+    "actualSourceEdited": false,
+    "remoteServiceCalls": false,
+    "nativeOrUiChanges": false,
+    "builds": false
+  },
+  "counts": {
+    "newPostgresCases": 23,
+    "existingUnitCases": 64,
+    "existingPostgresCases": 33,
+    "distinctPassed": 120,
+    "baselineExecuted": 1,
+    "baselineBehaviorFailed": 1,
+    "baselineSkipped": 22,
+    "baselineFailure": "A committed safety-journal UPDATE followed by acknowledgement exception makes original person HTTP complete return review_unknown instead of available."
+  },
+  "validation": [
+    {
+      "kind": "newPG",
+      "file": "tests/integration/person-photo-journal-ack-postgres.test.ts",
+      "passed": 23,
+      "log": "journal-ack-postgres-first-green.log",
+      "metadata": "journal-ack-postgres-first-verification.json"
+    },
+    {
+      "kind": "existingUnit",
+      "files": [
+        {
+          "path": "tests/unit/person-photo-review-recovery.test.ts",
+          "passed": 22
+        },
+        {
+          "path": "tests/unit/person-photo-image-validation.test.ts",
+          "passed": 26
+        },
+        {
+          "path": "tests/unit/try-on-person-media-adapters.test.ts",
+          "passed": 16
+        }
+      ],
+      "passed": 64,
+      "log": "journal-ack-staged-unit-final.log",
+      "metadata": "journal-ack-staged-unit-final.json"
+    },
+    {
+      "kind": "existingPG",
+      "file": "tests/integration/agent-safety-review-postgres.test.ts",
+      "passed": 9,
+      "log": "journal-ack-existing-postgres-corrected-safety.log",
+      "metadata": "journal-ack-existing-postgres-corrected-verification.json"
+    },
+    {
+      "kind": "existingPG",
+      "file": "tests/integration/person-photo-review-recovery-postgres.test.ts",
+      "passed": 24,
+      "log": "journal-ack-existing-postgres-corrected-photo.log",
+      "metadata": "journal-ack-existing-postgres-corrected-verification.json"
+    },
+    {
+      "kind": "strict/noUncheckedIndexedAccess",
+      "diagnostics": 0,
+      "log": "journal-ack-staged-types-final.log",
+      "metadata": "journal-ack-staged-types-final.json"
+    },
+    {
+      "kind": "eslint",
+      "files": 2,
+      "errors": 0,
+      "warnings": 0,
+      "log": "journal-ack-staged-lint-final.log",
+      "metadata": "journal-ack-staged-lint-final.json"
+    }
+  ],
+  "proof": {
+    "trigger": "Only the original completed UPDATE throws, never normal rowCount=0",
+    "readOnlyConfirmation": true,
+    "capturedBeforeAwait": [
+      "original input primitive fields",
+      "original result primitive fields",
+      "token"
+    ],
+    "persistedBindings": [
+      "data_id",
+      "scope_hash",
+      "input_sha256",
+      "sha256",
+      "purpose",
+      "policy_version",
+      "dispatch_token",
+      "decision",
+      "review_id"
+    ],
+    "stateAndTime": [
+      "state=completed",
+      "completed_at IS NOT NULL",
+      "completed_at>=created_at",
+      "completed_at<=clock_timestamp()"
+    ],
+    "resultFieldLimit": "Result sha256 and policyVersion are validated against input before UPDATE; the same persisted sha256/policy_version columns are confirmed, not separately persisted copies.",
+    "unavailableProof": "Missing/mismatched/failed read preserves the exact original UPDATE exception and its cause."
+  },
+  "testIsolation": {
+    "adminDatabase": "postgres",
+    "endpoint": "127.0.0.1:56437",
+    "credentials": "Synthetic values omitted",
+    "existingFixturesAdjustment": "Stage runtime transformation replaces only exact terminal /agent_app URL path with /postgres and pins unique phase37_UUID database name; business assertions unchanged.",
+    "container": "ido-designer-flow-20260924",
+    "originalState": "postgres:16 exited",
+    "finalState": "postgres:16 exited",
+    "catalogUnchanged": true,
+    "ownedDatabasesAbsent": true,
+    "agentAppConnected": false
+  },
+  "retainedIntermediateFailures": [
+    {
+      "log": "journal-ack-staged-lint-first.log",
+      "type": "Implementation diagnostic",
+      "detail": "One no-useless-assignment diagnostic; fixed locally without disabled rules."
+    },
+    {
+      "logs": [
+        "journal-ack-existing-postgres-safety.log",
+        "journal-ack-existing-postgres-photo.log",
+        "journal-ack-existing-postgres-final-safety.log",
+        "journal-ack-existing-postgres-final-photo.log"
+      ],
+      "type": "Stage runner error, not business failure",
+      "detail": "URL replacement matched the username segment rather than terminal database path; isolated-url guards rejected collection before any cases. Both runs cleaned/restored. Anchored path replacement corrected the runner; all original assertions then passed."
+    }
+  ],
+  "boundaries": [
+    "No reopening of already review_unknown or uncertain work.",
+    "No provider request replay and no new approved PUT retry path.",
+    "Publishing committed before first approved PUT remains an explicitly unresolved window.",
+    "Confirmation only helps when exact completed authority is already visible during the exceptional read.",
+    "Abort/revoke/expiry/ownership and original claim CAS remain authoritative in unchanged person service/repository.",
+    "No actual deployment, real provider, real-device or end-user acceptance claim."
+  ],
+  "evidence": [
+    {
+      "path": "journal-ack-existing-postgres-catalog-after.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-existing-postgres-catalog-before.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-existing-postgres-cleanup-phase37_0b8a7ff3cd9d4d12ad62f412fd45095f.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-existing-postgres-cleanup-phase37_9bfbf90a289e4f2dbeb07cc2fd5147e1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-existing-postgres-container-after.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-existing-postgres-container-before.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-existing-postgres-container-start.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-existing-postgres-container-stop.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-catalog-after.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-catalog-before.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-cleanup-phase37_11cdebb769ec477192baf09670778c34.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-cleanup-phase37_148923d2c2354c298bab69d6be081390.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-container-after.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-container-before.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-container-start.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-container-stop.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-drop-phase37_11cdebb769ec477192baf09670778c34.log",
+      "sha256": "53c3875eefc7e4934192a9826a4261b7e4b0e63b1659aa065fdd5679bcbc5f89",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-drop-phase37_148923d2c2354c298bab69d6be081390.log",
+      "sha256": "6368bb13b55c5611e4da79f35c2ac50f66b242673bde0d71ce1bcdbb843bb100",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-photo.log",
+      "sha256": "a91d37da20b1144ccb58985380755ceb127fb54094a9dd738db6b0534387b320",
+      "bytes": 5573
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-ready-0.log",
+      "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614",
+      "bytes": 49
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-safety.log",
+      "sha256": "b4e9bd248a60bf5e51634f23166b3db2ee354ca2a248543f87d0782f58a33387",
+      "bytes": 2224
+    },
+    {
+      "path": "journal-ack-existing-postgres-corrected-verification.json",
+      "sha256": "655542342e1e7f6f1e71681360c9acbc0a8e70b5e6249e2eaf9f0824604400f3",
+      "bytes": 9954
+    },
+    {
+      "path": "journal-ack-existing-postgres-drop-phase37_0b8a7ff3cd9d4d12ad62f412fd45095f.log",
+      "sha256": "3d4af4622f27961fd5b6d0708b9a711c8a0b549edcaa5b21978e3fc0ed8edbe5",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-existing-postgres-drop-phase37_9bfbf90a289e4f2dbeb07cc2fd5147e1.log",
+      "sha256": "7871bfc301ce04eabb37addb8d120d124e2aedbb0c74c9ba5a4e2d16e028d7cf",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-catalog-after.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-catalog-before.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-cleanup-phase37_1c5f2b320c2a4e38a6170f74d745f19e.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-cleanup-phase37_52dad19b413f4c10a65d524b143cfe4c.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-container-after.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-container-before.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-container-start.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-container-stop.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-drop-phase37_1c5f2b320c2a4e38a6170f74d745f19e.log",
+      "sha256": "cd57e9d7b2680ffbb6ca2474e067dcdb650265db08e3b22a7d0c9082703177a2",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-drop-phase37_52dad19b413f4c10a65d524b143cfe4c.log",
+      "sha256": "eb7cffd88ad91ffcfe2ff779e3b1bd3f7cad61444899179c6dbb334ad05328dc",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-photo.log",
+      "sha256": "cafa4093d7a39b18714a02c84fd09600af044e4a58ee270fcae826381b815f2d",
+      "bytes": 1040
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-ready-0.log",
+      "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614",
+      "bytes": 49
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-safety.log",
+      "sha256": "b1f4a22cef0f61b3666838a40b4cd2dffc8d9639df35dbea5fe04e0216fa0be6",
+      "bytes": 1131
+    },
+    {
+      "path": "journal-ack-existing-postgres-final-verification.json",
+      "sha256": "d67851859b71702cd96d26c0921de5da5642fac63a3d8f9d587ca39db68b1178",
+      "bytes": 9902
+    },
+    {
+      "path": "journal-ack-existing-postgres-photo.log",
+      "sha256": "9fdd9a636274607407cf86b242129f1aa8cef68a9ea4252f0b0d2211ef8a377d",
+      "bytes": 1040
+    },
+    {
+      "path": "journal-ack-existing-postgres-ready-0.log",
+      "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614",
+      "bytes": 49
+    },
+    {
+      "path": "journal-ack-existing-postgres-safety.log",
+      "sha256": "c2838d8a8c277542e1953ceb1dcc7197df1c692ab2daeeb92f09ab238eb8e165",
+      "bytes": 1131
+    },
+    {
+      "path": "journal-ack-existing-postgres-verification.json",
+      "sha256": "7ffabe68fb281e5b902396aedd8c6e4a1b9de853978ed5682a894e10f6fb5bfa",
+      "bytes": 9829
+    },
+    {
+      "path": "journal-ack-postgres-first-baseline.log",
+      "sha256": "c8c6b516caf3b499b297511e205f150f9d7df0617817ba83753e2c705af2ecfe",
+      "bytes": 8524
+    },
+    {
+      "path": "journal-ack-postgres-first-catalog-after.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-postgres-first-catalog-before.log",
+      "sha256": "bba1afbe5fb9a6c38fb6df591e1900e8d9d2bcedfd183017436ddc8a23481510",
+      "bytes": 39
+    },
+    {
+      "path": "journal-ack-postgres-first-cleanup-phase37_b72063067f7e40f7b449983d9b6c4467.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-postgres-first-cleanup-phase37_d4539ac420ed4a27808ed14d7e95aa92.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "journal-ack-postgres-first-container-after.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-postgres-first-container-before.log",
+      "sha256": "ddd1731c45c2e303814f224a6a6fc1c2794861007c5e7d3472a06eba899c9afd",
+      "bytes": 19
+    },
+    {
+      "path": "journal-ack-postgres-first-container-start.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-postgres-first-container-stop.log",
+      "sha256": "76563e5f5eccac5f0d1e391d130db724107368a5f611afcbe7cebc13b2b96ca6",
+      "bytes": 27
+    },
+    {
+      "path": "journal-ack-postgres-first-drop-phase37_b72063067f7e40f7b449983d9b6c4467.log",
+      "sha256": "61a77cb90ce4a4cdb350071b276d34eb57a5ff02ed7660d27495b1a70bbb8cf3",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-postgres-first-drop-phase37_d4539ac420ed4a27808ed14d7e95aa92.log",
+      "sha256": "38274fecad0e3e5b2d9db52d5fca28a30860b4a6d5e8501d36f78414d183bccc",
+      "bytes": 100
+    },
+    {
+      "path": "journal-ack-postgres-first-green.log",
+      "sha256": "8d6aaaba593135b040b1916d7905b2398132116f1a8081fc9957c86834f98b18",
+      "bytes": 7197
+    },
+    {
+      "path": "journal-ack-postgres-first-ready-0.log",
+      "sha256": "6e168fc3b5a0662104b5e5da92e87b870e8b7c65fec827d267115b5123d18614",
+      "bytes": 49
+    },
+    {
+      "path": "journal-ack-postgres-first-verification.json",
+      "sha256": "f934b18870b98b03301a9c7b3e1acea773e266d1ac9a7796e771051a278b13e4",
+      "bytes": 9655
+    },
+    {
+      "path": "journal-ack-staged-lint-final.json",
+      "sha256": "e5bf94d0c815257bbe4455f3c41409145081e5e72b710e8cd62254f7e786464a",
+      "bytes": 487
+    },
+    {
+      "path": "journal-ack-staged-lint-final.log",
+      "sha256": "fe3700caa9a2a4944ec9967bfa844ee9b62dfa2bcc56d07ee49d023947404197",
+      "bytes": 583
+    },
+    {
+      "path": "journal-ack-staged-lint-first.json",
+      "sha256": "7fceac0ccac9f3d0a13abea599aa6fc1d6b07243a41d457be7f1a6745ef5064f",
+      "bytes": 487
+    },
+    {
+      "path": "journal-ack-staged-lint-first.log",
+      "sha256": "c94e8dba78086ac7d043f84e9ec352be6649faf2ab5ef32e352c2ad7e05cefa0",
+      "bytes": 7672
+    },
+    {
+      "path": "journal-ack-staged-types-final.json",
+      "sha256": "84f57733cda5472844ec8df7e6c850ca286d972df5838ca32c92c5c1b23aa7d5",
+      "bytes": 488
+    },
+    {
+      "path": "journal-ack-staged-types-final.log",
+      "sha256": "dfcc5e852fede956db319c476683beec3a51f9d6a3de38e10a772fc067d12fcc",
+      "bytes": 198
+    },
+    {
+      "path": "journal-ack-staged-types-first.json",
+      "sha256": "011a60f81015edbc062667b248c14fdc931d1c2bab901fbb2a652cf9e36a7d30",
+      "bytes": 489
+    },
+    {
+      "path": "journal-ack-staged-types-first.log",
+      "sha256": "dfcc5e852fede956db319c476683beec3a51f9d6a3de38e10a772fc067d12fcc",
+      "bytes": 198
+    },
+    {
+      "path": "journal-ack-staged-unit-final.json",
+      "sha256": "09dedb9d0b09d3eedb721b425e815320d9d96a501598e80b12d691c90337eed1",
+      "bytes": 584
+    },
+    {
+      "path": "journal-ack-staged-unit-final.log",
+      "sha256": "6223fb5d1ec05150007dec5e1d44977ee0dd6ffeae8328462dbabd210fc1dc5a",
+      "bytes": 12351
+    }
+  ]
+}

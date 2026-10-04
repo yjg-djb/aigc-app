@@ -1,0 +1,66 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stdout | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery
+{"isolatedDatabaseCreated":"phase37_b72063067f7e40f7b449983d9b6c4467"}
+
+stdout | ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery
+{"isolatedDatabaseDropped":"phase37_b72063067f7e40f7b449983d9b6c4467"}
+
+ × ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > recovers an allowed committed journal acknowledgement through real HTTP without another review or PUT 265ms
+   → expected { …(9) } to match object { …(2) }
+(7 matching properties omitted from actual)
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > retains committed Review after a lost journal acknowledgement without publication
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > retains committed Block after a lost journal acknowledgement without publication
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > keeps a normal zero-row exact replay a conflict without a confirmation read
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > preserves the original error and cause when proof reading fails after a real commit
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a started journal when UPDATE failed before committing
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a uncertain journal when UPDATE failed before committing
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a missing journal when UPDATE failed before committing
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed dataId
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed scopeHash
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed inputSha256
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed sha256
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed purpose
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed policyVersion
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed token
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed decision
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed reviewId
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not accept a completion timestamp later than the authority clock
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > pins caller input and result before an asynchronous UPDATE acknowledgement is lost
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not publish after abort while the journal acknowledgement is unknown
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not publish after revoke while the journal acknowledgement is unknown
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not reinterpret an uncertain supplier response or reopen review_unknown
+ ↓ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > lets a concurrent original-claim recovery publish once before the first acknowledgement resumes
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > recovers an allowed committed journal acknowledgement through real HTTP without another review or PUT
+AssertionError: expected { …(9) } to match object { …(2) }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "id": "44e33022-31c4-4f88-9424-6be51882feab",
+-   "state": "available",
++   "state": "review_unknown",
+  }
+
+ ❯ ../../../../Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/uiux42-phase37/tests/integration/person-photo-journal-ack-postgres.test.ts:131:70
+    129|     expect((await request("/complete", "POST", h.foreign)).status).toB…
+    130|     const response = await request("/complete", "POST");
+    131|     expect(response.status).toBe(200); expect(await response.json()).t…
+       |                                                                      ^
+    132|     expect((await database.query("select state,decision from ai_agent_…
+    133|     expect((await h.repository.get(h.owner, h.photo.id)).reviewDataId)…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 22 skipped (23)
+   Start at  03:51:43
+   Duration  5.75s (transform 614ms, setup 0ms, import 831ms, tests 4.75s, environment 0ms)
+

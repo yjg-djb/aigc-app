@@ -1,0 +1,7 @@
+import { defineConfig } from 'vitest/config';
+import staged from './journal-ack.config.mts';
+export default defineConfig({ ...staged, test: { environment: 'node', fileParallelism: false, include: [
+  'tests/unit/person-photo-review-recovery.test.ts',
+  'tests/unit/person-photo-image-validation.test.ts',
+  'tests/unit/try-on-person-media-adapters.test.ts',
+] } });

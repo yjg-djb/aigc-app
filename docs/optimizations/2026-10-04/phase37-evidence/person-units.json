@@ -1,0 +1,19 @@
+{
+  "name": "person-units",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/unit/person-photo-review-recovery.test.ts",
+    "tests/unit/person-photo-image-validation.test.ts",
+    "tests/unit/try-on-person-media-adapters.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "head": "0f88cc10705cb2c78063f1f9517be01b2a787684",
+  "elapsedSeconds": 1.57,
+  "rawLog": "person-units.txt",
+  "rawBytes": 13057,
+  "sha256": "948818428dbdc311433f835a32fadcb24289feac06a2cd5a5be19565f39681db"
+}

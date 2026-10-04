@@ -1,0 +1,18 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > keeps Aliyun upload/review attempts within the same durable budget and never reuploads an uncertain review 120ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > requires a real adapter probe receipt, then reuses completed decisions across reconstruction and local retention changes 42ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > persists Review without converting it to allow or sending another POST 38ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > persists Block without converting it to allow or sending another POST 28ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > serializes concurrent claims and prevents automatic repost after an uncertain response 35ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > keeps a crashed submission reserved and does not acquire a second dispatch after restart 27ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > shares one durable cap across probes, workers and restarts and refuses budget rewriting 37ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > rejects changed identity/content and invalid files before making a new supplier call 39ms
+ ✓ tests/integration/agent-safety-review-postgres.test.ts > Durable safety decisions and finite shared supplier allowance > never accepts an asset receipt or a probe from a different configured policy as startup evidence 31ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  03:58:57
+   Duration  5.49s (transform 522ms, setup 0ms, import 668ms, tests 4.65s, environment 0ms)
+

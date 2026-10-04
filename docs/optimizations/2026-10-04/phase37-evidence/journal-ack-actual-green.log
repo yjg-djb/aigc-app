@@ -1,0 +1,38 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+stdout | tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery
+{"isolatedDatabaseCreated":"phase37_a617c8a84a7843308f40117754026c77"}
+
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > recovers an allowed committed journal acknowledgement through real HTTP without another review or PUT 468ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > retains committed Review after a lost journal acknowledgement without publication 176ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > retains committed Block after a lost journal acknowledgement without publication 140ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > keeps a normal zero-row exact replay a conflict without a confirmation read 17ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > preserves the original error and cause when proof reading fails after a real commit 16ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a started journal when UPDATE failed before committing 10ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a uncertain journal when UPDATE failed before committing 16ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not confirm a missing journal when UPDATE failed before committing 12ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed dataId 22ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed scopeHash 25ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed inputSha256 20ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed sha256 20ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed purpose 27ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed policyVersion 19ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed token 25ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed decision 25ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not adopt completed evidence with changed reviewId 25ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not accept a completion timestamp later than the authority clock 21ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > pins caller input and result before an asynchronous UPDATE acknowledgement is lost 23ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not publish after abort while the journal acknowledgement is unknown 149ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not publish after revoke while the journal acknowledgement is unknown 156ms
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > does not reinterpret an uncertain supplier response or reopen review_unknown 177ms
+stdout | tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery
+{"isolatedDatabaseDropped":"phase37_a617c8a84a7843308f40117754026c77"}
+
+ ✓ tests/integration/person-photo-journal-ack-postgres.test.ts > completed safety journal acknowledgement recovery > lets a concurrent original-claim recovery publish once before the first acknowledgement resumes 176ms
+
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Start at  04:21:53
+   Duration  7.81s (transform 633ms, setup 0ms, import 869ms, tests 6.76s, environment 0ms)
+

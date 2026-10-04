@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs';
+import { defineConfig, mergeConfig } from 'vitest/config';
+import base from './journal-ack.config.mts';
+
+const actual = 'C:/Users/pp/.codex/worktrees/ce29/app-ui-opt';
+const specs = {
+  safety: { file: 'tests/integration/agent-safety-review-postgres.test.ts', declaration: 'const dbName = `agent_safety_${randomUUID().replaceAll("-", "")}`;' },
+  photo: { file: 'tests/integration/person-photo-review-recovery-postgres.test.ts', declaration: 'const name = `phase29_${randomUUID().replaceAll("-", "")}`, cleanup:' },
+};
+const selection = process.env.PHASE37_REGRESSION_SUITE;
+if (selection !== 'safety' && selection !== 'photo') throw Error('EXPLICIT_REGRESSION_SUITE_REQUIRED');
+const chosen = specs[selection];
+const name = process.env.PHASE37_REGRESSION_DATABASE_NAME;
+if (!name || !/^phase37_[0-9a-f]{32}$/.test(name)) throw Error('ISOLATED_REGRESSION_DATABASE_REQUIRED');
+const config = mergeConfig(base, defineConfig({
+  plugins: [{ name: 'isolated-admin-database-only', enforce: 'pre', transform(code, id) {
+    if (!id.replaceAll('\\', '/').split('?')[0]?.toLowerCase().endsWith(`/${chosen.file}`.toLowerCase())) return;
+    const original = readFileSync(`${actual}/${chosen.file}`, 'utf8');
+    const url = 'postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app';
+    if (original.split(url).length !== 2 || !original.includes(chosen.declaration)) throw Error('REGRESSION_FIXTURE_SHAPE_CHANGED');
+    // Only test isolation configuration changes. Every business assertion remains original.
+    return original.replace(url, url.replace(/\/agent_app$/, '/postgres')).replace(chosen.declaration,
+      selection === 'safety' ? `const dbName = ${JSON.stringify(name)};` : `const name = ${JSON.stringify(name)}, cleanup:`);
+  } }],
+  test: { include: [`${actual}/${chosen.file}`] },
+}));
+config.test!.include = [`${actual}/${chosen.file}`];
+export default config;
