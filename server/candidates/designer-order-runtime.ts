@@ -15,6 +15,8 @@ import { createDesignerPurchaseRoutes } from "../api/routes/designer-purchase-ro
 import type { DesignerDeliveryCopyStore } from "../context/designer-delivery-copy.ts";
 import { createDesignerDeliveryJobsService } from "./designer-delivery-jobs-service.ts";
 
+import { inspectDesignerPurchaseSchema } from "./designer-purchase-schema-check.ts";
+
 const schema="0138_designer_order_intents";
 const unavailable=()=>Object.assign(Error("设计订单运行条件未满足"),{code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",statusCode:503});
 export interface DesignerOrderRuntimeResources {
@@ -106,6 +108,10 @@ export async function createDesignerOrderRuntimeCandidate(options:{
     },
     routes:Object.freeze([(context:Parameters<typeof route>[0])=>track(()=>route(context)),(context:Parameters<typeof purchaseRoute>[0])=>track(()=>purchaseRoute(context))]),
     readiness:()=>track(async()=>{try{await gate();return {ready:true as const,status:"admission_checks_passed" as const,privateObjectRead:"not_probed" as const};}catch{return {ready:false as const,status:closing?"closed" as const:"unavailable" as const,privateObjectRead:"not_probed" as const};}}),
+    // Explicit diagnostics only. Startup/readiness keep their existing admission
+    // contract; the probe owns no routes, business calls or schema installation.
+    inspectPurchaseSchema:(signal?:AbortSignal)=>track(()=>inspectDesignerPurchaseSchema(database,
+      AbortSignal.any([termination.signal,AbortSignal.timeout(30000),...(signal?[signal]:[])]))),
     close,
   });
 }

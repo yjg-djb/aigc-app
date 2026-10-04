@@ -68,6 +68,9 @@ import { installDesignerCart } from "../../server/storage/postgres/designer-cart
 import { installSavedWorkRetentionSchema, SAVED_WORK_EXPIRY } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { installSavedWorkPurchaseSchema } from "../../server/storage/postgres/saved-work-purchase-schema.ts";
 import { installDesignerOrderInvalidationSchema, verifyDesignerOrderInvalidationSchema } from "../../server/storage/postgres/designer-order-invalidation-schema.ts";
+import * as cartSchema from "../../server/storage/postgres/designer-cart-schema.ts";
+import * as savedPurchaseSchema from "../../server/storage/postgres/saved-work-purchase-schema.ts";
+import { inspectDesignerPurchaseSchema } from "../../server/candidates/designer-purchase-schema-check.ts";
 
 const url = process.env.DESIGNER_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
@@ -2731,6 +2734,178 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
         throw rollback;
       })).rejects.toBe(rollback);
       await verifyDesignerOrderInvalidationSchema(database);
+    });
+  });
+  describe("purchase schema verification", () => {
+    const rollback = Error("restore purchase schema verification fixture");
+    const schemas = ["designer_cart", "saved_work_purchase"];
+    beforeAll(async () => {
+      await installSavedWorkRetentionSchema(database); await installSavedWorkPurchaseSchema(database); await installDesignerCart(database);
+      await installDesignerOrderInvalidationSchema(database);
+    });
+    async function evidence(tx: QueryExecutor) {
+      return (await tx.query(`select
+        (select jsonb_agg(to_jsonb(m) order by id) from app_schema_migrations m) ledger,
+        (select jsonb_agg(jsonb_build_array(n.nspname,c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity,c.relacl::text)
+          order by n.nspname,c.relname) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=any($1)) relations,
+        (select jsonb_agg(jsonb_build_array(n.nspname,c.relname,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,pg_get_expr(d.adbin,d.adrelid),a.attacl::text)
+          order by n.nspname,c.relname,a.attnum) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace
+          left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where n.nspname=any($1) and a.attnum>0 and not a.attisdropped) columns,
+        (select jsonb_agg(jsonb_build_array(n.nspname,c.relname,con.conname,pg_get_constraintdef(con.oid),con.convalidated) order by n.nspname,c.relname,con.conname)
+          from pg_constraint con join pg_class c on c.oid=con.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname=any($1)) constraints,
+        (select jsonb_agg(jsonb_build_array(n.nspname,c.relname,p.polname,p.polcmd,p.polpermissive,p.polroles,pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid)) order by n.nspname,c.relname,p.polname)
+          from pg_policy p join pg_class c on c.oid=p.polrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname=any($1) or c.relname='designer_purchase_versions') policies,
+        (select jsonb_agg(jsonb_build_array(n.nspname,c.relname,pg_get_indexdef(i.indexrelid),i.indisvalid) order by n.nspname,c.relname)
+          from pg_index i join pg_class c on c.oid=i.indexrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname=any($1)) indexes,
+        (select jsonb_agg(jsonb_build_array(proname,prosrc,prosecdef) order by proname) from pg_proc where proname in
+          ('guard_designer_purchase_version','guard_designer_delivery_job','guard_designer_order_delivery')) guards,
+        (select jsonb_agg(jsonb_build_array(nspname,nspacl::text) order by nspname) from pg_namespace where nspname=any($1)) permissions,
+        (select count(*) from orders) orders,(select count(*) from designer_purchase_versions) versions,
+        (select count(*) from designer_order_intents) intents`, [schemas])).rows;
+    }
+    it("exposes read-only verifiers, rejects missing extensions and preserves every business row", async () => {
+      await expect(database.run(async tx => {
+        await tx.query("alter schema designer_cart rename to phase25_hidden_cart");
+        const before = await evidence(tx);
+        await expect(cartSchema.verifyDesignerCartSchema(tx)).rejects.toMatchObject({ code: "AI_DESIGNER_CART_SCHEMA_REQUIRED", statusCode: 503 });
+        expect(await evidence(tx)).toEqual(before); throw rollback;
+      })).rejects.toBe(rollback);
+      await expect(database.run(async tx => {
+        await tx.query("alter schema saved_work_purchase rename to phase25_hidden_purchase");
+        const before = await evidence(tx);
+        await expect(savedPurchaseSchema.verifySavedWorkPurchaseSchema(tx)).rejects.toMatchObject({ code: "SAVED_WORK_PURCHASE_SCHEMA_REQUIRED", statusCode: 503 });
+        expect(await evidence(tx)).toEqual(before); throw rollback;
+      })).rejects.toBe(rollback);
+      const before = await evidence(database), statements: string[] = [];
+      await database.run(async tx => {
+        await tx.query("set transaction read only");
+        const readOnly: QueryExecutor = { query: (sql, params) => { statements.push(sql); expect(sql.trimStart()).toMatch(/^select\b/iu); return tx.query(sql, params); } };
+        await cartSchema.verifyDesignerCartSchema(readOnly); await savedPurchaseSchema.verifySavedWorkPurchaseSchema(readOnly);
+      });
+      expect(statements.length).toBeGreaterThan(5); expect(await evidence(database)).toEqual(before);
+    });
+    it.each([
+      ["column", "alter table designer_cart.items alter column quantity drop not null"],
+      ["default", "alter table designer_cart.items alter column quantity set default 1"],
+      ["primary key", "alter table designer_cart.receipts drop constraint receipts_pkey"],
+      ["foreign key", "alter table designer_cart.items drop constraint items_design_version_id_fkey"],
+      ["quantity check", "alter table designer_cart.items drop constraint items_quantity_check"],
+      ["unique index", "drop index designer_cart.designer_cart_selection"],
+      ["unique expression", "drop index designer_cart.designer_cart_selection; create unique index designer_cart_selection on designer_cart.items(user_id,design_version_id,variant_id)"],
+      ["RLS", "alter table designer_cart.items disable row level security"],
+      ["owner policy", "alter policy designer_cart_owner on designer_cart.items using(true)"],
+      ["with check", "alter policy designer_cart_receipt_owner on designer_cart.receipts with check(true)"],
+      ["extra policy", "create policy phase25_cart_public on designer_cart.items using(true)"],
+      ["table public grant", "grant select on designer_cart.receipts to public"],
+      ["column public grant", "grant select(result) on designer_cart.receipts to public"],
+      ["schema public grant", "grant usage on schema designer_cart to public"],
+      ["checksum", "update designer_cart.schema_version set checksum=repeat('0',64)"],
+    ] as const)("rejects cart %s drift without repairing it", async (_label, mutation) => {
+      await expect(database.run(async tx => {
+        await tx.query(mutation); const before = await evidence(tx);
+        await tx.query("savepoint phase25_reinstall");
+        await expect(installDesignerCart(scoped(tx))).rejects.toMatchObject({ code: "AI_DESIGNER_CART_SCHEMA_REQUIRED", statusCode: 503 });
+        await tx.query("rollback to savepoint phase25_reinstall"); expect(await evidence(tx)).toEqual(before);
+        await tx.query("savepoint phase25_verify");
+        await expect(cartSchema.verifyDesignerCartSchema(tx)).rejects.toMatchObject({ code: "AI_DESIGNER_CART_SCHEMA_REQUIRED", statusCode: 503 });
+        await tx.query("rollback to savepoint phase25_verify"); expect(await evidence(tx)).toEqual(before);
+        throw rollback;
+      })).rejects.toBe(rollback);
+    });
+    it.each([
+      ["checksum", "update saved_work_purchase.schema_version set checksum=repeat('0',64)"],
+      ["guard", "create or replace function public.guard_designer_purchase_version() returns trigger language plpgsql as $$begin return new; end$$"],
+      ["policy", "alter policy designer_purchase_version_owner on designer_purchase_versions using(true)"],
+      ["retention dependency", "alter table saved_work.assets disable row level security"],
+    ] as const)("rejects saved purchase %s drift without repairing it", async (_label, mutation) => {
+      await expect(database.run(async tx => {
+        await tx.query(mutation); const before = await evidence(tx);
+        await tx.query("savepoint phase25_verify");
+        await expect(savedPurchaseSchema.verifySavedWorkPurchaseSchema(tx)).rejects.toMatchObject({ code: "SAVED_WORK_PURCHASE_SCHEMA_REQUIRED", statusCode: 503 });
+        await tx.query("rollback to savepoint phase25_verify"); expect(await evidence(tx)).toEqual(before); throw rollback;
+      })).rejects.toBe(rollback);
+    });
+    it("reports missing extensions separately from unchanged runtime readiness and verifies restored schemas without writes", async () => {
+      const t = await assemblySetup(); let closed = 0;
+      const runtime = (await createDesignerOrderRuntimeCandidate({ environment: runtimeEnvironment(t.h.object.storage.storageIdentity),
+        openResources: async () => ({ database, reader: t.h.object.storage, authenticate: async () => submissionPrincipal(t.h.userId),
+          preflight: async () => {}, close: async () => { closed++; } }) }))!;
+      const extensions = ["saved_work", "saved_work_purchase", "designer_cart", "designer_order_invalidation"];
+      const before = await evidence(database), state = (await t.state()).rows;
+      try {
+        await database.run(async tx => { for (const schema of extensions) await tx.query(`alter schema ${schema} rename to phase25_hidden_${schema}`); });
+        try {
+          expect((await runtime.readiness()).ready).toBe(true);
+          const missing = await runtime.inspectPurchaseSchema();
+          expect(missing).toMatchObject({ ready: false, releaseReady: false, businessFlowsTested: false });
+          expect(missing.checks.map(check => [check.component, check.status])).toEqual([
+            ["database_schema_0138", "verified"], ["saved_work_retention", "absent"], ["saved_work_purchase", "absent"],
+            ["designer_cart", "absent"], ["designer_order_invalidation", "absent"],
+          ]);
+          expect((await database.query("select count(*)::int count from pg_namespace where nspname=any($1)", [extensions])).rows[0]?.count).toBe(0);
+        } finally {
+          await database.run(async tx => { for (const schema of extensions) await tx.query(`alter schema phase25_hidden_${schema} rename to ${schema}`); });
+        }
+        const complete = await runtime.inspectPurchaseSchema();
+        expect(complete).toMatchObject({ ready: true, releaseReady: false, businessFlowsTested: false });
+        expect(complete.checks.every(check => check.status === "verified")).toBe(true);
+        expect(complete.checks.map(check => check.level)).toEqual(["migration_ledger", "structural_checks", "structural_checks", "structural_checks", "structural_checks"]);
+        expect(await evidence(database)).toEqual(before); expect((await t.state()).rows).toEqual(state);
+        const abort = new AbortController(); abort.abort();
+        expect((await runtime.inspectPurchaseSchema(abort.signal)).ready).toBe(false);
+      } finally { await runtime.close(); }
+      expect(closed).toBe(1); expect((await runtime.inspectPurchaseSchema()).ready).toBe(false);
+      expect(await evidence(database)).toEqual(before);
+    });
+    it("recovers an actual PostgreSQL failed check at its savepoint and still verifies later components", async () => {
+      const before = await evidence(database);
+      await database.query("alter table designer_cart.schema_version rename to phase25_hidden_version");
+      try {
+        const report = await inspectDesignerPurchaseSchema(database);
+        expect(report.ready).toBe(false);
+        expect(report.checks.map(check => check.status)).toEqual(["verified", "verified", "verified", "not_confirmed", "verified"]);
+        expect(JSON.stringify(report)).not.toMatch(/phase25_hidden|relation|does not exist|postgresql|SELECT/iu);
+        expect((await database.query("select to_regclass('designer_cart.schema_version') is null missing")).rows[0]?.missing).toBe(true);
+      } finally { await database.query("alter table designer_cart.phase25_hidden_version rename to schema_version"); }
+      expect(await evidence(database)).toEqual(before);
+    });
+    it("waits for an in-flight real database inspection before closing resources and never publishes its cancelled result as ready", async () => {
+      const t = await assemblySetup(); let closeCalls = 0, held = false;
+      let release = () => {}, started = () => {};
+      const hold = new Promise<void>(resolve => { release = resolve; }), entered = new Promise<void>(resolve => { started = resolve; });
+      const ownedDatabase: Database = { query: (sql, params) => database.query(sql, params), health: () => database.health(),
+        close: async () => { throw Error("FIXTURE_OWNS_DATABASE"); },
+        run: work => database.run(tx => work({ query: async (sql, params) => {
+          if (!held && sql.includes("select id,checksum from public.app_schema_migrations")) { held = true; started(); await hold; }
+          return tx.query(sql, params);
+        } })),
+      };
+      const runtime = (await createDesignerOrderRuntimeCandidate({ environment: runtimeEnvironment(t.h.object.storage.storageIdentity),
+        openResources: async () => ({ database: ownedDatabase, reader: t.h.object.storage, authenticate: async () => submissionPrincipal(t.h.userId),
+          preflight: async () => {}, close: async () => { closeCalls++; } }) }))!;
+      const before = await evidence(database);
+      try {
+        const pending = runtime.inspectPurchaseSchema(); await entered;
+        const closing = runtime.close(); await Promise.resolve(); expect(closeCalls).toBe(0);
+        release();
+        const report = await pending;
+        expect(report.ready).toBe(false); expect(report.checks.every(check => check.status !== "verified")).toBe(true);
+        await closing; expect(closeCalls).toBe(1); expect(await evidence(database)).toEqual(before);
+      } finally { release(); await runtime.close(); }
+    });
+    it("uses the opt-in resource probe with the actual resource factory and closes its resources without business calls", async () => {
+      const t = await assemblySetup(), connection = new URL(url!); connection.pathname = `/${name}`;
+      const fixture = agentAppResourceFixture(connection.toString()); cleanups.push(async () => fixture.close());
+      const environment = { ...runtimeEnvironment(fixture.object.storage.storageIdentity), DESIGNER_ORDERS_DATABASE_URL: connection.toString(), DESIGNER_ORDERS_IDENTITY_DOMAIN: "consumer",
+        DESIGNER_ORDERS_OIDC_ISSUER_URL: fixture.environment.OIDC_ISSUER_URL, DESIGNER_ORDERS_OIDC_AUDIENCE: fixture.environment.OIDC_AUDIENCE, DESIGNER_ORDERS_OIDC_JWKS_URL: fixture.environment.OIDC_JWKS_URL,
+        DESIGNER_ORDERS_STORAGE_PROVIDER: "s3", ...Object.fromEntries(Object.entries(fixture.environment).filter(([key]) => key.startsWith("AGENT_APP_S3_")).map(([key, value]) => [key.replace("AGENT_APP_", "DESIGNER_ORDERS_"), value])) };
+      const before = await evidence(database), state = (await t.state()).rows;
+      const report = await inspectDesignerOrderResources({ environment, transports: fixture.transports, purchaseCapabilities: true });
+      expect(report).toMatchObject({ status: "resource_checks_passed", cleanup: "closed", releaseReady: false,
+        purchaseCapabilities: { ready: true, releaseReady: false, businessFlowsTested: false } });
+      expect(report.purchaseCapabilities?.checks.every(check => check.status === "verified")).toBe(true);
+      expect(fixture.object.calls.every(call => ["block", "ownership", "owner-challenge", "policy", "versioning"].includes(call.operation))).toBe(true);
+      expect(fixture.object.objects.size).toBe(0); expect(await evidence(database)).toEqual(before); expect((await t.state()).rows).toEqual(state);
     });
   });
 });

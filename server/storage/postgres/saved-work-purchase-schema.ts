@@ -33,6 +33,22 @@ async function checkGuards(tx: QueryExecutor, installed: boolean) {
     if (!row || row.definer || row.body !== (installed ? guard.updatedBody : guard.originalBody)) throw Error("SAVED_WORK_PURCHASE_GUARD_REQUIRED");
   }
 }
+/** Read-only deployment verification. Never installs, repairs, locks or changes business data. */
+export async function verifySavedWorkPurchaseSchema(tx: QueryExecutor): Promise<void> {
+  try {
+    if ((await tx.query("select to_regnamespace('saved_work_purchase') is not null present")).rows[0]?.present !== true)
+      throw Error("SAVED_WORK_PURCHASE_SCHEMA_REQUIRED");
+    if (!(await readPostgresSchemaGate(tx, designerOrderIntentsMigrations, "0138_designer_order_intents")).compatible)
+      throw Error("SAVED_WORK_PURCHASE_BASELINE_REQUIRED");
+    await verifySavedWorkRetentionSchema(tx);
+    const rows = (await tx.query("select version,checksum,policy_definition=(select pg_get_expr(polqual,polrelid) from pg_policy where polrelid='designer_purchase_versions'::regclass and polname='designer_purchase_version_owner') policy_valid from saved_work_purchase.schema_version")).rows;
+    if (rows.length !== 1 || rows[0]?.version !== 1 || rows[0]?.checksum !== checksum || rows[0]?.policy_valid !== true)
+      throw Error("SAVED_WORK_PURCHASE_SCHEMA_REQUIRED");
+    await checkGuards(tx, true);
+  } catch {
+    throw Object.assign(Error("SAVED_WORK_PURCHASE_SCHEMA_REQUIRED"), { code: "SAVED_WORK_PURCHASE_SCHEMA_REQUIRED", statusCode: 503 });
+  }
+}
 /** Explicit migration-owner action only; no startup DDL, data backfill or expiry extension. */
 export async function installSavedWorkPurchaseSchema(database: Database) {
   await database.run(async tx => {
@@ -50,8 +66,6 @@ export async function installSavedWorkPurchaseSchema(database: Database) {
       await tx.query("insert into saved_work_purchase.schema_version select 1,$1,pg_get_expr(polqual,polrelid) from pg_policy where polrelid='designer_purchase_versions'::regclass and polname='designer_purchase_version_owner'", [checksum]);
       await tx.query("revoke all on schema saved_work_purchase from public; revoke all on all tables in schema saved_work_purchase from public");
     }
-    const rows = (await tx.query("select version,checksum,policy_definition=(select pg_get_expr(polqual,polrelid) from pg_policy where polrelid='designer_purchase_versions'::regclass and polname='designer_purchase_version_owner') policy_valid from saved_work_purchase.schema_version")).rows;
-    if (rows.length !== 1 || rows[0]?.version !== 1 || rows[0]?.checksum !== checksum || rows[0]?.policy_valid !== true) throw Error("SAVED_WORK_PURCHASE_SCHEMA_REQUIRED");
-    await checkGuards(tx, true);
+    await verifySavedWorkPurchaseSchema(tx);
   });
 }
