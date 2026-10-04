@@ -16,6 +16,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
   const product = useDesignerProduct(binding, confirmed, cartItem), [checkout, setCheckout] = useState(false), [locked, setLocked] = useState(false);
   const disabled = locked || product.cartUncertain || !product.active;
   const money = (value: number) => `¥${(value / 100).toFixed(2)}`;
+  const resetSelection = () => { setLocked(false); setCheckout(false); product.retry(); };
   return <View style={styles.screen}>
     <DetailHeader title={checkout ? copy.checkout : copy.title} backLabel={copy.back} onBack={checkout && !locked ? () => setCheckout(false) : onBack} />
     <ScrollView contentContainerStyle={styles.content}>
@@ -50,7 +51,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       {product.cartState === "error" ? <Text accessibilityRole="alert" style={styles.body}>{copy.addFailed}</Text> : null}
       {product.cartState === "rejected" ? <Text accessibilityRole="alert" style={styles.body}>{copy.cartRejected}</Text> : null}
       {product.cartState === "added" ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.added}</Text> : null}
-      {checkout ? <><DesignerOrderPanel autoLoad binding={binding} quote={product.quote} onLock={() => setLocked(true)} onOpenOrder={onOrder} cartItem={cartItem} />{onAddresses && !locked ? <Action label={copy.address} onPress={onAddresses} /> : null}</> : null}
+      {checkout ? <><DesignerOrderPanel autoLoad binding={binding} quote={product.quote} onLock={() => setLocked(true)} onReset={resetSelection} onOpenOrder={onOrder} cartItem={cartItem} />{onAddresses && !locked ? <Action label={copy.address} onPress={onAddresses} /> : null}</> : null}
     </ScrollView>
     {!checkout ? <View style={styles.footer}>
       {onCart ? <Action label={copy.cart} onPress={onCart} /> : null}

@@ -5,6 +5,9 @@ import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx"
 
 export type ConfirmedWorksClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
 type Page = { client: ConfirmedWorksClient; items: readonly AgentTask[]; nextAfter: string | null };
+// Confirmed history retains revoked results. The typed decoder guarantees that
+// completed creative tasks have a design and asset; only those are openable works.
+const isAvailableWork = (item: AgentTask) => item.agent === "creative" && item.state === "completed";
 export function useConfirmedWorks(binding: string | null) {
   const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false);
   const [attempt, setAttempt] = useState(0), [page, setPage] = useState<Page | null>(null), [error, setError] = useState(false), [busy, setBusy] = useState(Boolean(binding && focused));
@@ -18,7 +21,7 @@ export function useConfirmedWorks(binding: string | null) {
       void (async () => {
         const client = await connectAgentAppClient({ transport: { requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, assertSessionBinding: fence }, controller.signal);
         const next = await client.history({ creative: "confirmed" }, controller.signal); fence();
-        setPage({ client, items: next.items.filter(item => item.agent === "creative"), nextAfter: next.nextAfter });
+        setPage({ client, items: next.items.filter(isAvailableWork), nextAfter: next.nextAfter });
       })().catch(() => { if (ticket === epoch.current && isActive()) setError(true); })
         .finally(() => { if (ticket === epoch.current) setBusy(false); });
     }
@@ -31,7 +34,7 @@ export function useConfirmedWorks(binding: string | null) {
       const next = await page.client.history({ creative: "confirmed", after: page.nextAfter });
       if (ticket !== epoch.current || !isActive()) return;
       if (next.items.some(item => page.items.some(prior => prior.id === item.id))) throw Error("WORKS_PAGE_CHANGED");
-      setPage({ ...page, items: [...page.items, ...next.items.filter(item => item.agent === "creative")], nextAfter: next.nextAfter });
+      setPage({ ...page, items: [...page.items, ...next.items.filter(isAvailableWork)], nextAfter: next.nextAfter });
     } catch { if (ticket === epoch.current && isActive()) setError(true); }
     finally { if (ticket === epoch.current) { flight.current = false; setBusy(false); } }
   }

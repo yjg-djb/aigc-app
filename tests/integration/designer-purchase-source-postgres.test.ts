@@ -1044,6 +1044,36 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     return {...t,input,create,state};
   }
   const submissionPrincipal=(accountId:string):IdentityPrincipal=>({accountId,accountDomain:"consumer",issuer:"https://synthetic.invalid",subject:accountId,role:"consumer",email:null,displayName:"synthetic",avatarUrl:null,assuranceLevel:"aal2",authenticationMethods:[]});
+  it.each([
+    ["price", "AI_DESIGNER_PURCHASE_QUOTE_CHANGED"],
+    ["stock", "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE"],
+    ["address", "AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE"],
+  ] as const)("leaves no intent after an initial %s rejection and accepts a newly reviewed purchase", async (changed, code) => {
+    const t = await assemblySetup(), principal = submissionPrincipal(t.h.userId);
+    const service = createDesignerOrderIntentsService(database, t.h.object.storage);
+    if (changed === "price") await configureRules(t.product, { version: 1, mode: "fixed", fee_minor: 300, scope: "updated merchant price" });
+    if (changed === "stock") await database.query("update product_variants set stock=0 where id=$1", [t.variantId]);
+    if (changed === "address") await database.query("delete from addresses where id=$1", [t.input.addressId]);
+    await expect(service.prepare(principal, t.input, t.input.idempotencyKey)).rejects.toMatchObject({ code });
+    expect(await service.inspect(principal, t.input.idempotencyKey)).toBeNull();
+    expect((await service.recent(principal)).items).toEqual([]);
+    expect((await t.state()).rows[0]).toMatchObject({ orders: 0, snapshots: 0, movements: 0, stock: changed === "stock" ? 0 : 5 });
+
+    if (changed === "stock") await database.query("update product_variants set stock=5 where id=$1", [t.variantId]);
+    const addressId = changed === "address" ? randomUUID() : t.input.addressId;
+    if (changed === "address") await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','newly chosen address')", [addressId, t.h.userId]);
+    const quotes = createDesignerPurchaseQuoteRepository(database);
+    const lines = await Promise.all(t.lines.map(async line => ({ ...line, expectedQuoteVersion: (await quotes.quote(t.h.userId, line)).quoteVersion })));
+    const next = { ...t.input, idempotencyKey: randomUUID(), addressId, lines };
+    if (changed === "price") expect(next.lines[0]!.expectedQuoteVersion).not.toBe(t.input.lines[0]!.expectedQuoteVersion);
+    expect(await service.prepare(principal, next, next.idempotencyKey)).toMatchObject({ state: "prepared", order: null });
+    expect((await t.state()).rows[0]).toMatchObject({ orders: 0, movements: 0, stock: 5 });
+    const receipt = await service.commit(principal, next.idempotencyKey, new AbortController().signal);
+    expect(receipt).toMatchObject({ state: "resolved", order: { status: "pending_payment", paymentStatus: "unpaid" } });
+    expect(await service.commit(principal, next.idempotencyKey, new AbortController().signal)).toEqual(receipt);
+    expect((await t.state()).rows[0]).toMatchObject({ orders: 1, stock: 2 });
+    expect(await service.inspect(principal, t.input.idempotencyKey)).toBeNull();
+  });
   it.each([false,true])("prepares missing production copies on HTTP commit and recovers the original intent after storage failure=%s",async(failFirst)=>{
     const t=await checkoutSetup(),addressId=randomUUID(),key=randomUUID();
     await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);

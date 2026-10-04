@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { MobileApiError } from "../../platform/network/apiError.ts";
 import { createDesignerOrderClient, type DesignerIntent, type DesignerOrderInput, type DesignerRecent, type DesignerOrderReview } from "../../shared/commerce/designerOrderClient.ts";
 import type { CommerceAddress } from "../../shared/commerce/commerceTypes.ts";
 import type { PurchaseQuote } from "../../shared/ai/designerPurchaseClient.ts";
@@ -11,8 +12,15 @@ import { createDesignerCartClient, type DesignerCartItem } from "../../shared/co
 import { confirmedProductCopy as productCopy } from "../../shared/messages/confirmedProduct.ts";
 
 type Pending = { input: DesignerOrderInput; address: CommerceAddress; quote: PurchaseQuote };
+function isSelectionRejected(error: unknown): boolean {
+  if (!(error instanceof MobileApiError) || error.kind !== "server") return false;
+  if (error.code === "ADDRESS_INPUT_INVALID") return error.status === 400;
+  return error.status === 409 && ["AI_DESIGNER_PURCHASE_QUOTE_CHANGED", "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE",
+    "AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE", "AI_DESIGNER_PURCHASE_VARIANT_UNAVAILABLE", "AI_DESIGNER_PURCHASE_VARIANT_REQUIRED",
+    "AI_DESIGNER_ORDER_INTENT_ADDRESS_UNAVAILABLE"].includes(error.code);
+}
 /** Server history is read first; recovered orders need a fresh review before commit. */
-export function DesignerOrderPanel({ binding, quote, onLock, onOpenOrder, cartItem, autoLoad = false }: { binding: string; quote: PurchaseQuote | null; onLock: () => void; onOpenOrder?: (id: string) => void; cartItem?: DesignerCartItem; autoLoad?: boolean }) {
+export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrder, cartItem, autoLoad = false }: { binding: string; quote: PurchaseQuote | null; onLock: () => void; onReset?: () => void; onOpenOrder?: (id: string) => void; cartItem?: DesignerCartItem; autoLoad?: boolean }) {
   const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), flight = useRef(false), pending = useRef<Pending | null>(null);
   const [addresses, setAddresses] = useState<readonly CommerceAddress[]>([]), [addressId, setAddressId] = useState<string | null>(null);
   const [history, setHistory] = useState<readonly DesignerRecent[]>([]), [cursor, setCursor] = useState<string | null>(null), [checked, setChecked] = useState(false);
@@ -31,6 +39,19 @@ export function DesignerOrderPanel({ binding, quote, onLock, onOpenOrder, cartIt
     const fence = () => { if (ticket !== epoch.current || !isActive()) throw Error("DESIGNER_ORDER_SCOPE_CHANGED"); };
     const client = createDesignerOrderClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
     flight.current = true; setBusy(true); setError(false);
+    let firstPrepare = false;
+    const resetSelection = () => {
+      if (!onReset) return false;
+      pending.current = null; setCaptured(null); setIntent(null); setReview(null); setRestoredKey(null); setUncertain(false);
+      setChecked(false); setAddresses([]); setAddressId(null); setHistory([]); setCursor(null);
+      onReset(); return true;
+    };
+    const accept = (result: DesignerIntent | null) => {
+      // Only a server terminal receipt closes an admitted/unknown request. A
+      // missing GET result or local deadline never grants a replacement key.
+      if (result?.state === "expired" && resetSelection()) return;
+      setIntent(result); setUncertain(false);
+    };
     try {
       if (operation === "load" || operation === "older") {
         setChecked(false);
@@ -47,26 +68,33 @@ export function DesignerOrderPanel({ binding, quote, onLock, onOpenOrder, cartIt
           const body = { addressId: address.id, note: "", lines: [line] };
           const input = { ...body, idempotencyKey: createSessionBoundIdempotencyKey(binding, "commerce-order-create") };
           pending.current = { input, address, quote }; setCaptured(pending.current); onLock();
+          firstPrepare = true;
         }
-        setUncertain(true); const result = await client.prepare(pending.current.input); fence(); setIntent(result); setUncertain(false);
+        setUncertain(true); const result = await client.prepare(pending.current.input); fence(); accept(result);
       } else if (operation === "review") {
         const target = restoredKey ?? key; if (!target) return;
         setRestoredKey(target); setReview(null); setIntent(null); onLock();
-        const result = await client.review(target); fence(); setReview(result.review); setIntent(result.intent); setUncertain(false);
+        const result = await client.review(target); fence(); setReview(result.review); accept(result.intent);
       } else if (operation === "inspect") {
         const target = pending.current?.input.idempotencyKey ?? key; if (!target) return;
-        const result = await client.inspect(target); fence(); setIntent(result); setUncertain(false);
+        const result = await client.inspect(target); fence(); accept(result);
       } else {
         if (restoredKey) {
           if (!review || uncertain || intent?.state !== "prepared" || review.idempotencyKey !== restoredKey) return;
           const version = review.reviewVersion; setUncertain(true); setReview(null);
-          const result = await client.commit(restoredKey, version); fence(); setIntent(result); setUncertain(false); return;
+          const result = await client.commit(restoredKey, version); fence(); accept(result); return;
         }
         const current = pending.current;
         if (!current || uncertain || intent?.state !== "prepared" || intent.idempotencyKey !== current.input.idempotencyKey) return;
-        setUncertain(true); const result = await client.commit(current.input.idempotencyKey); fence(); setIntent(result); setUncertain(false);
+        setUncertain(true); const result = await client.commit(current.input.idempotencyKey); fence(); accept(result);
       }
-    } catch { if (ticket === epoch.current && isActive()) setError(true); }
+    } catch (failure) {
+      if (ticket === epoch.current && isActive()) {
+        // These exact first-attempt rejections occur before intent insertion.
+        // A retry may follow a lost receipt, so it must keep its original key.
+        if (!(firstPrepare && isSelectionRejected(failure) && resetSelection())) setError(true);
+      }
+    }
     finally { if (ticket === epoch.current) { flight.current = false; setBusy(false); } }
   }
   const runLatest = useRef(run);
