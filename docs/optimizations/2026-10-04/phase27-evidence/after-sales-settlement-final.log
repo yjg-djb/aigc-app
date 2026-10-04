@@ -1,0 +1,32 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > creates idempotently and isolates consumer and merchant scopes 56ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > reads exact authority in three statements and rejects another consumer 21ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > records conversations and moves through the governed refund flow 77ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > replays one refund command, fences expired leases, and dead-letters without inventing authority 90ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > rejects cross-scope keys, ambiguous payments, and cumulative over-refunds without state drift 69ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > paginates microsecond messages without duplicates and uses two queries per page 27ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > reads one minimal role-scoped message in two statements 6ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > does not promote a legacy wall-clock read into exact message authority 12ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > advances an exact visible read target monotonically with a replay receipt 41ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > accepts only provider results, remains replay safe, and creates refund ledger facts 73ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > fails the recovery migration closed when an active refund requires reconciliation 5ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > paginates microsecond rows without duplicates and hydrates each page in three queries 39ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > supports rerunnable two-person batches, reconciliation, and adjustment audit 74ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > paginates settlement batches without N+1 event reads 35ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > paginates reconciliation imports and their items without nested N+1 reads 46ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > fails oversized reconciliation exports explicitly and preserves immutable audit evidence 102ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > paginates microsecond settlement adjustments in one query per page 39ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > imports 2000 reconciliation rows in five statements and rolls back failed batches 63ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > creates bounded settlement batches atomically with fixed statements and resource serialization 185ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > serializes settlement actions, binds replay to one batch, and preserves readable immutable audit 67ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > serializes adjustment reviews, binds replay, and atomically preserves ledger and immutable audit 69ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > serializes adjustment creation, reserves each difference once, and rolls back incomplete evidence 106ms
+ ✓ |ordinary| tests/integration/after-sales-settlement-postgres.test.ts > after-sales, refunds and settlements PostgreSQL contract > keeps merchant totals authoritative beyond legacy windows and paginates both collections 92ms
+
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Start at  00:58:39
+   Duration  6.36s (transform 288ms, setup 153ms, import 336ms, tests 5.07s, environment 632ms)
+

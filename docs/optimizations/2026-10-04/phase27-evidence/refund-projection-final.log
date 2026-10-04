@@ -1,0 +1,39 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes Stripe worker completion with a webhook on the same refund without duplicate effects 214ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 321ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 434ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 386ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 158ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 274ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 326ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > projects two sequential partial refunds only when their exact sum covers the original payment 278ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps unrefunded shipping as paid even when the only fulfillment is fully refunded 181ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > allows the remaining store to finish without reviving its refunded sibling 250ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a refunded fulfillment 278ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a cancelled fulfillment 233ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a completed fulfillment 228ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes two stores refunding the same original payment and sums the committed sibling refund 274ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes fulfillment progression behind a refund and rejects resurrection without deadlock 213ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay recovers a lost refund response from saved original query through a fresh repository 416ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay recovers a lost refund response from saved original query through a fresh repository 398ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > does not roll back a confirmed refund for delayed pending or failed refund events 211ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps refunded order authority on late original and additional collection success callbacks 231ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe rolls back refund, inventory, payment, order and settlement together when its final persistence write fails 264ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay rolls back refund, inventory, payment, order and settlement together when its final persistence write fails 476ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay rolls back refund, inventory, payment, order and settlement together when its final persistence write fails 442ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_total ambiguity with no partial financial projection 150ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_currency ambiguity with no partial financial projection 137ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_minor ambiguity with no partial financial projection 151ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects duplicate_settled_source ambiguity with no partial financial projection 136ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_anomaly ambiguity with no partial financial projection 141ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent cancelled instead of promoting it to refunded 150ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent pending_payment instead of promoting it to refunded 139ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent refunding instead of promoting it to refunded 123ms
+
+ Test Files  1 passed (1)
+      Tests  30 passed (30)
+   Start at  00:55:10
+   Duration  13.15s (transform 514ms, setup 161ms, import 812ms, tests 12.01s, environment 0ms)
+

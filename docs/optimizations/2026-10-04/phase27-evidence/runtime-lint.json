@@ -1,0 +1,28 @@
+{
+  "kind": "execution_metadata",
+  "name": "runtime-lint",
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "server/context/commerce.ts",
+    "server/storage/postgres/commerce-repository.ts",
+    "server/storage/postgres/payment-repository.ts",
+    "server/storage/postgres/refund-order-projection.ts",
+    "server/storage/postgres/after-sales-repository.ts",
+    "server/storage/postgres/alipay-refund-business-repository.ts",
+    "server/storage/postgres/wechatpay-refund-business-repository.ts",
+    "server/storage/postgres/alipay-refund-command-repository.ts",
+    "server/storage/postgres/wechatpay-refund-command-repository.ts",
+    "tests/unit/order-fulfillment-rollup.test.ts",
+    "apps/mobile/tests/refund-order-client-contracts.test.tsx",
+    "tests/unit/refund-order-projection.test.ts",
+    "tests/integration/refund-order-projection-postgres.test.ts",
+    "tests/fixtures/refund-order-projection.ts"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 2.24,
+  "rawLog": "runtime-lint.txt",
+  "rawBytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

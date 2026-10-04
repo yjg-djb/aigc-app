@@ -1,0 +1,1403 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes Stripe worker completion with a webhook on the same refund without duplicate effects 172ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 277ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 433ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 381ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 123ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 229ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 244ms
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > projects two sequential partial refunds only when their exact sum covers the original payment 284ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps unrefunded shipping as paid even when the only fulfillment is fully refunded 127ms
+   → expected { …(25) } to match object { status: 'completed', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > allows the remaining store to finish without reviving its refunded sibling 180ms
+   → expected { …(25) } to match object { status: 'completed', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a refunded fulfillment 193ms
+   → expected { status: 'completed' } to deeply equal { status: 'refunded' }
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a cancelled fulfillment 190ms
+   → expected { status: 'completed' } to deeply equal { status: 'cancelled' }
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a completed fulfillment 169ms
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes two stores refunding the same original payment and sums the committed sibling refund 173ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes fulfillment progression behind a refund and rejects resurrection without deadlock 95ms
+   → expected { Object (status, value) } to match object { status: 'rejected', …(1) }
+(4 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay recovers a lost refund response from saved original query through a fresh repository 359ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay recovers a lost refund response from saved original query through a fresh repository 299ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > does not roll back a confirmed refund for delayed pending or failed refund events 188ms
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps refunded order authority on late original and additional collection success callbacks 151ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe rolls back refund, inventory, payment, order and settlement together when the outbox write fails 165ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay rolls back refund, inventory, payment, order and settlement together when the outbox write fails 305ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay rolls back refund, inventory, payment, order and settlement together when the outbox write fails 344ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_total ambiguity with no partial financial projection 110ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_currency ambiguity with no partial financial projection 122ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_minor ambiguity with no partial financial projection 130ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects duplicate_settled_source ambiguity with no partial financial projection 119ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_anomaly ambiguity with no partial financial projection 116ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent cancelled instead of promoting it to refunded 125ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent pending_payment instead of promoting it to refunded 117ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent refunding instead of promoting it to refunded 120ms
+   → promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 25 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes Stripe worker completion with a webhook on the same refund without duplicate effects
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:55:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:64:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > projects two sequential partial refunds only when their exact sum covers the original payment
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:79:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps unrefunded shipping as paid even when the only fulfillment is fully refunded
+AssertionError: expected { …(25) } to match object { status: 'completed', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "paymentStatus": "paid",
+-   "status": "completed",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:89:44
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > allows the remaining store to finish without reviving its refunded sibling
+AssertionError: expected { …(25) } to match object { status: 'completed', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "paymentStatus": "paid",
+-   "status": "completed",
++   "status": "processing",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:95:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a refunded fulfillment
+AssertionError: expected { status: 'completed' } to deeply equal { status: 'refunded' }
+
+- Expected
++ Received
+
+  {
+-   "status": "refunded",
++   "status": "completed",
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:104:110
+    102|     for (const name of ["start_processing", "ship", "complete"] as con…
+    103|     await http.assertOrder(s.orderId, { status: "completed", payment_s…
+    104|     expect((await db.query("select status from order_fulfillments wher…
+       |                                                                                                              ^
+    105|   });
+    106|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a cancelled fulfillment
+AssertionError: expected { status: 'completed' } to deeply equal { status: 'cancelled' }
+
+- Expected
++ Received
+
+  {
+-   "status": "cancelled",
++   "status": "completed",
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:104:110
+    102|     for (const name of ["start_processing", "ship", "complete"] as con…
+    103|     await http.assertOrder(s.orderId, { status: "completed", payment_s…
+    104|     expect((await db.query("select status from order_fulfillments wher…
+       |                                                                                                              ^
+    105|   });
+    106|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes two stores refunding the same original payment and sums the committed sibling refund
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:114:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes fulfillment progression behind a refund and rejects resurrection without deadlock
+AssertionError: expected { Object (status, value) } to match object { status: 'rejected', …(1) }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reason": {
+-     "code": "ORDER_ACTION_STATE_CONFLICT",
+-   },
+-   "status": "rejected",
++   "status": "fulfilled",
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:123:70
+    121|     const refund = s.apply(id, holding); await held.promise; const shi…
+    122|     const all = Promise.allSettled([refund, ship]); release.resolve();…
+    123|     expect(results[0]!.status).toBe("fulfilled"); expect(results[1]).t…
+       |                                                                      ^
+    124|     await http.assertOrder(s.orderId, { status: "refunded", payment_st…
+    125|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay recovers a lost refund response from saved original query through a fresh repository
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay recovers a lost refund response from saved original query through a fresh repository
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:130:45
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps refunded order authority on late original and additional collection success callbacks
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:147:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe rolls back refund, inventory, payment, order and settlement together when the outbox write fails
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:47.303Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "d196cc1e-cffc-4e63-b48f-2379c3456c64",
++         "note": "Synthetic refund approval",
++         "request_id": "4f3dfa72-0a77-4612-bc58-658f63d4af4d",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:7fa6959e-f7ce-4d73-89b5-5a2615f0c92b",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:47.346Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "3586cb96-8c08-4b69-aa1e-05daabcb5bfe",
++         "note": "",
++         "request_id": "4f3dfa72-0a77-4612-bc58-658f63d4af4d",
++         "source_event_key": "refund-provider-event:stripe:ac4c1603-a207-4be0-81fb-c364e9129294",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:47.297Z",
++     "fulfillment_id": "096d62ff-7b56-441d-91db-79c07a4b2392",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "4f3dfa72-0a77-4612-bc58-658f63d4af4d",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "d971c1bc-f4b6-4075-bffd-cd7a5aac1eff",
++     "order_item_id": null,
++     "order_no": "P27-d971c1bc-f4b6-4075-bffd-cd7a5aac1eff",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "4f3dfa72-0a77-4612-bc58-658f63d4af4d",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:47.346Z",
++         "created_at": "2026-10-04T16:53:47.303Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "83298789-b099-4832-a711-57ca754cd61b",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "4bd28e59f3d7f22e76bfe80f9645f0e668be48adc6e4b73408077149eb122b4a",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "d971c1bc-f4b6-4075-bffd-cd7a5aac1eff",
++         "payment_id": "59876392-b452-4f39-93c4-fbcd515b6352",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-83298789-b099-4832-a711-57ca754cd61b",
++         "refund_no": "RF202610040000000020",
++         "requested_at": 2026-10-04T16:53:47.303Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:47.346Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:47.346Z",
++     "refund_due_at": "2026-10-05T16:53:47.303Z",
++     "refund_requested_at": "2026-10-04T16:53:47.303Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-4f3dfa72-0a77-4612-bc58-658f63d4af4d",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:47.346Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:47.346Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:154:38
+    152|     const s = await f.setup(provider), id = await s.authorize(); await…
+    153|     const failing = intercepted(sql => sql.includes("insert into comme…
+    154|     await expect(s.apply(id, failing)).rejects.toThrow("Synthetic proj…
+       |                                      ^
+    155|     await s.apply(id); await http.assertOrder(s.orderId, { status: "re…
+    156|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay rolls back refund, inventory, payment, order and settlement together when the outbox write fails
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay rolls back refund, inventory, payment, order and settlement together when the outbox write fails
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:155:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_total ambiguity with no partial financial projection
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.087Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "be0cc3de-a165-45b7-b8a2-2d41598bf1b3",
++         "note": "Synthetic refund approval",
++         "request_id": "94200cc4-490e-4818-929e-83305e00c784",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:4af2245f-c195-4a87-a94f-5e49adc457e8",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.117Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "c61a7a3a-0502-4b46-9d48-74e17f37d169",
++         "note": "",
++         "request_id": "94200cc4-490e-4818-929e-83305e00c784",
++         "source_event_key": "refund-provider-event:stripe:37e55151-4b10-4b72-9aad-f3b5ffcbc011",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.083Z",
++     "fulfillment_id": "910a60c9-d078-4e39-937a-f81d8acf39e5",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "94200cc4-490e-4818-929e-83305e00c784",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "e57a830c-330e-4e44-af83-839d2011dbee",
++     "order_item_id": null,
++     "order_no": "P27-e57a830c-330e-4e44-af83-839d2011dbee",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "94200cc4-490e-4818-929e-83305e00c784",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.117Z",
++         "created_at": "2026-10-04T16:53:48.087Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "f701e9f0-30a9-4d10-b7d9-5bc1edf98b21",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "3b66bc15a91b20c314d9fdda9a13813b182d593fccd4605036b44ae0cceefbbb",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "e57a830c-330e-4e44-af83-839d2011dbee",
++         "payment_id": "1c610e80-e55c-4bdd-b8ea-836380fcb457",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-f701e9f0-30a9-4d10-b7d9-5bc1edf98b21",
++         "refund_no": "RF202610040000000023",
++         "requested_at": 2026-10-04T16:53:48.087Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.117Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.117Z",
++     "refund_due_at": "2026-10-05T16:53:48.087Z",
++     "refund_requested_at": "2026-10-04T16:53:48.087Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-94200cc4-490e-4818-929e-83305e00c784",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.117Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.117Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:165:63
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_currency ambiguity with no partial financial projection
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.195Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "04a9381d-423b-41ae-a6bb-d36204f054ae",
++         "note": "Synthetic refund approval",
++         "request_id": "9603e81f-1b2a-4d9a-80bf-1ee32eb01358",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:79cd12ac-337f-440e-b0d3-9ee2c1aa8d7c",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.230Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "f1aa3c44-eafb-41ba-aa03-96ffae7c3719",
++         "note": "",
++         "request_id": "9603e81f-1b2a-4d9a-80bf-1ee32eb01358",
++         "source_event_key": "refund-provider-event:stripe:c4ff9121-e487-414e-b2fe-e285b8f57d66",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.191Z",
++     "fulfillment_id": "849a4068-36e7-4ff6-a0f3-602476573368",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "9603e81f-1b2a-4d9a-80bf-1ee32eb01358",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "0e287451-5b4a-455a-b762-940e80c4d2f9",
++     "order_item_id": null,
++     "order_no": "P27-0e287451-5b4a-455a-b762-940e80c4d2f9",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "9603e81f-1b2a-4d9a-80bf-1ee32eb01358",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.230Z",
++         "created_at": "2026-10-04T16:53:48.195Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "93507d6d-9e86-4c9b-ac18-8151b4549c33",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "9d178161af23df5cf5bfb9fd951323fafa9c8edfdaa05c11e23d3839453e5436",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "0e287451-5b4a-455a-b762-940e80c4d2f9",
++         "payment_id": "2d936a58-803b-4752-be02-deded194f148",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-93507d6d-9e86-4c9b-ac18-8151b4549c33",
++         "refund_no": "RF202610040000000024",
++         "requested_at": 2026-10-04T16:53:48.195Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.230Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.230Z",
++     "refund_due_at": "2026-10-05T16:53:48.195Z",
++     "refund_requested_at": "2026-10-04T16:53:48.195Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-9603e81f-1b2a-4d9a-80bf-1ee32eb01358",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.230Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.230Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:165:63
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_minor ambiguity with no partial financial projection
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.330Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "9412ac7f-a9dc-48bd-996a-2419e4f75f5a",
++         "note": "Synthetic refund approval",
++         "request_id": "1b9c8b74-f714-4112-a1ac-1831bf26f0c6",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:eae89d8d-a7c5-4c2d-9e3a-bf98737e6cf9",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.364Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "c8e5c2a9-38d7-4cd7-90aa-61ebb257489b",
++         "note": "",
++         "request_id": "1b9c8b74-f714-4112-a1ac-1831bf26f0c6",
++         "source_event_key": "refund-provider-event:stripe:02f17fd5-a459-437d-9618-d5d9650dc13a",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.326Z",
++     "fulfillment_id": "028178ab-9370-4951-a048-01f0c1699a14",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "1b9c8b74-f714-4112-a1ac-1831bf26f0c6",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "de967aec-04bb-47c9-b546-c0d774ad83a4",
++     "order_item_id": null,
++     "order_no": "P27-de967aec-04bb-47c9-b546-c0d774ad83a4",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "1b9c8b74-f714-4112-a1ac-1831bf26f0c6",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.364Z",
++         "created_at": "2026-10-04T16:53:48.330Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "48c12f6c-2b77-489f-8411-6c500521ad71",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "7fcfd5c8202e3f796b7f7f0484271881e361fb9bd65d17b1636f31d0160252ad",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "de967aec-04bb-47c9-b546-c0d774ad83a4",
++         "payment_id": "f2cd81a2-9f2a-4774-aae9-e9d0446d9292",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-48c12f6c-2b77-489f-8411-6c500521ad71",
++         "refund_no": "RF202610040000000025",
++         "requested_at": 2026-10-04T16:53:48.330Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.364Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.364Z",
++     "refund_due_at": "2026-10-05T16:53:48.330Z",
++     "refund_requested_at": "2026-10-04T16:53:48.330Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-1b9c8b74-f714-4112-a1ac-1831bf26f0c6",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.364Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.364Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:165:63
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects duplicate_settled_source ambiguity with no partial financial projection
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.447Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "054f39cb-8fb9-40c6-af31-0b6b11b7e6bd",
++         "note": "Synthetic refund approval",
++         "request_id": "b4328aa4-ee94-40da-9412-3c77ad899271",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:88f1e8dc-19f4-4412-a67c-7946613fb2a1",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.479Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "eaade37e-785d-4d68-a5bf-a7d7f75daccf",
++         "note": "",
++         "request_id": "b4328aa4-ee94-40da-9412-3c77ad899271",
++         "source_event_key": "refund-provider-event:stripe:95afc51f-73bc-40fa-9465-030b556aa060",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.443Z",
++     "fulfillment_id": "70984b1c-3ed8-4548-82b7-071d59086ca2",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "b4328aa4-ee94-40da-9412-3c77ad899271",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "0db5fdf7-46f0-4fec-bf5a-b3f1c414573a",
++     "order_item_id": null,
++     "order_no": "P27-0db5fdf7-46f0-4fec-bf5a-b3f1c414573a",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "b4328aa4-ee94-40da-9412-3c77ad899271",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.479Z",
++         "created_at": "2026-10-04T16:53:48.447Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "80be192f-ba3f-4f5a-8a83-b6f1093b4a19",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "ba6b05809276d303c2878c743802d1d92a38128362fd2ae43d7173be15a60eac",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "0db5fdf7-46f0-4fec-bf5a-b3f1c414573a",
++         "payment_id": "c57eb83e-9d10-4e9b-a7b1-9dcb61b28be4",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-80be192f-ba3f-4f5a-8a83-b6f1093b4a19",
++         "refund_no": "RF202610040000000026",
++         "requested_at": 2026-10-04T16:53:48.447Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.479Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.479Z",
++     "refund_due_at": "2026-10-05T16:53:48.447Z",
++     "refund_requested_at": "2026-10-04T16:53:48.447Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-b4328aa4-ee94-40da-9412-3c77ad899271",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.479Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.479Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:165:63
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_anomaly ambiguity with no partial financial projection
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.575Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "420152b8-779a-4ee1-932f-39f59e538e1d",
++         "note": "Synthetic refund approval",
++         "request_id": "4be6f92c-cd3e-46a8-84e2-55ed6a40b019",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:6f48ec88-a42e-432e-96ef-529e60e8ac8f",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.603Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "395eb25b-4f41-405b-ba08-099692529f36",
++         "note": "",
++         "request_id": "4be6f92c-cd3e-46a8-84e2-55ed6a40b019",
++         "source_event_key": "refund-provider-event:stripe:416532a4-7c2d-45a8-bd8f-04e859bbfb23",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.571Z",
++     "fulfillment_id": "2aad5ced-c656-408e-944a-b8d55cc88516",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "4be6f92c-cd3e-46a8-84e2-55ed6a40b019",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "c2a029c3-607a-410a-8aa0-a7726758a735",
++     "order_item_id": null,
++     "order_no": "P27-c2a029c3-607a-410a-8aa0-a7726758a735",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "4be6f92c-cd3e-46a8-84e2-55ed6a40b019",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.603Z",
++         "created_at": "2026-10-04T16:53:48.575Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "888268cd-eed4-4994-a2bf-e42bd7176052",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "66a2188fd5bda3f1c00f7533d46cfdfe9ecf0f60735d22dc80e14860a7ab47ed",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "c2a029c3-607a-410a-8aa0-a7726758a735",
++         "payment_id": "8e61e051-c92c-427f-b3fa-ecdf270a05a1",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-888268cd-eed4-4994-a2bf-e42bd7176052",
++         "refund_no": "RF202610040000000027",
++         "requested_at": 2026-10-04T16:53:48.575Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.603Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.603Z",
++     "refund_due_at": "2026-10-05T16:53:48.575Z",
++     "refund_requested_at": "2026-10-04T16:53:48.575Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-4be6f92c-cd3e-46a8-84e2-55ed6a40b019",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.603Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.603Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:165:63
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent cancelled instead of promoting it to refunded
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.679Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "b7bc5ae9-2182-4c51-93e7-ccd526bc2e4b",
++         "note": "Synthetic refund approval",
++         "request_id": "f40dbae0-365b-4a62-8f52-6c02c409698e",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:1fe1a699-0fdf-4fed-806f-f40cc6162efd",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.712Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "c7521309-4f90-4033-9163-72f91080d6d2",
++         "note": "",
++         "request_id": "f40dbae0-365b-4a62-8f52-6c02c409698e",
++         "source_event_key": "refund-provider-event:stripe:b555aa65-6849-4b42-9d0c-5e2453918616",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.675Z",
++     "fulfillment_id": "51650b86-116c-4dd7-b1a2-853a092c01eb",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "f40dbae0-365b-4a62-8f52-6c02c409698e",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "03f9a67d-62cf-4d76-a593-e18eb7c817dd",
++     "order_item_id": null,
++     "order_no": "P27-03f9a67d-62cf-4d76-a593-e18eb7c817dd",
++     "order_status": "cancelled",
++     "payment_refunds": [
++       {
++         "after_sale_id": "f40dbae0-365b-4a62-8f52-6c02c409698e",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.712Z",
++         "created_at": "2026-10-04T16:53:48.679Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "f68903b2-f985-4f70-beac-1e27cde34503",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "2e99d1b3a33b72b0460ef74bc4d26634649be61ee9c824f884451c5520beffc7",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "03f9a67d-62cf-4d76-a593-e18eb7c817dd",
++         "payment_id": "bdfc5a13-3138-458e-9025-c513018f705f",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-f68903b2-f985-4f70-beac-1e27cde34503",
++         "refund_no": "RF202610040000000028",
++         "requested_at": 2026-10-04T16:53:48.679Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.712Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.712Z",
++     "refund_due_at": "2026-10-05T16:53:48.679Z",
++     "refund_requested_at": "2026-10-04T16:53:48.679Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-f40dbae0-365b-4a62-8f52-6c02c409698e",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.712Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.712Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:172:63
+    170|     if (status === "refunding") await db.query("update orders set paym…
+    171|     else await db.query("update orders set status=$2 where id=$1", [s.…
+    172|     const before = await snapshot(s); await expect(s.apply(id)).reject…
+       |                                                               ^
+    173|   });
+    174| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent pending_payment instead of promoting it to refunded
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.813Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "1528b0c7-87ea-4c7e-ac24-a58e6bce6ba6",
++         "note": "Synthetic refund approval",
++         "request_id": "d90db6c5-5820-46a1-85f1-7cadfeddcc26",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:408a43a2-6156-4464-bf50-a93ec137d263",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.841Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "647ccbe1-8910-43fa-809f-272822b472ef",
++         "note": "",
++         "request_id": "d90db6c5-5820-46a1-85f1-7cadfeddcc26",
++         "source_event_key": "refund-provider-event:stripe:6f15c307-4777-40d8-aa40-838b2f0ceb17",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.809Z",
++     "fulfillment_id": "3df4b8fa-d7e8-4a81-8904-f7efc59216ef",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "d90db6c5-5820-46a1-85f1-7cadfeddcc26",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "1e12b406-7669-415c-84b1-7c8b4bb8bc7e",
++     "order_item_id": null,
++     "order_no": "P27-1e12b406-7669-415c-84b1-7c8b4bb8bc7e",
++     "order_status": "pending_payment",
++     "payment_refunds": [
++       {
++         "after_sale_id": "d90db6c5-5820-46a1-85f1-7cadfeddcc26",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.841Z",
++         "created_at": "2026-10-04T16:53:48.813Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "d34773cd-77d7-417f-9fad-4f72319e7fa6",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "d961e6ed2b9c5c134bfccb878a8c27e6eee74e1f8e8f4e0d5c664ee06b8dd130",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "1e12b406-7669-415c-84b1-7c8b4bb8bc7e",
++         "payment_id": "11f5beca-9447-4c1d-9a5b-0c999ef78421",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-d34773cd-77d7-417f-9fad-4f72319e7fa6",
++         "refund_no": "RF202610040000000029",
++         "requested_at": 2026-10-04T16:53:48.813Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.841Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.841Z",
++     "refund_due_at": "2026-10-05T16:53:48.813Z",
++     "refund_requested_at": "2026-10-04T16:53:48.813Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-d90db6c5-5820-46a1-85f1-7cadfeddcc26",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.841Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.841Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:172:63
+    170|     if (status === "refunding") await db.query("update orders set paym…
+    171|     else await db.query("update orders set status=$2 where id=$1", [s.…
+    172|     const before = await snapshot(s); await expect(s.apply(id)).reject…
+       |                                                               ^
+    173|   });
+    174| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/25]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects inconsistent parent refunding instead of promoting it to refunded
+AssertionError: promise resolved "{ applied: true, request: { …(42) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "applied": true,
++   "request": {
++     "after_sale_events": [
++       {
++         "action": "prepare_refund",
++         "actor_id": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "actor_role": "platform",
++         "created_at": "2026-10-04T16:53:48.926Z",
++         "evidence": {},
++         "from_status": "approved_pending_refund",
++         "id": "98d07247-acb8-4912-8960-6fc237445b3f",
++         "note": "Synthetic refund approval",
++         "request_id": "9fdea97f-75a5-4010-95ed-3f25e583bab6",
++         "source_event_key": "after-sale:action:dbeed050-6b6b-4433-8c0a-785cd40bf465:69b6e53f-10df-45a6-b68e-635dc6934613",
++         "to_status": "refund_processing",
++       },
++       {
++         "action": "provider_succeeded",
++         "actor_id": null,
++         "actor_role": "provider",
++         "created_at": "2026-10-04T16:53:48.961Z",
++         "evidence": {},
++         "from_status": "refund_processing",
++         "id": "99fd658c-0508-46ad-8647-cc21e94276e0",
++         "note": "",
++         "request_id": "9fdea97f-75a5-4010-95ed-3f25e583bab6",
++         "source_event_key": "refund-provider-event:stripe:c3a9c0bf-ea5c-4b56-9517-517497af38fb",
++         "to_status": "refund_confirmed",
++       },
++     ],
++     "approved_amount": 100,
++     "consumer_evidence": {},
++     "created_at": "2026-10-04T16:53:48.920Z",
++     "fulfillment_id": "8c25e157-6cfd-44d9-b2cf-bceef0150f2f",
++     "fulfillment_status": "refunded",
++     "fulfillment_subtotal": "100.00",
++     "id": "9fdea97f-75a5-4010-95ed-3f25e583bab6",
++     "inspected_at": null,
++     "inspection_note": null,
++     "merchant_response": "",
++     "order_id": "3d2c6529-411a-484b-b1a0-4c41b8d1a98c",
++     "order_item_id": null,
++     "order_no": "P27-3d2c6529-411a-484b-b1a0-4c41b8d1a98c",
++     "order_status": "paid",
++     "payment_refunds": [
++       {
++         "after_sale_id": "9fdea97f-75a5-4010-95ed-3f25e583bab6",
++         "amount": 100,
++         "attempt_count": 1,
++         "completed_at": "2026-10-04T16:53:48.961Z",
++         "created_at": "2026-10-04T16:53:48.926Z",
++         "currency": "CNY",
++         "failure_code": null,
++         "failure_message": null,
++         "fulfillment_refund_complete": true,
++         "id": "3b99db9e-fabb-47df-92b3-b1201fc9a659",
++         "inventory_action": "restore_if_unshipped",
++         "inventory_decision_reason": "cancel_refund_unshipped",
++         "inventory_expected_item_count": 1,
++         "inventory_scope_amount": "100.00",
++         "inventory_scope_fingerprint": "594497d6f79af742630c914312f872791c7caefa4a1a1d05ea3989282e9a73af",
++         "inventory_scope_kind": "fulfillment",
++         "inventory_scope_order_item_id": null,
++         "order_id": "3d2c6529-411a-484b-b1a0-4c41b8d1a98c",
++         "payment_id": "8436b9fc-004f-4ba8-89fd-e8d03b22eae9",
++         "provider": "stripe",
++         "provider_refund_id": "synthetic-3b99db9e-fabb-47df-92b3-b1201fc9a659",
++         "refund_no": "RF202610040000000030",
++         "requested_at": 2026-10-04T16:53:48.926Z,
++         "requested_by": "dbeed050-6b6b-4433-8c0a-785cd40bf465",
++         "status": "succeeded",
++         "updated_at": "2026-10-04T16:53:48.961Z",
++       },
++     ],
++     "platform_decision": "Synthetic refund approval",
++     "reason": "Synthetic approved refund",
++     "reason_code": "synthetic",
++     "refund_confirmed_at": "2026-10-04T16:53:48.961Z",
++     "refund_due_at": "2026-10-05T16:53:48.926Z",
++     "refund_requested_at": "2026-10-04T16:53:48.926Z",
++     "replacement_shipped_at": null,
++     "replacement_tracking_carrier": null,
++     "replacement_tracking_no": null,
++     "request_no": "P27-AS-9fdea97f-75a5-4010-95ed-3f25e583bab6",
++     "request_type": "cancel_refund",
++     "requested_amount": 100,
++     "resolved_at": "2026-10-04T16:53:48.961Z",
++     "response_due_at": null,
++     "return_address": {},
++     "return_due_at": null,
++     "return_received_at": null,
++     "return_shipped_at": null,
++     "return_tracking_carrier": null,
++     "return_tracking_no": null,
++     "status": "refund_confirmed",
++     "store_id": "922cfaff-bd12-4028-b318-ba72c332d32c",
++     "store_name": "Synthetic store",
++     "updated_at": "2026-10-04T16:53:48.961Z",
++     "user_id": "e426bc59-dfd6-42ec-89d6-0557d3359952",
++     "version": 3,
++   },
+  }
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:172:63
+    170|     if (status === "refunding") await db.query("update orders set paym…
+    171|     else await db.query("update orders set status=$2 where id=$1", [s.…
+    172|     const before = await snapshot(s); await expect(s.apply(id)).reject…
+       |                                                               ^
+    173|   });
+    174| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/25]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  25 failed | 5 passed (30)
+   Start at  00:53:37
+   Duration  11.76s (transform 552ms, setup 163ms, import 783ms, tests 10.66s, environment 0ms)
+

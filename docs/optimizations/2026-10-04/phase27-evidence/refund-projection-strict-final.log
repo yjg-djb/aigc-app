@@ -1,0 +1,3 @@
+tests/integration/refund-order-projection-postgres.test.ts(52,121): error TS2345: Argument of type '{ provider: string; localRefundId: string; providerRefundId: string; providerEventId: `${string}-${string}-${string}-${string}-${string}`; status: "succeeded"; amount: number; currency: string; failureCode: null; ... 4 more ...; signatureVerified: boolean; }' is not assignable to parameter of type 'ProviderRefundResult'.
+  Types of property 'provider' are incompatible.
+    Type 'string' is not assignable to type '"stripe"'.

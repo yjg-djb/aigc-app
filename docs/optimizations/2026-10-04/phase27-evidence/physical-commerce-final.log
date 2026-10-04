@@ -1,0 +1,45 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic after-sale actions preserve exact operation proof without Stripe configuration 401ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic action recovers a lost HTTP receipt and retains its original proof after full refund 693ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic and dedicated authorization cannot reuse the same key: generic-first 201ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic and dedicated authorization cannot reuse the same key: dedicated-first 197ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic and dedicated different-key requests serialize into one refund 192ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic authorization fails closed during worker outage without inventing a receipt 118ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic authorization rolls back every receipt and refund for missing-fact 191ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic authorization rolls back every receipt and refund for excess-amount 210ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic authorization rolls back every receipt and refund for wrong-merchant 186ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic original-key replay and proof recheck revoked finance permissions 221ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic retry cannot replace the original refund or invoke a second money POST 212ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay-only active HTTP query first confirms collection without a callback or worker query 207ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic proof and replay reject missing persisted evidence without repair 270ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic proof and replay reject prepared-tampered persisted evidence without repair 269ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic proof and replay reject action-tampered persisted evidence without repair 277ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic replay rejects changed appId policy while original proof remains readable 269ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic replay rejects changed sellerId policy while original proof remains readable 240ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic replay rejects changed signingKeySha256 policy while original proof remains readable 247ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic replay rejects changed signatureKeySha256 policy while original proof remains readable 263ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay generic replay rejects changed reason policy while original proof remains readable 242ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay-only server routes enforce ownership and persist duplicate signed callbacks exactly once 311ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > Alipay-only runtime restarts an unknown refund using the original query and settles once 513ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > actual API bootstrap loads public material, fails readiness without its isolated signer and rejects unsigned callbacks 723ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > is disabled by default without reading dependencies or environment 0ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > same HTTP endpoint creates, recovers and queries wechatpay with original bindings 383ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > same HTTP endpoint creates, recovers and queries alipay with original bindings 405ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > rejects unknown providers and wrong accounts before channel IO 58ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > concurrent different-channel creates serialize to one original attempt 82ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > unknown WeChat send is not resent after restart and never falls back to Alipay 115ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > explicit wechatpay notification verifies original bytes and acknowledges durable collection only 323ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > explicit alipay notification verifies original bytes and acknowledges durable collection only 202ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > unified refund entry resolves original wechatpay and rejects wrong channel and revoked admin 274ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > unified refund entry resolves original alipay and rejects wrong channel and revoked admin 273ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > merchant-scoped collection jobs isolate claim failure, preserve foreign jobs and recover originals in a fresh scheduler 429ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > both refunds survive unknown sends and scheduler restart, query only original refunds and settle exactly once 568ms
+ ✓ |ordinary| tests/integration/physical-commerce-candidate-postgres.test.ts > physical commerce isolated PG and loopback HTTP (synthetic providers) > original reservation binds app.account_id before owned row access in exactly one transaction executor 32ms
+
+ Test Files  1 passed (1)
+      Tests  36 passed (36)
+   Start at  00:57:31
+   Duration  15.43s (transform 933ms, setup 191ms, import 1.26s, tests 13.77s, environment 0ms)
+

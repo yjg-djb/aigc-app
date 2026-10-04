@@ -1,0 +1,255 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > upgrades legacy payment rows without changing prior migration checksums 3ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > reserves one session-bound intent and one deduplicated query job 38ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > advances order and fulfillment only from a matching provider fact and remains replay safe 30ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects mismatched amounts without manufacturing order success 35ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > detects a second successful charge without repeating fulfillment 72ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > quarantines late success, restores inventory once and keeps immutable evidence 51ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > writes one fail-closed internal alert outbox record for every immutable anomaly fact 6ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > deduplicates and paginates de-identified orphaned provider facts 26ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > paginates a snapshot-bound de-identified provider query backlog and summarizes risk 35ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > leases, retries and dead-letters one deduplicated query job with immutable bounded evidence 109ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > bounds consumer authority reads to twenty attempts 7ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > paginates immutable anomaly evidence without microsecond loss or filter crossover 16ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > returns an exact bounded summary and a detail without provider metadata 15ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rebuilds candidate action reads from the real owned key and authoritative order without client amounts 77ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > refuses candidate action reads when the server description policy no longer matches creation 69ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > reads a fresh independently verified APP action from durable evidence without persisting SDK credentials 84ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > does not issue an APP action for absent or uncertain prepay receipts 47ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > checks owner, original key, amount and AppID context before any APP signing callback 65ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > withholds APP parameters after authenticated payment and after the original deadline 173ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > waits for current authority locks and refuses signing when a pending attempt becomes failed 51ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects a journal receipt substituted from another attempt before producing APP credentials 45ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > persists a verified prepay receipt through bounded HTTP and replays after service recreation without leaking it 55ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes simultaneous service instances into exactly one durable POST claim 68ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers an uncertain POST after restart by the original reference and a durable signed query, never another POST 68ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > treats a crash after claim but before network dispatch as reconciliation required 28ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > preserves unknown evidence when receipt persistence fails and does not recreate the order 41ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects foreign owner, key, order details, merchant and changed create context without sending 61ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps receipts immutable and does not renew expired prepay evidence on recovery 81ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > accepts a success notification before the prepay response without reverting settlement or offering an SDK action 100ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects expired or already bound attempts before creating a dispatch journal 64ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > connects the real mobile controller through candidate routes, durable prepay, APP action and authoritative query 229ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers an unknown dispatch across candidate instances without another channel POST 206ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > receives authenticated candidate notifications through the route without user authentication and preserves replay idempotency 132ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > candidate creation rechecks journal context despite an existing reference and rejects foreign ownership 125ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > two candidate instances racing the same key share one durable attempt and one provider dispatch 199ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > prepares exact refund context from authenticated payment evidence and records one dispatch before POST 173ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers a lost response in a new service instance using only the original refund GET 180ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > a crash after the permanent claim but before network dispatch cannot reopen POST 202ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > concurrent services serialize one dispatch and subsequent observations 257ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed policy or approved amount before another channel request 166ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects an uncollected payment without preparing or dispatching a refund 57ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rechecks revoked approval between preparation and the permanent dispatch claim 101ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > preserves a successful observation across restart and refuses later regression without business settlement 205ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > cannot mutate persisted financial preparation evidence 93ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > retains the dispatch marker after observation persistence fails, then recovers by GET 175ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > accepts a fresh signed observation of the same body without falsely reporting a replay conflict 186ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > invalid reason leaves no immutable preparation and a corrected policy can proceed 114ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > atomically authorizes an approved refund with frozen items, receipt and preparation without network dispatch 106ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes concurrent authorization replay into one refund and one receipt 105ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects reuse of an authorization key against another after-sale 109ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects revoked database admin authority despite an admin principal 72ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects inactive profiles before creating authorization evidence 82ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rolls back refund, inventory authority and sale status when a marked-paid payment lacks signed collection evidence 84ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects authorization before platform approval 81ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > requires observed SUCCESS even when the accepted SUCCESS body and signature are identical 316ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > settles a full unshipped cancellation once with stock restoration and two exact ledger entries 327ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > restores an inspected returned item on a successful original-channel query 275ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > records item drift for inventory reconciliation without undoing an authoritative refund 265ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps CLOSED refunds reserved for reconciliation without automatic failure or retry 235ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps ABNORMAL refunds reserved for reconciliation without automatic failure or retry 258ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > holds a successful non-original-channel refund for reconciliation 240ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rolls back inventory and statuses when ledger persistence fails, then applies the same saved query 241ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes concurrent projection without duplicate stock, ledger or outbox effects 197ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers an unknown POST by original refund query and projects success without another POST 253ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed approved amount before projecting a saved success 178ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > respects a prior legacy action receipt under the shared idempotency namespace 76ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rechecks profile deactivation before the first permanent dispatch 126ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > durably receives a refund notification without financial projection or callback network work 191ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > semantically deduplicates a re-encrypted notification with the same event ID 189ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed content under an already received notification ID 186ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes concurrent notification replay into one immutable receipt 168ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers a durable notification in a new instance and completes the saved original refund 254ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > preserves pending work after query failure and recovers without changing refund number 279ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > records delayed abnormal notification after query settlement without reopening financial effects 261ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > accepts out-of-order notifications without regressing the authenticated query state 300ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects authenticated but mismatched refund binding: {"transaction_id":"foreign-transaction"} 163ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects authenticated but mismatched refund binding: {"refund_id":"foreign-refund"} 175ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects authenticated but mismatched refund binding: {"out_trade_no":"32345678123442348234123456789abc"} 171ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects authenticated but mismatched refund binding: {"amount":{"total":10000,"refund":4999,"payer_total":8000,"payer_refund":4000}} 158ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects an unknown refund and a notification before permanent dispatch 112ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > binds the first query to a notification received after a lost POST response 215ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes a notification racing a successful query without repeating settlement 228ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > assembles admin preparation, scheduler POST, callback receipt and original query settlement 278ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > persists retry delay and does not immediately query a processing refund again 167ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > allows only one active lease under concurrent workers 83ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > expires a crashed lease and rejects its stale completion 1167ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > retains the permanent dispatch after an unknown POST and resumes with GET in a new candidate 253ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > holds abnormal refunds for explicit original-order review without automatic resubmission 277ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > deduplicates manual recheck and rejects changed notes with the same key 187ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > does not permit manual recheck to dispatch an unstarted refund or replace a live lease 133ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > enforces current database administrator authority for list, detail and recheck 85ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > scopes worker and administrator reads to the configured merchant 90ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > redacts preparation, notification, lease and signing material from administrator output 94ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > places execution failure in review and does not block another refund for that merchant 214ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > ends automatic retries at the fixed budget while keeping explicit original-order review possible 407ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay admin client traverses preparation, list, original review and authoritative full-refund settlement 335ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay real review hook retries the same committed operation after its HTTP receipt is lost 384ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay real review hook only re-reads when a committed recheck is accepted but detail delivery fails 274ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay real admin API observes database role revocation on list, detail and recheck 173ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay rejects a late real database response after the client session is revoked without another request 89ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay rejects weak server authority before writing a review: {"role":"consumer"} 159ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay rejects weak server authority before writing a review: {"assuranceLevel":"aal1"} 200ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > wechatpay cannot route an existing refund through the other channel or read an unrelated refund 95ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > applies an authenticated WeChat notification once and preserves stable intent recovery 42ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > records actual WeChat amount mismatch without paying or fulfilling the order 43ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps a verified but unknown WeChat reference orphaned with no invented local binding 9ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects a signed foreign merchant before any fact reaches the local payment repository 27ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps two attempts distinct and records duplicate payment without repeating fulfillment 61ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > reconciles signed query progress and concurrent notification success without duplicate fulfillment 53ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > records an authenticated query amount mismatch without settling 35ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > runs persisted WeChat jobs through HTTP, preserves unknown outcomes, then settles a signed success 100ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps a scheduled query pending when its signed response belongs to another order 45ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay scheduler persists waiting and sanitized transport failure then resumes success in a new instance 106ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay closed query exhausts a bounded job budget without inventing payment failure or refund 69ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay scheduler rejects a different order's signed HTTP response and retains retry evidence 48ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay new scheduler takes over an expired persisted lease using the same payment reference 67ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay scheduler bounds uncooperative HTTP and resumes the original stored job on a later run 94ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay order journal atomically stores a verifiable original string/reference/job without public leakage or paid state 31ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay concurrent instances commit one original signed string and restart recovers identical bytes 38ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay response loss after commit recovers the persisted string on the original attempt 31ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay query-job failure rolls back the journal/reference and retries safely before any channel request 34ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed original owner without mutation 29ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed original key without mutation 31ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed original fingerprint without mutation 27ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed original order without mutation 28ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed original amount without mutation 38ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed original expiry without mutation 36ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed signing subject without replacing the original string 33ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed signing callback without replacing the original string 30ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed signing merchant without replacing the original string 31ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery rejects changed signing key without replacing the original string 37ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay settled order withholds cashier data while preserving the original journal 41ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay database-time expiry gate withholds the original string without extending its deadline 32ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay minute-rounded expiry gate stops issuance before signing a nearly expired fresh attempt 22ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay recovery of an unprepared attempt is read-only 20ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay existing reference without a journal cannot authorize regeneration 23ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay corrupted journal fails closed and does not return or replace signed data 32ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay authenticated candidate route recovers the original string across instances and exposes only the handoff DTO 49ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay action read hides another account's original key 27ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay action read never substitutes a newer intent for the requested original key 43ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay GET does not prepare an unbound attempt or create a query job 21ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay action reader rejects a different provider even on an owned order 18ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay action reader binds the trusted title policy to the persisted original context 32ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay locked recovery suppresses an action when payment settles after the initial snapshot 43ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay locked recovery rejects amount changes after the initial authoritative snapshot 34ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay action read preserves the database expiry gate instead of renewing the original string 39ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay candidate API creates an owned intent, reads the original signed string and confirms authoritative queried payment 90ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay concurrent candidate creates and a restarted instance preserve one attempt and identical cashier bytes 85ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay authenticated callback acknowledges exact success after durable payment and duplicate delivery fulfills once 76ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay candidate authentic amount mismatch remains unpaid and does not fulfill 64ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay candidate assembly retains owner, original-key and provider boundaries 41ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay candidate loss after journal commit recovers the same intent without terminal failure 78ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay candidate persisted scheduler survives pending and transport failure then settles in a new instance 131ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay candidate rejects authentic query data for another original payment 49ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay real mobile reads traverse the candidate API and durable journal then withhold a settled payment 137ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile candidate dispatches original journal bytes once and settles only after authoritative query 166ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile cancellation plus pending query never confirms payment or fulfillment 157ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile lost creation receipt retries the durable original key and creates one payment 177ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile and candidate restart restore reference-only reads before explicit query 229ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile foreground after actual handoff queries once and ignores the late callback 232ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile session change after durable action read prevents native handoff and query 100ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile authentic wrong amount surfaces anomaly without fulfilling 148ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay complete mobile callback race settles once and stops exposing cashier credentials 251ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > prepares exact refund context from authenticated payment evidence and records one dispatch before POST 129ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers a lost response in a new service instance using only the original refund query 144ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > a crash after the permanent claim but before network dispatch cannot reopen POST 148ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > concurrent services serialize one dispatch and subsequent observations 170ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed policy or approved amount before another channel request 132ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects an uncollected payment without preparing or dispatching a refund 52ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rechecks revoked approval between preparation and the permanent dispatch claim 83ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > preserves a successful observation across restart and refuses later regression without business settlement 157ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > cannot mutate persisted financial preparation evidence 60ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > retains the dispatch marker after observation persistence fails, then recovers by original query 114ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > accepts a fresh signed observation of the same body without falsely reporting a replay conflict 162ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > invalid reason leaves no immutable preparation and a corrected policy can proceed 91ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed merchant or signing key fingerprints without reopening dispatch 125ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects mismatched or malformed authenticated observation fields without journal growth 288ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > replaying exactly the same authenticated observation does not append another revision 106ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects an approval exceeding the original collection before journaling 62ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > clones preparation policy before the database transaction yields 57ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > revoked approval after dispatch still permits read-only original refund recovery 109ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > atomically authorizes an approved refund with frozen items, receipt and preparation without network dispatch 89ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes concurrent authorization replay into one refund and one receipt 92ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects reuse of an authorization key against another after-sale 108ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects revoked database admin authority despite an admin principal 68ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects inactive profiles before creating authorization evidence 63ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rolls back refund, inventory authority and sale status when a marked-paid payment lacks signed collection evidence 71ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects authorization before platform approval 92ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > requires the original query even when create reports fund_change Y 310ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > settles a full unshipped cancellation once with stock restoration and two exact ledger entries 293ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > restores an inspected returned item on a successful original refund query 252ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > records item drift for inventory reconciliation without undoing an authoritative refund 276ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps an unconfirmed query reserved with no settlement or automatic resend 194ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rolls back inventory and statuses when ledger persistence fails, then applies the same saved query 215ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > serializes concurrent projection without duplicate stock, ledger or outbox effects 248ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > recovers an unknown POST by original refund query and projects success without another POST 240ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed approved amount before projecting a saved success 237ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > respects a prior legacy action receipt under the shared idempotency namespace 75ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rechecks profile deactivation before the first permanent dispatch 166ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > records server confirmation time without inventing a provider refund time 235ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > preserves an authenticated provider refund time when available 231ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects changed reason under the original authorization idempotency key 90ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rejects cross-merchant policy before authorization persists any refund 68ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > rolls back settlement and inventory when outbox persistence fails 198ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > revalidates observation bindings at the settlement boundary 192ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > does not restore a cancellation item after fulfillment has shipped 191ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > assembles admin preparation, scheduler dispatch, delayed original query and settlement 259ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > persists retry delay and does not immediately query a processing refund again 179ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > allows only one active lease under concurrent workers 88ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > expires a crashed lease and rejects its stale completion 109ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > retains the permanent dispatch after an unknown POST and resumes with GET in a new candidate 238ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > keeps unconfirmed queries pending without automatic refund resubmission 268ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > deduplicates manual recheck and rejects changed notes with the same key 182ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > does not permit manual recheck to dispatch an unstarted refund or replace a live lease 149ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > enforces current database administrator authority for list, detail and recheck 92ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > scopes worker and administrator reads to the configured merchant 89ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > redacts preparation, notification, lease and signing material from administrator output 102ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > places execution failure in review and does not block another refund for that merchant 211ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > ends automatic retries at the fixed budget while keeping explicit original-order review possible 429ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > manual review cannot bypass the ten-second first-query floor 265ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > holds a second refund of the same payment until the persisted send interval expires 207ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > concurrent workers cannot lease two distinct refunds of one payment 137ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > skips a blocked payment and claims another payment for the same merchant 227ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > cannot checkpoint completed work before authoritative business settlement 96ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > scopes the same seller to the configured application as well 88ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay admin client traverses preparation, list, original review and authoritative full-refund settlement 315ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay real review hook retries the same committed operation after its HTTP receipt is lost 424ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay real review hook only re-reads when a committed recheck is accepted but detail delivery fails 264ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay real admin API observes database role revocation on list, detail and recheck 165ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay rejects a late real database response after the client session is revoked without another request 91ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay rejects weak server authority before writing a review: {"role":"consumer"} 156ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay rejects weak server authority before writing a review: {"assuranceLevel":"aal1"} 160ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > alipay cannot route an existing refund through the other channel or read an unrelated refund 89ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay pending query then success and notification confirm one payment without repeated fulfillment 63ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay queried amount mismatch is quarantined using authenticated actual money 36ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay not-found and ambiguous CLOSED queries leave the original attempt pending with no invented fact 34ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay query after notification preserves refunded terminal state and does not repeat fulfillment 55ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay signed response for another stored payment cannot cross-bind the queried attempt 60ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay success and re-encoded retry pay/fulfill once and persist only de-identified evidence 39ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay amount mismatch records actual money without paying or fulfilling 32ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay unknown original reference remains orphaned with no invented payment 9ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay foreign merchant and refund-like notifications never enter payment facts 24ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay distinct paid attempts surface duplicate success without repeating fulfillment 55ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay late success is quarantined rather than entering fulfillment 40ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay later FINISHED preserves already refunded payment state and original paid timestamp 42ms
+ ✓ |ordinary| tests/integration/payment-authority-postgres.test.ts > payment authority PostgreSQL contract > Alipay reused notify id with changed signed amount is recorded as an anomaly, not hidden by replay 41ms
+
+ Test Files  1 passed (1)
+      Tests  246 passed (246)
+   Start at  00:56:05
+   Duration  38.38s (transform 970ms, setup 159ms, import 1.37s, tests 36.03s, environment 634ms)
+

@@ -1,0 +1,317 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 68ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 519ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time 466ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 47ms
+   → inconsistent types deduced for parameter $1
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 313ms
+ ✓ |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum 272ms
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > projects two sequential partial refunds only when their exact sum covers the original payment 49ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps unrefunded shipping as paid even when the only fulfillment is fully refunded 62ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > allows the remaining store to finish without reviving its refunded sibling 46ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a refunded fulfillment 43ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a cancelled fulfillment 46ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a completed fulfillment 47ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes two stores refunding the same original payment and sums the committed sibling refund 44ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes fulfillment progression behind a refund and rejects resurrection without deadlock 50ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay recovers a lost refund response from saved original query through a fresh repository 385ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay recovers a lost refund response from saved original query through a fresh repository 355ms
+   → expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > does not roll back a confirmed refund for delayed pending or failed refund events 33ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe rolls back refund, inventory, payment, order and settlement together when the outbox write fails 55ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay rolls back refund, inventory, payment, order and settlement together when the outbox write fails 211ms
+   → column "order_id" does not exist
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay rolls back refund, inventory, payment, order and settlement together when the outbox write fails 198ms
+   → column "order_id" does not exist
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_total ambiguity with no partial financial projection 42ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_currency ambiguity with no partial financial projection 40ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_minor ambiguity with no partial financial projection 41ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects duplicate_settled_source ambiguity with no partial financial projection 38ms
+   → inconsistent types deduced for parameter $1
+ × |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_anomaly ambiguity with no partial financial projection 44ms
+   → inconsistent types deduced for parameter $1
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 23 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:48:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay exposes confirmed full refund in order detail, list and payment authority; replay preserves version/time
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:50:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe keeps a confirmed partial refund paid and does not expose payments.partially_refunded as an order enum
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:57:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > projects two sequential partial refunds only when their exact sum covers the original payment
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:63:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > keeps unrefunded shipping as paid even when the only fulfillment is fully refunded
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:73:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > allows the remaining store to finish without reviving its refunded sibling
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:79:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a refunded fulfillment
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a cancelled fulfillment
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > platform progression preserves a completed fulfillment
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:86:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes two stores refunding the same original payment and sums the committed sibling refund
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:94:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > serializes fulfillment progression behind a refund and rejects resurrection without deadlock
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:105:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay recovers a lost refund response from saved original query through a fresh repository
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay recovers a lost refund response from saved original query through a fresh repository
+AssertionError: expected { …(25) } to match object { status: 'refunded', …(1) }
+(23 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "refunded",
+-   "status": "refunded",
++   "paymentStatus": "paid",
++   "status": "paid",
+  }
+
+ ❯ Object.assertOrder tests/fixtures/refund-order-projection.ts:115:90
+
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:116:45
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > does not roll back a confirmed refund for delayed pending or failed refund events
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:121:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > stripe rolls back refund, inventory, payment, order and settlement together when the outbox write fails
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:126:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > alipay rolls back refund, inventory, payment, order and settlement together when the outbox write fails
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > wechatpay rolls back refund, inventory, payment, order and settlement together when the outbox write fails
+error: column "order_id" does not exist
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:28:56
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:126:102
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 108, severity: 'ERROR', code: '42703', detail: undefined, hint: undefined, position: '54', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_relation.c', routine: 'errorMissingColumn' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/23]⎯
+
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_total ambiguity with no partial financial projection
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects order_currency ambiguity with no partial financial projection
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_minor ambiguity with no partial financial projection
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects duplicate_settled_source ambiguity with no partial financial projection
+ FAIL  |ordinary| tests/integration/refund-order-projection-postgres.test.ts > authoritative refund order projection > rejects payment_anomaly ambiguity with no partial financial projection
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ Object.setup tests/fixtures/refund-order-projection.ts:79:5
+ ❯ tests/integration/refund-order-projection-postgres.test.ts:133:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 141, severity: 'ERROR', code: '42P08', detail: 'text versus uuid', hint: undefined, position: '92', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'parse_param.c', routine: 'variable_coerce_param_hook' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/23]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  23 failed | 2 passed (25)
+   Start at  00:51:07
+   Duration  9.64s (transform 686ms, setup 186ms, import 977ms, tests 8.29s, environment 0ms)
+

@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/integration/physical-commerce-candidate-postgres.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "baseline": false,
+  "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+  "exitCode": 0,
+  "elapsedSeconds": 16.6816136,
+  "rawLog": "physical-commerce-final.log",
+  "syntheticDatabase": "phase27_4664d8926c754054a039f6e1e2bb78d2",
+  "databaseDropped": true
+}

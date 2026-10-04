@@ -1,0 +1,11 @@
+{
+  "kind": "recorded_execution_metadata",
+  "command": "node node_modules/typescript/bin/tsc -b --pretty false",
+  "exitCode": 0,
+  "diagnostics": 0,
+  "rawLog": "root-types-after-client-test-move.log",
+  "rawLogNote": "A zero-byte file was created by direct output redirection during the actual successful execution. The running command completed in exec session 45198; its final tool output reported exit_code=0.",
+  "rawBytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "provenance": "Actual completed agent execution, session 45198; no repeated run or fabricated timing."
+}

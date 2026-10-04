@@ -1,0 +1,40 @@
+{
+  "kind": "recorded_execution_metadata",
+  "baseline": "e93c619bbe883083fcc0d4555bd63631791e2779",
+  "scope": "Shared successful-refund order projection, three refund repositories, two candidate command lock modes and unit tests. No PG/network/UI/build/deploy/commit performed by this agent.",
+  "hashes": {
+    "tests/unit/refund-order-projection.test.ts": "9bc5c43bcbfdcea036fcfe4da8220f6a855b7b9f2efed612aa495d6c375cdae3",
+    "server/storage/postgres/wechatpay-refund-command-repository.ts": "5423c821cf5b6e60d2640cea61fb59e2c3804761f6eee5231b13f1bb06233421",
+    "server/storage/postgres/wechatpay-refund-business-repository.ts": "79b7622385541fe2d49dde0843bcc05830e6e2d90af05e99650353c0d8b5112b",
+    "server/storage/postgres/alipay-refund-business-repository.ts": "bc83c9c47c76b9eef51804de4d2ef3c4fa13bb4f9b963dfae3c8cabc3f3a828b",
+    "server/storage/postgres/after-sales-repository.ts": "2aedd510054b6262473955b3ef796f718d464499a096611f2ab9ec6ce514b28b",
+    "server/storage/postgres/alipay-refund-command-repository.ts": "473d71a66bfceebc5f29bb309482f37c77177c4512ace5a868bf849d78aeaea5",
+    "server/storage/postgres/refund-order-projection.ts": "efd7164068e7771d76af092ed14fcfa8336b6de9a657dc803dab9fcedfd4e0d6"
+  },
+  "unit": {
+    "command": "node node_modules/vitest/vitest.mjs run tests/unit/refund-order-projection.test.ts tests/unit/after-sales-settlement.test.ts tests/unit/alipay-refund-business.test.ts tests/unit/wechatpay-refund-business.test.ts tests/unit/refund-command-scheduler.test.ts",
+    "exitCode": 0,
+    "passed": 56,
+    "new": 20,
+    "existing": 36,
+    "rawLog": "refund-order-projection-unit-final.log",
+    "earlierRawLog": "refund-order-projection-unit.log",
+    "earlierPassed": 57,
+    "earlierNote": "Removed cancelled-order mock case after parent-state policy was finalized to reject cancelled parents in SQL."
+  },
+  "type": {
+    "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --allowImportingTsExtensions --skipLibCheck --types vitest/globals,node tests/unit/refund-order-projection.test.ts server/storage/postgres/after-sales-repository.ts server/storage/postgres/alipay-refund-business-repository.ts server/storage/postgres/wechatpay-refund-business-repository.ts",
+    "exitCode": 0,
+    "output": "none",
+    "evidence": "tool chunk fac6ad; no raw file produced by Tee-Object for empty stdout/stderr"
+  },
+  "lint": {
+    "command": "node node_modules/eslint/bin/eslint.js server/storage/postgres/refund-order-projection.ts server/storage/postgres/after-sales-repository.ts server/storage/postgres/alipay-refund-business-repository.ts server/storage/postgres/wechatpay-refund-business-repository.ts server/storage/postgres/alipay-refund-command-repository.ts server/storage/postgres/wechatpay-refund-command-repository.ts tests/unit/refund-order-projection.test.ts",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 0,
+    "output": "none",
+    "evidence": "tool chunk 1488ba; no raw file produced by Tee-Object for empty stdout/stderr"
+  },
+  "provenance": "Unit added after implementation; no baseline-red claim. Real PostgreSQL baseline/final/concurrency evidence owned by backend agent. Final read-only independent review found no blocker."
+}

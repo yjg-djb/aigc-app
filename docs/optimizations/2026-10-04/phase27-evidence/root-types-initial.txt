@@ -1,0 +1,282 @@
+scripts/mobile-candidate-backup.ts(93,42): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type 'Partial<ProcessEnv>' is not assignable to type 'ProcessEnv'.
+      Types of property 'NODE_ENV' are incompatible.
+        Type '"production" | "development" | "test" | undefined' is not assignable to type '"production" | "development" | "test"'.
+          Type 'undefined' is not assignable to type '"production" | "development" | "test"'.
+scripts/mobile-candidate-backup.ts(95,59): error TS2339: Property 'kill' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(96,11): error TS2339: Property 'once' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(97,11): error TS2339: Property 'stdout' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(97,113): error TS2339: Property 'kill' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(98,11): error TS2339: Property 'stderr' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(98,34): error TS2339: Property 'stdin' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(98,83): error TS2339: Property 'kill' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(99,11): error TS2339: Property 'once' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(99,25): error TS7006: Parameter 'code' implicitly has an 'any' type.
+scripts/mobile-candidate-backup.ts(102,129): error TS2339: Property 'pid' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-backup.ts(104,11): error TS2339: Property 'stdin' does not exist on type 'never'.
+  The intersection 'ChildProcessWithoutNullStreams & ChildProcessByStdio<Writable, Readable, Readable> & ... 7 more ... & ChildProcess' was reduced to 'never' because property 'stdin' has conflicting types in some constituents.
+scripts/mobile-candidate-container.ts(22,131): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+scripts/postgres-verification-runner.ts(49,44): error TS2741: Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+scripts/postgres-verification-runner.ts(51,71): error TS2741: Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+scripts/postgres-verification-runner.ts(93,41): error TS2345: Argument of type '{ POSTGRES_PASSWORD: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ POSTGRES_PASSWORD: string; }' but required in type 'ProcessEnv'.
+scripts/postgres-verification-runner.ts(101,29): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+scripts/postgres-verification-runner.ts(131,75): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+scripts/verify-postgres-isolated.ts(26,80): error TS2322: Type 'Partial<ProcessEnv>' is not assignable to type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type '"production" | "development" | "test" | undefined' is not assignable to type '"production" | "development" | "test"'.
+      Type 'undefined' is not assignable to type '"production" | "development" | "test"'.
+server/candidates/agent-app-resources.ts(95,58): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_CONTRACT_VERSION: string; AI_ENGINE_RELEASE_SCOPE: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_CONTRACT_VERSION: string; AI_ENGINE_RELEASE_SCOPE: string; }' but required in type 'ProcessEnv'.
+server/candidates/agent-app-resources.ts(96,61): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_CONTRACT_VERSION: string; AI_ENGINE_RELEASE_SCOPE: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_CONTRACT_VERSION: string; AI_ENGINE_RELEASE_SCOPE: string; }' but required in type 'ProcessEnv'.
+tests/fixtures/ai-private-storage-lifecycle.ts(44,46): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/fixtures/display-agent-submission.ts(44,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/after-sales-settlement.test.ts(20,415): error TS2352: Conversion of type '{ STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string; }' to type 'ProcessEnv' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Property 'NODE_ENV' is missing in type '{ STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string; }' but required in type 'ProcessEnv'.
+tests/unit/after-sales-settlement.test.ts(21,250): error TS2352: Conversion of type '{ STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string; }' to type 'ProcessEnv' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Property 'NODE_ENV' is missing in type '{ STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string; }' but required in type 'ProcessEnv'.
+tests/unit/after-sales-settlement.test.ts(22,186): error TS2352: Conversion of type '{ STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string; }' to type 'ProcessEnv' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Property 'NODE_ENV' is missing in type '{ STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentDesign.test.ts(11,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(20,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(35,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(44,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(55,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(63,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(70,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(77,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(86,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(90,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(94,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(104,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(110,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(116,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(123,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(132,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(136,67): error TS2345: Argument of type '{ AI_ENGINE_BASE_URL: string; AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_BASE_URL: string; AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(148,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(153,47): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(158,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentHttp.test.ts(173,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentManifestWait.test.ts(11,68): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentManifestWait.test.ts(48,114): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentObservation.test.ts(80,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentPreflight.test.ts(94,69): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentPreflight.test.ts(100,64): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(12,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(19,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(25,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(30,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(37,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(43,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentReadAbort.test.ts(48,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentSubmission.test.ts(27,46): error TS2345: Argument of type '{ AI_ENGINE_API_TOKEN: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_API_TOKEN: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentSubmission.test.ts(28,48): error TS2345: Argument of type '{ AI_ENGINE_API_TOKEN: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_API_TOKEN: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentSubmission.test.ts(31,43): error TS2345: Argument of type '{ AI_ENGINE_BASE_URL: string; AI_ENGINE_CONTRACT_VERSION?: undefined; AI_ENGINE_RELEASE_SCOPE?: undefined; AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; } | { ...; } | { ...; }' is not assignable to parameter of type 'ProcessEnv | undefined'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_BASE_URL: string; AI_ENGINE_CONTRACT_VERSION?: undefined; AI_ENGINE_RELEASE_SCOPE?: undefined; AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentSubmission.test.ts(35,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentSubmissionReconciliation.test.ts(16,46): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentTask.test.ts(30,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentTask.test.ts(52,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentTask.test.ts(83,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentTask.test.ts(114,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/creativeAgentTask.test.ts(124,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-configuration.test.ts(78,82): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ AGENT_APP_STORAGE_IDENTITY: string; SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-configuration.test.ts(86,82): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-configuration.test.ts(92,82): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ DESIGNER_ORDERS_DATABASE_URL: string; SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-configuration.test.ts(96,86): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-resource-check.test.ts(55,90): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-resource-check.test.ts(57,87): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-resource-check.test.ts(104,78): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/designer-order-resource-check.test.ts(111,76): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ SystemRoot: string | undefined; }' but required in type 'ProcessEnv'.
+tests/unit/displayAgentSubmission.test.ts(31,48): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/displayAgentSubmission.test.ts(41,49): error TS2345: Argument of type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/displayAgentSubmission.test.ts(62,47): error TS2345: Argument of type '{ AI_ENGINE_API_TOKEN: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_API_TOKEN: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/displayAgentSubmission.test.ts(63,47): error TS2345: Argument of type '{ AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; AI_ENGINE_ENABLED: string; AI_ENGINE_BASE_URL: string; AI_ENGINE_API_TOKEN: string; }' but required in type 'ProcessEnv'.
+tests/unit/eas-android-candidate-build.test.ts(18,5): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ HOME: string; USERPROFILE: string; TEMP: string; TMP: string; }' but required in type 'ProcessEnv'.
+tests/unit/eas-android-existing-credentials.test.ts(23,48): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ HOME: string; USERPROFILE: string; TEMP: string; TMP: string; }' but required in type 'ProcessEnv'.
+tests/unit/eas-ios-existing-credentials.test.ts(18,5): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ HOME: string; USERPROFILE: string; TEMP: string; TMP: string; }' but required in type 'ProcessEnv'.
+tests/unit/local-candidate-runtime.test.ts(7,50): error TS2345: Argument of type '{ PATH: string; DATABASE_URL: string; OIDC_ISSUER_URL: string; OPENAI_API_KEY: string; NODE_OPTIONS: string; AI_ENGINE_ENABLED: string; API_HOST: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ PATH: string; DATABASE_URL: string; OIDC_ISSUER_URL: string; OPENAI_API_KEY: string; NODE_OPTIONS: string; AI_ENGINE_ENABLED: string; API_HOST: string; }' but required in type 'ProcessEnv'.
+tests/unit/local-candidate-runtime.test.ts(19,62): error TS2345: Argument of type '{ OIDC_JWKS_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ OIDC_JWKS_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/management-identity.test.ts(13,97): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/management-identity.test.ts(13,269): error TS2345: Argument of type '{ STORE_OIDC_ISSUER_URL: string; OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ STORE_OIDC_ISSUER_URL: string; OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' but required in type 'ProcessEnv'.
+tests/unit/management-identity.test.ts(13,400): error TS2345: Argument of type '{ STORE_OIDC_ISSUER_URL: string; OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ STORE_OIDC_ISSUER_URL: string; OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' but required in type 'ProcessEnv'.
+tests/unit/management-identity.test.ts(13,540): error TS2345: Argument of type '{ STORE_OIDC_CLIENT_ID: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ STORE_OIDC_CLIENT_ID: string; }' but required in type 'ProcessEnv'.
+tests/unit/management-identity.test.ts(19,48): error TS2345: Argument of type '{ OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_ISSUER_URL: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_ISSUER_URL: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' but required in type 'ProcessEnv'.
+tests/unit/management-identity.test.ts(19,111): error TS2345: Argument of type '{ OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_ISSUER_URL: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ OIDC_ISSUER_URL: string; OIDC_AUDIENCE: string; STORE_OIDC_ISSUER_URL: string; STORE_OIDC_AUDIENCE: string; STORE_OIDC_CLIENT_ID: string; PLATFORM_OIDC_ISSUER_URL: string; PLATFORM_OIDC_AUDIENCE: string; PLATFORM_OIDC_CLIENT_ID: string; }' but required in type 'ProcessEnv'.
+tests/unit/mobile-candidate-backup.test.ts(97,39): error TS2345: Argument of type '{ CANDIDATE_APP_DB_PASSWORD: string; CANDIDATE_IDENTITY_DB_PASSWORD: string; CANDIDATE_A_PASSWORD: string; CANDIDATE_B_PASSWORD: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ CANDIDATE_APP_DB_PASSWORD: string; CANDIDATE_IDENTITY_DB_PASSWORD: string; CANDIDATE_A_PASSWORD: string; CANDIDATE_B_PASSWORD: string; }' but required in type 'ProcessEnv'.
+tests/unit/mobile-candidate-backup.test.ts(98,45): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/mobile-candidate-backup.test.ts(100,131): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/mobile-guardrails.test.ts(55,25): error TS2769: No overload matches this call.
+  Overload 3 of 8, '(command: string, args?: readonly string[] | undefined, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<string | NonSharedBuffer>', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ [k: string]: string; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(22,144): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(22,252): error TS2345: Argument of type '{ REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES: string; REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES: string; REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE: string; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(22,713): error TS2345: Argument of type '{ REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES: string; REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE?: undefined; } | { REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE: string; REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES?: undefined; }' is not assignable to parameter of type 'ProcessEnv | undefined'.
+  Property 'NODE_ENV' is missing in type '{ REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES: string; REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE?: undefined; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(23,136): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(23,201): error TS2345: Argument of type '{ OBSERVABILITY_INTERVAL_MS: string; OBSERVABILITY_DELIVERY_BATCH_SIZE: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ OBSERVABILITY_INTERVAL_MS: string; OBSERVABILITY_DELIVERY_BATCH_SIZE: string; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(23,638): error TS2345: Argument of type '{ OBSERVABILITY_INTERVAL_MS: string; OBSERVABILITY_DELIVERY_BATCH_SIZE?: undefined; } | { OBSERVABILITY_DELIVERY_BATCH_SIZE: string; OBSERVABILITY_INTERVAL_MS?: undefined; }' is not assignable to parameter of type 'ProcessEnv | undefined'.
+  Property 'NODE_ENV' is missing in type '{ OBSERVABILITY_INTERVAL_MS: string; OBSERVABILITY_DELIVERY_BATCH_SIZE?: undefined; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(24,730): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(29,38): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(32,509): error TS2345: Argument of type '{ ALERT_WEBHOOK_URL: string; ALERT_WEBHOOK_SECRET: string; ALERT_PROVIDER_CODE: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ ALERT_WEBHOOK_URL: string; ALERT_WEBHOOK_SECRET: string; ALERT_PROVIDER_CODE: string; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(33,357): error TS2345: Argument of type '{ ALERT_WEBHOOK_URL: string; ALERT_WEBHOOK_SECRET: string; ALERT_PROVIDER_CODE: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ ALERT_WEBHOOK_URL: string; ALERT_WEBHOOK_SECRET: string; ALERT_PROVIDER_CODE: string; }' but required in type 'ProcessEnv'.
+tests/unit/observability.test.ts(35,808): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/parallel-postgres-url.test.ts(8,52): error TS2345: Argument of type '{ DATABASE_URL: string; C_STORAGE_TEST_DATABASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ DATABASE_URL: string; C_STORAGE_TEST_DATABASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/parallel-postgres-url.test.ts(14,40): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(16,46): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(26,58): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(30,58): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(35,43): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(36,43): error TS2345: Argument of type '{ DATABASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ DATABASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/parallel-postgres-url.test.ts(37,49): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(42,48): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(43,48): error TS2345: Argument of type '{ DATABASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ DATABASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/parallel-postgres-url.test.ts(45,48): error TS2345: Argument of type '{ C_RUNTIME_TEST_DATABASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ C_RUNTIME_TEST_DATABASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/parallel-postgres-url.test.ts(49,56): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; C_RUNTIME_TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(52,54): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/parallel-postgres-url.test.ts(56,43): error TS2345: Argument of type '{ C_OWNERSHIP_TEST_DATABASE_URL: string; TEST_DATABASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ C_OWNERSHIP_TEST_DATABASE_URL: string; TEST_DATABASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/parallel-postgres-url.test.ts(67,51): error TS2345: Argument of type '{ TEST_DATABASE_URL: string; C_OWNERSHIP_TEST_DATABASE_URL: string; NODE_ENV: string; SKIP_LOCAL_ENV_FILE: string; AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Types of property 'NODE_ENV' are incompatible.
+    Type 'string' is not assignable to type '"production" | "development" | "test"'.
+tests/unit/postgres-bootstrap.test.ts(7,51): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.
+tests/unit/postgres-bootstrap.test.ts(11,45): error TS2345: Argument of type '{ DATABASE_URL: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ DATABASE_URL: string; }' but required in type 'ProcessEnv'.
+tests/unit/postgres-bootstrap.test.ts(17,45): error TS2345: Argument of type '{ DATABASE_URL: string; POSTGRES_POOL_MAX: string; POSTGRES_CONNECTION_TIMEOUT_MS: string; POSTGRES_IDLE_TIMEOUT_MS: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ DATABASE_URL: string; POSTGRES_POOL_MAX: string; POSTGRES_CONNECTION_TIMEOUT_MS: string; POSTGRES_IDLE_TIMEOUT_MS: string; }' but required in type 'ProcessEnv'.
+tests/unit/postgres-bootstrap.test.ts(31,51): error TS2345: Argument of type '{ DATABASE_URL: string; POSTGRES_POOL_MAX: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ DATABASE_URL: string; POSTGRES_POOL_MAX: string; }' but required in type 'ProcessEnv'.
+tests/unit/postgres-verification-runner.test.ts(23,3): error TS2741: Property 'NODE_ENV' is missing in type '{ PATH: string; SystemRoot: string; TEMP: string; HOME: string; TEST_DATABASE_URL: string; DATABASE_URL: string; PGHOST: string; PGPASSWORD: string; PGOPTIONS: string; DOCKER_HOST: string; DOCKER_CONTEXT: string; ... 6 more ...; SKIP_LOCAL_ENV_FILE: string; }' but required in type 'ProcessEnv'.
+tests/unit/postgres-verification-runner.test.ts(118,39): error TS2345: Argument of type '{ Path: string; undefined: undefined; node_options: string; }' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{ Path: string; undefined: undefined; node_options: string; }' but required in type 'ProcessEnv'.
+tests/unit/productAssets.test.ts(16,45): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ProcessEnv'.
+  Property 'NODE_ENV' is missing in type '{}' but required in type 'ProcessEnv'.

@@ -1,0 +1,102 @@
+{
+  "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+  "sourceCommit": "8fbfeae9d6002d99885c47bae778994f954be371",
+  "checkpoint": "checkpoint/uiux-42-phase27-20261005",
+  "workingDirectory": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "sourceFiles": [
+    {
+      "path": "apps/mobile/tests/refund-order-client-contracts.test.tsx",
+      "workingTreeSha256": "2514c4d19a9a7a02be936eaeda401bf7329cc557d55225e6d5ac23a55c5d7ca3",
+      "gitBlob": "64ee6f183cce3bb0679e29867beefdde194574f4"
+    },
+    {
+      "path": "server/context/commerce.ts",
+      "workingTreeSha256": "ce7102e9c20e2f6a456a82242e6d93ad85a3c188ab3cb04218b316287c7bc709",
+      "gitBlob": "5030eab2fa7ad471f20ee4181add0fbde274087c"
+    },
+    {
+      "path": "server/storage/postgres/after-sales-repository.ts",
+      "workingTreeSha256": "2aedd510054b6262473955b3ef796f718d464499a096611f2ab9ec6ce514b28b",
+      "gitBlob": "d255b61e0082e4f720783b8ac94839fd5501ca6e"
+    },
+    {
+      "path": "server/storage/postgres/alipay-refund-business-repository.ts",
+      "workingTreeSha256": "bc83c9c47c76b9eef51804de4d2ef3c4fa13bb4f9b963dfae3c8cabc3f3a828b",
+      "gitBlob": "2fbb7f672ea93cc32432ef61b477c487f2d9abe3"
+    },
+    {
+      "path": "server/storage/postgres/alipay-refund-command-repository.ts",
+      "workingTreeSha256": "473d71a66bfceebc5f29bb309482f37c77177c4512ace5a868bf849d78aeaea5",
+      "gitBlob": "79c0d682c665d8678a710952d3c6efd66440ac62"
+    },
+    {
+      "path": "server/storage/postgres/commerce-repository.ts",
+      "workingTreeSha256": "d311708a54025f07b0665111206089813606aa85ef0dcc8cd4c75a6b3d8b169b",
+      "gitBlob": "7313add982034eca56b34cc43e9d7a20edfb988b"
+    },
+    {
+      "path": "server/storage/postgres/payment-repository.ts",
+      "workingTreeSha256": "4c459ed47a45ef5c8c2f6f7d049ffa3606883d17b01ec7603990d81f070f7ed5",
+      "gitBlob": "91e46e0cce8c8ddcd76b67ab9924f020861efcf0"
+    },
+    {
+      "path": "server/storage/postgres/refund-order-projection.ts",
+      "workingTreeSha256": "efd7164068e7771d76af092ed14fcfa8336b6de9a657dc803dab9fcedfd4e0d6",
+      "gitBlob": "ed2ce12eecaaba492065d0df0065a53c0a687e46"
+    },
+    {
+      "path": "server/storage/postgres/wechatpay-refund-business-repository.ts",
+      "workingTreeSha256": "79b7622385541fe2d49dde0843bcc05830e6e2d90af05e99650353c0d8b5112b",
+      "gitBlob": "b45567168c7861adb89c191c2bc99d21b6244ccb"
+    },
+    {
+      "path": "server/storage/postgres/wechatpay-refund-command-repository.ts",
+      "workingTreeSha256": "5423c821cf5b6e60d2640cea61fb59e2c3804761f6eee5231b13f1bb06233421",
+      "gitBlob": "6296ee0acfde78c696a7fdefcbb9e8301f69f8cd"
+    },
+    {
+      "path": "tests/fixtures/refund-order-projection.ts",
+      "workingTreeSha256": "80691cd3332e2a72c5e36502e13703ddf7b54e096e833577e4e6b93692593d68",
+      "gitBlob": "49df224d9bf98d7fbf7f563b7772017ff00b912a"
+    },
+    {
+      "path": "tests/integration/refund-order-projection-postgres.test.ts",
+      "workingTreeSha256": "2328f06edfb9f54ff9292374ec97ab9c49cee9d7f0ccbaccd46618aa808c14de",
+      "gitBlob": "9f6aaf902038decef0d093affad63f1285580809"
+    },
+    {
+      "path": "tests/unit/order-fulfillment-rollup.test.ts",
+      "workingTreeSha256": "e1355796fc7195fdb2542cd8a9fa19255f02051bd5730e5d425ea3db7fdcfcbb",
+      "gitBlob": "b47abf20bc4f8e4c2fc04219cada3bb82ccd5959"
+    },
+    {
+      "path": "tests/unit/refund-order-projection.test.ts",
+      "workingTreeSha256": "9bc5c43bcbfdcea036fcfe4da8220f6a855b7b9f2efed612aa495d6c375cdae3",
+      "gitBlob": "82dc11e8ccb32fe18a7d0b87c1156d2067751480"
+    }
+  ],
+  "postValidationEdits": [
+    "PG fixture provider literal annotated as const; no runtime change; strict and lint passed afterwards.",
+    "Removed one extra EOF blank line from each new PG fixture/test before source commit; no code/behavior change."
+  ],
+  "unchanged": [
+    "consumer APP production/UI/layout",
+    "management UI",
+    "schema",
+    "dependencies",
+    "native configuration",
+    "SDK registry"
+  ],
+  "notPerformed": [
+    "installation package build",
+    "OTA",
+    "deployment",
+    "real transaction",
+    "online backfill"
+  ],
+  "preservedUntracked": [
+    "ops/designer-workspace/__pycache__/",
+    "ops/display-repair/__pycache__/",
+    "scripts/experience-catalog/__pycache__/"
+  ]
+}

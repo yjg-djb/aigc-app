@@ -1,0 +1,77 @@
+{
+  "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+  "sourceCommit": "8fbfeae9d6002d99885c47bae778994f954be371",
+  "uniquePassingTests": 1262,
+  "newTestsIncluded": 69,
+  "breakdown": [
+    {
+      "scope": "root unit suite",
+      "files": 42,
+      "passed": 890,
+      "rawLog": "refund-tests.txt",
+      "metadata": "refund-tests.json"
+    },
+    {
+      "scope": "existing mobile harness, new client contracts",
+      "files": 1,
+      "passed": 7,
+      "rawLog": "refund-order-client-contracts-mobile-final.log",
+      "metadata": "refund-order-client-contracts-verification.json"
+    },
+    {
+      "scope": "six isolated PostgreSQL suites",
+      "files": 6,
+      "passed": 365,
+      "metadata": "refund-order-projection-postgres-verification.json"
+    }
+  ],
+  "newTestBreakdown": {
+    "fulfillmentRollup": 12,
+    "refundProjectionUnit": 20,
+    "clientContracts": 7,
+    "postgresProjection": 30
+  },
+  "deduplication": "Focused repeat runs and pre-move client/unit runs are not added again.",
+  "types": {
+    "rootProject": "root-types.json",
+    "newRootTests": "new-test-types.json",
+    "mobileTestStrict": "refund-order-client-contracts-verification.json",
+    "exitCode": 0
+  },
+  "lint": {
+    "files": 2249,
+    "errors": 0,
+    "existingWarnings": 102,
+    "addedWarnings": 0,
+    "targetFiles": 14,
+    "targetDiagnostics": 0
+  },
+  "guards": {
+    "mobile": "passed, two existing size warnings retained",
+    "stagingBinding": "passed",
+    "serverArchitecture": "passed, 525 modules"
+  },
+  "corrections": [
+    "Root type failure came from placing mobile presentation imports in the Node unit suite. Moved all seven unchanged assertions into existing mobile harness; no production/tsconfig/environment-fixture workaround.",
+    "Baseline final red run had 24 failing behavior assertions plus one invalid Stripe fault-injection fixture. These are not 25 distinct production bugs. See PG metadata for all fixture corrections.",
+    "Initial direct-file type command and widened provider literal errors are retained; final strict validation passed."
+  ],
+  "cleanup": {
+    "container": "ido-designer-flow-20260924",
+    "initialState": "exited",
+    "databaseNames": [
+      "agent_app",
+      "postgres"
+    ],
+    "temporaryBaselineModules": [],
+    "stopExitCode": 0,
+    "finalState": "exited",
+    "checkedAt": "2026-10-05T00:59:52.6207095+08:00"
+  },
+  "limitations": [
+    "No production or device acceptance, real channel calls, build or deployment.",
+    "Alipay registry spike-required; restricted exception expired 2026-09-19; not renewed or enabled.",
+    "Doctor remains last verified 20/21 with six package patch-compatibility prompts; not rerun or waived here.",
+    "Voice/video and remaining real payment/refund acceptance stay open."
+  ]
+}

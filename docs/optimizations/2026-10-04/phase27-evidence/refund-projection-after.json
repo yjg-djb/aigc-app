@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "tests/integration/refund-order-projection-postgres.test.ts",
+    "--reporter=verbose"
+  ],
+  "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "baseline": false,
+  "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+  "exitCode": 1,
+  "elapsedSeconds": 13.5247839,
+  "rawLog": "refund-projection-after.log",
+  "syntheticDatabase": "phase27_30e6d1437809449bb8e4425428c4c5e2",
+  "databaseDropped": true
+}

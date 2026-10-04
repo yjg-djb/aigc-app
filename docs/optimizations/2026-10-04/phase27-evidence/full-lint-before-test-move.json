@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "name": "full-lint",
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--format",
+    "json"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 0,
+  "elapsedSeconds": 37.05,
+  "rawLog": "full-lint-before-test-move.txt",
+  "rawBytes": 1487358,
+  "sha256": "f9797f4850a4ed89e11a72ad1a0d90e25022dcf1710124b1db7c928547a33e70",
+  "archiveNote": "Metadata rawLog reference renamed for archival; raw execution bytes and digest unchanged."
+}

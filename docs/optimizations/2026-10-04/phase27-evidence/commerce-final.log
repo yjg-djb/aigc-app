@@ -1,0 +1,23 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > isolates addresses and carts between real account ids 93ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > enforces bounded checkout collections under competition with minimal constant-query authority 408ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > serializes concurrent first-cart writes with different idempotency keys 49ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > rejects a checkout snapshot after another device rotates the cart aggregate version 29ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > paginates minimal owned order summaries and reserves full data for exact authority 83ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > pages minimal operations queues with exact owned detail and constant query counts 28ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > preflights an exact batch target beyond the former 200-row queue window 56ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > persists immutable target-bound merchant mutation receipts 40ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > replays the same checkout and rejects a changed payload 43ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > restores inventory once and keeps action replays safe 23ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > recovers an exact server-held checkout after process loss without exposing its payload 298ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > never lets an administrator fabricate payment or refund and projects atomic outbox notifications 24ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > expires a pending payment once under competition, restores stock once, and records immutable evidence 56ms
+ ✓ |ordinary| tests/integration/commerce-postgres.test.ts > commerce PostgreSQL contract > binds the merchant client confirmation to real PostgreSQL fulfillment transitions and idempotent replay 170ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  00:58:11
+   Duration  6.30s (transform 209ms, setup 158ms, import 247ms, tests 5.10s, environment 627ms)
+

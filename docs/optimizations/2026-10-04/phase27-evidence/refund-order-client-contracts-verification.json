@@ -1,0 +1,125 @@
+{
+  "kind": "recorded_execution_metadata",
+  "scope": "one new synthetic local client contract test; no production/UI changes, no PG/native/remote operations",
+  "workingDirectory": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "finalTestPath": "apps/mobile/tests/refund-order-client-contracts.test.tsx",
+  "placementCorrection": {
+    "reason": "The original Node unit test imported mobile payment presentation. Its type-only MobileSessionProvider dependency transitively imports Expo declarations and makes NodeJS.ProcessEnv.NODE_ENV required throughout the Web TypeScript project.",
+    "importChain": [
+      "tests/unit/refund-order-client-contracts.test.ts",
+      "apps/mobile/src/features/commerce/paymentStatusPresentation.ts",
+      "apps/mobile/src/platform/auth/MobileSessionProvider.tsx",
+      "apps/mobile/src/platform/auth/mobileOidcAdapter.ts",
+      "expo-auth-session/build/Errors.d.ts",
+      "expo-modules-core/build/index.d.ts",
+      "expo-modules-core/build/ts-declarations/global.d.ts: ExpoProcessEnv.NODE_ENV and global NodeJS.ProcessEnv extension"
+    ],
+    "diagnosticEvidence": [
+      "root-types-initial.txt",
+      "client-test-type-imports-before.txt",
+      "root-app-imports-before.txt"
+    ],
+    "beforeExplainFilesExitCode": 2,
+    "change": "Moved the whole seven-case suite into the existing mobile navigation-lifecycle harness. Only import paths and an explanatory comment changed; all test bodies and assertions are retained. The original tests/unit file was removed after its source hash was checked.",
+    "unmodified": [
+      "production code",
+      "TypeScript configuration",
+      "Vitest configuration",
+      "dependency declarations",
+      "unrelated environment fixtures"
+    ],
+    "decoderBoundary": "The pure mobile commerceDecoder imports commerceTypes and MobileApiError and does not itself introduce the Expo environment chain. The PG owner's decoder-only fixture can remain in its existing suite.",
+    "initialValidationLimit": "The original standalone strict check passed but did not validate the shared Web project environment. Its original successful result is retained below and is not used to dismiss the root project failure."
+  },
+  "runs": [
+    {
+      "testsPassed": 7,
+      "note": "Compatibility characterization against existing client implementation; not a behavioral red/green claim",
+      "testFilesPassed": 1,
+      "exitCode": 0,
+      "rawLog": "refund-order-client-contracts-first.log",
+      "command": "node node_modules/vitest/vitest.mjs run tests/unit/refund-order-client-contracts.test.ts"
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js tests/unit/refund-order-client-contracts.test.ts",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "rawLog": null,
+      "resultSource": "Recorded from actual tool result: exit_code=0 with no diagnostic output; Tee-Object did not create an empty log. No raw output file is claimed."
+    },
+    {
+      "command": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/refund-order-client-contracts.test.tsx",
+      "exitCode": 0,
+      "testFilesPassed": 1,
+      "testsPassed": 7,
+      "rawLog": "refund-order-client-contracts-mobile-final.log"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node apps/mobile/tests/refund-order-client-contracts.test.tsx",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "rawLog": "refund-order-client-contracts-mobile-types.log",
+      "rawLogNote": "A zero-byte file was created by direct output redirection during the actual successful execution."
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js apps/mobile/tests/refund-order-client-contracts.test.tsx",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "rawLog": "refund-order-client-contracts-mobile-lint.log",
+      "rawLogNote": "A zero-byte file was created by direct output redirection during the actual successful execution."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -b --pretty false",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "rawLog": "root-types-after-client-test-move.log",
+      "rawLogNote": "A zero-byte file was created by direct output redirection during the actual successful execution. The running command completed in exec session 45198; its final tool output reported exit_code=0."
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable --jsx react-jsx --allowImportingTsExtensions --resolveJsonModule --skipLibCheck --types vite/client,vitest/globals,node tests/unit/refund-order-client-contracts.test.ts",
+      "exitCode": 0,
+      "diagnostics": 0,
+      "rawLog": null,
+      "resultSource": "Recorded from actual tool result: exit_code=0 with no diagnostic output; Tee-Object did not create an empty log. No raw output file is claimed."
+    }
+  ],
+  "limitations": [
+    "Platform getAdminOrder/listAdminOrders are typed passthrough APIs, not runtime field decoders. Tests cover real GET response preservation and filter semantics, not a nonexistent decoder.",
+    "These local synthetic tests are not deployed or real-device payment/refund evidence."
+  ],
+  "sha256": [
+    {
+      "sha256": "AC0C628A1EAC5DFCA8CAC2C69E8A6782A9B306F67A10817466889EC4150AE487",
+      "file": "refund-order-client-contracts-first.log"
+    },
+    {
+      "sha256": "3BFD39F65026C6742EA43BD38E59A422D965B5D8FF6F8360543309742FAC0B92",
+      "file": "tests/unit/refund-order-client-contracts.test.ts",
+      "state": "original pre-move test; removed from actual repo"
+    },
+    {
+      "sha256": "2514C4D19A9A7A02BE936EAEDA401BF7329CC557D55225E6D5AC23A55C5D7CA3",
+      "file": "apps/mobile/tests/refund-order-client-contracts.test.tsx",
+      "state": "final stage and actual source hashes match"
+    },
+    {
+      "sha256": "20B9889506C007FB2D3029A094D236D4C607037C0C6EE0D8AFFD976934AAE9B9",
+      "file": "refund-order-client-contracts-mobile-final.log"
+    },
+    {
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "file": "refund-order-client-contracts-mobile-types.log"
+    },
+    {
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "file": "refund-order-client-contracts-mobile-lint.log"
+    },
+    {
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "file": "root-types-after-client-test-move.log"
+    }
+  ],
+  "archiveNote": "Initial root-types diagnostic reference renamed; original agent metadata retained in staging."
+}

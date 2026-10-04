@@ -1,0 +1,12 @@
+{
+  "container": "ido-designer-flow-20260924",
+  "initialState": "exited",
+  "databaseNames": [
+    "agent_app",
+    "postgres"
+  ],
+  "temporaryBaselineModules": [],
+  "stopExitCode": 0,
+  "finalState": "exited",
+  "checkedAt": "2026-10-05T00:59:52.6207095+08:00"
+}

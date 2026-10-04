@@ -1,0 +1,231 @@
+{
+  "kind": "phase27_local_postgres_verification",
+  "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+  "repository": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+  "rawLogDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase27",
+  "status": "complete",
+  "ownedFiles": [
+    "tests/fixtures/refund-order-projection.ts",
+    "tests/integration/refund-order-projection-postgres.test.ts"
+  ],
+  "uniquePassingTests": 365,
+  "newTests": 30,
+  "finalRuns": [
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/refund-order-projection-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "baseline": false,
+      "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+      "exitCode": 0,
+      "elapsedSeconds": 14.2809253,
+      "rawLog": "refund-projection-final.log",
+      "syntheticDatabase": "phase27_08c5e8e379b14893b2eb31cb95a8dfa8",
+      "databaseDropped": true,
+      "passed": 30
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/payment-authority-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "baseline": false,
+      "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+      "exitCode": 0,
+      "elapsedSeconds": 39.534236,
+      "rawLog": "payment-authority-final.log",
+      "syntheticDatabase": "phase27_eacf0b72773d4116882a54f85d5f8ae4",
+      "databaseDropped": true,
+      "passed": 246
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/physical-commerce-candidate-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "baseline": false,
+      "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+      "exitCode": 0,
+      "elapsedSeconds": 16.6816136,
+      "rawLog": "physical-commerce-final.log",
+      "syntheticDatabase": "phase27_4664d8926c754054a039f6e1e2bb78d2",
+      "databaseDropped": true,
+      "passed": 36
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/commerce-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "baseline": false,
+      "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+      "exitCode": 0,
+      "elapsedSeconds": 7.424647,
+      "rawLog": "commerce-final.log",
+      "syntheticDatabase": "phase27_ad83e01dfcdc4c83b5f526a2f47c3374",
+      "databaseDropped": true,
+      "passed": 14
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/after-sales-settlement-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "baseline": false,
+      "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+      "exitCode": 0,
+      "elapsedSeconds": 7.485227,
+      "rawLog": "after-sales-settlement-final.log",
+      "syntheticDatabase": "phase27_e7582083b48f4b01bbfa117f077a42d4",
+      "databaseDropped": true,
+      "passed": 23
+    },
+    {
+      "kind": "execution_metadata",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/refund-fulfillment-amount-postgres.test.ts",
+        "--reporter=verbose"
+      ],
+      "cwd": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt",
+      "baseline": false,
+      "baselineCommit": "e93c619bbe883083fcc0d4555bd63631791e2779",
+      "exitCode": 0,
+      "elapsedSeconds": 9.4285101,
+      "rawLog": "refund-fulfillment-amount-final.log",
+      "syntheticDatabase": "phase27_d9979261844f40d6951635a0f7a6db22",
+      "databaseDropped": true,
+      "passed": 16
+    }
+  ],
+  "newTestVerification": [
+    {
+      "recordedToolChunkId": "0a0f9e",
+      "rawLog": null,
+      "exitCode": 0,
+      "note": "Successful command emitted no text; Tee-Object created no pass log.",
+      "name": "standalone strict/noUncheckedIndexedAccess",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--skipLibCheck",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--resolveJsonModule",
+        "--esModuleInterop",
+        "--types",
+        "node,vitest/globals",
+        "--lib",
+        "ES2023,DOM",
+        "tests/integration/refund-order-projection-postgres.test.ts",
+        "tests/fixtures/refund-order-projection.ts"
+      ]
+    },
+    {
+      "warningCount": 0.0,
+      "rawLog": "refund-projection-lint.json",
+      "files": 2,
+      "errorCount": 0.0,
+      "recordedToolChunkId": "ee51e9",
+      "exitCode": 0,
+      "name": "target ESLint"
+    }
+  ],
+  "redAndIntermediateEvidence": [
+    {
+      "note": "Initial fixture had PostgreSQL UUID/text parameter inference and invalid inventory-effects snapshot-column errors. Those failures are not business evidence. Alipay/WeChat HTTP full-refund assertions did expose paid order state.",
+      "failed": 23,
+      "passed": 2,
+      "metadata": "refund-projection-baseline.json",
+      "rawLog": "refund-projection-baseline.log"
+    },
+    {
+      "rawLog": "refund-projection-baseline-corrected.log",
+      "passed": 5,
+      "unhandledErrors": 2,
+      "note": "DB wrapper spread lost prototype query method, causing two timeouts/unhandled errors; anomaly fixture used an invalid enum. These are fixture failures, not proven deadlocks or production failures.",
+      "failed": 20,
+      "metadata": "refund-projection-baseline-corrected.json"
+    },
+    {
+      "note": "Five mutation repositories loaded from exact baseline into temporary adjacent modules, with owned fixture imports redirected; no production source overwritten. 24 failed behavior assertions, plus one invalid Stripe outbox failure-injection target. Several assertions expose the same missing aggregate, so these are not 24 distinct defects.",
+      "failed": 25,
+      "passed": 5,
+      "metadata": "refund-projection-before.json",
+      "rawLog": "refund-projection-before.log"
+    },
+    {
+      "note": "Current production had 27 passing. Remaining failures were two helper-induced extra observation GETs and nonexistent Stripe outbox injection. Fixed fixture to dispatch once then original-query once; Stripe final-write injection now targets real command completion after order/ledger changes.",
+      "failed": 3,
+      "passed": 27,
+      "metadata": "refund-projection-after.json",
+      "rawLog": "refund-projection-after.log"
+    },
+    {
+      "rawLog": "refund-projection-strict.log",
+      "note": "Initial direct-file command required TypeScript --ignoreConfig; tooling invocation error."
+    },
+    {
+      "rawLog": "refund-projection-strict-final.log",
+      "note": "One new fixture literal widened provider to string; corrected with as const, type-only change after runtime 30/30. Final strict exit0 recorded separately."
+    }
+  ],
+  "cleanup": {
+    "container": "ido-designer-flow-20260924",
+    "initialState": "exited",
+    "databaseNames": [
+      "agent_app",
+      "postgres"
+    ],
+    "temporaryBaselineModules": [],
+    "stopExitCode": 0,
+    "finalState": "exited",
+    "checkedAt": "2026-10-05T00:59:52.6207095+08:00"
+  },
+  "boundaries": [
+    "All PostgreSQL targets were unique synthetic databases in pre-existing loopback container. No production database, real channel transaction, app UI, native SDK, build or deployment touched.",
+    "Alipay/WeChat responses use existing local synthetic signed provider fixtures. Real business repositories, query persistence and order/payment HTTP routes execute against PostgreSQL. Stripe result facts are synthetic trusted provider facts.",
+    "Order detail and list are consumed through actual pure mobile commerce decoders. Payment authority HTTP shape is asserted directly. Auth principal injection and loopback server are test fixtures; this is not production identity/native/merchant acceptance.",
+    "New projection tests cover three-provider full/partial, exact cumulative full, shipping gap, multi-store continuation, admin terminal preservation, two-refund concurrency, Stripe worker/webhook concurrency, merchant/refund lock ordering, unknown response recovery, late collection/refund events, whole-transaction rollback, inconsistent amounts/currency/multiple source/anomaly/parent states.",
+    "Final persistence failure is injected through QueryExecutor before the actual matching command-completion SQL for Stripe, or outbox SQL for Alipay/WeChat; snapshots prove financial/inventory/parent changes rolled back. It does not contact or simulate real money movement.",
+    "Final new-test source changed only a provider literal type annotation after 30/30; runtime behavior did not change and standalone strict/ESLint then passed.",
+    "Parent/global tests and documentation are verified separately by root and are not included in these 365 PostgreSQL cases."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "execution_metadata",
+  "name": "root-types",
+  "command": [
+    "node",
+    "node_modules/typescript/bin/tsc",
+    "-b",
+    "--pretty",
+    "false"
+  ],
+  "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+  "exitCode": 2,
+  "elapsedSeconds": 22.26,
+  "rawLog": "root-types-initial.txt",
+  "rawBytes": 53547,
+  "sha256": "1becb64dc6ff80f1ae7a24c4bf38588152f33fa9ff75d4d1a2ecba9bc44e77eb",
+  "archiveNote": "Metadata rawLog reference renamed for archival; raw execution bytes and digest unchanged."
+}

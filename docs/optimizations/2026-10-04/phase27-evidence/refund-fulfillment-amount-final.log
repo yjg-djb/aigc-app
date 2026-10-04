@@ -1,0 +1,25 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > stripe rejects a second refund exceeding this store's balance, even when the payment has sufficient balance 176ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > alipay rejects a second refund exceeding this store's balance, even when the payment has sufficient balance 338ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > wechatpay rejects a second refund exceeding this store's balance, even when the payment has sufficient balance 340ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > stripe accepts the exact remaining fulfillment amount and replays its original authorization 171ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > alipay accepts the exact remaining fulfillment amount and replays its original authorization 324ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > wechatpay accepts the exact remaining fulfillment amount and replays its original authorization 301ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > counts a stored pending reservation regardless of its provider or ticket status 180ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > counts a stored processing reservation regardless of its provider or ticket status 152ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > counts a stored succeeded reservation regardless of its provider or ticket status 164ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > does not reserve funds for a confirmed failure and allows a same-refund retry exactly once 195ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > rechecks the fulfillment budget on a failed refund retry before scheduling another command 190ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > does not deduct another store's refund from this fulfillment's balance 160ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > uses exact database cents for partial refunds 141ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > rejects mixed-currency evidence instead of adding amounts in different units 128ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > does not confuse an order id with another fulfillment's ownership 105ms
+ ✓ |ordinary| tests/integration/refund-fulfillment-amount-postgres.test.ts > refund fulfillment amount authority > serializes concurrent reservations and sees the first transaction's commit after waiting 135ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  00:58:59
+   Duration  8.34s (transform 441ms, setup 163ms, import 703ms, tests 7.31s, environment 0ms)
+
