@@ -19,5 +19,9 @@
   "limitations": [
     "This is source review and local synthetic verification, not deployment or native acceptance.",
     "Confirmed replay repairs historical missing aggregates only when invoked; no blanket backfill or GET mutation."
-  ]
+  ],
+  "documentationReview": {
+    "result": "Counts, deduplication, type-placement correction, amount/state policy and acceptance boundaries checked.",
+    "correction": "Clarified independently persisted Alipay/WeChat observations versus first Stripe event committed/rolled back with the business transaction. No source change."
+  }
 }
