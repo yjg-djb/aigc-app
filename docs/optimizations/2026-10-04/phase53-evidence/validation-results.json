@@ -1,0 +1,181 @@
+{
+  "sourceCommit": "4f7e7e446e5f5639f3f370f3507e7292c25eb150",
+  "baseline": "276ccc221489ce91d69d0df8e6154885988d46b4",
+  "checkpoint": "checkpoint/uiux-42-phase53-20261005",
+  "checks": [
+    {
+      "label": "types-initial",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--skipLibCheck",
+        "--types",
+        "node",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "tests/integration/purchase-maintenance-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.28,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-initial",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "tests/integration/purchase-maintenance-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.13,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "tests-initial",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/designer-purchase-schema-check.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.57,
+      "rawSha256": "b17c3dc5efaa3291b9b2347c15879fd9c29ff4179ead623a33bee28ed657fdda"
+    },
+    {
+      "label": "guardrails-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 4.09,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f"
+    },
+    {
+      "label": "binding-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.23,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    },
+    {
+      "label": "architecture-initial",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.48,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870"
+    },
+    {
+      "label": "initial-postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/integration/purchase-maintenance-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 11.31,
+      "rawSha256": "ee16ecda5584694f046dc90e835e304228315bbad7b52b18398c5d9059443941",
+      "isolatedDatabase": "purchase_overlay_rehearsal_67fc36e7655c4c5493df85536627d4fe"
+    },
+    {
+      "label": "types-final",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--skipLibCheck",
+        "--types",
+        "node",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "tests/integration/purchase-maintenance-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.71,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-final",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "tests/integration/purchase-maintenance-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.66,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/integration/purchase-maintenance-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 15.63,
+      "rawSha256": "0d50e76596e9ec4dad8567d4a0afc5a4e56993c967762804ffa61afe32ce9e22",
+      "isolatedDatabase": "purchase_overlay_rehearsal_2fa0fd93037a47198665272bc144ee60"
+    }
+  ],
+  "cleanup": {
+    "isolatedDatabase": "purchase_overlay_rehearsal_2fa0fd93037a47198665272bc144ee60",
+    "dropped": true,
+    "containerRestoredTo": "exited",
+    "originalDatabaseModified": false
+  },
+  "initialCleanup": {
+    "isolatedDatabase": "purchase_overlay_rehearsal_67fc36e7655c4c5493df85536627d4fe",
+    "dropped": true,
+    "containerRestoredTo": "exited",
+    "originalDatabaseModified": false
+  },
+  "newPostgresTests": 24,
+  "existingUnitTests": 28,
+  "totalPassingTests": 52,
+  "initialFailure": "Test instrumentation matched SQL words inside read-only catalog queries. Assertion narrowed to statement starts; PostgreSQL READ ONLY also enforces no writes during recovery. Initial raw failure preserved.",
+  "hostEvidence": "synthetic in-memory lease/journal/backup/config/restore receipts, not real host acceptance",
+  "liveDatabaseWrites": 0,
+  "packageBuilds": 0,
+  "serviceImagesBuilt": 0,
+  "deploymentPerformed": false,
+  "liveBackupRestorePerformed": false,
+  "releaseReady": false
+}

@@ -1,0 +1,77 @@
+{
+  "format": "purchase-maintenance-readiness-v1",
+  "sourceCommit": "4f7e7e446e5f5639f3f370f3507e7292c25eb150",
+  "status": "core_locally_verified_host_not_integrated",
+  "sourceInventory": [
+    {
+      "path": "ops/designer-orders/purchase-maintenance.ts",
+      "gitBlobBytesSha256": "cacf0e3b55ef1772eccb34f29efad43da43d61de95eb4a1b3960056e817116d8"
+    },
+    {
+      "path": "ops/designer-orders/maintenance-migration.ts",
+      "gitBlobBytesSha256": "a03145bcccd9560ddeea7d85562fc0ef982e76d6fa152ae4a674f153a340f248"
+    },
+    {
+      "path": "ops/designer-orders/maintenance-readback.ts",
+      "gitBlobBytesSha256": "62f7ae848daedd963704fc8bff0319646e28f13a3f44d1c35bd6fbf0b99677c7"
+    },
+    {
+      "path": "server/storage/postgres/database.ts",
+      "gitBlobBytesSha256": "d59733a0e35d546720c12a073699e77f6d4d646dedb639d340b3235d574536b2"
+    },
+    {
+      "path": "server/storage/postgres/runtime-schema-gate.ts",
+      "gitBlobBytesSha256": "673da4715f01b76770d64c05a4607f0dd85dbe2479c8ed3ff1556984e1f5e752"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-retention-schema.ts",
+      "gitBlobBytesSha256": "499c2b505d778a1476aa08a12815266fc83fb71f03aeb0c7e119a45e84fec19e"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "gitBlobBytesSha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be"
+    },
+    {
+      "path": "server/storage/postgres/designer-cart-schema.ts",
+      "gitBlobBytesSha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-invalidation-schema.ts",
+      "gitBlobBytesSha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216"
+    },
+    {
+      "path": "server/candidates/designer-order-intents-migrations.ts",
+      "gitBlobBytesSha256": "5d8d31439c4bd898784630a93d35abf2c50179a93c3458aec8a0c2d701b09595"
+    },
+    {
+      "path": "tests/integration/purchase-maintenance-postgres.test.ts",
+      "gitBlobBytesSha256": "30ff9263320ff4753d04012e98a2c4b0ad5c31b0f78394b43acb6ca2667f26d5"
+    }
+  ],
+  "inventoryIsCompleteRuntimeManifest": false,
+  "operationDomain": "ido-purchase-overlays-v1",
+  "newJournalStages": [
+    "purchase-intent",
+    "purchase-complete"
+  ],
+  "oldJournalReusable": false,
+  "requiredPlanFields": [
+    "executionId",
+    "databaseIdentity",
+    "deliverySha256",
+    "image",
+    "backupSha256",
+    "configurationSha256",
+    "restoreReceiptSha256"
+  ],
+  "liveHostAdapter": null,
+  "privateInputEntryPoint": null,
+  "deliveryImages": null,
+  "effectiveConfigurationReceipt": null,
+  "stoppedWriterBackup": null,
+  "restoreReceipt": null,
+  "liveApplyAuthorized": false,
+  "packageBuildAuthorized": false,
+  "releaseReady": false,
+  "businessFlowsTested": false
+}

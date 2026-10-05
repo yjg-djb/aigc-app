@@ -1,0 +1,29 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+·····················x·
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 22 passed (23)
+   Start at  11:27:39
+   Duration  9.96s (transform 1.23s, setup 429ms, import 1.51s, tests 7.59s, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/purchase-maintenance-postgres.test.ts > purchase maintenance with synthetic host evidence PostgreSQL > keeps intent after a lost COMMIT reply and recovers only by verified target readback
+AssertionError: expected [Function] to throw error including 'COMPLETE_DURABILITY_FAILED' but got 'Agent 任务需要刷新后核对'
+
+Expected: "COMPLETE_DURABILITY_FAILED"
+Received: "Agent 任务需要刷新后核对"
+
+ ❯ tests/integration/purchase-maintenance-postgres.test.ts:128:63
+    126|    await expect(runPurchaseMaintenance(readonly,f.plan,f.host)).reject…
+    127|    f.receipt.previousWorkerReaped=true;f.state.rejectComplete=true;
+    128|    await expect(runPurchaseMaintenance(readonly,f.plan,f.host)).reject…
+       |                                                               ^
+    129|    expect(f.state.journal?.stage).toBe("purchase-intent");f.state.reje…
+    130|    expect(await runPurchaseMaintenance(readonly,f.plan,f.host)).toEqua…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
