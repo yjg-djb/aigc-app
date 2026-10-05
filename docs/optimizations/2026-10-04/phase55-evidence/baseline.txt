@@ -1,0 +1,1701 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+xxxxx···
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 3 passed (8)
+   Start at  12:31:09
+   Duration  1.18s (transform 172ms, setup 0ms, import 313ms, tests 98ms, environment 600ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-page-ownership.test.tsx > an earlier load-more callback cannot replace later loaded works with its old page
+AssertionError: expected { client: { …(22) }, …(2) } to be { client: { …(22) }, …(2) } // Object.is equality
+
+- Expected
++ Received
+
+@@ -3129,1558 +3129,8 @@
+        "state": "completed",
+        "submissionState": null,
+        "taskVersion": 3,
+        "updatedAt": "2026-10-04T08:00:00.000Z",
+      },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000110/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000110",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000110",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000111/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000111",
+-           "kind": "design",
+-         },
+    ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000111",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000112/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000112",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000112",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000113/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000113",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000113",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000114/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000114",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000114",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000115/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000115",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000115",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000116/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000116",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000116",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000117/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000117",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000117",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000118/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000118",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000118",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000119/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000119",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000119",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000120/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000120",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000120",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000121/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000121",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000121",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000122/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000122",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000122",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000123/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000123",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000123",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000124/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000124",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000124",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000125/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000125",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000125",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000126/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000126",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000126",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000127/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000127",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000127",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000128/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000128",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000128",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000129/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000129",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000129",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000130/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000130",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000130",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000131/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000131",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000131",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000132/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000132",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000132",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000133/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000133",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000133",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000134/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000134",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000134",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000135/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000135",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000135",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000136/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000136",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000136",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000137/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000137",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000137",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000138/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000138",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000138",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000139/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000139",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000139",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000140/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000140",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000140",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000141/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000141",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000141",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000142/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000142",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000142",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000143/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000143",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000143",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000144/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000144",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000144",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000145/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000145",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000145",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000146/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000146",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000146",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000147/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000147",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000147",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000148/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000148",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000148",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000149/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000149",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000149",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000150/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000150",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000150",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000151/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000151",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000151",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000152/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000152",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000152",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000153/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000153",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000153",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000154/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000154",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000154",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000155/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000155",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000155",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000156/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000156",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000156",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000157/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000157",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000157",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000158/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000158",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000158",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000159/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000159",
+-           "kind": "design",
+-         },
+-       ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000159",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-   ],
+-   "nextAfter": "97000000-0000-4000-8000-000000000159",
++   "nextAfter": "97000000-0000-4000-8000-000000000109",
+  }
+
+ ❯ apps/mobile/tests/confirmed-works-page-ownership.test.tsx:81:36
+     79|   const page = hook.result.current.page, count = historyCalls().length;
+     80|   await act(() => obsolete()); await flush();
+     81|   expect(hook.result.current.page).toBe(page); expect(ids(hook)).toHav…
+       |                                    ^
+     82|   expect(historyCalls()).toHaveLength(count); expect(hook.result.curre…
+     83| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-page-ownership.test.tsx > a previous refresh's pagination cannot put the new list into an error state
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ apps/mobile/tests/confirmed-works-page-ownership.test.tsx:89:37
+     87|   act(() => hook.result.current.retry()); await flush(); const page = …
+     88|   await act(() => obsolete()); await flush();
+     89|   expect(hook.result.current.error).toBe(false); expect(hook.result.cu…
+       |                                     ^
+     90|   expect(historyCalls()).toHaveLength(2); expect(hook.result.current.b…
+     91| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-page-ownership.test.tsx > an old refresh callback cannot clear pages loaded since that callback was created
+AssertionError: expected { client: { …(22) }, …(2) } to be { client: { …(22) }, …(2) } // Object.is equality
+
+- Expected
++ Received
+
+@@ -1579,39 +1579,8 @@
+        "state": "completed",
+        "submissionState": null,
+        "taskVersion": 3,
+        "updatedAt": "2026-10-04T08:00:00.000Z",
+      },
+-     {
+-       "agent": "creative",
+-       "assets": [
+-         {
+-           "contentPath": "/api/ai/private-results/97000000-0000-4000-8000-000000000060/content",
+-           "expiresAt": "9999-12-31T23:59:59.999Z",
+-           "id": "97000000-0000-4000-8000-000000000060",
+-           "kind": "design",
+-         },
+    ],
+-       "billing": {
+-         "credits": 1,
+-         "priceVersion": "creative-v1",
+-         "state": "charged",
+-         "undeliveredPolicy": "release_undelivered_v1",
+-       },
+-       "canCancel": false,
+-       "design": {
+-         "identitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-         "taskId": "97000000-0000-4000-8000-000000000901",
+-         "taskVersion": 3,
+-       },
+-       "dispatchExpiresAt": null,
+-       "id": "97000000-0000-4000-8000-000000000060",
+-       "projectId": "97000000-0000-4000-8000-000000000900",
+-       "reason": null,
+-       "state": "completed",
+-       "submissionState": null,
+-       "taskVersion": 3,
+-       "updatedAt": "2026-10-04T08:00:00.000Z",
+-     },
+-   ],
+-   "nextAfter": null,
++   "nextAfter": "97000000-0000-4000-8000-000000000059",
+  }
+
+ ❯ apps/mobile/tests/confirmed-works-page-ownership.test.tsx:97:36
+     95|   await more(hook); const page = hook.result.current.page; expect(ids(…
+     96|   act(() => obsolete()); await flush();
+     97|   expect(hook.result.current.page).toBe(page); expect(historyCalls()).…
+       |                                    ^
+     98| });
+     99|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-page-ownership.test.tsx > ignores refresh callbacks from a visit before leaving and returning
+AssertionError: expected { client: { …(22) }, …(2) } to be { client: { …(22) }, …(2) } // Object.is equality
+
+Compared values have no visual difference.
+
+ ❯ apps/mobile/tests/confirmed-works-page-ownership.test.tsx:105:36
+    103|   focused = true; hook.rerender({ sessionBinding: activeBinding }); aw…
+    104|   const page = hook.result.current.page; act(() => obsolete()); await …
+    105|   expect(hook.result.current.page).toBe(page); expect(historyCalls()).…
+       |                                    ^
+    106| });
+    107|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  apps/mobile/tests/confirmed-works-page-ownership.test.tsx > old account pagination and refresh cannot interfere with the new account list
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ apps/mobile/tests/confirmed-works-page-ownership.test.tsx:113:37
+    111|   hook.rerender({ sessionBinding: activeBinding }); await flush(); con…
+    112|   await act(() => obsolete.more()); await flush();
+    113|   expect(hook.result.current.error).toBe(false); expect(hook.result.cu…
+       |                                     ^
+    114|   act(() => obsolete.retry()); await flush();
+    115|   expect(hook.result.current.page).toBe(page); expect(historyCalls()).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+

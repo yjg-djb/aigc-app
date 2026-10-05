@@ -1,0 +1,122 @@
+{
+  "planItems": [
+    "F03",
+    "F08 (visit ownership only)"
+  ],
+  "sourceCommit": "59098f5d7777cc9057a14e9366b664afd8f9d30a",
+  "baseline": "e2113b20edabd265450070bd5b4d09d219f92a30",
+  "checkpoint": "checkpoint/uiux-42-phase55-20261005",
+  "changedSourceFiles": [
+    "apps/mobile/src/features/profile/useConfirmedWorks.ts",
+    "apps/mobile/tests/confirmed-works-page-ownership.test.tsx"
+  ],
+  "checks": [
+    {
+      "label": "baseline",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "apps/mobile/tests/navigation-lifecycle.config.ts",
+        "--reporter=dot",
+        "apps/mobile/tests/confirmed-works-page-ownership.test.tsx"
+      ],
+      "exitCode": 1,
+      "rawSha256": "2690cb04b04d1a42a11bd1a781b6ecea2296e9702e47a2af6b5b9bc4e46fd031",
+      "elapsedSeconds": 1.97
+    },
+    {
+      "label": "focused-final",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "apps/mobile/tests/navigation-lifecycle.config.ts",
+        "--reporter=dot",
+        "apps/mobile/tests/confirmed-works-page-ownership.test.tsx",
+        "apps/mobile/tests/confirmed-works-availability.test.tsx",
+        "apps/mobile/tests/confirmed-works.test.tsx",
+        "apps/mobile/tests/profile-owned-works.test.tsx",
+        "apps/mobile/tests/designer-purchase.test.tsx",
+        "apps/mobile/tests/designer-cart-recovery.test.tsx"
+      ],
+      "exitCode": 0,
+      "rawSha256": "14e4f3018b2a7ec5182bc4824a675f857105e8f4302778d8643cbb11286acb97",
+      "elapsedSeconds": 10.86
+    },
+    {
+      "label": "types-final",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "-p",
+        "apps/mobile/tsconfig.json"
+      ],
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 4.17
+    },
+    {
+      "label": "lint-final",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "apps/mobile/src/features/profile/useConfirmedWorks.ts",
+        "apps/mobile/tests/confirmed-works-page-ownership.test.tsx"
+      ],
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 1.27
+    },
+    {
+      "label": "guardrails-final",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f",
+      "elapsedSeconds": 1.64
+    },
+    {
+      "label": "binding-final",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8",
+      "elapsedSeconds": 0.1
+    },
+    {
+      "label": "architecture-final",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870",
+      "elapsedSeconds": 0.19
+    }
+  ],
+  "baselineTests": {
+    "failed": 5,
+    "passedControls": 3
+  },
+  "finalTests": {
+    "total": 76,
+    "new": 8,
+    "existing": 68,
+    "files": 6
+  },
+  "uiLayoutFilesChanged": false,
+  "newGlobalState": false,
+  "proofBoundary": "Actual mobile hook, focus gate, typed client and decoder; synthetic HTTP/native activity boundary; not real device or deployed service acceptance",
+  "deploymentPerformed": false,
+  "packageBuilds": 0,
+  "liveBusinessWrites": 0,
+  "releaseReady": false
+}
