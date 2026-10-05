@@ -1,0 +1,158 @@
+{
+  "sourceCommit": "6bb37cb5a18248bd9211f02542d876d788c9873a",
+  "baseline": "1947764d904f09f9fc84107a033dac538b54dc4d",
+  "checkpoint": "checkpoint/uiux-42-phase50-20261005",
+  "changedSourceFiles": [
+    "server/context/designer-commerce-rules.ts",
+    "server/context/designer-purchase-price.ts",
+    "server/context/product-governance.ts",
+    "src/app/components/StoreProductManagerPage.tsx",
+    "src/app/features/catalog/MerchantCommerceRulesFields.tsx",
+    "src/app/features/catalog/merchantCommerceRules.ts",
+    "tests/unit/StoreProductManagerPage.test.tsx",
+    "tests/unit/merchant-commerce-rules.test.ts"
+  ],
+  "checks": [
+    {
+      "label": "tests-initial",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "tests/unit/product-governance-authorization.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "tests/unit/merchant-commerce-rules.test.ts",
+        "tests/unit/designer-purchase-routes.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 15.75,
+      "rawSha256": "02f6f12040e12976e1b761dfd717bcb135ecffeb65d5f6d71c4c83ea82e469a2"
+    },
+    {
+      "label": "types-initial",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 48.59,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-initial",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "src/app/components/StoreProductManagerPage.tsx",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "src/app/features/catalog/merchantCommerceRules.ts",
+        "src/app/features/catalog/MerchantCommerceRulesFields.tsx",
+        "server/context/designer-commerce-rules.ts",
+        "server/context/designer-purchase-price.ts",
+        "server/context/product-governance.ts",
+        "tests/unit/merchant-commerce-rules.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 5.44,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "guardrails-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 6.06,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f"
+    },
+    {
+      "label": "binding-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.27,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    },
+    {
+      "label": "architecture-initial",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.71,
+      "rawSha256": "69934a0e6ce5aeafe89edace61677220fdaf7bfa4429a05dabb384c8b06436c4"
+    },
+    {
+      "label": "tests-final",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "tests/unit/product-governance-authorization.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "tests/unit/merchant-commerce-rules.test.ts",
+        "tests/unit/designer-purchase-routes.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 10.73,
+      "rawSha256": "44b51e3255e2744d3354ee9fc066dabdc796bf853aebc86b303a617018db6996"
+    },
+    {
+      "label": "types-final",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 32.72,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-final",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "src/app/components/StoreProductManagerPage.tsx",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "src/app/features/catalog/merchantCommerceRules.ts",
+        "src/app/features/catalog/MerchantCommerceRulesFields.tsx",
+        "server/context/designer-commerce-rules.ts",
+        "server/context/designer-purchase-price.ts",
+        "server/context/product-governance.ts",
+        "tests/unit/merchant-commerce-rules.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.16,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "finalTests": 83,
+  "newTests": 38,
+  "initialFailures": 11,
+  "initialFailureExplanation": "Strict parser refused malformed rules but returned prefixed designer error; fixed error mapping. Also wrapped array test cases so arrays are passed as one value.",
+  "browserVisualAcceptance": false,
+  "realPostgresAcceptance": false,
+  "deviceAcceptance": false,
+  "deployed": false,
+  "packageBuilds": 0,
+  "liveBusinessWrites": 0,
+  "nativeDependencyChanges": false
+}

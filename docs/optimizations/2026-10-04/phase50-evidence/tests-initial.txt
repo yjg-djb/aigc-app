@@ -1,0 +1,74 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+···················································xxxxxxxxxxx·····················
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  11 failed | 72 passed (83)
+   Start at  10:32:09
+   Duration  14.20s (transform 2.12s, setup 2.61s, import 2.75s, tests 10.32s, environment 6.58s)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: null
+AssertionError: expected error to match asymmetric matcher
+
+- Expected
++ Received
+
+- ObjectContaining {
+-   "code": "PRODUCT_COMMERCE_RULES_INVALID",
+-   "statusCode": 400,
++ Error {
++   "message": "Agent 任务需要刷新后核对",
++   "statusCode": 409,
++   "code": "AI_DESIGNER_PURCHASE_RULES_REQUIRED",
++   "expose": true,
+  }
+
+ ❯ tests/unit/merchant-commerce-rules.test.ts:43:106
+     41|     { ...rule, fee_minor: "12" }, { ...rule, mode: "included", fee_min…
+     42|     { ...rule, scope: " " }, { ...rule, scope: "x".repeat(501) }, { ..…
+     43|     expect(() => normalizeProductMutation({ ...body, customization_sch…
+       |                                                                                                          ^
+     44|   });
+     45|   it("preserves scope requirements without truncating or silently fill…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: undefined
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"fixed","fee_minor":-1,"scope":"正面刻字"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"fixed","fee_minor":1.5,"scope":"正面刻字"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"fixed","fee_minor":100000001,"scope":"正面刻字"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"fixed","fee_minor":"12","scope":"正面刻字"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"included","fee_minor":1,"scope":"正面刻字"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"disabled","fee_minor":1,"scope":"正面刻字"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"fixed","fee_minor":1234,"scope":" "}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":1,"mode":"fixed","fee_minor":1234,"scope":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+ FAIL  |ordinary| tests/unit/merchant-commerce-rules.test.ts > merchant commerce rules contract > server rejects malformed explicit rules despite bypassing the form: {"version":2,"mode":"fixed","fee_minor":1234,"scope":"正面刻字"}
+AssertionError: expected error to match asymmetric matcher
+
+- Expected
++ Received
+
+- ObjectContaining {
+-   "code": "PRODUCT_COMMERCE_RULES_INVALID",
+-   "statusCode": 400,
++ Error {
++   "message": "Agent 任务需要刷新后核对",
++   "statusCode": 409,
++   "code": "AI_DESIGNER_PURCHASE_RULES_INVALID",
++   "expose": true,
+  }
+
+ ❯ tests/unit/merchant-commerce-rules.test.ts:43:106
+     41|     { ...rule, fee_minor: "12" }, { ...rule, mode: "included", fee_min…
+     42|     { ...rule, scope: " " }, { ...rule, scope: "x".repeat(501) }, { ..…
+     43|     expect(() => normalizeProductMutation({ ...body, customization_sch…
+       |                                                                                                          ^
+     44|   });
+     45|   it("preserves scope requirements without truncating or silently fill…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
