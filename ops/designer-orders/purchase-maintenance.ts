@@ -39,6 +39,7 @@ export interface PurchaseMaintenanceHost {
 }
 
 export function purchaseMaintenancePlanSha(plan: PurchaseMaintenancePlan): string {
+  if (!plan || Object.keys(plan).sort().join(",") !== "backupSha256,configurationSha256,databaseIdentity,deliverySha256,executionId,image,restoreReceiptSha256") throw fail("PLAN_INVALID");
   const base = designerMigrationPlanSha(plan);
   if (![plan.configurationSha256, plan.restoreReceiptSha256].every(value => typeof value === "string" && /^[a-f0-9]{64}$/u.test(value))) throw fail("PLAN_INVALID");
   return createHash("sha256").update(JSON.stringify([operation, base, plan.configurationSha256, plan.restoreReceiptSha256, overlays])).digest("hex");
