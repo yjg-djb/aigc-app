@@ -1,0 +1,95 @@
+{
+  "sourceCommit": "ec046bd0408275b8c81c71293a1705305036b9a8",
+  "baseline": "315fdd3d775d3d88b467e5e00c6c2579a14c5a18",
+  "checks": [
+    {
+      "name": "unit-first",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/ops",
+        "-p",
+        "test_purchase_worker.py"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 0.49,
+      "rawSha256": "31c3b3fb6490840d8493a948161a7e0ef17fa16762e2caa8b73e8082971e7799"
+    },
+    {
+      "name": "unit-final",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/ops",
+        "-p",
+        "test_purchase_worker.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.45,
+      "rawSha256": "82af42f059f59ade96262f981f7c3732653cf6fd1ad8d8188e254ed1b6c6bc18"
+    },
+    {
+      "name": "containers-first",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "tests/ops/test_purchase_container_migration.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 62.12,
+      "rawSha256": "fa653aa0139e32d4ac070c483c176c0560e57fa02084d4a9594721e8b6d490d0"
+    },
+    {
+      "name": "containers-final",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "tests/ops/test_purchase_container_migration.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 67.56,
+      "rawSha256": "477ab23da0402e707d85ba748c2714bcf8bd7587373b40eba46009708c539dc1"
+    },
+    {
+      "name": "architecture-final",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.66,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870"
+    }
+  ],
+  "uniqueTests": 11,
+  "unitTests": 10,
+  "realDockerNodePostgresScenario": 1,
+  "scenarioFaults": [
+    "wrong password",
+    "wrong database identity",
+    "parent crash with live worker",
+    "timeout",
+    "lost attachment",
+    "committed transaction reply loss",
+    "replay",
+    "overlay structure corruption"
+  ],
+  "initialFailure": "Python dictionary equality accepted admissionOpened=0 as False; fixed with identity comparison and retested.",
+  "limits": [
+    "Docker attachment Pipe is replaced by the explicit Windows-compatible fixture; native Linux select pipe is not newly accepted here.",
+    "Host lease/window/backup/config evidence and the new PurchaseWorker construction daemon are synthetic in these tests.",
+    "Real Docker runs test the low-level container supervisor, private input, Node core, fresh structural readback and daemon-side stop.",
+    "Production sealed image, complete host composition and actual backup/restore remain unaccepted."
+  ],
+  "liveMutations": 0,
+  "mobileBuilds": 0,
+  "imagesBuilt": 0
+}

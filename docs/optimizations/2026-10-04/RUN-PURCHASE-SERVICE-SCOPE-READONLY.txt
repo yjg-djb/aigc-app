@@ -1,0 +1,6 @@
+# 在 ido-staging-app-01 服务器终端执行；只读，不停服务、不修改数据库。
+# 输出用于确定停写范围，不代表完整写入进程清单已经验证。
+hostname
+sudo -n docker ps -a --no-trunc --format 'table {{.ID}}	{{.Names}}	{{.Image}}	{{.Status}}'
+sudo -n systemctl list-units --type=service --state=running --no-pager --plain
+sudo -n systemctl list-timers --all --no-pager --plain

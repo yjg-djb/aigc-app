@@ -1,0 +1,11 @@
+from pathlib import Path
+import subprocess,sys,hashlib,json,time
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt');stage=Path(__file__).parent
+sys.stdout.reconfigure(encoding='utf-8')
+commands={'containers':[sys.executable,'-B','tests/ops/test_purchase_container_migration.py'],
+ 'unit':[sys.executable,'-B','-m','unittest','discover','-s','tests/ops','-p','test_purchase_worker.py'],
+ 'architecture':['node','scripts/check-architecture.mjs']}
+name,label=sys.argv[1:3];start=time.time();p=subprocess.run(commands[name],cwd=root,capture_output=True,timeout=300)
+raw=p.stdout+p.stderr;(stage/(label+'.txt')).write_bytes(raw)
+(stage/(label+'.json')).write_text(json.dumps({'command':commands[name],'exitCode':p.returncode,'elapsedSeconds':round(time.time()-start,2),'rawSha256':hashlib.sha256(raw).hexdigest()},indent=2)+'\n',encoding='utf-8')
+print(raw.decode('utf-8',errors='replace')[-9000:]);sys.exit(p.returncode)

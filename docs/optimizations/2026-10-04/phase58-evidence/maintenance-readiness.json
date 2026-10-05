@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "ec046bd0408275b8c81c71293a1705305036b9a8",
+  "purchaseRuntimeScope": "ops/designer-workspace/purchase-runtime-scope.json",
+  "pricingScope": "ops/designer-workspace/purchase-pricing-scope.json",
+  "workerLifecycleImplemented": true,
+  "workerNamespace": "purchase-worker-*",
+  "privateEntry": "ops/designer-orders/purchase-entry.ts",
+  "outcomeReader": "readPurchaseMaintenanceOutcome",
+  "productionHostComposition": null,
+  "sealedRuntimeImages": null,
+  "effectiveConfigurationReceipt": null,
+  "currentWriterInventory": null,
+  "stoppedWriterBackupRestoreReceipt": null,
+  "deploymentAuthorized": false,
+  "liveReleaseReady": false,
+  "mobileBuilds": 0
+}

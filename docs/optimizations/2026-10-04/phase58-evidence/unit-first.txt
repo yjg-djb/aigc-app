@@ -1,0 +1,13 @@
+....F.....
+======================================================================
+FAIL: test_old_ledger_outcome_and_non_boolean_admission_are_not_purchase_success (test_purchase_worker.PurchaseWorkerTests.test_old_ledger_outcome_and_non_boolean_admission_are_not_purchase_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\ops\test_purchase_worker.py", line 128, in test_old_ledger_outcome_and_non_boolean_admission_are_not_purchase_success
+    self.assertFalse(self.worker.target(dict(self.target(), admissionOpened=0)))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.119s
+
+FAILED (failures=1)

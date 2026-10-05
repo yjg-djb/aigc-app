@@ -1,0 +1,23 @@
+from pathlib import Path
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+p=root/'ops/designer-orders/purchase-worker.py';s=p.read_text(encoding='utf-8').replace('import hashlib\n','')
+s=s.replace("return isinstance(outcome, dict) and outcome == dict(state='target', databaseIdentity=self.plan['databaseIdentity'], admissionOpened=False)","return (isinstance(outcome, dict) and outcome.get('admissionOpened') is False\n                and outcome == dict(state='target', databaseIdentity=self.plan['databaseIdentity'], admissionOpened=False))")
+p.write_text(s,encoding='utf-8')
+p=root/'tests/ops/test_purchase_container_migration.py';s=p.read_text(encoding='utf-8')
+needle="        self.assertEqual(ledger_bytes(), committed)"
+addition='''
+        # 0138 alone cannot prove purchase success: intentionally corrupt the
+        # disposable overlay and ensure recovery does not record a completion.
+        self.node(IMPORTS + "try{await db.query(\\"alter table designer_cart.items alter column quantity drop not null\\");}finally{await db.close();}")
+        recorded = []
+        def drifted_readback():
+            script = IMPORTS + "import {readPurchaseMaintenanceOutcome as readback} from '/app/ops/designer-orders/purchase-maintenance.ts';try{console.log(JSON.stringify(await readback(db," + json.dumps(self.plan['databaseIdentity']) + ")));}finally{await db.close();}"
+            return json.loads(self.node(script))
+        with self.assertRaises(subprocess.CalledProcessError):
+            W.recover_verified_container(common, committed_worker, journal, lambda: True,
+                expected_plan_sha256=self.plan_sha, expected_database_identity=self.plan['databaseIdentity'],
+                readback=drifted_readback, record=lambda value: recorded.append(value) or True)
+        self.assertEqual(recorded, [])
+        self.node(IMPORTS + "try{await db.query(\\"alter table designer_cart.items alter column quantity set not null\\");}finally{await db.close();}")
+'''
+assert s.count(needle)==1;s=s.replace(needle,needle+addition);p.write_text(s,encoding='utf-8')

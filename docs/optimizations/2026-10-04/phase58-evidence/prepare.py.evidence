@@ -1,0 +1,52 @@
+from pathlib import Path
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+s=(root/'ops/designer-orders/maintenance-worker.py').read_text(encoding='utf-8')
+# Preserve the old migration implementation. This copy has a separate protocol,
+# durable file namespace and outcome contract for the three purchase overlays.
+start=s.index('def run_verified_worker(');end=s.index('def container_state(',start);s=s[:start]+s[end:]
+s=s.replace('import signal\n','')
+s=s.replace('"""Supervise a caller-verified direct worker; no CLI, command discovery or live defaults.\n\nCaller retains Progress ownership through this function and subsequent recovery.\nWorker must not daemonize, fork independent writers, or be a Docker CLI wrapper.\n"""','''"""Purchase-only container lifecycle; no CLI, service switching or live defaults.
+
+Adapted from maintenance-worker.py without changing its pinned legacy protocol.
+The source-verified host owns the global Progress lease, stopped writers, backup,
+effective configuration and fresh readPurchaseMaintenanceOutcome callback.
+Daemon-side termination must precede readback, including attachment/client loss.
+"""''')
+s=s.replace("spec.loader.exec_module(CHANNEL)","""spec.loader.exec_module(CHANNEL)
+host_spec = importlib.util.spec_from_file_location('purchase_worker_host', Path(__file__).with_name('purchase-host.py'))
+HOST = importlib.util.module_from_spec(host_spec)
+host_spec.loader.exec_module(HOST)""")
+a=s.index("        require(set(plan) == {");b=s.index("        require(sha == journal.plan_sha",a)
+s=s[:a]+"        sha = HOST.plan_sha(plan)\n"+s[b:]
+for old,new in [('DESIGNER_MAINTENANCE_WORKER_REFUSED','PURCHASE_MAINTENANCE_WORKER_REFUSED'),('io.ido.designer-migration','io.ido.purchase-migration'),('ido-designer-migration-','ido-purchase-migration-'),('designer-worker-','purchase-worker-'),('maintenance-entry.ts','purchase-entry.ts'),('migration-complete','purchase-complete'),('migration-intent','purchase-intent'),('ido-designer-private-input-v1','ido-purchase-private-input-v1')]:s=s.replace(old,new)
+s=s.replace("return outcome == dict(state='target', schema='0138_designer_order_intents',\n            databaseIdentity=self.plan['databaseIdentity'], admissionOpened=False)","return outcome == dict(state='target', databaseIdentity=self.plan['databaseIdentity'], admissionOpened=False)")
+s=s.replace("{'state', 'schema', 'databaseIdentity', 'admissionOpened'}","{'state', 'databaseIdentity', 'admissionOpened'}")
+s=s.replace("            and outcome['schema'] == {'source': '0123_management_account_domains',\n                                      'target': '0138_designer_order_intents', 'unknown': None}[outcome['state']]\n",'')
+s=s.replace("require(all(re.fullmatch('[a-zA-Z0-9_]+', source[k]) for k in ('user', 'database')))","require(all(isinstance(source[k], str) and re.fullmatch('[a-z][a-z0-9_]{0,62}', source[k]) for k in ('user', 'database')))")
+s=s.replace('class OwnedWorker:', 'class PurchaseWorker:')
+s=s.replace('"""Durable single dispatch of the fixed entry; loader verifies mounted source.', '"""Durable single dispatch of purchase-entry.ts; loader verifies mounted source.')
+# A success classification must come from the purchase structural readback, never
+# from the old exact-ledger-only helper that also calls 0138 a target.
+s=s.replace('        return outcome == dict(', '        return isinstance(outcome, dict) and outcome == dict(')
+(root/'ops/designer-orders/purchase-worker.py').write_text(s,encoding='utf-8')
+# Reuse the established real Docker integration fixture with explicit purchase inputs.
+t=(root/'tests/ops/test_designer_container_migration.py').read_text(encoding='utf-8')
+for old,new in [('maintenance-worker.py','purchase-worker.py'),('openMaintenanceDatabase','openPurchaseMaintenanceDatabase'),('maintenance-input.ts','purchase-input.ts'),('runDesignerMaintenanceMigration','runPurchaseMaintenance'),('designerMigrationPlanSha','purchaseMaintenancePlanSha'),('maintenance-migration.ts','purchase-maintenance.ts'),('createMaintenanceChannel','createPurchaseMaintenanceChannel'),('maintenance-channel.ts','purchase-channel.ts'),('maintenance-entry.ts','purchase-entry.ts'),('io.ido.designer-migration','io.ido.purchase-migration'),('ido-designer-migration-','ido-purchase-lifecycle-'),('migration-intent','purchase-intent'),('migration-complete','purchase-complete'),('readDesignerMaintenanceOutcome','readPurchaseMaintenanceOutcome')]:t=t.replace(old,new)
+t=t.replace("from '/app/ops/designer-orders/maintenance-readback.ts';try{console.log(JSON.stringify(await readback", "from '/app/ops/designer-orders/purchase-maintenance.ts';try{console.log(JSON.stringify(await readback")
+t=t.replace("image=NODE, backupSha256='c' * 64)","image=NODE, backupSha256='c' * 64, configurationSha256='1' * 64, restoreReceiptSha256='c' * 64)")
+t=t.replace("hashlib.sha256(json.dumps([cls.plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')], separators=(',', ':')).encode()).hexdigest()",'W.HOST.plan_sha(cls.plan)')
+t=t.replace("hashlib.sha256(json.dumps([plan[k] for k in ('executionId', 'databaseIdentity', 'deliverySha256', 'image', 'backupSha256')], separators=(',', ':')).encode()).hexdigest()",'W.HOST.plan_sha(plan)')
+t=t.replace("from '/app/server/candidates/agent-app-migrations.ts';", """from '/app/server/candidates/agent-app-migrations.ts';
+import {installDesignerOrderIntentsCandidate} from '/app/server/candidates/designer-order-intents-migrations.ts';
+import {installSavedWorkRetentionSchema} from '/app/server/storage/postgres/saved-work-retention-schema.ts';""")
+t=t.replace('await applyPostgresMigrations(db,managementAppRuntimeMigrations);','await applyPostgresMigrations(db,managementAppRuntimeMigrations);await installDesignerOrderIntentsCandidate(db);await installSavedWorkRetentionSchema(db);')
+# The test images supply Node/pg only; the tested server/maintenance sources are
+# explicit read-only mounts. This is not a candidate image acceptance test.
+t=t.replace("'--mount',\n                       f'type=bind,source={(ROOT / \"ops/designer-orders\")", "'--mount', f'type=bind,source={(ROOT / \"server\").as_posix()},target=/app/server,readonly', '--mount',\n                       f'type=bind,source={(ROOT / \"ops/designer-orders\")")
+t=t.replace("'--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount',", "'--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount', f'type=bind,source={(ROOT / \"server\").as_posix()},target=/app/server,readonly', '--mount',")
+t=t.replace('backupAfterStop=True, backupRestoreVerified=True)',"backupAfterStop=True, backupRestoreVerified=True, configurationSha256=self.plan['configurationSha256'], restoreReceiptSha256=self.plan['restoreReceiptSha256'], previousWorkerReaped=True)")
+# The core first executes a read-only transaction. Fault injection must wait for
+# the actual overlay installation transaction, not lose the classification reply.
+t=t.replace("run:async work=>{await db.run(work);throw Error('SYNTHETIC_COMMIT_REPLY_LOST');}","run:async work=>{const result=await db.run(work);if(result===undefined)throw Error('SYNTHETIC_COMMIT_REPLY_LOST');return result;}")
+(root/'tests/ops/test_purchase_container_migration.py').write_text(t,encoding='utf-8')
+print('purchase worker and real container integration prepared')
