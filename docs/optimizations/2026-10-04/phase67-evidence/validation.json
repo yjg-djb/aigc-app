@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-06",
+  "timezone": "Asia/Shanghai",
+  "sourceCommit": "13b2e2959d63fdfe18dd6c4b51d23587f7f346b3",
+  "baselineCommit": "5823d1b80008cf268476475bbacbaf6de8636adc",
+  "checkpoint": "checkpoint/uiux-42-phase67-20261006",
+  "files": {
+    "ops/designer-orders/purchase-session.py": {
+      "bytes": 10236,
+      "sha256": "14844d09ec16a6d754d4f40f6972ee131d963aed10a684788079f115c0065d9a"
+    },
+    "ops/designer-orders/purchase-retirement.py": {
+      "bytes": 6058,
+      "sha256": "9adf447616bf31bcc0345e148e6a17cdf8c3ac1766e4c1edd786ce37fc56c15c"
+    },
+    "tests/ops/test_purchase_retirement.py": {
+      "bytes": 8198,
+      "sha256": "e0c1a58c3420d60594daa370d2b47d77d7dbf5be8f70f5f6c7ac981386ca7079"
+    },
+    "tests/ops/test_purchase_retirement_container.py": {
+      "bytes": 9777,
+      "sha256": "f73dabecfb70cadf6bb990a57d72eaa3e776a9527a7bbc92a59c45268f58d8a2"
+    }
+  },
+  "runs": [
+    {
+      "modules": [
+        "test_purchase_retirement",
+        "test_purchase_session"
+      ],
+      "tests": 17,
+      "passed": 11,
+      "errors": 6,
+      "exitCode": 1,
+      "log": "initial-session-run.log",
+      "note": "All 6 failures were fixture errors, corrected and rerun below."
+    },
+    {
+      "modules": [
+        "test_purchase_retirement"
+      ],
+      "tests": 6,
+      "exitCode": 0,
+      "seconds": 15.53,
+      "log": "retirement.log"
+    },
+    {
+      "modules": [
+        "test_purchase_retirement_container"
+      ],
+      "tests": 1,
+      "exitCode": 0,
+      "seconds": 41.098,
+      "log": "real-volumes.log"
+    },
+    {
+      "modules": [
+        "test_purchase_worker",
+        "test_purchase_readback"
+      ],
+      "tests": 17,
+      "exitCode": 0,
+      "seconds": 0.01,
+      "log": "worker-readback-regression.log"
+    }
+  ],
+  "uniquePassingTests": 35,
+  "realDatabaseVolumes": 2,
+  "realStopRemoveDataPreservation": true,
+  "syntheticLiveStopAndAuthorization": true,
+  "syntheticPurchaseTargetInVolumeTest": true,
+  "productionHostVerified": false,
+  "cleanupContainersRemaining": 0,
+  "cleanupVolumesRemaining": 0,
+  "serverChanges": 0,
+  "mobileBuilds": 0,
+  "imageBuilds": 0,
+  "businessFlowsTested": false
+}

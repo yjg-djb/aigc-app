@@ -1,0 +1,6 @@
+test_both_databases_release_and_preserve_data_for_successor (test_purchase_retirement_container.PurchaseRetirementContainerTests.test_both_databases_release_and_preserve_data_for_successor) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 41.098s
+
+OK

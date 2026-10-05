@@ -1,0 +1,11 @@
+test_changed_worker_claim_refused_before_target_or_stop (test_purchase_retirement.RetirementTests.test_changed_worker_claim_refused_before_target_or_stop) ... ok
+test_lost_remove_reply_resumes_without_source_query_or_double_remove (test_purchase_retirement.RetirementTests.test_lost_remove_reply_resumes_without_source_query_or_double_remove) ... ok
+test_missing_backup_or_expired_window_cannot_release (test_purchase_retirement.RetirementTests.test_missing_backup_or_expired_window_cannot_release) ... ok
+test_receipt_tampering_and_legacy_stage_refused (test_purchase_retirement.RetirementTests.test_receipt_tampering_and_legacy_stage_refused) ... ok
+test_release_then_resume_uses_original_receipt_no_restart_or_query (test_purchase_retirement.RetirementTests.test_release_then_resume_uses_original_receipt_no_restart_or_query) ... ok
+test_source_schema_and_worker_residuals_prevent_any_stop (test_purchase_retirement.RetirementTests.test_source_schema_and_worker_residuals_prevent_any_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 15.530s
+
+OK

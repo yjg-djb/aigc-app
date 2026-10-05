@@ -1,0 +1,196 @@
+test_changed_worker_claim_refused_before_target_or_stop (test_purchase_retirement.RetirementTests.test_changed_worker_claim_refused_before_target_or_stop) ... ERROR
+test_lost_remove_reply_resumes_without_source_query_or_double_remove (test_purchase_retirement.RetirementTests.test_lost_remove_reply_resumes_without_source_query_or_double_remove) ... ERROR
+test_missing_backup_or_expired_window_cannot_release (test_purchase_retirement.RetirementTests.test_missing_backup_or_expired_window_cannot_release) ... ERROR
+test_receipt_tampering_and_legacy_stage_refused (test_purchase_retirement.RetirementTests.test_receipt_tampering_and_legacy_stage_refused) ... ERROR
+test_release_then_resume_uses_original_receipt_no_restart_or_query (test_purchase_retirement.RetirementTests.test_release_then_resume_uses_original_receipt_no_restart_or_query) ... ERROR
+test_source_schema_and_worker_residuals_prevent_any_stop (test_purchase_retirement.RetirementTests.test_source_schema_and_worker_residuals_prevent_any_stop) ... ERROR
+test_expired_original_window_refuses_resume (test_purchase_session.SessionTests.test_expired_original_window_refuses_resume) ... ok
+test_fresh_and_completed_resume_keep_one_stop_backup_and_install (test_purchase_session.SessionTests.test_fresh_and_completed_resume_keep_one_stop_backup_and_install) ... ok
+test_intent_resume_rebinds_original_plan_before_stop_guard (test_purchase_session.SessionTests.test_intent_resume_rebinds_original_plan_before_stop_guard) ... ok
+test_interrupted_backup_does_not_dump_again (test_purchase_session.SessionTests.test_interrupted_backup_does_not_dump_again) ... ok
+test_missing_session_or_frozen_plan_cannot_adopt_progress (test_purchase_session.SessionTests.test_missing_session_or_frozen_plan_cannot_adopt_progress) ... ok
+test_preflight_rejects_missing_environment_sources_and_consent_before_stop (test_purchase_session.SessionTests.test_preflight_rejects_missing_environment_sources_and_consent_before_stop) ... ok
+test_prior_worker_or_external_writer_blocks_backup (test_purchase_session.SessionTests.test_prior_worker_or_external_writer_blocks_backup) ... ok
+test_recovery_cannot_create_fresh_install (test_purchase_session.SessionTests.test_recovery_cannot_create_fresh_install) ... ok
+test_resume_cannot_change_source_directory_window_or_baseline (test_purchase_session.SessionTests.test_resume_cannot_change_source_directory_window_or_baseline) ... ok
+test_stop_result_lost_reuses_original_dispatch (test_purchase_session.SessionTests.test_stop_result_lost_reuses_original_dispatch) ... ok
+test_wrong_config_or_bad_providers_do_not_close_gate (test_purchase_session.SessionTests.test_wrong_config_or_bad_providers_do_not_close_gate) ... ok
+
+======================================================================
+ERROR: test_changed_worker_claim_refused_before_target_or_stop (test_purchase_retirement.RetirementTests.test_changed_worker_claim_refused_before_target_or_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_retirement.py", line 64, in setUp
+    worker=P.F.W.PurchaseWorker(self.common,journal,self.plan,source('app-db'),'/verified/purchase',lambda:True,self.flow.boundary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-worker.py", line 49, in __init__
+    self.check()
+  File "/work/ops/designer-orders/purchase-worker.py", line 63, in check
+    require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+                                                    ^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-flow.py", line 77, in boundary
+    require(self.stopped(copy.deepcopy(self.scope)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-stop.py", line 101, in verify
+    require(self.runtime.stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-runtime.py", line 112, in stopped
+    require(self.health.verify_all_stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/mobile-candidate/session-review-health.py", line 109, in verify_all_stopped
+    raw = self.C.docker([*args, '--filter', 'label=io.ido.mobile-candidate-deployment=' + ID, '--format', '{{.ID}}'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_retirement.py", line 86, in docker
+    identifier=args[-1].split('=',1)[1]
+               ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_lost_remove_reply_resumes_without_source_query_or_double_remove (test_purchase_retirement.RetirementTests.test_lost_remove_reply_resumes_without_source_query_or_double_remove)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_retirement.py", line 64, in setUp
+    worker=P.F.W.PurchaseWorker(self.common,journal,self.plan,source('app-db'),'/verified/purchase',lambda:True,self.flow.boundary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-worker.py", line 49, in __init__
+    self.check()
+  File "/work/ops/designer-orders/purchase-worker.py", line 63, in check
+    require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+                                                    ^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-flow.py", line 77, in boundary
+    require(self.stopped(copy.deepcopy(self.scope)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-stop.py", line 101, in verify
+    require(self.runtime.stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-runtime.py", line 112, in stopped
+    require(self.health.verify_all_stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/mobile-candidate/session-review-health.py", line 109, in verify_all_stopped
+    raw = self.C.docker([*args, '--filter', 'label=io.ido.mobile-candidate-deployment=' + ID, '--format', '{{.ID}}'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_retirement.py", line 86, in docker
+    identifier=args[-1].split('=',1)[1]
+               ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_missing_backup_or_expired_window_cannot_release (test_purchase_retirement.RetirementTests.test_missing_backup_or_expired_window_cannot_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_retirement.py", line 64, in setUp
+    worker=P.F.W.PurchaseWorker(self.common,journal,self.plan,source('app-db'),'/verified/purchase',lambda:True,self.flow.boundary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-worker.py", line 49, in __init__
+    self.check()
+  File "/work/ops/designer-orders/purchase-worker.py", line 63, in check
+    require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+                                                    ^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-flow.py", line 77, in boundary
+    require(self.stopped(copy.deepcopy(self.scope)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-stop.py", line 101, in verify
+    require(self.runtime.stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-runtime.py", line 112, in stopped
+    require(self.health.verify_all_stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/mobile-candidate/session-review-health.py", line 109, in verify_all_stopped
+    raw = self.C.docker([*args, '--filter', 'label=io.ido.mobile-candidate-deployment=' + ID, '--format', '{{.ID}}'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_retirement.py", line 86, in docker
+    identifier=args[-1].split('=',1)[1]
+               ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_receipt_tampering_and_legacy_stage_refused (test_purchase_retirement.RetirementTests.test_receipt_tampering_and_legacy_stage_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_retirement.py", line 64, in setUp
+    worker=P.F.W.PurchaseWorker(self.common,journal,self.plan,source('app-db'),'/verified/purchase',lambda:True,self.flow.boundary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-worker.py", line 49, in __init__
+    self.check()
+  File "/work/ops/designer-orders/purchase-worker.py", line 63, in check
+    require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+                                                    ^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-flow.py", line 77, in boundary
+    require(self.stopped(copy.deepcopy(self.scope)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-stop.py", line 101, in verify
+    require(self.runtime.stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-runtime.py", line 112, in stopped
+    require(self.health.verify_all_stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/mobile-candidate/session-review-health.py", line 109, in verify_all_stopped
+    raw = self.C.docker([*args, '--filter', 'label=io.ido.mobile-candidate-deployment=' + ID, '--format', '{{.ID}}'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_retirement.py", line 86, in docker
+    identifier=args[-1].split('=',1)[1]
+               ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_release_then_resume_uses_original_receipt_no_restart_or_query (test_purchase_retirement.RetirementTests.test_release_then_resume_uses_original_receipt_no_restart_or_query)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_retirement.py", line 64, in setUp
+    worker=P.F.W.PurchaseWorker(self.common,journal,self.plan,source('app-db'),'/verified/purchase',lambda:True,self.flow.boundary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-worker.py", line 49, in __init__
+    self.check()
+  File "/work/ops/designer-orders/purchase-worker.py", line 63, in check
+    require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+                                                    ^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-flow.py", line 77, in boundary
+    require(self.stopped(copy.deepcopy(self.scope)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-stop.py", line 101, in verify
+    require(self.runtime.stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-runtime.py", line 112, in stopped
+    require(self.health.verify_all_stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/mobile-candidate/session-review-health.py", line 109, in verify_all_stopped
+    raw = self.C.docker([*args, '--filter', 'label=io.ido.mobile-candidate-deployment=' + ID, '--format', '{{.ID}}'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_retirement.py", line 86, in docker
+    identifier=args[-1].split('=',1)[1]
+               ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_source_schema_and_worker_residuals_prevent_any_stop (test_purchase_retirement.RetirementTests.test_source_schema_and_worker_residuals_prevent_any_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_retirement.py", line 64, in setUp
+    worker=P.F.W.PurchaseWorker(self.common,journal,self.plan,source('app-db'),'/verified/purchase',lambda:True,self.flow.boundary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-worker.py", line 49, in __init__
+    self.check()
+  File "/work/ops/designer-orders/purchase-worker.py", line 63, in check
+    require(self.journal.assert_lease() is True and self.guard() is True and self.verify_sources() is True)
+                                                    ^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-flow.py", line 77, in boundary
+    require(self.stopped(copy.deepcopy(self.scope)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-stop.py", line 101, in verify
+    require(self.runtime.stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-runtime.py", line 112, in stopped
+    require(self.health.verify_all_stopped() is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/mobile-candidate/session-review-health.py", line 109, in verify_all_stopped
+    raw = self.C.docker([*args, '--filter', 'label=io.ido.mobile-candidate-deployment=' + ID, '--format', '{{.ID}}'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_retirement.py", line 86, in docker
+    identifier=args[-1].split('=',1)[1]
+               ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+----------------------------------------------------------------------
+Ran 17 tests in 9.794s
+
+FAILED (errors=6)

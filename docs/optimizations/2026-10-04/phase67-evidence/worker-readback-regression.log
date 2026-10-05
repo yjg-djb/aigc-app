@@ -1,0 +1,22 @@
+test_claim_before_start_failure_cannot_redispatch (test_purchase_worker.PurchaseWorkerTests.test_claim_before_start_failure_cannot_redispatch) ... ok
+test_claim_recovery_updates_only_same_purchase_intent (test_purchase_worker.PurchaseWorkerTests.test_claim_recovery_updates_only_same_purchase_intent) ... ok
+test_create_reply_loss_recovers_same_never_started_container (test_purchase_worker.PurchaseWorkerTests.test_create_reply_loss_recovers_same_never_started_container) ... ok
+test_legacy_plan_and_changed_configuration_refused_before_create (test_purchase_worker.PurchaseWorkerTests.test_legacy_plan_and_changed_configuration_refused_before_create) ... ok
+test_old_ledger_outcome_and_non_boolean_admission_are_not_purchase_success (test_purchase_worker.PurchaseWorkerTests.test_old_ledger_outcome_and_non_boolean_admission_are_not_purchase_success) ... ok
+test_only_one_dispatch_and_completed_replay_needs_fresh_target (test_purchase_worker.PurchaseWorkerTests.test_only_one_dispatch_and_completed_replay_needs_fresh_target) ... ok
+test_purchase_plan_namespace_and_no_secret_persisted (test_purchase_worker.PurchaseWorkerTests.test_purchase_plan_namespace_and_no_secret_persisted) ... ok
+test_source_or_lease_or_window_loss_prevents_create (test_purchase_worker.PurchaseWorkerTests.test_source_or_lease_or_window_loss_prevents_create) ... ok
+test_unclaimed_named_container_is_never_adopted (test_purchase_worker.PurchaseWorkerTests.test_unclaimed_named_container_is_never_adopted) ... ok
+test_unowned_target_cannot_fabricate_completed_journal (test_purchase_worker.PurchaseWorkerTests.test_unowned_target_cannot_fabricate_completed_journal) ... ok
+test_database_restart_during_probe_refused (test_purchase_readback.ReadbackTests.test_database_restart_during_probe_refused) ... ok
+test_fresh_read_only_result_cleans_child_and_private_input (test_purchase_readback.ReadbackTests.test_fresh_read_only_result_cleans_child_and_private_input) ... ok
+test_lost_create_reply_resolves_only_owned_random_name (test_purchase_readback.ReadbackTests.test_lost_create_reply_resolves_only_owned_random_name) ... ok
+test_running_installer_refused_before_any_container_or_credentials (test_purchase_readback.ReadbackTests.test_running_installer_refused_before_any_container_or_credentials) ... ok
+test_source_or_plan_drift_refused_before_dispatch (test_purchase_readback.ReadbackTests.test_source_or_plan_drift_refused_before_dispatch) ... ok
+test_timeout_stops_daemon_child_before_removal (test_purchase_readback.ReadbackTests.test_timeout_stops_daemon_child_before_removal) ... ok
+test_wrong_or_coerced_receipt_refused_and_removed (test_purchase_readback.ReadbackTests.test_wrong_or_coerced_receipt_refused_and_removed) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.010s
+
+OK
