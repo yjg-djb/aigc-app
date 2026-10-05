@@ -1,0 +1,62 @@
+{
+  "format": "purchase-maintenance-readiness-v2",
+  "sourceCommit": "4f28b07e89da93437feaf1f02b37af1e75d2a45b",
+  "status": "pipes_journal_entry_locally_verified_supervisor_not_wired",
+  "sourceInventory": [
+    {
+      "path": "ops/designer-orders/purchase-maintenance.ts",
+      "gitBlobBytesSha256": "17e8e1680eb344e18057230897dc0049f20a8edb9a5f5baa24dfc2225aa00f88"
+    },
+    {
+      "path": "ops/designer-orders/purchase-channel.ts",
+      "gitBlobBytesSha256": "b28abb6975f00c21d624e6c4be0319e8b3c875212d2d2a0d53fc1f990cd01dae"
+    },
+    {
+      "path": "ops/designer-orders/purchase-input.ts",
+      "gitBlobBytesSha256": "c1cecb9a2b0451cc98c9d1d99137b67dae2bc8f806ff7e758c771c8a5a3e443d"
+    },
+    {
+      "path": "ops/designer-orders/purchase-entry.ts",
+      "gitBlobBytesSha256": "0c4af366652b71dcabba2de184a8847e6dbc3fffb7b07a1a7aa153e17674caaf"
+    },
+    {
+      "path": "ops/designer-orders/purchase-journal.py",
+      "gitBlobBytesSha256": "fa3c7e89f6644a58a5d22853578e35ea4c29606ab5fbe76c0fccf95a885b79aa"
+    },
+    {
+      "path": "ops/designer-orders/purchase-host.py",
+      "gitBlobBytesSha256": "b9b7f8aa52383bd1e478dbd931e654c6b833345c9725da66d79e2435bec574c8"
+    },
+    {
+      "path": "ops/designer-orders/maintenance-channel.py",
+      "gitBlobBytesSha256": "b9c18b3326aecf555a1217df9ddffa490b3f6314ace3eecfeaa8a2c3efe60883"
+    },
+    {
+      "path": "ops/designer-orders/maintenance-backup.py",
+      "gitBlobBytesSha256": "8115eabef727cf2d57a99c14bf47654e03563f9ab61761571198fe5eb78b6789"
+    },
+    {
+      "path": "ops/designer-orders/maintenance-common.py",
+      "gitBlobBytesSha256": "d201a1e3efd18b41256ebb38f42b726a8cace283f58727a47798df3be4fe64ae"
+    }
+  ],
+  "inventoryIsCompleteRuntimeManifest": false,
+  "privateInputEntryPoint": "ops/designer-orders/purchase-entry.ts",
+  "privateFrameDomain": "ido-purchase-private-input-v1",
+  "journalField": "purchaseMigration",
+  "journalFormat": "ido-purchase-migration-journal-v1",
+  "sharedLease": "existing deployment Progress global lock",
+  "evidenceBinding": "ops/designer-orders/purchase-host.py",
+  "oldMigrationToolsModified": false,
+  "liveSupervisor": null,
+  "verifiedEnvironmentProvider": null,
+  "verifiedPreviousWorkerProvider": null,
+  "deliveryImages": null,
+  "effectiveConfigurationReceipt": null,
+  "stoppedWriterBackup": null,
+  "restoreReceipt": null,
+  "liveApplyAuthorized": false,
+  "packageBuildAuthorized": false,
+  "businessFlowsTested": false,
+  "releaseReady": false
+}

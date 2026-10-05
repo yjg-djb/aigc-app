@@ -1,0 +1,44 @@
+✔ timeout poisons channel and prevents reuse (35.1131ms)
+✔ rejects stale-sequence reply (0.6948ms)
+✔ rejects wrong-session reply (0.3744ms)
+✔ rejects oversized reply (1.0082ms)
+✔ rejects extra-line reply (0.4807ms)
+✔ real Python pipes and Progress: normal (808.9457ms)
+✔ real Python pipes and Progress: wrong-plan (788.1794ms)
+✔ real Python pipes and Progress: lost-write-reply (785.3234ms)
+✔ fragmented private prelude hands over a paused stream for the maintenance protocol (1.9374ms)
+✔ private input refuses otherPlan with a redacted error (0.8196ms)
+✔ private input refuses extraFrame with a redacted error (0.2083ms)
+✔ private input refuses malformedPassword with a redacted error (0.1859ms)
+✔ private input refuses truncated with a redacted error (1.0276ms)
+✔ private input refuses oversize with a redacted error (0.1794ms)
+✔ private prelude has a bounded wait (9.8079ms)
+✔ timeout poisons channel and prevents reuse (24.5398ms)
+✔ rejects stale-sequence reply (0.7225ms)
+✔ rejects wrong-session reply (0.2461ms)
+✔ rejects oversized reply (0.1956ms)
+✔ rejects extra-line reply (0.2001ms)
+✔ real Python pipes and Progress: normal (752.0633ms)
+✔ real Python pipes and Progress: wrong-plan (805.3826ms)
+✔ real Python pipes and Progress: lost-write-reply (780.2256ms)
+✔ purchase channel rejects old-evidence (0.8855ms)
+✔ purchase channel rejects missing-reaped (0.3548ms)
+✔ purchase channel rejects extra-field (0.2352ms)
+✔ purchase channel rejects old-journal (1.0309ms)
+✔ purchase plan refuses unreviewed extra fields (0.2783ms)
+✔ fragmented private prelude hands over a paused stream for the maintenance protocol (1.7734ms)
+✔ private input refuses oldDomain with a redacted error (0.688ms)
+✔ private input refuses otherPlan with a redacted error (0.1838ms)
+✔ private input refuses extraFrame with a redacted error (0.1436ms)
+✔ private input refuses malformedPassword with a redacted error (0.1555ms)
+✔ private input refuses truncated with a redacted error (0.896ms)
+✔ private input refuses oversize with a redacted error (0.1506ms)
+✔ private prelude has a bounded wait (23.8073ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2701.048

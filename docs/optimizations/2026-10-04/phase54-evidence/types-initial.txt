@@ -1,0 +1,1 @@
+tests/integration/purchase-maintenance-channel.test.ts(102,64): error TS2353: Object literal may only specify known properties, and 'unexpected' does not exist in type 'PurchaseMaintenancePlan'.

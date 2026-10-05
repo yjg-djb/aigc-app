@@ -1,0 +1,270 @@
+{
+  "sourceCommit": "4f28b07e89da93437feaf1f02b37af1e75d2a45b",
+  "baseline": "8f09bd95f7853f5cf79be49a766c315a40492743",
+  "checkpoint": "checkpoint/uiux-42-phase54-20261005",
+  "checks": [
+    {
+      "label": "types-initial",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--skipLibCheck",
+        "--types",
+        "node",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "ops/designer-orders/purchase-channel.ts",
+        "ops/designer-orders/purchase-input.ts",
+        "ops/designer-orders/purchase-entry.ts",
+        "tests/integration/purchase-maintenance-channel.test.ts",
+        "tests/integration/purchase-maintenance-input.test.ts"
+      ],
+      "exitCode": 2,
+      "elapsedSeconds": 1.4,
+      "rawSha256": "afe594604a335b0341ba15c2c540c6a3662c20bacc94e1afb15726de67324901",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "lint-initial",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "ops/designer-orders/purchase-channel.ts",
+        "ops/designer-orders/purchase-input.ts",
+        "ops/designer-orders/purchase-entry.ts",
+        "tests/integration/purchase-maintenance-channel.test.ts",
+        "tests/integration/purchase-maintenance-input.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.43,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "linux-initial",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--read-only",
+        "--user",
+        "0:0",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--tmpfs",
+        "/tmp:rw,mode=1777",
+        "--mount",
+        "type=bind,source=C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/ops/designer-orders,target=/work/ops/designer-orders,readonly",
+        "--mount",
+        "type=bind,source=C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/tests/ops,target=/work/tests/ops,readonly",
+        "--workdir",
+        "/work/tests/ops",
+        "--entrypoint",
+        "python3",
+        "sha256:738cd158bb519eaca684daf6745db44d7165995f579d38df403e36ef8f44fc84",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_purchase_maintenance_journal",
+        "test_purchase_maintenance_host",
+        "test_designer_maintenance_journal",
+        "test_designer_maintenance_channel"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 7.29,
+      "rawSha256": "8978fa8c8e7fe3768b63c5f40ea56f1ee2691b3014860d734881a8105ec0cef3",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "channels-initial",
+      "command": [
+        "node",
+        "--test",
+        "tests/integration/purchase-maintenance-channel.test.ts",
+        "tests/integration/purchase-maintenance-input.test.ts",
+        "tests/integration/designer-maintenance-channel.test.ts",
+        "tests/integration/designer-maintenance-input.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.77,
+      "rawSha256": "134cf1d623c8d363aa1dcc06925ea39c0a2259ac10af428fce0f2f2decd767e8",
+      "dockerTestsEnabled": true
+    },
+    {
+      "label": "pipes-postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/integration/purchase-maintenance-pipes-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 6.8,
+      "rawSha256": "238597a8be9363a8b916a8d5ad6e4def70ecbb6830c0a6c3aa0b23cf2f3a709a",
+      "isolatedDatabase": "purchase_overlay_rehearsal_519966180ba245909770a99ca7b0973f"
+    },
+    {
+      "label": "core-postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/integration/purchase-maintenance-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 6.65,
+      "rawSha256": "b6acf0722415e0d24dcd1c5b43b32f284cd4eaa91960b51b22b09fd607369ffc",
+      "isolatedDatabase": "purchase_overlay_rehearsal_ced706d33d4644dcb62ddfc9e746da76"
+    },
+    {
+      "label": "types-final",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--skipLibCheck",
+        "--types",
+        "node",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "ops/designer-orders/purchase-channel.ts",
+        "ops/designer-orders/purchase-input.ts",
+        "ops/designer-orders/purchase-entry.ts",
+        "tests/integration/purchase-maintenance-channel.test.ts",
+        "tests/integration/purchase-maintenance-input.test.ts",
+        "tests/integration/purchase-maintenance-pipes-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.11,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "lint-final",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "ops/designer-orders/purchase-maintenance.ts",
+        "ops/designer-orders/purchase-channel.ts",
+        "ops/designer-orders/purchase-input.ts",
+        "ops/designer-orders/purchase-entry.ts",
+        "tests/integration/purchase-maintenance-channel.test.ts",
+        "tests/integration/purchase-maintenance-input.test.ts",
+        "tests/integration/purchase-maintenance-pipes-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "guardrails-final",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.67,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "binding-final",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8",
+      "dockerTestsEnabled": false
+    },
+    {
+      "label": "architecture-final",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.19,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870",
+      "dockerTestsEnabled": false
+    }
+  ],
+  "tests": {
+    "nodeProtocolAndInput": 36,
+    "linuxJournalBackupBindingAndLegacyProtocol": 25,
+    "postgresThroughRealPipes": 1,
+    "postgresCoreRegression": 24,
+    "total": 86,
+    "new": 37,
+    "existing": 49,
+    "skipped": 0
+  },
+  "initialFailure": "TS2353 in intentionally invalid extra-field test literal. Stored the deliberately invalid object in an inferred variable so runtime validation remains tested; no casts or disabled checks.",
+  "cleanup": [
+    {
+      "isolatedDatabase": "purchase_overlay_rehearsal_519966180ba245909770a99ca7b0973f",
+      "dropped": true,
+      "containerRestoredTo": "exited",
+      "originalDatabaseModified": false
+    },
+    {
+      "isolatedDatabase": "purchase_overlay_rehearsal_ced706d33d4644dcb62ddfc9e746da76",
+      "dropped": true,
+      "containerRestoredTo": "exited",
+      "originalDatabaseModified": false
+    }
+  ],
+  "linuxImage": "sha256:738cd158bb519eaca684daf6745db44d7165995f579d38df403e36ef8f44fc84",
+  "existingProgressFixture": {
+    "path": ".tmp/business-release/expiry-runtime-20260921-v1/runtime/operations/deployment-common.py",
+    "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07",
+    "notNewReleaseDelivery": true
+  },
+  "realLocalEvidence": [
+    "Linux flock and filesystem journal",
+    "Node/Python inherited pipes",
+    "PostgreSQL commit and structural readback"
+  ],
+  "syntheticEvidence": [
+    "host stop/window/config/reaping facts",
+    "backup engine and environment callbacks",
+    "backup archive/restore receipts"
+  ],
+  "liveHostAccessed": false,
+  "liveBusinessWrites": 0,
+  "packageBuilds": 0,
+  "serviceImageBuilds": 0,
+  "deploymentPerformed": false,
+  "releaseReady": false
+}
