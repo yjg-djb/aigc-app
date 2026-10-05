@@ -1,0 +1,31 @@
+import subprocess, os, json, hashlib, time, uuid
+from pathlib import Path
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt');stage=Path(__file__).parent
+container='ido-designer-flow-20260924'
+name='purchase_overlay_rehearsal_'+uuid.uuid4().hex
+def run(args): return subprocess.run(args,cwd=root,capture_output=True,timeout=30,check=True)
+status=run(['docker','inspect',container,'--format','{{.State.Status}}']).stdout.decode().strip()
+assert status=='exited',status
+created=False
+try:
+ run(['docker','start',container])
+ for attempt in range(30):
+  ready=subprocess.run(['docker','exec',container,'pg_isready','-U','agent_app_test'],capture_output=True,timeout=5)
+  if ready.returncode==0: break
+  time.sleep(.5)
+ else: raise RuntimeError('Local PostgreSQL not ready')
+ run(['docker','exec',container,'createdb','-U','agent_app_test',name]);created=True
+ env=os.environ.copy();env['TEST_DATABASE_URL']='postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/'+name
+ command=['node','node_modules/vitest/vitest.mjs','run','--project','ordinary','tests/integration/purchase-overlay-rehearsal-postgres.test.ts','--reporter=dot']
+ start=time.time();result=subprocess.run(command,cwd=root,env=env,capture_output=True,timeout=240)
+ raw=result.stdout+result.stderr
+ (stage/'postgres.txt').write_bytes(raw)
+ (stage/'postgres.json').write_text(json.dumps({'command':command,'exitCode':result.returncode,'elapsedSeconds':round(time.time()-start,2),'rawSha256':hashlib.sha256(raw).hexdigest(),'isolatedDatabase':name},indent=2)+'\n',encoding='utf-8')
+ print(raw.decode('utf-8',errors='replace')[-4500:])
+finally:
+ if created: run(['docker','exec',container,'dropdb','-U','agent_app_test','--force',name])
+ run(['docker','stop',container])
+ (stage/'postgres-cleanup.json').write_text(json.dumps({'isolatedDatabase':name,'dropped':created,'containerRestoredTo':'exited','originalDatabaseModified':False},indent=2)+'\n',encoding='utf-8')
+sys.exit(result.returncode)

@@ -1,0 +1,146 @@
+{
+  "sourceCommit": "2bc2d3e008b808d81fa829e060db3b8feabc1fe7",
+  "baseline": "86541ab2663fae97dc330c74d80f779b1a844dfb",
+  "checkpoint": "checkpoint/uiux-42-phase52-20261005",
+  "checks": [
+    {
+      "label": "tests-initial",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/designer-purchase-schema-check.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 4.38,
+      "rawSha256": "b95556353a9f336896a18b55919486284da0163f4433aa8f7a921eef64bbdfe5"
+    },
+    {
+      "label": "types-initial",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--skipLibCheck",
+        "--types",
+        "node",
+        "ops/designer-orders/rehearse-purchase-overlays.ts",
+        "tests/integration/purchase-overlay-rehearsal-postgres.test.ts"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 0.26,
+      "rawSha256": "2aca6e97df20568a3ecdd4c85c18ef3022dd6ad833c64efce5d723ea24846276"
+    },
+    {
+      "label": "types-final",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2023",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "Bundler",
+        "--allowImportingTsExtensions",
+        "--skipLibCheck",
+        "--types",
+        "node",
+        "ops/designer-orders/rehearse-purchase-overlays.ts",
+        "tests/integration/purchase-overlay-rehearsal-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.55,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-initial",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "ops/designer-orders/rehearse-purchase-overlays.ts",
+        "tests/integration/purchase-overlay-rehearsal-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.39,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "guardrails-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 5.36,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f"
+    },
+    {
+      "label": "binding-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.28,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    },
+    {
+      "label": "architecture-initial",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.71,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870"
+    },
+    {
+      "label": "postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/integration/purchase-overlay-rehearsal-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 11.99,
+      "rawSha256": "c543365dc52a4f3882431ddb94e18260e132cc02e018e7783bc75736d2777ce7",
+      "isolatedDatabase": "purchase_overlay_rehearsal_e2e0400a2ccf4970b0a68aa92cfe0bbd"
+    }
+  ],
+  "cleanup": {
+    "isolatedDatabase": "purchase_overlay_rehearsal_e2e0400a2ccf4970b0a68aa92cfe0bbd",
+    "dropped": true,
+    "containerRestoredTo": "exited",
+    "originalDatabaseModified": false
+  },
+  "unitTests": 28,
+  "postgresTests": 10,
+  "newTests": 10,
+  "totalTests": 38,
+  "liveBusinessWrites": 0,
+  "packageBuilds": 0,
+  "deploymentPerformed": false,
+  "liveBackupRestorePerformed": false,
+  "liveSchemaVerified": false,
+  "releaseReady": false,
+  "typeCheckNote": "First command rejected explicit files alongside a tsconfig (TS5112). Re-run used --ignoreConfig with full explicit strict noEmit compiler options; no type errors were ignored."
+}

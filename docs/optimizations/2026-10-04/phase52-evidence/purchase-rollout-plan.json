@@ -1,0 +1,148 @@
+{
+  "format": "purchase-rollout-preparation-v1",
+  "status": "prepared_not_executable",
+  "candidateSourceCommit": "2bc2d3e008b808d81fa829e060db3b8feabc1fe7",
+  "sourceInventory": [
+    {
+      "path": "ops/designer-orders/rehearse-purchase-overlays.ts",
+      "gitBlobBytesSha256": "58a2e252530743e55b90494acac37ab3ede8b43374c77ae0df8371b4f394f74f",
+      "lfNormalizedSha256": "58a2e252530743e55b90494acac37ab3ede8b43374c77ae0df8371b4f394f74f"
+    },
+    {
+      "path": "server/core/database.ts",
+      "gitBlobBytesSha256": "7dfcba8c3716955197e92e7f2a5571ee3681c6e4dee969eb63c23fd4ba4d03aa",
+      "lfNormalizedSha256": "7dfcba8c3716955197e92e7f2a5571ee3681c6e4dee969eb63c23fd4ba4d03aa"
+    },
+    {
+      "path": "server/storage/postgres/database.ts",
+      "gitBlobBytesSha256": "d59733a0e35d546720c12a073699e77f6d4d646dedb639d340b3235d574536b2",
+      "lfNormalizedSha256": "d59733a0e35d546720c12a073699e77f6d4d646dedb639d340b3235d574536b2"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-retention-schema.ts",
+      "gitBlobBytesSha256": "499c2b505d778a1476aa08a12815266fc83fb71f03aeb0c7e119a45e84fec19e",
+      "lfNormalizedSha256": "499c2b505d778a1476aa08a12815266fc83fb71f03aeb0c7e119a45e84fec19e"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "gitBlobBytesSha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be",
+      "lfNormalizedSha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be"
+    },
+    {
+      "path": "server/storage/postgres/designer-cart-schema.ts",
+      "gitBlobBytesSha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3",
+      "lfNormalizedSha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-invalidation-schema.ts",
+      "gitBlobBytesSha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216",
+      "lfNormalizedSha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-version.sql",
+      "gitBlobBytesSha256": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68",
+      "lfNormalizedSha256": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68"
+    },
+    {
+      "path": "server/storage/postgres/designer-delivery-jobs.sql",
+      "gitBlobBytesSha256": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3",
+      "lfNormalizedSha256": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-deliveries.sql",
+      "gitBlobBytesSha256": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163",
+      "lfNormalizedSha256": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-intents.sql",
+      "gitBlobBytesSha256": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1",
+      "lfNormalizedSha256": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1"
+    },
+    {
+      "path": "server/candidates/designer-order-intents-migrations.ts",
+      "gitBlobBytesSha256": "5d8d31439c4bd898784630a93d35abf2c50179a93c3458aec8a0c2d701b09595",
+      "lfNormalizedSha256": "5d8d31439c4bd898784630a93d35abf2c50179a93c3458aec8a0c2d701b09595"
+    },
+    {
+      "path": "server/candidates/designer-purchase-schema-check.ts",
+      "gitBlobBytesSha256": "91041fa3aac6fafc3ebe5aa196907bbc3ecd2e36a1fb30857a7fe9c1a34260c7",
+      "lfNormalizedSha256": "91041fa3aac6fafc3ebe5aa196907bbc3ecd2e36a1fb30857a7fe9c1a34260c7"
+    },
+    {
+      "path": "server/candidates/designer-order-resource-check.ts",
+      "gitBlobBytesSha256": "c00d5ce3758f1fbb58bcf44fd589e94c7e24354c55b52f0ad85446d0b45e1aa9",
+      "lfNormalizedSha256": "c00d5ce3758f1fbb58bcf44fd589e94c7e24354c55b52f0ad85446d0b45e1aa9"
+    },
+    {
+      "path": "scripts/check-designer-order-resources.mjs",
+      "gitBlobBytesSha256": "c17ba7d99632bbd35a9014708cf19b7d6521992b72bf4d3d36639fad559e4da9",
+      "lfNormalizedSha256": "c17ba7d99632bbd35a9014708cf19b7d6521992b72bf4d3d36639fad559e4da9"
+    },
+    {
+      "path": "server/context/designer-commerce-rules.ts",
+      "gitBlobBytesSha256": "661925276779c9b83ece244cfcd236a03ef63ed8bbd7cdccd9ca327505b52ce5",
+      "lfNormalizedSha256": "661925276779c9b83ece244cfcd236a03ef63ed8bbd7cdccd9ca327505b52ce5"
+    },
+    {
+      "path": "server/context/product-review-commerce.ts",
+      "gitBlobBytesSha256": "d2db1d8fff4d02b3faded9c878620551e29f25cb7f7fe85cc11d5315b72b4a17",
+      "lfNormalizedSha256": "d2db1d8fff4d02b3faded9c878620551e29f25cb7f7fe85cc11d5315b72b4a17"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-source.ts",
+      "gitBlobBytesSha256": "2ed41f8c24c3e0122e18748164dc0b204311417fd061c9958bc9fce62888270d",
+      "lfNormalizedSha256": "2ed41f8c24c3e0122e18748164dc0b204311417fd061c9958bc9fce62888270d"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "gitBlobBytesSha256": "f17e3464e06d3868d050a4440bab52ad40470757efea5dc340a23b55f46d863f",
+      "lfNormalizedSha256": "f17e3464e06d3868d050a4440bab52ad40470757efea5dc340a23b55f46d863f"
+    }
+  ],
+  "inventoryIsCompleteRuntimeManifest": false,
+  "lastUserObservation": {
+    "checkedAt": "2026-10-05T02:03:21.252010+00:00",
+    "screenshotSha256": "0a8c1dbe993e982df21a75abf7b87e688677276cc109171ee55a5193ae30fb3e",
+    "runtime": {
+      "matchesLastReportedImages": true,
+      "manifestSha256": "6a8197ee5ffe86b9a425dbceee22da1bc205086dca739f948fb1c2906245f817",
+      "reportedSourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+      "completeSourceProvenanceVerified": false,
+      "effectiveConfigurationVerified": false,
+      "images": {
+        "api": "sha256:105463b29ffd9ac87a4f7da77946a353d71eda2b6fb50dbbfcfe9755f351cd43",
+        "agent": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+        "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b"
+      }
+    },
+    "independentHostVerification": false
+  },
+  "databaseTarget": {
+    "host": "ido-staging-app-01",
+    "name": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+    "systemIdentifier": "7683155203019587622",
+    "oid": "16384",
+    "basis": "expected identity in Phase48 command matched by Phase49 screenshot; revalidate before any write"
+  },
+  "prerequisites": [
+    "exact 0138 ledger",
+    "saved_work structural checks",
+    "three target overlays absent or separately reviewed recovery state"
+  ],
+  "installationOrder": [
+    "saved_work_purchase",
+    "designer_cart",
+    "designer_order_invalidation"
+  ],
+  "newRuntimeImages": null,
+  "effectiveConfigurationReceipt": null,
+  "freshStoppedWriterBackup": null,
+  "backupRestoreReceipt": null,
+  "maintenanceLeaseAndJournal": null,
+  "liveApplyEntryPoint": null,
+  "liveApplyAuthorized": false,
+  "packageBuildAuthorized": false,
+  "releaseReady": false,
+  "businessFlowsTested": false,
+  "fullAppRolloutCovered": false
+}
