@@ -1,0 +1,63 @@
+{
+  "sourceCommit": "b4dce0783b6578ff18821cfdfd4ff8d841c0b8f8",
+  "baselineCommit": "9764ba0a14ecd8ae0b1ddf0d8c44ff9ef2af56b3",
+  "files": {
+    "ops/designer-orders/purchase-readback.py": {
+      "bytes": 7923,
+      "sha256": "41965a1d17e049d67d319a51e579acce7f8e1cbf58d6640a9d8d281d1c479c84"
+    },
+    "tests/ops/test_purchase_readback.py": {
+      "bytes": 6605,
+      "sha256": "459b759d441d48d32b6ac76eab8111212033393a23003cc200f9d0e35f538b5a"
+    },
+    "tests/ops/test_purchase_container_migration.py": {
+      "bytes": 24976,
+      "sha256": "7808b89d4f4325fdf7cee15972012e31d40c11bc3fc6fbbeeff665650e0ff09a"
+    }
+  },
+  "logs": {
+    "phase63-unit.log": {
+      "bytes": 4191,
+      "sha256": "30501adfa3776b532cfef891e4b3ac17da78275cb31e7e7ce434f2f17b684493"
+    },
+    "phase63-container-before.log": {
+      "bytes": 1397,
+      "sha256": "7f4a0880e365cf6babcaf5c531f51de65c4a39a0b621579d1573d12cfc4b2cde"
+    },
+    "phase63-container-connected.log": {
+      "bytes": 517,
+      "sha256": "cc1d6dddca4667353dc43ffe35d056d0cbd50d1883bd28799797e73597f016ff"
+    },
+    "phase63-readback-final.log": {
+      "bytes": 314,
+      "sha256": "89f5deabf1a16288b72e75c0f44d2839d4582a0a22625627a908c302a152e43a"
+    }
+  },
+  "uniqueTestsPassed": 27,
+  "unitTests": 25,
+  "realContainerScenarios": 2,
+  "finalReadbackScenarioRerun": 1,
+  "serverSource": "phase62-purchase-image-final/payload/server",
+  "sourceManifestSha256": "e1d172f4d0064e7468474736eb252d4fecefee3f32119b4f405a8bd69cc53d4a",
+  "realChecks": [
+    "private stdin",
+    "purchase-entry installation",
+    "daemon stopped before readback",
+    "fresh readonly DB classification",
+    "wrong identity rejection",
+    "partial schema rejection",
+    "column drift rejection",
+    "readback child removal"
+  ],
+  "syntheticHostFacts": [
+    "global lease",
+    "stopped business writers",
+    "backup restore evidence",
+    "configuration evidence"
+  ],
+  "productionHostCompositionComplete": false,
+  "serverChanged": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "businessFlowsTested": false
+}

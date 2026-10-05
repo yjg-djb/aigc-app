@@ -1,0 +1,7 @@
+test_timeout_commit_loss_recovery_and_replay_with_real_coordinator (test_purchase_container_migration.ContainerMigrationTests.test_timeout_commit_loss_recovery_and_replay_with_real_coordinator) ... ok
+test_bound_readback_observes_source_target_and_rejects_partial_or_drift (test_purchase_container_migration.ReadbackContainerTests.test_bound_readback_observes_source_target_and_rejects_partial_or_drift) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 75.197s
+
+OK

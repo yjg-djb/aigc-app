@@ -1,0 +1,20 @@
+test_bound_readback_observes_source_target_and_rejects_partial_or_drift (test_purchase_container_migration.ContainerMigrationTests.test_bound_readback_observes_source_target_and_rejects_partial_or_drift) ... ok
+test_timeout_commit_loss_recovery_and_replay_with_real_coordinator (test_purchase_container_migration.ContainerMigrationTests.test_timeout_commit_loss_recovery_and_replay_with_real_coordinator) ... FAIL
+
+======================================================================
+FAIL: test_timeout_commit_loss_recovery_and_replay_with_real_coordinator (test_purchase_container_migration.ContainerMigrationTests.test_timeout_commit_loss_recovery_and_replay_with_real_coordinator)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\ops\test_purchase_container_migration.py", line 378, in test_timeout_commit_loss_recovery_and_replay_with_real_coordinator
+    recover(committed_worker, 'target')
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\ops\test_purchase_container_migration.py", line 300, in recover
+    self.assertEqual(recovered['outcome']['state'], expected_state)
+AssertionError: 'source' != 'target'
+- source
++ target
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 61.851s
+
+FAILED (failures=1)

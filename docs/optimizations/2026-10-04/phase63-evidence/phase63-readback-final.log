@@ -1,0 +1,6 @@
+test_bound_readback_observes_source_target_and_rejects_partial_or_drift (test_purchase_container_migration.ReadbackContainerTests.test_bound_readback_observes_source_target_and_rejects_partial_or_drift) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 31.832s
+
+OK

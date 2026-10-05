@@ -33,3 +33,5 @@
 当前没有新服务器镜像／完整来源证明、生效配置回执、新停写备份及恢复回执，购买专用私有输入入口已经存在，但真实 supervisor、环境／进程回收验证仍未接通。[最新清单](phase54-evidence/maintenance-readiness.json)中仍缺的现场字段保持 null；不得填入测试摘要后生成一键上线命令。APP 安装包仍需每次明确批准。
 
 第五十四批已接通购买专用私有输入／通信入口、持久日志和备份回执验证，86 项本地测试（37 新增＋49 回归）通过，包括真实 Python 管道＋Progress 磁盘日志＋PostgreSQL 整批提交。见[第五十四批记录](implementation-phase54.md)。旧维护工具未修改；真实服务器 supervisor、运行配置／旧执行进程回收验证和新停写备份仍待接入，当前不可直接上线。下一步完成购买执行进程生命周期与现场交付绑定，再形成具体服务器步骤。未改 UI、构建安装包／镜像、部署或真实交易。
+
+第六十三批补齐独立查库回调：从 `purchase-readback.py` 加载 `PurchaseReadback(worker, resources.source, credentials)`，将该可调用对象传给 `worker.run_once(evidence, readback, credentials)` 或 `worker.recover(evidence, readback)`。reader 创建时不执行，调用时必须已有真实 worker.binding 且该安装进程已停止；resources.source 必须来自当前受控数据库卷接管，不得用未核对的容器资料代替。过期后的清理另须使用原 cleanup 边界，不会由 reader 延长窗口。不能使用旧 resources.readback 的 0138 账本结果代替本回调。完整现行服务停写／备份／切换入口仍待连接，详见[第六十三批](implementation-phase63.md)。
