@@ -19,6 +19,7 @@ def load(name):
 
 
 S, F, D = (load(name) for name in ('purchase-stop', 'purchase-flow', 'maintenance-database'))
+R = load('purchase-retirement')
 
 
 def require(ok):
@@ -102,6 +103,7 @@ class PurchaseSession:
         require(self.stop.guard() == intent)
 
     def prepare(self, backup_module, host_key, attachment, credentials):
+        require(not self.exists(self.C.PRIVATE / 'purchase-database-retirement.json'))
         require(callable(attachment) and callable(credentials)
                 and callable(getattr(host_key, 'encrypt', None)) and callable(getattr(host_key, 'decrypt', None)))
         self.preflight()  # Missing image/source/configuration cannot take the APP offline.
@@ -113,17 +115,63 @@ class PurchaseSession:
             self.attach_flow(intent)
         require(self.stop.stop() == self.flow.scope)
         self.flow.boundary()
-        runtime, files = self.runtime.public_files()
-        launcher_name = 'release/' + S.R.ID + '/service-start.sh'
-        self.resources = D.DatabaseTakeover(self.C, self,
-            lambda: self.stop.verify(copy.deepcopy(self.flow.scope)), self.flow.boundary,
-            runtime['template'], str(S.R.ROOT / launcher_name), S.R.sha(files[launcher_name]),
-            F.B.digest({'format': 'ido-designer-backup-scope-v1', **self.flow.scope}), attachment, credentials)
+        self.resources = self.database_resources(attachment, credentials)
         try:
             return self.flow.prepare(self.resources, backup_module, host_key)
         except BaseException:
             self.resources.close()  # Attachments only; do not claim the DB containers stopped.
             raise
+
+    def database_resources(self, attachment, credentials):
+        require(self.flow is not None)
+        runtime, files = self.runtime.public_files()
+        launcher_name = 'release/' + S.R.ID + '/service-start.sh'
+        return D.DatabaseTakeover(self.C, self,
+            lambda: self.stop.verify(copy.deepcopy(self.flow.scope)), self.flow.boundary,
+            runtime['template'], str(S.R.ROOT / launcher_name), S.R.sha(files[launcher_name]),
+            F.B.digest({'format': 'ido-designer-backup-scope-v1', **self.flow.scope}), attachment, credentials)
+
+    def retire(self, backup_module, host_key, credentials):
+        """Release original DB owners; resume never re-provisions stopped databases."""
+        self.preflight()
+        require(self.flow is not None and callable(credentials))
+        frozen = self.flow.frozen()
+        require(frozen is not None)
+        plan, journal = frozen['plan'], self.flow.journal(frozen)
+        require(journal.read() == dict(planSha256=frozen['planSha256'], stage='purchase-complete'))
+        self.flow.boundary()
+        def never_attach(identifier):
+            raise ValueError('PURCHASE_RETIREMENT_CANNOT_START_DATABASE')
+        resources = self.database_resources(never_attach, credentials)
+        try:
+            handoff = resources.reopen()  # Reads original ownership only; no ensure/start.
+            def boundary(scope):
+                require(scope == self.flow.scope)
+                return self.flow.boundary()
+            engine = F.E.BackupEngine(self.C, backup_module, self.flow.scope, resources.scope_sha,
+                                     boundary, resources.source, host_key)
+            backup = F.B.BackupEvidence(self.C, self.flow.scope, boundary,
+                                       engine.create_and_restore, engine.verify_restore)
+            def guard():
+                self.flow.boundary()
+                require(backup.verify(plan['backupSha256']) == dict(backupSha256=plan['backupSha256'],
+                    backupAfterStop=True, backupRestoreVerified=True))
+                require(plan['restoreReceiptSha256'] == plan['backupSha256'])
+                return True
+            guard()
+            binding = handoff.sources['app-db'].binding
+            env = dict(item.split('=', 1) for item in binding['environment'])
+            source = dict(containerId=binding['containerId'], image=binding['image'],
+                          user=env['POSTGRES_USER'], database=env['POSTGRES_DB'])
+            worker = F.W.PurchaseWorker(self.C, journal, plan, source, self.directory, self.verify_sources, guard)
+            worker.binding = json.loads(self.C.read(worker.path('binding'), mode=0o400))
+            require(R.stopped_worker(worker) is True)
+            target = F.R.PurchaseReadback(worker, resources.source, credentials)
+            retirement = R.PurchaseRetirement(handoff, journal, plan, guard=guard, target=target,
+                workers_stopped=lambda: R.stopped_worker(worker), worker_binding=worker.binding)
+            return retirement.retire()
+        finally:
+            resources.close()
 
     def run(self, backup_module, host_key, attachment, credentials, *, recover=False):
         require(type(recover) is bool)
