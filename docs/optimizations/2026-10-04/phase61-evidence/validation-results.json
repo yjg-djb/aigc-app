@@ -1,0 +1,88 @@
+{
+  "toolCommit": "2b61f5726aa5aca05c6126d254bcbdb888b940dc",
+  "finalChecks": [
+    {
+      "name": "server-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "-p",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase61-final-checks\\server.json"
+      ],
+      "exitCode": 0,
+      "seconds": 11.53,
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "web-types",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "-p",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase61-final-checks\\web.json"
+      ],
+      "exitCode": 0,
+      "seconds": 7.61,
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "web-build",
+      "command": [
+        "node",
+        "ops/designer-workspace/build-purchase-management.mjs",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase61-purchase-delivery-v3\\source",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase61-purchase-delivery-v3\\management-web",
+        "e1d172f4d0064e7468474736eb252d4fecefee3f32119b4f405a8bd69cc53d4a"
+      ],
+      "exitCode": 0,
+      "seconds": 9.25,
+      "logSha256": "ea9f3bf3af8cd9ce0089a7aff70118e1edea498feccb215518d73a57d8d6ddfd"
+    },
+    {
+      "name": "delivery-tests",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "tests/ops/test_purchase_delivery.py"
+      ],
+      "exitCode": 0,
+      "seconds": 3.78,
+      "logSha256": "31478ebdba36249e8c0c5e370455f7f41bf7660b99d1ca84c8d2f5b83ae1eae0"
+    },
+    {
+      "name": "runtime-imports",
+      "command": [
+        "node",
+        "--input-type=module",
+        "-e",
+        "await import('./.tmp/phase61-purchase-delivery-v3/source/ops/designer-orders/purchase-maintenance.ts'); await import('./.tmp/phase61-purchase-delivery-v3/source/server/candidates/designer-order-runtime.ts'); console.log('Runtime and purchase maintenance imported; no database connection or install invoked');"
+      ],
+      "exitCode": 0,
+      "seconds": 0.59,
+      "logSha256": "f00a5c489df4574182c3a22d148febf79ac1e1c3934bff79681151c4b32254df"
+    }
+  ],
+  "additionalChecks": [
+    "ESLint passed",
+    "Architecture 530 modules passed",
+    "All 536 server file bytes equal Phase57 tested candidate",
+    "843 source files reverified after build",
+    "40 web artifacts plus manifest checked",
+    "Review archive is not deployment-ready"
+  ],
+  "initialFailures": [
+    "Git archive on Windows applied line endings; fixed using raw Git blob batch reads",
+    "Historical scope reference hashed CRLF; explicitly matched to fixed LF blob digest",
+    "Web build lacked shared clients; added unchanged baseline clients tree",
+    "Bundled Python has no pytest; stdlib unittest used without installing packages",
+    "Windows wildcard include used backslashes; check harness changed to POSIX separators",
+    "Maintenance type closure lacked maintenance-migration.ts and atomic-migration.ts; included original files"
+  ],
+  "businessPostgresTestsRerun": false,
+  "businessCodeChanged": false,
+  "dependencyEnvironment": "Existing workspace node_modules; no dependency install, isolated frozen-lockfile install or container image build",
+  "remoteDeployment": false,
+  "mobileBuilds": 0
+}

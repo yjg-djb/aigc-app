@@ -1,0 +1,13 @@
+{
+  "artifact": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase61-purchase-delivery-v3\\purchase-review-delivery.tar.gz",
+  "bytes": 2396426,
+  "sha256": "66fb86d30b697fdcf3a0b7acc845f4bf92f2276f522d5e51ac1eeddc0df78d7f",
+  "deliveryManifest": {
+    "bytes": 7163,
+    "sha256": "7491c26631b987af7d72f36cbf626034ed3460180ddcbf9067c6abed8bb5b536"
+  },
+  "toolCommit": "2b61f5726aa5aca05c6126d254bcbdb888b940dc",
+  "deploymentReady": false,
+  "serverUnchanged": true,
+  "mobileBuilds": 0
+}

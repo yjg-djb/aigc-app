@@ -1,0 +1,124 @@
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+root = Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+docs = root / 'docs/optimizations/2026-10-04'
+out = docs / 'phase61-evidence'
+out.mkdir(exist_ok=True)
+delivery = root / '.tmp/phase61-purchase-delivery-v3'
+source = delivery / 'source'
+spec = importlib.util.spec_from_file_location('delivery', root / 'ops/designer-workspace/prepare-purchase-delivery.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+source_proof = module.verify(source)
+tool_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root).decode().strip()
+assert tool_commit == '2b61f5726aa5aca05c6126d254bcbdb888b940dc'
+prior = root / '.tmp/phase57-purchase-pricing-candidate/server'
+current = {p.relative_to(source / 'server').as_posix(): p.read_bytes() for p in (source / 'server').rglob('*') if p.is_file()}
+previous = {p.relative_to(prior).as_posix(): p.read_bytes() for p in prior.rglob('*') if p.is_file()}
+assert current == previous and len(current) == 536
+web = delivery / 'management-web'
+web_manifest = json.loads((web / 'management-web-manifest.json').read_bytes())
+assert web_manifest['sourceManifestSha256'] == source_proof['sha256']
+web_files = {p.relative_to(web).as_posix(): p.read_bytes() for p in web.rglob('*') if p.is_file()}
+assert set(web_files) == {r['path'] for r in web_manifest['files']} | {'management-web-manifest.json'}
+assert all(module.pin(web_files[r['path']]) == {k: r[k] for k in ('bytes', 'sha256')} for r in web_manifest['files'])
+files = {'purchase-source.tar.gz': (delivery / 'purchase-source.tar.gz').read_bytes(),
+         'source-receipt.json': (delivery / 'source-receipt.json').read_bytes(),
+         'reported-runtime-baseline.json': (docs / 'phase60-evidence/runtime-baseline-binding.json').read_bytes(),
+         **{'management-web/' + name: raw for name, raw in web_files.items()}}
+manifest = {'format': 'ido-purchase-review-delivery-v1', 'toolCommit': tool_commit,
+    'sourceManifest': source_proof, 'sourceFiles': 843, 'serverFiles': 536, 'serverPatches': 21,
+    'serverBytesEqualPhase57TestedCandidate': True, 'webSourcePatches': 7, 'webArtifactFilesIncludingManifest': len(web_files),
+    'maintenanceSourceFiles': 12, 'files': {name: module.pin(raw) for name, raw in sorted(files.items())},
+    'localValidation': {'serverAndMaintenanceTypes': True, 'managementEntryTypes': True, 'webBuildAndBudget': True,
+                        'realNodeImports': True, 'deliveryUnitTests': 6, 'eslint': True, 'architecture': True},
+    'notIncluded': ['API or maintenance runtime image', 'production host orchestrator', 'effective configuration receipt',
+                    'stopped-writer backup and restore receipt', 'mobile installation package'],
+    'deploymentReady': False, 'runtimeSwitched': False, 'imagesBuilt': 0, 'mobileBuilds': 0}
+files['delivery-manifest.json'] = module.canonical(manifest)
+archive = module.tar_bytes(files)
+with (delivery / 'purchase-review-delivery.tar.gz').open('xb') as stream:
+    stream.write(archive)
+receipt = {'artifact': str(delivery / 'purchase-review-delivery.tar.gz'), **module.pin(archive),
+           'deliveryManifest': module.pin(files['delivery-manifest.json']), 'toolCommit': tool_commit,
+           'deploymentReady': False, 'serverUnchanged': True, 'mobileBuilds': 0}
+def save(name, value):
+    (out / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+save('delivery-receipt.json', receipt)
+save('delivery-manifest.json', manifest)
+save('source-receipt.json', json.loads((delivery / 'source-receipt.json').read_bytes()))
+shutil.copyfile(web / 'management-web-manifest.json', out / 'management-web-manifest.json')
+final = json.loads((root / '.tmp/phase61-final-checks/results.json').read_bytes())
+for entry in final:
+    assert entry['exitCode'] == 0
+    shutil.copyfile(root / '.tmp/phase61-final-checks' / (entry['name'] + '.log'), out / (entry['name'] + '.log'))
+for name in ('lint', 'architecture'):
+    shutil.copyfile(root / '.tmp/phase61-checks' / (name + '.log'), out / (name + '.log'))
+for source_name, destination in [
+    ('.tmp/phase61-web-build.log', 'first-web-missing-client.log'),
+    ('.tmp/phase61-delivery-tests.log', 'first-test-runtime.log'),
+    ('.tmp/phase61-checks/server-types.log', 'first-type-glob.log'),
+    ('.tmp/phase61-checks/server-types-v2.log', 'second-type-missing-maintenance.log'),
+]:
+    shutil.copyfile(root / source_name, out / destination)
+save('validation-results.json', {'toolCommit': tool_commit, 'finalChecks': final,
+    'additionalChecks': ['ESLint passed', 'Architecture 530 modules passed', 'All 536 server file bytes equal Phase57 tested candidate',
+        '843 source files reverified after build', '40 web artifacts plus manifest checked', 'Review archive is not deployment-ready'],
+    'initialFailures': ['Git archive on Windows applied line endings; fixed using raw Git blob batch reads',
+        'Historical scope reference hashed CRLF; explicitly matched to fixed LF blob digest',
+        'Web build lacked shared clients; added unchanged baseline clients tree',
+        'Bundled Python has no pytest; stdlib unittest used without installing packages',
+        'Windows wildcard include used backslashes; check harness changed to POSIX separators',
+        'Maintenance type closure lacked maintenance-migration.ts and atomic-migration.ts; included original files'],
+    'businessPostgresTestsRerun': False, 'businessCodeChanged': False,
+    'dependencyEnvironment': 'Existing workspace node_modules; no dependency install, isolated frozen-lockfile install or container image build',
+    'remoteDeployment': False, 'mobileBuilds': 0})
+shutil.copyfile(Path(__file__).parent / 'final-checks.py', out / 'final-checks.py.evidence')
+shutil.copyfile(Path(__file__), out / 'seal.py.evidence')
+(out / '.gitattributes').write_text('* -text\n', encoding='utf-8', newline='\n')
+record = f'''# 第六十一批：购买源码和管理后台完整交付已在本地封装
+
+工具源码 `{tool_commit}`；基线 `e8d4122cbe80f73b02eb3f5bdef1b5778304862a`；检查点 `checkpoint/uiux-42-phase61-20261005`。
+
+## 大白话结果
+
+继续 F03/F04/F07。本批把之前“列出了哪些文件要改”变成一份有完整文件和摘要的本地交付：购买服务、定制计价后台、购买安装入口的源码依赖齐全，后台网页也已经生成。没有改业务逻辑或 APP 布局，没有把当前整仓库 HEAD 装入更新。
+
+- 服务端完整 536 文件，逐字节与第五十七批经过 HTTP／PostgreSQL 联调的候选一致，业务变化仍为旧基底加 21 个补丁。
+- Web 使用旧基底加 7 个店铺／平台计价源文件，以及同基底共享 clients；只有 management.html 一个构建入口，最终为 /manage/ 的 40 个网页产物加一份产物清单。
+- 维护部分固定为第 58 批来源的 12 份文件，含购买入口及其直接／类型依赖。旧 maintenance-migration／atomic-migration 仅是既有依赖，未执行旧迁移，购买入口仍固定为 purchase-entry.ts。
+- 源码包共 843 文件，逐个记录来源 Git commit、长度和 SHA256；Git 原始对象读取避免工作目录改动和 Windows 换行污染。混入 .env、文件被改、漏文件、旧目录覆盖均拒绝。
+
+## 验证
+
+6 项交付保护单测通过；候选完整 server＋维护 TypeScript 严格检查、管理入口类型、真实 Node 模块加载、管理网页构建及既有体积门禁均通过；新工具 ESLint 和 530 模块架构检查通过。封装后再次验证 843 源文件和全部 Web 产物。[日志与首次失败](phase61-evidence/validation-results.json)保留完整边界。
+
+独立目录构建实际查出共享 clients 遗漏；维护类型检查查出两个历史类型依赖遗漏，均已补入原字节并重跑通过，没有跳过检查或改成宽松类型。历史清单以 CRLF 计算的固定摘要与 Git LF 原文摘要明确双向对应，业务源码不做换行替换。
+
+使用现有 workspace node_modules，未安装依赖，未做隔离冻结 lockfile 安装／容器镜像构建。既有业务源码没有变化，本批不重复计算第五十七批的数据库测试数量。生成网页不等于在真实店铺账号中完成操作或服务器已发布。
+
+## 产物与下一步
+
+本地目录 `.tmp/phase61-purchase-delivery-v3`；审查包 `purchase-review-delivery.tar.gz`，SHA256 `{receipt['sha256']}`，{receipt['bytes']} 字节；来源、文件清单及验证摘要见 [交付回执](phase61-evidence/delivery-receipt.json)。该包包含源码压缩包、完整管理网页、上批报告的运行基线及交付清单；不包含密钥、APP 安装包或服务器执行授权。
+
+当前仍不是可直接上线的安装包：缺少 API／维护镜像、真正的生产宿主编排、完整生效配置与写入者预检、停写后的新备份和恢复回执。下一步将已固定源码接入镜像输入与真实宿主流程，复用既有锁／卷接管／备份恢复能力，核对后台站点与新 API 同时切换的方案；完成可审查影响范围和回退步骤后再申请现场切换。两轮服务器清单不重复请求。
+
+未连接服务器、修改数据库、调用模型／支付、构建镜像／手机安装包或改 APP UI。仍未关闭实际确认创作→报价→加购／购买→我的作品验收。工具回退可审查 revert `{tool_commit}`，Git 不回退服务器、数据库或已生成产物。
+'''
+(docs / 'implementation-phase61.md').write_text(record, encoding='utf-8', newline='\n')
+plan = docs / 'full-app-optimization-plan.md'
+text = plan.read_text(encoding='utf-8')
+old = '下一步按已固定基线准备完整购买交付与宿主组合，集中完成生效配置、全部写入者及停写备份恢复核验后做现场业务验收；不重复两轮清单，不把运行文件匹配当作购买已跑通。'
+new = '第六十一批已封装 843 文件固定源码及完整管理网页，536 个服务端文件与第五十七批候选逐字节一致；6 项交付保护测试、候选服务／维护／管理入口类型和网页构建通过，见[交付实施记录](implementation-phase61.md)。下一步固定 API／维护镜像输入并接通真实宿主组合，再完成生效配置、全部写入者及停写备份恢复后做现场业务验收；不重复两轮清单，不把本地产物当作购买已上线。'
+assert text.count(old) == 1
+plan.write_text(text.replace(old, new), encoding='utf-8', newline='\n')
+scope = docs / 'purchase-server-update-scope.md'
+text = scope.read_text(encoding='utf-8')
+text += '\n## 第六十一批本地交付更新\n\n固定来源的完整源码与管理网页已生成，见 [交付记录](implementation-phase61.md)和 [摘要回执](phase61-evidence/delivery-receipt.json)。21 个服务端补丁和 7 个 Web 补丁范围不变；维护源码包含完整 12 文件依赖，后台网页为 40 文件＋清单。本批无 API／维护镜像与真实宿主编排，不能仅解压后直接执行安装或覆盖网站；实际配置、备份恢复、最终切换仍按上文条件完成。\n'
+scope.write_text(text, encoding='utf-8', newline='\n')
+print(json.dumps(receipt))

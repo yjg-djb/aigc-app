@@ -1,0 +1,41 @@
+import concurrent.futures
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+root = Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+out = root / '.tmp/phase61-final-checks'
+out.mkdir(exist_ok=True)
+delivery = root / '.tmp/phase61-purchase-delivery-v3'
+source = delivery / 'source'
+for name, parent, includes in [
+    ('server', 'tsconfig.server.json', ['server/**/*.ts', 'ops/designer-orders/**/*.ts']),
+    ('web', 'tsconfig.app.json', ['src/management.tsx', 'src/vite-env.d.ts']),
+]:
+    config = {'extends': (source / parent).as_posix(), 'compilerOptions': {'tsBuildInfoFile': (out / (name + '.tsbuildinfo')).as_posix()},
+              'include': [(source / entry).as_posix() for entry in includes]}
+    (out / (name + '.json')).write_text(json.dumps(config), encoding='utf-8')
+sha = hashlib.sha256((source / 'purchase-source-manifest.json').read_bytes()).hexdigest()
+commands = {
+    'server-types': ['node', 'node_modules/typescript/bin/tsc', '--noEmit', '-p', str(out / 'server.json')],
+    'web-types': ['node', 'node_modules/typescript/bin/tsc', '--noEmit', '-p', str(out / 'web.json')],
+    'web-build': ['node', 'ops/designer-workspace/build-purchase-management.mjs', str(source), str(delivery / 'management-web'), sha],
+    'delivery-tests': [sys.executable, '-B', 'tests/ops/test_purchase_delivery.py'],
+    'runtime-imports': ['node', '--input-type=module', '-e',
+        "await import('./.tmp/phase61-purchase-delivery-v3/source/ops/designer-orders/purchase-maintenance.ts'); await import('./.tmp/phase61-purchase-delivery-v3/source/server/candidates/designer-order-runtime.ts'); console.log('Runtime and purchase maintenance imported; no database connection or install invoked');"],
+}
+def run(item):
+    name, command = item
+    started = time.monotonic()
+    result = subprocess.run(command, cwd=root, capture_output=True, timeout=180)
+    raw = result.stdout + result.stderr
+    (out / (name + '.log')).write_bytes(raw)
+    return {'name': name, 'command': command, 'exitCode': result.returncode, 'seconds': round(time.monotonic()-started, 2),
+            'logSha256': hashlib.sha256(raw).hexdigest()}
+with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    results = list(pool.map(run, commands.items()))
+(out / 'results.json').write_text(json.dumps(results, indent=2), encoding='utf-8')
+print(json.dumps(results))

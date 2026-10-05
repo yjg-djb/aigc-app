@@ -1,0 +1,213 @@
+{
+  "format": "ido-purchase-review-delivery-v1",
+  "toolCommit": "2b61f5726aa5aca05c6126d254bcbdb888b940dc",
+  "sourceManifest": {
+    "bytes": 166059,
+    "sha256": "e1d172f4d0064e7468474736eb252d4fecefee3f32119b4f405a8bd69cc53d4a"
+  },
+  "sourceFiles": 843,
+  "serverFiles": 536,
+  "serverPatches": 21,
+  "serverBytesEqualPhase57TestedCandidate": true,
+  "webSourcePatches": 7,
+  "webArtifactFilesIncludingManifest": 41,
+  "maintenanceSourceFiles": 12,
+  "files": {
+    "management-web/.vite/manifest.json": {
+      "bytes": 14413,
+      "sha256": "e0638a59ba9c471b24c30adb00d107dc03916f2fe31ab28d54d4e860cad5a641"
+    },
+    "management-web/assets/AfterSalesOperationsPage-D3rcr-40.js": {
+      "bytes": 38391,
+      "sha256": "8d159346080dbe64c092db4c11e5578b7af77cf63742c44e21df7429ca46c4f6"
+    },
+    "management-web/assets/AiManualTasks-C6dWoirV.js": {
+      "bytes": 5218,
+      "sha256": "e06076216634ebcab60e71db471233b2ee4e281b46f00858eb834b99166ad085"
+    },
+    "management-web/assets/AiOperationsSettings-BeZ-MbJN.js": {
+      "bytes": 7034,
+      "sha256": "1eadcbf591fd9a863b74aeb809dfe7528f897c659750cce12138184ed1f4c8e1"
+    },
+    "management-web/assets/AiTaskList-C9eDKkh-.js": {
+      "bytes": 3198,
+      "sha256": "f963859cb58e4af5929f11b13714fee48089d168a1b414a076c7ab357235d6eb"
+    },
+    "management-web/assets/ContentSafetyPanel-KNwwOCYU.js": {
+      "bytes": 16164,
+      "sha256": "e595fe08e8fe97b91b091b1840d576e450a2d818c41fec30fde2d47829b7a03a"
+    },
+    "management-web/assets/ManagementAccounts-CfS9qFsi.js": {
+      "bytes": 7361,
+      "sha256": "2992a63f4487a9c96d6da33cf1c119e05bb0918379c7b52be052cd98e2b3d46b"
+    },
+    "management-web/assets/ManagementAuthPage-BSo0gS17.js": {
+      "bytes": 13916,
+      "sha256": "fca0ffab2e2137ee5023501a041b589dc99594ce538e40ae3a243e9a0c50da96"
+    },
+    "management-web/assets/MerchantInventoryCenter-DqvAncaE.js": {
+      "bytes": 8355,
+      "sha256": "cbcd6e1ced0c0754db3d7dfaf1d43a655bb448e96094b6bc3bb1cb2afc6918f2"
+    },
+    "management-web/assets/MerchantManufacturingPanel-CpOwgKLW.js": {
+      "bytes": 8353,
+      "sha256": "8b8cbb0d30dda29363c85a3d05631c027dfcddd4796f1a6cb3788cc47d66edc9"
+    },
+    "management-web/assets/MerchantOrderManagementPage-BCGGc6Tn.js": {
+      "bytes": 15672,
+      "sha256": "c68d6d51ad7047e7e4b41790645ba514b79a29da471c04aa4e97ef4da6cfe8e7"
+    },
+    "management-web/assets/MerchantProductCategoryField-B3wG6VJi.js": {
+      "bytes": 3849,
+      "sha256": "14576859d5322a3fba751df1867b796456e2c10c9d8d4b0fd207d544380baea7"
+    },
+    "management-web/assets/MerchantProductImportPanel-yppOYvV0.js": {
+      "bytes": 11731,
+      "sha256": "aa2ccf8643bea115530775acde3d5570ee6a24144725c2f5b697356c64be7951"
+    },
+    "management-web/assets/MerchantProductPolicySection-GcDhwPwZ.js": {
+      "bytes": 5942,
+      "sha256": "77c05937439ba7214d7bd1e9478bf3e8e8e0bd4f154b2bfa217e1db8004e02c8"
+    },
+    "management-web/assets/MerchantProductVariantManager-DiSiapS2.js": {
+      "bytes": 16828,
+      "sha256": "710379fe9ee43b84cfeeee3821e55e4b0bc1a170d67eb5fba1f451423e37513c"
+    },
+    "management-web/assets/MerchantSettlementPage-CUwz1yZC.js": {
+      "bytes": 8477,
+      "sha256": "b1a674d38081997168ca497d59fb56bb9fa13eb36a43711a60b1c8b7e739dbb0"
+    },
+    "management-web/assets/PlatformAdminCenterPage-BVr6msqI.js": {
+      "bytes": 30674,
+      "sha256": "d6b9fbb563d6cab5f30b5efa1fe435810f1e3449bbd175d8ca0cc983045cee0d"
+    },
+    "management-web/assets/PlatformFinance-BxD5ODmE.js": {
+      "bytes": 10584,
+      "sha256": "cff77a4d2ac17c2e3188ead7bef0e13bfd5a582128d57fb107ad3788513a20e5"
+    },
+    "management-web/assets/PlatformOrderManagementPage-byxaxL5H.js": {
+      "bytes": 12318,
+      "sha256": "a3159dbf5d69e8c469396916a7ad1244b02a789ddee97a488aae13bac4bfadd1"
+    },
+    "management-web/assets/PlatformProductReviewPage-z0aWJMqx.js": {
+      "bytes": 18080,
+      "sha256": "bb479c8dea01251586f1cb33f8f2cafb47f8ff167862fe8bc685742913df2339"
+    },
+    "management-web/assets/PlatformStoreReviewPage-CtnHztrr.js": {
+      "bytes": 20207,
+      "sha256": "b3e01ad71adcdbd687d7aea424ff07d79e0b58c6f07dbc55551e101b448c9afc"
+    },
+    "management-web/assets/PolicyEditor-BLYs7lh_.js": {
+      "bytes": 8107,
+      "sha256": "c36ec841885c4bc7ede82e0c5668ee9d62125edc6b75c6431f189475d9009844"
+    },
+    "management-web/assets/PrivateRecoveryPanel-I7rTbXyM.js": {
+      "bytes": 19513,
+      "sha256": "8bd4984da2f1d3bf3a9fc5993004e0ea77689bd65941ea53954dbb6f212b7601"
+    },
+    "management-web/assets/PublicationReview-CIXs4HXp.js": {
+      "bytes": 7290,
+      "sha256": "2271279a51dc7ea00e1fae826297561d225e75e1b5390c3d583ca7a1bbcb4260"
+    },
+    "management-web/assets/StoreOnboarding-DqgxXR2V.js": {
+      "bytes": 7306,
+      "sha256": "46c4bfbfc1f10b219fb4112bcc3fb7ef4a913ae5377d70f54487f351e57b62a2"
+    },
+    "management-web/assets/StoreProductManagerPage-DcP3OmNz.js": {
+      "bytes": 31050,
+      "sha256": "6f216b2f5b01ca5562ef0813d0ce0599ebe7657929386c16f180e29eca5bfe62"
+    },
+    "management-web/assets/StoreProfile-DcZpxwO1.js": {
+      "bytes": 2433,
+      "sha256": "bdbb890a49f9003e08e768e9ed6e1e3f057093138e45418d9aed278934aa7170"
+    },
+    "management-web/assets/UserManagement-Dspod6L8.js": {
+      "bytes": 7173,
+      "sha256": "f2921b0460c5346bc39edd233ea2616e9c967cdcfd6c629ac64cb1e07e279b0c"
+    },
+    "management-web/assets/api-C2cMIjn3.js": {
+      "bytes": 5171,
+      "sha256": "f09f34178bc90cf0e4e7dba7d0136234d6d98e5cf6da6c032c5f538292c636d5"
+    },
+    "management-web/assets/api-DC9J1xgK.js": {
+      "bytes": 4772,
+      "sha256": "7a970d02a86d52c561cb5c43c0a199d15c06132494435d7f77e0558791e22aa9"
+    },
+    "management-web/assets/icons-mqunRYyE.js": {
+      "bytes": 20696,
+      "sha256": "da7d0ede541348e844cc873fdc660960f2ff52b7dcc8a09d6503f5b105489b35"
+    },
+    "management-web/assets/management-CUWv9c9j.css": {
+      "bytes": 180322,
+      "sha256": "37582e3fa110a041f325c870b3dffae05394098f866788661f5da090bb401d4c"
+    },
+    "management-web/assets/management-Cf9hu53y.js": {
+      "bytes": 31775,
+      "sha256": "2fb6433d1230d7d88d6eb4766ca8cb17cf19b3455115f0a49892e72be14c3880"
+    },
+    "management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "management-web/assets/managementLabels-CQUAdBL4.js": {
+      "bytes": 929,
+      "sha256": "5e3b56f1f882ce7c25a5830704ff9746dc6cb383614b7a6b9d504c4a2d03112e"
+    },
+    "management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "management-web/assets/useManagementPage-DMikIxtS.js": {
+      "bytes": 921,
+      "sha256": "b881afd0d7657c2f3074168163168f78075e10c868a98e49bde5fe45d0c903e2"
+    },
+    "management-web/assets/useOrderActionIntent-C1c0Yt4E.js": {
+      "bytes": 3220,
+      "sha256": "3c98fdaf4bc7978a68faffd26be77a5ab609a071b4ea254c666adccc2ee1e3a9"
+    },
+    "management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "management-web/index.html": {
+      "bytes": 657,
+      "sha256": "5191d927d022b4184e340979dd039a6d864e9a2131c866186a0721404061534e"
+    },
+    "management-web/management-web-manifest.json": {
+      "bytes": 11179,
+      "sha256": "7de8f12a0ca292dffe9b1ef1e3f86982788ee4b141d67206e4fd12f6e46538f4"
+    },
+    "purchase-source.tar.gz": {
+      "bytes": 2168755,
+      "sha256": "651a78b06d2f7d312dfdbc833fa9c053be135d80118b563d80fc51f016010640"
+    },
+    "reported-runtime-baseline.json": {
+      "bytes": 17142,
+      "sha256": "f663a024900802ac600e55e82abe61f834585b92dc121ec243bbd8490c5cde6b"
+    },
+    "source-receipt.json": {
+      "bytes": 284,
+      "sha256": "3ce4e5cb447317f9c4317805570844e2f50e85dbf693d3c8a1fc578bf03c8e0b"
+    }
+  },
+  "localValidation": {
+    "serverAndMaintenanceTypes": true,
+    "managementEntryTypes": true,
+    "webBuildAndBudget": true,
+    "realNodeImports": true,
+    "deliveryUnitTests": 6,
+    "eslint": true,
+    "architecture": true
+  },
+  "notIncluded": [
+    "API or maintenance runtime image",
+    "production host orchestrator",
+    "effective configuration receipt",
+    "stopped-writer backup and restore receipt",
+    "mobile installation package"
+  ],
+  "deploymentReady": false,
+  "runtimeSwitched": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0
+}
