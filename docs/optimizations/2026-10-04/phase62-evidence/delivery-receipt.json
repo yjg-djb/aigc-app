@@ -1,0 +1,15 @@
+{
+  "artifact": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase62-purchase-image-inputs.tar.gz",
+  "bytes": 925729,
+  "sha256": "eb8ca4e15e4f8809956e35f0a74690d38cb7ba3adcb976c0eef11b8ebd39dd3a",
+  "toolCommit": "2125641012c5d7e45971edc52b21b1c7af955d60",
+  "inputFiles": 552,
+  "inputsSha256": "05be2ee1eaeff6a44cf47e9aef70acd6235cf29f3283108889099ac30ef69c95",
+  "imageManifestSha256": "6ff6b56772e7f9b99777c06d147bea4c4e9b1d9cd31a68ffc475d6455dc61769",
+  "parentImage": "sha256:105463b29ffd9ac87a4f7da77946a353d71eda2b6fb50dbbfcfe9755f351cd43",
+  "sourceManifestSha256": "e1d172f4d0064e7468474736eb252d4fecefee3f32119b4f405a8bd69cc53d4a",
+  "formalImage": null,
+  "formalImageBuilt": false,
+  "deploymentReady": false,
+  "mobileBuilds": 0
+}

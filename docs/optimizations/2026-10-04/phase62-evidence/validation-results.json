@@ -1,0 +1,20 @@
+{
+  "toolCommit": "2125641012c5d7e45971edc52b21b1c7af955d60",
+  "unitTestsPassed": 7,
+  "unitScope": "real Node source/import verification, altered/missing/extra files; synthetic Docker metadata and build replies",
+  "linuxOfflineSourceCheck": "passed",
+  "linuxTestImage": "sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55",
+  "linuxSourceMountsReadOnly": true,
+  "linuxNetwork": "none",
+  "linuxIsFormalSuccessorImage": false,
+  "eslint": "passed",
+  "formalParentCheck": {
+    "exitCode": 1,
+    "code": "EXACT_PARENT_IMAGE_UNAVAILABLE"
+  },
+  "dockerBuildInvoked": false,
+  "formalImageVerification": false,
+  "actualDatabaseTouched": false,
+  "serverModified": false,
+  "mobileBuilds": 0
+}

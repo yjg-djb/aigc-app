@@ -1,0 +1,119 @@
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+root = Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+docs = root / 'docs/optimizations/2026-10-04'
+out = docs / 'phase62-evidence'
+out.mkdir(exist_ok=True)
+context = root / '.tmp/phase62-purchase-image-final'
+spec = importlib.util.spec_from_file_location('image_inputs', root / 'ops/designer-workspace/prepare-purchase-image.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+contract = module.verify(context)
+tool_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root).decode().strip()
+assert tool_commit == '2125641012c5d7e45971edc52b21b1c7af955d60'
+files = {'context/' + p.relative_to(context).as_posix(): p.read_bytes() for p in context.rglob('*') if p.is_file()}
+files['build-purchase-image.py'] = subprocess.check_output(['git', 'show', tool_commit + ':ops/designer-workspace/build-purchase-image.py'], cwd=root)
+inputs_sha = module.P.pin(files['context/image-inputs.json'])['sha256']
+files['README.txt'] = f'''Purchase server-image inputs; not a live rollout package.
+Tool source: {tool_commit}
+Source delivery: {module.SOURCE_MANIFEST}
+Required cached parent: {module.PARENT}
+
+Check, without tagging/building/starting containers:
+python3 -I -B build-purchase-image.py check context {inputs_sha}
+
+Explicit server-image build (not performed in this batch):
+python3 -I -B build-purchase-image.py build context {inputs_sha} --receipt purchase-image-receipt.json
+
+The build runs offline verification containers only, uses --pull=false and
+--network=none, and creates one image used by API and purchase maintenance.
+It does not install schemas, stop/start application services, publish the web,
+open admission, make model/payment calls or build a mobile binary.
+The image must retain the fixed parent's layers and runtime configuration.
+Inherited historical source labels do not describe the complete new overlay;
+use the new source/image manifest labels and complete verification receipt.
+
+Local check currently refuses EXACT_PARENT_IMAGE_UNAVAILABLE. Do not substitute
+an older cached image or skip parent/source verification. The Linux source test
+used an older test image with read-only source mounts; it is not a successful
+build of this parent. A real host lifecycle, fresh stopped-writer backup/restore,
+effective configuration and authorized final switching remain outstanding.
+On build failure, preserve the failure and any unaccepted image for diagnosis;
+no automatic deployment, rollback, image removal or receipt overwrite occurs.
+'''.encode()
+package_manifest = dict(format='ido-purchase-image-preparation-v1', toolCommit=tool_commit,
+    parentImage=module.PARENT, inputsSha256=inputs_sha, imageManifestSha256=contract['imageManifestSha256'],
+    files={name: module.P.pin(raw) for name, raw in sorted(files.items())},
+    formalImageBuilt=False, deploymentReady=False, mobileBuilds=0)
+files['package-manifest.json'] = module.P.canonical(package_manifest)
+raw = module.P.tar_bytes(files)
+target = root / '.tmp/phase62-purchase-image-inputs.tar.gz'
+with target.open('xb') as stream:
+    stream.write(raw)
+def save(name, value):
+    (out / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+receipt = dict(artifact=str(target), **module.P.pin(raw), toolCommit=tool_commit,
+    inputFiles=552, inputsSha256=inputs_sha, imageManifestSha256=contract['imageManifestSha256'],
+    parentImage=module.PARENT, sourceManifestSha256=module.SOURCE_MANIFEST,
+    formalImage=None, formalImageBuilt=False, deploymentReady=False, mobileBuilds=0)
+save('delivery-receipt.json', receipt)
+shutil.copyfile(context / 'image-inputs.json', out / 'image-inputs.json')
+for name, source in [('tests.log', 'phase62-tests-final.log'), ('linux-verifier.log', 'phase62-linux-final.log'),
+                     ('lint.log', 'phase62-lint-final.log'), ('parent-check.log', 'phase62-parent-final.log')]:
+    shutil.copyfile(root / '.tmp' / source, out / name)
+save('validation-results.json', dict(toolCommit=tool_commit, unitTestsPassed=7,
+    unitScope='real Node source/import verification, altered/missing/extra files; synthetic Docker metadata and build replies',
+    linuxOfflineSourceCheck='passed', linuxTestImage='sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55',
+    linuxSourceMountsReadOnly=True, linuxNetwork='none', linuxIsFormalSuccessorImage=False,
+    eslint='passed', formalParentCheck={'exitCode': 1, 'code': 'EXACT_PARENT_IMAGE_UNAVAILABLE'},
+    dockerBuildInvoked=False, formalImageVerification=False, actualDatabaseTouched=False,
+    serverModified=False, mobileBuilds=0))
+(out / '.gitattributes').write_text('* -text\n', encoding='utf-8', newline='\n')
+shutil.copyfile(Path(__file__), out / 'archive.py.evidence')
+record = f'''# 第六十二批：固定购买镜像输入与离线校验，正式父镜像缺项保留
+
+工具源码 `{tool_commit}`；基线 `a51fdf828ba36d84b03eeca2c159c65219b44a5a`；检查点 `checkpoint/uiux-42-phase62-20261005`。
+
+## 大白话结果
+
+继续 F03/F04/F07 的服务器购买补齐。第六十一批的源码现在已有可复核的镜像输入和构建工具：API 与购买维护共用一张镜像中的固定源码，避免报价服务和安装程序使用不同版本。本批仍没有改业务源码、APP UI 或旧启动器。
+
+上下文共 552 文件，包含 536 个服务端文件、12 个维护文件、校验程序及两个清单与 Dockerfile。固定父镜像为 `{module.PARENT}`；不使用浮动远程标签，不安装／升级依赖，保留父镜像的入口、命令、用户、环境、端口等配置。API 继续使用已有受控挂载启动器；购买 worker 继续以 node 和私有管道执行 purchase-entry.ts，主服务与购买安装不会因镜像准备而自动启动。
+
+## 构建／校验行为
+
+- `check` 验证上下文及父镜像身份；不创建别名、容器或镜像。父镜像不可读取／缺失时返回 EXACT_PARENT_IMAGE_UNAVAILABLE。
+- `build` 必须显式调用并给新的外部回执路径。先运行父镜像已有离线源码校验，验证别名绑定，随后以 --pull=false／--network=none 构建；成功前必须检查父层继承、配置保持、完整 536＋12 文件摘要及 Node 导入。
+- 构建只增加两个购买清单标签；继承的历史 source 标签不是新完整来源证明，不复用旧 no-schema 控制器来宣称新镜像已上线。
+- 完成回执字段严格类型校验，不能把 false 当作计数 0 通过。文件缺失／混入／改动、源码目录链接、配置漂移或旧目录覆盖不被接受。失败不自动切换服务或删除镜像。
+
+## 验证与明确缺项
+
+7 项测试通过。真实 Node 校验覆盖完整模块导入及文件异常拒绝；Docker 元数据、构建回复和回执流程使用合成夹具，不计为真实镜像构建。另在无网络、只读根文件系统、非 root 的真实 Linux 容器中只读挂载候选源码，通过完整文件和模块加载校验。该容器用已有测试镜像 9c96fb8...，不是正式父镜像或新镜像；没有连接数据库或执行 schema 安装。ESLint 通过。详见 [验证记录](phase62-evidence/validation-results.json)。
+
+本机缓存没有服务器当前使用的 105463b... 父镜像。真实 `check` 以退出码 1 正确停止，未调用 docker build、未创建父别名，也没有把更旧镜像冒充它。因此正式镜像 ID 仍为空；完整实际构建／镜像配置核验尚未完成。用户此前服务器截图中存在该父镜像，本批未远程重新检查或修改服务器。
+
+## 交付与下一步
+
+本地 `.tmp/phase62-purchase-image-inputs.tar.gz`，SHA256 `{receipt['sha256']}`，{receipt['bytes']} 字节，包含固定上下文、独立 build/check 工具、命令说明和包清单；[回执](phase62-evidence/delivery-receipt.json)记录工具与来源摘要。这个包只准备服务器镜像，不是 APP 安装包，也不是数据库／服务上线命令。
+
+下一步接通真实宿主组合：把购买专用计划／日志／worker 接到已有停写、数据库卷接管、新备份与恢复回执，并把正式镜像构建收据和生效配置纳入检查。在具有准确父镜像的受控环境完成真实构建后，再形成最终现场执行和回退方案；不重复索要两轮服务清单，不放宽父镜像或备份要求。
+
+本批无新服务器镜像、手机安装包、线上数据变更、服务切换、真实交易或模型调用；实际创作购买验收仍未关闭。源码回退可审查 revert `{tool_commit}`，不能代替服务器或数据库恢复。
+'''
+(docs / 'implementation-phase62.md').write_text(record, encoding='utf-8', newline='\n')
+plan = docs / 'full-app-optimization-plan.md'
+text = plan.read_text(encoding='utf-8')
+old = '下一步固定 API／维护镜像输入并接通真实宿主组合，再完成生效配置、全部写入者及停写备份恢复后做现场业务验收；不重复两轮清单，不把本地产物当作购买已上线。'
+new = '第六十二批已固定同一 API／维护镜像的构建输入、父镜像检查和完整离线校验，7 项测试及真实 Linux 源码导入通过，见[镜像准备记录](implementation-phase62.md)。本机缺正式父镜像，真实检查拒绝且未构建；下一步连接真实停写／卷接管／备份恢复宿主组合，并在准确父镜像环境取得真实构建回执，再做最终切换与业务验收。不重复两轮清单，不把本地校验当作购买已上线。'
+assert text.count(old) == 1
+plan.write_text(text.replace(old, new), encoding='utf-8', newline='\n')
+scope = docs / 'purchase-server-update-scope.md'
+text = scope.read_text(encoding='utf-8')
+text += '\n## 第六十二批镜像输入更新\n\n同一 API／购买维护镜像的固定构建上下文、check/build 工具和离线文件核验已完成本地验证，见 [镜像准备记录](implementation-phase62.md)。本机缺少准确父镜像，未调用构建，正式新镜像 ID 仍为空；不能用旧测试镜像的挂载验证填补此项。真实宿主编排／停写新备份恢复／生效配置和现场业务验收仍待接入。\n'
+scope.write_text(text, encoding='utf-8', newline='\n')
+print(json.dumps(receipt))
