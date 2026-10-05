@@ -34,3 +34,7 @@
 - 原窗口已过期：正常安装／恢复完成路径拒绝继续；独立清理只能在重新核实的关闭边界下终止已记录容器，不授权新安装、写完成日志或开业务入口。
 
 当前缺项见 [维护就绪清单](phase58-evidence/maintenance-readiness.json)。
+
+## 第五十九批现场范围更新
+
+已收到 [服务器清单截图](phase59-evidence/user-service-inventory.png)，不再重复请求该清单。候选六角色和旧栈并存；统一 supervisor 的启停范围须包含数据库生命周期，不能仅 docker stop API 后继续安装，也不能停全机 Docker／cron／nginx。实际关系与尚未确认事项见 [现场核对记录](implementation-phase59.md)。本图不更新第五十八批就绪清单中的空字段为“已验证”；下一步使用 [只读元数据命令](RUN-PURCHASE-RUNTIME-METADATA-READONLY.txt)核对配置归属和网络线索。

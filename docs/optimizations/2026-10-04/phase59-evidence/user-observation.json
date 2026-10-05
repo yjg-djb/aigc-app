@@ -1,0 +1,63 @@
+{
+  "format": "ido-purchase-host-observation-v1",
+  "provenance": "user-supplied terminal screenshot; manually transcribed observations",
+  "screenshotSha256": "4f8c86be0a230e63800ef2c477095c454551410d1710fb82ba80a69878c9d9c5",
+  "checkedAt": null,
+  "timestampNote": "No exact command timestamp displayed; timer dates show 2026-10-05 CST.",
+  "host": "ido-staging-app-01",
+  "deploymentId": "34bcd68236c945dcaa6c181b1d505867",
+  "containersShown": 15,
+  "candidateRunningRoles": [
+    "api",
+    "agent",
+    "identity",
+    "identity-db",
+    "app-db",
+    "edge"
+  ],
+  "candidateImages": {
+    "api": "sha256:105463b29ffd9ac87a4f7da77946a353d71eda2b6fb50dbbfcfe9755f351cd43",
+    "agent": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+    "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b"
+  },
+  "candidateUptimeDisplayed": "Up 36 hours",
+  "oldMigration": {
+    "name": "ido-designer-migration-34bcd68236c945dcaa6c181b1d505867",
+    "displayedState": "Exited (0) 13 days ago",
+    "purchaseInstallationEvidence": false
+  },
+  "otherRunningContainers": [
+    "ido-alipay-signer-20260910-v1",
+    "ido-app-gateway-staging-app-gateway-1",
+    "ido-app-keycloak-1",
+    "ido-app-postgres-1",
+    "ido-staging-frontend-1",
+    "ido-staging-backend-1",
+    "ido-staging-postgres-1",
+    "ido-staging-redis-1"
+  ],
+  "runningServicesShown": 26,
+  "relevantRunningServices": [
+    "ido-mobile-candidate-v1.service",
+    "ido-alipay-signer.service",
+    "cron.service",
+    "nginx.service",
+    "docker.service",
+    "containerd.service"
+  ],
+  "timersShown": 18,
+  "idoTimerVisible": false,
+  "recoveryServiceState": "unknown; running-services list is insufficient",
+  "effectiveConfigurationVerified": false,
+  "allWritersIdentified": false,
+  "allWritersStopped": false,
+  "livePurchaseFlowVerified": false,
+  "deploymentAuthorized": false,
+  "actionsThisTurn": {
+    "remoteCommandsExecutedByAgent": 0,
+    "businessWrites": 0,
+    "servicesStopped": 0,
+    "servicesRestarted": 0,
+    "mobileBuilds": 0
+  }
+}

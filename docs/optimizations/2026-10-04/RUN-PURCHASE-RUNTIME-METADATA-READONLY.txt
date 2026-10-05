@@ -1,0 +1,16 @@
+# 在 ido-staging-app-01 的服务器终端整段粘贴。仅查询元数据，不停服务，不读取环境变量或密钥。
+# 这一步核对启停归属、数据库网络和任务文件位置；不能单独证明已找齐所有写入者。
+date -u '+%Y-%m-%dT%H:%M:%SZ'
+hostname
+sudo -n systemctl show ido-mobile-candidate-v1.service ido-mobile-candidate-v1-recovery.service ido-alipay-signer.service --no-pager --property=Id,LoadState,ActiveState,SubState,FragmentPath,DropInPaths,Restart,Requires,After,Before,OnFailure,ExecMainPID
+for purchase_scope_id in $(sudo -n docker ps -aq --no-trunc); do
+  sudo -n docker inspect --type container --format '{{.Name}} id={{.Id}} image={{.Image}} running={{.State.Running}} restart={{.HostConfig.RestartPolicy.Name}} networkMode={{.HostConfig.NetworkMode}} networks={{range $name, $network := .NetworkSettings.Networks}}{{$name}} {{end}} ports={{json .HostConfig.PortBindings}}' "$purchase_scope_id"
+done
+sudo -n docker network inspect ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-app-data --format 'network={{.Name}} internal={{.Internal}} containers={{json .Containers}}'
+sudo -n sha256sum \
+  /srv/ido-mobile-candidate-v1/creation-repair-20261004-v1/ai-deployment-manifest.json \
+  /srv/ido-mobile-candidate-v1/creation-repair-20261004-v1/runtime/linux-runtime-template.json \
+  /srv/ido-mobile-candidate-v1/creation-repair-20261004-v1/runtime/linux-supervisor.py \
+  /srv/ido-mobile-candidate-v1/creation-repair-20261004-v1/runtime/linux-runner.py
+# 这里只列任务文件位置，不输出其中可能含密码的命令。目录缺失的报错也保留。
+sudo -n find /etc/crontab /etc/anacrontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /var/spool/cron -maxdepth 3 -type f -printf '%p\n'
