@@ -18,6 +18,10 @@ ROOT = Path(__file__).parents[2]
 spec = importlib.util.spec_from_file_location('worker', ROOT / 'ops/designer-orders/purchase-worker.py')
 W = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(W)
+spec = importlib.util.spec_from_file_location('readback', ROOT / 'ops/designer-orders/purchase-readback.py')
+R = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(R)
+SERVER = Path(os.environ.get('IDO_PURCHASE_TEST_SERVER', str(ROOT / 'server'))).resolve()
 NODE = 'sha256:9c96fb8fcf4925d03ea97d0005badb35c4231e0c514bb151b7e38c913e3b9d55'
 PG = 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94'
 PASSWORD = 'd' * 64
@@ -87,7 +91,7 @@ class PortablePipe(W.Pipe):
             raw = raw[os.write(self.writer, raw[:4096]):]
 
 
-class ContainerMigrationTests(unittest.TestCase):
+class ContainerFixture:
     @classmethod
     def setUpClass(cls):
         cls.db = None
@@ -149,7 +153,7 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
     @classmethod
     def node(cls, script):
         return docker(['run', '--rm', '--network', 'container:' + cls.db, '--read-only', '--cap-drop', 'ALL',
-                       '--security-opt', 'no-new-privileges', '--mount', f'type=bind,source={(ROOT / "server").as_posix()},target=/app/server,readonly', '--mount',
+                       '--security-opt', 'no-new-privileges', '--mount', f'type=bind,source={SERVER.as_posix()},target=/app/server,readonly', '--mount',
                        f'type=bind,source={(ROOT / "ops/designer-orders").as_posix()},target=/app/ops/designer-orders,readonly',
                        '--mount', f'type=bind,source={(ROOT / "ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql").as_posix()},target=/fixture.sql,readonly',
                        '--entrypoint', 'node', NODE, '--input-type=module', '--eval', script])
@@ -179,7 +183,7 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                        json.dumps(dict(user='synthetic', database='app_test'))]
         args = ['create', '-i', '--name', name, '--network', 'container:' + self.db, '--user', '1000:1000',
                 '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--restart', 'no',
-                '--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount', f'type=bind,source={(ROOT / "server").as_posix()},target=/app/server,readonly', '--mount',
+                '--log-driver', 'none', '--memory', '384m', '--pids-limit', '64', '--mount', f'type=bind,source={SERVER.as_posix()},target=/app/server,readonly', '--mount',
                 f'type=bind,source={(ROOT / "ops/designer-orders").as_posix()},target=/app/ops/designer-orders,readonly']
         for key, value in labels.items():
             args += ['--label', key + '=' + value]
@@ -191,6 +195,73 @@ try {await db.query(await readFile('/fixture.sql','utf8'));await applyPostgresMi
                     image=value['Image'], name=name, labels=labels, command=command, environment=value['Config']['Env'],
                     mounts={m['Destination']: dict(source=m['Source'], type=m['Type'], rw=m['RW']) for m in value['Mounts']})
 
+class ReadbackContainerTests(ContainerFixture, unittest.TestCase):
+    def test_bound_readback_observes_source_target_and_rejects_partial_or_drift(self):
+        # Real Docker/SQL/private input. Global lease and stopped-writer authorization
+        # remain synthetic here; this does not claim a production host composition.
+        common = types.SimpleNamespace(inspect=inspect,
+            canonical=lambda value: json.dumps(value, sort_keys=True, separators=(',', ':')).encode(),
+            docker=lambda args, raw=None, **_: docker(args, raw))
+        source = dict(containerId=self.db, image=PG, user='synthetic', database='app_test')
+        secrets = []
+        def credentials():
+            password = bytearray((PASSWORD+'\n').encode())
+            secrets.append(password)
+            return types.SimpleNamespace(execution_id=self.plan['executionId'],frame=lambda _:password,close=lambda:None)
+        def reader(mode='normal'):
+            binding=self.create_worker(mode)
+            plan=dict(self.plan)
+            if mode=='wrong-identity':plan['databaseIdentity']='e'*64
+            worker=types.SimpleNamespace(C=common,plan=plan,binding=binding,check=lambda:None,
+                journal=types.SimpleNamespace(plan_sha=binding['planSha256']),
+                spec={key:value for key,value in binding.items() if key!='containerId'})
+            return R.PurchaseReadback(worker,lambda _:dict(source),credentials)
+        readback=reader()
+        def snapshot():
+            return docker(['exec',self.db,'psql','-X','-qAt','-U','synthetic','-d','app_test','-c',
+                "select json_agg(t order by id) from app_schema_migrations t; select nspname from pg_namespace order by nspname;"])
+        def mutate(sql):
+            self.node(IMPORTS+"try{await db.query("+json.dumps(sql)+");}finally{await db.close();}")
+        initial=snapshot()
+        self.assertEqual(readback()['state'],'source')
+        self.assertEqual(snapshot(),initial)
+        with self.assertRaises(subprocess.CalledProcessError):reader('wrong-identity')()
+        self.assertEqual(snapshot(),initial)
+        mutate('create schema designer_cart;')
+        partial=snapshot()
+        with self.assertRaises(subprocess.CalledProcessError):readback()
+        self.assertEqual(snapshot(),partial)
+        mutate('drop schema designer_cart;')
+        # Exercise the real installation entry -> daemon-side stop -> bound reader.
+        path=self.folder/'bound-readback-journal.json'
+        path.write_text('null')
+        def cas(before,after):
+            self.assertEqual(json.loads(path.read_text()),before)
+            with path.open('w') as stream:
+                json.dump(after,stream);stream.flush();os.fsync(stream.fileno())
+        journal=types.SimpleNamespace(plan_sha=self.plan_sha,assert_lease=lambda:True,
+            read=lambda:json.loads(path.read_text()),compare_and_set=cas)
+        readback.worker.journal=journal
+        evidence=lambda:dict(planSha256=self.plan_sha,databaseIdentity=self.plan['databaseIdentity'],
+            backupSha256=self.plan['backupSha256'],configurationSha256=self.plan['configurationSha256'],
+            restoreReceiptSha256=self.plan['restoreReceiptSha256'],leaseHeld=True,windowValid=True,
+            admissionClosed=True,allWritersStopped=True,backupAfterStop=True,backupRestoreVerified=True,previousWorkerReaped=True)
+        result=W.run_verified_container(common,readback.worker.binding,journal,evidence,lambda:True,
+            lambda code,ended:readback()['state']=='target',credentials())
+        self.assertEqual(result,dict(status='purchase-complete',admissionOpened=False))
+        self.assertEqual(journal.read()['stage'],'purchase-complete')
+        complete=snapshot()
+        self.assertEqual(readback(),dict(state='target',databaseIdentity=self.plan['databaseIdentity'],admissionOpened=False))
+        self.assertEqual(snapshot(),complete)
+        mutate('alter table designer_cart.items alter column quantity drop not null;')
+        with self.assertRaises(subprocess.CalledProcessError):readback()
+        self.assertTrue(all(secret==bytearray(65) for secret in secrets))
+        remaining=docker(['container','ls','-aq','--filter','label=io.ido.purchase-migration.role=schema-readback',
+            '--filter','label=io.ido.purchase-migration.plan='+self.plan_sha])
+        self.assertEqual(remaining.strip(),b'')
+
+
+class ContainerMigrationTests(ContainerFixture, unittest.TestCase):
     def test_timeout_commit_loss_recovery_and_replay_with_real_coordinator(self):
         path = self.folder / 'journal.json'
         path.write_text('null')
