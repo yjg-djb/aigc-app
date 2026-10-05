@@ -31,6 +31,9 @@ const MerchantInventoryCenter=lazy(()=>import("../features/merchant/MerchantInve
 const MerchantProductVariantManager=lazy(()=>import("../features/catalog/MerchantProductVariantManager").then(module=>({default:module.MerchantProductVariantManager})));
 const MerchantProductImportPanel=lazy(()=>import("../features/catalog/MerchantProductImportPanel").then(module=>({default:module.MerchantProductImportPanel})));
 
+import { MerchantCommerceRulesFields } from "../features/catalog/MerchantCommerceRulesFields";
+import { EMPTY_COMMERCE_RULE_FORM, commerceRuleFormIssue, commerceRulePatch, readCommerceRuleForm, type CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
+
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
   sku: string;
@@ -119,6 +122,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [filter, setFilter] = useState<MerchantProductListStatus>("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
+  const [commerceRules, setCommerceRules] = useState<CommerceRuleForm>(EMPTY_COMMERCE_RULE_FORM);
+  const commerceIssue = commerceRuleFormIssue(commerceRules);
   const [loading, setLoading] = useState(true);
   const [loadingMore,setLoadingMore]=useState(false);
   const [nextCursor,setNextCursor]=useState<string|null>(null);
@@ -178,9 +183,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     base_price: Number(form.price || 0),
     currency: "CNY",
     customizable: form.customizable,
-    // This editor does not edit customization rules. Let PATCH preserve the
-    // current server rules instead of clearing them or replaying a stale copy.
-    ...(editing ? {} : { customization_schema: {} }),
+    // Untouched rules stay server-owned; explicit edits retain sibling schema fields.
+    ...commerceRulePatch(commerceRules, editing?.customization_schema),
     status,
     metadata: {
       material: form.material.trim() || "可选材质",
@@ -209,6 +213,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const startNew = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setCommerceRules({ ...EMPTY_COMMERCE_RULE_FORM });
     setCategoryAuthorityReady(false);
     setNotice("");
     setMode("form");
@@ -217,6 +222,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const startEdit = (product: MarketApiProduct) => {
     setEditing(product);
     setForm(productToForm(product));
+    setCommerceRules(readCommerceRuleForm(product.customization_schema));
     setCategoryAuthorityReady(false);
     setNotice("");
     setMode("form");
@@ -229,6 +235,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   };
 
   const saveProduct = async (status: ProductForm["status"]) => {
+    if (commerceIssue) { setNotice(commerceIssue); return; }
     if (status === "pending_review" && publishIssues.length) {
       setNotice(`暂不能提交审核，请补充：${publishIssues.join("、")}`);
       return;
@@ -397,6 +404,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
                 <Suspense fallback={<div role="status" aria-live="polite" className="col-span-2 flex min-h-11 items-center rounded-[14px] bg-slate-50 px-3 text-[11px] font-bold text-slate-500">正在准备平台商品分类</div>}><MerchantProductCategoryField categoryId={form.categoryId} categoryName={form.category} disabled={busy} onAuthorityChange={handleCategoryAuthorityChange} onChange={selection=>setForm(current=>({...current,category:selection.categoryName,categoryId:selection.categoryId}))}/></Suspense>
                 <input value={form.price} onChange={event => updateForm("price", event.target.value)} inputMode="decimal" placeholder="价格 *" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <select value={form.customizable ? "custom" : "direct"} onChange={event => updateForm("customizable", event.target.value === "custom")} className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200"><option value="custom">支持定制</option><option value="direct">仅直接购买</option></select>
+                <MerchantCommerceRulesFields value={commerceRules} disabled={busy || uploading} onChange={setCommerceRules} />
                 <input value={form.material} onChange={event => updateForm("material", event.target.value)} placeholder="材质" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <input value={form.size} onChange={event => updateForm("size", event.target.value)} placeholder="尺寸 / 规格" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <textarea value={form.description} onChange={event => updateForm("description", event.target.value)} placeholder="商品描述" className="col-span-2 h-20 resize-none rounded-[14px] bg-slate-50 p-3 text-[12px] outline-none ring-1 ring-slate-200" />
@@ -407,8 +415,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
               {editing?.status === "rejected" && editing.review_reason && <div className="mt-3 rounded-[14px] bg-rose-50 px-3 py-2.5 text-[10px] font-bold leading-4 text-rose-700">上次驳回原因：{editing.review_reason}</div>}
               {editing?.status === "pending_review" && <div className="mt-3 rounded-[14px] bg-indigo-50 px-3 py-2.5 text-[10px] font-bold leading-4 text-indigo-700">商品正在审核。若要修改内容，请先撤回为草稿；当前表单的修改会在点击“撤回并存草稿”时保存。</div>}
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button disabled={busy || uploading || !form.name.trim()} onClick={() => void saveProduct("draft")} className="h-11 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-40">{busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
-                <button disabled={busy || uploading || publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void saveProduct("pending_review")} className="h-11 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-35">{busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
+                <button disabled={busy || uploading || Boolean(commerceIssue) || !form.name.trim()} onClick={() => void saveProduct("draft")} className="h-11 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-40">{busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
+                <button disabled={busy || uploading || Boolean(commerceIssue) || publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void saveProduct("pending_review")} className="h-11 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-35">{busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
               </div>
             </section>
 

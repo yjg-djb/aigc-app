@@ -1,3 +1,4 @@
+import { parseDesignerCommerceRules } from "./designer-commerce-rules.ts";
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
@@ -254,6 +255,13 @@ export function normalizeProductMutation(body: Record<string,unknown>,current?: 
     customizable:payload.customizable===undefined ? current?.customizable!==false : payload.customizable===true,customization_schema:object(payload.customization_schema ?? current?.customization_schema),
     status:nextStatus,metadata:object(payload.metadata ?? current?.metadata),
   };
+  if (payload.customization_schema !== undefined && Object.hasOwn(normalized.customization_schema, "commerce_rules")) {
+    try { parseDesignerCommerceRules(normalized.customization_schema.commerce_rules); }
+    catch (error) {
+      if (!(error instanceof Error) || !["AI_DESIGNER_PURCHASE_RULES_INVALID", "AI_DESIGNER_PURCHASE_RULES_REQUIRED"].includes(String((error as Error & { code?: string }).code))) throw error;
+      throw productGovernanceError("定制计价规则无效：请选择有效方式、填写范围，费用须为 0 至 100000000 的整数分", 400, "PRODUCT_COMMERCE_RULES_INVALID");
+    }
+  }
   if (normalized.delivery_max_days<normalized.delivery_min_days) throw productGovernanceError("最长交付天数不能小于最短交付天数");
   if (normalized.cover_url && !HTTPS_PATTERN.test(normalized.cover_url)) throw productGovernanceError("商品主图必须使用 HTTPS 地址",400,"PRODUCT_URL_INVALID");
   if (nextStatus==="pending_review" && (!normalized.cover_url || normalized.base_price<=0 || !normalized.description)) throw productGovernanceError("提交审核前须填写主图、有效价格和商品描述",400,"PRODUCT_PUBLISH_INCOMPLETE");

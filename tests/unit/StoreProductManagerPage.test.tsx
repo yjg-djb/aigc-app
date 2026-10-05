@@ -87,6 +87,47 @@ describe("StoreProductManagerPage merchant product pagination",()=>{
     expect(catalog.updateMerchantProduct.mock.calls[1][1]).not.toHaveProperty("customization_schema");
   });
 
+  it.each(["included", "fixed", "disabled"] as const)("saves an explicit %s rule from the merchant form without dropping sibling settings", async mode => {
+    const current = { ...product("c2000000-0000-4000-8000-000000000002", "商家计价商品"), customization_schema: { printable_regions: ["front"] } };
+    catalog.listMerchantProducts.mockResolvedValue({ items: [current], next_cursor: null, has_more: false });
+    catalog.updateMerchantProduct.mockResolvedValue(current);
+    const user = userEvent.setup();
+    render(<StoreProductManagerPage store={{ id: current.store_id, name: "测试店", slug: "test", store_type: "merchant", status: "active" }} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} />);
+    await user.click(await screen.findByRole("button", { name: "编辑" }));
+    expect(screen.getByLabelText("定制购买方式")).toHaveValue("unconfigured");
+    await user.selectOptions(screen.getByLabelText("定制购买方式"), mode);
+    if (mode === "fixed") await user.type(screen.getByLabelText("每件定制费（元）"), "0.29");
+    await user.type(screen.getByLabelText(mode === "disabled" ? "暂停说明（选填）" : "定制范围（必填）"), "正面刻字");
+    await user.click(screen.getByRole("button", { name: "保存草稿" }));
+    expect(await screen.findByText("商品草稿已保存")).toBeInTheDocument();
+    expect(catalog.updateMerchantProduct.mock.calls[0][1]).toMatchObject({ customization_schema: { printable_regions: ["front"], commerce_rules: { version: 1, mode, fee_minor: mode === "fixed" ? 29 : 0, scope: "正面刻字" } } });
+    expect(catalog.updateMerchantProduct.mock.calls[0][2]).toBe(current.updated_at);
+  });
+
+  it("shows invalid fee inline, keeps inputs on failure, and retries the identical pricing intent", async () => {
+    const current = product("c2000000-0000-4000-8000-000000000002", "失败保留计价");
+    catalog.listMerchantProducts.mockResolvedValue({ items: [current], next_cursor: null, has_more: false });
+    catalog.updateMerchantProduct.mockRejectedValueOnce(new Error("规则保存结果未知")).mockResolvedValueOnce(current);
+    const user = userEvent.setup();
+    render(<StoreProductManagerPage store={{ id: current.store_id, name: "测试店", slug: "test", store_type: "merchant", status: "active" }} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} />);
+    await user.click(await screen.findByRole("button", { name: "编辑" }));
+    await user.selectOptions(screen.getByLabelText("定制购买方式"), "fixed");
+    const fee = screen.getByLabelText("每件定制费（元）");
+    await user.type(fee, "0.001");
+    expect(fee).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("最多两位小数");
+    expect(screen.getByRole("button", { name: "保存草稿" })).toBeDisabled();
+    expect(catalog.updateMerchantProduct).not.toHaveBeenCalled();
+    await user.clear(fee); await user.type(fee, "0.29");
+    await user.type(screen.getByLabelText("定制范围（必填）"), "正面刻字");
+    await user.click(screen.getByRole("button", { name: "保存草稿" }));
+    expect(await screen.findByText("规则保存结果未知")).toBeInTheDocument();
+    expect(fee).toHaveValue("0.29");
+    await user.click(screen.getByRole("button", { name: "保存草稿" }));
+    expect(await screen.findByText("商品草稿已保存")).toBeInTheDocument();
+    expect(catalog.updateMerchantProduct.mock.calls[1]).toEqual(catalog.updateMerchantProduct.mock.calls[0]);
+  });
+
   it("keeps continuation failures visible and retries with cross-page deduplication",async()=>{
     const first=product("c2000000-0000-4000-8000-000000000002","第一页商品"),second=product("c3000000-0000-4000-8000-000000000003","第二页商品");
     catalog.listMerchantProducts.mockResolvedValueOnce({items:[first],next_cursor:"cursor-one",has_more:true}).mockRejectedValueOnce(new Error("续页暂时失败，Trace ID: trace-page")).mockResolvedValueOnce({items:[first,second],next_cursor:null,has_more:false});

@@ -1,3 +1,4 @@
+import { parseDesignerCommerceRules } from "./designer-commerce-rules.ts";
 import { designerError } from "./designer-session.ts";
 
 /** Existing commerce_rules v1 semantics from ef2adace11d66c73fed461c524aafdec6326e512.
@@ -15,13 +16,7 @@ export function priceDesignerSelection(input: {
   };
   if (input.currency !== "CNY") throw designerError("PURCHASE_CURRENCY_UNSUPPORTED", 409);
   if (!Number.isSafeInteger(input.quantity) || input.quantity < 1 || input.quantity > 99) throw invalid();
-  if (input.rules == null) throw designerError("PURCHASE_RULES_REQUIRED", 409);
-  if (typeof input.rules !== "object" || Array.isArray(input.rules)) throw designerError("PURCHASE_RULES_INVALID", 409);
-  const rules = input.rules as Record<string, unknown>;
-  if (rules.version !== 1 || typeof rules.mode !== "string" || !["included", "fixed", "disabled"].includes(rules.mode) ||
-    !Number.isSafeInteger(rules.fee_minor) || Number(rules.fee_minor) < 0 || Number(rules.fee_minor) > 100_000_000 ||
-    (rules.mode !== "fixed" && rules.fee_minor !== 0) || typeof rules.scope !== "string" || rules.scope.length > 500 ||
-    (rules.mode !== "disabled" && !rules.scope.trim())) throw designerError("PURCHASE_RULES_INVALID", 409);
+  const rules = parseDesignerCommerceRules(input.rules);
   if (rules.mode === "disabled") throw designerError("PURCHASE_RULES_REQUIRED", 409);
   const rule = Object.freeze({ version: 1 as const, mode: rules.mode as "included" | "fixed", fee_minor: Number(rules.fee_minor), scope: rules.scope.trim() });
   const basePriceMinor = minor(input.basePrice), customizationFeeMinor = rule.fee_minor;
