@@ -1,0 +1,15 @@
+{
+  "kind": "requested_morning_summary_ready",
+  "summaryAtShanghai": "2026-10-05T08:00:37.170290+08:00",
+  "sourceCommit": "6e465d1e9fc2ee62dfe8e2cdccf103bde1d5914d",
+  "latestProductionCommit": "035a93bae3a3020335e0a7c8555b2466e1476d0e",
+  "documentationBeforeSummary": "bd2b00e79333e91cbf7c195411d454e93f6206f7",
+  "businessChecksRerunWhileWaiting": false,
+  "automationCreated": false,
+  "consumerPresentationChanged": false,
+  "packageBuilt": false,
+  "deployed": false,
+  "realPaymentOrRefundPerformed": false,
+  "completeProductAcceptance": false,
+  "notes": "Local authorized repair/verification and evidence completed; remaining real environment, native and public-publication conditions remain listed. This record does not claim all application features are complete."
+}
