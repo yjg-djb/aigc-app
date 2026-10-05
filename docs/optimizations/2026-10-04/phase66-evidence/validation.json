@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-06",
+  "timezone": "Asia/Shanghai",
+  "sourceCommit": "6dfeba16998bbefa03a57cf17e5a6d96b75e4b90",
+  "baselineCommit": "4b2790579a31f650468b3a035d2ec7856cf63712",
+  "checkpoint": "checkpoint/uiux-42-phase66-20261006",
+  "sourceFiles": {
+    "ops/designer-orders/purchase-session.py": {
+      "bytes": 7411,
+      "sha256": "3c6955d00b49545dcb4f7cbf177381112f146f7cd9a957e5d93789739b20000c"
+    },
+    "tests/ops/test_purchase_session.py": {
+      "bytes": 10256,
+      "sha256": "da38a5b22ccd0a96eff1e6cb79f019831399915717750150ba36494813c1992d"
+    }
+  },
+  "validation": [
+    {
+      "command": "python -B -m unittest test_purchase_session -v",
+      "tests": 11,
+      "exitCode": 0,
+      "seconds": 5.952
+    },
+    {
+      "command": "python -B -m unittest test_purchase_stop test_purchase_flow test_purchase_maintenance_journal -v",
+      "tests": 28,
+      "exitCode": 0,
+      "seconds": 1.336
+    }
+  ],
+  "totalUniqueTests": 39,
+  "cachedPythonImage": "782412e85d0f",
+  "network": "none",
+  "workspaceMount": "readonly",
+  "actualSharedJournalAndLock": true,
+  "actualPurchaseFlowAndStop": true,
+  "actualDatabaseTakeover": false,
+  "actualBackupEngine": false,
+  "actualMigrationWorker": false,
+  "liveSystemdTested": false,
+  "liveWriterInventoryVerified": false,
+  "currentHostLoaderSealed": false,
+  "serverChanges": 0,
+  "mobileBuilds": 0,
+  "imageBuilds": 0,
+  "businessFlowsTested": false
+}
