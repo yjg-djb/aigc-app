@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "kind": "source-review-candidate-not-deployment-manifest",
+  "baselineSourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+  "purchaseSourceCommit": "c4d0c8edb083b3564a5a9aaff46b3a0ec389ea12",
+  "files": [
+    {
+      "path": "server/api/routes/designer-order-intent-routes.ts",
+      "sha256": "213609a25bee6d47eec8c9598918861dd3318522e394c4c176684ba0b898b3d7"
+    },
+    {
+      "path": "server/api/routes/designer-purchase-routes.ts",
+      "sha256": "16c61af876224d5c094d3ee43b6798b054abbcaecef8e0f66cc38fd01e33f015"
+    },
+    {
+      "path": "server/candidates/designer-cart-service.ts",
+      "sha256": "af2af36b6251da182d240018a92811cd65447ae3fd537e4f44f5da93141d829f"
+    },
+    {
+      "path": "server/candidates/designer-order-intents-service.ts",
+      "sha256": "3d67514dd216c3c602a45a3fb807b699380f14ac86e21bcc76e9d0442c7fcdef"
+    },
+    {
+      "path": "server/candidates/designer-purchase-service.ts",
+      "sha256": "4a63324662cce09eb61f1bb2c49f9893da2d3d58152490acf00ebbc30ed88734"
+    },
+    {
+      "path": "server/candidates/designer-order-runtime.ts",
+      "sha256": "8ef01fc51b433cee163682fccf3004a1bda3fe1f3fa8b784f55d606537e616af"
+    },
+    {
+      "path": "server/candidates/designer-purchase-schema-check.ts",
+      "sha256": "91041fa3aac6fafc3ebe5aa196907bbc3ecd2e36a1fb30857a7fe9c1a34260c7"
+    },
+    {
+      "path": "server/candidates/designer-order-resource-check.ts",
+      "sha256": "c00d5ce3758f1fbb58bcf44fd589e94c7e24354c55b52f0ad85446d0b45e1aa9"
+    },
+    {
+      "path": "server/context/designer-commerce-rules.ts",
+      "sha256": "661925276779c9b83ece244cfcd236a03ef63ed8bbd7cdccd9ca327505b52ce5"
+    },
+    {
+      "path": "server/context/designer-purchase-price.ts",
+      "sha256": "a7d57ae7bc33cb087e5473f5f58ab176d2a74a294e12619c44a03fb1422dd44a"
+    },
+    {
+      "path": "server/context/designer-delivery-copy.ts",
+      "sha256": "5526f389d0525abbc924a0ac9bc8d1ec54d098f88a6950adbbf8adc55456bea5"
+    },
+    {
+      "path": "server/orchestration/designer-delivery-copy-service.ts",
+      "sha256": "881fdd0e84f20a93a6f3cf9f561222e0f0ab421ff3415b4138d83b6dd345526e"
+    },
+    {
+      "path": "server/storage/postgres/designer-cart-schema.ts",
+      "sha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-invalidation-schema.ts",
+      "sha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-source.ts",
+      "sha256": "2ed41f8c24c3e0122e18748164dc0b204311417fd061c9958bc9fce62888270d"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-version-repository.ts",
+      "sha256": "9ae572b4366d6d3907511b38313c7cd1d8c6227fdfe30ec8121fb84ebbfac625"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "sha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be"
+    }
+  ],
+  "databasePrerequisites": [
+    "exact 0138 ledger",
+    "structurally verified saved_work"
+  ],
+  "explicitOverlays": [
+    "saved_work_purchase",
+    "designer_cart",
+    "designer_order_invalidation"
+  ],
+  "unchangedDependencyFiles": [
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "limitations": [
+    "Reported baseline is not independently verified complete live source.",
+    "Merchant pricing/review Web delivery is separate and required; no automatic commerce_rules backfill.",
+    "No image, APP binary, deployment, payment, real AI, or live acceptance is performed.",
+    "Maintenance supervisor, backup/restore and runtime configuration binding remain required before live rollout."
+  ]
+}
