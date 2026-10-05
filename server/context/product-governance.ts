@@ -267,7 +267,7 @@ export function normalizeProductMutation(body: Record<string,unknown>,current?: 
   if (normalized.delivery_max_days<normalized.delivery_min_days) throw productGovernanceError("最长交付天数不能小于最短交付天数");
   if (normalized.cover_url && !HTTPS_PATTERN.test(normalized.cover_url)) throw productGovernanceError("商品主图必须使用 HTTPS 地址",400,"PRODUCT_URL_INVALID");
   if (nextStatus==="pending_review" && (!normalized.cover_url || normalized.base_price<=0 || !normalized.description)) throw productGovernanceError("提交审核前须填写主图、有效价格和商品描述",400,"PRODUCT_PUBLISH_INCOMPLETE");
-  const reviewedInputKeys=new Set(["sku","name","category","category_id","brand_id","ip_license_id","catalog_attributes","resource_type","description","cover_url","gallery","base_price","currency","customizable","customization_schema","metadata"]);
+  const reviewedInputKeys=new Set(["sku","name","category","category_id","brand_id","ip_license_id","catalog_attributes","resource_type","description","cover_url","gallery","base_price","currency","shipping_fee","customizable","customization_schema","metadata"]);
   if (current?.status==="pending_review" && nextStatus==="pending_review" && Object.keys(payload).some(key=>reviewedInputKeys.has(key))) throw productGovernanceError("待审核商品不能直接修改，请先撤回为草稿",409,"PRODUCT_REVIEW_LOCKED");
   return { idempotency_key,expected_updated_at:body.expected_updated_at ? String(body.expected_updated_at) : undefined,payload:normalized };
 }
