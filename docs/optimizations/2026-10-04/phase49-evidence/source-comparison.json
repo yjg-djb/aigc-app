@@ -1,0 +1,42 @@
+{
+  "localSourceCommit": "1422391cbcd8e0d3a502e889698cc58bd532c049",
+  "reportedSourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+  "files": [
+    {
+      "path": "server/candidates/designer-purchase-schema-check.ts",
+      "reportedSourceExists": false,
+      "reportedSourceLfSha256": null,
+      "localSourceLfSha256": "91041fa3aac6fafc3ebe5aa196907bbc3ecd2e36a1fb30857a7fe9c1a34260c7"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "reportedSourceExists": false,
+      "reportedSourceLfSha256": null,
+      "localSourceLfSha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be"
+    },
+    {
+      "path": "server/storage/postgres/designer-cart-schema.ts",
+      "reportedSourceExists": false,
+      "reportedSourceLfSha256": null,
+      "localSourceLfSha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-invalidation-schema.ts",
+      "reportedSourceExists": false,
+      "reportedSourceLfSha256": null,
+      "localSourceLfSha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216"
+    },
+    {
+      "path": "server/storage/postgres/confirmed-design-repository.ts",
+      "reportedSourceExists": true,
+      "reportedSourceLfSha256": "2af30b29af809c33484d47ff9ef896ead840730c2d9a0faf19f1eed6746ec3bb",
+      "localSourceLfSha256": "2af30b29af809c33484d47ff9ef896ead840730c2d9a0faf19f1eed6746ec3bb"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-source.ts",
+      "reportedSourceExists": true,
+      "reportedSourceLfSha256": "59dea00ce345316359455f1d452753590f624b459d29e1c4083a31a99faa5e16",
+      "localSourceLfSha256": "2ed41f8c24c3e0122e18748164dc0b204311417fd061c9958bc9fce62888270d"
+    }
+  ]
+}

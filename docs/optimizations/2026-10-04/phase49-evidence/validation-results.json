@@ -1,0 +1,102 @@
+{
+  "sourceCommit": "1422391cbcd8e0d3a502e889698cc58bd532c049",
+  "baseline": "d16b4dce97ffa9b3628df73786a386aefbd496d6",
+  "checkpoint": "checkpoint/uiux-42-phase49-20261005",
+  "checks": [
+    {
+      "label": "tests-before",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "tests/unit/product-governance-authorization.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 12.46,
+      "rawSha256": "172d9dc91e8258e1194b156c3a5407850c5b119f92e9d966b9fb89799a79f332"
+    },
+    {
+      "label": "tests-after",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "tests/unit/product-governance-authorization.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 9.15,
+      "rawSha256": "529da3db46005d1c6866ad38dee50f59ffd873d3afcabde507b77aad00a761a8"
+    },
+    {
+      "label": "types-after",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 34.99,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-after",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "src/app/components/StoreProductManagerPage.tsx",
+        "tests/unit/StoreProductManagerPage.test.tsx"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.94,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "guardrails-after",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.64,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f"
+    },
+    {
+      "label": "binding-after",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.16,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    }
+  ],
+  "regressionBefore": {
+    "failed": 7,
+    "passed": 35
+  },
+  "regressionAfter": {
+    "failed": 0,
+    "passed": 42
+  },
+  "mobileSourceChanged": false,
+  "jsxOrStylesChanged": false,
+  "deploymentPerformed": false,
+  "packageBuilds": 0,
+  "liveBusinessWrites": 0,
+  "remainingWarnings": [
+    "Two pre-existing mobile file responsibility thresholds."
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "evidenceKind": "manual transcription of user-provided terminal screenshot",
+  "screenshotSha256": "0a8c1dbe993e982df21a75abf7b87e688677276cc109171ee55a5193ae30fb3e",
+  "independentHostVerification": false,
+  "executedCommandBytesVerified": false,
+  "checkedAtReported": "2026-10-05T02:03:21.252010+00:00",
+  "scope": "designer_purchase_environment_inventory",
+  "status": "observed",
+  "databaseIdentityMatched": true,
+  "migrationLedger": "verified",
+  "extensions": [
+    {
+      "schema": "saved_work",
+      "presence": "present",
+      "structuralVerification": "not_checked"
+    },
+    {
+      "schema": "saved_work_purchase",
+      "presence": "absent",
+      "structuralVerification": "not_checked"
+    },
+    {
+      "schema": "designer_cart",
+      "presence": "absent",
+      "structuralVerification": "not_checked"
+    },
+    {
+      "schema": "designer_order_invalidation",
+      "presence": "absent",
+      "structuralVerification": "not_checked"
+    }
+  ],
+  "runtime": {
+    "matchesLastReportedImages": true,
+    "manifestSha256": "6a8197ee5ffe86b9a425dbceee22da1bc205086dca739f948fb1c2906245f817",
+    "reportedSourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+    "completeSourceProvenanceVerified": false,
+    "effectiveConfigurationVerified": false,
+    "images": {
+      "api": "sha256:105463b29ffd9ac87a4f7da77946a353d71eda2b6fb50dbbfcfe9755f351cd43",
+      "agent": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+      "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b"
+    }
+  },
+  "sampleInventory": {
+    "scope": "latest_200_confirmations_all_accounts_aggregate_only",
+    "status": "observed",
+    "counts": {
+      "sampledConfirmations": 14,
+      "matchingPrivateAsset": 1,
+      "merchantReference": 12,
+      "currentMerchantBasics": 12,
+      "stockPresent": 12,
+      "commerceRulesObject": 0,
+      "ownerHasAddress": 14
+    },
+    "userSpecific": false,
+    "purchaseEligibilityVerified": false
+  },
+  "sourceFiles": [
+    {
+      "path": "server/candidates/designer-purchase-schema-check.ts",
+      "status": "absent"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-purchase-schema.ts",
+      "status": "absent"
+    },
+    {
+      "path": "server/storage/postgres/designer-cart-schema.ts",
+      "status": "absent"
+    },
+    {
+      "path": "server/storage/postgres/designer-order-invalidation-schema.ts",
+      "status": "absent"
+    },
+    {
+      "path": "server/storage/postgres/confirmed-design-repository.ts",
+      "status": "observed",
+      "sha256": "2af30b29af809c33484d47ff9ef896ead840730c2d9a0faf19f1eed6746ec3bb"
+    },
+    {
+      "path": "server/storage/postgres/designer-purchase-source.ts",
+      "status": "observed",
+      "sha256": "59dea00ce345316359455f1d452753590f624b459d29e1c4083a31a99faa5e16"
+    }
+  ],
+  "observationIsAtomicAcrossProbes": false,
+  "releaseReady": false,
+  "businessFlowsTested": false,
+  "deviceAccepted": false,
+  "fullPurchaseSchemaVerified": false,
+  "businessWrites": 0,
+  "modelCalls": 0,
+  "mobileBuilds": 0,
+  "servicesRestarted": 0,
+  "limitations": [
+    "Counters are separate aggregate filters, not a per-user or per-product acceptance result.",
+    "No assertion that 13 works are lost or all catalog products lack pricing.",
+    "Namespace presence is not structural acceptance; ledger matching is not a full DDL audit.",
+    "The local merchant edit defect is reproduced; its contribution to these live missing rules is not proven."
+  ]
+}

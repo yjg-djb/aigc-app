@@ -1,0 +1,56 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+····························xxxxxxx·······
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  7 failed | 35 passed (42)
+   Start at  10:09:13
+   Duration  11.02s (transform 1.16s, setup 1.34s, import 1.67s, tests 7.21s, environment 3.78s)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > preserves server-owned customization and price rules when saving draft with included rules
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > preserves server-owned customization and price rules when saving pending_review with included rules
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > preserves server-owned customization and price rules when saving draft with fixed rules
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > preserves server-owned customization and price rules when saving pending_review with fixed rules
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > preserves server-owned customization and price rules when saving draft with disabled rules
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > preserves server-owned customization and price rules when saving pending_review with disabled rules
+AssertionError: expected { sku: undefined, …(15) } to not have property "customization_schema"
+
+- Expected:
+undefined
+
++ Received:
+{}
+
+ ❯ tests/unit/StoreProductManagerPage.test.tsx:67:64
+     65|     await user.click(screen.getByRole("button", { name: status === "dr…
+     66|     await waitFor(() => expect(catalog.updateMerchantProduct).toHaveBe…
+     67|     expect(catalog.updateMerchantProduct.mock.calls[0][1]).not.toHaveP…
+       |                                                                ^
+     68|     expect(catalog.updateMerchantProduct.mock.calls[0][1]).toMatchObje…
+     69|     expect(await screen.findByText(status === "draft" ? "商品草稿已保存" : "商…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  |ordinary| tests/unit/StoreProductManagerPage.test.tsx > StoreProductManagerPage merchant product pagination > keeps the same update intent and omits untouched rules when retrying an unknown result
+AssertionError: expected { sku: undefined, …(15) } to not have property "customization_schema"
+
+- Expected:
+undefined
+
++ Received:
+{}
+
+ ❯ tests/unit/StoreProductManagerPage.test.tsx:87:64
+     85|     expect(catalog.updateMerchantProduct).toHaveBeenCalledTimes(2);
+     86|     expect(catalog.updateMerchantProduct.mock.calls[1]).toEqual(catalo…
+     87|     expect(catalog.updateMerchantProduct.mock.calls[1][1]).not.toHaveP…
+       |                                                                ^
+     88|   });
+     89|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
