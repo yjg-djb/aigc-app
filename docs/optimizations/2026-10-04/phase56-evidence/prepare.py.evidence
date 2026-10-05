@@ -1,0 +1,87 @@
+from pathlib import Path
+import subprocess,json,hashlib,io,tarfile
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+base='277bd84b02adfa2719cbadf9a448665c9f24b8bd'
+source='c4d0c8edb083b3564a5a9aaff46b3a0ec389ea12'
+paths='''server/api/routes/designer-order-intent-routes.ts
+server/api/routes/designer-purchase-routes.ts
+server/candidates/designer-cart-service.ts
+server/candidates/designer-order-intents-service.ts
+server/candidates/designer-purchase-service.ts
+server/candidates/designer-order-runtime.ts
+server/candidates/designer-purchase-schema-check.ts
+server/candidates/designer-order-resource-check.ts
+server/context/designer-commerce-rules.ts
+server/context/designer-purchase-price.ts
+server/context/designer-delivery-copy.ts
+server/orchestration/designer-delivery-copy-service.ts
+server/storage/postgres/designer-cart-schema.ts
+server/storage/postgres/designer-order-invalidation-schema.ts
+server/storage/postgres/designer-purchase-source.ts
+server/storage/postgres/designer-purchase-version-repository.ts
+server/storage/postgres/saved-work-purchase-schema.ts'''.splitlines()
+def git(*args): return subprocess.check_output(['git',*args],cwd=root)
+candidate=root/'.tmp/phase56-purchase-candidate'
+candidate.mkdir(parents=True,exist_ok=False)
+archive=git('-c','core.autocrlf=false','archive',base,'server','tests/fixtures','ido-ai-engine/backend/migrations','package.json')
+with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+    tar.extractall(candidate,filter='data')
+entries=[]
+for path in paths:
+    data=git('show',source+':'+path)
+    (candidate/path).parent.mkdir(parents=True,exist_ok=True)
+    (candidate/path).write_bytes(data)
+    entries.append({'path':path,'sha256':hashlib.sha256(data).hexdigest()})
+manifest={'version':1,'kind':'source-review-candidate-not-deployment-manifest','baselineSourceCommit':base,'purchaseSourceCommit':source,'files':entries,'databasePrerequisites':['exact 0138 ledger','structurally verified saved_work'],'explicitOverlays':['saved_work_purchase','designer_cart','designer_order_invalidation'],'unchangedDependencyFiles':['package.json','pnpm-lock.yaml'],'limitations':['Reported baseline is not independently verified complete live source.','Merchant pricing/review Web delivery is separate and required; no automatic commerce_rules backfill.','No image, APP binary, deployment, payment, real AI, or live acceptance is performed.','Maintenance supervisor, backup/restore and runtime configuration binding remain required before live rollout.']}
+dest=root/'ops/designer-workspace/purchase-runtime-scope.json'
+dest.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+# Preserve the existing real service fixture, but give this business test its own database.
+original=(root/'tests/integration/designer-purchase-source-postgres.test.ts').read_text(encoding='utf-8')
+names=['Database','createPostgresDatabase','applyPostgresMigrations','managementAppRuntimeMigrations','createDesignerSessionService','createPostgresConfirmedDesignRepository','createPostgresPrivateResultRepository','resolveDesignerPurchaseSource','agentAppFixture','designerGuide','installDesignerPurchaseVersionCandidate','createDesignerPurchaseVersionRepository','installDesignerDeliveryJobsCandidate','installDesignerOrderDeliveriesCandidate','installDesignerOrderIntentsCandidate','IdentityPrincipal','createDesignerOrderRuntimeCandidate','installDesignerCart','installSavedWorkRetentionSchema','installSavedWorkPurchaseSchema','installDesignerOrderInvalidationSchema']
+imports=[line for line in original.splitlines() if line.startswith('import ') and any((' '+name in line or '{'+name in line) for name in names)]
+header='''// @vitest-environment node
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { beforeAll, afterAll, describe, expect, it } from "vitest";
+'''+ '\n'.join(imports)+'''
+const url = process.env.DESIGNER_TEST_DATABASE_URL;
+if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
+describe.skipIf(!url).sequential("purchase-only source compatibility", () => {
+  let database: Database, admin: Database;
+  const name = `purchase_scope_${randomUUID().replaceAll("-", "")}`, cleanups: (() => Promise<void>)[] = [];
+  beforeAll(async () => {
+    admin = createPostgresDatabase({ connectionString: url! });
+    await admin.query(`create database ${name}`);
+    const connection = new URL(url!); connection.pathname = `/${name}`;
+    database = createPostgresDatabase({ connectionString: connection.toString() });
+    await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
+    await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
+    await applyPostgresMigrations(database, managementAppRuntimeMigrations);
+    await installDesignerPurchaseVersionCandidate(database);
+    await installDesignerDeliveryJobsCandidate(database);
+    await installDesignerOrderDeliveriesCandidate(database);
+    await installDesignerOrderIntentsCandidate(database);
+    await installSavedWorkRetentionSchema(database);
+  }, 60000);
+  afterAll(async () => {
+    try { for (const close of cleanups.reverse()) await close(); }
+    finally { await database?.close(); if(admin) { try { await admin.query(`drop database if exists ${name}`); } finally { await admin.close(); } } }
+  });
+'''
+setup=original[original.index('  async function setup('):original.index('  async function workerSetup(')]
+helpers=original[original.index('  async function configureRules('):original.index('  it("serves authenticated purchase context')]
+principal=next(line for line in original.splitlines() if line.startswith('  const submissionPrincipal='))
+body=(Path(__file__).parent/'cases.ts').read_text(encoding='utf-8')
+test=header+setup+helpers+principal+'\n'+body+'\n});\n'
+testpath='tests/integration/designer-purchase-scope-postgres.test.ts'
+(root/testpath).write_text(test,encoding='utf-8')
+(candidate/testpath).parent.mkdir(parents=True,exist_ok=True)
+(candidate/testpath).write_text(test,encoding='utf-8')
+units=['designer-purchase-routes','designer-order-invalidation-routes','designer-purchase-price','designer-purchase-schema-check']
+for unit in units:
+    p='tests/unit/'+unit+'.test.ts'; target=candidate/p; target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes((root/p).read_bytes())
+(candidate/'vitest.config.mts').write_text('import { defineConfig } from "vitest/config"; export default defineConfig({ test: { environment: "node", include: ["tests/**/*.test.ts"], testTimeout: 30000, hookTimeout: 60000, fileParallelism: false } });\n',encoding='utf-8')
+(candidate/'tsconfig.json').write_text(json.dumps({'extends':'../../tsconfig.server.json','compilerOptions':{'tsBuildInfoFile':'./types.tsbuildinfo'},'include':['server/candidates/designer-order-runtime.ts','server/candidates/designer-order-resource-check.ts','tests/integration/designer-purchase-scope-postgres.test.ts']}),encoding='utf-8')
+print(json.dumps({'candidate':str(candidate),'patchFiles':len(entries)}))

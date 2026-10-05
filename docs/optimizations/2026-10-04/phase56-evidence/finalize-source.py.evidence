@@ -1,0 +1,33 @@
+from pathlib import Path
+import json,hashlib,subprocess,tarfile,io
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt');stage=Path(__file__).parent
+candidate=root/'.tmp/phase56-purchase-candidate'
+test='tests/integration/designer-purchase-scope-postgres.test.ts'
+for folder in [root,candidate]:
+ p=folder/test;s=p.read_text(encoding='utf-8').replace('Database, QueryExecutor','Database').replace('installDesignerOrderInvalidationSchema, verifyDesignerOrderInvalidationSchema','installDesignerOrderInvalidationSchema');p.write_text(s,encoding='utf-8')
+manifest=json.loads((root/'ops/designer-workspace/purchase-runtime-scope.json').read_text(encoding='utf-8'))
+def git(*args):return subprocess.check_output(['git',*args],cwd=root)
+base=manifest['baselineSourceCommit'];source=manifest['purchaseSourceCommit']
+patch={x['path']:x['sha256'] for x in manifest['files']}
+tracked=git('ls-tree','-r','--name-only',base,'server').decode().splitlines()
+with tarfile.open(fileobj=io.BytesIO(git('-c','core.autocrlf=false','archive',base,'server'))) as archive:
+ blobs={m.name:archive.extractfile(m).read() for m in archive if m.isfile()}
+expected_oids={row.split('\t',1)[1]:row.split('\t',1)[0].split()[-1] for row in git('ls-tree','-r',base,'server').decode().splitlines()}
+for path,data in blobs.items():
+ assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==expected_oids[path],path
+rows=[]
+for path in sorted(set(tracked)|set(patch)):
+ actual=(candidate/path).read_bytes();expected=git('show',source+':'+path) if path in patch else blobs[path]
+ if actual!=expected:
+  assert actual.replace(b'\r\n',b'\n')==expected.replace(b'\r\n',b'\n'),path
+  (candidate/path).write_bytes(expected);actual=expected
+ assert actual==expected,path
+ rows.append({'path':path,'sha256':hashlib.sha256(actual).hexdigest()})
+assert {p.relative_to(candidate).as_posix() for p in (candidate/'server').rglob('*') if p.is_file()}=={r['path'] for r in rows}
+dependencies=[]
+for path in manifest['unchangedDependencyFiles']:
+ b=git('show',base+':'+path);s=git('show',source+':'+path);assert b==s,path
+ dependencies.append({'path':path,'sha256':hashlib.sha256(b).hexdigest()})
+result={'baselineSourceCommit':base,'purchaseSourceCommit':source,'serverFileCount':len(rows),'selectedPatchCount':len(patch),'allServerBytesMatchedPinnedGitBlobs':True,'serverTreeListingSha256':hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(',',':')).encode()).hexdigest(),'unchangedDependencyFiles':dependencies,'testSha256':hashlib.sha256((root/test).read_bytes()).hexdigest(),'liveSourceProvenanceVerified':False,'deployed':False,'mobileBuilds':0,'realPayments':0}
+(stage/'source-verification.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+print(json.dumps(result,indent=2))

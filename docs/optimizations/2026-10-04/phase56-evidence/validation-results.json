@@ -1,0 +1,119 @@
+{
+  "sourceCommit": "a2361e5d0a0bedc48cf8b18a51f8997fed5c7a39",
+  "baselineCommit": "c4d0c8edb083b3564a5a9aaff46b3a0ec389ea12",
+  "results": [
+    {
+      "name": "hybrid-first",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\vitest\\vitest.mjs",
+        "run",
+        "--config",
+        "vitest.config.mts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase56-purchase-candidate",
+      "exitCode": 0,
+      "rawSha256": "1f72d6f0470768f0d96101973f3acca3d913c79e94279c18cd589aadaa5b3875",
+      "elapsedSeconds": 23.76
+    },
+    {
+      "name": "hybrid-types-first",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\typescript\\bin\\tsc",
+        "--noEmit",
+        "-p",
+        "tsconfig.json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase56-purchase-candidate",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 6.04
+    },
+    {
+      "name": "current-first",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-scope-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "1b0678e56a45ef5fbe264b1c7f5d95eb35266303ac4b9f5cf2bcae88d16c727c",
+      "elapsedSeconds": 25.74
+    },
+    {
+      "name": "lint-first",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "tests/integration/designer-purchase-scope-postgres.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "ffc149858caeedcca93c8aae1b3f4fad5092707783090d9778ca1a45790aa408",
+      "elapsedSeconds": 2.54
+    },
+    {
+      "name": "hybrid-final",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\vitest\\vitest.mjs",
+        "run",
+        "--config",
+        "vitest.config.mts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase56-purchase-candidate",
+      "exitCode": 0,
+      "rawSha256": "f0854477021c7978c3e79947a8c09deb331db083aa45a9f58692e33319851a13",
+      "elapsedSeconds": 24.69
+    },
+    {
+      "name": "hybrid-types-final",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\typescript\\bin\\tsc",
+        "--noEmit",
+        "-p",
+        "tsconfig.json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase56-purchase-candidate",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 7.76
+    },
+    {
+      "name": "lint-final",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "tests/integration/designer-purchase-scope-postgres.test.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 2.99
+    }
+  ],
+  "uniqueTests": 84,
+  "newBusinessCases": 3,
+  "currentSourceComparisonCases": 3,
+  "testCountNote": "84 includes the same 3 cases also run on current source; do not add them again.",
+  "initialFindings": [
+    "Two unused test imports removed; no lint suppressions.",
+    "Windows Git archive converted baseline LF to CRLF; final candidate server files restored and checked against exact Git blobs, then retested."
+  ],
+  "liveMutations": 0,
+  "mobileBuilds": 0,
+  "realPayments": 0,
+  "syntheticDependencies": [
+    "identity principal and preflight",
+    "AI model output",
+    "private object storage HTTP fixture",
+    "merchant pricing inputs"
+  ]
+}

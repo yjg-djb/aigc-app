@@ -1,0 +1,10 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/phase56-purchase-candidate
+
+····················································································
+
+ Test Files  5 passed (5)
+      Tests  84 passed (84)
+   Start at  12:59:00
+   Duration  23.37s (transform 2.72s, setup 0ms, import 3.98s, tests 17.49s, environment 1ms)
+

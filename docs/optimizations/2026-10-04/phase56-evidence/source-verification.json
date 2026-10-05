@@ -1,0 +1,23 @@
+{
+  "baselineSourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+  "purchaseSourceCommit": "c4d0c8edb083b3564a5a9aaff46b3a0ec389ea12",
+  "serverFileCount": 535,
+  "selectedPatchCount": 17,
+  "allServerBytesMatchedPinnedGitBlobs": true,
+  "serverTreeListingSha256": "ab80626d3a97b39d35b1d259b50bfe943fe857921f64921086f965e4b5d3bf89",
+  "unchangedDependencyFiles": [
+    {
+      "path": "package.json",
+      "sha256": "d1e8187d6611cb14c33fa125a597678f39771e8903b6efb4856c9bdc3a889e62"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "f17e3464e06d3868d050a4440bab52ad40470757efea5dc340a23b55f46d863f"
+    }
+  ],
+  "testSha256": "76269b639fbe0976f613202c7c37df62139e60d3246a96ee685b222bcf425242",
+  "liveSourceProvenanceVerified": false,
+  "deployed": false,
+  "mobileBuilds": 0,
+  "realPayments": 0
+}

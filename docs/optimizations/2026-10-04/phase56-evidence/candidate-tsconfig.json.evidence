@@ -1,0 +1,1 @@
+{"extends": "../../tsconfig.server.json", "compilerOptions": {"tsBuildInfoFile": "./types.tsbuildinfo"}, "include": ["server/candidates/designer-order-runtime.ts", "server/candidates/designer-order-resource-check.ts", "tests/integration/designer-purchase-scope-postgres.test.ts"]}

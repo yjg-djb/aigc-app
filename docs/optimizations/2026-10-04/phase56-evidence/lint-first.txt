@@ -1,0 +1,7 @@
+
+C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\integration\designer-purchase-scope-postgres.test.ts
+   7:25  warning  'QueryExecutor' is defined but never used                          @typescript-eslint/no-unused-vars
+  27:50  warning  'verifyDesignerOrderInvalidationSchema' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+
