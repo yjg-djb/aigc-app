@@ -1,0 +1,162 @@
+{
+  "sourceCommit": "badf36a46d2238a7d8a3d79b1f7cb69a8cd29a0a",
+  "results": [
+    {
+      "name": "baseline",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-scope-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "rawSha256": "f3e654c350f92c403fca70c63b546472e1e1c2afe36858ceb88639f084710806",
+      "elapsedSeconds": 20.55
+    },
+    {
+      "name": "baseline-corrected-fixture",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-scope-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 1,
+      "rawSha256": "963c8950cec546c316c39619b93d6cf47d7b02f7d0715743497f6c814dd80e34",
+      "elapsedSeconds": 26.55
+    },
+    {
+      "name": "current-final",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/designer-purchase-scope-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "0f72c920a542a2965d6af49f675e0c4a2bf7551b13cc79aafbca5595681f36a6",
+      "elapsedSeconds": 26.74
+    },
+    {
+      "name": "hybrid-tests-final",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\vitest\\vitest.mjs",
+        "run",
+        "--config",
+        "vitest.config.mts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase57-purchase-pricing-candidate",
+      "exitCode": 0,
+      "rawSha256": "5e2aff4b2eed4b9addae7b93b56c373fffcbfdc5a9f84dd9fed43dd876d569f6",
+      "elapsedSeconds": 28.47
+    },
+    {
+      "name": "hybrid-pinned-final",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\vitest\\vitest.mjs",
+        "run",
+        "--config",
+        "vitest.config.mts",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase57-purchase-pricing-candidate",
+      "exitCode": 0,
+      "rawSha256": "b591719705bd2f6db0e82ab4c817ee117f9dd40291a8090857e5c7559cfec9cf",
+      "elapsedSeconds": 31.18
+    },
+    {
+      "name": "hybrid-types-final",
+      "command": [
+        "node",
+        "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\node_modules\\typescript\\bin\\tsc",
+        "--noEmit",
+        "-p",
+        "tsconfig.json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\phase57-purchase-pricing-candidate",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 5.72
+    },
+    {
+      "name": "units-final",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/unit/merchant-commerce-rules.test.ts",
+        "tests/unit/product-review-commerce.test.ts",
+        "tests/unit/product-governance-authorization.test.ts",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "tests/unit/PlatformProductReviewPage.test.tsx",
+        "--reporter=dot"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "a486cab3c03a0e22b9b9bc6fef56c6e8a2573d12c2e38a3403c1a55a0335d60b",
+      "elapsedSeconds": 12.14
+    },
+    {
+      "name": "lint-final",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "tests/integration/designer-purchase-scope-postgres.test.ts",
+        "server/context/product-governance.ts",
+        "server/storage/postgres/product-governance-repository.ts"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 2.01
+    },
+    {
+      "name": "server-types-final",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "-p",
+        "tsconfig.server.json"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsedSeconds": 5.3
+    },
+    {
+      "name": "architecture-final",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "cwd": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt",
+      "exitCode": 0,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870",
+      "elapsedSeconds": 0.23
+    }
+  ],
+  "newBusinessCases": 6,
+  "businessCasesTotal": 9,
+  "candidatePassed": 149,
+  "currentManagementUnitAndDOMPassed": 86,
+  "uniqueTests": 176,
+  "deduplication": "149 candidate tests + 27 DOM-only tests; 59 unit tests and 9 business cases rerun on current source are not counted twice.",
+  "initialFailures": [
+    "New fixture reused UUID parameter as text without explicit cast; corrected fixture only.",
+    "Corrected baseline: 7 passed, pending freight HTTP returned 200 instead of 409; business defect reproduced."
+  ],
+  "currentBusinessPassed": 9,
+  "deploymentPerformed": false,
+  "realPayments": 0,
+  "mobileBuilds": 0
+}

@@ -1,0 +1,10 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/phase57-purchase-pricing-candidate
+
+·····················································································································································
+
+ Test Files  8 passed (8)
+      Tests  149 passed (149)
+   Start at  13:29:47
+   Duration  29.75s (transform 2.53s, setup 0ms, import 4.02s, tests 22.30s, environment 2ms)
+

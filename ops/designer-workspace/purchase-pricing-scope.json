@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "kind": "pricing-companion-source-review-not-deployment-manifest",
+  "sourceCommit": "badf36a46d2238a7d8a3d79b1f7cb69a8cd29a0a",
+  "purchaseRuntimeScope": {
+    "path": "ops/designer-workspace/purchase-runtime-scope.json",
+    "sha256": "7a037b12176c5cc1e6493daa4d10e26d431af93c8379ec4e85b1330dd5205a1d"
+  },
+  "serverFiles": [
+    {
+      "path": "server/context/product-governance.ts",
+      "sha256": "e2f4376cd03e20e11883e666209c8a242aae61991359b9eee9658fcae70da5a5"
+    },
+    {
+      "path": "server/context/product-review-commerce.ts",
+      "sha256": "d2db1d8fff4d02b3faded9c878620551e29f25cb7f7fe85cc11d5315b72b4a17"
+    },
+    {
+      "path": "server/storage/postgres/product-governance-repository.ts",
+      "sha256": "fbaf902c30bb0864c065bbb61210e811479d2efe57b22860628abd85d0c40367"
+    },
+    {
+      "path": "server/storage/memory/product-governance-repository.ts",
+      "sha256": "a8c5f98c30d4262ca44e39c2f2ee3cca5aa878f55e87132b1be02a1cada92782"
+    }
+  ],
+  "webSourceFiles": [
+    {
+      "path": "src/app/components/StoreProductManagerPage.tsx",
+      "sha256": "c5575ec52c2e96bc48ed6348a37a1abd9962da28c554a7d07ad3efc6e1611c63"
+    },
+    {
+      "path": "src/app/features/catalog/MerchantCommerceRulesFields.tsx",
+      "sha256": "ecb3d44c412f4e44abe31a68a2f90dfddf53c670b50818deda53e48ee11192a2"
+    },
+    {
+      "path": "src/app/features/catalog/merchantCommerceRules.ts",
+      "sha256": "db46ae6772f23123925725779cb93be04d074bef612d01b161ca9b5b8077fc34"
+    },
+    {
+      "path": "src/app/features/catalog/ProductReviewCommerceSection.tsx",
+      "sha256": "aee07c3f15a6d4cc514a7680b83c9e31e830b0920830fdc4c0fd8a239588e9ab"
+    },
+    {
+      "path": "src/app/features/catalog/ProductReviewQueueSections.tsx",
+      "sha256": "342f795483966cfe169df0c5894b40c592e22d5dc95dba2abde600d072ad8d63"
+    },
+    {
+      "path": "src/app/features/catalog/productReviewCommerce.ts",
+      "sha256": "44abe0fafa0af6a3788af72ee4d30a0184e202a2403246e0e7904b16050c2ba6"
+    },
+    {
+      "path": "src/app/features/catalog/types.ts",
+      "sha256": "913b980e08593d338595a7b0eaa3d1fc6772ac783ca7c2fbb40c7b9ada6659f5"
+    }
+  ],
+  "combinedServerPatchCount": 21,
+  "databaseOverlaysAddedByThisCompanion": [],
+  "limitations": [
+    "Web source list identifies the pricing feature; it is not a sealed complete Web bundle.",
+    "Compatibility tests use synthetic identities, AI output and private object storage; real PostgreSQL and HTTP.",
+    "No live source provenance, configuration, backup/restore or deployment acceptance is claimed.",
+    "The original three purchase overlays and verified saved_work remain required.",
+    "No merchant prices are backfilled and no mobile or server image is built."
+  ]
+}

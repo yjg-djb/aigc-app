@@ -1,0 +1,20 @@
+from pathlib import Path
+import json,subprocess,io,tarfile,hashlib
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt');stage=Path(__file__).parent
+candidate=root/'.tmp/phase57-purchase-pricing-candidate';candidate.mkdir(exist_ok=False)
+manifest=json.loads((root/'ops/designer-workspace/purchase-runtime-scope.json').read_text(encoding='utf-8'))
+def git(*args):return subprocess.check_output(['git',*args],cwd=root)
+with tarfile.open(fileobj=io.BytesIO(git('-c','core.autocrlf=false','archive',manifest['baselineSourceCommit'],'server','tests/fixtures','ido-ai-engine/backend/migrations','package.json'))) as tar:tar.extractall(candidate,filter='data')
+for item in manifest['files']:
+ data=git('show',manifest['purchaseSourceCommit']+':'+item['path']);assert hashlib.sha256(data).hexdigest()==item['sha256'];p=candidate/item['path'];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+files=['server/context/product-governance.ts','server/context/product-review-commerce.ts','server/storage/postgres/product-governance-repository.ts','server/storage/memory/product-governance-repository.ts','src/app/features/catalog/merchantCommerceRules.ts','src/app/features/catalog/productReviewCommerce.ts','tests/integration/designer-purchase-scope-postgres.test.ts']
+files+=['tests/unit/'+name+'.test.ts' for name in ['designer-purchase-routes','designer-order-invalidation-routes','designer-purchase-price','designer-purchase-schema-check','merchant-commerce-rules','product-review-commerce','product-governance-authorization']]
+for path in files:
+ p=candidate/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((root/path).read_bytes())
+(candidate/'vitest.config.mts').write_text('import { defineConfig } from "vitest/config"; export default defineConfig({ test: { environment: "node", include: ["tests/**/*.test.ts"], testTimeout: 30000, hookTimeout: 60000, fileParallelism: false } });\n',encoding='utf-8')
+(candidate/'tsconfig.json').write_text(json.dumps({'extends':'../../tsconfig.server.json','compilerOptions':{'tsBuildInfoFile':'./types.tsbuildinfo'},'include':['server/candidates/designer-order-runtime.ts','server/candidates/designer-order-resource-check.ts','tests/integration/designer-purchase-scope-postgres.test.ts']}),encoding='utf-8')
+runner=stage/'run.py';s=runner.read_text(encoding='utf-8').replace('phase56-purchase-candidate','phase57-purchase-pricing-candidate')
+s=s.replace("'architecture':['node','scripts/check-architecture.mjs']", "'architecture':['node','scripts/check-architecture.mjs'],\n 'server-types':['node','node_modules/typescript/bin/tsc','--noEmit','-p','tsconfig.server.json'],\n 'units':['node','node_modules/vitest/vitest.mjs','run','tests/unit/merchant-commerce-rules.test.ts','tests/unit/product-review-commerce.test.ts','tests/unit/product-governance-authorization.test.ts','tests/unit/StoreProductManagerPage.test.tsx','tests/unit/PlatformProductReviewPage.test.tsx','--reporter=dot']")
+s=s.replace("'lint':['node','node_modules/eslint/bin/eslint.js','tests/integration/designer-purchase-scope-postgres.test.ts']", "'lint':['node','node_modules/eslint/bin/eslint.js','tests/integration/designer-purchase-scope-postgres.test.ts','server/context/product-governance.ts','server/storage/postgres/product-governance-repository.ts']")
+runner.write_text(s,encoding='utf-8')
+print(candidate)

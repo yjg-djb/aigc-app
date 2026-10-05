@@ -1,0 +1,4 @@
+from pathlib import Path
+p=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/tests/integration/designer-purchase-scope-postgres.test.ts')
+s=p.read_text(encoding='utf-8').replace("values($1,$2,'计价测试店',$1", "values($1::uuid,$2::uuid,'计价测试店',$1").replace("values($1,'服装',$1)","values($1::uuid,'服装',$1)")
+p.write_text(s,encoding='utf-8')

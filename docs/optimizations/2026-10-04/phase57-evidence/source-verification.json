@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "badf36a46d2238a7d8a3d79b1f7cb69a8cd29a0a",
+  "baselineSourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+  "purchaseSourceCommit": "c4d0c8edb083b3564a5a9aaff46b3a0ec389ea12",
+  "serverFileCount": 536,
+  "combinedPatchFiles": 21,
+  "allServerFilesMatchedPinnedSources": true,
+  "serverTreeListingSha256": "6f3412cd1ab12effaebb27957fd495925500d294ef4618c7961e55e1d459bafd",
+  "businessTestSha256": "40bf88020d583f566537e80226e345aca1db8df17efaf4636ae71f837f8a09c0",
+  "liveSourceVerified": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0
+}

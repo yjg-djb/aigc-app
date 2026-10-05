@@ -1,0 +1,60 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+···xxxxx
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 3 passed (8)
+   Start at  13:21:19
+   Duration  19.73s (transform 2.65s, setup 350ms, import 3.32s, tests 15.78s, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/designer-purchase-scope-postgres.test.ts > purchase-only source compatibility > carries merchant fixed pricing through HTTP review into the consumer quote
+ FAIL  |ordinary| tests/integration/designer-purchase-scope-postgres.test.ts > purchase-only source compatibility > carries merchant included pricing through HTTP review into the consumer quote
+ FAIL  |ordinary| tests/integration/designer-purchase-scope-postgres.test.ts > purchase-only source compatibility > carries merchant disabled pricing through HTTP review into the consumer quote
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ merchantPricing tests/integration/designer-purchase-scope-postgres.test.ts:206:9
+ ❯ tests/integration/designer-purchase-scope-postgres.test.ts:244:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |ordinary| tests/integration/designer-purchase-scope-postgres.test.ts > purchase-only source compatibility > locks freight while awaiting review, including a stale caller bypassing service normalization
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ merchantPricing tests/integration/designer-purchase-scope-postgres.test.ts:206:9
+ ❯ tests/integration/designer-purchase-scope-postgres.test.ts:261:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |ordinary| tests/integration/designer-purchase-scope-postgres.test.ts > purchase-only source compatibility > requires a new review for changed pricing and preserves rules during a name-only edit
+error: inconsistent types deduced for parameter $1
+ ❯ ../../f53f/app-ui-opt/node_modules/.pnpm/pg-pool@3.14.0_pg@8.16.3/node_modules/pg-pool/index.js:45:11
+ ❯ PostgresDatabase.query server/storage/postgres/database.ts:126:20
+    124|     parameters: readonly unknown[] = [],
+    125|   ): Promise<DatabaseQueryResult<Row>> {
+    126|     const result = await this.#pool.query<QueryResultRow>(statement, […
+       |                    ^
+    127|     return mapQueryResult<Row>(result);
+    128|   }
+ ❯ merchantPricing tests/integration/designer-purchase-scope-postgres.test.ts:206:9
+ ❯ tests/integration/designer-purchase-scope-postgres.test.ts:272:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+

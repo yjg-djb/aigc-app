@@ -1,0 +1,19 @@
+from pathlib import Path
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+for path in ['server/context/product-governance.ts','server/storage/postgres/product-governance-repository.ts']:
+ p=root/path;s=p.read_text(encoding='utf-8');old='"gallery","base_price","currency","customizable","customization_schema","metadata"]';new='"gallery","base_price","currency","shipping_fee","customizable","customization_schema","metadata"]';assert s.count(old)==1,(path,s.count(old));s=s.replace(old,new);p.write_text(s,encoding='utf-8')
+p=root/'tests/integration/designer-purchase-scope-postgres.test.ts';s=p.read_text(encoding='utf-8')
+s=s.replace('it("locks freight while awaiting review, including a stale caller bypassing service normalization", async () => {','it.each(["http", "repository"] as const)("locks freight while awaiting review through %s and allows a newly submitted version", async entry => {')
+s=s.replace('      expect(await management.request("store", `/api/merchant/products/${created.id}`, "PATCH", { shipping_fee: 99, expected_updated_at: created.updated_at, idempotency_key: randomUUID() }, 409))','      if (entry === "http") expect(await management.request("store", `/api/merchant/products/${created.id}`, "PATCH", { shipping_fee: 99, expected_updated_at: created.updated_at, idempotency_key: randomUUID() }, 409))')
+s=s.replace('      await expect(management.repository.updateProduct(', '      if (entry === "repository") await expect(management.repository.updateProduct(')
+s=s.replace('      expect(await management.approve(created)).toMatchObject({ shipping_fee: 2.5, status: "active" });','''      const draft = await management.request("store", `/api/merchant/products/${created.id}`, "PATCH", { status: "draft", shipping_fee: 5, expected_updated_at: current.updated_at, idempotency_key: randomUUID() }) as MerchantProduct;
+      const resubmitted = await management.request("store", `/api/merchant/products/${created.id}`, "PATCH", { status: "pending_review", expected_updated_at: draft.updated_at, idempotency_key: randomUUID() }) as MerchantProduct;
+      expect(resubmitted.current_review_version_id).not.toBe(created.current_review_version_id);
+      await management.approve(created, 409);
+      expect(await management.approve(resubmitted)).toMatchObject({ shipping_fee: 5, status: "active" });
+      const t = await setup(true, { store: management.store, product: created.id }), http = await httpFor(t);
+      try {
+        const version = await createDesignerPurchaseVersionRepository(database).capture(t.h.userId, t.choice);
+        expect(await http.post("purchase-quote", { designVersionId: version.designVersionId, variantId: null, quantity: 1 })).toMatchObject({ quote: { shippingFeeMinor: 500, totalMinor: 1529 } });
+      } finally { await http.close(); }''')
+p.write_text(s,encoding='utf-8')

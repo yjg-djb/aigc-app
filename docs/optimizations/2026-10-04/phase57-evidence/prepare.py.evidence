@@ -1,0 +1,18 @@
+from pathlib import Path
+import subprocess,json,hashlib,tarfile,io
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt'); stage=Path(__file__).parent
+test=root/'tests/integration/designer-purchase-scope-postgres.test.ts'
+s=test.read_text(encoding='utf-8')
+imports='''import { createProductGovernanceService } from "../../server/orchestration/product-governance-service.ts";
+import { createPostgresProductGovernanceRepository } from "../../server/storage/postgres/product-governance-repository.ts";
+import { createPostgresPlatformGovernanceRepository } from "../../server/storage/postgres/platform-governance-repository.ts";
+import { createProductGovernanceRoutes } from "../../server/api/routes/product-governance-routes.ts";
+import { managementAccountId } from "../../server/context/management-account.ts";
+import type { MerchantProduct, ProductReviewQueueItem } from "../../server/context/product-governance.ts";
+import { readJsonBody, send, sendError } from "../../server/api/http.mjs";
+import { commerceRulePatch } from "../../src/app/features/catalog/merchantCommerceRules.ts";
+import { readProductReviewCommerce } from "../../src/app/features/catalog/productReviewCommerce.ts";
+'''
+s=s.replace('const url = process.env.DESIGNER_TEST_DATABASE_URL;',imports+'const url = process.env.DESIGNER_TEST_DATABASE_URL;')
+s=s.rstrip();assert s.endswith('});');s=s[:-3]+(stage/'cases.ts').read_text(encoding='utf-8')+'\n});\n';test.write_text(s,encoding='utf-8')
+print('test appended')

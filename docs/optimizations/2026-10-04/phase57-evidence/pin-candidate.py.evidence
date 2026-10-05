@@ -1,0 +1,7 @@
+from pathlib import Path
+import subprocess
+root=Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt');candidate=root/'.tmp/phase57-purchase-pricing-candidate'
+paths=['server/context/product-governance.ts','server/context/product-review-commerce.ts','server/storage/postgres/product-governance-repository.ts','server/storage/memory/product-governance-repository.ts','src/app/features/catalog/merchantCommerceRules.ts','src/app/features/catalog/productReviewCommerce.ts']
+for path in paths:
+ expected=subprocess.check_output(['git','show','HEAD:'+path],cwd=root);p=candidate/path;actual=p.read_bytes();assert actual.replace(b'\r\n',b'\n')==expected.replace(b'\r\n',b'\n');p.write_bytes(expected)
+print('Pinned candidate source files to committed bytes')

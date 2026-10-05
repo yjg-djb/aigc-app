@@ -1,0 +1,31 @@
+
+ RUN  v4.1.10 C:/Users/pp/.codex/worktrees/ce29/app-ui-opt
+
+······x·
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  13:22:31
+   Duration  25.50s (transform 2.30s, setup 449ms, import 2.89s, tests 21.76s, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ordinary| tests/integration/designer-purchase-scope-postgres.test.ts > purchase-only source compatibility > locks freight while awaiting review, including a stale caller bypassing service normalization
+AssertionError: expected { status: 200, body: { …(34) } } to match object { status: 409 }
+(35 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "status": 409,
++   "status": 200,
+  }
+
+ ❯ Object.request tests/integration/designer-purchase-scope-postgres.test.ts:229:56
+
+ ❯ tests/integration/designer-purchase-scope-postgres.test.ts:264:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
