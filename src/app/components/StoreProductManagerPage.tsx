@@ -178,7 +178,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     base_price: Number(form.price || 0),
     currency: "CNY",
     customizable: form.customizable,
-    customization_schema: {},
+    // This editor does not edit customization rules. Let PATCH preserve the
+    // current server rules instead of clearing them or replaying a stale copy.
+    ...(editing ? {} : { customization_schema: {} }),
     status,
     metadata: {
       material: form.material.trim() || "可选材质",

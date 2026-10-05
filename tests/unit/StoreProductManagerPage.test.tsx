@@ -10,6 +10,9 @@ vi.mock("../../src/app/features/catalog/api",()=>catalog);
 vi.mock("../../src/app/features/merchant/MerchantManufacturingPanel",()=>({MerchantManufacturingPanel:()=>null}));
 vi.mock("../../src/app/features/merchant/MerchantInventoryCenter",()=>({MerchantInventoryCenter:()=>null}));
 
+import { normalizeProductMutation,type MerchantProduct } from "../../server/context/product-governance";
+import { priceDesignerSelection } from "../../server/context/designer-purchase-price";
+
 import { StoreProductManagerPage } from "../../src/app/components/StoreProductManagerPage";
 
 configure({asyncUtilTimeout:5000});
@@ -20,6 +23,69 @@ const category={id:"ca000000-0000-4000-8000-000000000001",parent_id:null,name:"�
 
 describe("StoreProductManagerPage merchant product pagination",()=>{
   beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();catalog.listMerchantProductVariants.mockResolvedValue({items:[],next_cursor:null,has_more:false});catalog.listMerchantProducts.mockResolvedValue({items:[],next_cursor:null,has_more:false});catalog.listProductCategorySchemas.mockResolvedValue({items:[category],next_cursor:null,has_more:false});catalog.listMerchantPolicyOptions.mockResolvedValue({checked_at:"2026-09-02T01:02:03.123456Z",store_id:"c1000000-0000-4000-8000-000000000001",collection:"all",brands:[],brand_has_more:false,brand_next_cursor:null,licenses:[],license_has_more:false,license_next_cursor:null});});
+
+  it.each([
+    ["draft", "included"], ["pending_review", "included"],
+    ["draft", "fixed"], ["pending_review", "fixed"],
+    ["draft", "disabled"], ["pending_review", "disabled"],
+  ] as const)("preserves server-owned customization and price rules when saving %s with %s rules", async (status, mode) => {
+    const rules = { version: 1, mode, fee_minor: mode === "fixed" ? 2500 : 0, scope: "仅限已审核图案定制" };
+    const schema = { commerce_rules: rules, printable_regions: ["front"], manufacturing: { process: "engraving" } };
+    const current: MerchantProduct = {
+      ...product("c2000000-0000-4000-8000-000000000002", "保留规则商品"), sku: null,
+      category_id: category.id, brand_id: null, ip_license_id: null, catalog_attributes: {},
+      description: "已配置定制规则", cover_url: "https://example.test/rule.webp", gallery: [], currency: "CNY",
+      delivery_min_days: 7, delivery_max_days: 14, after_sales_summary: "质量问题售后", shipping_method: "快递", shipping_fee: 5,
+      price_version: "c5000000-0000-4000-8000-000000000005", price_updated_at: "2026-09-01T00:00:00.000Z",
+      customizable: true, customization_schema: schema, metadata: {}, submitted_at: null, reviewed_at: null,
+      reviewed_by: null, review_reason: null, current_review_version_id: null, approved_review_version_id: null,
+      created_at: "2026-09-01T00:00:00.000Z",
+    };
+    catalog.listMerchantProducts.mockResolvedValue({ items: [current], next_cursor: null, has_more: false });
+    catalog.updateMerchantProduct.mockImplementation(async (_id: string, patch: Record<string, unknown>, expected: string, key: string) => {
+      // Exercise the actual server patch normalizer, not a fake preserve fallback.
+      const saved = normalizeProductMutation({ ...patch, expected_updated_at: expected, idempotency_key: key }, current);
+      expect(saved.payload.customization_schema).toEqual(schema);
+      expect(saved.expected_updated_at).toBe(current.updated_at);
+      if (mode === "disabled") {
+        expect(() => priceDesignerSelection({ rules: (saved.payload.customization_schema as typeof schema).commerce_rules,
+          basePrice: "99", shippingFee: "5", currency: "CNY", quantity: 1 })).toThrow();
+      } else {
+        expect(priceDesignerSelection({ rules: (saved.payload.customization_schema as typeof schema).commerce_rules,
+          basePrice: "99", shippingFee: "5", currency: "CNY", quantity: 1 }).totalMinor).toBe(mode === "fixed" ? 12900 : 10400);
+      }
+      return { ...current, ...saved.payload };
+    });
+    const user = userEvent.setup();
+    render(<StoreProductManagerPage store={{ id: current.store_id, name: "测试店", slug: "test-store", store_type: "merchant", status: "active" }} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} />);
+    await user.click(await screen.findByRole("button", { name: "编辑" }));
+    await user.selectOptions(await screen.findByLabelText("平台商品分类 *"), category.id);
+    await user.clear(screen.getByPlaceholderText("商品名称 *"));
+    await user.type(screen.getByPlaceholderText("商品名称 *"), "改名后保留规则");
+    await user.click(screen.getByRole("button", { name: status === "draft" ? "保存草稿" : "提交平台审核" }));
+    await waitFor(() => expect(catalog.updateMerchantProduct).toHaveBeenCalledOnce());
+    expect(catalog.updateMerchantProduct.mock.calls[0][1]).not.toHaveProperty("customization_schema");
+    expect(catalog.updateMerchantProduct.mock.calls[0][1]).toMatchObject({ name: "改名后保留规则", status });
+    expect(await screen.findByText(status === "draft" ? "商品草稿已保存" : "商品已提交平台审核")).toBeInTheDocument();
+    expect(current.customization_schema).toEqual(schema);
+  });
+
+  it("keeps the same update intent and omits untouched rules when retrying an unknown result", async () => {
+    const current = { ...product("c2000000-0000-4000-8000-000000000002", "重试保留规则"),
+      customization_schema: { commerce_rules: { version: 1, mode: "fixed", fee_minor: 3000, scope: "刻字" } } };
+    catalog.listMerchantProducts.mockResolvedValue({ items: [current], next_cursor: null, has_more: false });
+    catalog.updateMerchantProduct.mockRejectedValueOnce(new Error("结果未知，请重试原操作")).mockResolvedValueOnce(current);
+    const user = userEvent.setup();
+    render(<StoreProductManagerPage store={{ id: current.store_id, name: "测试店", slug: "test-store", store_type: "merchant", status: "active" }} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} />);
+    await user.click(await screen.findByRole("button", { name: "编辑" }));
+    await user.click(screen.getByRole("button", { name: "保存草稿" }));
+    expect(await screen.findByText("结果未知，请重试原操作")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "保存草稿" }));
+    expect(await screen.findByText("商品草稿已保存")).toBeInTheDocument();
+    expect(catalog.updateMerchantProduct).toHaveBeenCalledTimes(2);
+    expect(catalog.updateMerchantProduct.mock.calls[1]).toEqual(catalog.updateMerchantProduct.mock.calls[0]);
+    expect(catalog.updateMerchantProduct.mock.calls[1][1]).not.toHaveProperty("customization_schema");
+  });
 
   it("keeps continuation failures visible and retries with cross-page deduplication",async()=>{
     const first=product("c2000000-0000-4000-8000-000000000002","第一页商品"),second=product("c3000000-0000-4000-8000-000000000003","第二页商品");
