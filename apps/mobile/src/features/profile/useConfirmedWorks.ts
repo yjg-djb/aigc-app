@@ -27,16 +27,25 @@ export function useConfirmedWorks(binding: string | null) {
     }
     const counter = epoch; return () => { counter.current++; controller.abort(); };
   }, [binding, focused, revision, apiClient, isActive, scope]);
+  // Only callbacks from the committed visit and exact current page may act.
+  // A prior page's callback would otherwise append to its captured older list.
+  const committedPage = useRef<{ scope: string; page: Page | null } | null>(null);
+  useLayoutEffect(() => {
+    const owner = { scope, page }; committedPage.current = owner;
+    return () => { if (committedPage.current === owner) committedPage.current = null; };
+  }, [scope, page]);
+  const ownsPage = () => Boolean(binding && focused && isActive()
+    && committedPage.current?.scope === scope && committedPage.current.page === page);
   async function more() {
-    if (!page?.nextAfter || flight.current || busy || !isActive()) return;
+    if (!ownsPage() || !page?.nextAfter || flight.current || busy) return;
     const ticket = epoch.current; flight.current = true; setBusy(true); setError(false);
     try {
       const next = await page.client.history({ creative: "confirmed", after: page.nextAfter });
-      if (ticket !== epoch.current || !isActive()) return;
+      if (ticket !== epoch.current || !ownsPage()) return;
       if (next.items.some(item => page.items.some(prior => prior.id === item.id))) throw Error("WORKS_PAGE_CHANGED");
       setPage({ ...page, items: [...page.items, ...next.items.filter(isAvailableWork)], nextAfter: next.nextAfter });
     } catch { if (ticket === epoch.current && isActive()) setError(true); }
     finally { if (ticket === epoch.current) { flight.current = false; setBusy(false); } }
   }
-  return { page: focused ? page : null, busy, error, retry: () => setAttempt(value => value + 1), more };
+  return { page: focused ? page : null, busy, error, retry: () => { if (ownsPage()) setAttempt(value => value + 1); }, more };
 }
