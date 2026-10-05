@@ -1,0 +1,47 @@
+vite v6.3.5 building for management-staging...
+transforming...
+✓ 1704 modules transformed.
+rendering chunks...
+computing gzip size...
+../management-web/management.html                                     0.66 kB │ gzip:  0.36 kB
+../management-web/.vite/manifest.json                                14.41 kB │ gzip:  1.65 kB
+../management-web/assets/management-auth-BGRGeoYr.css                 7.75 kB │ gzip:  2.02 kB
+../management-web/assets/management-CUWv9c9j.css                    180.32 kB │ gzip: 27.23 kB
+../management-web/assets/useManagementPage-DMikIxtS.js                0.92 kB │ gzip:  0.62 kB
+../management-web/assets/managementLabels-CQUAdBL4.js                 0.93 kB │ gzip:  0.62 kB
+../management-web/assets/StoreProfile-DcZpxwO1.js                     2.43 kB │ gzip:  1.26 kB
+../management-web/assets/AiTaskList-C9eDKkh-.js                       3.20 kB │ gzip:  1.69 kB
+../management-web/assets/useOrderActionIntent-C1c0Yt4E.js             3.22 kB │ gzip:  1.40 kB
+../management-web/assets/MerchantProductCategoryField-B3wG6VJi.js     3.85 kB │ gzip:  1.66 kB
+../management-web/assets/api-DC9J1xgK.js                              4.77 kB │ gzip:  1.95 kB
+../management-web/assets/api-C2cMIjn3.js                              5.17 kB │ gzip:  1.40 kB
+../management-web/assets/AiManualTasks-C6dWoirV.js                    5.22 kB │ gzip:  2.27 kB
+../management-web/assets/MerchantProductPolicySection-GcDhwPwZ.js     5.94 kB │ gzip:  2.20 kB
+../management-web/assets/AiOperationsSettings-BeZ-MbJN.js             7.03 kB │ gzip:  3.22 kB
+../management-web/assets/UserManagement-Dspod6L8.js                   7.17 kB │ gzip:  3.04 kB
+../management-web/assets/PublicationReview-CIXs4HXp.js                7.29 kB │ gzip:  2.94 kB
+../management-web/assets/StoreOnboarding-DqgxXR2V.js                  7.31 kB │ gzip:  2.95 kB
+../management-web/assets/ManagementAccounts-CfS9qFsi.js               7.36 kB │ gzip:  2.89 kB
+../management-web/assets/PolicyEditor-BLYs7lh_.js                     8.11 kB │ gzip:  3.05 kB
+../management-web/assets/MerchantManufacturingPanel-CpOwgKLW.js       8.35 kB │ gzip:  2.79 kB
+../management-web/assets/MerchantInventoryCenter-DqvAncaE.js          8.36 kB │ gzip:  2.81 kB
+../management-web/assets/MerchantSettlementPage-CUwz1yZC.js           8.48 kB │ gzip:  2.71 kB
+../management-web/assets/PlatformFinance-BxD5ODmE.js                 10.58 kB │ gzip:  3.71 kB
+../management-web/assets/MerchantProductImportPanel-yppOYvV0.js      11.73 kB │ gzip:  4.39 kB
+../management-web/assets/PlatformOrderManagementPage-byxaxL5H.js     12.32 kB │ gzip:  3.91 kB
+../management-web/assets/ManagementAuthPage-BSo0gS17.js              13.92 kB │ gzip:  5.64 kB
+../management-web/assets/MerchantOrderManagementPage-BCGGc6Tn.js     15.67 kB │ gzip:  5.69 kB
+../management-web/assets/ContentSafetyPanel-KNwwOCYU.js              16.16 kB │ gzip:  5.12 kB
+../management-web/assets/MerchantProductVariantManager-DiSiapS2.js   16.83 kB │ gzip:  5.37 kB
+../management-web/assets/PlatformProductReviewPage-z0aWJMqx.js       18.08 kB │ gzip:  5.93 kB
+../management-web/assets/PrivateRecoveryPanel-I7rTbXyM.js            19.51 kB │ gzip:  6.81 kB
+../management-web/assets/PlatformStoreReviewPage-CtnHztrr.js         20.21 kB │ gzip:  5.66 kB
+../management-web/assets/icons-mqunRYyE.js                           20.70 kB │ gzip:  4.47 kB
+../management-web/assets/vendor-CeReGQmr.js                          29.77 kB │ gzip:  8.94 kB
+../management-web/assets/PlatformAdminCenterPage-BVr6msqI.js         30.67 kB │ gzip: 10.24 kB
+../management-web/assets/StoreProductManagerPage-DcP3OmNz.js         31.05 kB │ gzip:  9.73 kB
+../management-web/assets/management-Cf9hu53y.js                      31.78 kB │ gzip: 11.30 kB
+../management-web/assets/AfterSalesOperationsPage-D3rcr-40.js        38.39 kB │ gzip: 10.25 kB
+../management-web/assets/react-vendor-BTLGzrhD.js                   176.37 kB │ gzip: 57.92 kB
+✓ built in 6.25s
+{"status":"purchase-management-web-built-locally","files":40,"sourceManifestSha256":"e1d172f4d0064e7468474736eb252d4fecefee3f32119b4f405a8bd69cc53d4a","deploymentReady":false,"mobileBuilds":0}

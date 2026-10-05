@@ -1,0 +1,17 @@
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-input.ts(61,74): error TS2339: Property 'databaseIdentity' does not exist on type 'PurchaseMaintenancePlan'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(9,88): error TS2307: Cannot find module './maintenance-migration.ts' or its corresponding type declarations.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(98,20): error TS2339: Property 'planSha256' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(98,58): error TS2339: Property 'databaseIdentity' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(98,88): error TS2339: Property 'databaseIdentity' does not exist on type 'Readonly<{ configurationSha256: string; restoreReceiptSha256: string; }>'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(99,21): error TS2339: Property 'backupSha256' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(99,47): error TS2339: Property 'backupSha256' does not exist on type 'Readonly<{ configurationSha256: string; restoreReceiptSha256: string; }>'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(101,22): error TS2339: Property 'leaseHeld' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(101,42): error TS2339: Property 'windowValid' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(101,64): error TS2339: Property 'admissionClosed' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(101,90): error TS2339: Property 'allWritersStopped' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(102,20): error TS2339: Property 'backupAfterStop' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(102,46): error TS2339: Property 'backupRestoreVerified' does not exist on type 'PurchaseMaintenanceEvidence'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(108,77): error TS2339: Property 'databaseIdentity' does not exist on type 'Readonly<{ configurationSha256: string; restoreReceiptSha256: string; }>'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(124,82): error TS2339: Property 'databaseIdentity' does not exist on type 'Readonly<{ configurationSha256: string; restoreReceiptSha256: string; }>'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(132,50): error TS2339: Property 'databaseIdentity' does not exist on type 'Readonly<{ configurationSha256: string; restoreReceiptSha256: string; }>'.
+.tmp/phase61-purchase-delivery-v2/source/ops/designer-orders/purchase-maintenance.ts(138,66): error TS2339: Property 'databaseIdentity' does not exist on type 'Readonly<{ configurationSha256: string; restoreReceiptSha256: string; }>'.
