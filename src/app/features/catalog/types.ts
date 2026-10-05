@@ -17,6 +17,7 @@ export type MerchantPolicyOptionPage = {
   licenses:MerchantIpLicenseOption[];license_has_more:boolean;license_next_cursor:string|null;
 };
 export type ProductReviewQueueItem = {
+  commerce_review?: import("./productReviewCommerce").ProductReviewCommerce;
   id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;base_price:number;
   customizable:boolean;status:ProductReviewStatus;submitted_at:string|null;reviewed_at:string|null;review_reason:string|null;current_review_version_id:string|null;updated_at:string;
 };

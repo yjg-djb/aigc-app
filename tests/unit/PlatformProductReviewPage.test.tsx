@@ -13,6 +13,36 @@ function item(id:string,name:string,status:ProductReviewQueueItem["status"]="pen
 describe("PlatformProductReviewPage",()=>{
   beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();vi.restoreAllMocks();vi.spyOn(window,"confirm").mockReturnValue(true);});
 
+  it.each([
+    ["configured", "fixed", 29, "每件另收定制费", "¥0.29"],
+    ["configured", "included", 0, "商品价格已包含定制费", "¥0.00"],
+    ["configured", "disabled", 0, "暂不支持定制购买", null],
+    ["unconfigured", null, null, "本次提交未配置定制计价", null],
+    ["invalid", null, null, "本次提交的计价规则异常", null],
+    ["unavailable", null, null, "本次审核的计价记录缺失", null],
+  ] as const)("shows version-bound %s/%s pricing", async (status, mode, fee, message, amount) => {
+    const row=item("c2000000-0000-4000-8000-000000000002","计价审核商品");
+    row.commerce_review={review_version_id:row.current_review_version_id,status,mode,fee_minor:fee,scope:status==="configured"?"正面刻字":null};
+    catalog.listProductReviews.mockResolvedValue({items:[row],next_cursor:null,has_more:false});
+    const user=userEvent.setup();render(<PlatformProductReviewPage onBack={vi.fn()} onChanged={vi.fn(async()=>undefined)}/>);
+    await user.click(await screen.findByRole("button",{name:/计价审核商品/}));
+    const section=screen.getByRole("region",{name:"本次提交的定制计价"});
+    expect(section).toHaveTextContent(message);
+    if(amount)expect(section).toHaveTextContent(amount);else expect(section).not.toHaveTextContent("¥0.00");
+    if(status==="configured")expect(section).toHaveTextContent("正面刻字");
+    expect(catalog.reviewProduct).not.toHaveBeenCalled();
+  });
+
+  it("does not display fees from another review version",async()=>{
+    const row=item("c2000000-0000-4000-8000-000000000002","错版审核商品");
+    row.commerce_review={review_version_id:"c8000000-0000-4000-8000-000000000008",status:"configured",mode:"fixed",fee_minor:9900,scope:"其他版本"};
+    catalog.listProductReviews.mockResolvedValue({items:[row],next_cursor:null,has_more:false});
+    const user=userEvent.setup();render(<PlatformProductReviewPage onBack={vi.fn()} onChanged={vi.fn(async()=>undefined)}/>);
+    await user.click(await screen.findByRole("button",{name:/错版审核商品/}));
+    const section=screen.getByRole("region",{name:"本次提交的定制计价"});
+    expect(section).toHaveTextContent("版本不匹配");expect(section).not.toHaveTextContent("其他版本");
+  });
+
   it("retries continuation, deduplicates pages, keeps cross-page selection, and reuses an ambiguous batch key",async()=>{
     const first=item("c2000000-0000-4000-8000-000000000002","第一页审核商品"),second=item("c3000000-0000-4000-8000-000000000003","第二页审核商品");
     catalog.listProductReviews.mockResolvedValueOnce({items:[first],next_cursor:"review-cursor",has_more:true}).mockRejectedValueOnce(new Error("续页失败，Trace ID: review-page")).mockResolvedValueOnce({items:[first,second],next_cursor:null,has_more:false}).mockResolvedValueOnce({items:[],next_cursor:null,has_more:false});

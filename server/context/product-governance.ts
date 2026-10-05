@@ -1,3 +1,4 @@
+import type { ProductReviewCommerce } from "./product-review-commerce.ts";
 import { parseDesignerCommerceRules } from "./designer-commerce-rules.ts";
 import { createHash } from "node:crypto";
 
@@ -12,6 +13,7 @@ export type ProductReviewQueueStatus = Extract<ProductStatus,"pending_review"|"a
 export interface ProductReviewQueueCursor { readonly at:string;readonly id:string }
 export interface ProductReviewQueueQuery { readonly status:ProductReviewQueueStatus;readonly cursor:ProductReviewQueueCursor|null;readonly limit:number }
 export interface ProductReviewQueueItem {
+  readonly commerce_review: ProductReviewCommerce;
   readonly id:string;readonly store_id:string;readonly store_name:string;readonly sku:string|null;readonly name:string;readonly category:string;
   readonly description:string|null;readonly cover_url:string|null;readonly base_price:number;readonly customizable:boolean;readonly status:ProductReviewQueueStatus;
   readonly submitted_at:string|null;readonly reviewed_at:string|null;readonly review_reason:string|null;readonly current_review_version_id:string|null;readonly updated_at:string;
