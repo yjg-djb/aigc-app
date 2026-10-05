@@ -1,0 +1,50 @@
+{
+  "sourceCommit": "888e3d320a140ad2ea50570c5691ac38d9f0220c",
+  "baselineCommit": "9e5bca2bb59dc8d85bdfc8a621dadbf6e13db431",
+  "checkpoint": "checkpoint/uiux-42-phase65-20261005",
+  "sourceFiles": {
+    "ops/designer-orders/purchase-runtime.py": {
+      "bytes": 6756,
+      "sha256": "a516c727de1f02a0bc7fe08875e11665dfc33ed9154de9ac457af8bfdcc5c551"
+    },
+    "ops/designer-orders/purchase-stop.py": {
+      "bytes": 4890,
+      "sha256": "1464aa308c0ec06aee2e2c71424283ecea7739492d29a0c673da805dccc238ef"
+    },
+    "tests/ops/test_purchase_stop.py": {
+      "bytes": 12132,
+      "sha256": "1b0cdb6eab1cf5782120ab6706e4b9810a8f7e035fb4412aaa4a745dfa8173f4"
+    }
+  },
+  "validation": [
+    {
+      "command": "python -B -m unittest discover -s tests/ops -p test_purchase_stop.py -v",
+      "tests": 12,
+      "exitCode": 0,
+      "seconds": 1.32
+    },
+    {
+      "command": "PYTHONPATH=/work/tests/ops python -B -m unittest test_purchase_flow test_purchase_maintenance_journal -v",
+      "tests": 16,
+      "exitCode": 0,
+      "seconds": 0.056
+    }
+  ],
+  "totalUniqueTests": 28,
+  "cachedPythonImage": "782412e85d0f",
+  "network": "none",
+  "workspaceMount": "readonly",
+  "productionSystemdTested": false,
+  "productionWriterInventoryVerified": false,
+  "realStateFileOwnerTested": false,
+  "actual90FileDerivationVerified": true,
+  "fixtureBaseUnits": true,
+  "actualPurchaseBackupInThisPhase": false,
+  "currentHostLoaderSealed": false,
+  "serverChanges": 0,
+  "mobileBuilds": 0,
+  "imageBuilds": 0,
+  "businessFlowsTested": false,
+  "approvalReviewTimeouts": 3,
+  "approvalRetriesSucceeded": true
+}
