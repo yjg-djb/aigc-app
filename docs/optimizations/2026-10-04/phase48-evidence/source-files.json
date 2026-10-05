@@ -1,0 +1,22 @@
+[
+  {
+    "path": "ops/designer-orders/prepare-purchase-environment-readonly.py",
+    "gitBlobSha256": "efce55f2b5131f2f529a54e899fa7c31f6b15872c21bfa5352c65c835c7743d0"
+  },
+  {
+    "path": "ops/designer-orders/purchase-environment-readonly.py",
+    "gitBlobSha256": "fb3b0ec0e4d3bc07d3f7dd62bfb6e0b124f1eb6d48e03f6a40474b89afbc5b3d"
+  },
+  {
+    "path": "ops/designer-orders/purchase-environment-samples.sql",
+    "gitBlobSha256": "c36078abdde30e441cb182b8382f29538c7035f479ea93c758b64cae9d06bcc0"
+  },
+  {
+    "path": "ops/designer-orders/test-purchase-environment-postgres.mjs",
+    "gitBlobSha256": "a08d8a94a98c5c9ec67f029e473032eaa59c487a9fd96f46eab5de27f6e4b1d2"
+  },
+  {
+    "path": "ops/designer-orders/test_purchase_environment_readonly.py",
+    "gitBlobSha256": "1825bdacf27058131956d76624b9aff589c7fb131ab6a40ccdb4f8bc4abd3f69"
+  }
+]

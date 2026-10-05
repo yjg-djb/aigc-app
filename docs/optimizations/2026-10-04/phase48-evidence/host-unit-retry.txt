@@ -1,0 +1,32 @@
+test_absence_is_distinct_from_unverified_presence (__main__.InventoryTests.test_absence_is_distinct_from_unverified_presence) ... ok
+test_catalog_extra_fields_rejected (__main__.InventoryTests.test_catalog_extra_fields_rejected) ... ok
+test_catalog_shape_does_not_accept_truthy_strings (__main__.InventoryTests.test_catalog_shape_does_not_accept_truthy_strings) ... ok
+test_command_error_does_not_print_stderr (__main__.InventoryTests.test_command_error_does_not_print_stderr) ... ok
+test_counts_have_no_user_or_purchase_acceptance_claim (__main__.InventoryTests.test_counts_have_no_user_or_purchase_acceptance_claim) ... ok
+test_exact_images_are_checked_before_reading_database (__main__.InventoryTests.test_exact_images_are_checked_before_reading_database) ... ok
+test_generated_command_contains_exact_sql_and_compiles (__main__.InventoryTests.test_generated_command_contains_exact_sql_and_compiles) ... ok
+test_invalid_or_private_sample_data_not_released (__main__.InventoryTests.test_invalid_or_private_sample_data_not_released) ... ok
+test_late_database_change_withholds_all_inventory (__main__.InventoryTests.test_late_database_change_withholds_all_inventory) ... ok
+test_late_runtime_change_withholds_all_inventory (__main__.InventoryTests.test_late_runtime_change_withholds_all_inventory) ... ok
+test_ledger_absence_does_not_query_or_install (__main__.InventoryTests.test_ledger_absence_does_not_query_or_install) ... ok
+test_ledger_error_and_wrong_rows_remain_unconfirmed (__main__.InventoryTests.test_ledger_error_and_wrong_rows_remain_unconfirmed) ... ok
+test_missing_sample_table_does_not_query (__main__.InventoryTests.test_missing_sample_table_does_not_query) ... ok
+test_observation_never_claims_purchase_or_device_acceptance (__main__.InventoryTests.test_observation_never_claims_purchase_or_device_acceptance) ... ok
+test_oversize_output_rejected (__main__.InventoryTests.test_oversize_output_rejected) ... ok
+test_read_transaction_has_no_commit_and_is_bounded (__main__.InventoryTests.test_read_transaction_has_no_commit_and_is_bounded) ... ok
+test_sample_read_failure_does_not_mean_no_works (__main__.InventoryTests.test_sample_read_failure_does_not_mean_no_works) ... ok
+test_source_arbitrary_fields_rejected (__main__.InventoryTests.test_source_arbitrary_fields_rejected) ... ok
+test_source_missing_differs_from_failure_and_is_sanitized (__main__.InventoryTests.test_source_missing_differs_from_failure_and_is_sanitized) ... ok
+test_source_observed_digest_must_be_exact_and_never_contains_code (__main__.InventoryTests.test_source_observed_digest_must_be_exact_and_never_contains_code) ... ok
+test_timeout_is_sanitized (__main__.InventoryTests.test_timeout_is_sanitized) ... ok
+test_unexpected_failure_does_not_echo_secret_exception (__main__.InventoryTests.test_unexpected_failure_does_not_echo_secret_exception) ... ok
+test_unprepared_source_does_not_attempt_host_or_database (__main__.InventoryTests.test_unprepared_source_does_not_attempt_host_or_database) ... ok
+test_writable_or_malformed_query_response_refused (__main__.InventoryTests.test_writable_or_malformed_query_response_refused) ... ok
+test_wrong_database_does_not_read_business_data (__main__.InventoryTests.test_wrong_database_does_not_read_business_data) ... ok
+test_wrong_host_does_not_query (__main__.InventoryTests.test_wrong_host_does_not_query) ... ok
+test_wrong_image_deployment_role_or_stopped_container_refused (__main__.InventoryTests.test_wrong_image_deployment_role_or_stopped_container_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.028s
+
+OK

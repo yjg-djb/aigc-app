@@ -1,0 +1,13 @@
+{
+  "command": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+    "-B",
+    "ops/designer-orders/test_purchase_environment_readonly.py",
+    "-v"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.34,
+  "startedAtUnix": 1791165021.3154464,
+  "rawBytes": 3024,
+  "rawSha256": "c5fc323548c767e210bf71ad1f44c315e7b08b9036a2f940f365e70590d94110"
+}

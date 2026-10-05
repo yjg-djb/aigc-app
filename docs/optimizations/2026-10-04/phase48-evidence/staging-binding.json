@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "scripts/check-mobile-staging-build-binding.mjs"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.24,
+  "startedAtUnix": 1791165026.9637003,
+  "rawBytes": 111,
+  "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+}

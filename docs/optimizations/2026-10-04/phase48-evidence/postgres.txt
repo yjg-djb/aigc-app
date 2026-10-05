@@ -1,0 +1,18 @@
+✔ real 0138 ledger exactly matches the diagnostic pinned count and digest (6678.8186ms)
+✔ real base schema reports overlays absent without installing them (12.5064ms)
+✔ real retention schema supports the exact aggregate query with no rows (66.5165ms)
+✔ the actual READ ONLY transaction refuses writes (10.1074ms)
+✔ synthetic relational fixture returns aggregates only; rule object is not price validation (327.071ms)
+✔ a local template does not become a merchant product (165.4011ms)
+✔ expiry can match retained evidence while explicit revocation still wins (275.299ms)
+✔ a retained record with wrong owner or object identity does not rescue expiry (233.9118ms)
+✔ zero-stock variants, expired store and missing address are reported separately (266.9126ms)
+✔ the most recent 200 confirmations cap the aggregate sample (252.3754ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9510.3039

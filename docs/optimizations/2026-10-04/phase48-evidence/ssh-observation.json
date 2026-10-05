@@ -1,0 +1,25 @@
+{
+  "scope": "tool_result_transcription_not_raw_capture",
+  "date": "2026-10-05",
+  "timezone": "Asia/Shanghai",
+  "host": "47.115.73.81",
+  "port": 22,
+  "command": "hostname",
+  "attempts": [
+    {
+      "sandbox": "default",
+      "result": "connection_timed_out",
+      "exitCode": 1
+    },
+    {
+      "sandbox": "escalated_auto_review_approved",
+      "result": "connection_timed_out",
+      "exitCode": 1
+    }
+  ],
+  "remoteCommandExecuted": false,
+  "hostIdentityVerifiedThisTurn": false,
+  "purchaseSchemaVerified": false,
+  "businessWrites": 0,
+  "note": "Both used existing fixed SSH host key and identity with strict host-key checking; failure was connection timeout, not an auto-review rejection."
+}

@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "scripts/check-architecture.mjs"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.58,
+  "startedAtUnix": 1791165271.7085948,
+  "rawBytes": 105,
+  "rawSha256": "5ec2c31fe2657fd08bffff713169846fcbc07e205a2e003b8156f0a20f532315"
+}

@@ -1,0 +1,39 @@
+{
+  "scope": "phase48_anonymous_public_health_observation",
+  "startedAt": "2026-10-05T01:53:43.142Z",
+  "finishedAt": "2026-10-05T01:53:43.552Z",
+  "base": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "checks": [
+    {
+      "path": "/api/health/ready",
+      "status": 200,
+      "bytes": 1069,
+      "sha256": "6d989033b2ad9dcc228347014bc628b234afec64ba0fd026a650554f1b8d92fc",
+      "cacheControl": "no-store",
+      "ok": true,
+      "schemaCompatible": true,
+      "schema0138": true,
+      "postgresReachable": true,
+      "designerAdmissionReady": true,
+      "agentAppReady": true,
+      "reportedReleaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+      "releaseLabelIsImageIdentity": false
+    },
+    {
+      "path": "/api/agent-runtime/api/v1/health/ready",
+      "status": 200,
+      "bytes": 80,
+      "sha256": "762eb0d3fd215e9d718855e5a64286d8c85f6982dbe22c4aec51aa3929151941",
+      "cacheControl": "no-store",
+      "ok": true,
+      "postgresReady": true
+    }
+  ],
+  "purchaseSchemaVerified": false,
+  "businessFlowsTested": false,
+  "deviceAccepted": false,
+  "releaseReady": false,
+  "businessWrites": 0,
+  "modelCalls": 0,
+  "mobileBuilds": 0
+}

@@ -1,0 +1,12 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "ops/designer-orders/test-purchase-environment-postgres.mjs"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 9.62,
+  "startedAtUnix": 1791164934.9377558,
+  "rawBytes": 966,
+  "rawSha256": "b6a285a4574591412949edc48d0f453144984046ffa531fa91165c42e58263ca"
+}

@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "17e45d50ac7198f9099b8a5a2bb34d83e941fc1e",
+  "baseline": "a1fdd76d22c39ff1bfbdce997f487d1ccc6e7e6c",
+  "uniquePassingTests": 37,
+  "pythonHostBoundaryTests": 27,
+  "actualLocalPostgresTests": 10,
+  "postgresScope": {
+    "actualMigrationEmptySchemaAndReadOnly": 4,
+    "minimalSyntheticRelationalData": 6
+  },
+  "checks": [
+    "host-unit-retry",
+    "postgres",
+    "lint-retry",
+    "mobile-guardrails",
+    "staging-binding",
+    "architecture",
+    "public-health-retry"
+  ],
+  "consumerFilesChanged": 0,
+  "businessProductionFilesChanged": 0,
+  "mobileBuilds": 0,
+  "deployments": 0,
+  "liveBusinessWrites": 0,
+  "databaseCleanup": "Two created UUID databases absent after test; previously exited local container restored exited.",
+  "currentHostVerification": "not_completed_ssh_timeout",
+  "fullPurchaseSchemaVerified": false,
+  "liveBusinessFlowsTested": false,
+  "deviceAccepted": false,
+  "preparationErrorsPreserved": [
+    "lint.txt: shared dependency read EPERM before successful escalation",
+    "public-health.txt: script not prepared, no network request",
+    "postgres wrapper console print failed after successful result/log write; test exitCode 0"
+  ]
+}

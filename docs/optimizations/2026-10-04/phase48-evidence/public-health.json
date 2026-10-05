@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\uiux42-phase48\\observe-public-health.mjs"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 0.15,
+  "startedAtUnix": 1791165197.6607692,
+  "rawBytes": 842,
+  "rawSha256": "071b1415740eccdddfbb7d9759c4514e063b125a6b132affe1eb361a191031a3"
+}

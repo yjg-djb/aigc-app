@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "scripts/check-mobile-guardrails.mjs"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 4.1,
+  "startedAtUnix": 1791165022.7170424,
+  "rawBytes": 319,
+  "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f"
+}

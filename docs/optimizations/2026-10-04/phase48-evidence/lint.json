@@ -1,0 +1,12 @@
+{
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "ops/designer-orders/test-purchase-environment-postgres.mjs"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 0.15,
+  "startedAtUnix": 1791165022.4236684,
+  "rawBytes": 1069,
+  "rawSha256": "b8be69a1f254526ad7a247b2b510ae631adf67b4298a53ceedce06f2cc07be10"
+}
