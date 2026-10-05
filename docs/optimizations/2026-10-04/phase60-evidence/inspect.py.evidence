@@ -1,0 +1,26 @@
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+ROOT = Path('C:/Users/pp/.codex/worktrees/ce29/app-ui-opt')
+BASE = ROOT / '.tmp/saved-work-live-20261002/host-runtime'
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), ROOT / 'ops/designer-workspace' / name)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+before = load('restriction-derive.py').derive(lambda name: (BASE / name).read_bytes())
+after = load('creation-repair-derive.py').derive(before.__getitem__)
+manifest = json.loads(after['ai-deployment-manifest.json'])
+assert all({'bytes': len(after[name]), 'sha256': hashlib.sha256(after[name]).hexdigest()} == pin for name, pin in manifest['files'].items())
+template = json.loads(after['runtime/linux-runtime-template.json'])
+print(json.dumps({'files': len(after), 'hashes': {name: hashlib.sha256(after[name]).hexdigest() for name in (
+    'ai-deployment-manifest.json', 'runtime/linux-runtime-template.json', 'runtime/linux-supervisor.py', 'runtime/linux-runner.py')},
+    'roles': {role: {'networks': spec.get('networks'), 'restart': spec.get('restart'), 'ports': spec.get('ports'),
+        'workerFlags': {key: value if value in ('true', 'false') else 'non-boolean-not-reported' for key, value in spec.get('environment', {}).items()
+            if key.endswith('INLINE_WORKER') or key == 'AI_OPERATIONS_ENABLED'}} for role, spec in template['compose']['services'].items()},
+    'lifecycle': {name: [line for line in after[name].decode().splitlines() if any(word in line for word in ('STOP_ORDER', 'Restart=', 'MAIN =', 'RECOVERY ='))]
+                  for name in ('runtime/linux-supervisor.py', 'runtime/linux-service.py')}}, indent=2))

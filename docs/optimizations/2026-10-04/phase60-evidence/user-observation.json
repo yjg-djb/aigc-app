@@ -1,0 +1,73 @@
+{
+  "provenance": "User terminal screenshot; manual transcription, not independent host access",
+  "screenshotSha256": "901305b2be71800bc8e9e9569ac8434e3edccba09bd991a65a0844716da98dc3",
+  "commandStartedAtUtc": "2026-10-05T06:07:39Z",
+  "commandStartedAtShanghai": "2026-10-05T14:07:39+08:00",
+  "observationAtomic": false,
+  "hostname": "ido-staging-app-01",
+  "visibleUnits": {
+    "ido-mobile-candidate-v1.service": {
+      "activeState": "active",
+      "subState": "running",
+      "restart": "no",
+      "requiresSigner": true,
+      "onFailure": "ido-mobile-candidate-v1-recovery.service",
+      "dropInNames": [
+        "80-ido-login-theme.conf",
+        "90-ido-ai-experience.conf"
+      ]
+    },
+    "ido-mobile-candidate-v1-recovery.service": {
+      "activeState": "inactive",
+      "subState": "dead",
+      "restart": "no",
+      "dropInPathsFullyVisible": false
+    }
+  },
+  "croppedOutput": [
+    "recovery unit DropInPaths tail",
+    "signer unit properties",
+    "six candidate container inspect rows"
+  ],
+  "appDataNetwork": {
+    "internal": true,
+    "membersVisible": [
+      "app-db",
+      "api",
+      "agent"
+    ],
+    "networkName": "ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-app-data"
+  },
+  "legacyNetworksVisible": [
+    "ido-app-platform-network",
+    "ido-staging-network"
+  ],
+  "signerContainer": {
+    "running": true,
+    "networkMode": "none",
+    "restart": "no",
+    "portBindings": {}
+  },
+  "oldMigrationContainerRunning": false,
+  "reportedFileSha256": {
+    "ai-deployment-manifest.json": "6a8197ee5ffe86b9a425dbceee22da1bc205086dca739f948fb1c2906245f817",
+    "runtime/linux-runtime-template.json": "4cb1d0412351e957b7b6c5735eeb6d830d7c750271e98925fd000d8991f58f17",
+    "runtime/linux-supervisor.py": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23",
+    "runtime/linux-runner.py": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+  },
+  "cronObservation": {
+    "onlyFileNamesRequested": true,
+    "anacrontabAbsent": true,
+    "idoNamedFileVisible": false,
+    "taskContentsReviewed": false,
+    "externalWritersRuledOut": false
+  },
+  "completeLiveSourceVerified": false,
+  "effectiveConfigurationVerified": false,
+  "allWritersIdentified": false,
+  "purchaseInstalled": null,
+  "purchaseInstallationStatus": "not checked in this screenshot",
+  "serverModifiedByAgent": false,
+  "mobileBuilds": 0,
+  "liveReleaseReady": false
+}

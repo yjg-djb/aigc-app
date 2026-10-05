@@ -38,3 +38,7 @@
 ## 第五十九批现场范围更新
 
 已收到 [服务器清单截图](phase59-evidence/user-service-inventory.png)，不再重复请求该清单。候选六角色和旧栈并存；统一 supervisor 的启停范围须包含数据库生命周期，不能仅 docker stop API 后继续安装，也不能停全机 Docker／cron／nginx。实际关系与尚未确认事项见 [现场核对记录](implementation-phase59.md)。本图不更新第五十八批就绪清单中的空字段为“已验证”；下一步使用 [只读元数据命令](RUN-PURCHASE-RUNTIME-METADATA-READONLY.txt)核对配置归属和网络线索。
+
+## 第六十批运行基线更新
+
+第二轮元数据已收到：四个运行文件摘要匹配本地 90 文件派生，app-data 可见三成员与模板一致；现场 Restart=no 与既有覆盖规则相符。完整对应与截图缺失部分见 [第六十批记录](implementation-phase60.md)。不再重复两轮清单，后续以 [运行基线对应表](phase60-evidence/runtime-baseline-binding.json)准备完整交付和宿主预检；该表不证明现场全文件、生效配置或全部写入者已验证，也不授权安装／切换。

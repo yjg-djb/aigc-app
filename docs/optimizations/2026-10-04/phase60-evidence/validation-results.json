@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "checks": [
+    "Derive 90 public runtime files through two existing hash-checked derivations",
+    "Verify every derived manifest member length and SHA256",
+    "Compare four displayed server hashes against local bytes",
+    "Compare three displayed app-data members against expected role membership",
+    "Verify six-role stop order from the matched supervisor source",
+    "Render expected unit overrides and verify Restart=no and signer dependency"
+  ],
+  "businessTestsRerun": false,
+  "businessCodeChanged": false,
+  "remoteCommandsExecutedByAgent": 0,
+  "liveConfigurationFullyVerified": false,
+  "mobileBuilds": 0
+}
