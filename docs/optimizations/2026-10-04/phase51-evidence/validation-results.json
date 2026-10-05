@@ -1,0 +1,143 @@
+{
+  "sourceCommit": "28789bfb5f2a6c8ff81a9441966812e6f7400020",
+  "baseline": "e397bc4c97a8c9cd1a9ef327e90f7337cef4f1be",
+  "checkpoint": "checkpoint/uiux-42-phase51-20261005",
+  "changedFiles": [
+    "server/context/product-governance.ts",
+    "server/context/product-review-commerce.ts",
+    "server/storage/memory/product-governance-repository.ts",
+    "server/storage/postgres/product-governance-repository.ts",
+    "src/app/features/catalog/ProductReviewCommerceSection.tsx",
+    "src/app/features/catalog/ProductReviewQueueSections.tsx",
+    "src/app/features/catalog/productReviewCommerce.ts",
+    "src/app/features/catalog/types.ts",
+    "tests/integration/product-governance-postgres.test.ts",
+    "tests/unit/PlatformProductReviewPage.test.tsx",
+    "tests/unit/product-review-commerce.test.ts"
+  ],
+  "checks": [
+    {
+      "label": "tests-initial",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "tests/unit/product-governance-authorization.test.ts",
+        "tests/unit/designer-purchase-price.test.ts",
+        "tests/unit/merchant-commerce-rules.test.ts",
+        "tests/unit/designer-purchase-routes.test.ts",
+        "tests/unit/product-review-commerce.test.ts",
+        "tests/unit/PlatformProductReviewPage.test.tsx",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 16.36,
+      "rawSha256": "3535ea0c1ba18d831e38acd860cf190acf9e35a366b1eade3b30bb78c962a05a"
+    },
+    {
+      "label": "types-initial",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 50.0,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lint-initial",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "src/app/components/StoreProductManagerPage.tsx",
+        "tests/unit/StoreProductManagerPage.test.tsx",
+        "src/app/features/catalog/merchantCommerceRules.ts",
+        "src/app/features/catalog/MerchantCommerceRulesFields.tsx",
+        "server/context/designer-commerce-rules.ts",
+        "server/context/designer-purchase-price.ts",
+        "server/context/product-governance.ts",
+        "tests/unit/merchant-commerce-rules.test.ts",
+        "server/context/product-review-commerce.ts",
+        "server/storage/postgres/product-governance-repository.ts",
+        "server/storage/memory/product-governance-repository.ts",
+        "src/app/features/catalog/types.ts",
+        "src/app/features/catalog/ProductReviewQueueSections.tsx",
+        "src/app/features/catalog/ProductReviewCommerceSection.tsx",
+        "src/app/features/catalog/productReviewCommerce.ts",
+        "tests/unit/product-review-commerce.test.ts",
+        "tests/unit/PlatformProductReviewPage.test.tsx",
+        "tests/integration/product-governance-postgres.test.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 7.04,
+      "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "guardrails-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-guardrails.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 7.17,
+      "rawSha256": "6d553db2e9ecb7f0993c91eced51efe339a83263be1c8b456d2ef2a608bfe44f"
+    },
+    {
+      "label": "binding-initial",
+      "command": [
+        "node",
+        "scripts/check-mobile-staging-build-binding.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.29,
+      "rawSha256": "768c53eec247cd8a9bccc8816275275ff857f5e33d54c89e8aa6669d952666b8"
+    },
+    {
+      "label": "architecture-initial",
+      "command": [
+        "node",
+        "scripts/check-architecture.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.78,
+      "rawSha256": "71b4f109e4a4534a080c6261caf1301542c2b2bba84cabe4a8d7205cb216e870"
+    },
+    {
+      "label": "postgres",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "ordinary",
+        "tests/integration/product-governance-postgres.test.ts",
+        "--reporter=dot"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 11.37,
+      "rawSha256": "ce7226caf110bff396a575cfff1d28f173ee730990d36c69abdd3f174fd61c91",
+      "isolatedDatabase": "phase51_review_338eb9f6b4a143a39d257378e1dcdc1c"
+    }
+  ],
+  "cleanup": {
+    "isolatedDatabase": "phase51_review_338eb9f6b4a143a39d257378e1dcdc1c",
+    "dropped": true,
+    "containerRestoredTo": "exited",
+    "originalDatabaseModified": false
+  },
+  "unitAndDomTests": 116,
+  "postgresTests": 17,
+  "newTests": 36,
+  "totalTests": 133,
+  "liveBusinessWrites": 0,
+  "packageBuilds": 0,
+  "deploymentPerformed": false,
+  "browserVisualAcceptance": false,
+  "realDeviceAcceptance": false
+}
