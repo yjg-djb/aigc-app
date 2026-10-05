@@ -35,3 +35,7 @@
 第五十四批已接通购买专用私有输入／通信入口、持久日志和备份回执验证，86 项本地测试（37 新增＋49 回归）通过，包括真实 Python 管道＋Progress 磁盘日志＋PostgreSQL 整批提交。见[第五十四批记录](implementation-phase54.md)。旧维护工具未修改；真实服务器 supervisor、运行配置／旧执行进程回收验证和新停写备份仍待接入，当前不可直接上线。下一步完成购买执行进程生命周期与现场交付绑定，再形成具体服务器步骤。未改 UI、构建安装包／镜像、部署或真实交易。
 
 第六十三批补齐独立查库回调：从 `purchase-readback.py` 加载 `PurchaseReadback(worker, resources.source, credentials)`，将该可调用对象传给 `worker.run_once(evidence, readback, credentials)` 或 `worker.recover(evidence, readback)`。reader 创建时不执行，调用时必须已有真实 worker.binding 且该安装进程已停止；resources.source 必须来自当前受控数据库卷接管，不得用未核对的容器资料代替。过期后的清理另须使用原 cleanup 边界，不会由 reader 延长窗口。不能使用旧 resources.readback 的 0138 账本结果代替本回调。完整现行服务停写／备份／切换入口仍待连接，详见[第六十三批](implementation-phase63.md)。
+
+第六十四批增加 `PurchaseFlow`，接入顺序是先由当前版本的宿主关闭入口并完成停写，传入含原 stopIntentSha256 的六字段 scope 和预先审核的 Progress 基线，调用 `prepare(resources, backup_module, host_key)`，然后 `install(source_directory, verify_sources, credentials)`。prepare 绑定同一个 DatabaseTakeover 的 C、Progress 和 scope_sha；首次 ensure、冻结后仅 reopen，真实 BackupEngine/BackupEvidence 生产及复验备份。install 内部连好 PurchaseEvidence、PurchaseWorker 和 PurchaseReadback。
+
+该类的 stopped(scope) 必须核验原停写记录、原维护窗口、实际生效 units、关闭的入口和所有写入者；environment(image, delivery, configuration) 必须验证实际文件／镜像／生效配置；previous_worker(scope) 必须排除未回收的旧执行进程，只能识别排他锁下确切绑定的当前执行进程。三个回调都没有生产默认实现，不能用 lambda true 作为现场接线。恢复模式不负责突破失效窗口或回收未停止的旧进程，须先经过独立受控清理。该组合没有服务切换／重开入口能力。详见[第六十四批](implementation-phase64.md)。

@@ -1,0 +1,14 @@
+test_backup_interruption_cannot_retry_dump_or_freeze (test_purchase_flow.FlowTests.test_backup_interruption_cannot_retry_dump_or_freeze) ... ok
+test_backup_receipt_frozen_and_resume_never_restarts_or_redumps (test_purchase_flow.FlowTests.test_backup_receipt_frozen_and_resume_never_restarts_or_redumps) ... ok
+test_different_stop_scope_or_configuration_refused (test_purchase_flow.FlowTests.test_different_stop_scope_or_configuration_refused) ... ok
+test_missing_backup_on_resume_does_not_create_new_backup (test_purchase_flow.FlowTests.test_missing_backup_on_resume_does_not_create_new_backup) ... ok
+test_missing_prepare_or_lost_window_prevents_install (test_purchase_flow.FlowTests.test_missing_prepare_or_lost_window_prevents_install) ... ok
+test_replaced_global_lock_prevents_backup (test_purchase_flow.FlowTests.test_replaced_global_lock_prevents_backup) ... ok
+test_restore_failure_cannot_freeze_purchase_plan (test_purchase_flow.FlowTests.test_restore_failure_cannot_freeze_purchase_plan) ... ok
+test_stop_config_or_old_worker_failure_prevents_backup (test_purchase_flow.FlowTests.test_stop_config_or_old_worker_failure_prevents_backup) ... ok
+test_wrong_resource_owner_refused_before_provisioning (test_purchase_flow.FlowTests.test_wrong_resource_owner_refused_before_provisioning) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.022s
+
+OK

@@ -1,0 +1,6 @@
+test_actual_backup_restore_install_readback_and_resume (test_purchase_flow_container.PurchaseFlowContainerTests.test_actual_backup_restore_install_readback_and_resume) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 46.356s
+
+OK

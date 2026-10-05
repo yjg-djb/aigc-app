@@ -1,0 +1,30 @@
+test_actual_backup_restore_install_readback_and_resume (test_purchase_flow_container.PurchaseFlowContainerTests.test_actual_backup_restore_install_readback_and_resume) ... ERROR
+
+======================================================================
+ERROR: test_actual_backup_restore_install_readback_and_resume (test_purchase_flow_container.PurchaseFlowContainerTests.test_actual_backup_restore_install_readback_and_resume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\ops\test_purchase_flow_container.py", line 92, in test_actual_backup_restore_install_readback_and_resume
+    result=flow.install(str(ROOT/'ops/designer-orders'),lambda:True,credentials)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ops\designer-orders\purchase-flow.py", line 146, in install
+    result = worker.recover(evidence.inspect, readback) if recover else worker.run_once(evidence.inspect, readback, credentials)
+                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ops\designer-orders\purchase-worker.py", line 113, in run_once
+    self.ensure()
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\tests\ops\test_purchase_flow_container.py", line 69, in ensure
+    result=super().ensure()
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ops\designer-orders\purchase-worker.py", line 104, in ensure
+    require(container_state(self.C, binding)['Status'] == 'created')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ops\designer-orders\purchase-worker.py", line 245, in container_state
+    require(len(value['Mounts']) == len(binding['mounts']))
+  File "C:\Users\pp\.codex\worktrees\ce29\app-ui-opt\ops\designer-orders\purchase-worker.py", line 29, in require
+    raise ValueError('PURCHASE_MAINTENANCE_WORKER_REFUSED')
+ValueError: PURCHASE_MAINTENANCE_WORKER_REFUSED
+
+----------------------------------------------------------------------
+Ran 1 test in 24.837s
+
+FAILED (errors=1)

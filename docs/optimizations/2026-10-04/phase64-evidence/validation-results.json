@@ -1,0 +1,58 @@
+{
+  "sourceCommit": "46c5df656e87e5d9099a085849f5e7f1f55e8c2a",
+  "baselineCommit": "156ea29d305b050a077e30d30f0c480a5be6294b",
+  "files": {
+    "ops/designer-orders/purchase-flow.py": {
+      "bytes": 7492,
+      "sha256": "edba1fe4d809f8045991f5c36d34d966f31f91477281d3b787db2911c8059cf6"
+    },
+    "tests/ops/test_purchase_flow.py": {
+      "bytes": 6631,
+      "sha256": "8eeb56f691af2e3bab08ff872baa3410586d507855d5cb4428945a0de3b52a09"
+    },
+    "tests/ops/test_purchase_flow_container.py": {
+      "bytes": 7421,
+      "sha256": "58f4bf455f0b373f915633ca65db1d32c0ef226bbcc5eae5d478cbcaa097e511"
+    }
+  },
+  "logs": {
+    "phase64-unit.log": {
+      "bytes": 1410,
+      "sha256": "ab687a1959b5325110647f85474226d31d5068d06e87282b65a1838690a4b189"
+    },
+    "phase64-container-before.log": {
+      "bytes": 2310,
+      "sha256": "d7a9d2077a805c2909807218de293d4517b98a03974f175a276686b0df748aae"
+    },
+    "phase64-container-final.log": {
+      "bytes": 279,
+      "sha256": "297e5708b2e0b9ce61ba16bfe04374c83277852e11b837d10320ef180d97f0d5"
+    }
+  },
+  "uniqueTestsPassed": 10,
+  "linuxJournalTests": 9,
+  "realDatabaseCompositionTests": 1,
+  "realChecks": [
+    "two pg_dump archives",
+    "AES-GCM authentication",
+    "isolated pg_restore and fingerprint comparison",
+    "purchase-entry installation",
+    "independent post-install readback",
+    "same-plan completed replay",
+    "archive corruption rejection"
+  ],
+  "syntheticHostFacts": [
+    "current systemd stop and admission",
+    "production volume takeover",
+    "effective configuration proof",
+    "previous worker exclusion",
+    "Windows journal ownership and host-key sealing"
+  ],
+  "sourceManifestSha256": "e1d172f4d0064e7468474736eb252d4fecefee3f32119b4f405a8bd69cc53d4a",
+  "currentHostStopEntryComplete": false,
+  "productionHostCompositionComplete": false,
+  "serverChanged": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "businessFlowsTested": false
+}
