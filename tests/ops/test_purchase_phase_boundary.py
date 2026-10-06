@@ -70,16 +70,26 @@ class PhaseTests(unittest.TestCase):
 
     def materialize(self):
         s=self.switch
+        # The real supervisor renders Keycloak's trusted proxy from the owned
+        # running edge. Never populate an inspect fixture from the raw template.
+        runtime=s.new_state.RUNTIME
+        load_template=runtime.load_template
+        try:
+            runtime.load_template=lambda:copy.deepcopy(s.template)
+            live=runtime.build_runtime_plan(F.M.S.R.ID,'172.20.0.2',F.M.S.R.AUTHORITY)
+        finally:
+            runtime.load_template=load_template
         for role,nid in self.current['resources']['network'].items():
             value=copy.deepcopy(self.data['networks']['edge' if role=='ai-egress' else role]);spec=s.template['networks'][role]
             value.update(Id=nid,Name=spec['name'],Labels=spec['labels'],Internal=spec['internal'])
-            value['Containers']={cid:dict(Name=s.template['compose']['services'][owner]['container_name'])
+            value['IPAM']['Config']=[dict(Subnet='172.20.0.0/16',Gateway='172.20.0.1')]
+            value['Containers']={cid:dict(Name=s.template['compose']['services'][owner]['container_name'],IPv4Address='172.20.0.2/16')
                 for owner,cid in self.current['resources']['container'].items()
                 if role in s.template['compose']['services'][owner]['networks']}
             self.networks[nid]=value
         for role,cid in self.current['resources']['container'].items():
             v=copy.deepcopy(self.data['containers']['api' if role=='agent' else role])
-            spec=s.template['compose']['services'][role];image=self.images[spec['image']]
+            spec=live['compose']['services'][role];image=self.images[spec['image']]
             v.update(Id=cid,Name='/'+spec['container_name'],Image=spec['image'],RestartCount=0)
             config=v['Config'];host=v['HostConfig']
             env=dict(item.split('=',1) for item in image['Config'].get('Env',[]));env.update(spec.get('environment',{}))
@@ -111,7 +121,7 @@ class PhaseTests(unittest.TestCase):
             endpoints={}
             for network_role in spec['networks']:
                 network=self.networks[self.current['resources']['network'][network_role]]
-                endpoints[network['Name']]=dict(NetworkID=network['Id'],IPAddress='172.20.0.2',
+                endpoints[network['Name']]=dict(NetworkID=network['Id'],IPAddress='172.20.0.2',IPPrefixLen=16,
                     Aliases=[role],Links=None,GlobalIPv6Address='',IPv6Gateway='',IPAMConfig=None,DriverOpts=None,GwPriority=0,
                     DNSNames=[spec['container_name'],role,cid[:12]])
             v['NetworkSettings']=dict(Networks=endpoints,Ports=host['PortBindings'])
@@ -126,9 +136,65 @@ class PhaseTests(unittest.TestCase):
     def test_actual_phase_providers_finish_and_resume(self):
         value=self.completion()
         self.assertEqual(value.finish()['status'],'purchase-ready-closed')
+        identity=self.containers[self.current['resources']['container']['identity']]
+        self.assertIn('KC_PROXY_TRUSTED_ADDRESSES=172.20.0.2',identity['Config']['Env'])
+        self.assertEqual(value.switch.template['compose']['services']['identity']['environment']['KC_PROXY_TRUSTED_ADDRESSES'],
+                         '@PROXY_ADDRESS@')
         self.assertIs(value.environment.__self__,value.phase_boundary)
         self.assertEqual(self.completion().finish()['status'],'purchase-ready-closed')
         self.assertEqual(self.mutations.count('start'),1)
+
+    def test_live_proxy_cannot_be_taken_from_identity_environment_or_foreign_edge(self):
+        value=self.completion();value.finish()
+        cid=self.current['resources']['container']['identity']
+        edge=self.current['resources']['container']['edge'];nid=self.current['resources']['network']['backend']
+        original_containers=copy.deepcopy(self.containers);original_networks=copy.deepcopy(self.networks)
+        mutations=[
+            lambda:self.containers[cid]['Config']['Env'].__setitem__(
+                next(i for i,e in enumerate(self.containers[cid]['Config']['Env']) if e.startswith('KC_PROXY_TRUSTED_ADDRESSES=')),
+                'KC_PROXY_TRUSTED_ADDRESSES=172.20.0.99'),
+            lambda:self.networks[nid]['Containers'][edge].update(IPv4Address='172.20.0.99/16'),
+            lambda:self.networks[nid]['Containers'].pop(edge),
+            lambda:self.containers[edge]['NetworkSettings']['Networks'][self.networks[nid]['Name']].update(IPAddress='8.8.8.8'),
+            lambda:self.containers[edge]['NetworkSettings']['Networks'][self.networks[nid]['Name']].update(NetworkID='f'*64),
+            lambda:self.containers[edge]['NetworkSettings']['Networks'][self.networks[nid]['Name']].update(IPPrefixLen=24),
+        ]
+        for index,mutate in enumerate(mutations):
+            mutate()
+            with self.subTest(index=index),self.assertRaises(Exception):value.base()
+            self.containers=copy.deepcopy(original_containers);self.networks=copy.deepcopy(original_networks)
+        self.assertTrue(value.base())
+
+    def test_rendered_inventory_composes_with_real_health_and_database_source_probes(self):
+        value=self.completion();s=value.switch
+        probes=F.M.S.load(F.M.S.HERE/'purchase-successor-probes.py').PurchaseSuccessorProbes(
+            s,lambda:self.fail('this probe must not request credentials'))
+        H=probes.H
+        responses={H.API:(200,json.dumps(dict(ok=True,schemaCompatible=True,
+            databaseSchemaVersion=s.manifest['schema'],
+            releaseSha=s.template['compose']['services']['api']['environment']['APP_RELEASE_SHA'])).encode()),
+            H.AGENT:(200,b'{"status":"ok","dependencies":[{"name":"postgres","status":"ok","detail":null}]}'),
+            H.ACCOUNT:(503,b'closed'),'/manage/':(200,s.files['management-web/index.html'])}
+        for realm in H.REALMS:
+            issuer='https://'+H.HOST+'/mobile-candidate/auth/realms/'+realm
+            responses['/mobile-candidate/auth/realms/'+realm+'/.well-known/openid-configuration']=(200,json.dumps(dict(issuer=issuer)).encode())
+        requested=[]
+        def request(path):requested.append(path);return responses[path]
+        probes.request=request;s.ready=probes.ready
+        command=self.common.command
+        self.common.command=lambda args,**kw:b'active' if args[1]=='is-active' else command(args,**kw)
+        def readback():
+            # SQL transport/result is the remaining explicit external fixture;
+            # execute the actual successor source and container ownership guards.
+            source,snapshot=probes.database_source()
+            self.assertEqual(source['containerId'],self.current['resources']['container']['app-db'])
+            self.assertEqual(snapshot['state']['status'],'ready')
+            return dict(state='target',databaseIdentity=self.plan['databaseIdentity'],admissionOpened=False)
+        s.purchase_readback=readback
+        self.assertEqual(value.finish()['status'],'purchase-ready-closed')
+        self.assertEqual(set(requested),H.PATHS)
+        self.assertEqual(self.mutations.count('start'),1)
+        self.assertEqual(self.mutations.count('stop'),0)
 
     def test_partial_selection_and_new_state_do_not_call_old_configuration(self):
         value=self.completion();s=value.switch

@@ -12,6 +12,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
+import traceback
 
 
 def load(path):
@@ -32,6 +34,20 @@ T = load(HERE / 'purchase-transition.py')
 def require(ok):
     if ok is not True:
         raise ValueError('PURCHASE_SWITCH_REFUSED')
+
+
+def failure_report(error, operation):
+    """Public codes/locations only; never exception text, argv, SQL or locals."""
+    chain=[];seen=set()
+    while error is not None and id(error) not in seen and len(chain)<4:
+        seen.add(id(error))
+        message=str(error)
+        code=message if re.fullmatch(r'(?:PURCHASE|DOCKER|SESSION|RUNTIME|BACKUP)_[A-Z_0-9]{1,80}',message) else 'DETAIL_WITHHELD'
+        frames=traceback.extract_tb(error.__traceback__)
+        chain.append(dict(code=code,errorType=type(error).__name__,
+            locations=[Path(f.filename).name+':'+str(f.lineno) for f in frames[-5:]]))
+        error=error.__cause__
+    return dict(status='purchase-service-check-failed',operation=operation,causes=chain)
 
 
 class PurchaseSwitch:
@@ -244,13 +260,18 @@ class PurchaseSwitch:
         if self.receipt('start'):
             return self.ready_closed()  # Observe only; never redispatch uncertain start.
         self.claim('start')
+        operation='verify-before-start'
         try:
             self.service_guard('start'); self.stopped(); require(self.released() is True)
+            operation='dispatch-service-start'
             self.systemctl('start',self.U.MAIN)
+            operation='verify-ready-closed'
             return self.ready_closed()
         except Exception as error:
+            print(json.dumps(failure_report(error,operation),sort_keys=True),flush=True)
             try: self.recover()
             except Exception as recovery:
+                print(json.dumps(failure_report(recovery,'stop-after-failed-start'),sort_keys=True),flush=True)
                 raise RuntimeError('PURCHASE_START_FAILED_RECOVERY_REQUIRED') from recovery
             raise RuntimeError('PURCHASE_START_FAILED_CANDIDATE_STOPPED') from error
 

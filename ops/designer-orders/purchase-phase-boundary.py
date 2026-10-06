@@ -4,7 +4,9 @@ The caller owns scoped authorization and backup evidence. This module never uses
 the old-only stop guard after new units are selected, starts/stops anything, or
 turns Docker observations into purchase/payment acceptance.
 """
+import hashlib
 import importlib.util
+import ipaddress
 from pathlib import Path
 import re
 
@@ -115,6 +117,49 @@ class PhaseBoundary:
         self.inventory(action,plan,record)
         return self.base(action,plan,record)
 
+    def live_plan(self,state,containers,networks,volumes):
+        """Bind template placeholders to the independently verified running edge.
+
+        The owner state binds the raw template digest, whereas running Keycloak
+        contains the actual backend IP. Comparing its environment to the raw
+        @PROXY_ADDRESS@ template would reject every correctly started runtime.
+        Never learn the expected proxy from Keycloak's environment itself.
+        """
+        s=self.switch;runtime=self.docker.RUNTIME
+        require(state['status']=='ready' and state['pending'] is None)
+        require(hashlib.sha256(runtime.canonical(s.template)).hexdigest()
+                ==state['runtimeTemplateSha256']==s.record['afterTemplateSha256'])
+        require(set(state['resources']['container'])==set(s.template['compose']['services'])
+                and set(networks)==set(s.template['networks']))
+        edge_id=state['resources']['container']['edge'];edge=containers[edge_id]
+        image=self.C.inspect('image',s.template['compose']['services']['edge']['image'])
+        require(self.docker.verify_container(edge,s.template,'edge',image,networks,volumes,running=True)==edge_id)
+        backend=networks['backend'];endpoint=edge['NetworkSettings']['Networks'][backend['Name']]
+        address=runtime.proxy_address(endpoint['IPAddress'])
+        member=(backend.get('Containers') or {}).get(edge_id)
+        subnet=ipaddress.IPv4Network(backend['IPAM']['Config'][0]['Subnet'])
+        require(endpoint['NetworkID']==state['resources']['network']['backend']==backend['Id']
+                and type(endpoint['IPPrefixLen']) is int and endpoint['IPPrefixLen']==subnet.prefixlen
+                and ipaddress.IPv4Address(address) in subnet
+                and isinstance(member,dict) and member['Name']==edge['Name'].removeprefix('/')
+                and member['IPv4Address']==address+'/'+str(subnet.prefixlen),
+                'PURCHASE_EDGE_PROXY_BINDING_REFUSED')
+        for role,network in networks.items():
+            members={cid:s.template['compose']['services'][owner]['container_name']
+                for owner,cid in state['resources']['container'].items()
+                if role in s.template['compose']['services'][owner]['networks']}
+            require(self.docker.verify_network(network,s.template['networks'][role],members)
+                    ==state['resources']['network'][role]
+                    and set(network.get('Containers') or {})==set(members),
+                    'PURCHASE_LIVE_NETWORK_MEMBERS_REFUSED')
+        # Render only authenticated template bytes with a verified private IP.
+        # Keep the raw template and its state/manifest digest unchanged.
+        raw=runtime.canonical(s.template)
+        for token,value in (('@PROXY_ADDRESS@',address),('@TLS_AUTHORITY_SHA256@',P.R.AUTHORITY),
+                            ('@EXECUTION_ID@',P.R.ID)):
+            raw=raw.replace(token.encode('ascii'),value.encode('ascii'))
+        return runtime.decode(raw,runtime.PLAN_LIMIT)
+
     def inventory(self,action,plan,record):
         """Read-only inventory; callers separately enforce closed/open admission."""
         require(action in ('select','start','stop') and plan==self.switch.plan and record==self.switch.record)
@@ -146,13 +191,17 @@ class PhaseBoundary:
         for role,network in selected_networks.items():
             members={cid:services[owner]['container_name'] for owner,cid in owned.items() if role in services[owner]['networks']}
             require(self.docker.verify_network(network,s.template['networks'][role],members)==own_networks[role])
+        live=self.live_plan(state,containers,selected_networks,volumes) if owned and action!='stop' else s.template
         for role,cid in owned.items():
             value=containers[cid];spec=services[role]
             require(value['Name']=='/'+spec['container_name'] and value['Image']==spec['image'])
             if action!='stop':
                 image=self.C.inspect('image',spec['image'])
-                require(self.docker.verify_container(value,s.template,role,image,selected_networks,volumes,
-                    running=value['State']['Status']=='running')==cid)
+                try:
+                    require(self.docker.verify_container(value,live,role,image,selected_networks,volumes,
+                        running=value['State']['Status']=='running')==cid)
+                except self.docker.DockerError as error:
+                    raise ValueError('PURCHASE_LIVE_CONTAINER_REFUSED_'+role.upper().replace('-','_')) from error
             else:
                 # Only an owned forward stop can encounter exited/broken runtime
                 # containers. Exact IDs originate in owner state or its pending

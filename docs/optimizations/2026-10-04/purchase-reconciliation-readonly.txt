@@ -1,0 +1,66 @@
+# 在 ido-staging-app-01 整段执行。只读状态、文件摘要和服务状态；不需要上传任何文件。
+# 不导入旧部署脚本，不启动/停止服务，不读取凭据正文，不修改记录、期限或数据库。
+sudo -n python3 -I -B - <<'IDO_PURCHASE_RECONCILIATION_SNAPSHOT'
+import datetime, hashlib, json, os, socket, stat, subprocess, time
+from pathlib import Path
+if socket.gethostname().split('.')[0] != 'ido-staging-app-01':
+    raise SystemExit('STOP: wrong host')
+base = Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+runtime = Path('/srv/ido-mobile-candidate-v1/purchase-edge-repair-20261006-v1')
+repair = base / 'purchase-edge-repair-20261006-v1'
+def read(path, limit=1048576):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        meta = os.fstat(fd)
+        if not stat.S_ISREG(meta.st_mode) or not 0 < meta.st_size <= limit:
+            raise ValueError('UNEXPECTED_FILE')
+        with os.fdopen(fd, 'rb', closefd=False) as stream:
+            raw = stream.read(limit + 1)
+        if len(raw) != meta.st_size: raise ValueError('FILE_CHANGED')
+        return raw
+    finally: os.close(fd)
+def digest(path):
+    try: return hashlib.sha256(read(path, 16777216)).hexdigest()
+    except FileNotFoundError: return 'missing'
+    except (OSError, ValueError): return 'unreadable-or-over-limit'
+def emit(section, value):
+    print(json.dumps(dict(section=section, data=value), sort_keys=True), flush=True)
+owner = Path('/var/lib/ido-mobile-candidate-v1/state.json')
+state_raw, progress_raw = read(owner), read(base / 'progress.json')
+state, progress = json.loads(state_raw), json.loads(progress_raw)
+journal = progress.get('purchaseMigration')
+emit('state', dict(checkedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    state={k:state.get(k) for k in ('status', 'revision', 'runtimeTemplateSha256')},
+    stateSha256=hashlib.sha256(state_raw).hexdigest(), pendingPresent=state.get('pending') is not None,
+    resourceCounts={k:len(state.get('resources', {}).get(k, {})) for k in ('container', 'network', 'volume')},
+    progressRevision=progress.get('revision'),
+    journalStages=[e.get('entry', {}).get('stage') for e in journal.get('events', [])] if isinstance(journal, dict) else [],
+    admissionPresent=os.path.lexists(runtime / 'admission/open.json')))
+names = ('window', 'switch', 'service-start-dispatch', 'service-stop-dispatch', 'admission-intent', 'admission-complete')
+emit('repairRecordSha256', {n:digest(repair / (n + '.json')) for n in names})
+try:
+    window = json.loads(read(repair / 'window.json'))
+    same = window['started']['bootId'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    remaining = max(0, round(window['windowSeconds'] - (time.clock_gettime(time.CLOCK_BOOTTIME) - window['started']['uptime']))) if same else None
+    emit('repairWindow', dict(sameBoot=same, remainingSeconds=remaining))
+except (OSError, ValueError, KeyError): emit('repairWindow', 'unavailable')
+emit('runtimeSha256', {n:digest(runtime / n) for n in ('ai-deployment-manifest.json', 'runtime/linux-runtime-template.json',
+    'management-web/management-web-manifest.json', 'release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs')})
+dependencies = {
+    'completionRunner':'/var/tmp/ido-purchase-complete-447dc1bc5575/run.py',
+    'edgeRepairRunner':'/var/tmp/ido-purchase-edge-repair-a0eace6f7b3a/run.py',
+    'imageReceipt':'/var/tmp/ido-purchase-timing-image-a5791c1e435b/purchase-image-receipt.json'}
+emit('dependencySha256', {n:digest(Path(p)) for n,p in dependencies.items()})
+uploads = ('purchase-retry.py.gz', 'purchase-next.py.gz', 'purchase-source-return.py.gz',
+    'purchase-timing-image-inputs.tar.gz', 'purchase-timing-update.tar.gz', 'purchase-complete.py.gz',
+    'purchase-selected-resume.py.gz', 'purchase-edge-repair.py.gz')
+emit('uploadSha256', {n:digest(Path('/home/ecs-user') / n) for n in uploads})
+emit('unchangedDuringRead', dict(state=read(owner)==state_raw, progress=read(base / 'progress.json')==progress_raw))
+args = ['/usr/bin/systemctl', 'show', 'ido-mobile-candidate-v1.service', 'ido-mobile-candidate-v1-recovery.service',
+    'ido-purchase-edge-repair-a0eace6f7b3a.service', '--no-pager',
+    '--property=Id,ActiveState,SubState,MainPID,ControlPID,Result,ExecMainStatus']
+try:
+    observed = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=False)
+    emit('services', dict(exitCode=observed.returncode, output=observed.stdout[:8192].decode('utf-8', 'replace')))
+except subprocess.TimeoutExpired: emit('services', 'READ_TIMEOUT')
+IDO_PURCHASE_RECONCILIATION_SNAPSHOT
