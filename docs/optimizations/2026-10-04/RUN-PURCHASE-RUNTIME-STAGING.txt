@@ -1,0 +1,78 @@
+# 先上传 purchase-runtime-files.tar.gz 到 /home/ecs-user/，再整段粘贴到服务器终端。
+# 仅存放并核对文件，不切换服务、不修改数据库、不构建 APP 安装包。
+sudo -n python3 -I -B - <<'IDO_STAGE_PURCHASE_RUNTIME'
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import socket
+import stat
+import subprocess
+import tarfile
+import tempfile
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit('STOP: ' + message)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+require(os.geteuid() == 0 and socket.gethostname().split('.')[0] == 'ido-staging-app-01', 'wrong host or user')
+os.umask(0o022)
+base = Path('/srv/ido-mobile-candidate-v1')
+target = base / 'purchase-20261006-v1'
+for directory in (Path('/'), Path('/srv'), base):
+    info = directory.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022, 'unprotected parent directory')
+archive = Path('/home/ecs-user/purchase-runtime-files.tar.gz').read_bytes()
+require(sha(archive) == '4633d4416a8a5ec1e7cc614b8476097f059e9beb1f08837209945054e7e92ca2', 'archive changed')
+receipt = Path('/var/tmp/ido-purchase-image-5oVjgCyx/purchase-image-receipt.json').read_bytes()
+require(sha(receipt) == 'a26a6d71f4250e6769e9b924db37b6dfee4a3245631663bd17d924b6f3169b07', 'build receipt changed')
+require(sha((base / 'creation-repair-20261004-v1/ai-deployment-manifest.json').read_bytes()) == '6a8197ee5ffe86b9a425dbceee22da1bc205086dca739f948fb1c2906245f817', 'previous manifest changed')
+image = 'sha256:f9a4b4ed8842d9d26006b62e96c9ea105159ff3b4372275184d5fd8281ea00f0'
+require(json.loads(receipt)['image'] == image, 'receipt image mismatch')
+observed = subprocess.run(['/usr/bin/docker', 'image', 'inspect', '--format', '{{.Id}}', image], check=True, capture_output=True, text=True).stdout.strip()
+require(observed == image, 'built image missing')
+files = {}
+with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
+    for member in bundle.getmembers():
+        name = member.name
+        path = PurePosixPath(name)
+        require(member.isfile() and not path.is_absolute() and '..' not in path.parts and path.as_posix() == name and name not in files, 'invalid archive member')
+        files[name] = bundle.extractfile(member).read()
+require(len(files) == 90, 'unexpected file count')
+manifest_raw = files['ai-deployment-manifest.json']
+require(sha(manifest_raw) == 'dc2c1518599332d4fc7fa2145244bb6a9f77e7842ac58acd6f90d26376648f48', 'runtime manifest changed')
+manifest = json.loads(manifest_raw)
+require(manifest['destination'] == str(target) and manifest['purchaseDelivery']['buildReceiptSha256'] == sha(receipt), 'runtime binding mismatch')
+require(set(manifest['files']) == set(files) - {'ai-deployment-manifest.json'}, 'file list mismatch')
+for name, pin in manifest['files'].items():
+    require(pin == {'bytes': len(files[name]), 'sha256': sha(files[name])}, 'runtime file mismatch: ' + name)
+require(json.loads(files['runtime/linux-runtime-template.json'])['compose']['services']['api']['image'] == image, 'API image mismatch')
+directories = {'admission'}
+for name in files:
+    directories.update(str(p) for p in PurePosixPath(name).parents if str(p) != '.')
+if not os.path.lexists(target):
+    staged = Path(tempfile.mkdtemp(prefix='.purchase-stage-', dir=base))
+    staged.chmod(0o755)
+    for name in sorted(directories, key=lambda p: (p.count('/'), p)):
+        (staged / name).mkdir(mode=0o755)
+    for name, raw in files.items():
+        with (staged / name).open('xb') as stream:
+            stream.write(raw)
+        (staged / name).chmod(0o444)
+    subprocess.run(['/usr/bin/mv', '-T', '--no-clobber', str(staged), str(target)], check=True)
+    require(not staged.exists(), 'destination appeared concurrently; staged files retained at ' + str(staged))
+require({str(p.relative_to(target)) for p in target.rglob('*')} == set(files) | directories, 'destination has unexpected or missing entries')
+for name in [''] + sorted(directories) + sorted(files):
+    path = target / name
+    info = path.lstat()
+    is_file = name in files
+    require(info.st_uid == 0 and info.st_gid == 0 and stat.S_IMODE(info.st_mode) == (0o444 if is_file else 0o755), 'destination permissions mismatch: ' + name)
+    require(stat.S_ISREG(info.st_mode) if is_file else stat.S_ISDIR(info.st_mode), 'destination entry type mismatch: ' + name)
+    if is_file:
+        require(info.st_nlink == 1 and path.read_bytes() == files[name], 'destination bytes mismatch: ' + name)
+print(json.dumps(dict(status='purchase-runtime-staged-not-activated', directory=str(target), files=len(files), manifestSha256=sha(manifest_raw), image=image, databaseWrites=0, servicesStarted=0, mobileBuilds=0, businessFlowsTested=False)))
+IDO_STAGE_PURCHASE_RUNTIME
