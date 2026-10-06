@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "068a443b078d025487ab97cf50bd6977528de0af",
+  "checkpoint": "checkpoint/checkout-display-alipay-before-20261007-v1",
+  "sourceArchiveSha256": "6d8094e782a506deb2561d6d48f8581056eff45815725fde973ffd6ca629374a",
+  "uploadManifestSha256": "210df95da6a59f40d7b90a57e865a4a90451151dcab0f1d1a13ccbfa22bbecbc",
+  "sourceFiles": 826,
+  "sourceBytes": 14127154,
+  "candidateId": "alipay-ios-internal-20261007-v1",
+  "candidateExpiresAt": "2026-10-13T17:23:15.000Z",
+  "validation": {
+    "mobileTsx": { "passed": 1205, "failed": 0, "boundary": "DOM; not native device evidence" },
+    "mobileContractsAndAlipay": { "passed": 967, "failed": 0 },
+    "buildInput": { "passed": 14, "failed": 0 },
+    "mobileGuardrails": "passed",
+    "mobileTypecheck": "passed",
+    "changedFileLint": "no errors; existing sceneWorks and useStudioTryOn warnings",
+    "frozenLock": "passed using pnpm 11.9.0; no lifecycle scripts/network",
+    "exactInstalledDirectDependencies": "passed",
+    "iosCngIntrospection": "passed",
+    "alipayAppleAutolink": true,
+    "alipayAndroidAutolink": false,
+    "iosHermesExport": "passed",
+    "sourceMatchesGitAndZip": true,
+    "easShallowCopyMatchesSealedInput": true
+  },
+  "cloudBuild": {
+    "status": "awaiting-explicit-EAS-upload-approval",
+    "created": false,
+    "sourceUploaded": false,
+    "project": "@ido_pp/ai-personalization-mobile",
+    "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+    "profile": "internal-release",
+    "platform": "ios",
+    "authorizedJobLimit": 1,
+    "autoReviewRejection": "User approved an iPhone build but did not explicitly authorize source upload to this specific external EAS destination."
+  },
+  "realPaymentPerformed": false,
+  "realRefundPerformed": false,
+  "productionReady": false
+}

@@ -9,7 +9,7 @@ const repository = path.resolve(__dirname, "..");
 const fixed = Object.freeze({
   projectId: "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
   manifest: "docs/optimizations/2026-10-07/ios-device-build-v1-upload-manifest.json",
-  manifestSha256: "PENDING",
+  manifestSha256: "210df95da6a59f40d7b90a57e865a4a90451151dcab0f1d1a13ccbfa22bbecbc",
   node: "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
 });
 const candidateEnvironment = Object.freeze({
