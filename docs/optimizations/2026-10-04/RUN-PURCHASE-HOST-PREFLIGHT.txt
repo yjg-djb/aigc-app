@@ -1,0 +1,11 @@
+# 上传 purchase-host-check.py 到 /home/ecs-user/ 后，在原服务器终端执行。
+# 仅核对配置、已有维护记录和健康状态，不停服务、不改数据库、不读密钥。
+sudo -n python3 -I -B - <<'IDO_PURCHASE_HOST_CHECK'
+import hashlib
+from pathlib import Path
+p = Path('/home/ecs-user/purchase-host-check.py')
+raw = p.read_bytes()
+if hashlib.sha256(raw).hexdigest() != '7ba821bb4e96f60f0c9d725e109c01037d24c1d1670a2c862329224feceb8bd9':
+    raise SystemExit('STOP: purchase host check file changed')
+exec(compile(raw, str(p), 'exec'))
+IDO_PURCHASE_HOST_CHECK

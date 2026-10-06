@@ -1,0 +1,13 @@
+{
+  "evidence": "User terminal screenshot codex-clipboard-8e124f20-e676-4fff-b041-fb3972ae0d04.png",
+  "independentHostVerification": false,
+  "status": "purchase-runtime-staged-not-activated",
+  "directory": "/srv/ido-mobile-candidate-v1/purchase-20261006-v1",
+  "files": 90,
+  "manifestSha256": "dc2c1518599332d4fc7fa2145244bb6a9f77e7842ac58acd6f90d26376648f48",
+  "image": "sha256:f9a4b4ed8842d9d26006b62e96c9ea105159ff3b4372275184d5fd8281ea00f0",
+  "databaseWrites": 0,
+  "servicesStarted": 0,
+  "mobileBuilds": 0,
+  "businessFlowsTested": false
+}

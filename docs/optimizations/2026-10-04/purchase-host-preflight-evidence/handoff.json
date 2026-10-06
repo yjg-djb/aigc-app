@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "c25ff266f9b0ce2b828f9c2fd4d6643a86b14010",
+  "scriptSha256": "7ba821bb4e96f60f0c9d725e109c01037d24c1d1670a2c862329224feceb8bd9",
+  "bytes": 27254,
+  "modules": {
+    "preflight": "3cc96989ebb859599c26f59ef52acf0da26c1429c8568a70eb987571a433cda6",
+    "runtime": "a516c727de1f02a0bc7fe08875e11665dfc33ed9154de9ac457af8bfdcc5c551",
+    "common-loader": "d201a1e3efd18b41256ebb38f42b726a8cace283f58727a47798df3be4fe64ae",
+    "derive": "0c2e6e66a4fe52465b7b4ad747250724c94f2fb3982670b818a36c14d72efe24",
+    "image": "c97c5d19e1cb88e7978c8f237cd0b4d1e4d620a69eafc84fd35c86437b4b1770",
+    "algorithm/runtime-binding": "44edb95333fa7525dc9aa3b7bc1922a3c88ac11693de8c4050ecf56b5741fc9f",
+    "algorithm/unit-switch": "8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea",
+    "algorithm/host": "b6d35bf16b67de035a85f57846c0d0fcc6995c26ded2682f70a30dfa5e0674be",
+    "algorithm/health": "ab1741ccd5e137e36c482d6f285fff3d4f260ac558ff01bc374eca0e40ff3ae1",
+    "algorithm/proof-window": "72f2eb973c516f0cdba80dec67ee005e74167d7916bfa3aab313e7870b1f2144"
+  },
+  "serverExecuted": false,
+  "checks": "9 Linux tests passed; runtime/systemd/Docker providers are test fixtures"
+}
