@@ -32,3 +32,11 @@ Docker/systemd、HTTP/SQL传输、HostInputs和凭据是明确的隔离测试输
 ## 回退与清理
 
 代码可从checkpoint审阅回退，但Git不能撤销已提交数据库迁移。运行失败应保留所有本次/历史记录和备份，从新增的原因链定位；不要启动旧版服务。成功验收后再依赖清点并归档历史文件；本交付不含删除动作。
+
+## 最终交付核验
+
+代码提交：`058bd0cf8f00727c1d420069b295fa0a60eb60c2`。包名 `purchase-live-validation.py.gz`，13000字节，SHA256 `10e3fc264d8415f8cce64a8168dfe7428b465467213ba72597f7e73c6fcb4bc5`；解压源码 SHA256 `412729bd6298fae4fd3b9371125e9456eac0c689d6997278644ebf530c7f0a28`。
+
+最终包审计已通过：原100个控制器源文件逐字节不变，现有90个runtime文件摘要匹配，owner revision3235的完整规范化内容重建摘要与截图一致；completion/admission均装入新PhaseBoundary。损坏的补丁会在装载前被拒绝。只读查询文件不含启动命令，启动文件包含压缩和解压两层摘要校验及唯一unit/目录，重复执行拒绝。
+
+测试命令：`python3 -B -m unittest test_purchase_live_validation -v`（6/6）；`python3 -B tests/ops/verify_purchase_validation_artifact.py /delivery /completion /edge`（通过）。均运行于无网络、源码/交付目录只读的临时Linux容器。服务端执行和付款测试均为false，不因本地审计改变。
