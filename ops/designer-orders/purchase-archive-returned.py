@@ -28,11 +28,14 @@ def sha(raw):return hashlib.sha256(raw).hexdigest()
 
 
 class ArchiveReturned:
+    names = NAMES
+    archive_name = 'returned-20261006-v1'
+
     def __init__(self, inputs, recovery_factory, source_directory, report):
         self.inputs,self.C=inputs,inputs.C
         self.factory,self.source_directory,self.report=recovery_factory,source_directory,report
         require(inputs.session is None and callable(recovery_factory) and callable(report))
-        self.folder=self.C.PRIVATE/'completed-purchase-attempts'/'returned-20261006-v1'
+        self.folder=self.C.PRIVATE/'completed-purchase-attempts'/self.archive_name
         self.manifest=self.folder/'manifest.json'
         self.complete=self.folder/'complete.json'
         self.progress_sha=sha(self.C.read(self.C.PRIVATE/'progress.json',mode=0o600))
@@ -49,16 +52,16 @@ class ArchiveReturned:
     def lease(self):
         require(self.inputs.lease() is True and self.inputs.journal.read() is None)
         require(sha(self.C.read(self.C.PRIVATE/'progress.json',mode=0o600))==self.progress_sha)
-        require(not any(p.name.startswith('purchase-') and p.name not in NAMES
+        require(not any(p.name.startswith('purchase-') and p.name not in self.names
                         for p in self.C.PRIVATE.iterdir()),'PURCHASE_ARCHIVE_UNKNOWN_RECORD')
         if self.exists(self.folder.parent):self.directory(self.folder.parent)
         if self.exists(self.folder):
             self.directory(self.folder)
-            require(all(p.name in (*NAMES,'manifest.json','complete.json') for p in self.folder.iterdir()))
+            require(all(p.name in (*self.names,'manifest.json','complete.json') for p in self.folder.iterdir()))
         return True
 
     def location(self,name):
-        require(name in NAMES)
+        require(name in self.names)
         original,archived=self.C.PRIVATE/name,self.folder/name
         here,there=self.exists(original),self.exists(archived)
         require(here != there,'PURCHASE_ARCHIVE_RECORD_MISSING_OR_DUPLICATED')
@@ -66,7 +69,7 @@ class ArchiveReturned:
         return original if here else archived
 
     def read(self,path,*args,**kwargs):
-        if path.parent==self.C.PRIVATE and path.name in NAMES:
+        if path.parent==self.C.PRIVATE and path.name in self.names:
             raw=self.C.read(self.location(path.name),mode=0o400)
             require(0<len(raw)<=65536)
             if self.pins is not None:
@@ -76,7 +79,7 @@ class ArchiveReturned:
         return self.C.read(path,*args,**kwargs)
 
     def records(self):
-        return {name:self.read(self.C.PRIVATE/name,mode=0o400) for name in NAMES}
+        return {name:self.read(self.C.PRIVATE/name,mode=0o400) for name in self.names}
 
     def healthy_return(self):
         self.lease();self.records()
@@ -101,7 +104,7 @@ class ArchiveReturned:
         require(type(value) is dict and set(value)=={'format','progressSha256','sourceDirectory','files'})
         require(value['format']=='ido-purchase-returned-archive-v1'
                 and value['progressSha256']==self.progress_sha
-                and value['sourceDirectory']==self.source_directory and set(value['files'])==set(NAMES))
+                and value['sourceDirectory']==self.source_directory and set(value['files'])==set(self.names))
         for pin in value['files'].values():
             require(type(pin) is dict and set(pin)=={'sha256','bytes'}
                     and type(pin['bytes']) is int and 0<pin['bytes']<=65536
@@ -129,10 +132,10 @@ class ArchiveReturned:
         receipt=dict(format='ido-purchase-returned-archive-complete-v1',manifestSha256=sha(self.C.canonical(manifest)))
         if self.exists(self.complete):
             require(self.C.read(self.complete,mode=0o400)==self.C.canonical(receipt))
-            require(not any(self.exists(self.C.PRIVATE/name) for name in NAMES))
+            require(not any(self.exists(self.C.PRIVATE/name) for name in self.names))
         else:
             self.report('archive-completed-return-records')
-            for name in NAMES:
+            for name in self.names:
                 self.lease();self.records()
                 original,archived=self.C.PRIVATE/name,self.folder/name
                 if self.exists(original):
@@ -144,4 +147,4 @@ class ArchiveReturned:
             self.C.write_new(self.complete,self.C.canonical(receipt),0o400)
         self.lease()
         return dict(status='purchase-returned-attempt-archived',archiveDirectory=str(self.folder),
-                    records=len(NAMES),originalBytesPreserved=True,servicesStopped=0,databaseWrites=0)
+                    records=len(self.names),originalBytesPreserved=True,servicesStopped=0,databaseWrites=0)
