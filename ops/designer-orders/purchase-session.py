@@ -98,12 +98,25 @@ class PurchaseSession:
         self.flow = F.PurchaseFlow(self.C, self.progress, scope, **self.baseline,
             configuration_sha256=self.configuration_sha, stopped=self.stop.verify,
             environment=self.environment, previous_worker=self.previous_worker)
-        # Validates the entire stop record and its original clock after the
-        # journal now knows the original frozen plan. No stop/gate write here.
-        require(self.stop.guard() == intent)
+        # Bind the journal before choosing the old-runtime or successor check.
+        # This construction never writes a stop claim or admission gate.
+        switch_path = self.C.PRIVATE / 'purchase-switch.json'
+        if self.exists(switch_path):
+            # A selected successor cannot satisfy the old effective-unit guard.
+            # Only bind records here; completion/switch performs stage checks
+            # before any action, including separately authorized expired stop.
+            frozen = self.flow.frozen()
+            require(frozen is not None)
+            journal = self.flow.journal(frozen)
+            require(journal.read() == dict(planSha256=frozen['planSha256'], stage='purchase-complete'))
+            require(self.read(switch_path)['planSha256'] == frozen['planSha256']
+                    and self.read(self.C.PRIVATE / 'purchase-database-retirement.json')['planSha256'] == frozen['planSha256'])
+        else:
+            require(self.stop.guard() == intent)
 
     def prepare(self, backup_module, host_key, attachment, credentials):
-        require(not self.exists(self.C.PRIVATE / 'purchase-database-retirement.json'))
+        require(not self.exists(self.C.PRIVATE / 'purchase-database-retirement.json')
+                and not self.exists(self.C.PRIVATE / 'purchase-switch.json'))
         require(callable(attachment) and callable(credentials)
                 and callable(getattr(host_key, 'encrypt', None)) and callable(getattr(host_key, 'decrypt', None)))
         self.preflight()  # Missing image/source/configuration cannot take the APP offline.

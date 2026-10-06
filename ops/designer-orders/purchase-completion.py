@@ -1,0 +1,158 @@
+"""Compose the original purchase session with closed-gate successor startup.
+
+The sealed host still owns Progress, source verification and phase-aware live
+authorization/configuration/other-writer providers. This is not a standalone CLI
+and never opens admission, manufactures a build receipt or rolls back a database.
+"""
+import copy
+import importlib.util
+from pathlib import Path
+
+
+def load(name):
+    path=Path(__file__).with_name(name+'.py')
+    spec=importlib.util.spec_from_file_location(name,path)
+    value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value)
+    return value
+
+
+S=load('purchase-switch')
+P=load('purchase-session')
+
+
+def require(ok):
+    if ok is not True:raise ValueError('PURCHASE_COMPLETION_REFUSED')
+
+
+def forbidden(*args):
+    raise ValueError('PURCHASE_COMPLETION_CANNOT_CREATE_BACKUP_OR_DATABASE')
+
+
+class PurchaseCompletion:
+    def __init__(self,session,backup_module,host_key,credentials,*,receipt_raw,receipt_sha256,
+                 web_read,manifest_sha256,authorize,environment,other_writers,action='start'):
+        require(action in ('start','stop') and all(callable(fn) for fn in
+                (credentials,web_read,authorize,environment,other_writers)))
+        require(session.flow is not None)
+        self.session,self.C,self.flow=session,session.C,session.flow
+        self.frozen=self.flow.frozen();require(self.frozen is not None)
+        self.plan=copy.deepcopy(self.frozen['plan']);self.journal=self.flow.journal(self.frozen)
+        self.action,self.authorize,self.environment,self.other_writers=action,authorize,environment,other_writers
+        self.stop=session.read(session.stop.intent)
+        self.switch=S.PurchaseSwitch(session.runtime,self.journal,self.plan,
+            receipt_raw=receipt_raw,receipt_sha256=receipt_sha256,web_read=web_read,
+            manifest_sha256=manifest_sha256,guard=self.guard,released=self.released,credentials=credentials)
+        self.base()
+        runtime,files=session.runtime.public_files()
+        launcher='release/'+S.R.ID+'/service-start.sh'
+        self.resources=P.D.DatabaseTakeover(self.C,session,self.stopped_boundary,self.base,
+            runtime['template'],str(S.R.ROOT/launcher),S.R.sha(files[launcher]),
+            P.F.B.digest({'format':'ido-designer-backup-scope-v1',**self.flow.scope}),forbidden,forbidden)
+        self.handoff=self.resources.reopen()  # Original claims only; no live start.
+        binding=self.handoff.sources['app-db'].binding
+        env=dict(item.split('=',1) for item in binding['environment'])
+        source=dict(containerId=binding['containerId'],image=binding['image'],
+                    user=env['POSTGRES_USER'],database=env['POSTGRES_DB'])
+        self.worker=P.F.W.PurchaseWorker(self.C,self.journal,self.plan,source,session.directory,
+                                        session.verify_sources,self.base)
+        self.worker.binding=session.read(self.worker.path('binding'))
+        engine=P.F.E.BackupEngine(self.C,backup_module,self.flow.scope,self.resources.scope_sha,
+                                 self.backup_boundary,forbidden,host_key)
+        self.backup=P.F.B.BackupEvidence(self.C,self.flow.scope,self.backup_boundary,forbidden,engine.verify_restore)
+        self.guard(action,self.plan,self.switch.record)
+
+    def base(self):
+        """Immutable original boundary, without asking new units to be old ones."""
+        s=self.session
+        require(self.action in ('select','start','stop') and self.journal.assert_lease() is True)
+        require(s.read(s.path)==s.record and self.flow.frozen()==self.frozen)
+        require(self.journal.read()==dict(planSha256=self.journal.plan_sha,stage='purchase-complete'))
+        require(s.read(s.stop.intent)==self.stop and self.stop==self.switch.stop
+                and self.stop['scope']==s.scope and self.stop['configurationSha256']==s.configuration_sha
+                and self.stop['windowSeconds']==s.window
+                and self.flow.scope=={**s.scope,'stopIntentSha256':P.F.B.digest(self.stop)})
+        require(s.read(s.stop.dispatch)==dict(format='ido-purchase-stop-dispatch-v1',
+                                            stopIntentSha256=P.F.B.digest(self.stop)))
+        elapsed=self.switch.clock.elapsed(self.stop['started'],self.switch.clock.clock())
+        require(self.action=='stop' or elapsed<self.stop['windowSeconds'])
+        require(self.switch.closed() is True and s.verify_sources() is True)
+        # These providers must inspect the phase's actual host facts, not call
+        # old-only session.preflight or reuse booleans from a JSON receipt.
+        args=(self.action,copy.deepcopy(self.plan),copy.deepcopy(self.switch.record))
+        require(self.authorize(*args) is True and self.environment(*args) is True
+                and self.other_writers(*args) is True)
+        elapsed=self.switch.clock.elapsed(self.stop['started'],self.switch.clock.clock())
+        require(self.action=='stop' or elapsed<self.stop['windowSeconds'])
+        require(self.journal.assert_lease() is True and self.switch.closed() is True)
+        return True
+
+    def backup_boundary(self,scope):
+        require(scope==self.flow.scope)
+        return self.base()
+
+    def stopped_boundary(self):
+        self.base()
+        require(self.switch.stopped() is True)
+        self.base()
+        return True
+
+    def guard(self,action,plan,record):
+        require(action in ('select','start','stop') and plan==self.plan and record==self.switch.record)
+        self.action=action
+        self.base()
+        current=self.resources.reopen()
+        bindings={role:source.binding for role,source in current.sources.items()}
+        require(bindings=={role:source.binding for role,source in self.handoff.sources.items()})
+        expected=dict(format='ido-purchase-database-retirement-v1',planSha256=self.journal.plan_sha,
+            bindingsSha256=P.F.B.digest(bindings),workerBindingSha256=P.F.B.digest(self.worker.binding))
+        require(self.session.read(self.C.PRIVATE/'purchase-database-retirement.json')==expected
+                and self.switch.retirement==expected)
+        require(P.R.stopped_installer(self.worker) is True)
+        # Retirement records prove prior intent, not that removal finished.
+        for binding in bindings.values():
+            require(not self.C.docker(['container','ls','-aq','--no-trunc','--filter',
+                                      'id='+binding['containerId']]).strip())
+        require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+                backupAfterStop=True,backupRestoreVerified=True))
+        self.base()
+        return True
+
+    def released(self):
+        # Called only before selection/start. Once ready, runtime owns the volumes.
+        self.guard('select',self.plan,self.switch.record)
+        require(P.R.stopped_worker(self.worker) is True)
+        return self.handoff.verify_released()
+
+    def finish(self,*,stop=False):
+        require(type(stop) is bool)
+        if stop:return self.switch.recover()
+        require(not self.switch.receipt('stop'))
+        if not self.switch.receipt('start'):self.switch.select()
+        return self.switch.start()  # Existing dispatch is observation only.
+
+
+def complete(session,backup_module,host_key,attachment,credentials,*,recover_install=False,stop=False,**options):
+    """Single ordered callable; no implicit recovery of uncertain installation."""
+    require(type(recover_install) is bool and type(stop) is bool and not (stop and recover_install))
+    require(set(options)=={'receipt_raw','receipt_sha256','web_read','manifest_sha256','authorize','environment','other_writers'})
+    require(all(callable(fn) for fn in (attachment,credentials,options['web_read'],options['authorize'],
+                                       options['environment'],options['other_writers'])))
+    # Verify prepared target bytes before the existing session can close ingress.
+    require(S.D.receipt_image(options['receipt_raw'],options['receipt_sha256'])==session.scope['image'])
+    files=S.D.derive(lambda name:session.C.read(S.R.ROOT/name),options['web_read'],
+                     options['receipt_raw'],options['receipt_sha256'])
+    require(S.D.sha(files['ai-deployment-manifest.json'])==options['manifest_sha256'])
+    for name,raw in files.items():require(session.C.read(Path(S.D.AFTER)/name)==raw)
+    switching=session.exists(session.C.PRIVATE/'purchase-switch.json')
+    if stop:
+        require(switching and session.exists(session.C.PRIVATE/'purchase-service-start-dispatch.json'))
+    elif not switching:
+        if not session.exists(session.C.PRIVATE/'purchase-database-retirement.json'):
+            session.run(backup_module,host_key,attachment,credentials,recover=recover_install)
+        else:
+            require(not recover_install)  # Retirement can only follow complete installation.
+        session.retire(backup_module,host_key,credentials)
+    else:
+        require(not recover_install)
+    completion=PurchaseCompletion(session,backup_module,host_key,credentials,**options,action='stop' if stop else 'start')
+    return completion.finish(stop=stop)

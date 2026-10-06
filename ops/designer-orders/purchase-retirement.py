@@ -25,8 +25,8 @@ def require(ok):
         raise ValueError('PURCHASE_RETIREMENT_REFUSED')
 
 
-def stopped_worker(worker):
-    """Recheck immutable original installer claims; never ensure/create/start."""
+def stopped_installer(worker):
+    """Recheck the original installer without rejecting an active owned reader."""
     worker.check()
     binding, common = worker.binding, worker.C
     require(type(binding) is dict and set(binding) == {*worker.spec, 'containerId'}
@@ -38,6 +38,14 @@ def stopped_worker(worker):
     state = W.container_state(common, binding)
     require(state['Status'] == 'exited' and state['Running'] is False
             and state['Restarting'] is False and state['Paused'] is False)
+    worker.check()
+    return True
+
+
+def stopped_worker(worker):
+    """Installer and all plan readers must be stopped/cleaned before DB release."""
+    stopped_installer(worker)
+    common = worker.C
     # A leftover readback process shares the DB network namespace too. Refuse
     # even a stopped leftover; only its own cleanup may remove it.
     require(not common.docker(['container', 'ls', '-aq', '--no-trunc', '--filter',
