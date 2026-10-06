@@ -1,7 +1,8 @@
 """Forward purchase selection/start/recovery; never opens admission or rolls back DB.
 
 Sealed host supplies authenticated build receipt, guard(action, plan, binding),
-released(), ready() and independent purchase_readback(). Guard
+released() and private credentials. Real health/readback providers are wired
+by default; explicit provider injection remains available for isolated tests. Guard
 must reverify original backup, source/image, other writers and installer ownership;
 stop authorization is separate from start authorization. Do not use the old-only
 PurchaseSession.preflight/Flow.boundary after selecting successor units.
@@ -35,10 +36,12 @@ def require(ok):
 
 class PurchaseSwitch:
     def __init__(self, current, journal, plan, *, receipt_raw, receipt_sha256, web_read,
-                 manifest_sha256, guard, released, ready, purchase_readback):
+                 manifest_sha256, guard, released, credentials=None, ready=None, purchase_readback=None):
         require(journal.C is current.C and H.plan_sha(plan) == journal.plan_sha
                 and plan['executionId'] == R.ID and H.B.valid_hash(manifest_sha256))
-        require(all(callable(fn) for fn in (web_read, guard, released, ready, purchase_readback)))
+        require(all(callable(fn) for fn in (web_read, guard, released)))
+        require((callable(credentials) and ready is None and purchase_readback is None)
+                or (credentials is None and callable(ready) and callable(purchase_readback)))
         self.current, self.C, self.journal, self.plan = current, current.C, journal, copy.deepcopy(plan)
         self.guard, self.released = guard, released
         self.ready, self.purchase_readback = ready, purchase_readback
@@ -92,6 +95,10 @@ class PurchaseSwitch:
             lambda:self.reader.read(), lambda:not self.closed())
         self.units = self.U.UnitSelection(self.C,self.systemctl,self.selection_guard,self.binding.baseline_units())
         self.transition = T.PurchaseTransition(self)
+        if credentials is not None:
+            probes = load(HERE / 'purchase-successor-probes.py')
+            self.probes = probes.PurchaseSuccessorProbes(self, credentials)
+            self.ready, self.purchase_readback = self.probes.ready, self.probes.purchase_readback
 
     @staticmethod
     def exists(path):
