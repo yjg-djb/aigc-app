@@ -48,9 +48,14 @@ class PurchaseSession:
                 and 0 < window_seconds <= 1800)
         require(isinstance(source_directory, str) and Path(source_directory).is_absolute()
                 and ',' not in source_directory and '..' not in Path(source_directory).parts)
+        actual_writers = other_writers is None
+        if actual_writers:
+            require(host_inputs is not None)
+            other_writers = self.verify_stopped_writers
         require(all(callable(fn) for fn in (verify_sources, authorize, environment, other_writers, previous_worker)))
         self.C, self.progress, self.flow = common, progress, None
         self.resources = None
+        self.writer_boundary = None
         self.baseline = dict(baseline_sha256=baseline_sha256, baseline_revision=baseline_revision,
                              baseline_phase=baseline_phase)
         self.scope, self.configuration_sha = copy.deepcopy(scope), configuration_sha256
@@ -76,6 +81,12 @@ class PurchaseSession:
         self.assert_lease()
         if host_inputs is not None:
             require(host_inputs.bind_session(self) is True)
+        if actual_writers:
+            self.writer_boundary = load('purchase-stopped-writers').StoppedWriters(self, host_inputs)
+
+    def verify_stopped_writers(self, scope):
+        require(self.writer_boundary is not None)
+        return self.writer_boundary.verify(scope)
 
     @staticmethod
     def exists(path):
