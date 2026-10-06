@@ -8,6 +8,7 @@ import re
 import socket
 import stat
 import sys
+import time
 
 SOURCE_COMMIT = None
 SOURCES = None
@@ -103,6 +104,12 @@ def stage():
 def run():
     report=dict(status='purchase-execution-incomplete',stage='host',sourceCommit=SOURCE_COMMIT,
                 mobileBuilds=0,imagesBuilt=0,businessFlowsTested=False,paymentTested=False)
+    began=time.monotonic()
+    def progress(stage):
+        require(type(stage) is str and re.fullmatch('[a-z][a-z0-9-]{0,79}',stage) is not None)
+        report['stage']=stage
+        print(json.dumps(dict(status='purchase-execution-progress',stage=stage,
+            elapsedSeconds=round(time.monotonic()-began))),flush=True)
     try:
         require(sys.platform=='linux' and os.geteuid()==0
                 and socket.gethostname().split('.')[0]=='ido-staging-app-01','PURCHASE_WRONG_HOST')
@@ -110,7 +117,7 @@ def run():
                 'PURCHASE_EXPLICIT_MODE_REQUIRED')
         mode=sys.argv[1];report['mode']=mode
         os.umask(0o022);sys.dont_write_bytecode=True
-        report['stage']='fixed-controller-and-frozen-maintenance'
+        progress('fixed-controller-and-frozen-maintenance')
         root,verify=stage()
         def load(name):
             verify();path=root/'host'/name
@@ -120,17 +127,20 @@ def run():
         execution=load('ops/designer-orders/purchase-execution.py')
         backup=load('ops/management/backup-rehearsal.py')
         common=execution.I.L.load_common(execution.I.R.ROOT/'operations/deployment-common.py')
-        report['stage']='purchase-maintenance'
-        result=execution.execute(common,verify,str(root/'frozen/maintenance'),backup,mode=mode)
+        progress('purchase-maintenance')
+        result=execution.execute(common,verify,str(root/'frozen/maintenance'),backup,mode=mode,report=progress)
         report.update(result,stage='complete',controllerDirectory=str(root))
-    except Exception as error:
-        code=str(error)
+    except (Exception,KeyboardInterrupt) as error:
+        code='PURCHASE_EXECUTION_INTERRUPTED' if isinstance(error,KeyboardInterrupt) else str(error)
         if not code or len(code)>100 or any(c not in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in code):
             code='PURCHASE_EXECUTION_FAILED'
         report.update(status='purchase-execution-stopped',code=code,errorType=type(error).__name__,
                       liveStateVerified=False,automaticRetry=False)
-        print(json.dumps(report,sort_keys=True));return 1
-    print(json.dumps(report,sort_keys=True));return 0
+        report['elapsedSeconds']=round(time.monotonic()-began)
+        print(json.dumps(report,sort_keys=True),flush=True)
+        return 130 if isinstance(error,KeyboardInterrupt) else 1
+    report['elapsedSeconds']=round(time.monotonic()-began)
+    print(json.dumps(report,sort_keys=True),flush=True);return 0
 
 
 if __name__=='__main__':sys.exit(run())

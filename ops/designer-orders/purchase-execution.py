@@ -26,9 +26,12 @@ def require(ok,code='PURCHASE_EXECUTION_REFUSED'):
     if ok is not True:raise ValueError(code)
 
 
-def execute(common,verify_sources,source_directory,backup,*,mode):
+def execute(common,verify_sources,source_directory,backup,*,mode,report=None):
     require(mode in ('apply','resume','recover-install','stop') and callable(verify_sources)
             and verify_sources() is True)
+    require(report is None or callable(report))
+    report = report if report is not None else lambda stage: None
+    report('verify-host-inputs')
     common.target()
     path=common.PRIVATE/'purchase-plan.json'
     plan_sha='0'*64
@@ -55,7 +58,7 @@ def execute(common,verify_sources,source_directory,backup,*,mode):
             configuration_sha256=I.CONFIGURATION,source_directory=source_directory,verify_sources=verify_sources,
             authorize=authorization,environment=environment,other_writers=None,
             previous_worker=lambda selected:selected=={**scope,'stopIntentSha256':P.F.B.digest(session.read(session.stop.intent))}
-                and context.previous_workers(),host_inputs=context)
+                and context.previous_workers(),host_inputs=context,report=report)
         require(context.delivery() is True)
         gate=I.R.module('execution_gate',context.files['runtime/linux-admission.py'],
                       Path(I.D.AFTER)/'runtime/linux-admission.py')
@@ -81,10 +84,14 @@ def execute(common,verify_sources,source_directory,backup,*,mode):
                     and record['planSha256']==P.F.H.plan_sha(plan)
                     and record['afterManifestSha256']==I.MANIFEST)
             return True
+        def ready(completion):
+            report('check-purchase-service-and-open-access')
+            return A.Admission(session,context,completion.switch).open(completion)
+        report('verify-prepared-runtime')
         return F.complete(session,backup,host_key,start.Attachment,context.credentials,
             recover_install=mode=='recover-install',stop=mode=='stop',receipt_raw=context.receipt,
             receipt_sha256=I.RECEIPT_SHA,web_read=context.web_read,manifest_sha256=I.MANIFEST,
             authorize=phase_authorization,environment=None,other_writers=None,host_inputs=context,
-            on_ready=None if mode=='stop' else lambda completion:A.Admission(session,context,completion.switch).open(completion))
+            on_ready=None if mode=='stop' else ready)
     finally:
         context.close()

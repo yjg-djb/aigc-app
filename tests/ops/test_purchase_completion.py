@@ -88,6 +88,7 @@ class CompletionTests(unittest.TestCase):
         self.write(self.root/'purchase-plan.json',frozen)
         s=M.P.PurchaseSession.__new__(M.P.PurchaseSession)
         s.C,s.progress,s.resources=self.common,self.progress,None
+        self.stages=[];s.report=self.stages.append
         s.scope,s.configuration_sha,s.directory=copy.deepcopy(self.scope),self.config,'/verified/purchase'
         s.baseline,s.window,s.runtime,s.stop=opts,1800,self.runtime,self.stop
         s.verify_sources=lambda:self.sources_ok
@@ -262,6 +263,7 @@ class CompletionTests(unittest.TestCase):
         self.session.retire=lambda *a,**k:self.fail('must not repeat retirement')
         result=M.complete(self.session,self.backup_module,self.host_key,lambda _:None,lambda:None,**self.options_for_completion())
         self.assertEqual(result['status'],'purchase-ready-closed');self.assertEqual(self.mutations.count('start'),1)
+        self.assertEqual(self.stages,['verify-service-switch','start-and-check-purchase-service'])
 
     def test_prepared_target_mismatch_blocks_session_before_stop(self):
         self.session.run=lambda *a,**k:self.fail('must not stop without delivery')
@@ -302,6 +304,7 @@ class CompletionTests(unittest.TestCase):
                           recover_install=True,**self.options_for_completion())
         self.assertEqual(calls,[('install',True),('retire',False)])
         self.assertEqual(result['status'],'purchase-ready-closed')
+        self.assertEqual(self.stages,['verify-service-switch','start-and-check-purchase-service'])
 
 
 if __name__=='__main__':unittest.main()

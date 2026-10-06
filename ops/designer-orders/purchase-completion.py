@@ -162,7 +162,9 @@ def complete(session,backup_module,host_key,attachment,credentials,*,recover_ins
         session.retire(backup_module,host_key,credentials)
     else:
         require(not recover_install)
+    session.report('verify-service-switch')
     completion=PurchaseCompletion(session,backup_module,host_key,credentials,**options,action='stop' if stop else 'start')
+    session.report('stop-purchase-service' if stop else 'start-and-check-purchase-service')
     result=completion.finish(stop=stop)
     if on_ready is not None:
         require(result['status']=='purchase-ready-closed')

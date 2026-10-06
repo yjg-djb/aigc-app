@@ -27,7 +27,7 @@ def require(ok):
 
 class PurchaseFlow:
     def __init__(self, common, progress, scope, *, baseline_sha256, baseline_revision,
-                 baseline_phase, configuration_sha256, stopped, environment, previous_worker):
+                 baseline_phase, configuration_sha256, stopped, environment, previous_worker, report=None):
         require(type(scope) is dict and set(scope) == {'executionId', 'databaseIdentity',
             'identityDatabaseIdentity', 'deliverySha256', 'image', 'stopIntentSha256'})
         require(scope['executionId'] == common.ID and B.valid_hash(scope['identityDatabaseIdentity'])
@@ -37,6 +37,8 @@ class PurchaseFlow:
         H.plan_sha({**seed, 'backupSha256': '0'*64, 'restoreReceiptSha256': '0'*64,
                     'configurationSha256': configuration_sha256})
         require(all(callable(fn) for fn in (stopped, environment, previous_worker)))
+        require(report is None or callable(report))
+        self.report = report if report is not None else lambda stage: None
         self.C, self.progress, self.scope = common, progress, copy.deepcopy(scope)
         self.options = dict(baseline_sha256=baseline_sha256, baseline_revision=baseline_revision, baseline_phase=baseline_phase)
         self.configuration_sha = configuration_sha256
@@ -86,6 +88,7 @@ class PurchaseFlow:
         scope_sha = B.digest({'format': 'ido-designer-backup-scope-v1', **self.scope})
         require(resources.C is self.C and resources.lease.progress is self.progress and resources.scope_sha == scope_sha)
         frozen = self.frozen()
+        self.report('prepare-maintenance-databases')
         if frozen is None:
             resources.ensure()
         else:
@@ -100,7 +103,9 @@ class PurchaseFlow:
 
         engine = E.BackupEngine(self.C, backup_module, self.scope, scope_sha, guard, resources.source, host_key)
         backup = H.backup_evidence(self.C, self.scope, guard, engine.create_and_restore, engine.verify_restore)
+        self.report('backup-and-restore-verification')
         proof = backup.ensure() if frozen is None else backup.verify(frozen['plan']['backupSha256'])
+        self.report('freeze-verified-purchase-plan')
         plan = {key: self.scope[key] for key in H.BASE if key != 'backupSha256'}
         plan.update(backupSha256=proof['backupSha256'], restoreReceiptSha256=proof['backupSha256'],
                     configurationSha256=self.configuration_sha)
@@ -117,6 +122,7 @@ class PurchaseFlow:
     def install(self, source_directory, verify_sources, credentials, *, recover=False):
         """Same frozen plan, backup and DB for worker dispatch and independent readback."""
         require(type(recover) is bool and self.resources is not None and self.backup is not None)
+        self.report('verify-purchase-installation-boundary')
         self.boundary()
         frozen = self.frozen()
         require(frozen is not None)
@@ -143,6 +149,7 @@ class PurchaseFlow:
                                   source_directory, verify_sources, guard)
         self.worker = worker
         readback = R.PurchaseReadback(worker, self.resources.source, credentials)
+        self.report('recover-purchase-installation' if recover else 'install-and-check-purchase-schema')
         result = worker.recover(evidence.inspect, readback) if recover else worker.run_once(evidence.inspect, readback, credentials)
         evidence.inspect()
         require(result == {'status': 'purchase-complete', 'admissionOpened': False}

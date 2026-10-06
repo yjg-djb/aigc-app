@@ -43,7 +43,7 @@ class PurchaseSession:
     def __init__(self, common, progress, scope, *, baseline_sha256, baseline_revision,
                  baseline_phase, configuration_sha256, source_directory, verify_sources,
                  authorize, environment, other_writers, previous_worker, window_seconds=1800,
-                 host_inputs=None):
+                 host_inputs=None, report=None):
         require(F.B.valid_hash(configuration_sha256) and type(window_seconds) is int
                 and 0 < window_seconds <= 1800)
         require(isinstance(source_directory, str) and Path(source_directory).is_absolute()
@@ -53,6 +53,8 @@ class PurchaseSession:
             require(host_inputs is not None)
             other_writers = self.verify_stopped_writers
         require(all(callable(fn) for fn in (verify_sources, authorize, environment, other_writers, previous_worker)))
+        require(report is None or callable(report))
+        self.report = report if report is not None else lambda stage: None
         self.C, self.progress, self.flow = common, progress, None
         self.resources = None
         self.writer_boundary = None
@@ -123,7 +125,7 @@ class PurchaseSession:
         scope = {**self.scope, 'stopIntentSha256': F.B.digest(intent)}
         self.flow = F.PurchaseFlow(self.C, self.progress, scope, **self.baseline,
             configuration_sha256=self.configuration_sha, stopped=self.stop.verify,
-            environment=self.environment, previous_worker=self.previous_worker)
+            environment=self.environment, previous_worker=self.previous_worker, report=self.report)
         # Bind the journal before choosing the old-runtime or successor check.
         # This construction never writes a stop claim or admission gate.
         switch_path = self.C.PRIVATE / 'purchase-switch.json'
@@ -145,6 +147,7 @@ class PurchaseSession:
                 and not self.exists(self.C.PRIVATE / 'purchase-switch.json'))
         require(callable(attachment) and callable(credentials)
                 and callable(getattr(host_key, 'encrypt', None)) and callable(getattr(host_key, 'decrypt', None)))
+        self.report('verify-purchase-preflight')
         self.preflight()  # Missing image/source/configuration cannot take the APP offline.
         if not self.exists(self.path):
             self.C.write_new(self.path, F.B.canonical(self.record), 0o400)
@@ -152,7 +155,9 @@ class PurchaseSession:
         intent = self.stop.prepare(self.window)
         if self.flow is None:
             self.attach_flow(intent)
+        self.report('drain-and-stop-original-service')
         require(self.stop.stop() == self.flow.scope)
+        self.report('verify-stopped-service')
         self.flow.boundary()
         self.resources = self.database_resources(attachment, credentials)
         try:
@@ -172,6 +177,7 @@ class PurchaseSession:
 
     def retire(self, backup_module, host_key, credentials):
         """Release original DB owners; resume never re-provisions stopped databases."""
+        self.report('release-maintenance-databases')
         self.preflight()
         require(self.flow is not None and callable(credentials))
         frozen = self.flow.frozen()

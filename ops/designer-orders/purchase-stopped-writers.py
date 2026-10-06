@@ -52,10 +52,13 @@ class StoppedWriters:
 
     def resources(self, scope):
         self.base(scope)
+        return self._resources(scope,lambda:self.base(scope))
+
+    def _resources(self, scope, guard):
         runtime,files=self.session.runtime.public_files()
         name='release/'+P.S.R.ID+'/service-start.sh'
         scope_sha=P.F.B.digest({'format':'ido-designer-backup-scope-v1',**scope})
-        return P.PurchaseDatabaseTakeover(self.C,self.session,lambda:self.base(scope),lambda:self.base(scope),
+        return P.PurchaseDatabaseTakeover(self.C,self.session,guard,guard,
             runtime['template'],str(P.S.R.ROOT/name),P.S.R.sha(files[name]),scope_sha,forbidden,forbidden)
 
     def rows(self, *filters):
@@ -124,7 +127,23 @@ class StoppedWriters:
     def verify(self, scope):
         self.base(scope)
         require(self.inputs.delivery() is True and self.inputs.previous_workers() is True)
-        resources=self.resources(scope)
+        # This pass only reads host facts. Full configuration/service checks
+        # fence it at entry and exit; inner containment reads retain live lease,
+        # source, original claim, clock and closed-gate checks without rescanning
+        # all runtime files and systemd units for every individual database.
+        # Nothing is cached between passes or across a mutating operation.
+        s=self.session;record=s.read(s.stop.intent)
+        require(scope=={**s.scope,'stopIntentSha256':P.F.B.digest(record)})
+        def read_guard():
+            require(self.inputs.lease() is True and self.inputs.session is s
+                    and self.session is s and scope==s.flow.scope and s.verify_sources() is True)
+            require(s.read(s.stop.intent)==record and s.read(s.stop.dispatch)==dict(
+                format='ido-purchase-stop-dispatch-v1',stopIntentSha256=P.F.B.digest(record)))
+            require(s.stop.clock.elapsed(record['started'],s.stop.clock.clock())<record['windowSeconds'])
+            require(self.gate.verify() is False and s.runtime.gate.verify() is False)
+            return True
+        read_guard()
+        resources=self._resources(scope,read_guard)
         retiring=self.retirement(resources,scope)
         owners={};mountpoints=[];aliases={}
         for role,spec in resources.specs.items():
@@ -149,7 +168,7 @@ class StoppedWriters:
                 require(state['Status']=='created' and not self.session.exists(resources.path(role,'start')))
             if state['Status']!='created':
                 require(self.session.read(resources.path(role,'start'))==dict(format='ido-designer-database-start-v1',binding=binding))
-            contained=P.D.DatabaseContainment(self.C,self.session,lambda:self.base(scope),binding,
+            contained=P.D.DatabaseContainment(self.C,self.session,read_guard,binding,
                                                scope_sha256=resources.scope_sha)
             contained.verify(allow_created=state['Status']=='created',allow_exited=retiring and state['Status']=='exited')
             owners[identifier]=role;aliases[identifier]=spec['name']
@@ -172,4 +191,5 @@ class StoppedWriters:
             readers+=int(self.owned_peer(value,resources,scope))
         require(readers<=1 and set(self.rows())==set(before),'PURCHASE_DATABASE_CLIENTS_CHANGED')
         self.base(scope)
+        read_guard()
         return True
