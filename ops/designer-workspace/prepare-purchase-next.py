@@ -31,8 +31,8 @@ def assemble(commit):
         ARCHIVE_SOURCE=blob(commit,'ops/designer-orders/purchase-archive-returned.py'),
         UNSTARTED_ARCHIVE_SOURCE=blob(commit,'ops/designer-orders/purchase-archive-unstarted.py'))
     for name,value in values.items():
-        marker=name+' = None';assert source.count(marker)==1
-        source=source.replace(marker,name+' = '+repr(value))
+        marker='\n'+name+' = None\n';assert source.count(marker)==1
+        source=source.replace(marker,'\n'+name+' = '+repr(value)+'\n')
     compile(source,'purchase-next.py','exec');return source.encode()
 
 
