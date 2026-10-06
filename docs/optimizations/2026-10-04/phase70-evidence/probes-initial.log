@@ -1,0 +1,118 @@
+test_default_switch_constructor_connects_actual_providers (test_purchase_successor_probes.ProbeTests.test_default_switch_constructor_connects_actual_providers) ... ok
+test_foreign_volume_owner_or_network_member_refused (test_purchase_successor_probes.ProbeTests.test_foreign_volume_owner_or_network_member_refused) ... ERROR
+test_health_source_version_schema_auth_and_size_fail_closed (test_purchase_successor_probes.ProbeTests.test_health_source_version_schema_auth_and_size_fail_closed) ... ok
+test_real_health_provider_requires_correct_web_and_closed_account (test_purchase_successor_probes.ProbeTests.test_real_health_provider_requires_correct_web_and_closed_account) ... ok
+test_restart_during_probe_invalidates_observation (test_purchase_successor_probes.ProbeTests.test_restart_during_probe_invalidates_observation) ... ok
+test_runtime_app_db_binding_not_retired_installer (test_purchase_successor_probes.ProbeTests.test_runtime_app_db_binding_not_retired_installer) ... ok
+test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) ... 
+  test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cbafccc0>) ... ERROR
+  test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00c7c0>) ... ERROR
+  test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00cd60>) ... ERROR
+  test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00cb80>) ... ERROR
+  test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00f1a0>) ... ERROR
+test_database_restart_during_probe_refused (test_purchase_readback.ReadbackTests.test_database_restart_during_probe_refused) ... ok
+test_fresh_read_only_result_cleans_child_and_private_input (test_purchase_readback.ReadbackTests.test_fresh_read_only_result_cleans_child_and_private_input) ... ok
+test_lost_create_reply_resolves_only_owned_random_name (test_purchase_readback.ReadbackTests.test_lost_create_reply_resolves_only_owned_random_name) ... ok
+test_running_installer_refused_before_any_container_or_credentials (test_purchase_readback.ReadbackTests.test_running_installer_refused_before_any_container_or_credentials) ... ok
+test_source_or_plan_drift_refused_before_dispatch (test_purchase_readback.ReadbackTests.test_source_or_plan_drift_refused_before_dispatch) ... ok
+test_timeout_stops_daemon_child_before_removal (test_purchase_readback.ReadbackTests.test_timeout_stops_daemon_child_before_removal) ... ok
+test_wrong_or_coerced_receipt_refused_and_removed (test_purchase_readback.ReadbackTests.test_wrong_or_coerced_receipt_refused_and_removed) ... ok
+
+======================================================================
+ERROR: test_foreign_volume_owner_or_network_member_refused (test_purchase_successor_probes.ProbeTests.test_foreign_volume_owner_or_network_member_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_successor_probes.py", line 111, in test_foreign_volume_owner_or_network_member_refused
+    with self.assertRaises(ValueError):self.probes.database_source()
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-successor-probes.py", line 96, in database_source
+    require(self.docker.verify_network(value,s.template['networks'][role],members)==state['resources']['network'][role])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 33, in checked
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 113, in verify_network
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 41, in require
+purchase_current_purchase_probe_docker.DockerError: DOCKER_FOREIGN_NETWORK_MEMBER
+
+======================================================================
+ERROR: test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cbafccc0>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_successor_probes.py", line 122, in test_wrong_volume_mount_privilege_environment_and_database_id_refused
+    with self.subTest(mutate=mutate),self.assertRaises(ValueError):self.probes.database_source()
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-successor-probes.py", line 100, in database_source
+    require(self.docker.verify_container(value,s.template,'app-db',image,networks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 33, in checked
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 200, in verify_container
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 46, in same
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 41, in require
+purchase_current_purchase_probe_docker.DockerError: DOCKER_RESOURCE_MISMATCH
+
+======================================================================
+ERROR: test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00c7c0>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_successor_probes.py", line 122, in test_wrong_volume_mount_privilege_environment_and_database_id_refused
+    with self.subTest(mutate=mutate),self.assertRaises(ValueError):self.probes.database_source()
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-successor-probes.py", line 100, in database_source
+    require(self.docker.verify_container(value,s.template,'app-db',image,networks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 33, in checked
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 174, in verify_container
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 46, in same
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 41, in require
+purchase_current_purchase_probe_docker.DockerError: DOCKER_RESOURCE_MISMATCH
+
+======================================================================
+ERROR: test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00cd60>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_successor_probes.py", line 122, in test_wrong_volume_mount_privilege_environment_and_database_id_refused
+    with self.subTest(mutate=mutate),self.assertRaises(ValueError):self.probes.database_source()
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-successor-probes.py", line 100, in database_source
+    require(self.docker.verify_container(value,s.template,'app-db',image,networks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 33, in checked
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 245, in verify_container
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 46, in same
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 41, in require
+purchase_current_purchase_probe_docker.DockerError: DOCKER_RESOURCE_MISMATCH
+
+======================================================================
+ERROR: test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00cb80>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_successor_probes.py", line 122, in test_wrong_volume_mount_privilege_environment_and_database_id_refused
+    with self.subTest(mutate=mutate),self.assertRaises(ValueError):self.probes.database_source()
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-successor-probes.py", line 100, in database_source
+    require(self.docker.verify_container(value,s.template,'app-db',image,networks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 33, in checked
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 263, in verify_container
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 46, in same
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 41, in require
+purchase_current_purchase_probe_docker.DockerError: DOCKER_RESOURCE_MISMATCH
+
+======================================================================
+ERROR: test_wrong_volume_mount_privilege_environment_and_database_id_refused (test_purchase_successor_probes.ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused) (mutate=<function ProbeTests.test_wrong_volume_mount_privilege_environment_and_database_id_refused.<locals>.<lambda> at 0x7a22cb00f1a0>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_successor_probes.py", line 122, in test_wrong_volume_mount_privilege_environment_and_database_id_refused
+    with self.subTest(mutate=mutate),self.assertRaises(ValueError):self.probes.database_source()
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-successor-probes.py", line 100, in database_source
+    require(self.docker.verify_container(value,s.template,'app-db',image,networks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 33, in checked
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 267, in verify_container
+  File "/srv/ido-mobile-candidate-v1/purchase-20261006-v1/runtime/linux-docker.py", line 41, in require
+purchase_current_purchase_probe_docker.DockerError: DOCKER_RESOURCE_MISMATCH
+
+----------------------------------------------------------------------
+Ran 14 tests in 6.718s
+
+FAILED (errors=6)

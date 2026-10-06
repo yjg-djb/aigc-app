@@ -1,0 +1,7 @@
+test_actual_successor_reader_source_target_identity_partial_and_drift (test_purchase_successor_container.SuccessorContainerTests.test_actual_successor_reader_source_target_identity_partial_and_drift) ... ok
+test_bound_readback_observes_source_target_and_rejects_partial_or_drift (test_purchase_container_migration.ReadbackContainerTests.test_bound_readback_observes_source_target_and_rejects_partial_or_drift) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 58.614s
+
+OK

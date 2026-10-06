@@ -1,0 +1,105 @@
+{
+  "phase": 70,
+  "sourceCommit": "4278655b824ae48bef40e7dd3e5d7c0b82f78e23",
+  "baselineCommit": "a46a90a2d2e28f943d4306539cb2e38885c4f85b",
+  "checkpoint": "checkpoint/uiux-42-phase70-20261006",
+  "finalTestsPassed": 35,
+  "newTestsPassed": 8,
+  "regressionTestsPassed": 27,
+  "runs": [
+    {
+      "log": "probes-initial.log",
+      "tests": 14,
+      "errors": 6,
+      "exitCode": 1,
+      "reason": "Incorrect expected exception class in tests; production Docker rejection intact"
+    },
+    {
+      "log": "probes-switch-final.log",
+      "testsPassed": 33,
+      "exitCode": 0
+    },
+    {
+      "log": "successor-postgres-initial.log",
+      "testsPassed": 1,
+      "exitCode": 0
+    },
+    {
+      "log": "postgres-final.log",
+      "testsPassed": 2,
+      "exitCode": 0
+    }
+  ],
+  "checks": {
+    "pythonSyntaxFiles": 5,
+    "gitDiffCheck": true
+  },
+  "actual": [
+    "pinned runtime and Docker validators",
+    "readback Docker process lifecycle",
+    "private stdin and zeroed buffers",
+    "PostgreSQL purchase structure inspection",
+    "source/target/wrong identity/partial/constraint drift",
+    "existing Linux nonroot transition regression"
+  ],
+  "simulated": [
+    "HTTP responses",
+    "systemd",
+    "full runtime Docker metadata in Linux unit tests",
+    "host guard/authorization",
+    "backup and formal build receipt",
+    "source mounts replacing formal purchase image modules",
+    "successor state provider in PostgreSQL test",
+    "receipt-directory fsync in switch fixture"
+  ],
+  "files": {
+    "ops/designer-orders/purchase-readback.py": {
+      "bytes": 8215,
+      "sha256": "a90d17ad0ca2ad29f216f58b75411171bbf259760f0407e0e75d78ae81366c7c"
+    },
+    "ops/designer-orders/purchase-switch.py": {
+      "bytes": 14939,
+      "sha256": "5440b7cfa671a3b13943bfe04a48eb91656174a9220a710d4241486aedd54108"
+    },
+    "ops/designer-orders/purchase-successor-probes.py": {
+      "bytes": 7213,
+      "sha256": "daaff4197b2483f468b2fac07fe2f7c9fe04e82b31492c9d98f2c7fbd58d6eed"
+    },
+    "tests/ops/test_purchase_successor_probes.py": {
+      "bytes": 7930,
+      "sha256": "994dd2402447e155b3bead446e0468c084d8c2cd6bd246e8552c0d8310be4f69"
+    },
+    "tests/ops/test_purchase_successor_container.py": {
+      "bytes": 4617,
+      "sha256": "62764c8416ad55e26ff0d41731f9eefc6b02796abc01d33e4f9ccf898e66713d"
+    },
+    "docs/optimizations/2026-10-04/phase70-evidence/postgres-final.log": {
+      "bytes": 523,
+      "sha256": "76e27220ce5245aa3dd499b515a0a137d4d78677fd8e6b09a89eb06f32855fc2"
+    },
+    "docs/optimizations/2026-10-04/phase70-evidence/probes-initial.log": {
+      "bytes": 13340,
+      "sha256": "63398ddb6ec46ac5095db086790bcbd779ca7d8b07af559dca15ed64643b17f4"
+    },
+    "docs/optimizations/2026-10-04/phase70-evidence/probes-switch-final.log": {
+      "bytes": 5225,
+      "sha256": "d1490b83436e6c6a3dd7ca2b8dd58bd81a551d0fa33d734ec3d1d6e69a750f47"
+    },
+    "docs/optimizations/2026-10-04/phase70-evidence/successor-postgres-initial.log": {
+      "bytes": 311,
+      "sha256": "e30a480c8a3a72045c817dad369db26e7a74372be442de091272c74b9134f1c8"
+    },
+    "docs/optimizations/2026-10-04/phase70-evidence/mounted-test-source.json": {
+      "bytes": 89987,
+      "sha256": "a06205014eb021f9f6adcbd4658626f2ef81030a3df8d362bcd439cafb3a055a"
+    }
+  },
+  "liveServiceSwitchPerformed": false,
+  "hostEntryIntegrated": false,
+  "formalImageReceiptAvailable": false,
+  "deploymentReady": false,
+  "businessFlowsTested": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "serverActions": 0
+}

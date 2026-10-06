@@ -1,0 +1,2194 @@
+{
+  "server": {
+    "api/agent-app-routing.ts": {
+      "bytes": 1266,
+      "sha256": "4609537a71f8905cc82d8cb22d22748a32a9bfa3f25806466aa2ddfa8c0ae5ca"
+    },
+    "api/app-api.mjs": {
+      "bytes": 2066,
+      "sha256": "e8c55182510b9784001a66b293f5b6cd660e0e6774d5eee59639937adae6ef7b"
+    },
+    "api/contracts.ts": {
+      "bytes": 39832,
+      "sha256": "927c64ca9fde1ac216441e25f745c9dd0d89f016e952fc93b3518c5721743a39"
+    },
+    "api/errors.mjs": {
+      "bytes": 1858,
+      "sha256": "6f8e2506640c97478479e3cfcc6983c7f87fccaec5e9a6b9d380a502fade0ed5"
+    },
+    "api/http.d.mts": {
+      "bytes": 438,
+      "sha256": "c85f021d793fa3759fe742a15f2fcb16e6af583af7af930140fcc833506decce"
+    },
+    "api/http.mjs": {
+      "bytes": 1781,
+      "sha256": "1409cf57d40245bb13e4709d99d8ccbdd6c05fc4ac5c1b83517d9100608903bf"
+    },
+    "api/lifecycle.ts": {
+      "bytes": 2630,
+      "sha256": "fda5ba41d9c11c8fbaca0dc42e33152349c7b7c54c05d4b882baba0253afcd84"
+    },
+    "api/observability.ts": {
+      "bytes": 6351,
+      "sha256": "05c03d836de85b0e9ddd33dd4bfc35a55300f26dcee33c3a45892a5ea8186d22"
+    },
+    "api/request-security.ts": {
+      "bytes": 6568,
+      "sha256": "bfba7dabc6f19228b821d0bc7000e3572b5c923c8f6552b3ed43c9615a3e58ca"
+    },
+    "api/router.mjs": {
+      "bytes": 219,
+      "sha256": "ff07bbd60a819c0597bf8dd4622c0437013d5eab4a508403fd3d55f394050673"
+    },
+    "api/routes/account-routes.ts": {
+      "bytes": 4738,
+      "sha256": "3d47d661a04206654a40978ce289ca19bdd5998b1d3390c4b4a1b4ce7f5f28ae"
+    },
+    "api/routes/address-routes.mjs": {
+      "bytes": 576,
+      "sha256": "902e6bf649caff814ab8a89e25b409e13077f799bb513038eb0f7b4f3d717e48"
+    },
+    "api/routes/after-sales-routes.ts": {
+      "bytes": 7720,
+      "sha256": "c7937efb12f73ede26c2aaf4bf88309d641174b80465b25bf42644c9e1ebd9b5"
+    },
+    "api/routes/agent-app-candidate-routes.ts": {
+      "bytes": 5621,
+      "sha256": "6dcaac6ea7e1cb71db6daf562e1fe725da32b49ca27f981f93a8031b36bac62f"
+    },
+    "api/routes/agent-app-draft-routes.ts": {
+      "bytes": 2166,
+      "sha256": "4078a24dcee5e5fffcacf32cf6e8b0da5cef5106a730dc575ebefd66fb5c101c"
+    },
+    "api/routes/agent-app-media-routes.ts": {
+      "bytes": 3027,
+      "sha256": "67efac7c2cfe8c69606f726ba8068170dd59e5f8ed15b9194ce000d3f4e571aa"
+    },
+    "api/routes/agent-app-progress-routes.ts": {
+      "bytes": 1454,
+      "sha256": "00b8c9f2b5cdbf07647e00a5614be6513ea16c31e4437ab6f2222b68d3a6d8af"
+    },
+    "api/routes/ai-generation-routes.ts": {
+      "bytes": 15646,
+      "sha256": "6cb222b3043be9e6100041cdc82d6e1689c656dcf3ded78da502d766812dceaf"
+    },
+    "api/routes/ai-operations-routes.ts": {
+      "bytes": 930,
+      "sha256": "57645b07c57c8aac7a5646d48ef802093d49e67f92c4bd1e40a67150725a3677"
+    },
+    "api/routes/ai-private-operations-candidate-routes.ts": {
+      "bytes": 3330,
+      "sha256": "791f713c065b838bffb7fd6f094f3497e2308407bd5ae79fcbaf11dff34c5957"
+    },
+    "api/routes/ai-private-result-candidate-routes.ts": {
+      "bytes": 2501,
+      "sha256": "4a83ecf5682cecad6857eb2c9f9b50cabc4da34cf6ab0313f70d864e1cf4cdf0"
+    },
+    "api/routes/ai-routes.mjs": {
+      "bytes": 1297,
+      "sha256": "06f0fc499ecf60c659fa43b5be4c68424fb79517184f9e52a8735a788fb3aad3"
+    },
+    "api/routes/alipay-app-action-routes.ts": {
+      "bytes": 1505,
+      "sha256": "8e1edcb296273fd6dea87e9e27c035ce08d91eeb732e7ae0de9f0af2ee54c23b"
+    },
+    "api/routes/alipay-payment-candidate-routes.ts": {
+      "bytes": 2276,
+      "sha256": "1451de79e576e3c80ee5a0737f93e309dfd52ee740709fb9010d664157b3e398"
+    },
+    "api/routes/alipay-refund-candidate-routes.ts": {
+      "bytes": 3392,
+      "sha256": "eded100b15dd2c40519b60a5a5c137c787e16b63f44a3ccc39bb70a8d34ca89f"
+    },
+    "api/routes/cart-routes.mjs": {
+      "bytes": 1412,
+      "sha256": "03ac357fb97368860ecabc247f9c117de876664e9b766ee3058960556bd1ca63"
+    },
+    "api/routes/catalog-routes.mjs": {
+      "bytes": 3670,
+      "sha256": "9f713c34633fd0a0dd7036c7cb3a7435e6c588fd8d91b71915029242ac527672"
+    },
+    "api/routes/commerce-routes.ts": {
+      "bytes": 11043,
+      "sha256": "8230b1ee822cd306e390d7fec358112830f7e1692cce9f46f02e6fa4977dc3e9"
+    },
+    "api/routes/content-community-routes.ts": {
+      "bytes": 12141,
+      "sha256": "0c6db0e549d808759519b9eb2b8c6b3b9ac1aca98f761eed3919e501926d1afd"
+    },
+    "api/routes/creation-routes.mjs": {
+      "bytes": 614,
+      "sha256": "5cbaa3c990c8c411df7e278f1df33fd6d2b085c2fb059768438c1af057a361e3"
+    },
+    "api/routes/designer-merchant-delivery-routes.ts": {
+      "bytes": 1896,
+      "sha256": "2a77baf68810a5c59b8dd9798a03481b54eebae69169af6793a3eb51b4e3f640"
+    },
+    "api/routes/designer-order-intent-routes.ts": {
+      "bytes": 8541,
+      "sha256": "213609a25bee6d47eec8c9598918861dd3318522e394c4c176684ba0b898b3d7"
+    },
+    "api/routes/designer-purchase-routes.ts": {
+      "bytes": 4596,
+      "sha256": "16c61af876224d5c094d3ee43b6798b054abbcaecef8e0f66cc38fd01e33f015"
+    },
+    "api/routes/designer-reference-routes.ts": {
+      "bytes": 1623,
+      "sha256": "8c8c264c134ed230cd48ab05c2ec45d5de57b902820e0802f2af84898c7ff363"
+    },
+    "api/routes/designer-session-routes.ts": {
+      "bytes": 4093,
+      "sha256": "c70dbfbefc7114ab77ecd829d0602f772940b42d37432240121bf61d296fd3c3"
+    },
+    "api/routes/favorite-routes.mjs": {
+      "bytes": 984,
+      "sha256": "bb9e584665286752b9b4f91a42bd4373863bd22400178b1e487e288301b7c5f6"
+    },
+    "api/routes/management-account-routes.ts": {
+      "bytes": 1224,
+      "sha256": "6a9ed0039c5f0723d788b8b2673b9f153b2a6fdfb8d0c0a615ba57cc681daeb0"
+    },
+    "api/routes/management-ai-authorization.ts": {
+      "bytes": 879,
+      "sha256": "c26a42b25b560e522fda06be290ed2272b621b3353d81e8c93606ec44c81dd22"
+    },
+    "api/routes/management-dashboard-routes.ts": {
+      "bytes": 786,
+      "sha256": "710aaf0b99487cdf8e9d8ad4cee43f644538b7001ac956e81d5220b813dfb40a"
+    },
+    "api/routes/management-operations-authorization.ts": {
+      "bytes": 1330,
+      "sha256": "5eac8b1e677b4ca5c66e39b0a2fbae739abb920343d7593a40d3f327104f8e47"
+    },
+    "api/routes/merchant-catalog-routes.ts": {
+      "bytes": 8681,
+      "sha256": "076109387c8e83aafaf891fcc7659ecc4ef5897f19e5b8699f91ed1ab21b1001"
+    },
+    "api/routes/notification-routes.mjs": {
+      "bytes": 733,
+      "sha256": "18a679046378c6f45ae50f3f3ac356e3013d455fbb8bb0ca8e9b5705cc4f6572"
+    },
+    "api/routes/observability-routes.ts": {
+      "bytes": 4198,
+      "sha256": "44500d10ad05190921ff59b7dc803ba623e10de77ef65120d245cc2c620a8f6b"
+    },
+    "api/routes/order-management-routes.mjs": {
+      "bytes": 1549,
+      "sha256": "a10dd54d88d18fd9fd5cd861a8b0625340b78a7089fccdf824f44b74c3f8b74f"
+    },
+    "api/routes/order-routes.mjs": {
+      "bytes": 639,
+      "sha256": "a345cb06671d41f102579c7dc06129ac0ba4e101adbe5b33226a87a774e56998"
+    },
+    "api/routes/payment-routes.ts": {
+      "bytes": 6235,
+      "sha256": "9133a292e8a008032592f498392bf549bc5d1ad939395e5d6e472211821b67f7"
+    },
+    "api/routes/phone-registration-routes.ts": {
+      "bytes": 4161,
+      "sha256": "ef12fb653ab6a64d1e4000d41f3b04fb7c84683bdf768f1cb81a1942f27a16ac"
+    },
+    "api/routes/physical-commerce-candidate-routes.ts": {
+      "bytes": 4475,
+      "sha256": "dc0427aae99ca7b4af6f8f73423187ae180f2ce7291e4d172c3d1ee8ab197bab"
+    },
+    "api/routes/platform-governance-routes.ts": {
+      "bytes": 4445,
+      "sha256": "04e0f15986f99d3b8ee7e744dfbb7c93d726c0b9cbf107d24f75718c986506cd"
+    },
+    "api/routes/platform-supervision-routes.ts": {
+      "bytes": 2022,
+      "sha256": "50ae68c2eeb0330e8d0ce51df15485c2c9904b6c0006f22422873dc540cc1a41"
+    },
+    "api/routes/product-governance-routes.ts": {
+      "bytes": 6258,
+      "sha256": "78ddd6351cb54bef1921cd08b49fb8b997da38c01e30511f48f1f0396423a2c0"
+    },
+    "api/routes/public-catalog-routes.ts": {
+      "bytes": 3790,
+      "sha256": "185f77f43a6f63a8237736e6e3156404d74d079bec105dad31eefaadb827792c"
+    },
+    "api/routes/settlement-routes.ts": {
+      "bytes": 6180,
+      "sha256": "8d7aafcb7ac8bed0bafb9429ba150258d5069d50860827a941e8ba1be589b0c4"
+    },
+    "api/routes/store-onboarding-routes.ts": {
+      "bytes": 1197,
+      "sha256": "e3e8cff1eed6749e6a3ccb6a235cd53540857313eaf519b9ee19e69a0e51e15a"
+    },
+    "api/routes/store-routes.mjs": {
+      "bytes": 1321,
+      "sha256": "eef20f01a9531252a9f00038a484127428460aa5ad56aef57a69502195151a25"
+    },
+    "api/routes/system-routes.d.mts": {
+      "bytes": 383,
+      "sha256": "9dfa645c076b059d09a45353113afc0b54677324b915f6e4e0c1d2f200277e6d"
+    },
+    "api/routes/system-routes.mjs": {
+      "bytes": 318,
+      "sha256": "4f83e964adf55d2162327cb497149e58100ea3740964d2571b8b7f1da83ccff1"
+    },
+    "api/routes/try-on-routes.ts": {
+      "bytes": 8359,
+      "sha256": "5ccefcf996bf6731540d98616b453d2cbf7c2af716cd38be75057e2f5d9e46f6"
+    },
+    "api/routes/wechatpay-app-action-routes.ts": {
+      "bytes": 1428,
+      "sha256": "59507b74b53f86cddac9ed06f54a7f387f4bcfc44005d194d7dbe330e6836d46"
+    },
+    "api/routes/wechatpay-payment-candidate-routes.ts": {
+      "bytes": 1189,
+      "sha256": "a2ebdfd290317b559be5272d17139ac440422b4e401e853fed65c1cb6902152a"
+    },
+    "api/routes/wechatpay-refund-candidate-routes.ts": {
+      "bytes": 3712,
+      "sha256": "de0963c53c938e48eb67e4c9323a51cc73491a98b7c086439498d694fbc89112"
+    },
+    "api/routes/wechatpay-refund-notification-routes.ts": {
+      "bytes": 2182,
+      "sha256": "c0980f007d4ce598bfe5d39720295fe8c7491f99287637306f8cde1696c1b61a"
+    },
+    "api/server.ts": {
+      "bytes": 6021,
+      "sha256": "4bf19e089abc7e4474cf0711738a4d8a94878aecaefe3d93f70c5f8a42fdc047"
+    },
+    "auth/mobileNativeGateway.ts": {
+      "bytes": 7924,
+      "sha256": "defbaec9400038180a6eb2cd739559a969cc373b8def4e45e46bc48f39935092"
+    },
+    "auth/mobileSmsChallenge.ts": {
+      "bytes": 4094,
+      "sha256": "0b2918988fa6a176190b2fa31eaf0c770351e253f514bed004e8fedd10c93dee"
+    },
+    "auth/phone-registration.ts": {
+      "bytes": 6480,
+      "sha256": "9845c638f8e8c7c370553e9c0e4f57ab7658c9b1d964edb16e8b10e9f9871385"
+    },
+    "bootstrap.d.mts": {
+      "bytes": 1219,
+      "sha256": "6e7f9904b5c2fe5479585901d2ab624e59f5fa84ad45416f89007cf0bc2625e0"
+    },
+    "bootstrap.mjs": {
+      "bytes": 54895,
+      "sha256": "b40cd2a9acd72d0678d0d20387e90e451973cefe775e867acb7c0e59e4874ce5"
+    },
+    "bootstrap.ts": {
+      "bytes": 2172,
+      "sha256": "1e5beed6d0350b53de14642a05efd4e6cea954ce87561508744bb9428e684c50"
+    },
+    "candidates/agent-app-api-configuration.d.mts": {
+      "bytes": 715,
+      "sha256": "ceef8157c7cc2ecb017ef7d503bac4c80bf91ddbbabc65183ee5babc2004d8f0"
+    },
+    "candidates/agent-app-api-configuration.mjs": {
+      "bytes": 7679,
+      "sha256": "3444952d02af7330fec90869808309b49191b6f0360ad7164d9767d53e227f7f"
+    },
+    "candidates/agent-app-api-entry.mjs": {
+      "bytes": 867,
+      "sha256": "865a8eaceea8695b335c465701c2bd3592613df678ec5da170944f6870c7cc12"
+    },
+    "candidates/agent-app-configuration.ts": {
+      "bytes": 6064,
+      "sha256": "be70240a05553dfa6f05834cd6cde1f26a667eba0ded9a98216a3ec646db9831"
+    },
+    "candidates/agent-app-experience-entry.d.mts": {
+      "bytes": 883,
+      "sha256": "f5f3c7dc4dbcc2cc33dcb0204386449145c6d0c32565ba0550c4d6b99adb81ff"
+    },
+    "candidates/agent-app-experience-entry.mjs": {
+      "bytes": 2138,
+      "sha256": "ca48a4f2b05b0cc63b3d71b3fd2671cf581987d0604963b7d78a6c8427581f04"
+    },
+    "candidates/agent-app-host.ts": {
+      "bytes": 14248,
+      "sha256": "8a6942025253903d0eb6c6828be56c77046cb09248499e68c006251295e81f2d"
+    },
+    "candidates/agent-app-media-configuration.ts": {
+      "bytes": 930,
+      "sha256": "b95aca312bf6f513ed9e92dae573ac10de8cd4d45220f6532b6aeff447c6a781"
+    },
+    "candidates/agent-app-migrations.ts": {
+      "bytes": 6275,
+      "sha256": "c3836d750029c90deca1977dbd2e74608813c3c504e8f81ecd527ee8cb52745d"
+    },
+    "candidates/agent-app-readiness.ts": {
+      "bytes": 2484,
+      "sha256": "deee34377ee0ee4c352b7ad8cbcc8c9a2936128b3b7348440d1458ff967edd26"
+    },
+    "candidates/agent-app-resource-configuration.ts": {
+      "bytes": 7684,
+      "sha256": "b8fc924b4b709e055d20322eab1fd58ed6db6f4d938de447b12d1af715c7f7e4"
+    },
+    "candidates/agent-app-resources.ts": {
+      "bytes": 16792,
+      "sha256": "507e30bf65e892957730a847ea49a8192d69ba4dc35f6a9f7cc12e4b2d351553"
+    },
+    "candidates/agent-app-runtime.ts": {
+      "bytes": 20677,
+      "sha256": "8dbe653d34f1a022fa4074a8972cff2ac08ec9aacb2098b052e69a524adc952f"
+    },
+    "candidates/agent-app-upgrade.ts": {
+      "bytes": 4417,
+      "sha256": "735f510e4a98bfc9191c21b6678afcc91cc1e3e55bee8d2043902c253ce010bd"
+    },
+    "candidates/agent-company-model-import.ts": {
+      "bytes": 6489,
+      "sha256": "9e5189a5c58f139bd7336d4c946a3337c56c5435f28766eb1c54f2d96630fa59"
+    },
+    "candidates/agent-first-experience-plan.ts": {
+      "bytes": 8618,
+      "sha256": "632cff8e3b6e78bb87ec0e33ed266a63540a91283770bd7c8336779d3bcf500a"
+    },
+    "candidates/agent-held-upgrade.ts": {
+      "bytes": 3840,
+      "sha256": "00abb3c4a85e80ac497ac08ec731c78b44409d6afc7fc508e23ba4184dce1123"
+    },
+    "candidates/agent-safety-configuration.ts": {
+      "bytes": 4397,
+      "sha256": "d16ea42303beefcb8b48a51dc2b639290a18972dc787b2a18cde860b2b363a82"
+    },
+    "candidates/agent-safety-provider.ts": {
+      "bytes": 571,
+      "sha256": "9cb27652f386312f89c6669e8c1a415ded8762474d67983ff26c83f0678badda"
+    },
+    "candidates/agent-system-model-import.ts": {
+      "bytes": 4338,
+      "sha256": "c7061c53fbd106fd773845eff59432fa5cde020261cdd0d63d8081f6c6e10a76"
+    },
+    "candidates/ai-operations-activation.ts": {
+      "bytes": 11998,
+      "sha256": "fb4e44f91965268195f33cd102e5317b79127edfa121986bec3570d7c515a2aa"
+    },
+    "candidates/ai-operations-configuration.ts": {
+      "bytes": 398,
+      "sha256": "c89d08d3e57ba0092cfca7ecad08edfb164b80543935e6f543f89bcb3f8a62f4"
+    },
+    "candidates/ai-operations-maintenance.ts": {
+      "bytes": 1549,
+      "sha256": "4c55d3b260a39c00b7b230d867783af0757dfc6e135451f7be5867f99e840a6b"
+    },
+    "candidates/ai-operations-review-bridge.ts": {
+      "bytes": 5109,
+      "sha256": "c7d4b5c17da871934dc32f4e22f17fe73dfce4df54e7c755d7fe937b62b4f96b"
+    },
+    "candidates/alipay-local-material.d.mts": {
+      "bytes": 184,
+      "sha256": "88626f4920999a0bfbcc14d9927fc27b1fac4fa9c7912691079b80a032872a0f"
+    },
+    "candidates/alipay-local-material.mjs": {
+      "bytes": 2145,
+      "sha256": "bde6251b0939141d0eb56d5efea37a6310b601cd9ed655865bc5401e170ab3a8"
+    },
+    "candidates/alipay-merchant-preflight.ts": {
+      "bytes": 6201,
+      "sha256": "87a57b97578a1d9fbe437fe471473659cf1a16b207bac764ec317cd395733680"
+    },
+    "candidates/alipay-server-configuration.ts": {
+      "bytes": 2992,
+      "sha256": "c46df669640cb312c2f3291e90ebb39d651a75c83fd4bef9b41a937a12b2b5e3"
+    },
+    "candidates/alipay-server-runtime.ts": {
+      "bytes": 6779,
+      "sha256": "717a2cb86ef517079cf55d88a39f978db942bbf363f8105f9662a040d3485506"
+    },
+    "candidates/alipay-signing-server.ts": {
+      "bytes": 3829,
+      "sha256": "41deded30ae49f88a4616d7fa636e1cc1de2da47a96ded253d249475bca945c8"
+    },
+    "candidates/designer-app-upgrade.ts": {
+      "bytes": 7307,
+      "sha256": "077383f7d87ce435d4693620fa1dc795c37866a90ca28b9cc923c491e493a790"
+    },
+    "candidates/designer-cart-service.ts": {
+      "bytes": 6301,
+      "sha256": "af2af36b6251da182d240018a92811cd65447ae3fd537e4f44f5da93141d829f"
+    },
+    "candidates/designer-configuration.ts": {
+      "bytes": 2084,
+      "sha256": "2e1f6ba513ce9ea13c238e259dae0dbac7b91d68ac2f3cba4975c9b2dd629242"
+    },
+    "candidates/designer-delivery-jobs-migrations.ts": {
+      "bytes": 1496,
+      "sha256": "634a78663fea288d304edec4de05915ca9966a870df25ce8cafb6f4d2ef0ef1c"
+    },
+    "candidates/designer-delivery-jobs-service.ts": {
+      "bytes": 1806,
+      "sha256": "1ada0b90d19daf75a8d7076a43418da29d4c745ea1bb700181f5f30ac1418e7b"
+    },
+    "candidates/designer-deployment-profile.d.mts": {
+      "bytes": 159,
+      "sha256": "a97c46080e94c1513d451a9de7aa352cbc4003d581b93ba7140b166d7aa22c4a"
+    },
+    "candidates/designer-deployment-profile.mjs": {
+      "bytes": 2539,
+      "sha256": "9e5802873b3a6c7ef81a00396529cb5a21b9c79bea05ac0d8bbc740376edf340"
+    },
+    "candidates/designer-failure-diagnostic.ts": {
+      "bytes": 1386,
+      "sha256": "58a6442de1595f0fd4f092e29446e741d069b4a138aed59e8ac56321a6c468fa"
+    },
+    "candidates/designer-merchant-delivery-service.ts": {
+      "bytes": 4346,
+      "sha256": "cbd7c464422f72a230bb6196d03a6d91b994a78cef78bf3dd11b87def7c32603"
+    },
+    "candidates/designer-order-api-host.ts": {
+      "bytes": 4420,
+      "sha256": "4cfbe6372c3a119c9245df6bcb7d0cd5bef5c835ad7662ad701f3b1bf7e0a81b"
+    },
+    "candidates/designer-order-configuration.ts": {
+      "bytes": 5731,
+      "sha256": "cc3b441a588e389b606e23f4ddbe29bd7fdd61e56ecf495fac3522331307c697"
+    },
+    "candidates/designer-order-deliveries-migrations.ts": {
+      "bytes": 1508,
+      "sha256": "09e9d2a21029a0861370450ede68772273626ceef7423bc0a1765fb226280a04"
+    },
+    "candidates/designer-order-host-profile.ts": {
+      "bytes": 1707,
+      "sha256": "b1f590308a135226408590779d3f7eb5fac10cc1f1f7a95820caa111f5e29027"
+    },
+    "candidates/designer-order-host-schema.ts": {
+      "bytes": 1140,
+      "sha256": "18983ead71760990a3a8bd6dae2f0397e6bafa69401202e1e23e124ef2085c13"
+    },
+    "candidates/designer-order-intents-migrations.ts": {
+      "bytes": 1334,
+      "sha256": "5d8d31439c4bd898784630a93d35abf2c50179a93c3458aec8a0c2d701b09595"
+    },
+    "candidates/designer-order-intents-service.ts": {
+      "bytes": 14282,
+      "sha256": "3d67514dd216c3c602a45a3fb807b699380f14ac86e21bcc76e9d0442c7fcdef"
+    },
+    "candidates/designer-order-offline-check.ts": {
+      "bytes": 1845,
+      "sha256": "d91e31a2af29e035513f9e704a41afa6ec0dcbd8dd970a2f0a833d07bee97e3d"
+    },
+    "candidates/designer-order-resource-check.ts": {
+      "bytes": 3544,
+      "sha256": "c00d5ce3758f1fbb58bcf44fd589e94c7e24354c55b52f0ad85446d0b45e1aa9"
+    },
+    "candidates/designer-order-resources.ts": {
+      "bytes": 6584,
+      "sha256": "9b02a016fb0e09a7b281a48f4809ddeac0a351fdf6d951f30a73255e47db4286"
+    },
+    "candidates/designer-order-runtime.ts": {
+      "bytes": 8636,
+      "sha256": "8ef01fc51b433cee163682fccf3004a1bda3fe1f3fa8b784f55d606537e616af"
+    },
+    "candidates/designer-order-submission-service.ts": {
+      "bytes": 4657,
+      "sha256": "e0229debe9adf053a3dad1bc19fb702f42bfafea784b96aa0b808997c1b83734"
+    },
+    "candidates/designer-purchase-schema-check.ts": {
+      "bytes": 5943,
+      "sha256": "91041fa3aac6fafc3ebe5aa196907bbc3ecd2e36a1fb30857a7fe9c1a34260c7"
+    },
+    "candidates/designer-purchase-service.ts": {
+      "bytes": 5720,
+      "sha256": "4a63324662cce09eb61f1bb2c49f9893da2d3d58152490acf00ebbc30ed88734"
+    },
+    "candidates/designer-purchase-version-migrations.ts": {
+      "bytes": 1806,
+      "sha256": "2cf9a2f09555e9a37c1865be20ebb75834f907b3755e1475e13da52d3e6f7115"
+    },
+    "candidates/designer-session-service.ts": {
+      "bytes": 4839,
+      "sha256": "caa95ba301440717ae57281bd9c012631123416cd12a397cebbc9b08c3c7d1f9"
+    },
+    "candidates/management-app-configuration.d.mts": {
+      "bytes": 177,
+      "sha256": "1ef2d23d281ba03c3e88cbc6bf7b1d9e91927d581f01ae23b9138fb73c71f857"
+    },
+    "candidates/management-app-configuration.mjs": {
+      "bytes": 595,
+      "sha256": "c31a11ce088ee561acaed1c57e42d82bb09561bda7c521c0911964b6fdb9c822"
+    },
+    "candidates/management-app-upgrade.ts": {
+      "bytes": 4348,
+      "sha256": "06048bb81416a752d6626633487f61e6a4954c1ceb215f113a299965c34c0e1d"
+    },
+    "candidates/private-operations-configuration.d.mts": {
+      "bytes": 463,
+      "sha256": "0381ef280a33f931611c9da970550115569bbf828dbc446d93cd90ed500bd979"
+    },
+    "candidates/private-operations-configuration.mjs": {
+      "bytes": 2827,
+      "sha256": "06c75da0e0fb229fbf91ac84711615d9d90c12edbe36bc37516e29baaf4647b5"
+    },
+    "candidates/private-operations-entry.d.mts": {
+      "bytes": 414,
+      "sha256": "954438f028543bb125190f1b8c75f081f65e5068b30b1a3993d07b996915a13d"
+    },
+    "candidates/private-operations-entry.mjs": {
+      "bytes": 1206,
+      "sha256": "f1ff54acde0f11bc021556ff2a1743cea8a77049cca6ab32bc225d99e558d6bd"
+    },
+    "candidates/private-operations-runtime.ts": {
+      "bytes": 5013,
+      "sha256": "0734a9da889d3c94cabd646e68c02ccf033c9f112864f6e8efd015aee423ac79"
+    },
+    "candidates/try-on-app-upgrade-ddl.ts": {
+      "bytes": 1184,
+      "sha256": "ecddd293a63eb35657509461bfcba794893a5c63c73ac2245795aa0cb768b637"
+    },
+    "candidates/try-on-app-upgrade.ts": {
+      "bytes": 13301,
+      "sha256": "3002078fd5bbb956aacb011116223395a32321b028a59bbc9607ef2b7e547c3c"
+    },
+    "candidates/try-on-configuration.ts": {
+      "bytes": 1300,
+      "sha256": "f860778ef35f586e8d8128b3c469fc1a07eecc30a854f8b26267d1957a142e76"
+    },
+    "candidates/try-on-v2-upgrade.ts": {
+      "bytes": 1372,
+      "sha256": "1393afd964e96c31169aec7b0cdc5f98f7f80c716b1944693f045c8d37663dd2"
+    },
+    "context/account.ts": {
+      "bytes": 8747,
+      "sha256": "3af77918903d4e5929d99adc9b35819377c3be8f0feabfdf523c1a3c25f0685e"
+    },
+    "context/after-sales.ts": {
+      "bytes": 33346,
+      "sha256": "fc0640aefdee3c613a619b7a6c6cfe064ff1af2adbe2567f13f74b4a1dd1b04a"
+    },
+    "context/agent-admission-diagnostic.ts": {
+      "bytes": 1009,
+      "sha256": "2175c623627d146027b5de18ece3f9b363a345e3eba9213978d36e801923c21f"
+    },
+    "context/agent-app-draft.ts": {
+      "bytes": 2071,
+      "sha256": "3e035ab9066727db090f9af37c089161ccc2aa6d28cd1f7e18a67d4007b35a09"
+    },
+    "context/agent-app-failure.ts": {
+      "bytes": 6293,
+      "sha256": "5b9757796c544b1223502e1fc24decb14c624a4e6c6058054af311c16f51fc08"
+    },
+    "context/agent-app-media.ts": {
+      "bytes": 2301,
+      "sha256": "00dae8d7b776eff0991ebdab0e3ce4d478421f4f44dba4e952ad6f5a5e68ef30"
+    },
+    "context/agent-app-progress.ts": {
+      "bytes": 6253,
+      "sha256": "45e62347ab63ca32d9f311e9d645e801281ba6f3ba6cc090773d7aa0db75e0ce"
+    },
+    "context/agent-app-task.ts": {
+      "bytes": 7517,
+      "sha256": "16b66f4a60a7307838ae0c1189097e832a0edb1fd31de3529c294d84342c7a03"
+    },
+    "context/agent-app-termination.ts": {
+      "bytes": 782,
+      "sha256": "b1f80814a7a160da4d5f38f510208a42aa37abf9533db61c4d80460574879bdb"
+    },
+    "context/agent-company-asset.ts": {
+      "bytes": 2563,
+      "sha256": "071b5f66b6308ee94563ec5716715487e1b9efaf0821eee8cc0097f44be64759"
+    },
+    "context/agent-output-review.ts": {
+      "bytes": 1649,
+      "sha256": "5816749d316a510a90e31aec376b825249867033bbc6bfa8972b1021009dc0a1"
+    },
+    "context/agent-safety-review.ts": {
+      "bytes": 1378,
+      "sha256": "1270fe40325406a4285867a5c23546426e960fc0ae7e5f040b069243717e0c73"
+    },
+    "context/ai-design-list.ts": {
+      "bytes": 3329,
+      "sha256": "4fc5cf14f8052bdfee26ee0361271edebba5de554697e3d5571291f23208b65e"
+    },
+    "context/ai-generation-safety-text.ts": {
+      "bytes": 12805,
+      "sha256": "394424f6370938746cbd8307d26f2c637d715a83f4e9293c92be10e5839b3ebd"
+    },
+    "context/ai-generation.ts": {
+      "bytes": 44358,
+      "sha256": "20c6d53819b1ea0129985986f4ba5bf7bda55e608cec415b5cbdf551852d3f7e"
+    },
+    "context/ai-guide.ts": {
+      "bytes": 9233,
+      "sha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7"
+    },
+    "context/ai-operations.ts": {
+      "bytes": 2135,
+      "sha256": "5d41a392ab1f784be33360b59fc993ffd49d9c42617413ae709e0fe6029d5a27"
+    },
+    "context/ai-private-cleanup.ts": {
+      "bytes": 1755,
+      "sha256": "16cc7e5e3a4fbdb967a42abc41f8517c681baa964e6bd017c94218d54bba276a"
+    },
+    "context/ai-private-operations.ts": {
+      "bytes": 2874,
+      "sha256": "c9adc145ab9902c62ea707f3b284dd0134e03697bff93cf92c7d358e7af1986a"
+    },
+    "context/ai-private-publication.ts": {
+      "bytes": 1472,
+      "sha256": "6ca08635d73fdbe75ccd3ebbee4c42d69742a50eb688f366b49e4382c070acd4"
+    },
+    "context/ai-private-recovery.ts": {
+      "bytes": 1438,
+      "sha256": "0e92b52ef8a885b5aea3f0b2803beb72913c9929dad66212c988d5bbefffe468"
+    },
+    "context/ai-private-result.ts": {
+      "bytes": 3496,
+      "sha256": "5ae4ebe91156b2858feaaea3b74232b6a0cf2433adf5d21465dca7247950fd21"
+    },
+    "context/ai-private-storage-identity.ts": {
+      "bytes": 2560,
+      "sha256": "b3d341a1bc023d2dcee687375b000bd8a5399d7f065c2b6fb467b9fb895d9582"
+    },
+    "context/alipay-app-action.ts": {
+      "bytes": 700,
+      "sha256": "fff82df68376288392f008124e10d9c2204e1fc015baf165e03697da8a4435a4"
+    },
+    "context/alipay-order.ts": {
+      "bytes": 1199,
+      "sha256": "cc912d9b9e206505a1d4b818c2bd1e7bbf8ebc207245e596e7c947641121ce5b"
+    },
+    "context/alipay-refund-business.ts": {
+      "bytes": 913,
+      "sha256": "1fa4f195c7ad7b3aa01895e046989274522d6c632dfb38693d4f2b5ff3cf159c"
+    },
+    "context/alipay-refund-command.ts": {
+      "bytes": 1253,
+      "sha256": "1c723c5e0e027fda3bd9ab95fec1476189a8e009d483853ba3644e9d421f140b"
+    },
+    "context/alipay-refund-observation.ts": {
+      "bytes": 2713,
+      "sha256": "05388e0c15d58b2c5a278e57d633b9280e1e155461c485fd94e3d75345240be4"
+    },
+    "context/alipay-refund-operations.ts": {
+      "bytes": 1425,
+      "sha256": "a0070283b4f42f5efaad0cf29867427f8d544bfb2ba979ee3d802c50d12fcb36"
+    },
+    "context/catalog-image-address.ts": {
+      "bytes": 517,
+      "sha256": "0dac2a03afd871669c589b9c7b73931c310b707c5f96cf05a52a97e527a2fbc1"
+    },
+    "context/catalog-policy.mjs": {
+      "bytes": 8376,
+      "sha256": "d1beecdfd60eaa366e74bea783894ce029f5b7edad7d96dc8c4d9ae5e3c48136"
+    },
+    "context/commerce-policy.mjs": {
+      "bytes": 1030,
+      "sha256": "7819c4269ef929c2d91b6d390373f5cf06abbd22ceb384b1f8f67a0d6248f889"
+    },
+    "context/commerce.ts": {
+      "bytes": 30357,
+      "sha256": "ee8c8c776f92760b194b6d14f318dd87380da3e8e9d80a8524ff36a31199f2e7"
+    },
+    "context/confirmed-design.ts": {
+      "bytes": 466,
+      "sha256": "13675c9420f5262dbaf850f0d49b12148ee37bba7b25fcec65e929d5569d5bbc"
+    },
+    "context/content-community.ts": {
+      "bytes": 28038,
+      "sha256": "877ba3077c8686af3be4da5a15315f8ba81b0dfdc4aa1393e4ff1a294525aa40"
+    },
+    "context/creative-agent-checkpoint.ts": {
+      "bytes": 3137,
+      "sha256": "8f1ed2e3fc30db7cc4ea4eee782aa86e66b378eae600f0ed22c4bc2357da70db"
+    },
+    "context/creative-agent-design.ts": {
+      "bytes": 2693,
+      "sha256": "4645adc1492fd9bf9a56f8716c90dbeae6ceb3c6cea9cb955cf492f1f2cc0b0d"
+    },
+    "context/creative-agent-private-result.ts": {
+      "bytes": 4203,
+      "sha256": "90e5f8a63667ae4270c726814dc04683ccb6c0494c260da4a34d7c7f3a1773a1"
+    },
+    "context/creative-agent-reviewed-design.ts": {
+      "bytes": 3423,
+      "sha256": "81b4bf948a1d20a7e24de8c85acbeac20ec67a9335c3e245aa426511101f3d5a"
+    },
+    "context/creative-agent-submission.ts": {
+      "bytes": 6681,
+      "sha256": "d58d059d1e227d18cc34e0778b1172da114301565a819386fd53ff2892072f63"
+    },
+    "context/creative-agent-task.ts": {
+      "bytes": 5834,
+      "sha256": "5d3619e62f46c7277a402834c51d2a70282264b262f5ccc2ad771ceadc8c40b5"
+    },
+    "context/designer-commerce-rules.ts": {
+      "bytes": 1068,
+      "sha256": "661925276779c9b83ece244cfcd236a03ef63ed8bbd7cdccd9ca327505b52ce5"
+    },
+    "context/designer-delivery-copy.ts": {
+      "bytes": 2340,
+      "sha256": "5526f389d0525abbc924a0ac9bc8d1ec54d098f88a6950adbbf8adc55456bea5"
+    },
+    "context/designer-delivery-inventory.ts": {
+      "bytes": 726,
+      "sha256": "cc35620b6a79c4b4e9a2c2972871fcd2fa21bcd52cda240338983202ca9c276b"
+    },
+    "context/designer-generation.ts": {
+      "bytes": 2696,
+      "sha256": "a7cbd355929f767fcd65e90ff827ed517e4bc8f903c1b67a43d9dbd8c2c97f69"
+    },
+    "context/designer-order-fingerprint.ts": {
+      "bytes": 850,
+      "sha256": "668ba8ff6a76ad2182c0dcef6e4f2fcaad4825318f7332af529b8f8b6505cc23"
+    },
+    "context/designer-product-type.ts": {
+      "bytes": 1182,
+      "sha256": "bd201309a4b8cf569e365aebb36648d433c779117ffdb2e51baf18740a97039f"
+    },
+    "context/designer-purchase-price.ts": {
+      "bytes": 2076,
+      "sha256": "a7d57ae7bc33cb087e5473f5f58ab176d2a74a294e12619c44a03fb1422dd44a"
+    },
+    "context/designer-reference.ts": {
+      "bytes": 920,
+      "sha256": "07f33560a66bc314a36e131880eba9e4ca96d351053ed2cec0efabdbc30c6e65"
+    },
+    "context/designer-session.ts": {
+      "bytes": 5923,
+      "sha256": "455c8343dbe8b559cbad9eaa060edc978fa68c79002afb482976d01cf1c3fae2"
+    },
+    "context/display-agent-command.ts": {
+      "bytes": 7535,
+      "sha256": "688a7aa97a15b91ea44762a13222db3476ab682d6c10dbf40825ab22a5fe6e4f"
+    },
+    "context/display-agent-preparation.ts": {
+      "bytes": 987,
+      "sha256": "00b14b3dfe0c2c5ce27bbd8c73015c0bc9add61a905c1c0578b9c9ed6ac0e284"
+    },
+    "context/display-agent-result.ts": {
+      "bytes": 5784,
+      "sha256": "a15cd9bd389f3ab053c8204a5fecb4e3efdb4ccf89833af0d019ef90fa437b6b"
+    },
+    "context/display-agent-submission.ts": {
+      "bytes": 9126,
+      "sha256": "da45683c1b458da6b0e666661ff2e160224103ae6cfae7af9c284b867a7fc0f5"
+    },
+    "context/display-try-on.ts": {
+      "bytes": 7916,
+      "sha256": "2e559cce62cf116a951ca25802bc11ec60404c7b1778324f396bcc34f34159af"
+    },
+    "context/identity-diagnostics.ts": {
+      "bytes": 700,
+      "sha256": "9eaa976a71fd013392afb779d65a78573537c9a1eb8c677aeecb9c28a391431b"
+    },
+    "context/management-account.ts": {
+      "bytes": 1366,
+      "sha256": "bc6413e998f36aa88db999705917c109a85a6150f399cdc6048d2bd2928d8910"
+    },
+    "context/management-dashboard.ts": {
+      "bytes": 505,
+      "sha256": "ae3d08612a11868250197deff0a3fa26ebd2467194b1c7e7629de87536569407"
+    },
+    "context/merchant-catalog.ts": {
+      "bytes": 33866,
+      "sha256": "11ec09a347e5e3834ea26dcd668e9bd5c0663f4015429a60fa55429208d9d829"
+    },
+    "context/notification-outbox.ts": {
+      "bytes": 346,
+      "sha256": "44722f5a26088253d251546574915ff3aae95b26bd10db9778c2385ff0c87d7c"
+    },
+    "context/observability.ts": {
+      "bytes": 22173,
+      "sha256": "033a5720d9a099c36dab2c418cb46fdfeaa3e53bc0b11064a85867812574530e"
+    },
+    "context/order-idempotency.mjs": {
+      "bytes": 1024,
+      "sha256": "fe42f9eec8e18172be82a00a3b9821ca82ffeb694d233c8fe078fbadc2e26803"
+    },
+    "context/order-policy.mjs": {
+      "bytes": 3370,
+      "sha256": "1610ca0ecd0259577bbc5a793427ac7848d61b3ce1ec2fe24bb8703f081d054d"
+    },
+    "context/order-transition-policy.mjs": {
+      "bytes": 4427,
+      "sha256": "6e69e9359155c309b01e4c7031253c6d467f7294cff20d3a5f856606a38ff55d"
+    },
+    "context/payment.ts": {
+      "bytes": 27270,
+      "sha256": "989702163a6278f23ca7235f0e2b61f138da9e8b2a3e74f797583d5c2f9606e6"
+    },
+    "context/phone-registration.ts": {
+      "bytes": 1610,
+      "sha256": "cac93e3db5cd0425802ac9b2da8464dd5ec67fa8d3d4643290cc3c4da17aa9d3"
+    },
+    "context/platform-governance.ts": {
+      "bytes": 14699,
+      "sha256": "cd5d6f516117c5b157b5ca26eebf72fd4ff8218085d3caf13d5564b81d0a7e4b"
+    },
+    "context/platform-supervision.ts": {
+      "bytes": 3108,
+      "sha256": "5efc62fb46efda1c68d480fc944a6b6b0fa3c502c9bd4e072c0005ea68bc50e0"
+    },
+    "context/policy-registration.ts": {
+      "bytes": 1724,
+      "sha256": "2fe47304355186380eaa5573227d2c88919d418de5d72111e40be8cc9e3880eb"
+    },
+    "context/product-assets.ts": {
+      "bytes": 1843,
+      "sha256": "27273e80331262c7114039d3686f27b25a50dc36cc16dbe337f47b262d72de8d"
+    },
+    "context/product-governance.ts": {
+      "bytes": 33006,
+      "sha256": "e2f4376cd03e20e11883e666209c8a242aae61991359b9eee9658fcae70da5a5"
+    },
+    "context/product-review-commerce.ts": {
+      "bytes": 2914,
+      "sha256": "d2db1d8fff4d02b3faded9c878620551e29f25cb7f7fe85cc11d5315b72b4a17"
+    },
+    "context/public-catalog.ts": {
+      "bytes": 20956,
+      "sha256": "d2d95cc06b654bf4a7e5478187c8ccdbe7aeba8ce993fe2263f573521c5c6c1e"
+    },
+    "context/public-content-entity.ts": {
+      "bytes": 3016,
+      "sha256": "f184d26ef3de4846f6d4b20333ae8f97baf04aa1d4e360e09b3107472c160679"
+    },
+    "context/publication-policy.ts": {
+      "bytes": 724,
+      "sha256": "a2f31be6898e6b2d6fcc6e8faca006df73aec90e3f6bdfc9038c046feaf64a90"
+    },
+    "context/settlement.ts": {
+      "bytes": 21315,
+      "sha256": "7a2f6cc20ea9cd42cb2bf17fd5c244510b93bbad83cf418f0ba3cd6c439feeac"
+    },
+    "context/store-onboarding.ts": {
+      "bytes": 823,
+      "sha256": "c42391d4382cf023dda60ddcae5f34e3aa68fe55ebb4b6cf7e67e2e7091cb0fb"
+    },
+    "context/store-policy.mjs": {
+      "bytes": 3389,
+      "sha256": "ea0db5467a6f30b2b7f527b985418c986122289c3c2514886978ea268a1211af"
+    },
+    "context/try-on-person-media.ts": {
+      "bytes": 11365,
+      "sha256": "025968fffc250230989297452d5340a0cf542b33edde8e86f121496c00e66db4"
+    },
+    "context/try-on-source-grant.ts": {
+      "bytes": 2482,
+      "sha256": "5e35b262243594fea2711d02c94e1bccb08ac47335512e33612acd3f670e0f37"
+    },
+    "context/wechatpay-app-action.ts": {
+      "bytes": 1391,
+      "sha256": "4b82eef947a81ae4dfe43bda8df4014f4d058e116c4458822e32f2c6f8fbb7eb"
+    },
+    "context/wechatpay-prepay.ts": {
+      "bytes": 1669,
+      "sha256": "bdeea10520c515837974585d26c1d0dc5f215357c0c0269d7728dee78238e09c"
+    },
+    "context/wechatpay-refund-business.ts": {
+      "bytes": 946,
+      "sha256": "0858d67268cac54d5ac52621c08fde9744bc6ea333f1c12e259c85e10be5062f"
+    },
+    "context/wechatpay-refund-command.ts": {
+      "bytes": 1209,
+      "sha256": "84b00a6b2eb9a3bb1593394f899815b622b0adbab4aa0c956db42a9e39378294"
+    },
+    "context/wechatpay-refund-notification.ts": {
+      "bytes": 478,
+      "sha256": "5f2f4c670ab8befd369d164a2f04b5c2f2c394703a10348975c81c32e7de7a2d"
+    },
+    "context/wechatpay-refund-operations.ts": {
+      "bytes": 1453,
+      "sha256": "e01588df853fee9974d14a1271e8918b06cc16e1f8b50de768cf50f1b0d71891"
+    },
+    "core/database.ts": {
+      "bytes": 772,
+      "sha256": "7dfcba8c3716955197e92e7f2a5571ee3681c6e4dee969eb63c23fd4ba4d03aa"
+    },
+    "core/phone-registration-error.ts": {
+      "bytes": 269,
+      "sha256": "2a4a2766517bc8c4cc400b23d79c5352b6c801825535bbdd176b9245557cff82"
+    },
+    "data/fashion-products.seed.json": {
+      "bytes": 8317,
+      "sha256": "e41fc452b2cd19a2cd5e138adddbf9b85baef7ab51c16ebc177702e65707e150"
+    },
+    "data/products.seed.json": {
+      "bytes": 3980,
+      "sha256": "9a3ee0f87ccb44ec02afd7b666cdd75a6783a525158fef033b81a2634a7594c5"
+    },
+    "engines/ai-engine.mjs": {
+      "bytes": 348,
+      "sha256": "ddf97c791602d213b9c0db4fcf09fcbdba0836681e5f295ddcc0bb2882042544"
+    },
+    "engines/ai-private-result-storage.ts": {
+      "bytes": 13617,
+      "sha256": "a6c6a9b6300a7e21c240dde8ff4a64daa8bc3e5a77185f2074e7496acc30bf2c"
+    },
+    "engines/alert-delivery-engine.ts": {
+      "bytes": 2597,
+      "sha256": "054407047dfdf54798929154e592a2c57d1b8f8c8fea472782b52d717ce94901"
+    },
+    "engines/designer-guide-prompt.ts": {
+      "bytes": 5692,
+      "sha256": "4b18a092918f6c632b23c9d92fb95744a80200758d14c808c66fc2bf9fb199b0"
+    },
+    "engines/designer-guide-response.ts": {
+      "bytes": 3490,
+      "sha256": "82e121d08e5abc8aef847cf12d13ca6431808d39e5320b7769df82d1e414e309"
+    },
+    "engines/identity-jwks.ts": {
+      "bytes": 3530,
+      "sha256": "3864df308f15bb066d9eb79123189c3024bb3eaefc743a4db6cf3637fecbcf81"
+    },
+    "engines/identity-provider.ts": {
+      "bytes": 11047,
+      "sha256": "a111091173a650c0abea29cd7466bbfbd5829fe82310727f63b647b121a6da90"
+    },
+    "engines/identity-verification-key.ts": {
+      "bytes": 1756,
+      "sha256": "d1bcba7064f4a476e7f27c7411ec6e930ba7aa36a3167bdb3332cd93bb4f5595"
+    },
+    "engines/management-identity.ts": {
+      "bytes": 2362,
+      "sha256": "35a5b28f49f5ef277ab3ec51795e75099e5abe9779b7296c29aaabbc12d7c9b3"
+    },
+    "engines/object-storage.mjs": {
+      "bytes": 102,
+      "sha256": "01760c6a6eae767c19d21f53191fc8d7c771213edd107f93276ad752f80241d8"
+    },
+    "engines/oss-private-result-storage.ts": {
+      "bytes": 9572,
+      "sha256": "f2c348274cbda16d9ded09b3c566e50e10eff96a4e15e2e5852c59ca87460e8e"
+    },
+    "engines/oss-private-transport.ts": {
+      "bytes": 7859,
+      "sha256": "a4bcdf43e03b4138bd37e91d327cafa5b3fec34e6c01e54db753c3ecf4449a27"
+    },
+    "engines/payment-gateway.mjs": {
+      "bytes": 577,
+      "sha256": "6ed0173dd7988684860fc64f13e10db7534b525fc7451f03f481aa5fa27074a3"
+    },
+    "engines/private-storage-metadata.ts": {
+      "bytes": 1204,
+      "sha256": "b5a896c16358f5c20bdad32237c010e8d13c48b496cb444e19a5435359ea7afe"
+    },
+    "engines/product-asset-storage.ts": {
+      "bytes": 2020,
+      "sha256": "68b2ae60c247a504e70ce109b7e7d7016ef89c597e1c1df5e82274ec7e9e34bd"
+    },
+    "engines/provider-ai-engine.ts": {
+      "bytes": 18534,
+      "sha256": "d3658defb6f861e41230b98a4669e84264c1e1b9c1658fffe333607ed6588072"
+    },
+    "engines/refund-gateway.ts": {
+      "bytes": 4896,
+      "sha256": "3e9b6fd1af0cd96857594e5759940fec5b8c06a50db4259ffb04e7b70443686d"
+    },
+    "identity/keycloak-native/.gitignore": {
+      "bytes": 9,
+      "sha256": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368"
+    },
+    "identity/keycloak-native/pom.xml": {
+      "bytes": 1675,
+      "sha256": "66c13fec2f10eb81bc70ad682ba9ceefcc65d1b34f86c3dac250fecf7ada7fad"
+    },
+    "identity/keycloak-native/README.md": {
+      "bytes": 7054,
+      "sha256": "46165f9aa7757c93fb92c16201b9fd895f4f8838cd54f0cab855b0485e233518"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativeAuthenticationProcessor.java": {
+      "bytes": 1702,
+      "sha256": "2ca9d938e6c39cf2b3b841a4761c0d87dfab759645034750f1936ef74b5492d3"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativeFlowPolicy.java": {
+      "bytes": 2768,
+      "sha256": "a90112c7b5915a2bbb4851831d72a938b62faf2263c6a8c23899c0b3347ff64a"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativeForms.java": {
+      "bytes": 2478,
+      "sha256": "5bfa75251dda43636b9fbcbedc55e8d0ed326655a9b040d60dc4facc369c3408"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativeOtpFactory.java": {
+      "bytes": 978,
+      "sha256": "7ad4d1ffe3ac10d789ebc50d9438b3fec31b7006a43a78d97426d12896ee78c9"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativePasswordFactory.java": {
+      "bytes": 1008,
+      "sha256": "2fd137ca0e0d3204c42a6d0ce4f846a23a527392bc0b48c52426c12a5ba73a0a"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativeResource.java": {
+      "bytes": 13155,
+      "sha256": "9f918a5082a5cf2b41c28e395c8bcf64a746ad3517b5cc355d986fe37f12c4a2"
+    },
+    "identity/keycloak-native/src/main/java/cn/ido/identity/NativeResourceFactory.java": {
+      "bytes": 861,
+      "sha256": "7c78d9ae3a275aa2102710ddc6f8aa36b99d7a8a375bfb802c1561011bdce267"
+    },
+    "identity/keycloak-native/src/main/resources/META-INF/beans.xml": {
+      "bytes": 138,
+      "sha256": "812e2e963ab7109d7629568a8f082780654630920faeaf4ee76f508947cb5d37"
+    },
+    "identity/keycloak-native/src/main/resources/META-INF/services/org.keycloak.authentication.AuthenticatorFactory": {
+      "bytes": 71,
+      "sha256": "a14c37b44453832121b8e7a6dd4a1bc6e0177556d511de78870f309e72c63b1d"
+    },
+    "identity/keycloak-native/src/main/resources/META-INF/services/org.keycloak.services.resource.RealmResourceProviderFactory": {
+      "bytes": 38,
+      "sha256": "073d491a718e2cf8d24bb7531020aac9e903df2aa604f6be73870a8ad110b837"
+    },
+    "identity/keycloak-native/src/test/java/cn/ido/identity/NativeBoundariesTest.java": {
+      "bytes": 4655,
+      "sha256": "2e28cf19a2d76c3229636b299e520784a84fbbd75369c4f78149640bb2dcac4e"
+    },
+    "identity/keycloak-native/src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker": {
+      "bytes": 20,
+      "sha256": "8eca853a5a457f17e0479b71dfbe95f2a13aff9eeff250261ecdc8ca9b847a6a"
+    },
+    "index.mjs": {
+      "bytes": 69,
+      "sha256": "e3dc6393bb852c64f3e8ef42950bc0caf34d9e5f4ab5e277513e6fa321ee8a77"
+    },
+    "integrations/agent-runtime-progress.ts": {
+      "bytes": 2030,
+      "sha256": "7dc148b709f529e810729c308af6a1327d88699df01595acb8b3a0512fe3ebfd"
+    },
+    "integrations/ai-engine-staging-adapter.ts": {
+      "bytes": 7930,
+      "sha256": "83a0d4e24a96c18b2b2197494969ca274d1ef7637f28f4fd6d17872b9d80a1b8"
+    },
+    "integrations/alipay-app-order.ts": {
+      "bytes": 6686,
+      "sha256": "5a9a3cbe86701632b13bf53264948f6f141299ac797fcf02cc40c6b857429c21"
+    },
+    "integrations/alipay-app-result.ts": {
+      "bytes": 3449,
+      "sha256": "e534f3daabc4c70e680298f22e8ae1925facfcb81986e1bc5ea17a1b03bfb602"
+    },
+    "integrations/alipay-key-material.ts": {
+      "bytes": 2225,
+      "sha256": "40d4da9f3061b56a6880c41aa48cd7d3a720e643c33b88d762ea37447179f814"
+    },
+    "integrations/alipay-order-query-http.ts": {
+      "bytes": 6787,
+      "sha256": "ff4807a2c17352e7035e317730d3e6f478c7aaeb9de1a64677b58533e1d89f84"
+    },
+    "integrations/alipay-order-query.ts": {
+      "bytes": 9313,
+      "sha256": "78c80ff4e92fef746800a809a0c2654032a106821a03f8a97f24798e22bc18ce"
+    },
+    "integrations/alipay-payment-notification.ts": {
+      "bytes": 7846,
+      "sha256": "f605de95d37f5fa299af5d1efc2622991ad5c58073fcc21080c617a168f95747"
+    },
+    "integrations/alipay-refund-http.ts": {
+      "bytes": 8855,
+      "sha256": "744db22736ad74be48628c97a29135596718134e888e6d386076e9761017b6a6"
+    },
+    "integrations/alipay-refund.ts": {
+      "bytes": 13517,
+      "sha256": "f0e0de0b4698228b15484e9b98925f157e99f76f4bcd516840cc6f2b316a3272"
+    },
+    "integrations/alipay-signed-json.ts": {
+      "bytes": 3326,
+      "sha256": "f478ba8c16a3c98de8e4e2562f0667f26f22297224c44d819ba2661867e75658"
+    },
+    "integrations/alipay-signing-client.ts": {
+      "bytes": 4247,
+      "sha256": "d7c22c3682a82b42e9064c0b6f607ca40d058ae5ada77b2770dd40236d24d2fa"
+    },
+    "integrations/alipay-signing-policy.ts": {
+      "bytes": 5030,
+      "sha256": "6f5c95cb2367bff01f991675aae891a64883c5d142867ac3be199fcf0e82da7b"
+    },
+    "integrations/alipay-signing.ts": {
+      "bytes": 3065,
+      "sha256": "39325f0e2f96c247854ad97796cce03ca7045ac6dafa2d842e5bbb9177c31854"
+    },
+    "integrations/aliyun-green-wire.ts": {
+      "bytes": 3551,
+      "sha256": "78b4ad7d34ea12de4b9fb709cdc1ead7213dcb528f7d9ffadfa3e35bc1de3df5"
+    },
+    "integrations/aliyun-image-safety.ts": {
+      "bytes": 6638,
+      "sha256": "718f3f6138e26fa1faf0aa6630ab56782821b91f9f2c94ede354df90653b0afc"
+    },
+    "integrations/aliyun-registration-sms.ts": {
+      "bytes": 2886,
+      "sha256": "a69fdbc0f4ec3e3dac6cf47b3b1fb0133d49b7e25ca2d16484ceeed5e7704aea"
+    },
+    "integrations/creative-agent-artifact-adapter.ts": {
+      "bytes": 6163,
+      "sha256": "af3d41e14c35829d9f4661881ef45261d9b2becda78fd455a257fb50b1651042"
+    },
+    "integrations/creative-agent-http.ts": {
+      "bytes": 4958,
+      "sha256": "a7e5f5aaa65bc84818f38881a516fe5b3de774db66005ca5381d4d6e0fc44beb"
+    },
+    "integrations/creative-agent-task.ts": {
+      "bytes": 236,
+      "sha256": "b0dad34f28d0805f864ef5ee0d486fc3b273b1df53bed597442ed50d0519197d"
+    },
+    "integrations/display-agent-artifact-adapter.ts": {
+      "bytes": 8676,
+      "sha256": "b522a3a704a325f69d85728a21c7d0cdc338878a3174157c462051746e9cac4e"
+    },
+    "integrations/display-agent-staging-adapter.ts": {
+      "bytes": 6496,
+      "sha256": "1978697f020ffde69b27f734d483168c67b8e16587589f5fbcd8a38946c096ed"
+    },
+    "integrations/keycloak-phone-registration.ts": {
+      "bytes": 4268,
+      "sha256": "104c838447dd757c323d9a6f6fa74b1889761212050ad1b47e6f8adf285f9acb"
+    },
+    "integrations/registration-http.ts": {
+      "bytes": 715,
+      "sha256": "dea2e91d8559fab19973d4a091746d5af89e431ea41f7e2c9725eeee68511f50"
+    },
+    "integrations/reviewed-image-download.ts": {
+      "bytes": 2926,
+      "sha256": "be70a584c2cc2589552096d8dda7bc57f1803a4006999fafbbfc662fe48e762f"
+    },
+    "integrations/tencent-image-safety.ts": {
+      "bytes": 5966,
+      "sha256": "2f6da20cff1296b2a26c366caae0374442076729ae57a008f58a35cb36c4d528"
+    },
+    "integrations/try-on-catalog-image.ts": {
+      "bytes": 3864,
+      "sha256": "7993cd41b750343902c511361dca3c23d88b3638b09ef6474bad3719b9db909e"
+    },
+    "integrations/wechatpay-app-action.ts": {
+      "bytes": 5451,
+      "sha256": "3a33acc15f39bb18f7121f6f86cd5193cdd8077469581c48e3fed94b8908ce0b"
+    },
+    "integrations/wechatpay-app-order-exchange.ts": {
+      "bytes": 5617,
+      "sha256": "9156c7ef14d31f578190b6a74ecbc2ae277c634b678c49758d42abdfce994b45"
+    },
+    "integrations/wechatpay-app-order-http.ts": {
+      "bytes": 2985,
+      "sha256": "f374cdbbbf3afe9084b1ec772952ec54f5b5a5b29cc8e3350b712dcd9cdc1f6f"
+    },
+    "integrations/wechatpay-app-order.ts": {
+      "bytes": 6555,
+      "sha256": "2aea86904a5bbde77631754f3d8ad53dff2f21b16629fd4e57453f73de867f42"
+    },
+    "integrations/wechatpay-http-response.ts": {
+      "bytes": 4265,
+      "sha256": "2d768306ecdc5e6cb739b26e0d4c8738fbc07aeb6fd81ce90ff144931cb0ce44"
+    },
+    "integrations/wechatpay-notification-signature.ts": {
+      "bytes": 5984,
+      "sha256": "3df3ffa51474ca7b4f0dd5f64e5272810706665b25f49c9f2ed6ccf601d1b6bb"
+    },
+    "integrations/wechatpay-order-query-http.ts": {
+      "bytes": 2978,
+      "sha256": "36006ae21fe735f4c69968d101db938088d9d25852303eae1c348323c802e13f"
+    },
+    "integrations/wechatpay-order-query.ts": {
+      "bytes": 8782,
+      "sha256": "4dadd317c57658ea19c112b412c9ddc1a33c1497f6aa86c5c1f7e31c28591c2d"
+    },
+    "integrations/wechatpay-payment-fact.ts": {
+      "bytes": 3540,
+      "sha256": "e1463999a612a8c2e5f5970d82c24d369cc60b590187973ce0c1dcbafded66ae"
+    },
+    "integrations/wechatpay-payment-notification.ts": {
+      "bytes": 7062,
+      "sha256": "534b6ed33386a6e817892690eae5386d6ff3d3810fce83f842d13cf5b60bbdf6"
+    },
+    "integrations/wechatpay-refund-notification.ts": {
+      "bytes": 7140,
+      "sha256": "055e63a4cb85e5ef4d4b40e260d240928bd6887112ca2e9220a09431f45b1a03"
+    },
+    "integrations/wechatpay-refund.ts": {
+      "bytes": 13695,
+      "sha256": "66160f93ed52e13f854fed0b44941a34a604821c69c811a3636f0fcbd47bd34a"
+    },
+    "orchestration/account-service.ts": {
+      "bytes": 3175,
+      "sha256": "efad9f499198f872c61e5d9386181a855eacbe4c63f84cabefd6f63dfd014d74"
+    },
+    "orchestration/address-service.mjs": {
+      "bytes": 842,
+      "sha256": "f09961a98d9ac04b311961316816fe288a4c7293659879ec440f66abb991bc0a"
+    },
+    "orchestration/after-sales-service.ts": {
+      "bytes": 8448,
+      "sha256": "c8a3777f8daa9c0f589fc4e6ee1a65b151fb89b8a52d7862428686862f020080"
+    },
+    "orchestration/agent-app-draft-service.ts": {
+      "bytes": 1113,
+      "sha256": "559e76a16cac74c64ea2a77d25646c76ced95925b0d345e6dba2dfc674860430"
+    },
+    "orchestration/agent-app-media-service.ts": {
+      "bytes": 3867,
+      "sha256": "e06e7fd8684cd659518109c0d5e68a74cd722e546001a90811413e193f192645"
+    },
+    "orchestration/agent-app-progress-service.ts": {
+      "bytes": 4306,
+      "sha256": "1ed809cff978b336f1378a728de0e0fd2463d18acf0a6e8416b4ebf97cf23928"
+    },
+    "orchestration/agent-app-task-service.ts": {
+      "bytes": 5628,
+      "sha256": "8a94f9c80d95495ef3b7cb6fe37f3cb84f784ac96b719db3c1adb777a095f632"
+    },
+    "orchestration/agent-app-task-worker.ts": {
+      "bytes": 3993,
+      "sha256": "f2fd18fed58a98d01b159892d7506b15f068d1a6e4a6bb46dad8e557c943d53a"
+    },
+    "orchestration/agent-company-asset-service.ts": {
+      "bytes": 3950,
+      "sha256": "1d732dec502eb58407f2441ac004d0084020fb5168f293a20caec370209f94a1"
+    },
+    "orchestration/agent-confirmation-timing.ts": {
+      "bytes": 2462,
+      "sha256": "5ca39832be0e3b23e8f8f9d66fd80904fc5ecd4e7e2d820224b45e38fb2128ce"
+    },
+    "orchestration/agent-delivery-timing.ts": {
+      "bytes": 3471,
+      "sha256": "00669b9002f86377fbb8caac033413a920db36950016ffd8a061eaf1e0900d10"
+    },
+    "orchestration/agent-media-read.ts": {
+      "bytes": 2486,
+      "sha256": "5e019eb144074960a73c6db0160fceb5d0059a708af53d9374d36d33b0bba3ce"
+    },
+    "orchestration/agent-safety-review-service.ts": {
+      "bytes": 6249,
+      "sha256": "0fcabdedc9d1046134d00e998fb9f7e2eeda363dc0579b39319682a577520d19"
+    },
+    "orchestration/ai-generation-service.ts": {
+      "bytes": 34894,
+      "sha256": "40a7cebec9bb7c26f1c10b4164303f7865408875dba38cf3dfead142f4cc1517"
+    },
+    "orchestration/ai-operations-service.ts": {
+      "bytes": 1260,
+      "sha256": "2c74320a9a861ba3a8d7cb9d451212da41bc145fd0ec00cf64716e5bbaf38bb9"
+    },
+    "orchestration/ai-private-candidate.ts": {
+      "bytes": 4079,
+      "sha256": "6d1465523c3a5dd7d49e0ba73059a0f5d0e2154f26f03ff11390f8c0db7de1eb"
+    },
+    "orchestration/ai-private-cleanup-service.ts": {
+      "bytes": 2967,
+      "sha256": "69281788e99414092f20b6ad83964a365870890f573cd78a83219ddc1127ca57"
+    },
+    "orchestration/ai-private-generation-worker.ts": {
+      "bytes": 3378,
+      "sha256": "70a091974b629de44c395484424b1f06e187df50f0878ad003191a706aa24c75"
+    },
+    "orchestration/ai-private-operations-service.ts": {
+      "bytes": 1516,
+      "sha256": "942fa840030127025a1d41a2381f4078bf2d0847f5131b5f9f0c01630467fb0c"
+    },
+    "orchestration/ai-private-publication-service.ts": {
+      "bytes": 3744,
+      "sha256": "f2b69b75e26b285bc1a5e6785f29685e099be2967e7f237dc3830b99b62600ba"
+    },
+    "orchestration/ai-private-recovery-service.ts": {
+      "bytes": 4274,
+      "sha256": "f62948806f780d550a1575415df3b50a348b02aedb229b20be06ffc24b9458a5"
+    },
+    "orchestration/ai-private-result-service.ts": {
+      "bytes": 3871,
+      "sha256": "50d484a885509c682ae2ecbb17ab59f4c84a53f13c8ab8ac56743cd14e69105d"
+    },
+    "orchestration/alipay-app-action-reader.ts": {
+      "bytes": 3394,
+      "sha256": "a4655ea39143944f9dba0a5d9284a0b2e0850dacd279391719b24e85b571cd42"
+    },
+    "orchestration/alipay-order-service.ts": {
+      "bytes": 2115,
+      "sha256": "8b6cee9955803faba54f3ba314859dee83a833626da7a800e20c5f892dadc47d"
+    },
+    "orchestration/alipay-payment-candidate.ts": {
+      "bytes": 5843,
+      "sha256": "7cc2a6f9626b9e60d9f87a6d32dd2cf5d8f22b88990c156cbd8c481254c150b9"
+    },
+    "orchestration/alipay-query-scheduler.ts": {
+      "bytes": 976,
+      "sha256": "b351ef84271c5dcb91bd0bdc9751ecac04b5a7bca1a9282da171548576043417"
+    },
+    "orchestration/alipay-refund-business-service.ts": {
+      "bytes": 1522,
+      "sha256": "df810182b8a2578c23f2a560caad2b858d2d416a35184c2726fee905e372b973"
+    },
+    "orchestration/alipay-refund-candidate.ts": {
+      "bytes": 4328,
+      "sha256": "77ac3ca06bafc4d49594199cbebaf765f515fbaef7e71c6b8c0d73377e3668ef"
+    },
+    "orchestration/alipay-refund-command-service.ts": {
+      "bytes": 1690,
+      "sha256": "4df4b840358774379aded29921036580c64295a9afb1b23e0df53bd0553adc82"
+    },
+    "orchestration/alipay-refund-policy.ts": {
+      "bytes": 1619,
+      "sha256": "93a9946f5914e15f1aab825515a53b3b29279b86e28b5f6049e135ef28087d10"
+    },
+    "orchestration/cart-service.mjs": {
+      "bytes": 1208,
+      "sha256": "85b1828cf6ff15e14078ea12157549f5694bf8c3983154c9f700c184f134560d"
+    },
+    "orchestration/catalog-service.mjs": {
+      "bytes": 4055,
+      "sha256": "bf68c87fedbd584a32e40482c1573938d0735795fb4115e7db462217ff40b7e8"
+    },
+    "orchestration/commerce-service.ts": {
+      "bytes": 17045,
+      "sha256": "3cee6d148a64e252ec76d9a5433265e6276e143fdfaee75fe682111062f4e0e8"
+    },
+    "orchestration/content-community-service.ts": {
+      "bytes": 15296,
+      "sha256": "4b8b43696164ae5f1bd6cf3791118d78b367d3d6ba4da58a031dfc14ace3788f"
+    },
+    "orchestration/creation-service.mjs": {
+      "bytes": 558,
+      "sha256": "313b349dfad0a4d7bf95b16c1381f5c0c569eea855b76841366294cdd33a28dd"
+    },
+    "orchestration/creative-agent-attempt-watch.ts": {
+      "bytes": 5404,
+      "sha256": "599ef3f1447157ad39eccc2ee2cb06c4dda87f61eed26c6d8d944529dd144b56"
+    },
+    "orchestration/creative-agent-design-ingestion-service.ts": {
+      "bytes": 2338,
+      "sha256": "379944d3ee5151e6b780d6d17aee1700512b0695da0751b22b5116b7a5ec852b"
+    },
+    "orchestration/creative-agent-observation.ts": {
+      "bytes": 5086,
+      "sha256": "e89d7ebb1faddb70e27c8f811db47dbb731b919a83ddef8b42b396039915bee0"
+    },
+    "orchestration/creative-agent-private-result-service.ts": {
+      "bytes": 7376,
+      "sha256": "a66961e13387ab08d3109dc5400d623c1250c535262e7f981082287951d55098"
+    },
+    "orchestration/creative-agent-submission-reconciliation-service.ts": {
+      "bytes": 3179,
+      "sha256": "1fef914085ec17d8216b23b714d2a5b0fcb0315a69c072e76fd46675eac0d0cf"
+    },
+    "orchestration/creative-agent-submission-service.ts": {
+      "bytes": 8213,
+      "sha256": "08a0cd092271a61735c4721e2d060117c84b34a5ca22a2c60500a682aa8b997e"
+    },
+    "orchestration/designer-delivery-copy-service.ts": {
+      "bytes": 3458,
+      "sha256": "881fdd0e84f20a93a6f3cf9f561222e0f0ab421ff3415b4138d83b6dd345526e"
+    },
+    "orchestration/designer-delivery-inventory-service.ts": {
+      "bytes": 3991,
+      "sha256": "4d93f6b1fa0fad838b6636b1117db2753cea9c43b42f915b4d33274cf49c0d4f"
+    },
+    "orchestration/designer-reference-service.ts": {
+      "bytes": 5972,
+      "sha256": "78c9e2092512171f1c92aac1fe0646bdf1f5c05fe8e810958725f08cd8991802"
+    },
+    "orchestration/display-agent-preparation-service.ts": {
+      "bytes": 5039,
+      "sha256": "360a8b11f2804955a2baa075ef95727f91fa5a1fc8b1212788001135f0a31e5a"
+    },
+    "orchestration/display-agent-result-access.ts": {
+      "bytes": 764,
+      "sha256": "8a9d8493d0582bdfd8664ef47cd93e7878aa79031c4b64e7b1533a9df8dff45b"
+    },
+    "orchestration/display-agent-result-service.ts": {
+      "bytes": 9896,
+      "sha256": "aec175c37aed9838d046e3ca3b351979f2a05867be270aef0cb0b288719ebe9e"
+    },
+    "orchestration/display-agent-submission-service.ts": {
+      "bytes": 5070,
+      "sha256": "b8305149e572ab474215caad65d2c397dc29e4b6df2e763066fa832cd0c5ccbf"
+    },
+    "orchestration/display-try-on-preparation-service.ts": {
+      "bytes": 3440,
+      "sha256": "fbefdec88484befc59c026ec81e585a9e655ae0621b98d8fed98e6434edd9dd8"
+    },
+    "orchestration/favorite-service.mjs": {
+      "bytes": 544,
+      "sha256": "d542a8998bc4ea1359e9a7bacabe5e0c2c33bc3fbaaae9e6a1bef0163be12733"
+    },
+    "orchestration/management-account-service.ts": {
+      "bytes": 2808,
+      "sha256": "c25c6b9c773753f6687d2c1439f5d9cacdd31b777b4a49f9ad808844c3a54cc8"
+    },
+    "orchestration/management-dashboard-service.ts": {
+      "bytes": 744,
+      "sha256": "25b47ea398c5f6339b57e7b1f14955ec4af66959c28ed1f5aa0becd893cf293f"
+    },
+    "orchestration/merchant-catalog-service.ts": {
+      "bytes": 13482,
+      "sha256": "8c8906cbc853b6fa315fef291bda04aa15f0a1c86652e7634cc93ec1048b7cf6"
+    },
+    "orchestration/notification-service.mjs": {
+      "bytes": 627,
+      "sha256": "8a4ac2b09e980ef62d5ca74eac74d6751952fac5efa1894d80883e4386fb379c"
+    },
+    "orchestration/observability-service.ts": {
+      "bytes": 6259,
+      "sha256": "becdfc583ffe79ac63f26b4d9a4f47de1e33daf0c4007cedcce9958ca8b2f21e"
+    },
+    "orchestration/order-service.mjs": {
+      "bytes": 3265,
+      "sha256": "12ec05e80c78f831bbb404737b36ee9cbe4f37d80add7d812129853bef605bbb"
+    },
+    "orchestration/payment-query-scheduler.ts": {
+      "bytes": 3978,
+      "sha256": "13553276798a38b562c7f82829f38822eb1b0da8f2da19e125a4314941c07234"
+    },
+    "orchestration/payment-service.ts": {
+      "bytes": 8263,
+      "sha256": "0cf7c0c78ea0b570274c1c170f04e594491da1d16a0846b7a85ddfb22c793bab"
+    },
+    "orchestration/physical-commerce-candidate-scheduler.ts": {
+      "bytes": 5210,
+      "sha256": "8b8fedfd79c14674c42942dd573a0f0fd7549e0b4a7720771c900f825709b988"
+    },
+    "orchestration/physical-commerce-candidate.ts": {
+      "bytes": 8495,
+      "sha256": "233a4ac4e9f8a41900b80318967a4b6c22cededf37d210811cceab4ffcc603cb"
+    },
+    "orchestration/physical-commerce-public-preflight.ts": {
+      "bytes": 8085,
+      "sha256": "7eb98c93f7a14ad48fd099e89864f7164767164d483ae9fef3804da870b62750"
+    },
+    "orchestration/platform-authorizer.ts": {
+      "bytes": 898,
+      "sha256": "3bc086fe5246297e953c4f7cc360edddc7b3f315f59ef5caf0a94569b881da39"
+    },
+    "orchestration/platform-governance-service.ts": {
+      "bytes": 5475,
+      "sha256": "08c5fdcd3a46079055f392b34404a96634db7b4e0891051a17f3442057b4c5aa"
+    },
+    "orchestration/platform-supervision-service.ts": {
+      "bytes": 2722,
+      "sha256": "f01efbd0882393c8d637b14a7434a282cb2d0abe36e2c55072178ffcc01e4380"
+    },
+    "orchestration/product-asset-service.ts": {
+      "bytes": 1194,
+      "sha256": "568200f44e9735ae764d129be4e3fa2b01c6e4bb78b017d3fb60b713f8d3a0b9"
+    },
+    "orchestration/product-governance-service.ts": {
+      "bytes": 13475,
+      "sha256": "073aaed4dff6828e6e096e07f860772c1b94b74cdbae09db661e6082e80b9431"
+    },
+    "orchestration/public-catalog-service.ts": {
+      "bytes": 8715,
+      "sha256": "79cb6548660474c7622c82bb53ab5578581e20fbdf5a70ebd31dd2166c3eaa22"
+    },
+    "orchestration/refund-command-scheduler.ts": {
+      "bytes": 3750,
+      "sha256": "1498d40fe02c9cbfe5a11ac4d26514f90c2d3d94bb660800f0c87612b70d1ca4"
+    },
+    "orchestration/settlement-service.ts": {
+      "bytes": 5224,
+      "sha256": "311e834f84105c85af2c5bc3a5066b7e1c190fad5f4aa24f355fb2f6d98db582"
+    },
+    "orchestration/store-onboarding-service.ts": {
+      "bytes": 1459,
+      "sha256": "2353a8ee264a6cd4a9938e5b7a4bf8a7b2cc728949545715bbfdaae5365bf816"
+    },
+    "orchestration/store-service.mjs": {
+      "bytes": 2200,
+      "sha256": "cfbaaccf59106d2cbfc9a11bce86abc71a0e40aec87fb1d46c6b861f22ab81fe"
+    },
+    "orchestration/try-on-media-service.ts": {
+      "bytes": 4740,
+      "sha256": "d5970c2630a1f32b087f6a08b2752bd96328cd3079d1fc1daeb70b3294eb7f04"
+    },
+    "orchestration/try-on-person-media-service.ts": {
+      "bytes": 9190,
+      "sha256": "b09ea14022d0ee93bcd4175d089566a99373b6bbdd299dff8837b462e6f7558c"
+    },
+    "orchestration/try-on-source-grant-service.ts": {
+      "bytes": 4165,
+      "sha256": "b5d8ea6c307b934af82f9af71dcfbe11597f96517e9d1eed4ac4f213de1e4816"
+    },
+    "orchestration/wechatpay-app-action-reader.ts": {
+      "bytes": 2635,
+      "sha256": "51544a65df683c80420a4fd03a3d2e51f38d3f4e6cbd32e6f17ff669022ccb34"
+    },
+    "orchestration/wechatpay-app-action-service.ts": {
+      "bytes": 1559,
+      "sha256": "cd95ca5018c2bed7426803d58ba77592439a8420e965008eff0f161ca78f7db0"
+    },
+    "orchestration/wechatpay-payment-candidate.ts": {
+      "bytes": 5666,
+      "sha256": "2ed0ae9563d2928a09cf16ff5d4c188579b8567c216737a3172e9321a54f50a8"
+    },
+    "orchestration/wechatpay-prepay-service.ts": {
+      "bytes": 2262,
+      "sha256": "0c949b642106bb34dc5687b302a42e3efbd71e457d727992081784085183d53e"
+    },
+    "orchestration/wechatpay-query-scheduler.ts": {
+      "bytes": 1032,
+      "sha256": "fd397573241387fc6d439c3939688a8a2405d491bb5c5f218317d31c7a0190df"
+    },
+    "orchestration/wechatpay-refund-business-service.ts": {
+      "bytes": 1716,
+      "sha256": "d88d24109daaa1a7d9541e4f71887852f1d31ff5e80a070451e95b9cc22655f9"
+    },
+    "orchestration/wechatpay-refund-candidate.ts": {
+      "bytes": 4866,
+      "sha256": "c5a405c872fcc3a7989cad78c7647993eb7f21dbf8321b82d4dc3c206dbef2a5"
+    },
+    "orchestration/wechatpay-refund-command-service.ts": {
+      "bytes": 1942,
+      "sha256": "0550ceca7e9b66805d7e0bcdaec612b27a8e75f4986566ecfb4df1ed1a0d7e85"
+    },
+    "orchestration/wechatpay-refund-notification-service.ts": {
+      "bytes": 1311,
+      "sha256": "2f8c24dfbee3a9d8c5e3129775c517a473922f2c3581ddbffb6ba3abc9c54efc"
+    },
+    "phone-registration-runtime.ts": {
+      "bytes": 2635,
+      "sha256": "210199cd75e94da60248a56f85c2d1335ef02162146763514f8d18c56f930542"
+    },
+    "runtime-mode.mjs": {
+      "bytes": 1014,
+      "sha256": "afcd4739a50b321ff7196085e278dfb516711ade852e44d29a500025f62972a9"
+    },
+    "storage/address-repository.mjs": {
+      "bytes": 478,
+      "sha256": "d15fe7d372ec74a3a0987dcd3844b1e824ed8385ed8b8325cfb97586e5e407f6"
+    },
+    "storage/cart-repository.mjs": {
+      "bytes": 2191,
+      "sha256": "3d809f31fed65558ebeff82c89c149231ef96d32e804357ac810c7cecb4607c7"
+    },
+    "storage/catalog-repository.mjs": {
+      "bytes": 3242,
+      "sha256": "438777cb03ec2fe4112068ad57e6bde9674e94d83a94470b7715644f974eeff8"
+    },
+    "storage/creation-repository.mjs": {
+      "bytes": 278,
+      "sha256": "9d66f2de190eb877e7cf049e3e2a32cea836c766a15c4b1dc621b5511fda0aae"
+    },
+    "storage/favorite-repository.mjs": {
+      "bytes": 653,
+      "sha256": "d07c8c4c902579e7c7ba4df5a9b8a970e5d8322268654b9bb16b061de345b46b"
+    },
+    "storage/memory/account-repository.ts": {
+      "bytes": 8226,
+      "sha256": "712a13028aead49e59b64b0fbc67970107c1ee91c4773f03b0d2c689127dd296"
+    },
+    "storage/memory/ai-generation-repository.ts": {
+      "bytes": 71443,
+      "sha256": "9cea06b7cd9084a2620b7dcda4433ac4ae8755be46e683748c3db526d05eed7a"
+    },
+    "storage/memory/catalog-read-repository.ts": {
+      "bytes": 6613,
+      "sha256": "7893f7c658354461d2e1c07529166a8903ddd9624fde34d026c60c9c9abda52b"
+    },
+    "storage/memory/commerce-repository.ts": {
+      "bytes": 35335,
+      "sha256": "d5821efb02506386339c3fee1adaf427c225db34bc5b7c45cd1d7bc8d4393aed"
+    },
+    "storage/memory/merchant-catalog-repository.ts": {
+      "bytes": 18807,
+      "sha256": "451b2f6b478b7831040bbbe80ea0c4aeed322b83dfcd63b6637d40ca18fa2bb1"
+    },
+    "storage/memory/product-governance-repository.ts": {
+      "bytes": 19999,
+      "sha256": "a8c5f98c30d4262ca44e39c2f2ee3cca5aa878f55e87132b1be02a1cada92782"
+    },
+    "storage/memory/repositories.mjs": {
+      "bytes": 3795,
+      "sha256": "f673b523ae34df5c8a55687a3347fde4ba1280fc20134a442af3efe5c8105bed"
+    },
+    "storage/notification-repository.mjs": {
+      "bytes": 733,
+      "sha256": "3bbaee593144c7e1e260635505f0859ea73c7feaaab9b67cb3185039ec0bd322"
+    },
+    "storage/order-repository.mjs": {
+      "bytes": 6892,
+      "sha256": "f40c61c18f84025ae7ec68a5e04bb9077a2b9d6ccadd58ce4734fab9694c6b7d"
+    },
+    "storage/postgres/account-repository.ts": {
+      "bytes": 20255,
+      "sha256": "dabba989ffce50b7b4ca2b7c4fc4a5fcba517d0ab9219e974bd719a2fc6558ca"
+    },
+    "storage/postgres/after-sales-repository.ts": {
+      "bytes": 59035,
+      "sha256": "663b1538893e3c98d2b69201f9e5ded7523d36293e66971d6fbe91dec3e4fa9b"
+    },
+    "storage/postgres/agent-app-draft-candidate.ts": {
+      "bytes": 996,
+      "sha256": "cdbe7619c6395afe79e5f140c6d0d0d879c0b8e0cff7e89b1eed6569f9958cec"
+    },
+    "storage/postgres/agent-app-draft-repository.ts": {
+      "bytes": 4366,
+      "sha256": "051775fda9af9ce354bb3f9b12e62bbe65fbfa1b71c0006328af124f04a45727"
+    },
+    "storage/postgres/agent-app-failure-candidate.ts": {
+      "bytes": 14478,
+      "sha256": "a3b36455e94d06ca254274093a2ad7d1e255b9518985957ff43da7e232c17086"
+    },
+    "storage/postgres/agent-app-failure-repository.ts": {
+      "bytes": 1949,
+      "sha256": "3b541084d8d8e53c22fd69a6acf26576117832ac2fd37a7d990bc645ac5c2a29"
+    },
+    "storage/postgres/agent-app-history-candidate.ts": {
+      "bytes": 748,
+      "sha256": "726f6b0f2f95bb255fddd3b0bd574084ee73702c69a1d784f954f11bbf7f2076"
+    },
+    "storage/postgres/agent-app-media-candidate.ts": {
+      "bytes": 2913,
+      "sha256": "679523d9b97b23d74155482b54cffbfa00a9867f8c52b8c48fc21781585c12c2"
+    },
+    "storage/postgres/agent-app-media-repository.ts": {
+      "bytes": 8294,
+      "sha256": "4cd89a840c461f98863dafd22bed9b501873e61ffe0d4b39aea9f2c77a32489f"
+    },
+    "storage/postgres/agent-app-task-candidate.ts": {
+      "bytes": 7000,
+      "sha256": "38504ccd634bee1b291cb1be935354df57a766102d81f11e5d31f891fd3f9dc9"
+    },
+    "storage/postgres/agent-app-task-repository.ts": {
+      "bytes": 21827,
+      "sha256": "8b25ce1da087d4b060016f4f02ac3dc52f5ef2bd149ff65f992e2c84a562a357"
+    },
+    "storage/postgres/agent-app-termination-candidate.ts": {
+      "bytes": 16221,
+      "sha256": "ed37b2d5f8e05955a396647207f8280d25dda25a17d5f766f5d8ee0b1ef7babc"
+    },
+    "storage/postgres/agent-app-termination-repository.ts": {
+      "bytes": 4567,
+      "sha256": "f86f693bbf25a347965d63771b7cacaee407a3d1742f9ff9ae6469d4872ede6b"
+    },
+    "storage/postgres/agent-company-asset-candidate.ts": {
+      "bytes": 5671,
+      "sha256": "70aaea50f493497f7bff198a0b627acdd6607b0d7532fbe118bd03ba0c909704"
+    },
+    "storage/postgres/agent-company-asset-repository.ts": {
+      "bytes": 5341,
+      "sha256": "2beed69b70aa8c7206494da6b80394a4edac5696746b231c0a5bd8a03958a008"
+    },
+    "storage/postgres/agent-display-source.ts": {
+      "bytes": 2178,
+      "sha256": "ed3ab63b2e58c626ea281a8f4f9a06388f716c66c76449d8531bf4c6d6ad4750"
+    },
+    "storage/postgres/agent-held-adjudication-candidate.ts": {
+      "bytes": 647,
+      "sha256": "9a154fc9c7cc7e85c690f60e3b04d3bda4bb9f799f339bfd284bf8e4dea464cd"
+    },
+    "storage/postgres/agent-held-adjudication-repository.ts": {
+      "bytes": 1171,
+      "sha256": "6249160d8b7990813ffcfc7bddfc4c563c6b43c2dadc5dd5896d0b990121b4f8"
+    },
+    "storage/postgres/agent-held-adjudication.sql": {
+      "bytes": 15865,
+      "sha256": "e889ba0080db55b99f93fe2897f171ebb055f36812c778b701c6bc8d3db1a165"
+    },
+    "storage/postgres/agent-output-review-repository.ts": {
+      "bytes": 6968,
+      "sha256": "c34a6a3f1d9de6daeefcb946a88f36210e15db8d84b6a24b4ccaabbe541f86aa"
+    },
+    "storage/postgres/agent-output-review-schema.ts": {
+      "bytes": 4202,
+      "sha256": "7d54048e2e5ff146f18557d8b2fd388100dd478d40b5b7cb6d929ad012e0985d"
+    },
+    "storage/postgres/agent-output-review.sql": {
+      "bytes": 5843,
+      "sha256": "ee446770b123dda08f7d7b470d7913ef17260ca417e24882dee847f43dc80d32"
+    },
+    "storage/postgres/agent-safety-review-candidate.ts": {
+      "bytes": 2700,
+      "sha256": "b124b6cadbe774a47d37a3ee8b3ff81b6de2a4d468e503d1d8e0ea67ac2f095a"
+    },
+    "storage/postgres/agent-safety-review-repository.ts": {
+      "bytes": 5309,
+      "sha256": "dbc45909ae1708d5938576241c0a3e4c09c53872ddcc6e0b71509cbea8a4d2a9"
+    },
+    "storage/postgres/ai-generation-repository.ts": {
+      "bytes": 115507,
+      "sha256": "46cf99748316613563878232b7bb1cc0a1cfe29fb8fcd7fdb46281e0288663c2"
+    },
+    "storage/postgres/ai-operations-repository.ts": {
+      "bytes": 6685,
+      "sha256": "36bf0e77182808756fc309dff7997bd04b39495f20430dc94f74485b7992353b"
+    },
+    "storage/postgres/ai-operations-schema.ts": {
+      "bytes": 1394,
+      "sha256": "00ed1e957eeda944a3317bf693b99b28bfdd3ed5bc02a50da4efe68f26daa263"
+    },
+    "storage/postgres/ai-operations.sql": {
+      "bytes": 4601,
+      "sha256": "b1eb145cdd63498011037939e4575bd53883d24496e5f11b1dc64b858e0d4f9e"
+    },
+    "storage/postgres/ai-private-cleanup-candidate.ts": {
+      "bytes": 4341,
+      "sha256": "1d75f686934058b36b48a94bfbd6b58f8092445ae6ba25d21720db8fe20431d2"
+    },
+    "storage/postgres/ai-private-cleanup-repository.ts": {
+      "bytes": 8635,
+      "sha256": "8d979a2bfb71182fd85e3daf32ac9c8be751268541eb15bc5f9d896b131e8580"
+    },
+    "storage/postgres/ai-private-operations-candidate.ts": {
+      "bytes": 4412,
+      "sha256": "e90421436483d88c3e30cb5ff39506e72ef2d76afc3d629614dde7cc066c7210"
+    },
+    "storage/postgres/ai-private-operations-repository.ts": {
+      "bytes": 5435,
+      "sha256": "5f36e5d79cbb1f483189f5fab960e45568a7485fce3b4800320c7924f8aecba0"
+    },
+    "storage/postgres/ai-private-publication-candidate.ts": {
+      "bytes": 2121,
+      "sha256": "f8194fc5c2571acab0c50dc8fd4b80d4f632f0f4d6727159baf3909a737188a1"
+    },
+    "storage/postgres/ai-private-publication-repository.ts": {
+      "bytes": 9094,
+      "sha256": "c81ce4b699be92f116e9213a9f936ec4075fef22960e429a3131cbb9ca1d5d18"
+    },
+    "storage/postgres/ai-private-recovery-candidate.ts": {
+      "bytes": 3713,
+      "sha256": "5c55b8d9d035b0c698f1d386fe45080b13e4e128a025394878f75cdade4e611c"
+    },
+    "storage/postgres/ai-private-recovery-repository.ts": {
+      "bytes": 7453,
+      "sha256": "a9600d7285c40a7976510dfe2b84efdaff533980eb784d58199852d79f9bd6b6"
+    },
+    "storage/postgres/ai-private-result-candidate.ts": {
+      "bytes": 3139,
+      "sha256": "68ddb5e63b31ce576c27c75f00d275d8ffb4c1d60db14b77552f51fd7a28f71e"
+    },
+    "storage/postgres/ai-private-result-repository.ts": {
+      "bytes": 4217,
+      "sha256": "cec06bda350dfc9ed3687e6539fa7a05486aeea3ffc84eeeba3bc4a727da11c4"
+    },
+    "storage/postgres/ai-private-storage-identity-candidate.ts": {
+      "bytes": 2639,
+      "sha256": "2780cee3d2ec1b00331b5ea7d8f2f6e2b9b758350dda753f993062f0fa58b398"
+    },
+    "storage/postgres/alipay-order-repository.ts": {
+      "bytes": 7953,
+      "sha256": "ea105d8233bd021f9f595508c39a66bf14f6c12e9b13a3e4e18a4da4428446a4"
+    },
+    "storage/postgres/alipay-refund-business-repository.ts": {
+      "bytes": 12466,
+      "sha256": "d9571c0a379569fafcdaa8fa4bdce489446c8418bc2a8146287985d793b35aca"
+    },
+    "storage/postgres/alipay-refund-command-repository.ts": {
+      "bytes": 11463,
+      "sha256": "f2245f1125757d89a1472bf54474adfe024c138203f223068d8807ebec428123"
+    },
+    "storage/postgres/alipay-refund-operations-repository.ts": {
+      "bytes": 11465,
+      "sha256": "be318e1eff2a22bfbda5c0d024f6c623b763de4075fa731ff1ac234696448d9c"
+    },
+    "storage/postgres/catalog-read-repository.ts": {
+      "bytes": 26763,
+      "sha256": "bd479cbf33464eb6ea675e7dac8a3c984532381f67f4a1b30a56a7d9e922bde4"
+    },
+    "storage/postgres/commerce-repository.ts": {
+      "bytes": 65288,
+      "sha256": "7c86001149dbba43e3f7b51239f47d9a5d6465e7bfd4836140b047612727513b"
+    },
+    "storage/postgres/confirmed-design-candidate.ts": {
+      "bytes": 3673,
+      "sha256": "7890874aeb0c83b433603a32905fe59169024b579c0ff31ddc2174ee6629c638"
+    },
+    "storage/postgres/confirmed-design-display-repository.ts": {
+      "bytes": 3153,
+      "sha256": "7487aba1264deba4405761217bf1cd3ca48d4371afc03f508803e87063630f6c"
+    },
+    "storage/postgres/confirmed-design-repository.ts": {
+      "bytes": 8814,
+      "sha256": "2af30b29af809c33484d47ff9ef896ead840730c2d9a0faf19f1eed6746ec3bb"
+    },
+    "storage/postgres/content-community-repository.ts": {
+      "bytes": 54165,
+      "sha256": "0a19105a13bc84f16c75000455727cb7cc497d2dd5168ff2e4f8ab00d019fdc5"
+    },
+    "storage/postgres/creative-agent-observation-candidate.ts": {
+      "bytes": 3100,
+      "sha256": "1eb2642786befd3b7fe1fec02bb44587c9f2107bdd905b73231f745d80c4273e"
+    },
+    "storage/postgres/creative-agent-observation-repository.ts": {
+      "bytes": 3880,
+      "sha256": "bd783293144efc6871feff6faea96340082369de0d176d9af0d593c59104db8e"
+    },
+    "storage/postgres/creative-agent-private-result-candidate.ts": {
+      "bytes": 3028,
+      "sha256": "93f91929267903d10a81ac11947f2f10f1c3cdde7b796645a660488913ce392b"
+    },
+    "storage/postgres/creative-agent-private-result-repository.ts": {
+      "bytes": 2291,
+      "sha256": "d461623f20f2babadbc1bdf2d71e46d75f421f5cf31464cdd5939e97f64fc5d2"
+    },
+    "storage/postgres/creative-agent-submission-candidate.ts": {
+      "bytes": 3940,
+      "sha256": "9ccfc5cce6765f85878f3ecc84adcd2c221934282ca393da3be82e4746e5e061"
+    },
+    "storage/postgres/creative-agent-submission-repository.ts": {
+      "bytes": 9183,
+      "sha256": "bf2016bdcf68cb8152173a0386db85975cd380609bdc36371bb4c86a3c7682b9"
+    },
+    "storage/postgres/database.ts": {
+      "bytes": 7550,
+      "sha256": "d59733a0e35d546720c12a073699e77f6d4d646dedb639d340b3235d574536b2"
+    },
+    "storage/postgres/designer-cart-schema.ts": {
+      "bytes": 9379,
+      "sha256": "b6747ebf82c576598685870f54fb85562be8692db85b1b7a148b5c80951280e3"
+    },
+    "storage/postgres/designer-delivery-inventory.ts": {
+      "bytes": 3331,
+      "sha256": "bbfab5125291367b9eeb82b4df556868665b4487490f0cccc2bf5b5afad675c1"
+    },
+    "storage/postgres/designer-delivery-jobs-candidate.ts": {
+      "bytes": 562,
+      "sha256": "0de4ee925d3a1f52e8d60d3c461b79a0251368673ab58c103c6158208fc2e3b8"
+    },
+    "storage/postgres/designer-delivery-jobs-repository.ts": {
+      "bytes": 5742,
+      "sha256": "02ef79f310555ca7d1bd6b4a9aa03d50d9086c43f8c41ee4ac39635b323331fe"
+    },
+    "storage/postgres/designer-delivery-jobs.sql": {
+      "bytes": 4157,
+      "sha256": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3"
+    },
+    "storage/postgres/designer-generation-schema.ts": {
+      "bytes": 5488,
+      "sha256": "273406fcc1664ffb20b8407b9904564c268234a9c7137fa518910854af194220"
+    },
+    "storage/postgres/designer-input-termination-repository.ts": {
+      "bytes": 2364,
+      "sha256": "57f6f0652683b9235d889b3eb8894da3f6df3cabda80de4d028f83b05494006e"
+    },
+    "storage/postgres/designer-input-termination-sql.ts": {
+      "bytes": 1897,
+      "sha256": "752f120d85aab2d5d435bee9892d72bae9b458e53bb3eede4715f30ecc10a55b"
+    },
+    "storage/postgres/designer-order-assembly.ts": {
+      "bytes": 9755,
+      "sha256": "698e50381525b1125b25640737d598ce186b92dc68d6a6480ebe1f21ede9be20"
+    },
+    "storage/postgres/designer-order-deliveries-candidate.ts": {
+      "bytes": 571,
+      "sha256": "f6236d2ffbdd07a75f5bcc11ea77b09314b7b7de62d9e467757ca6fbfb11cbdc"
+    },
+    "storage/postgres/designer-order-deliveries-repository.ts": {
+      "bytes": 8906,
+      "sha256": "42616b2bf05556f7ec9b85737bed31e250d8b2bc9af599575e78103ebc3fb023"
+    },
+    "storage/postgres/designer-order-deliveries.sql": {
+      "bytes": 6770,
+      "sha256": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163"
+    },
+    "storage/postgres/designer-order-intents-candidate.ts": {
+      "bytes": 539,
+      "sha256": "8fd6b94ba1fd102ca200f2ffdae02c6c196ad7e2cd1f8522ecd024c920088704"
+    },
+    "storage/postgres/designer-order-intents.sql": {
+      "bytes": 2985,
+      "sha256": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1"
+    },
+    "storage/postgres/designer-order-invalidation-schema.ts": {
+      "bytes": 15563,
+      "sha256": "7a804aeedfd5613da75bba6aecaa67f572a01e7cfefcca89ad487880e31ef216"
+    },
+    "storage/postgres/designer-purchase-checkout.ts": {
+      "bytes": 7819,
+      "sha256": "79aa2d323c4bcddcc8d2e006c7d5e137f6cb8dd92c399d93e7443004f03b5afd"
+    },
+    "storage/postgres/designer-purchase-quote.ts": {
+      "bytes": 3488,
+      "sha256": "3b56dd3c988c89cc377cb6118eda0ef5174483f002f42fc5def93105ea7b3183"
+    },
+    "storage/postgres/designer-purchase-selection.ts": {
+      "bytes": 4907,
+      "sha256": "60a0ee06c4403b9b0b4ce487d5b054cc89a05a80e4619f517bd2cf4d2cafde67"
+    },
+    "storage/postgres/designer-purchase-source.ts": {
+      "bytes": 7399,
+      "sha256": "2ed41f8c24c3e0122e18748164dc0b204311417fd061c9958bc9fce62888270d"
+    },
+    "storage/postgres/designer-purchase-version-candidate.ts": {
+      "bytes": 666,
+      "sha256": "ce1fbb89031e385343609aae2c07f05d806fa2355e526bc1d2e65d3241b0e405"
+    },
+    "storage/postgres/designer-purchase-version-repository.ts": {
+      "bytes": 4315,
+      "sha256": "9ae572b4366d6d3907511b38313c7cd1d8c6227fdfe30ec8121fb84ebbfac625"
+    },
+    "storage/postgres/designer-purchase-version.sql": {
+      "bytes": 4508,
+      "sha256": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68"
+    },
+    "storage/postgres/designer-reference-repository.ts": {
+      "bytes": 4963,
+      "sha256": "8056650c2d2d9c685423b6dad72c92f0a5329196881d0f1ea576bf8e5025a8c5"
+    },
+    "storage/postgres/designer-reference-sql.ts": {
+      "bytes": 4053,
+      "sha256": "35a15880ca43ae7eaeec6814a615e9513702faee8a04c9cf09fe589074d1a754"
+    },
+    "storage/postgres/designer-session-candidate.ts": {
+      "bytes": 4160,
+      "sha256": "b42348f9e20c2d27ed2a1ec7597749f896576654ca3448d85715f280dd1a2aa3"
+    },
+    "storage/postgres/designer-session-repository.ts": {
+      "bytes": 25987,
+      "sha256": "186b639a7d6c7b72b4ea4e68360d7b023682d852fd47a6531336da8807563d76"
+    },
+    "storage/postgres/designer-workspace-repository.ts": {
+      "bytes": 11109,
+      "sha256": "21a95bfd12611b07b7f82411c4e8736bc97cd3fa9705922f029a51c085e27799"
+    },
+    "storage/postgres/designer-workspace-schema.ts": {
+      "bytes": 3021,
+      "sha256": "a2cca4db035cb147583291c03b6e4ccf11b9a3093dedb2021c35dfefc1cd5d06"
+    },
+    "storage/postgres/display-agent-cleanup-candidate.ts": {
+      "bytes": 3878,
+      "sha256": "582f1e844a476e98b1164380d4b3683f15e624acad5ff74187692621479fa239"
+    },
+    "storage/postgres/display-agent-cleanup-repository.ts": {
+      "bytes": 4740,
+      "sha256": "49c06b50a7c3e37202be2d4ea4cfa2a2e3b2e631b27db03984d64fa270ff2086"
+    },
+    "storage/postgres/display-agent-result-candidate.ts": {
+      "bytes": 6628,
+      "sha256": "997414351444f5dff9a9e5b8a00a6b29b85fd1512d7fbd1b617f82418093dbe5"
+    },
+    "storage/postgres/display-agent-result-repository.ts": {
+      "bytes": 6991,
+      "sha256": "5631ff94aee56a221b1daae0a13950fe9c3d7a77da4c9411603edd86d1d62e7e"
+    },
+    "storage/postgres/display-agent-review-candidate.ts": {
+      "bytes": 2479,
+      "sha256": "8b680809551bd31cdb35c17a086d3be04598c5cf56586292e320e1c2ce55452d"
+    },
+    "storage/postgres/display-agent-submission-candidate.ts": {
+      "bytes": 6662,
+      "sha256": "8e3d020d42ad80976e2ad74d2373414f1281eeda19c612e98614ecdf2d5ee6e0"
+    },
+    "storage/postgres/display-agent-submission-repository.ts": {
+      "bytes": 8724,
+      "sha256": "3bce04c04831d483488bf28d615acfc6af10e4c7a9c9718dfa8cc84ea34c80b6"
+    },
+    "storage/postgres/display-try-on-candidate.ts": {
+      "bytes": 15123,
+      "sha256": "a7a0586531b84e0b4c719ccb93a05d02eae5f1ea18d9d4c2984b8bc9b15c34b8"
+    },
+    "storage/postgres/display-try-on-repository.ts": {
+      "bytes": 13798,
+      "sha256": "d0c358cb92333bff52066c60200e21905b5a4acb3c053f7b853340f414b8a716"
+    },
+    "storage/postgres/display-try-on-v2-candidate.ts": {
+      "bytes": 548,
+      "sha256": "8cc1facb574cee7e7d21df0a4f22763e4a325fdf4dcc31ec4fb915d219807f4d"
+    },
+    "storage/postgres/display-try-on-v2.sql": {
+      "bytes": 3474,
+      "sha256": "0ef1bfec4372ee16f308af4eb480183c8d660fdfd110e404b2971577e95949ee"
+    },
+    "storage/postgres/identity-profile-sync.ts": {
+      "bytes": 2418,
+      "sha256": "d2dfe90b21a1bdbb1dab34f8dbe5753cf26350b2be9cde7be7433711cabf345f"
+    },
+    "storage/postgres/identity-role-sync.ts": {
+      "bytes": 1216,
+      "sha256": "ea633ad89d3be2fb42857bf90843e234e75f8de55f104a8da28068fcdf15ac37"
+    },
+    "storage/postgres/managed-company-assets-candidate.ts": {
+      "bytes": 4098,
+      "sha256": "5c41e06ed6b15a8b739560ff04e55b30c87f8974247a76c475087d91d21c4a7e"
+    },
+    "storage/postgres/management-account-migration.ts": {
+      "bytes": 2862,
+      "sha256": "d889a41d635bcf6d83dd8691379b6b04051270f4ad25b866f5ebdb6f6a6b1040"
+    },
+    "storage/postgres/management-account-repository.ts": {
+      "bytes": 6891,
+      "sha256": "dc77115d915d67ac0c64ae9598bf3ece4f2aabc06d2f3cfa14e3bd11f693c8df"
+    },
+    "storage/postgres/management-dashboard-repository.ts": {
+      "bytes": 3646,
+      "sha256": "209251e3771ec266d86ccc3543ab2631ceabf73676a5e9e0e1a635552d3eb879"
+    },
+    "storage/postgres/management-store-scope.ts": {
+      "bytes": 301,
+      "sha256": "9733324623772fec6d9c814e15e053ff4736118055d8fb5bad6b1ee8b7382cc5"
+    },
+    "storage/postgres/merchant-catalog-repository.ts": {
+      "bytes": 45557,
+      "sha256": "61f015c93f3c4e012f33de64d48e3b8fc49b305a78cc33e2a60d832473e7cf90"
+    },
+    "storage/postgres/migrations.ts": {
+      "bytes": 3775,
+      "sha256": "c49c760476ad811934bad40f17371ef2847845a70fa515cbb1afe73e9e13d846"
+    },
+    "storage/postgres/mobile-native-quota.ts": {
+      "bytes": 1341,
+      "sha256": "55f4124b1d51b0ed3577fd9c8b0c2db02f5f089825eef723f8df03d252a2f538"
+    },
+    "storage/postgres/mobile-sms-challenge-store.ts": {
+      "bytes": 4005,
+      "sha256": "9c79e5bc8c0f2ec870a5a41fff5da9e7c422f7948cd45f2666719291b433adb6"
+    },
+    "storage/postgres/notification-outbox-dispatcher.ts": {
+      "bytes": 5487,
+      "sha256": "4ecc063be28f08f9bee873b45e54baa72d321aa4728c2a5505f18093d3d993b7"
+    },
+    "storage/postgres/observability-repository.ts": {
+      "bytes": 35764,
+      "sha256": "d31faf681c94d903efb1205ee5122407859cf0a44050d5f6567b004fed53863c"
+    },
+    "storage/postgres/oss-private-storage-candidate.ts": {
+      "bytes": 893,
+      "sha256": "049a83a36f2d490ad07a0539dc497b7296bbde51c8903597fc1d2d79a1dfd2c1"
+    },
+    "storage/postgres/payment-repository.ts": {
+      "bytes": 43721,
+      "sha256": "fb5ed651e6f4799fc33a5b58f6d839d1bb6c84f1a400bd24b4ee5b0cb92d4508"
+    },
+    "storage/postgres/phone-registration-store.ts": {
+      "bytes": 4083,
+      "sha256": "e43add94d7b1c037266b9501e7a74cc1edb2d34d6ed2e9cb1fc5dc34b6a2846e"
+    },
+    "storage/postgres/physical-commerce-candidate-payment-repository.ts": {
+      "bytes": 2482,
+      "sha256": "2fc2abf39d828e7fe42537a264e6520b69ef39dda432d31ed4b5a0718788ae90"
+    },
+    "storage/postgres/physical-commerce-candidate-query-repository.ts": {
+      "bytes": 5359,
+      "sha256": "6c6a3359f81021360de68e5ec23a86d31a4378e561d5206be08b9bff4e40ab05"
+    },
+    "storage/postgres/physical-commerce-candidate-repository.ts": {
+      "bytes": 1731,
+      "sha256": "0ab660ed7b27df7733e899709b691ce4d3bc0c968d7fd66a4eae44776dc4f619"
+    },
+    "storage/postgres/platform-governance-repository.ts": {
+      "bytes": 29342,
+      "sha256": "09ee1f75a1962b81b076966269584fc10b7c088b11dec5e90da3f24bdc5dec94"
+    },
+    "storage/postgres/platform-supervision-migration.ts": {
+      "bytes": 4341,
+      "sha256": "4871e88a9d9042b21c82ea2b991d12c5dab9bbfe2b4be2cd2df89a5343240b86"
+    },
+    "storage/postgres/platform-supervision-repository.ts": {
+      "bytes": 10929,
+      "sha256": "561c6c6d9bec2604dd0770fcff1d42369bf93e80e5d122c4988f351fd6d5f55a"
+    },
+    "storage/postgres/product-governance-repository.ts": {
+      "bytes": 52836,
+      "sha256": "fbaf902c30bb0864c065bbb61210e811479d2efe57b22860628abd85d0c40367"
+    },
+    "storage/postgres/public-content-entity-repository.ts": {
+      "bytes": 6881,
+      "sha256": "e94381ceee52e015a9e552618bc2442ca769d28b49ed5eb85273f34acc0c8b73"
+    },
+    "storage/postgres/refund-inventory-authority.ts": {
+      "bytes": 1174,
+      "sha256": "cdf6ea007e30744cafe135f8c894450207f7a9a3182b4fcbcb67c5c07ade6325"
+    },
+    "storage/postgres/refund-inventory-compensation-repository.ts": {
+      "bytes": 20209,
+      "sha256": "19d0d566ae3c98978595b7f192c175e30972bdf7552e534a690976b3682c59cb"
+    },
+    "storage/postgres/refund-inventory-effects.ts": {
+      "bytes": 11437,
+      "sha256": "7ab578179b4b5bb3ee40d00b29e2ce52f1914575893ac7ce1ec4d2109bfeb9f2"
+    },
+    "storage/postgres/runtime-schema-gate.ts": {
+      "bytes": 4107,
+      "sha256": "673da4715f01b76770d64c05a4607f0dd85dbe2479c8ed3ff1556984e1f5e752"
+    },
+    "storage/postgres/saved-work-purchase-schema.ts": {
+      "bytes": 5471,
+      "sha256": "54874d24997bd699f81bed43563716315b840515a2bc4330d7f792f8eb5143be"
+    },
+    "storage/postgres/saved-work-retention-schema.ts": {
+      "bytes": 12457,
+      "sha256": "499c2b505d778a1476aa08a12815266fc83fb71f03aeb0c7e119a45e84fec19e"
+    },
+    "storage/postgres/schema-migrations.ts": {
+      "bytes": 333315,
+      "sha256": "959faf47223f8978c6c2bbdbae2969616690d89cf8163a75279bf08baa9e5219"
+    },
+    "storage/postgres/settlement-repository.ts": {
+      "bytes": 38282,
+      "sha256": "ab3789ba4a9bd51f05c489a88073406cb5ff738869a239efded90fa27d962f7b"
+    },
+    "storage/postgres/store-onboarding-repository.ts": {
+      "bytes": 5211,
+      "sha256": "24fca6d9ce376fa1f8bb325a2739f6525a18e93b5e922d04b84d19e106dd23c2"
+    },
+    "storage/postgres/try-on-person-media-candidate.ts": {
+      "bytes": 9060,
+      "sha256": "77a7885098849d74d3f9e98750b99605bbbb3072b0efb8c8d1fb3edbc429de9f"
+    },
+    "storage/postgres/try-on-person-media-repository.ts": {
+      "bytes": 7964,
+      "sha256": "feae91be258d40e2dbe524ea0009173718d32d0c6dce648b39873917fa0aa230"
+    },
+    "storage/postgres/try-on-source-grant-repository.ts": {
+      "bytes": 2102,
+      "sha256": "e23d118a52b709f7a54939d9e8ac3f0207ffc928957813ac038d50661b0831f0"
+    },
+    "storage/postgres/try-on-source-grant-sql.ts": {
+      "bytes": 2477,
+      "sha256": "1f498f2403510fab071063ee70687f2bd706c187fda7896a9c60c04d65ce0ce2"
+    },
+    "storage/postgres/wechatpay-prepay-repository.ts": {
+      "bytes": 9213,
+      "sha256": "439b462567e464ffa76c747c0225ebbfaec33c9c4b36ef4273d38fe2779efe07"
+    },
+    "storage/postgres/wechatpay-refund-business-repository.ts": {
+      "bytes": 12337,
+      "sha256": "512d243ff29a05bdd6b67587620b5037708705172de096f363561e13bff27203"
+    },
+    "storage/postgres/wechatpay-refund-command-repository.ts": {
+      "bytes": 12946,
+      "sha256": "3b1f6c8b0fd95049dbdd7069e4cd2cc3f1346456eca2b0232c3d02c6573d910d"
+    },
+    "storage/postgres/wechatpay-refund-notification-repository.ts": {
+      "bytes": 6574,
+      "sha256": "91ccdfdc90df24d18669c772b4cdf4994db1beaa0c3212c6a0b2fafc0382ffe7"
+    },
+    "storage/postgres/wechatpay-refund-operations-repository.ts": {
+      "bytes": 9278,
+      "sha256": "908a772b06c575fe3a610b8fc2f3e52e6d1c26094129988f50e997de6a0a0a97"
+    },
+    "storage/store-repository.mjs": {
+      "bytes": 1762,
+      "sha256": "66c8bb6dbb7c13e3be0db8de669cebf8ae8006401ef9b7db1d4f61e2921246f5"
+    },
+    "worker.ts": {
+      "bytes": 6216,
+      "sha256": "56f1796d7d2617d8b08d168bb8f30ce0955be3c30b068e62af0ea2215c83e19f"
+    }
+  },
+  "maintenance": {
+    "atomic-migration.ts": {
+      "bytes": 3504,
+      "sha256": "7c1584c8a70d0aa4910c40342a8c111f0765dc1b18e72b00c97d5e9c567f3f41"
+    },
+    "maintenance-channel.ts": {
+      "bytes": 5138,
+      "sha256": "b456ac90556636ccd7dd901d574117e59a6a8a76db057d699b3f6b61701a7d9d"
+    },
+    "maintenance-entry.ts": {
+      "bytes": 985,
+      "sha256": "fa4ed46dce71ea387c31aa07b9f82efd8b47af0c442796b13dfd39f13cfe46bb"
+    },
+    "maintenance-input.ts": {
+      "bytes": 3590,
+      "sha256": "7a7cfb378303f4ee424e54ed26c7fbbd97a3ad7a582ee23e51f7e986f5eff52a"
+    },
+    "maintenance-migration.ts": {
+      "bytes": 4322,
+      "sha256": "a03145bcccd9560ddeea7d85562fc0ef982e76d6fa152ae4a674f153a340f248"
+    },
+    "maintenance-readback.ts": {
+      "bytes": 3117,
+      "sha256": "62f7ae848daedd963704fc8bff0319646e28f13a3f44d1c35bd6fbf0b99677c7"
+    },
+    "purchase-channel.ts": {
+      "bytes": 5271,
+      "sha256": "b28abb6975f00c21d624e6c4be0319e8b3c875212d2d2a0d53fc1f990cd01dae"
+    },
+    "purchase-entry.ts": {
+      "bytes": 996,
+      "sha256": "0c4af366652b71dcabba2de184a8847e6dbc3fffb7b07a1a7aa153e17674caaf"
+    },
+    "purchase-input.ts": {
+      "bytes": 3637,
+      "sha256": "c1cecb9a2b0451cc98c9d1d99137b67dae2bc8f806ff7e758c771c8a5a3e443d"
+    },
+    "purchase-maintenance.ts": {
+      "bytes": 9482,
+      "sha256": "17e8e1680eb344e18057230897dc0049f20a8edb9a5f5baa24dfc2225aa00f88"
+    },
+    "rehearse-purchase-overlays.ts": {
+      "bytes": 6855,
+      "sha256": "58a2e252530743e55b90494acac37ab3ede8b43374c77ae0df8371b4f394f74f"
+    }
+  }
+}
