@@ -16,9 +16,11 @@ const input = { ...blank, apiBaseUrl: api, oidcIssuer: issuer };
 const publicKey = { ...generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ format: 'jwk' }), kid: 'isolated-rsa', alg: 'RS256', use: 'sig' };
 function fixture(change = () => {}) {
   const health = { ok: true, runtimeMode: 'staging', configured: { postgres: true, identity: true, image: false },
+    alipay: { configured: true, provider: 'alipay', contract: 'alipay-server-v1', workerReady: true, stopping: false },
     apiContractVersion: compatibility.apiContractVersion, releaseSha: 'a'.repeat(40),
     expectedSchemaVersion: compatibility.databaseSchemaVersion, paymentConfigured: true, refundConfigured: true };
   const readiness = { ok: true, status: 'ready', inFlightRequests: 0, releaseSha: health.releaseSha,
+    alipay: structuredClone(health.alipay),
     expectedSchemaVersion: health.expectedSchemaVersion, databaseSchemaVersion: health.expectedSchemaVersion, schemaCompatible: true };
   const discovery = { issuer, response_types_supported: ['code'], code_challenge_methods_supported: ['S256'],
     authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`,
@@ -51,8 +53,32 @@ test('public probes check both isolated profiles without authorizing login, regi
     assert.equal(result.requiredClient.applicationId, `com.fcztcx.spike.alipay${suffix ? '.release' : ''}`);
     for (const flag of ['clientRegistrationVerified', 'alipayRuntimeVerified', 'paymentAuthorized', 'productionEligible']) assert.equal(result[flag], false);
     assert.equal(probe(result, 'reported-payment-and-refund-config').code, 'GENERIC_PAYMENT_FLAGS_REPORTED');
+    assert.equal(probe(result, 'alipay-worker').code, 'ALIPAY_WORKER_REPORTED_READY');
+    assert.equal(result.observed.alipayWorkerReady, true);
+    assert.equal(result.observed.refundSigningAllowed, null);
+    assert.ok(result.pending.includes('current-signer-refund-policy-and-amount-limit'));
     assert.ok(result.pending.includes('expected-deployment-source-and-payment-routes'));
     assert.equal(JSON.stringify(result).includes(publicKey.n), false);
+  }
+});
+
+test('generic payment flags cannot substitute for Alipay readiness in both public snapshots', async () => {
+  const invalid = [undefined, null, {}, [],
+    { configured: false },
+    { configured: true, provider: 'stripe', contract: 'alipay-server-v1', workerReady: true, stopping: false },
+    { configured: true, provider: 'alipay', contract: 'future-contract', workerReady: true, stopping: false },
+    { configured: true, provider: 'alipay', contract: 'alipay-server-v1', workerReady: false, stopping: false },
+    { configured: true, provider: 'alipay', contract: 'alipay-server-v1', workerReady: 'true', stopping: false },
+    { configured: true, provider: 'alipay', contract: 'alipay-server-v1', workerReady: true, stopping: true },
+    { configured: true, provider: 'alipay', contract: 'alipay-server-v1', workerReady: true },
+  ];
+  for (const snapshot of ['health', 'readiness']) for (const value of invalid) {
+    const { read } = fixture(bodies => { bodies[snapshot].alipay = value; });
+    const result = await runAlipayServicePreflight(input, read);
+    assert.equal(result.status, 'blocked', `${snapshot}: ${JSON.stringify(value)}`);
+    assert.equal(probe(result, 'alipay-worker').code, 'ALIPAY_WORKER_NOT_VERIFIED');
+    assert.equal(result.observed.alipayWorkerReady, false);
+    assert.equal(result.observed.refundSigningAllowed, null);
   }
 });
 

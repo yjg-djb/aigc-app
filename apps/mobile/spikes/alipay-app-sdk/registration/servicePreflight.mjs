@@ -8,13 +8,16 @@ class ServiceProbeError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 const requireValue = (condition, code) => { if (!condition) throw new ServiceProbeError(code); };
+const alipayReady = value => value && typeof value === 'object' && !Array.isArray(value)
+  && value.configured === true && value.provider === 'alipay' && value.contract === 'alipay-server-v1'
+  && value.workerReady === true && value.stopping === false;
 
 /** Public GET probes only. Input flags never authorize registration, login, wallet calls or money movement. */
 export async function runAlipayServicePreflight(input, read = readPublicHttps) {
   const scope = resolveSpikeConfiguration(input);
   const probes = [];
   const observed = { releaseSha: null, apiContractVersion: null, databaseSchemaVersion: null,
-    paymentConfigured: null, refundConfigured: null };
+    paymentConfigured: null, refundConfigured: null, alipayWorkerReady: null, refundSigningAllowed: null };
   const missing = (name, code) => probes.push({ name, status: 'blocked', code });
   async function probe(name, url, expectedStatus, validate, needsRequestId = false) {
     let response;
@@ -31,7 +34,7 @@ export async function runAlipayServicePreflight(input, read = readPublicHttps) {
     }
   }
   if (scope.apiBaseUrl) {
-    let health;
+    let health, healthAlipayReady = false, readinessAlipayReady = false;
     await probe('api-health', `${scope.apiBaseUrl}/api/health`, 200, body => {
       const decoded = decodeRuntimeHealth(body);
       observed.releaseSha = field(decoded.releaseSha, /^[a-f0-9]{40}$/u);
@@ -41,6 +44,7 @@ export async function runAlipayServicePreflight(input, read = readPublicHttps) {
       requireValue(typeof body.paymentConfigured === 'boolean' && typeof body.refundConfigured === 'boolean', 'PAYMENT_FLAGS_MISSING');
       observed.paymentConfigured = body.paymentConfigured;
       observed.refundConfigured = body.refundConfigured;
+      healthAlipayReady = alipayReady(body.alipay) === true;
       health = decoded;
     }, true);
     await probe('api-readiness', `${scope.apiBaseUrl}/api/health/ready`, 200, body => {
@@ -49,11 +53,17 @@ export async function runAlipayServicePreflight(input, read = readPublicHttps) {
       requireValue(health, 'HEALTH_PREREQUISITE_BLOCKED');
       const assessment = assessRuntimeReadiness({ health, readiness }, 'protected-core');
       requireValue(assessment.status === 'ready', assessment.status === 'blocked' ? assessment.blockers[0]?.code ?? 'RUNTIME_NOT_READY' : 'RUNTIME_NOT_READY');
+      readinessAlipayReady = alipayReady(body.alipay) === true;
     }, true);
     await probe('anonymous-account', `${scope.apiBaseUrl}/api/account`, 401, () => {}, true);
     if (health && observed.paymentConfigured === true && observed.refundConfigured === true) {
       probes.push({ name: 'reported-payment-and-refund-config', status: 'passed', code: 'GENERIC_PAYMENT_FLAGS_REPORTED' });
     } else missing('reported-payment-and-refund-config', health ? 'PAYMENT_OR_REFUND_NOT_CONFIGURED' : 'HEALTH_PREREQUISITE_BLOCKED');
+    // Generic payment/refund flags can be true without this provider, and even a ready
+    // Alipay worker does not prove the isolated signer permits refund execution.
+    observed.alipayWorkerReady = healthAlipayReady && readinessAlipayReady;
+    if (observed.alipayWorkerReady) probes.push({ name: 'alipay-worker', status: 'passed', code: 'ALIPAY_WORKER_REPORTED_READY' });
+    else missing('alipay-worker', 'ALIPAY_WORKER_NOT_VERIFIED');
   } else missing('api', 'API_BASE_URL_MISSING');
 
   if (scope.oidcIssuer) {
@@ -73,6 +83,7 @@ export async function runAlipayServicePreflight(input, read = readPublicHttps) {
       audience: 'ido-app-api', publicClient: true, pkceMethod: 'S256' },
     probes, observed,
     pending: ['expected-deployment-source-and-payment-routes', 'isolated-client-registration-and-api-issuer-audience-binding',
+      'current-signer-refund-policy-and-amount-limit',
       'real-login-refresh-logout-and-account-switch', 'merchant-and-apk-signing-registration', 'device-wallet-payment-query-and-refund'],
     clientRegistrationVerified: false, alipayRuntimeVerified: false, paymentAuthorized: false, productionEligible: false,
   };

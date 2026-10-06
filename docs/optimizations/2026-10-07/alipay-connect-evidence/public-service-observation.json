@@ -1,0 +1,86 @@
+{
+  "scope": "public-payment-service-preflight-only",
+  "status": "passed",
+  "checkedAt": "2026-10-06T16:50:44.709Z",
+  "target": {
+    "environment": "release-evidence",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "oidcIssuer": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867"
+  },
+  "requiredClient": {
+    "applicationId": "com.fcztcx.spike.alipay.release",
+    "clientId": "ido-alipay-spike-release",
+    "redirectUri": "ido-alipay-spike-release://oauth/callback",
+    "audience": "ido-app-api",
+    "publicClient": true,
+    "pkceMethod": "S256"
+  },
+  "probes": [
+    {
+      "name": "api-health",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": "b7655730-96d5-4d4e-815f-cf79cf0bb369"
+    },
+    {
+      "name": "api-readiness",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": "237536d9-f91e-42d0-b1f8-fe80b4ec3564"
+    },
+    {
+      "name": "anonymous-account",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 401,
+      "requestId": "7666c7fb-a8b2-45b7-946a-c35ca7a90e86"
+    },
+    {
+      "name": "reported-payment-and-refund-config",
+      "status": "passed",
+      "code": "GENERIC_PAYMENT_FLAGS_REPORTED"
+    },
+    {
+      "name": "alipay-worker",
+      "status": "passed",
+      "code": "ALIPAY_WORKER_REPORTED_READY"
+    },
+    {
+      "name": "oidc-discovery",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": null
+    },
+    {
+      "name": "oidc-jwks",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": null
+    }
+  ],
+  "observed": {
+    "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "apiContractVersion": "2026-09-05-b80",
+    "databaseSchemaVersion": "0138_designer_order_intents",
+    "paymentConfigured": true,
+    "refundConfigured": true,
+    "alipayWorkerReady": true,
+    "refundSigningAllowed": null
+  },
+  "pending": [
+    "expected-deployment-source-and-payment-routes",
+    "isolated-client-registration-and-api-issuer-audience-binding",
+    "current-signer-refund-policy-and-amount-limit",
+    "real-login-refresh-logout-and-account-switch",
+    "merchant-and-apk-signing-registration",
+    "device-wallet-payment-query-and-refund"
+  ],
+  "clientRegistrationVerified": false,
+  "alipayRuntimeVerified": false,
+  "paymentAuthorized": false,
+  "productionEligible": false
+}

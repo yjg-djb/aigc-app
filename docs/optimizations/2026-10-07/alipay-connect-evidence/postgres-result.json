@@ -1,0 +1,7 @@
+{
+  "scope": "local-synthetic-postgres-and-loopback-http",
+  "testExitCode": 0,
+  "containerRemoved": true,
+  "realPaymentTested": false,
+  "cloudDatabaseTouched": false
+}

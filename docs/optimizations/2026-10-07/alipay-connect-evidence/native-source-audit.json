@@ -1,0 +1,45 @@
+{
+  "scope": "historical-native-source-reuse-review-only",
+  "checkedAt": "2026-10-06T16:49:13.535Z",
+  "sourceCommit": "f6c9db4fa",
+  "files": {
+    "expo-module.config.json": {
+      "sha256": "ff032c6ff0e57e285f88528530e6f0a7396512e05f1fe1e6a319d7e6fa3c0a84",
+      "matchesHistoricalAudit": true
+    },
+    "ios-sdk-lock.json": {
+      "sha256": "3d62be29fa06565b97b56a684801333a0484c2c06ac309c1678a8120410ddc32",
+      "matchesHistoricalAudit": true
+    },
+    "ios/IdoAlipay.podspec": {
+      "sha256": "999ac4f4ba640d033e06f745bf24ba6797757d025bf040fd71358a16df39b65d",
+      "matchesHistoricalAudit": true
+    },
+    "ios/IdoAlipayAppDelegateSubscriber.swift": {
+      "sha256": "a791f6b51100ea09af78b1cb423f6fc2a160a2431ecafc2382819bae52af23b8",
+      "matchesHistoricalAudit": true
+    },
+    "ios/IdoAlipayHandoff.swift": {
+      "sha256": "4f84c4c22e90ae39847b0d9dc11a4cf7c8943418489726fd051a2797926feb8f",
+      "matchesHistoricalAudit": true
+    },
+    "ios/IdoAlipayModule.swift": {
+      "sha256": "c4d459aa52e965b01701924395b84fbc1e52a44d5b5e86a70cdc041c9009ce64",
+      "matchesHistoricalAudit": true
+    },
+    "ios/verify-sdk.mjs": {
+      "sha256": "770a40daeadd86a28e73f8a44730d94428397eb101de6518a5c4b84a399b8a99",
+      "matchesHistoricalAudit": true
+    },
+    "package.json": {
+      "sha256": "db657781048a1824b6ffabbe55a55950f02c4c93f318512e19ee92f898d0dc02",
+      "matchesHistoricalAudit": true
+    }
+  },
+  "allMatch": true,
+  "mainModulePresent": false,
+  "nativeSourceRestored": false,
+  "admissionRenewed": false,
+  "buildStarted": false,
+  "deviceAcceptance": false
+}
