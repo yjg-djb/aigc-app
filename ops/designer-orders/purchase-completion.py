@@ -18,6 +18,7 @@ def load(name):
 
 S=load('purchase-switch')
 P=load('purchase-session')
+PH=load('purchase-phase-boundary')
 
 
 def require(ok):
@@ -30,9 +31,10 @@ def forbidden(*args):
 
 class PurchaseCompletion:
     def __init__(self,session,backup_module,host_key,credentials,*,receipt_raw,receipt_sha256,
-                 web_read,manifest_sha256,authorize,environment,other_writers,action='start'):
-        require(action in ('start','stop') and all(callable(fn) for fn in
-                (credentials,web_read,authorize,environment,other_writers)))
+                 web_read,manifest_sha256,authorize,environment,other_writers,action='start',host_inputs=None):
+        require(action in ('start','stop') and all(callable(fn) for fn in (credentials,web_read,authorize)))
+        require((host_inputs is None and callable(environment) and callable(other_writers))
+                or (host_inputs is not None and environment is None and other_writers is None))
         require(session.flow is not None)
         self.session,self.C,self.flow=session,session.C,session.flow
         self.frozen=self.flow.frozen();require(self.frozen is not None)
@@ -42,6 +44,9 @@ class PurchaseCompletion:
         self.switch=S.PurchaseSwitch(session.runtime,self.journal,self.plan,
             receipt_raw=receipt_raw,receipt_sha256=receipt_sha256,web_read=web_read,
             manifest_sha256=manifest_sha256,guard=self.guard,released=self.released,credentials=credentials)
+        if host_inputs is not None:
+            self.phase_boundary=PH.PhaseBoundary(session,host_inputs,self.switch)
+            self.environment,self.other_writers=self.phase_boundary.environment,self.phase_boundary.writers
         self.base()
         runtime,files=session.runtime.public_files()
         launcher='release/'+S.R.ID+'/service-start.sh'
@@ -134,9 +139,11 @@ class PurchaseCompletion:
 def complete(session,backup_module,host_key,attachment,credentials,*,recover_install=False,stop=False,**options):
     """Single ordered callable; no implicit recovery of uncertain installation."""
     require(type(recover_install) is bool and type(stop) is bool and not (stop and recover_install))
-    require(set(options)=={'receipt_raw','receipt_sha256','web_read','manifest_sha256','authorize','environment','other_writers'})
-    require(all(callable(fn) for fn in (attachment,credentials,options['web_read'],options['authorize'],
-                                       options['environment'],options['other_writers'])))
+    required={'receipt_raw','receipt_sha256','web_read','manifest_sha256','authorize','environment','other_writers'}
+    require(set(options) in (required,required|{'host_inputs'}))
+    require(all(callable(fn) for fn in (attachment,credentials,options['web_read'],options['authorize'])))
+    require((options.get('host_inputs') is None and callable(options['environment']) and callable(options['other_writers']))
+            or (options.get('host_inputs') is not None and options['environment'] is None and options['other_writers'] is None))
     # Verify prepared target bytes before the existing session can close ingress.
     require(S.D.receipt_image(options['receipt_raw'],options['receipt_sha256'])==session.scope['image'])
     files=S.D.derive(lambda name:session.C.read(S.R.ROOT/name),options['web_read'],
