@@ -8,7 +8,7 @@
   "expo": {
     "autolinking": {
       "nativeModulesDir": "./modules",
-      "exclude": ["@fcztcx/alipay-internal-candidate"]
+      "exclude": []
     }
   },
   "scripts": {

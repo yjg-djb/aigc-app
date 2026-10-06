@@ -69,6 +69,7 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
   }
   return { pages: view, activeSource, selectedItems, activePage: view[activeSource],
     changeSource: setActiveSource, more, restore,
+    clear() { selectionRevision.current++; setSelection({ binding, items: [] }); },
     cancelRestore() { selectionRevision.current++; },
     toggle(item: TryOnSourceItem) {
       if (!lease.current?.live || lease.current.client !== client || item.source === "work" && removed.current.ids.has(item.id)) return;

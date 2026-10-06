@@ -3,13 +3,14 @@ const candidate = Object.freeze({ ...manifest, alipay: Object.freeze({ ...manife
 const fail = () => { throw new Error('ALIPAY_MAIN_CANDIDATE_DENIED'); };
 
 function assertCandidateManifest(value = candidate, now = Date.now()) {
-  if (value.id !== 'alipay-ios-internal-20260912-v1' || value.capabilityId !== 'alipay-app-sdk'
+  if (value.id !== 'alipay-ios-internal-20261007-v1' || value.capabilityId !== 'alipay-app-sdk'
     || value.status !== 'accepted-internal-candidate-only' || value.productionEligible !== false
     || value.platform !== 'ios' || value.environment !== 'staging' || value.profile !== 'internal-release'
     || value.distribution !== 'internal' || value.bundleId !== 'com.fcztcx.mobile' || value.teamId !== 'MGYGWUY59K'
     || value.loginScheme !== 'fcztcx' || value.paymentScheme !== 'fcztcx-alipay-pay' || value.modulePath !== 'modules/alipay'
-    || value.expiresAt !== '2026-09-19T00:00:00.000Z' || !Number.isFinite(now)
-    || now < Date.parse('2026-09-12T00:00:00.000Z') || now >= Date.parse(value.expiresAt)
+    || value.acceptedAt !== '2026-10-06T17:23:15.000Z' || value.adr !== 'docs/adr/ADR-0006-支付宝购买流程内部验收候选.md'
+    || value.expiresAt !== '2026-10-13T17:23:15.000Z' || !Number.isFinite(now)
+    || now < Date.parse('2026-10-06T17:23:15.000Z') || now >= Date.parse(value.expiresAt)
     || value.sdkVersion !== '15.8.30' || value.sdkArchiveSha256 !== '9391ce3555c86321d19a67eaf6b8a04702582476a90e19e3b75e141a33d98e70'
     || value.apiBaseUrl !== 'https://staging.fcztcx.com/mobile-candidate/app-api'
     || value.issuer !== 'https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867'

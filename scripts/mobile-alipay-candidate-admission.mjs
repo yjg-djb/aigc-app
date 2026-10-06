@@ -22,13 +22,13 @@ async function listFiles(directory, base = directory) {
 export async function admittedAlipayInternalSource(root, mobileRoot, capability, now = Date.now()) {
   const e = capability.internalCandidateException;
   if (capability.id !== "alipay-app-sdk" || capability.status !== "spike-required" || capability.ownedModulePath !== "modules/alipay"
-    || e?.id !== "alipay-ios-internal-20260912-v1" || e.productionEligible !== false
+    || e?.id !== "alipay-ios-internal-20261007-v1" || e.productionEligible !== false
     || e.manifest !== "config/alipay-main-candidate.json" || e.sourceAudit !== "config/alipay-main-native-files.json"
-    || e.expiresAt !== "2026-09-19T00:00:00.000Z"
-    || e.adr !== "docs/adr/ADR-0005-支付宝主包受限内部真机候选提案.md") return false;
+    || e.expiresAt !== "2026-10-13T17:23:15.000Z"
+    || e.adr !== "docs/adr/ADR-0006-支付宝购买流程内部验收候选.md") return false;
   try {
     const adr = await readFile(path.join(root, e.adr), "utf8");
-    if (!adr.includes("状态：Accepted，仅本次 iPhone 内部主 App 候选例外") || !adr.includes("同意，仅用于这次内部体验包")) return false;
+    if (!adr.includes("状态：Accepted，仅本次 iPhone 内部主 App 候选例外") || !adr.includes("同意接入，但是在构建安装包之前")) return false;
     const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
     const { assertCandidateManifest } = createRequire(import.meta.url)(path.join(mobileRoot, "config/alipay-main-candidate.cjs"));
     assertCandidateManifest(manifest, now);

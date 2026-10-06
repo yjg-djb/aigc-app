@@ -97,6 +97,10 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       if (disabled) return;
       edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null); catalog.toggle(item);
     },
+    clearWork() {
+      if (disabled) return;
+      edited.current = true; setSourceReady(true); catalog.clear(); setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
+    },
     selectWork(id: string) {
       if (disabled) return;
       edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setWorkId(id);

@@ -22,10 +22,10 @@ const client = createAgentAppClient({ accountId: id, assertSessionBinding() {}, 
   return { data: { items: path.includes("source=favorite") ? [source] : [], nextAfter: null } as T,
     status: 200, requestId: null, traceId: null, idempotencyKey: null, idempotencyReplayed: null };
 } } });
-const onSelect = vi.fn();
+const onSelect = vi.fn(), onOpen = vi.fn();
 function Harness() {
   const catalog = useTryOnCatalog(client, "test");
-  return <CanvasDisplayControls client={client} catalog={catalog} onSelect={onSelect} disabled={false}
+  return <CanvasDisplayControls client={client} catalog={catalog} onSelect={onSelect} onOpenItem={onOpen} disabled={false}
     onCreate={() => {}} onMarket={() => {}} onOpenAccount={() => {}} />;
 }
 it("shows the real favorite title and cover without pretending an unsupported product can be tried on", async () => {
@@ -36,7 +36,10 @@ it("shows the real favorite title and cover without pretending an unsupported pr
   await waitFor(() => expect(view.getByAltText("月弧戒指")).toBeDefined());
   expect(view.getByAltText("月弧戒指").getAttribute("src")).toBe("https://assets.example/ring.png");
   expect(view.getByText("这件商品暂不支持服装试穿")).toBeDefined();
-  expect(view.getByRole("button", { name: /月弧戒指/u }).hasAttribute("disabled")).toBe(true);
+  expect(view.getByRole("button", { name: "查看月弧戒指详情" }).hasAttribute("disabled")).toBe(false);
+  await act(async () => { view.getByRole("button", { name: "查看月弧戒指详情" }).click(); });
+  expect(onOpen).toHaveBeenCalledWith(source);
+  expect(view.queryByRole("button", { name: "选择展示：月弧戒指" })).toBeNull();
   expect(requests.mock.calls.some(([path]) => path.endsWith("/content"))).toBe(false);
   view.rerender(<Harness />);
   expect(h.get).toHaveBeenCalledTimes(1);
@@ -50,7 +53,9 @@ it("uses a public thumbnail for an eligible favorite and preserves its authorita
   const view = render(<Harness />);
   await act(async () => { view.getByRole("button", { name: "我的收藏" }).click(); });
   await waitFor(() => expect(view.getByAltText("墨蓝丹宁长裤")).toBeDefined());
-  await act(async () => { view.getByRole("button", { name: /墨蓝丹宁长裤/u }).click(); });
+  await act(async () => { view.getByRole("button", { name: "查看墨蓝丹宁长裤详情" }).click(); });
+  expect(onOpen).toHaveBeenCalledWith(source); expect(onSelect).not.toHaveBeenCalled();
+  await act(async () => { view.getByRole("button", { name: "选择展示：墨蓝丹宁长裤" }).click(); });
   expect(onSelect).toHaveBeenCalledWith(source);
   expect(requests.mock.calls.some(([path]) => path.endsWith("/content"))).toBe(false);
 });

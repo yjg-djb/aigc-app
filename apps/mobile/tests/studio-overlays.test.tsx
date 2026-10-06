@@ -21,6 +21,7 @@ vi.mock("react-native", async importOriginal => {
 });
 
 import { StudioScreen } from "../src/features/studio/StudioScreen";
+import { studioProductCopy } from "../src/shared/messages/studioProducts";
 import { createStudioOverlays as copy } from "../src/shared/messages/createStudioOverlays.zh-CN";
 import { agentWorkspaceCopy } from "../src/shared/messages/agentWorkspace";
 import { aiCanvasCopy } from "../src/shared/messages/aiCanvas";
@@ -32,7 +33,7 @@ it("lists every selected product in the side card and preserves selection when c
   for (const title of ["熔岩雪脊滑雪服", "极昼冰川滑雪服"]) fireEvent.click(view.getByRole("button", { name: `加入本地试穿预览：${title}` }));
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，2件" }));
   const card = within(view.getByRole("dialog"));
-  for (const title of ["熔岩雪脊滑雪服", "极昼冰川滑雪服"]) expect(card.getByRole("button", { name: copy.products.view(title) })).toBeDefined();
+  for (const title of ["熔岩雪脊滑雪服", "极昼冰川滑雪服"]) expect(card.getByRole("button", { name: studioProductCopy.view(title) })).toBeDefined();
   fireEvent.click(card.getByRole("button", { name: copy.products.close }));
   expect(view.getByRole("button", { name: "查看当前搭配商品，2件" })).toBeDefined();
 });
@@ -73,7 +74,7 @@ it("shows the selected product mini card before explicit product actions and kee
   expect(add).not.toHaveBeenCalled();
   expect(checkout).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
-  fireEvent.click(view.getByRole("button", { name: copy.products.view("极昼冰川滑雪服") }));
+  fireEvent.click(view.getByRole("button", { name: studioProductCopy.view("极昼冰川滑雪服") }));
   expect(view.getByText("当前展示商品")).toBeDefined();
   expect(view.queryByRole("button", { name: copy.products.close })).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "进入极昼冰川滑雪服本地结算预览" }));

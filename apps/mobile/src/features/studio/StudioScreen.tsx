@@ -21,7 +21,7 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import type { ConfirmedDesign, TaskReference } from "../../shared/ai/agentClient/index.ts";
+import type { ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
@@ -65,7 +65,7 @@ export function StudioScreen(props: StudioProps) {
   const version = props.confirmedDesign ? `${props.confirmedDesign.confirmationId}:${props.confirmedDesign.design.taskVersion}:${props.confirmedDesign.design.identitySha256}` : "";
   return <StudioCanvas key={`${session.sessionBinding ?? "signed-out"}:${source?.id ?? ""}:${version}`} {...props} source={source} />;
 }
-function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenCart, source, confirmedDesign }: StudioProps) {
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, source, confirmedDesign }: StudioProps) {
   const screenActive = useScreenActivity();
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
@@ -108,6 +108,22 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
     onImageError: selectedImages[index]?.onImageError }));
+  const openItem = (item: TryOnSourceItem) => {
+    if (tryOn.disabled || removal.locked) return;
+    clearNoticeTimer();
+    if (item.source === "work") { void live.confirmWork(item.id, setPurchaseDesign); return; }
+    if (item.productId && onOpenProduct) onOpenProduct(item.productId);
+    else setNotice(aiCopy.productEntryUnavailable);
+  };
+  const removeDisplayItem = (id: string) => {
+    if (localPreview) { setSelectedIds(current => current.filter(value => value !== id)); resetGeneration(); return; }
+    if (tryOn.disabled || removal.locked) return;
+    if (singleWork && sceneState.selected && id === "scene:" + sceneState.selected.id) {
+      sceneState.clear(); tryOn.clearWork(); return;
+    }
+    const item = selectedItems.find(value => value.source + ":" + value.id === id);
+    if (item) { sceneState.edited(); tryOn.select(item); }
+  };
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
@@ -133,8 +149,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const primaryWork = visibleCards.find((item) => selectedIds.includes(item.id)) ?? visibleCards[0];
   const previewWorks = useMemo(() => {
     const selected = visibleCards.filter((item) => selectedIds.includes(item.id));
-    return selected.length ? selected.slice(0, 4) : primaryWork ? [primaryWork] : [];
-  }, [primaryWork, selectedIds, visibleCards]);
+    return selected.slice(0, 4);
+  }, [selectedIds, visibleCards]);
   const selectedSubject = studioSubjects.find((item) => item.id === subjectId) ?? studioSubjects[0]!;
   const heroSource: ImageSourcePropType = selectedSubject.source;
 
@@ -273,20 +289,14 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         visible={miniCardOpen}
         products={localPreview ? previewWorks : liveProducts}
         onClose={() => setMiniCardOpen(false)}
+        onRemoveProduct={removeDisplayItem}
+        removalDisabled={!localPreview && (tryOn.disabled || removal.locked)}
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
           else {
             clearNoticeTimer();
             if (singleWork && sceneState.selected && id === `scene:${sceneState.selected.id}`) { void live.confirmWork(sceneState.selected.id, setPurchaseDesign); return; }
             const item = selectedItems.find(item => `${item.source}:${item.id}` === id);
-            // A work must enter a design-aware purchase flow, never the original product checkout.
-            if (item?.source === "work") { void live.confirmWork(item.id, setPurchaseDesign); return; }
-            // Cart IDs identify the saved choice, including its design; reopening the product loses it.
-            if (item?.source === "cart") {
-              if (onOpenCart) onOpenCart(); else setNotice(aiCopy.productEntryUnavailable);
-              return;
-            }
-            if (!item?.productId || !onOpenProduct) { setNotice(aiCopy.productEntryUnavailable); return; }
-            onOpenProduct(item.productId);
+            if (item) openItem(item); else setNotice(aiCopy.productEntryUnavailable);
           } }}
       />
       {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} showProgress onCancel={() => { void live.cancel(); }}
@@ -297,9 +307,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
       {!localPreview ? <>
         {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
+          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { void live.confirmWork(task.id, setPurchaseDesign); }} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
           onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
-          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
+          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}
           disabled={removal.locked || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}

@@ -158,7 +158,7 @@ def validate_project(files):
                             "EXPO_PUBLIC_API_TIMEOUT_MS", "EXPO_PUBLIC_OIDC_ISSUER"}
         if "IDO_ALIPAY_MAIN_CANDIDATE" in env:
             require(name == "internal-release"
-                    and env["IDO_ALIPAY_MAIN_CANDIDATE"] == "alipay-ios-internal-20260912-v1"
+                    and env["IDO_ALIPAY_MAIN_CANDIDATE"] == "alipay-ios-internal-20261007-v1"
                     and env.get("EAS_BUILD_PROFILE") == name and env.get("EAS_BUILD_PLATFORM") == "ios",
                     "unexpected Alipay internal candidate profile")
             candidate_path = "config/alipay-main-candidate.json"

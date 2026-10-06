@@ -1,3 +1,4 @@
+import { studioProductCopy } from "../src/shared/messages/studioProducts";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -14,7 +15,7 @@ vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotio
 vi.mock("react-native", async importOriginal => ({ ...await importOriginal<Record<string, unknown>>(),
   Modal: ({ visible, children }: { visible: boolean; children: ReactNode }) => visible ? <div role="dialog">{children}</div> : null,
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => <div data-testid={testID}>{children}</div>,
-  Pressable: ({ children, accessibilityLabel, accessibilityRole, accessibilityState, disabled, onPress, onLongPress, onAccessibilityAction }: { children?: ReactNode; accessibilityLabel?: string; accessibilityRole?: string; accessibilityState?: { selected?: boolean; busy?: boolean }; disabled?: boolean; onPress?: () => void; onLongPress?: () => void; onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void }) => <button aria-label={accessibilityLabel} role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-busy={accessibilityState?.busy} disabled={disabled} onClick={onPress} onContextMenu={event => { event.preventDefault(); if (!disabled) onLongPress?.(); }} onKeyDown={event => { if (event.key === "ContextMenu" && !disabled) onAccessibilityAction?.({ nativeEvent: { actionName: "manageWork" } }); }}>{children}</button>,
+  Pressable: ({ children, accessibilityLabel, accessibilityRole, accessibilityState, disabled, onPress, onLongPress, onAccessibilityAction, accessibilityActions }: { children?: ReactNode; accessibilityLabel?: string; accessibilityRole?: string; accessibilityState?: { selected?: boolean; checked?: boolean; busy?: boolean }; disabled?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityActions?: readonly { name: string; label?: string }[]; onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void }) => <button aria-label={accessibilityLabel} role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-checked={accessibilityState?.checked} aria-busy={accessibilityState?.busy} disabled={disabled} onClick={onPress} onContextMenu={event => { event.preventDefault(); if (!disabled) onLongPress?.(); }} onKeyDown={event => { if (event.key === "ContextMenu" && !disabled) onAccessibilityAction?.({ nativeEvent: { actionName: accessibilityActions?.[0]?.name ?? "manageWork" } }); }}>{children}</button>,
 }));
 const harness = vi.hoisted(() => ({ binding: "synthetic-session-account-A", accountId: "80000000-0000-4000-8000-000000000001", request: vi.fn(), commerceRequest: vi.fn() }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { requestWithMetadata: harness.request, request: harness.commerceRequest } }));
@@ -207,7 +208,7 @@ it("does not cover a delivered outfit with a hidden model preview error, but res
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   expect(view.queryByText(canvasCopy.imageError)).toBeNull();
   const count = writes().length;
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 第二件上衣` })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：第二件上衣` })); await flush();
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
   expect(view.getByText(canvasCopy.imageError)).toBeDefined();
   failModel = false;
@@ -313,8 +314,8 @@ it("retains the selected work when changing between scene-only and model display
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(view.getByRole("button", { name: canvasCopy.noModel }));
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" })); await flush();
-  const choices = view.getAllByRole("button", { name: new RegExp(canvasCopy.sceneChoose) });
-  expect(choices[1]!.getAttribute("aria-selected")).toBe("true");
+  const choices = view.getAllByRole("checkbox", { name: /^选择展示：/ });
+  expect(choices[1]!.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(choices[0]!); await flush();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(view.getByRole("button", { name: "系统模特 A" }));
@@ -488,19 +489,19 @@ it("keeps the favorite tab and changed outfit on focus return instead of restori
   const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}><StudioScreen {...studioProps} /></RetainedEntry>;
   const view = render(screen(true)); await flush();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 旧上衣` }));
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：旧上衣` }));
   requestImage(view); await flush();
   const id = [...h.tasks.keys()][0]!; h.complete(id);
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }));
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：新上衣` }));
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
   const count = writes().length;
   view.rerender(screen(false)); await flush();
   h.models.reverse();
   view.rerender(screen(true)); await flush();
   expect(view.getByRole("tab", { name: canvasCopy.favorites }).getAttribute("aria-selected")).toBe("true");
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }).getAttribute("aria-selected")).toBe("true");
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 旧上衣` }).getAttribute("aria-selected")).toBe("false");
+  expect(view.getByRole("checkbox", { name: `选择展示：新上衣` }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("checkbox", { name: `选择展示：旧上衣` }).getAttribute("aria-checked")).toBe("false");
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
   expect(writes()).toHaveLength(count);
 });
@@ -891,16 +892,16 @@ it("ends a settled output review and lets only a new user request start another 
   expect(h.tasks.size).toBe(2);
 });
 
-it("returns a cart garment to its saved cart instead of losing its selection in the original product", async () => {
+it("opens the cart product details without mutating the saved cart or current display selection", async () => {
   const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
   h.sources.cart.push(garment("cart", 90, "账号购物车商品"));
   const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.cart }));
   expect(harness.request).toHaveBeenCalledWith("/api/ai/try-on/sources?source=cart", expect.objectContaining({ auth: "required" }));
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 账号购物车商品` })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：账号购物车商品` })); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
-  fireEvent.click(view.getByRole("button", { name: "查看账号购物车商品的商品操作" }));
-  expect(onOpenCart).toHaveBeenCalledOnce(); expect(onOpenProduct).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: "查看账号购物车商品详情" }));
+  expect(onOpenCart).not.toHaveBeenCalled(); expect(onOpenProduct).toHaveBeenCalledWith(uuid(2090)); expect(view.getByRole("checkbox", { name: studioProductCopy.select("账号购物车商品") }).getAttribute("aria-checked")).toBe("true"); expect(writes()).toHaveLength(0);
 });
 
 it("keeps a valid cart garment selectable when its preview fails and makes retry an independent action", async () => {
@@ -911,7 +912,7 @@ it("keeps a valid cart garment selectable when its preview fails and makes retry
   fireEvent.click(view.getByRole("button", { name: `${canvasCopy.retryImage} · 图片暂时失败的外套` })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   expect(harness.request.mock.calls.length).toBeGreaterThan(before);
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 图片暂时失败的外套` })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：图片暂时失败的外套` })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
   requestImage(view); await flush();
   const task = [...h.tasks.values()].find(task => task.agent === "display");
@@ -930,7 +931,7 @@ it.each([null, uuid(2201)])("refuses a vanished work without falling back to an 
   h.sources.work.push({ ...garment("work", 201, "已确认作品"), productId });
   const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
-  fireEvent.click(view.getByRole("button", { name: "查看已确认作品的商品操作" }));
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: "查看已确认作品详情" }));
   await flush(); expect(view.getByText(copy.error.unavailable)).toBeDefined();
   expect(onOpenProduct).not.toHaveBeenCalled(); expect(onOpenCart).not.toHaveBeenCalled(); expect(writes()).toHaveLength(0);
 });
@@ -954,7 +955,7 @@ it.each([false, true])("reads the selected saved work before quotation (scene=%s
   h.tasks.set(id, designerTask(id, uuid(952))); h.complete(id); h.savedWorks.add(id);
   const view = render(<StudioScreen {...studioProps} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
-  fireEvent.click(view.getByRole("button", { name: `查看${canvasCopy.design}的商品操作` })); await flush();
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: `查看${canvasCopy.design}详情` })); await flush();
   expect(view.getAllByText("定制商品详情").length).toBeGreaterThan(0);
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
   expect(harness.request.mock.calls.some(call => call[0] === `/api/ai/agent-tasks/${id}/confirmation` && call[1].method === "GET")).toBe(true);
@@ -968,9 +969,9 @@ it("still opens an available favorite product", async () => {
   h.sources.favorite.push(garment("favorite", 202, "收藏原款"));
   const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} />); await flush();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 收藏原款` })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：收藏原款` })); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
-  fireEvent.click(view.getByRole("button", { name: "查看收藏原款的商品操作" }));
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: "查看收藏原款详情" }));
   expect(onOpenProduct).toHaveBeenCalledWith(uuid(2202)); expect(writes()).toHaveLength(0);
 });
 
@@ -978,9 +979,9 @@ it("explains a missing product route instead of silently swallowing the action",
   const h = setup(); h.sources.favorite.push(garment("favorite", 203, "收藏商品"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 收藏商品` })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：收藏商品` })); await flush();
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
-  fireEvent.click(view.getByRole("button", { name: "查看收藏商品的商品操作" }));
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: "查看收藏商品详情" }));
   expect(view.getByText(canvasCopy.productEntryUnavailable)).toBeDefined(); expect(writes()).toHaveLength(0);
 });
 
@@ -993,11 +994,11 @@ it("keeps one outfit across all existing tabs, replaces matching slots, and gene
   const view = render(<StudioScreen {...studioProps} />); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 同一件上衣` }).getAttribute("aria-selected")).toBe("true");
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 长裤` }));
+  expect(view.getByRole("checkbox", { name: `选择展示：同一件上衣` }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：长裤` }));
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.cart }));
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 外套` }));
-  fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 另一件上衣` })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：外套` }));
+  fireEvent.click(view.getByRole("checkbox", { name: `选择展示：另一件上衣` })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，3件" })).toBeDefined();
   expect(writes()).toHaveLength(0);
   requestImage(view); requestImage(view); await flush();
@@ -1016,7 +1017,7 @@ it("keeps one outfit across all existing tabs, replaces matching slots, and gene
   expect(restored.getByAltText(canvasCopy.result)).toBeDefined();
   expect(restored.getByRole("button", { name: "查看当前搭配商品，3件" })).toBeDefined();
   expect(writes()).toHaveLength(count);
-  fireEvent.click(restored.getByRole("button", { name: `${canvasCopy.selectDesign} · 上衣` })); await flush();
+  fireEvent.click(restored.getByRole("checkbox", { name: `选择展示：上衣` })); await flush();
   expect(restored.queryByAltText(canvasCopy.result)).toBeNull();
   expect(writes()).toHaveLength(count);
 });
@@ -1079,7 +1080,7 @@ it("does not let an older finished outfit override an explicit new creation sour
   requestImage(view); await flush();
   h.complete([...h.tasks.keys()][0]!); const count = writes().length; view.unmount();
   const restored = render(<StudioScreen {...studioProps} source={{ version: 1, agent: "creative", accountId: harness.accountId, id: uuid(142), projectId: uuid(142) }} />); await flush();
-  expect(restored.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }).getAttribute("aria-selected")).toBe("true");
+  expect(restored.getByRole("checkbox", { name: `选择展示：新上衣` }).getAttribute("aria-checked")).toBe("true");
   expect(restored.queryByAltText(canvasCopy.result)).toBeNull(); expect(writes()).toHaveLength(count);
 });
 
@@ -1124,7 +1125,7 @@ it("unlocks a definitively rejected outfit, ignores that draft on refresh and su
   requestImage(view); await flush();
   expect(h.tasks.size).toBe(0); const rejectedId = [...h.drafts.keys()][0]!;
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
-  const replacement = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }) as HTMLButtonElement;
+  const replacement = view.getByRole("checkbox", { name: `选择展示：新上衣` }) as HTMLButtonElement;
   expect(replacement.disabled).toBe(false); fireEvent.click(replacement);
   h.controls.rejectSubmit = "";
   requestImage(view); await flush();
@@ -1138,7 +1139,7 @@ it("does not unlock an unknown transport error merely because it contains a sour
   h.controls.rejectSubmit = "AI_TRY_ON_SLOT_CHANGED"; h.controls.rejectKind = "network";
   requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!;
-  const replacement = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }) as HTMLButtonElement;
+  const replacement = view.getByRole("checkbox", { name: `选择展示：新上衣` }) as HTMLButtonElement;
   expect(replacement.disabled).toBe(true); fireEvent.click(replacement);
   h.controls.rejectSubmit = "";
   fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush();
@@ -1156,7 +1157,7 @@ it.each([false, true])("keeps the original outfit after a lost submit then an ad
   expect(writes()).toHaveLength(count);
   h.controls.rejectSubmit = "AI_TRY_ON_SLOT_CHANGED"; h.controls.rejectKind = "server";
   fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush();
-  const replacement = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }) as HTMLButtonElement;
+  const replacement = view.getByRole("checkbox", { name: `选择展示：新上衣` }) as HTMLButtonElement;
   expect(replacement.disabled).toBe(true); fireEvent.click(replacement);
   h.controls.rejectSubmit = "";
   fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush();
@@ -1190,14 +1191,14 @@ it("long-press manages only own works without selecting or deleting, and cancel 
   const h = setup(); h.sources.work.push(garment("work", 501, "作品甲"), garment("work", 502, "作品乙"));
   h.sources.favorite.push(garment("favorite", 503, "收藏甲")); h.sources.cart.push(garment("cart", 504, "购物车甲"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  const second = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 作品乙` });
+  const second = view.getByRole("button", { name: `查看作品乙详情` });
   await askToDelete(view, second);
   expect(second.getAttribute("aria-selected")).toBe("false"); expect(deletions()).toHaveLength(0);
   fireEvent.click(within(view.getAllByRole("dialog")[0]!).getAllByRole("button", { name: removalCopy.cancel }).at(-1)!); await flush();
   expect(view.queryAllByRole("dialog")).toHaveLength(0); expect(deletions()).toHaveLength(0);
   for (const [tab, title] of [[canvasCopy.favorites, "收藏甲"], [canvasCopy.cart, "购物车甲"]]) {
     fireEvent.click(view.getByRole("tab", { name: tab! })); await flush();
-    fireEvent.contextMenu(view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${title}` })); await flush();
+    fireEvent.contextMenu(view.getByRole("button", { name: `查看${title}详情` })); await flush();
     expect(view.queryAllByRole("dialog")).toHaveLength(0);
   }
   expect(writes()).toHaveLength(0);
@@ -1206,16 +1207,16 @@ it("confirms once, sends the generation ID, clears selection and ignores a stale
   const h = setup(), item = garment("work", 511, "待删除作品"); h.sources.work.push(item); h.controls.staleWorkRead = true;
   let release!: () => void; h.controls.deleteDelay = new Promise<void>(resolve => { release = resolve; });
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` }));
+  await askToDelete(view, view.getByRole("button", { name: `查看${item.title}详情` }));
   const confirm = within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm });
   fireEvent.click(confirm); fireEvent.click(confirm); await flush();
   expect(deletions()).toHaveLength(1);
   expect(deletions()[0]![0]).toBe(`/api/ai/private-results/${item.id}`);
   expect(deletions()[0]![1]).toMatchObject({ auth: "required", replayPolicy: "never" });
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` })).toBeDefined();
+  expect(view.getByRole("button", { name: `查看${item.title}详情` })).toBeDefined();
   await act(async () => release()); await flush();
   expect(view.queryAllByRole("dialog")).toHaveLength(0);
-  expect(view.queryByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` })).toBeNull();
+  expect(view.queryByRole("button", { name: `查看${item.title}详情` })).toBeNull();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   requestImage(view); await flush(); expect(writes()).toHaveLength(0);
 });
@@ -1225,7 +1226,7 @@ it.each(["scene", "non-garment"])("removes a selected %s work without selecting 
   if (mode === "scene") h.models.splice(0);
   const source = { version: 1 as const, accountId: harness.accountId, agent: "creative" as const, projectId: first, id: first };
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
-  const cards = view.getAllByRole("button", { name: new RegExp(mode === "scene" ? canvasCopy.sceneChoose : canvasCopy.selectDesign) });
+  const cards = view.getAllByRole("button", { name: /^查看.*详情$/ });
   const chosen = cards.find(card => card.getAttribute("aria-selected") === "true")!;
   expect(chosen).toBeDefined();
   await askToDelete(view, chosen);
@@ -1233,25 +1234,25 @@ it.each(["scene", "non-garment"])("removes a selected %s work without selecting 
   expect(deletions()[0]![0]).toBe(`/api/ai/private-results/${first}`);
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   if (mode === "scene") expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
-  expect(view.getAllByRole("button", { name: new RegExp(mode === "scene" ? canvasCopy.sceneChoose : canvasCopy.selectDesign) })).toHaveLength(1);
+  expect(view.getAllByRole("button", { name: /^查看.*详情$/ })).toHaveLength(1);
   requestImage(view); await flush(); expect(writes()).toHaveLength(0);
 });
 it("keeps an unrelated selected garment when deleting another work and offers an accessibility action", async () => {
   const h = setup(); h.sources.work.push(garment("work", 531, "保留作品"), garment("work", 532, "删除作品"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  fireEvent.keyDown(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 删除作品` }), { key: "ContextMenu" }); await flush();
+  fireEvent.keyDown(view.getByRole("button", { name: `查看删除作品详情` }), { key: "ContextMenu" }); await flush();
   fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.remove })); await flush();
   fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm })); await flush();
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 保留作品` }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("button", { name: `查看保留作品详情` }).getAttribute("aria-selected")).toBe("true");
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined(); expect(writes()).toHaveLength(0);
 });
 it("does not pretend a failed deletion succeeded; closing refreshes and clears the uncertain selection", async () => {
   const h = setup(); h.sources.work.push(garment("work", 541, "保留作品")); h.controls.rejectDelete = true;
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · 保留作品` }));
+  await askToDelete(view, view.getByRole("button", { name: `查看保留作品详情` }));
   fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm })); await flush();
   expect(view.getByText(removalCopy.unknown)).toBeDefined(); expect(deletions()).toHaveLength(1);
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 保留作品` })).toBeDefined();
+  expect(view.getByRole("button", { name: `查看保留作品详情` })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: removalCopy.refresh })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   requestImage(view); await flush(); expect(writes()).toHaveLength(0); expect(deletions()).toHaveLength(1);
@@ -1259,7 +1260,7 @@ it("does not pretend a failed deletion succeeded; closing refreshes and clears t
 it("retries a lost deletion reply only on an explicit tap using the same ID", async () => {
   const h = setup(), item = garment("work", 551, "待删除作品"); h.sources.work.push(item); h.controls.loseDelete = true;
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · ${item.title}` }));
+  await askToDelete(view, view.getByRole("button", { name: `查看${item.title}详情` }));
   fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
   expect(view.getByText(removalCopy.unknown)).toBeDefined(); expect(deletions()).toHaveLength(1);
   fireEvent.click(view.getByRole("button", { name: removalCopy.retry })); await flush();
@@ -1271,7 +1272,7 @@ it("holds the result as unknown on blur and never applies a late deletion to a d
   let release!: () => void; h.controls.deleteDelay = new Promise<void>(resolve => { release = resolve; });
   const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}><StudioScreen {...studioProps} /></RetainedEntry>;
   const view = render(screen(true)); await flush();
-  await askToDelete(view, view.getByRole("button", { name: `${canvasCopy.selectDesign} · 旧账号作品` }));
+  await askToDelete(view, view.getByRole("button", { name: `查看旧账号作品详情` }));
   fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
   view.rerender(screen(false)); await flush(); expect(view.queryAllByRole("dialog")).toHaveLength(0);
   view.rerender(screen(true)); await flush(); expect(view.getByText(removalCopy.unknown)).toBeDefined();
@@ -1281,12 +1282,12 @@ it("holds the result as unknown on blur and never applies a late deletion to a d
   view.rerender(screen(true)); await flush();
   await act(async () => release()); await flush();
   expect(view.queryAllByRole("dialog")).toHaveLength(0);
-  expect(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新账号作品` })).toBeDefined(); expect(writes()).toHaveLength(0);
+  expect(view.getByRole("button", { name: `查看新账号作品详情` })).toBeDefined(); expect(writes()).toHaveLength(0);
 });
 it("does not offer deletion while an outfit is being generated", async () => {
   const h = setup(); h.sources.work.push(garment("work", 571, "生成中的作品"));
   const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
-  fireEvent.contextMenu(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 生成中的作品` })); await flush();
+  fireEvent.contextMenu(view.getByRole("button", { name: `查看生成中的作品详情` })); await flush();
   expect(view.queryAllByRole("dialog")).toHaveLength(0); expect(deletions()).toHaveLength(0);
 });
 
@@ -1298,7 +1299,7 @@ it("hides a delivered scene when its selected source is deleted without dispatch
   h.complete(display); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined(); const count = writes().length;
-  await askToDelete(view, view.getByRole("button", { name: new RegExp(canvasCopy.sceneChoose) }));
+  await askToDelete(view, view.getByRole("button", { name: /^查看.*详情$/ }));
   fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
   expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
@@ -1310,10 +1311,38 @@ it("does not resurrect a removed scene source when its image arrives after delet
   h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id);
   let release!: () => void; h.controls.imageDelay = new Promise<void>(resolve => { release = resolve; });
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  await askToDelete(view, view.getByRole("button", { name: new RegExp(canvasCopy.sceneChoose) }));
+  await askToDelete(view, view.getByRole("button", { name: /^查看.*详情$/ }));
   fireEvent.click(view.getByRole("button", { name: removalCopy.confirm })); await flush();
   await act(async () => release()); await flush();
   expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
-  expect(view.queryByRole("button", { name: new RegExp(canvasCopy.sceneChoose) })).toBeNull();
+  expect(view.queryByRole("button", { name: /^查看.*详情$/ })).toBeNull();
   expect(writes()).toHaveLength(0);
+});
+
+it("removes a displayed garment only after revealing and pressing remove, preserving its saved source", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 701, "保留的商品"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  const panel = within(view.getByTestId("studio-product-side-card"));
+  expect(panel.queryByRole("button", { name: studioProductCopy.removeItem("保留的商品") })).toBeNull();
+  fireEvent.keyDown(panel.getByRole("button", { name: studioProductCopy.view("保留的商品") }), { key: "ContextMenu" });
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  fireEvent.click(panel.getByRole("button", { name: studioProductCopy.removeItem("保留的商品") })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(view.getByRole("checkbox", { name: studioProductCopy.select("保留的商品") }).getAttribute("aria-checked")).toBe("false");
+  expect(h.sources.work).toHaveLength(1); expect(deletions()).toHaveLength(0); expect(writes()).toHaveLength(0);
+});
+it("clears a scene display without deleting the saved design or auto-selecting it again", async () => {
+  const h = setup(), id = uuid(702); h.models.splice(0);
+  h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id);
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  const panel = within(view.getByTestId("studio-product-side-card"));
+  fireEvent.keyDown(panel.getByRole("button", { name: studioProductCopy.view(canvasCopy.design) }), { key: "ContextMenu" });
+  fireEvent.click(panel.getByRole("button", { name: studioProductCopy.removeItem(canvasCopy.design) })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
+  expect([...h.savedWorks]).toEqual([id]); expect(deletions()).toHaveLength(0); expect(writes()).toHaveLength(0);
+  view.rerender(<StudioScreen {...studioProps} />); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
 });

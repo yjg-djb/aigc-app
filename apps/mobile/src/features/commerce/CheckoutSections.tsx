@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
+import { checkoutCopy } from "../../shared/messages/checkout.ts";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 
 import { commerceOrderStatusLabel, commercePaymentStatusLabel, formatCommerceDate, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
@@ -60,82 +63,37 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
   );
 }
 
-export function CheckoutCartVersionSection({ items, selectedIds, cartVersionSelected, disabled, onToggleItem, onToggleCartVersion }: {
-  readonly items: readonly CommerceCartItem[];
-  readonly selectedIds: ReadonlySet<string>;
-  readonly cartVersionSelected: boolean;
-  readonly disabled: boolean;
-  readonly onToggleItem: (id: string) => void;
-  readonly onToggleCartVersion: () => void;
+export function CheckoutProductsSection({ items, preflight }: {
+  readonly items: readonly CommerceCartItem[]; readonly preflight?: CommerceCheckoutPreflight;
 }) {
-  return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>确认商品</Text>
-      <Pressable
-        accessibilityHint="确认使用当前商品数量和价格"
-        accessibilityLabel="确认当前购物车"
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: cartVersionSelected, disabled }}
-        disabled={disabled}
-        onPress={onToggleCartVersion}
-        style={({ pressed }) => [styles.choiceCard, cartVersionSelected && styles.choiceCardSelected, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
-      >
+  return <View style={styles.section}>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>{checkoutCopy.products}</Text>
+    {items.map(item => {
+      const line = preflight?.lines.find(value => value.productId === item.productId && value.variantId === item.variantId);
+      return <View key={item.id} style={styles.itemCard}>
+        {item.product?.coverUrl ? <RemoteImage uri={item.product.coverUrl} label={item.product.name} usage="thumbnail" style={styles.productImage} />
+          : <View style={[styles.productImage, styles.productPlaceholder]}><OutlineIcon name="package" size={24} color={colors.muted} /></View>}
         <View style={styles.choiceCopy}>
-          <Text style={styles.choiceTitle}>确认当前购物车</Text>
-          <Text style={styles.choiceBody}>{items.length} 件商品</Text>
+          <Text style={styles.choiceTitle}>{item.product?.name ?? checkoutCopy.productUnavailable}</Text>
+          <Text style={styles.choiceBody}>{checkoutCopy.quantity(item.quantity)}</Text>
+          <Text style={styles.choiceBody}>{line?.unitPrice !== null && line?.unitPrice !== undefined
+            ? formatCommerceMoney(line.unitPrice, preflight!.currency) : checkoutCopy.checking}</Text>
         </View>
-        <ChoiceMark selected={cartVersionSelected} />
-      </Pressable>
-      {items.map((item) => {
-        const selected = selectedIds.has(item.id);
-        return (
-          <Pressable
-            accessibilityHint="选择本次购买的商品"
-            accessibilityLabel={`${item.product?.name ?? "商品信息不可用"}，数量${item.quantity}`}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected, disabled: disabled || !item.product?.priceVersion }}
-            disabled={disabled || !item.product?.priceVersion}
-            key={item.id}
-            onPress={() => onToggleItem(item.id)}
-            style={({ pressed }) => [styles.itemCard, selected && styles.choiceCardSelected, (disabled || !item.product?.priceVersion) && styles.disabled, pressed && !disabled && styles.pressed]}
-          >
-            <View style={styles.choiceCopy}>
-              <Text style={styles.choiceTitle}>{item.product?.name ?? "商品信息暂不可用"}</Text>
-              <Text style={styles.choiceBody}>数量 {item.quantity} · {item.variantId ? "已选规格" : "基础规格"}</Text>
-              <Text style={styles.versionText}>{item.product ? `参考价 ${formatCommerceMoney(item.product.basePrice, item.product.currency)}` : "价格暂不可用"}</Text>
-            </View>
-            <ChoiceMark selected={selected} />
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+      </View>;
+    })}
+  </View>;
 }
 
-export function CheckoutPreflightSection({ preflight, requestId }: {
-  readonly preflight: CommerceCheckoutPreflight;
-  readonly requestId: string;
-}) {
-  return (
-    <View accessibilityLiveRegion={preflight.ready ? "polite" : "assertive"} accessibilityRole={preflight.ready ? "summary" : "alert"} style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>订单金额</Text>
-      <Text style={styles.resultTitle}>{preflight.ready ? "商品与价格已确认" : "请检查商品或收货信息"}</Text>
-      <Text style={styles.sectionBody}>更新于 {formatCommerceDate(preflight.checkedAt)}</Text>
-      {preflight.lines.map((line) => (
-        <View key={line.key} style={styles.resultLine}>
-          <Text style={styles.resultLineTitle}>{line.status === "ready" ? "已确认" : "需处理"} · 数量 {line.quantity}</Text>
-          <Text style={styles.choiceBody}>{line.message ?? (line.priceVersion ? "价格已确认" : "价格暂不可用")}</Text>
-          {line.code ? <Text selectable style={styles.versionText}>代码：{line.code}</Text> : null}
-        </View>
-      ))}
-      <View style={styles.amounts}>
-        <Amount label="商品金额" value={formatCommerceMoney(preflight.subtotal, preflight.currency)} />
-        <Amount label="运费" value={formatCommerceMoney(preflight.shippingFee, preflight.currency)} />
-        <Amount emphasized label="合计" value={formatCommerceMoney(preflight.total, preflight.currency)} />
-      </View>
-      <></>
-    </View>
-  );
+export function CheckoutPreflightSection({ preflight }: { readonly preflight: CommerceCheckoutPreflight }) {
+  return <View accessibilityLiveRegion={preflight.ready ? "polite" : "assertive"} accessibilityRole={preflight.ready ? "summary" : "alert"} style={styles.section}>
+    {!preflight.ready ? <Text style={styles.resultTitle}>{checkoutCopy.checkItems}</Text> : null}
+    {preflight.lines.filter(line => line.status !== "ready").map(line => <View key={line.key} style={styles.resultLine}>
+      <Text style={styles.choiceBody}>{line.message ?? checkoutCopy.productUnavailable}</Text>
+    </View>)}
+    <Amount label={checkoutCopy.subtotal} value={formatCommerceMoney(preflight.subtotal, preflight.currency)} />
+    <Amount label={checkoutCopy.shipping} value={formatCommerceMoney(preflight.shippingFee, preflight.currency)} />
+    <Amount emphasized label={checkoutCopy.total} value={formatCommerceMoney(preflight.total, preflight.currency)} />
+  </View>;
 }
 
 export function CheckoutFailureSection({ message, code, requestId, retryLabel, busy, onRetry }: {
@@ -158,7 +116,7 @@ export function CheckoutFailureSection({ message, code, requestId, retryLabel, b
   );
 }
 
-export function CheckoutSuccessSection({ order, requestId, replayed, onOpenOrder }: {
+export function CheckoutSuccessSection({ order, onOpenOrder }: {
   readonly order: CommerceOrder;
   readonly requestId: string;
   readonly replayed: boolean;
@@ -195,7 +153,9 @@ const styles = StyleSheet.create({
   sectionTitle: { ...typography.heading, color: colors.ink },
   sectionBody: { ...typography.body, color: colors.muted },
   choiceCard: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  itemCard: { minHeight: 84, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  productImage: { width: 72, height: 80, borderRadius: radii.xs, backgroundColor: colors.softFill },
+  productPlaceholder: { alignItems: "center", justifyContent: "center" },
+  itemCard: { minHeight: 84, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   choiceCardSelected: { borderWidth: 2, borderColor: colors.ink },
   choiceCopy: { flex: 1, minWidth: 0 },
   choiceTitle: { ...typography.heading, color: colors.ink },

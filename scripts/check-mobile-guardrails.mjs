@@ -241,7 +241,7 @@ if (await exists(mobileRoot)) {
       const physicalModulePath = await realpath(modulePath);
       if (spikePath && isWithin(spikePath, modulePath) && isWithin(physicalSpikePath, physicalModulePath)) continue;
       if (await admittedAlipayInternalSource(root, mobileRoot, capability)) {
-        warnings.push("alipay-app-sdk 仅获 ADR-0005 单次 iOS 内部候选例外，仍未 approved；生产/Android 支付不可用");
+        warnings.push("alipay-app-sdk 仅获 ADR-0006 单次 iOS 内部候选例外，仍未 approved；生产/Android 支付不可用");
         continue;
       }
       violations.push(`${relativeName(modulePath)} 已进入生产移动端，但能力 ${capability.id} 尚未 approved`);

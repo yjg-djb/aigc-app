@@ -34,6 +34,8 @@ export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene
       if (revoked) setRemoved(current => new Set([...current, id]));
       if (targetId === id || selected?.id === id) { setSelectedId(null); setCleared(true); setAccepted(null); }
     },
+    clear() { if (live.busy || live.submissionUnconfirmed || canvasPending(live.task)) return;
+      setSelectedId(null); setCleared(true); setAccepted(null); live.dismissError(); },
     edited() { live.dismissError(); },
     generate() { if (!selected) return; return live.generateDisplay(selected, modelId, scene, task => setAccepted({ id: task.id, signature })); },
   };

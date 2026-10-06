@@ -1,3 +1,4 @@
+import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import type { AgentTask, SystemModel, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
@@ -15,9 +16,9 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { savedWorkGestures } from "./savedWorkGestures.ts";
 import { useFavoriteProductPreview } from "./useFavoriteProductPreview.ts";
 
-function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect }: {
+function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen }: {
   client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
-  selected: boolean; disabled: boolean; onSelect: () => void; onManageWork?: (id: string, title: string) => void;
+  selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void;
 }) {
   const singleWork = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
@@ -35,24 +36,31 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const manage = item.source === "work" && onManageWork && !disabled ? () => onManageWork(item.id, title) : undefined;
   const blocked = disabled || !manage && detail.loading || !manage && unavailable && !selected && !detail.error && !product.error;
   const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
-  return <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={`${copy.selectDesign} · ${title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
-    onPress={() => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); else if (product.error) product.retry(); }} style={({ pressed }) => [styles.work, selected && styles.selected, pressed && { opacity: 0.72 }]}>
+  const select = () => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); };
+  return <View style={[styles.work, selected && styles.selected]}>
+    <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={studioProductCopy.view(title)}
+      accessibilityState={{ selected, disabled: disabled || !onOpen }} disabled={disabled || !onOpen} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
     <View style={styles.workImageWrap}>
       {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" style={styles.workImage} />
         : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
           : retryPreview ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${title}`} onPress={event => { event.stopPropagation(); retryPreview(); }} style={styles.previewRetry}><Text style={styles.body}>{copy.retryImage}</Text></Pressable>
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
-      {!unavailable || selected ? <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View> : null}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text>{detail.error || unavailable || selected ? <Text style={styles.workAction}>{detail.error ?? (unavailable ? unavailableLabel : copy.selected)}</Text> : null}</View>
-  </Pressable>;
+    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text>{detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}</View>
+    </Pressable>
+    {!unavailable || selected || work ? <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
+      accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
+      <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
+    </Pressable> : null}
+  </View>;
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, disabled, onCreate, onMarket, onOpenAccount }: {
+export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount }: {
   client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
+  onOpenItem?: (item: TryOnSourceItem) => void;
   works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
@@ -68,7 +76,7 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
           ? works.find(task => task.id === item.id) : undefined;
         return <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork}
           selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
-          onSelect={() => onSelect(item)} /></View>;
+          onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>
         <Text style={styles.body}>{page.error ?? (tab === 0 ? copy.noDesign : tab === 1 ? copy.noFavorites : copy.emptyCart)}</Text>
@@ -113,7 +121,9 @@ const styles = StyleSheet.create({
   workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
-  selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
-  selectMarkActive: { backgroundColor: colors.ink }, workFooter: { minHeight: 54, padding: 9 }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
+  pressed: { opacity: 0.72 },
+  selectTarget: { position: "absolute", right: spacing.xs, bottom: spacing.xs, width: touchTargets.minimum, height: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
+  selectMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
+  selectMarkActive: { backgroundColor: colors.ink }, workFooter: { minHeight: 60, padding: spacing.sm, paddingRight: touchTargets.minimum + spacing.sm }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
   empty: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center", padding: spacing.md, gap: spacing.sm },
 });

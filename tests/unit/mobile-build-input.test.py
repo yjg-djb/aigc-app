@@ -187,7 +187,7 @@ class BuildInputTest(unittest.TestCase):
 
     def test_alipay_candidate_is_exact_ios_internal_profile_only(self):
         _, files = KIT.verify_bytes(self.data, self.result["sha256"])
-        candidate = {"id": "alipay-ios-internal-20260912-v1", "status": "accepted-internal-candidate-only",
+        candidate = {"id": "alipay-ios-internal-20261007-v1", "status": "accepted-internal-candidate-only",
                      "productionEligible": False, "bundleId": "com.fcztcx.mobile", "platform": "ios",
                      "environment": "staging", "profile": "internal-release", "distribution": "internal"}
         eas = json.loads(files["eas.json"][0])

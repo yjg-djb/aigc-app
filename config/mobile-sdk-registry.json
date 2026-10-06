@@ -22,7 +22,9 @@
       "versionPolicy": "exact",
       "allowedSpec": "57.0.6",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform/auth"],
+      "allowedImportRoots": [
+        "src/platform/auth"
+      ],
       "reason": "Validated Authorization Code + PKCE S256 implementation for the approved secure-credential-storage capability; Android/iOS Development and Release-evidence builds passed on 2026-08-25."
     },
     {
@@ -31,7 +33,9 @@
       "versionPolicy": "exact",
       "allowedSpec": "57.0.10",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform"],
+      "allowedImportRoots": [
+        "src/platform"
+      ],
       "reason": "Validated Expo Development Build runtime used by the approved dual-platform authentication evidence on 2026-08-25."
     },
     {
@@ -40,7 +44,9 @@
       "versionPolicy": "exact",
       "allowedSpec": "57.0.1",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform/auth"],
+      "allowedImportRoots": [
+        "src/platform/auth"
+      ],
       "reason": "Approved Keychain/Keystore-backed implementation for secure-credential-storage after dual-platform Development and Release-evidence acceptance on 2026-08-25."
     },
     {
@@ -49,7 +55,9 @@
       "versionPolicy": "exact",
       "allowedSpec": "57.0.2",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform/auth"],
+      "allowedImportRoots": [
+        "src/platform/auth"
+      ],
       "reason": "Validated system-browser OIDC login and logout return path for the approved secure-credential-storage capability on 2026-08-25."
     },
     {
@@ -57,7 +65,9 @@
       "status": "spike-required",
       "versionPolicy": "expo-aligned-exact-after-approval",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform/layout"],
+      "allowedImportRoots": [
+        "src/platform/layout"
+      ],
       "reason": "Candidate single inset source for modern iOS/Android edge-to-edge layouts. It must not enter the main app until isolated Development/Release evidence and registry approval are complete."
     },
     {
@@ -65,7 +75,9 @@
       "status": "spike-required",
       "versionPolicy": "exact-after-approval",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform/navigation"],
+      "allowedImportRoots": [
+        "src/platform/navigation"
+      ],
       "reason": "Candidate router boundary for process restoration, focus lifecycle and standard back/deep-link semantics; transitive native packages require isolated evidence first."
     },
     {
@@ -73,7 +85,9 @@
       "status": "spike-required",
       "versionPolicy": "expo-aligned-exact-after-approval",
       "directImportAllowed": false,
-      "allowedImportRoots": ["src/platform/navigation"],
+      "allowedImportRoots": [
+        "src/platform/navigation"
+      ],
       "reason": "Native screen primitive candidate required by the navigation runtime; it is not approved for the main app without New Architecture and Release-device evidence."
     }
   ],
@@ -82,7 +96,10 @@
       "id": "first-party-phone-authentication",
       "priority": "P0",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "spikes/first-party-phone-auth",
       "implementationPolicy": "ADR-0004 records user authorization on 2026-09-10 to include the phone UI in the next installation. Only the presentation/contract is included; requests remain disabled and the connected authentication implementation stays in spikes pending candidate deployment and Release/device evidence. Phone/password and SMS challenges preserve Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
       "officialDocs": [
@@ -90,7 +107,12 @@
         "https://www.keycloak.org/docs/latest/server_development/index.html"
       ],
       "fallback": "Keep the existing explicitly invoked PKCE path while the new capability is unavailable. Unsupported first-party challenges fail closed without automatically opening a browser.",
-      "reviewTriggers": ["Keycloak version or authentication-flow change", "SMS provider or phone-binding change", "session lifetime or client trust change", "2026-10-10 review"],
+      "reviewTriggers": [
+        "Keycloak version or authentication-flow change",
+        "SMS provider or phone-binding change",
+        "session lifetime or client trust change",
+        "2026-10-10 review"
+      ],
       "requiredEvidence": [
         "existing user identity and verified unique phone binding",
         "real password verification, MFA and required actions",
@@ -104,7 +126,10 @@
       "id": "wechat-open-sdk",
       "priority": "P0",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "modules/wechat",
       "implementationPolicy": "Official native SDK behind an owned local Expo Module; community wrapper requires separate approval.",
       "officialDocs": [
@@ -112,7 +137,11 @@
         "https://pay.wechatpay.cn/doc/v3/merchant/4012075249"
       ],
       "fallback": "Keep browsing, creation and cart available; disable WeChat-specific login/share/payment entry with an observable provider-unavailable error. Never fake payment success.",
-      "reviewTriggers": ["WeChat OpenSDK major update", "Expo/RN baseline change", "package name, signature, Bundle ID or Universal Links change"],
+      "reviewTriggers": [
+        "WeChat OpenSDK major update",
+        "Expo/RN baseline change",
+        "package name, signature, Bundle ID or Universal Links change"
+      ],
       "requiredEvidence": [
         "login on signed Release builds",
         "share return on cold and warm start",
@@ -124,41 +153,66 @@
       "id": "alipay-app-sdk",
       "priority": "P0",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "modules/alipay",
       "internalCandidateException": {
-        "id": "alipay-ios-internal-20260912-v1",
-        "adr": "docs/adr/ADR-0005-支付宝主包受限内部真机候选提案.md",
+        "id": "alipay-ios-internal-20261007-v1",
+        "adr": "docs/adr/ADR-0006-支付宝购买流程内部验收候选.md",
         "manifest": "config/alipay-main-candidate.json",
         "sourceAudit": "config/alipay-main-native-files.json",
-        "expiresAt": "2026-09-19T00:00:00.000Z",
-        "productionEligible": false
+        "expiresAt": "2026-10-13T17:23:15.000Z",
+        "productionEligible": false,
+        "acceptedAt": "2026-10-06T17:23:15.000Z"
       },
       "implementationPolicy": "Official native SDK behind an owned adapter unless an officially maintained compatible wrapper is approved.",
       "officialDocs": [
         "https://open.alipay.com/module/webApp"
       ],
       "fallback": "Keep the unpaid order and offer another approved physical-goods payment method; never mark the order paid from a client return.",
-      "reviewTriggers": ["Alipay SDK major update", "Expo/RN baseline change", "app scheme, signing or merchant configuration change"],
+      "reviewTriggers": [
+        "Alipay SDK major update",
+        "Expo/RN baseline change",
+        "app scheme, signing or merchant configuration change"
+      ],
       "requiredEvidence": [
         "cancel, failure and success return paths",
         "cold-start return",
         "duplicate callback handling",
         "authoritative server verification and order idempotency"
+      ],
+      "previousInternalCandidateExceptions": [
+        {
+          "id": "alipay-ios-internal-20260912-v1",
+          "adr": "docs/adr/ADR-0005-支付宝主包受限内部真机候选提案.md",
+          "manifest": "config/alipay-main-candidate.json",
+          "sourceAudit": "config/alipay-main-native-files.json",
+          "expiresAt": "2026-09-19T00:00:00.000Z",
+          "productionEligible": false
+        }
       ]
     },
     {
       "id": "china-mobile-push",
       "priority": "P0",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "modules/china-push",
       "implementationPolicy": "Use an officially maintained RN plugin or owned adapter covering APNs and selected Android OEM channels.",
       "officialDocs": [
         "https://help.aliyun.com/en/document_detail/434783.html"
       ],
       "fallback": "In-app message center and foreground polling remain authoritative; push unavailability must not lose orders or AI results.",
-      "reviewTriggers": ["APNs or Android OEM policy change", "push SDK/plugin update", "new Android target API or iOS entitlement requirement"],
+      "reviewTriggers": [
+        "APNs or Android OEM policy change",
+        "push SDK/plugin update",
+        "new Android target API or iOS entitlement requirement"
+      ],
       "requiredEvidence": [
         "APNs development and production",
         "Huawei/Honor, Xiaomi, OPPO and vivo target-device delivery",
@@ -170,7 +224,9 @@
       "id": "storekit-digital-entitlements",
       "priority": "P0-if-digital-goods-are-sold",
       "status": "spike-required",
-      "platforms": ["ios"],
+      "platforms": [
+        "ios"
+      ],
       "ownedModulePath": "modules/storekit",
       "implementationPolicy": "StoreKit adapter is required for in-app digital goods; physical-goods payment remains a separate strategy.",
       "officialDocs": [
@@ -178,7 +234,11 @@
         "https://developer.apple.com/app-store/review/guidelines/"
       ],
       "fallback": "Do not sell in-app digital entitlements on iOS until StoreKit and server verification are approved; physical-goods checkout stays separate.",
-      "reviewTriggers": ["digital-goods business model change", "App Review guideline change", "StoreKit API or server-notification update"],
+      "reviewTriggers": [
+        "digital-goods business model change",
+        "App Review guideline change",
+        "StoreKit API or server-notification update"
+      ],
       "requiredEvidence": [
         "sandbox purchase",
         "pending and cancelled transactions",
@@ -190,14 +250,21 @@
       "id": "short-video-feed",
       "priority": "P0",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "modules/video-extension",
       "implementationPolicy": "Start with Expo Video; create native extensions only after measured gaps.",
       "officialDocs": [
         "https://docs.expo.dev/versions/latest/sdk/video/"
       ],
       "fallback": "Show the CDN cover with explicit retry and preserve feed navigation; do not keep leaking or failed players mounted.",
-      "reviewTriggers": ["expo-video or native player major update", "media format/CDN strategy change", "measured target-device regression"],
+      "reviewTriggers": [
+        "expo-video or native player major update",
+        "media format/CDN strategy change",
+        "measured target-device regression"
+      ],
       "requiredEvidence": [
         "30-item continuous swipe",
         "current/previous/next player window",
@@ -209,7 +276,10 @@
       "id": "camera-gallery-upload",
       "priority": "P0",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "modules/media-extension",
       "implementationPolicy": "Use Expo-compatible camera/media modules and signed direct upload; native extension only for measured missing behavior.",
       "officialDocs": [
@@ -217,7 +287,11 @@
         "https://docs.expo.dev/versions/latest/sdk/camera/"
       ],
       "fallback": "Preserve the draft and allow retry, gallery/file selection, or text-only creation according to the denied/failed capability.",
-      "reviewTriggers": ["Android/iOS permission model change", "Expo camera/image picker update", "upload protocol or maximum asset size change"],
+      "reviewTriggers": [
+        "Android/iOS permission model change",
+        "Expo camera/image picker update",
+        "upload protocol or maximum asset size change"
+      ],
       "requiredEvidence": [
         "just-in-time permission flow",
         "camera and gallery on real devices",
@@ -229,7 +303,10 @@
       "id": "secure-credential-storage",
       "priority": "P0",
       "status": "approved",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "modules/secure-credentials-extension",
       "implementationPolicy": "Use Keychain/Keystore-backed storage through an approved Expo-compatible adapter; API and merchant secrets remain server-side.",
       "officialDocs": [
@@ -237,7 +314,11 @@
         "https://docs.expo.dev/guides/authentication/"
       ],
       "fallback": "If secure credentials are missing, invalidated or unreadable, clear the local session and require authentication again.",
-      "reviewTriggers": ["secure-store or OS keychain/keystore behavior change", "biometric policy change", "authentication/session model change"],
+      "reviewTriggers": [
+        "secure-store or OS keychain/keystore behavior change",
+        "biometric policy change",
+        "authentication/session model change"
+      ],
       "requiredEvidence": [
         "access and refresh token read/write/delete on Release builds",
         "logout, account switch and reinstall behavior",
@@ -249,7 +330,10 @@
       "id": "safe-area-insets",
       "priority": "P1",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "src/platform/layout",
       "implementationPolicy": "After approval, expose one root inset provider through the platform layout boundary. Feature screens must not import the candidate package or read device constants independently.",
       "officialDocs": [
@@ -257,7 +341,12 @@
         "https://github.com/AppAndFlow/react-native-safe-area-context"
       ],
       "fallback": "Keep the current core SafeAreaView compatibility boundary explicit and block production edge-to-edge acceptance; do not guess bottom insets or hide failures with fixed device padding.",
-      "reviewTriggers": ["Expo/RN baseline change", "Android edge-to-edge policy change", "iOS safe-area behavior change", "navigation provider adoption"],
+      "reviewTriggers": [
+        "Expo/RN baseline change",
+        "Android edge-to-edge policy change",
+        "iOS safe-area behavior change",
+        "navigation provider adoption"
+      ],
       "requiredEvidence": [
         "iOS notch and Dynamic Island top/bottom insets on Development and Release builds",
         "Android cutout with gesture and three-button navigation on Development and Release builds",
@@ -269,7 +358,10 @@
       "id": "consumer-navigation-runtime",
       "priority": "P1",
       "status": "spike-required",
-      "platforms": ["android", "ios"],
+      "platforms": [
+        "android",
+        "ios"
+      ],
       "ownedModulePath": "spikes/mobile-navigation-runtime",
       "implementationPolicy": "Feature screens depend only on typed consumer routes. After approval, the platform navigation boundary owns linking, back behavior, focus lifecycle and process restoration; demo business state is never restored as server truth.",
       "officialDocs": [
@@ -278,7 +370,12 @@
         "https://docs.expo.dev/guides/routing-and-navigation/"
       ],
       "fallback": "Keep the typed in-memory stack only for the controlled preview and block release acceptance that requires process restoration or standard navigation lifecycle.",
-      "reviewTriggers": ["navigation major update", "Expo/RN baseline change", "deep-link contract change", "process-restoration policy change"],
+      "reviewTriggers": [
+        "navigation major update",
+        "Expo/RN baseline change",
+        "deep-link contract change",
+        "process-restoration policy change"
+      ],
       "requiredEvidence": [
         "Android hardware and gesture back through nested screens and modal priority",
         "iOS swipe-back and VoiceOver focus restoration",

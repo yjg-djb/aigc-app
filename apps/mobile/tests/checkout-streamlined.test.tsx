@@ -1,0 +1,44 @@
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ConnectedCheckoutScreen } from "../src/features/commerce/ConnectedCheckoutScreen.tsx";
+import type { CommerceAddress, CommerceCartSnapshot, CommerceCheckoutPreflight } from "../src/shared/commerce/commerceTypes.ts";
+const h = vi.hoisted(() => ({ preflight: vi.fn(), recovery: vi.fn(), prepare: vi.fn(), commit: vi.fn(), listCart: vi.fn(), refresh: vi.fn() }));
+const address: CommerceAddress = { id: "address-A", recipient: "测试收件人", phone: "13800000000", province: "测试省", city: "测试市", district: "", detail: "测试地址", isDefault: true, createdAt: "2026-10-07", updatedAt: "2026-10-07" };
+const cart: CommerceCartSnapshot = { version: "cart-v1", items: [{ id: "cart-line", productId: "product-A", variantId: null, quantity: 1, customization: {}, createdAt: "2026-10-07", updatedAt: "2026-10-07", product: { id: "product-A", name: "测试衬衫", coverUrl: null, basePrice: 1199, currency: "CNY", priceVersion: "price-v1" } }] };
+const quote: CommerceCheckoutPreflight = { ready: true, checkedAt: "2026-10-07", cartVersion: "cart-v1", currency: "CNY", subtotal: 1199, shippingFee: 0, total: 1199,
+  lines: [{ key: "line", productId: "product-A", variantId: null, status: "ready", code: null, message: null, quantity: 1, unitPrice: 1199, lineTotal: 1199, priceVersion: "price-v1", shippingFee: 0 }] };
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-checkout-account-A", signIn: vi.fn() }) }));
+vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "unconfigured" } }));
+vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: {} }));
+vi.mock("../src/features/commerce/useCommerceReads.ts", () => ({ useCommerceCart: () => ({ state: { status: "content", data: cart }, retry: h.refresh }), useCommerceAddresses: () => ({ state: { status: "content", data: [address] }, retry: h.refresh }) }));
+vi.mock("../src/shared/commerce/commerceSessionRepository.ts", () => ({ createSessionBoundCommerceCheckoutRepository: () => ({ preflightWithMetadata: h.preflight, getCurrentOrderSubmissionIntent: h.recovery, listCartSnapshot: h.listCart, listAddresses: async () => [address], prepareOrderSubmissionIntent: h.prepare, commitOrderSubmissionIntent: h.commit }) }));
+vi.mock("../src/shared/ui/ConsumerSheet", () => ({ ConsumerSheet: () => null }));
+vi.mock("../src/shared/ui/RemoteImage.tsx", () => ({ RemoteImage: () => null }));
+beforeEach(() => { vi.clearAllMocks(); h.recovery.mockResolvedValue(null); h.listCart.mockResolvedValue(cart);
+  h.preflight.mockResolvedValue({ preflight: quote }); h.prepare.mockImplementation(async (_input, sessionBindingId, idempotencyKey) => ({ intent: { status: "prepared", sessionBindingId, idempotencyKey } }));
+  h.commit.mockImplementation(() => new Promise(() => {})); });
+afterEach(cleanup);
+const page = () => render(<ConnectedCheckoutScreen onBack={vi.fn()} onMarket={vi.fn()} onOpenAddresses={vi.fn()} onOpenOrder={vi.fn()} />);
+it("automatically quotes the default address and all current lines, then one submit creates one intent", async () => {
+  const view = page(); await waitFor(() => expect(h.preflight).toHaveBeenCalledOnce());
+  expect(h.preflight.mock.calls[0][0]).toMatchObject({ addressId: address.id, expectedCartVersion: "cart-v1", items: [{ productId: "product-A", expectedPriceVersion: "price-v1" }] });
+  expect(h.prepare).not.toHaveBeenCalled(); expect(h.commit).not.toHaveBeenCalled();
+  expect(view.queryByText("确认当前购物车")).toBeNull(); expect(view.queryByText("商品与价格已确认")).toBeNull();
+  await waitFor(() => expect(view.getByRole("button", { name: "提交订单" }).hasAttribute("disabled")).toBe(false));
+  const submit = view.getByRole("button", { name: "提交订单" }); fireEvent.click(submit); fireEvent.click(submit);
+  await waitFor(() => expect(h.commit).toHaveBeenCalledOnce()); expect(h.prepare).toHaveBeenCalledOnce();
+});
+it("waits for recovery and blocked pricing never enables submission", async () => {
+  let release!: (value: null) => void; h.recovery.mockImplementation(() => new Promise(resolve => { release = resolve; }));
+  h.preflight.mockResolvedValue({ preflight: { ...quote, ready: false, lines: [{ ...quote.lines[0], status: "blocked", message: "库存不足" }] } });
+  const view = page(); expect(h.preflight).not.toHaveBeenCalled();
+  await act(async () => { release(null); });
+  await waitFor(() => expect(view.getByText("库存不足")).toBeDefined());
+  expect(view.getByRole("button", { name: "提交订单" }).hasAttribute("disabled")).toBe(true); expect(h.prepare).not.toHaveBeenCalled();
+});
+it("changed cart authority is re-read before any order write", async () => {
+  h.listCart.mockResolvedValue({ ...cart, version: "cart-v2" }); const view = page();
+  await waitFor(() => expect(view.getByRole("button", { name: "提交订单" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(view.getByRole("button", { name: "提交订单" }));
+  await waitFor(() => expect(h.refresh).toHaveBeenCalled()); expect(h.prepare).not.toHaveBeenCalled(); expect(h.commit).not.toHaveBeenCalled();
+});

@@ -1,16 +1,17 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { useAlipayConsent } from "../../platform/payments/useAlipayConsent.ts";
 import type { CommerceReadFailure, CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
 import type { CommerceAddress, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
+import { checkoutCopy } from "../../shared/messages/checkout.ts";
 import { createCheckoutSnapshot } from "./checkoutModel.ts";
 import {
   CheckoutAddressSection,
-  CheckoutCartVersionSection,
+  CheckoutProductsSection,
   CheckoutFailureSection,
   CheckoutPreflightSection,
   CheckoutSuccessSection,
@@ -92,13 +93,14 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
   readonly onRefreshAuthority: () => void;
   readonly sessionBinding: string | null;
 }) {
-  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const alipayCandidate = useAlipayConsent();
-  const [selectedPriceVersionIds, setSelectedPriceVersionIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [cartVersionSelected, setCartVersionSelected] = useState(false);
-  const [pendingPaymentAcknowledged, setPendingPaymentAcknowledged] = useState(false);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(() => addresses.find(item => item.isDefault)?.id ?? addresses[0]?.id ?? null);
   const checkout = useCheckoutController(sessionBinding, onRefreshAuthority);
-  const cartItems = cart.items;
+  const selectedAddress = addresses.find(item => item.id === selectedAddressId) ?? null;
+  const snapshot = useMemo(() => selectedAddress && cart.items.every(item => item.product?.priceVersion)
+    ? createCheckoutSnapshot(cart, selectedAddress, new Set(cart.items.map(item => item.id))) : null, [cart, selectedAddress]);
+  const { preflight, state } = checkout;
+  // Read-only pricing starts after submission recovery; entering checkout never creates an order.
+  useEffect(() => { if (state.status === "idle" && snapshot) void preflight(snapshot); }, [state.status, snapshot, preflight]);
 
   if (checkout.state.status === "success") {
     const success = checkout.state;
@@ -113,44 +115,15 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
     );
   }
 
-  const selectedAddress = addresses.find((item) => item.id === selectedAddressId) ?? null;
   const controlsLocked = checkout.busy || checkout.payloadLocked;
-  const readyToPreflight = Boolean(selectedAddress)
-    && cartVersionSelected
-    && selectedPriceVersionIds.size === cartItems.length
-    && cartItems.every((item) => item.product?.priceVersion && selectedPriceVersionIds.has(item.id));
   const preflightReady = checkout.state.status === "preflight-ready" && checkout.state.receipt.preflight.ready;
-  const submitLabel = checkout.state.status === "recovering"
-    ? "正在恢复未确认提交"
-    : checkout.state.status === "preflighting"
-    ? "正在核对金额"
-    : checkout.state.status === "creating"
-      ? "正在提交订单"
-      : preflightReady
-        ? "提交订单"
-        : "确认商品与金额";
-  const submitDisabled = checkout.busy
-    || checkout.payloadLocked
-    || checkout.state.status === "failure"
-    || (preflightReady ? !pendingPaymentAcknowledged : !readyToPreflight);
-
-  const invalidatePreflight = () => checkout.reset();
-  const togglePriceVersion = (itemId: string) => {
-    invalidatePreflight();
-    setSelectedPriceVersionIds((current) => {
-      const next = new Set(current);
-      if (next.has(itemId)) next.delete(itemId); else next.add(itemId);
-      return next;
-    });
-  };
-  const runPrimaryAction = async () => {
-    if (preflightReady) {
-      await checkout.createOrder();
-      return;
-    }
-    if (!selectedAddress) return;
-    await checkout.preflight(createCheckoutSnapshot(cart, selectedAddress, selectedPriceVersionIds));
-  };
+  const submitLabel = checkout.state.status === "recovering" ? checkoutCopy.recovering
+    : checkout.state.status === "preflighting" ? checkoutCopy.checking
+    : checkout.state.status === "creating" ? checkoutCopy.submitting : checkoutCopy.submit;
+  const submitDisabled = controlsLocked || !preflightReady;
+  const receipt = state.status === "preflight-ready" || state.status === "creating" ? state.receipt.preflight : undefined;
+  const total = checkout.state.status === "preflight-ready" || checkout.state.status === "creating"
+    ? formatCommerceMoney(checkout.state.receipt.preflight.total, checkout.state.receipt.preflight.currency) : "—";
 
   return (
     <View style={styles.screen}>
@@ -158,10 +131,10 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
 
         {checkout.state.status === "recovering" ? <View accessible accessibilityLabel={zhCN.checkoutRecovery.accessibility} accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>{zhCN.checkoutRecovery.title}</Text><Text style={styles.recoveryBody}>{zhCN.checkoutRecovery.body}</Text></View></View> : null}
-        <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onManage={onOpenAddresses} onSelect={(id) => { invalidatePreflight(); setSelectedAddressId(id); }} />
-        <CheckoutCartVersionSection items={cartItems} selectedIds={selectedPriceVersionIds} cartVersionSelected={cartVersionSelected} disabled={controlsLocked} onToggleCartVersion={() => { invalidatePreflight(); setCartVersionSelected((current) => !current); }} onToggleItem={togglePriceVersion} />
-        {checkout.state.status === "preflight-ready" ? (
-          <CheckoutPreflightSection preflight={checkout.state.receipt.preflight} requestId={checkout.state.receipt.requestId ?? checkout.state.receipt.clientRequestId} />
+        <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onManage={onOpenAddresses} onSelect={(id) => { checkout.reset(); setSelectedAddressId(id); }} />
+        <CheckoutProductsSection items={cart.items} preflight={receipt} />
+        {receipt ? (
+          <CheckoutPreflightSection preflight={receipt} />
         ) : null}
         {checkout.state.status === "failure" ? (
           <CheckoutFailureSection
@@ -169,34 +142,22 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
             code={checkout.state.failure.code}
             message={checkout.state.failure.message}
             requestId={checkout.state.failure.requestId ?? checkout.state.failure.traceId}
-            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? "重读后重新选择" : checkout.state.failure.retryPolicy === "none" ? "返回购物车" : checkout.state.failure.phase === "create" ? "重试提交" : "重新核对"}
+            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? checkoutCopy.refresh : checkout.state.failure.retryPolicy === "none" ? "返回购物车" : checkout.state.failure.phase === "create" ? "重试提交" : "重新核对"}
             onRetry={checkout.state.failure.retryPolicy === "sign-in" ? () => void authenticate() : checkout.state.failure.retryPolicy === "refresh" ? onRefreshAuthority : checkout.state.failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
           />
         ) : null}
-        {preflightReady ? (
-          <Pressable
-            accessibilityHint="确认后仍不会发起支付，只会提交订单"
-            accessibilityLabel="确认仅提交订单"
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: pendingPaymentAcknowledged, disabled: controlsLocked }}
-            disabled={controlsLocked}
-            onPress={() => setPendingPaymentAcknowledged((current) => !current)}
-            style={({ pressed }) => [styles.acknowledgement, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
-          >
-            <View style={[styles.checkbox, pendingPaymentAcknowledged && styles.checkboxChecked]}><Text style={[styles.checkboxText, pendingPaymentAcknowledged && styles.checkboxTextChecked]}>{pendingPaymentAcknowledged ? "已确认" : "未确认"}</Text></View>
-            <Text style={styles.acknowledgementText}>{alipayCandidate?.enabled ? zhCN.paymentStatus.checkoutCandidateAcknowledgement : zhCN.paymentStatus.checkoutClosedAcknowledgement}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onRefreshAuthority} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.refreshText}>重新读取地址与购物车</Text></Pressable>
+        {!snapshot ? <Text accessibilityRole="alert" style={styles.recoveryBody}>{checkoutCopy.unavailable}</Text> : null}
+        {!snapshot || (receipt && !receipt.ready) ? <Pressable accessibilityRole="button" disabled={controlsLocked} onPress={onRefreshAuthority} style={styles.refreshButton}><Text style={styles.refreshText}>{checkoutCopy.refresh}</Text></Pressable> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Text style={styles.footerHint}>{preflightReady ? "确认金额后提交订单" : "请选择地址，并确认商品"}</Text>
+        <View style={styles.total}><Text style={styles.recoveryBody}>{checkoutCopy.total}</Text><Text style={styles.totalValue}>{total}</Text></View>
         <Pressable
-          accessibilityHint={preflightReady ? "创建后重新读取服务端订单，确认状态仍为待支付和未支付" : "向服务端核对库存、价格和版本，不创建订单"}
+          accessibilityLabel={submitLabel}
+          accessibilityHint={checkoutCopy.submitHint}
           accessibilityRole="button"
           accessibilityState={{ busy: checkout.busy, disabled: submitDisabled }}
           disabled={submitDisabled}
-          onPress={() => void runPrimaryAction()}
+          onPress={() => void checkout.createOrder()}
           style={({ pressed }) => [styles.primaryButton, submitDisabled && styles.primaryDisabled, pressed && !submitDisabled && styles.pressed]}
         >
           {checkout.busy ? <ActivityIndicator accessibilityLabel={submitLabel} color={colors.inverse} /> : <Text style={[styles.primaryText, submitDisabled && styles.primaryTextDisabled]}>{submitLabel}</Text>}
@@ -229,17 +190,12 @@ const styles = StyleSheet.create({
   recoveryCopy: { flex: 1, gap: spacing.xs },
   recoveryTitle: { ...typography.label, color: colors.ink },
   recoveryBody: { ...typography.body, color: colors.secondaryInk },
-  acknowledgement: { minHeight: touchTargets.minimum, borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  checkbox: { minWidth: 58, minHeight: 32, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
-  checkboxChecked: { backgroundColor: colors.ink },
-  checkboxText: { ...typography.utility, color: colors.muted, fontWeight: "700" },
-  checkboxTextChecked: { color: colors.inverse },
-  acknowledgementText: { ...typography.body, color: colors.ink, flex: 1 },
   refreshButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   refreshText: { ...typography.label, color: colors.ink, textAlign: "center" },
-  footer: { flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: spacing.xs },
-  footerHint: { ...typography.utility, color: colors.muted, textAlign: "center" },
-  primaryButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
+  footer: { flexShrink: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: spacing.xs },
+  total: { flex: 1, minWidth: 80, gap: spacing.xxs },
+  totalValue: { ...typography.heading, color: colors.ink },
+  primaryButton: { minWidth: 130, minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   primaryDisabled: { backgroundColor: colors.subduedFill },
   primaryText: { ...typography.label, color: colors.inverse, textAlign: "center" },
   primaryTextDisabled: { color: colors.muted },
