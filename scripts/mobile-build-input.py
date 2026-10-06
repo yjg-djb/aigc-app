@@ -24,6 +24,9 @@ REQUIRED = {"App.tsx", "app.config.mjs", "eas.json", "package.json", "pnpm-lock.
 SHARED_CLIENTS = {
     "clients/phone-registration/" + name: "shared-clients/phone-registration/" + name
     for name in ("contract.ts", "controller.ts", "login-hint.ts")
+} | {
+    "clients/after-sales/" + name: "shared-clients/after-sales/" + name
+    for name in ("contract.ts", "client.ts", "controller.ts")
 }
 
 
@@ -113,7 +116,10 @@ def include_shared_clients(repo, commit, files):
         result[name] = (pattern.sub(rewrite, data.decode('utf-8')).encode('utf-8'), mode)
     if needed:
         # The tiny shared module family uses relative imports amongst these files.
+        families = {posixpath.dirname(name) for name in needed}
         for original, destination in SHARED_CLIENTS.items():
+            if posixpath.dirname(original) not in families:
+                continue
             require(destination not in result, "shared client destination collision")
             entry = git(repo, "ls-tree", commit, "--", original).decode().strip()
             require(entry and entry.split()[0] in ("100644", "100755") and entry.split()[1] == "blob",

@@ -31,6 +31,22 @@ class BuildInputTest(unittest.TestCase):
         self.assertEqual(result['shared-clients/phone-registration/contract.ts'][0], blob)
         self.assertEqual(files['src/platform/auth/phoneRegistration.ts'][0], data)
 
+    def test_after_sale_family_is_complete_without_unrelated_client_files(self):
+        data = b'import { createAfterSaleClient } from "../../../../../clients/after-sales/client.ts";\n'
+        reads = []
+        def fake_git(repo, *args):
+            reads.append(args)
+            if args[0] == 'ls-tree':
+                return ('100644 blob ' + 'a'*40 + '\t' + args[-1]).encode()
+            return b'export const fixture = true;\n'
+        files = {'src/shared/afterSales/afterSalesRepository.ts': (data, 0o100644)}
+        with patch.object(KIT, 'git', side_effect=fake_git):
+            result = KIT.include_shared_clients('repo', 'b'*40, files)
+        self.assertIn(b'../../../shared-clients/after-sales/client.ts', result['src/shared/afterSales/afterSalesRepository.ts'][0])
+        self.assertEqual(set(result) - set(files), {'shared-clients/after-sales/'+name for name in ('contract.ts','client.ts','controller.ts')})
+        self.assertTrue(all(call[1] == 'b'*40 for call in reads if call[0] == 'ls-tree'))
+        self.assertEqual(files['src/shared/afterSales/afterSalesRepository.ts'][0], data)
+
     def test_shared_client_symlink_or_missing_source_is_rejected(self):
         files={'src/platform/auth/phoneRegistration.ts':(b'export * from "../../../../../clients/phone-registration/contract.ts";',0o100644)}
         for entry in (b'',b'120000 blob abc\tclients/phone-registration/contract.ts'):
