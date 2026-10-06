@@ -34,3 +34,19 @@
 失败保留所有记录和现场，依据最后阶段/错误位置决定后续操作。不能重新运行旧 apply、删除期限记录来重新计时、手工直接启动旧服务、删除数据卷或恢复旧数据库备份。源码回退不能撤销服务器已发生的状态转换。
 
 无 APP UI 修改、无 APP 安装包构建、无服务镜像重建、无实际支付。
+
+## 最终交付绑定
+
+- 恢复源码提交：`447dc1bc5575c9654d13b32dd9e414c9a39fd252`。
+- Git 前置检查点：`checkpoint/purchase-installed-completion-recovery-20261006` → `1d1f52cdeb3e191d626617f7562b7cea2a53ca3f`。
+- 上传包 `purchase-complete.py.gz`：294918 字节，SHA-256 `414cb7c7bcc23f828e2c84f56fee6704aeb24bbfbabbf673df809685b182d920`。
+- 解压脚本 SHA-256：`ea9f77212e81335a5cfc3f7f8771f4e48c9414fae421f3e5845993878cc09bd1`。
+- 主机源码集合摘要：`5b00776867e41f517f7a22dd4b5ce4fd49280867a23e0b45703ec3b5fdb66d55`。
+- unit：`ido-purchase-complete-447dc1bc5575.service`；日志 `/var/tmp/ido-purchase-complete-447dc1bc5575/progress.log`。
+- 交付目录：名义工作区 `.tmp/purchase-completion/v1/`，包含上传包、后台执行命令、只读查询命令和 handoff.json。
+
+最终 gzip 已在隔离 Linux 中验证原/新控制器落地、38 个主机模块导入及递归模块镜像/目录常量；原 frozen 12 文件保持相同，篡改任一控制器代码都会拒绝。最小 Python 镜像缺少 cryptography，第一次审计在导入未改动的备份模块时停止；第二次仅在审计进程使用“可导入但任何调用立即报错”的加密依赖占位，未执行加解密，不包含在交付包中。真实加密能力不由该落地审计证明。
+
+额外使用本机真实 Docker 创建两个无数据卷、无外部网络的隔离容器，验证 exited namespace 子容器存在时可先停止/移除父容器，然后移除子容器。两者已清理。该检查只证明 Docker 释放顺序，不代表远端数据库验证。
+
+100 个相关测试（83 个现有回归、17 个新增测试）通过；远端接续尚未执行，仍待用户上传运行后的最终 JSON。
