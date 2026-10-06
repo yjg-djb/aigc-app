@@ -1,0 +1,56 @@
+{
+  "phase": 68,
+  "sourceCommit": "ad1e6eb06e4177de800ef3209c3156cca8cc723d",
+  "baselineCommit": "4490613fe7ac8b79a80493d45556a73d9208f1f2",
+  "checkpoint": "checkpoint/uiux-42-phase68-20261006",
+  "uniqueTestsPassed": 28,
+  "runs": [
+    {
+      "log": "linux-validation.log",
+      "exitCode": 1,
+      "testsPassed": 21,
+      "initializationErrors": 1,
+      "reason": "ImageTests needs writable repository .tmp; read-only container refused it"
+    },
+    {
+      "log": "image-validation.log",
+      "exitCode": 0,
+      "testsPassed": 7,
+      "environment": "Windows local disposable directory; real Node verifier, simulated Docker"
+    }
+  ],
+  "scope": {
+    "realFrozenRuntimeFiles": 90,
+    "realFrozenWebFiles": 41,
+    "imageReceipt": "synthetic fixture only",
+    "dockerCopy": "simulated TAR response",
+    "realRuntimeRendering": true,
+    "realMountedTarDigestValidation": true
+  },
+  "files": {
+    "ops/designer-workspace/purchase-runtime-derive.py": {
+      "bytes": 8663,
+      "sha256": "0c2e6e66a4fe52465b7b4ad747250724c94f2fb3982670b818a36c14d72efe24"
+    },
+    "tests/ops/test_purchase_runtime_derive.py": {
+      "bytes": 10070,
+      "sha256": "c478b5e4043689dea911c7d896bfe32b5b98f2ad9a7e9ebdc420b6d93ce102e0"
+    },
+    "docs/optimizations/2026-10-04/phase68-evidence/linux-validation.log": {
+      "bytes": 3960,
+      "sha256": "874ad233766079171426ef8881a8b23d0307a631eb2d21d4872ed594c9fe71df"
+    },
+    "docs/optimizations/2026-10-04/phase68-evidence/image-validation.log": {
+      "bytes": 1086,
+      "sha256": "282b9d6da70b6d0d83967b7fbf08f2aecd952e0801fe4f3d335f68cdb141c017"
+    }
+  },
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "serverActions": 0,
+  "businessWrites": 0,
+  "serviceSwitchPerformed": false,
+  "formalImageReceiptAvailable": false,
+  "deploymentReady": false,
+  "businessFlowsTested": false
+}

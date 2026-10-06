@@ -1,0 +1,12 @@
+test_context_extra_env_stops_before_docker (test_purchase_image.ImageTests.test_context_extra_env_stops_before_docker) ... ok
+test_missing_parent_stops_before_mutation (test_purchase_image.ImageTests.test_missing_parent_stops_before_mutation) ... ok
+test_offline_verifier_loads_real_purchase_modules (test_purchase_image.ImageTests.test_offline_verifier_loads_real_purchase_modules) ... ok
+test_parent_and_config_drift_refused (test_purchase_image.ImageTests.test_parent_and_config_drift_refused) ... ok
+test_recipe_preserves_startup_and_never_installs_dependencies (test_purchase_image.ImageTests.test_recipe_preserves_startup_and_never_installs_dependencies) ... ok
+test_synthetic_build_receipt_requires_exact_proof_types (test_purchase_image.ImageTests.test_synthetic_build_receipt_requires_exact_proof_types) ... ok
+test_verifier_refuses_tampering_missing_and_extra_sources (test_purchase_image.ImageTests.test_verifier_refuses_tampering_missing_and_extra_sources) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.891s
+
+OK

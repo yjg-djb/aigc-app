@@ -1,0 +1,41 @@
+test_each_current_file_corruption_is_rejected (test_purchase_runtime_derive.DerivationTests.test_each_current_file_corruption_is_rejected) ... ok
+test_each_web_file_corruption_is_rejected (test_purchase_runtime_derive.DerivationTests.test_each_web_file_corruption_is_rejected) ... ok
+test_exact_runtime_change_and_unchanged_resources (test_purchase_runtime_derive.DerivationTests.test_exact_runtime_change_and_unchanged_resources) ... ok
+test_generated_mount_validator_accepts_new_web_rejects_tampering (test_purchase_runtime_derive.DerivationTests.test_generated_mount_validator_accepts_new_web_rejects_tampering) ... ok
+test_generated_mount_validator_rejects_wrong_mount (test_purchase_runtime_derive.DerivationTests.test_generated_mount_validator_rejects_wrong_mount) ... ok
+test_generated_runtime_loads_renders_and_rejects_template_change (test_purchase_runtime_derive.DerivationTests.test_generated_runtime_loads_renders_and_rejects_template_change) ... ok
+test_receipt_pin_checked_before_reading_runtime (test_purchase_runtime_derive.DerivationTests.test_receipt_pin_checked_before_reading_runtime) ... ok
+test_receipt_scope_types_parent_and_image (test_purchase_runtime_derive.DerivationTests.test_receipt_scope_types_parent_and_image) ... ok
+test_web_replaced_completely_and_launchers_preserved (test_purchase_runtime_derive.DerivationTests.test_web_replaced_completely_and_launchers_preserved) ... ok
+setUpClass (test_purchase_image.ImageTests) ... ERROR
+test_changed_base_unit_refused (test_purchase_stop.StopTests.test_changed_base_unit_refused) ... ok
+test_changed_effective_command_or_extra_dropin_refused (test_purchase_stop.StopTests.test_changed_effective_command_or_extra_dropin_refused) ... ok
+test_changed_lease_refuses_before_stop (test_purchase_stop.StopTests.test_changed_lease_refuses_before_stop) ... ok
+test_close_gate_removes_only_valid_open_record (test_purchase_stop.StopTests.test_close_gate_removes_only_valid_open_record) ... ok
+test_damaged_public_file_refuses_before_intent (test_purchase_stop.StopTests.test_damaged_public_file_refuses_before_intent) ... ok
+test_full_runtime_and_single_stop_with_resume (test_purchase_stop.StopTests.test_full_runtime_and_single_stop_with_resume) ... ok
+test_lost_stop_reply_is_observed_without_redispatch (test_purchase_stop.StopTests.test_lost_stop_reply_is_observed_without_redispatch) ... ok
+test_original_window_cannot_reset_or_survive_reboot (test_purchase_stop.StopTests.test_original_window_cannot_reset_or_survive_reboot) ... ok
+test_purchase_flow_uses_current_stop_checks_before_any_backup (test_purchase_stop.StopTests.test_purchase_flow_uses_current_stop_checks_before_any_backup) ... ok
+test_runtime_residuals_jobs_pids_and_restart_refused (test_purchase_stop.StopTests.test_runtime_residuals_jobs_pids_and_restart_refused) ... ok
+test_scope_changes_and_other_writers_refused (test_purchase_stop.StopTests.test_scope_changes_and_other_writers_refused) ... ok
+test_unknown_dispatch_is_not_retried (test_purchase_stop.StopTests.test_unknown_dispatch_is_not_retried) ... ok
+
+======================================================================
+ERROR: setUpClass (test_purchase_image.ImageTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_image.py", line 28, in setUpClass
+    cls.folder = tempfile.TemporaryDirectory(dir=ROOT / '.tmp')
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/tempfile.py", line 886, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/tempfile.py", line 384, in mkdtemp
+    _os.mkdir(file, 0o700)
+OSError: [Errno 30] Read-only file system: '/work/.tmp/tmp4dsrmu_e'
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.246s
+
+FAILED (errors=1)
