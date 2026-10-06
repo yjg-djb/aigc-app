@@ -36,7 +36,7 @@ def require(ok):
 
 class PurchaseSwitch:
     def __init__(self, current, journal, plan, *, receipt_raw, receipt_sha256, web_read,
-                 manifest_sha256, guard, released, credentials=None, ready=None, purchase_readback=None):
+                 manifest_sha256, guard, released, credentials=None, ready=None, purchase_readback=None, completion_window=None):
         require(journal.C is current.C and H.plan_sha(plan) == journal.plan_sha
                 and plan['executionId'] == R.ID and H.B.valid_hash(manifest_sha256))
         require(all(callable(fn) for fn in (web_read, guard, released)))
@@ -55,6 +55,7 @@ class PurchaseSwitch:
         self.U, self.B = R.algorithm('unit-switch'), R.algorithm('runtime-binding')
         self.U.BEFORE, self.U.AFTER, self.U.AUTHORITY = D.BEFORE, D.AFTER, R.AUTHORITY
         self.binding = self.B.RuntimeBinding(self.C, None, self.U)
+        self.completion_window = completion_window
         self.clock = R.algorithm('proof-window')
         self.stop_path = self.C.PRIVATE / 'purchase-stop-intent.json'
         self.retirement_path = self.C.PRIVATE / 'purchase-database-retirement.json'
@@ -124,6 +125,14 @@ class PurchaseSwitch:
         I.verify_successor(parent,image,{'imageManifestSha256':D.IMAGE_MANIFEST})
         return True
 
+    def check_window(self, action):
+        if self.completion_window is not None:
+            require(self.completion_window.check(self.stop, action) is True)
+        else:
+            elapsed = self.clock.elapsed(self.stop['started'], self.clock.clock())
+            require(action == 'stop' or elapsed < self.stop['windowSeconds'])
+        return True
+
     def check(self, action):
         require(action in ('select','start','stop') and os.geteuid() == 0)
         require(H.plan_sha(self.plan) == self.journal.plan_sha)
@@ -131,16 +140,12 @@ class PurchaseSwitch:
                 dict(planSha256=self.journal.plan_sha,stage='purchase-complete'))
         require(json.loads(self.C.read(self.stop_path,mode=0o400)) == self.stop
                 and json.loads(self.C.read(self.retirement_path,mode=0o400)) == self.retirement)
-        elapsed = self.clock.elapsed(self.stop['started'],self.clock.clock())
-        # Expiry cannot renew start. Owned forward stop still needs action-specific
-        # authorization/backup/ownership checks from the sealed host guard.
-        require(action == 'stop' or elapsed < self.stop['windowSeconds'])
+        self.check_window(action)
         if self.exists(self.intent):
             require(self.C.read(self.intent,mode=0o400) == self.C.canonical(self.record))
         self.closed(); self.delivery(); self.binding.baseline_units()
         require(self.guard(action,copy.deepcopy(self.plan),copy.deepcopy(self.record)) is True)
-        elapsed = self.clock.elapsed(self.stop['started'],self.clock.clock())
-        require(action == 'stop' or elapsed < self.stop['windowSeconds'])
+        self.check_window(action)
         self.closed()
         require(self.journal.assert_lease() is True)
         return True

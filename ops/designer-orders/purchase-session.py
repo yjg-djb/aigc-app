@@ -43,7 +43,7 @@ class PurchaseSession:
     def __init__(self, common, progress, scope, *, baseline_sha256, baseline_revision,
                  baseline_phase, configuration_sha256, source_directory, verify_sources,
                  authorize, environment, other_writers, previous_worker, window_seconds=1800,
-                 host_inputs=None, report=None):
+                 host_inputs=None, report=None, completion_window=None):
         require(F.B.valid_hash(configuration_sha256) and type(window_seconds) is int
                 and 0 < window_seconds <= 1800)
         require(isinstance(source_directory, str) and Path(source_directory).is_absolute()
@@ -64,9 +64,10 @@ class PurchaseSession:
         self.directory, self.verify_sources = source_directory, verify_sources
         self.authorize, self.environment, self.previous_worker = authorize, environment, previous_worker
         self.window = window_seconds
+        self.completion_window = completion_window
         self.runtime = S.R.CurrentRuntime(common)
         self.stop = S.PurchaseStop(self.runtime, scope, lease=self.assert_lease,
-                                  authorize=authorize, other_writers=other_writers)
+                                  authorize=authorize, other_writers=other_writers, completion_window=completion_window)
         self.path = common.PRIVATE / 'purchase-session.json'
         self.record = dict(format='ido-purchase-session-v1', scope=self.scope, baseline=self.baseline,
             configurationSha256=configuration_sha256, sourceDirectory=source_directory, windowSeconds=window_seconds)
@@ -143,6 +144,7 @@ class PurchaseSession:
             require(self.stop.guard() == intent)
 
     def prepare(self, backup_module, host_key, attachment, credentials):
+        require(self.completion_window is None)
         require(not self.exists(self.C.PRIVATE / 'purchase-database-retirement.json')
                 and not self.exists(self.C.PRIVATE / 'purchase-switch.json'))
         require(callable(attachment) and callable(credentials)
@@ -219,7 +221,7 @@ class PurchaseSession:
             resources.close()
 
     def run(self, backup_module, host_key, attachment, credentials, *, recover=False):
-        require(type(recover) is bool)
+        require(self.completion_window is None and type(recover) is bool)
         # Explicit recovery must never fall through to a fresh stop or install.
         if recover:
             require(self.flow is not None and self.flow.frozen() is not None

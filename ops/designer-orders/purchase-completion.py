@@ -43,14 +43,15 @@ class PurchaseCompletion:
         self.stop=session.read(session.stop.intent)
         self.switch=S.PurchaseSwitch(session.runtime,self.journal,self.plan,
             receipt_raw=receipt_raw,receipt_sha256=receipt_sha256,web_read=web_read,
-            manifest_sha256=manifest_sha256,guard=self.guard,released=self.released,credentials=credentials)
+            manifest_sha256=manifest_sha256,guard=self.guard,released=self.released,credentials=credentials,
+            completion_window=getattr(session,'completion_window',None))
         if host_inputs is not None:
             self.phase_boundary=PH.PhaseBoundary(session,host_inputs,self.switch)
             self.environment,self.other_writers=self.phase_boundary.environment,self.phase_boundary.writers
         self.base()
         runtime,files=session.runtime.public_files()
         launcher='release/'+S.R.ID+'/service-start.sh'
-        self.resources=P.PurchaseDatabaseTakeover(self.C,session,self.stopped_boundary,self.base,
+        self.resources=P.PurchaseDatabaseTakeover(self.C,session,self.stopped_boundary,self.read_boundary,
             runtime['template'],str(S.R.ROOT/launcher),S.R.sha(files[launcher]),
             P.F.B.digest({'format':'ido-designer-backup-scope-v1',**self.flow.scope}),forbidden,forbidden)
         self.handoff=self.resources.reopen()  # Original claims only; no live start.
@@ -59,15 +60,15 @@ class PurchaseCompletion:
         source=dict(containerId=binding['containerId'],image=binding['image'],
                     user=env['POSTGRES_USER'],database=env['POSTGRES_DB'])
         self.worker=P.F.W.PurchaseWorker(self.C,self.journal,self.plan,source,session.directory,
-                                        session.verify_sources,self.base)
+                                        session.verify_sources,self.read_boundary)
         self.worker.binding=session.read(self.worker.path('binding'))
         engine=P.F.E.BackupEngine(self.C,backup_module,self.flow.scope,self.resources.scope_sha,
                                  self.backup_boundary,forbidden,host_key)
         self.backup=P.F.H.backup_evidence(self.C,self.flow.scope,self.backup_boundary,forbidden,engine.verify_restore)
         self.guard(action,self.plan,self.switch.record)
 
-    def base(self):
-        """Immutable original boundary, without asking new units to be old ones."""
+    def read_boundary(self):
+        """Live immutable checks inside a read pass; never an action authorization."""
         s=self.session
         require(self.action in ('select','start','stop') and self.journal.assert_lease() is True)
         require(s.read(s.path)==s.record and self.flow.frozen()==self.frozen)
@@ -78,27 +79,29 @@ class PurchaseCompletion:
                 and self.flow.scope=={**s.scope,'stopIntentSha256':P.F.B.digest(self.stop)})
         require(s.read(s.stop.dispatch)==dict(format='ido-purchase-stop-dispatch-v1',
                                             stopIntentSha256=P.F.B.digest(self.stop)))
-        elapsed=self.switch.clock.elapsed(self.stop['started'],self.switch.clock.clock())
-        require(self.action=='stop' or elapsed<self.stop['windowSeconds'])
+        require(self.switch.check_window(self.action) is True)
         require(self.switch.closed() is True and s.verify_sources() is True)
+        return True
+
+    def base(self):
+        self.read_boundary()
         # These providers must inspect the phase's actual host facts, not call
         # old-only session.preflight or reuse booleans from a JSON receipt.
         args=(self.action,copy.deepcopy(self.plan),copy.deepcopy(self.switch.record))
         require(self.authorize(*args) is True and self.environment(*args) is True
                 and self.other_writers(*args) is True)
-        elapsed=self.switch.clock.elapsed(self.stop['started'],self.switch.clock.clock())
-        require(self.action=='stop' or elapsed<self.stop['windowSeconds'])
-        require(self.journal.assert_lease() is True and self.switch.closed() is True)
+        require(self.switch.check_window(self.action) is True)
+        require(self.read_boundary() is True)
         return True
 
     def backup_boundary(self,scope):
         require(scope==self.flow.scope)
-        return self.base()
+        return self.read_boundary()
 
     def stopped_boundary(self):
-        self.base()
+        self.read_boundary()
         require(self.switch.stopped() is True)
-        self.base()
+        self.read_boundary()
         return True
 
     def guard(self,action,plan,record):
@@ -113,6 +116,9 @@ class PurchaseCompletion:
         require(self.session.read(self.C.PRIVATE/'purchase-database-retirement.json')==expected
                 and self.switch.retirement==expected)
         require(P.R.stopped_installer(self.worker) is True)
+        if getattr(self.session,'completion_window',None) is not None:
+            state=P.R.W.container_state(self.C,self.worker.binding)
+            require(state['ExitCode']==0 and state['OOMKilled'] is False and state['Error']=='')
         # Retirement records prove prior intent, not that removal finished.
         for binding in bindings.values():
             require(not self.C.docker(['container','ls','-aq','--no-trunc','--filter',
@@ -126,7 +132,9 @@ class PurchaseCompletion:
         # Called only before selection/start. Once ready, runtime owns the volumes.
         self.guard('select',self.plan,self.switch.record)
         require(P.R.stopped_worker(self.worker) is True)
-        return self.handoff.verify_released()
+        require(self.handoff.verify_released() is True)
+        self.guard('select',self.plan,self.switch.record)
+        return True
 
     def finish(self,*,stop=False):
         require(type(stop) is bool)

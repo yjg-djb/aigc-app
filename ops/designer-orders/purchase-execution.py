@@ -26,9 +26,10 @@ def require(ok,code='PURCHASE_EXECUTION_REFUSED'):
     if ok is not True:raise ValueError(code)
 
 
-def execute(common,verify_sources,source_directory,backup,*,mode,report=None):
-    require(mode in ('apply','resume','recover-install','stop') and callable(verify_sources)
+def execute(common,verify_sources,source_directory,backup,*,mode,report=None,completion_controller_sha=None):
+    require(mode in ('apply','resume','recover-install','stop','complete-installed') and callable(verify_sources)
             and verify_sources() is True)
+    require((completion_controller_sha is not None)==(mode=='complete-installed'))
     require(report is None or callable(report))
     report = report if report is not None else lambda stage: None
     report('verify-host-inputs')
@@ -54,11 +55,15 @@ def execute(common,verify_sources,source_directory,backup,*,mode,report=None):
             require((image,source,configuration)==(I.IMAGE,I.D.SOURCE,I.CONFIGURATION))
             require(context.delivery() is True and context.runtime.configuration()==I.CONFIGURATION)
             return True
+        window=None
+        if mode=='complete-installed':
+            report('verify-committed-purchase-and-bind-completion-window')
+            window=load('purchase-completion-window').CompletionWindow(context,source_directory,completion_controller_sha)
         session=P.PurchaseSession(common,context.progress,scope,**I.BASELINE,
             configuration_sha256=I.CONFIGURATION,source_directory=source_directory,verify_sources=verify_sources,
             authorize=authorization,environment=environment,other_writers=None,
             previous_worker=lambda selected:selected=={**scope,'stopIntentSha256':P.F.B.digest(session.read(session.stop.intent))}
-                and context.previous_workers(),host_inputs=context,report=report)
+                and context.previous_workers(),host_inputs=context,report=report,completion_window=window)
         require(context.delivery() is True)
         gate=I.R.module('execution_gate',context.files['runtime/linux-admission.py'],
                       Path(I.D.AFTER)/'runtime/linux-admission.py')
@@ -88,6 +93,21 @@ def execute(common,verify_sources,source_directory,backup,*,mode,report=None):
             report('check-purchase-service-and-open-access')
             return A.Admission(session,context,completion.switch).open(completion)
         report('verify-prepared-runtime')
+        if mode=='complete-installed':
+            # No call to complete()/run()/prepare()/install() on this path.
+            require(window is not None and session.flow is not None)
+            frozen=session.flow.frozen()
+            require(session.flow.journal(frozen).read()==dict(planSha256=frozen['planSha256'],stage='purchase-complete'))
+            if not session.exists(common.PRIVATE/'purchase-switch.json'):
+                load('purchase-forward-retirement').retire(session,backup,host_key,context.credentials)
+            report('verify-installed-purchase-service-switch')
+            completion=F.PurchaseCompletion(session,backup,host_key,context.credentials,
+                receipt_raw=context.receipt,receipt_sha256=I.RECEIPT_SHA,web_read=context.web_read,
+                manifest_sha256=I.MANIFEST,authorize=phase_authorization,
+                environment=None,other_writers=None,host_inputs=context)
+            report('start-and-check-installed-purchase-service')
+            require(completion.finish()['status']=='purchase-ready-closed')
+            return ready(completion)
         return F.complete(session,backup,host_key,start.Attachment,context.credentials,
             recover_install=mode=='recover-install',stop=mode=='stop',receipt_raw=context.receipt,
             receipt_sha256=I.RECEIPT_SHA,web_read=context.web_read,manifest_sha256=I.MANIFEST,

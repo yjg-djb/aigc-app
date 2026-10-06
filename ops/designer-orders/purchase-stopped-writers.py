@@ -141,7 +141,7 @@ class StoppedWriters:
                     and self.session is s and scope==s.flow.scope and s.verify_sources() is True)
             require(s.read(s.stop.intent)==record and s.read(s.stop.dispatch)==dict(
                 format='ido-purchase-stop-dispatch-v1',stopIntentSha256=P.F.B.digest(record)))
-            require(s.stop.clock.elapsed(record['started'],s.stop.clock.clock())<record['windowSeconds'])
+            require(s.stop.check_window(record) is True)
             require(self.gate.verify() is False and s.runtime.gate.verify() is False)
             return True
         read_guard()
