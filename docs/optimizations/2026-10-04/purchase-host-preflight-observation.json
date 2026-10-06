@@ -1,0 +1,40 @@
+{
+  "evidenceSource": "user-terminal-screenshot",
+  "screenshot": "codex-clipboard-b7c12edc-60df-4551-b88c-b24a22a529c3.png",
+  "screenshotSha256": "cda17eb1446c435442251df55450b7b6c38c238c81df1f50e29f982d7ffea241",
+  "independentHostVerification": false,
+  "reported": {
+    "allWritersVerified": false,
+    "businessFlowsTested": false,
+    "completedChecks": [
+      "host-and-existing-lock",
+      "current-files-and-effective-units",
+      "prepared-runtime-and-image",
+      "current-service-health"
+    ],
+    "configurationSha256": "d6c7cc5f3fd929198f20a6dd065f14b41335795f502777d175c868c5e1135d30",
+    "databaseWrites": 0,
+    "executionReady": false,
+    "image": "sha256:f9a4b4ed8842d9d26006b62e96c9ea105159ff3b4372275184d5fd8281ea00f0",
+    "maintenanceBaselineAdopted": false,
+    "mobileBuilds": 0,
+    "observedBaseline": {
+      "manifestSha256": "42621ca16cab90f42dffc209cb01f3891f897e74ae89ef5181086d37e8572269",
+      "phase": "opened",
+      "reviewedForExecution": false,
+      "revision": 287,
+      "sha256": "19b39391f546e8fa4fd9dfd828f0ef6dfa13bd8ecec383f08a5c97426ba09081"
+    },
+    "preparedManifestSha256": "dc2c1518599332d4fc7fa2145244bb6a9f77e7842ac58acd6f90d26376648f48",
+    "servicesStarted": 0,
+    "servicesStopped": 0,
+    "sourceCommit": "c25ff266f9b0ce2b828f9c2fd4d6643a86b14010",
+    "stage": "complete",
+    "status": "purchase-host-preflight-observed"
+  },
+  "localCrossCheck": {
+    "configurationDigestRecomputedFromFixedUnitSources": true,
+    "privateProgressBytesAvailableLocally": false,
+    "databaseOrServiceMutationPerformed": false
+  }
+}
