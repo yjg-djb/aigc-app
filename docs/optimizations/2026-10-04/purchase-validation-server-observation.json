@@ -1,0 +1,35 @@
+{
+  "evidenceType": "user-provided-terminal-screenshot",
+  "evidenceFile": "codex-clipboard-ae34e005-5475-4a2e-a1c0-1619ca37003d.png",
+  "evidenceSha256": "6e7b9aa44ccae6df1cfc1689251f0dec1bf99348efa896a21439f8424e142a50",
+  "directServerCheckByAssistant": false,
+  "absoluteObservationTimeShown": false,
+  "unit": "ido-purchase-live-validation-058bd0cf8f00.service",
+  "systemd": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead"
+  },
+  "completion": {
+    "admissionOpened": true,
+    "automaticRetry": false,
+    "businessFlowsTested": false,
+    "elapsedSeconds": 514,
+    "imagesBuilt": 0,
+    "installationRerun": false,
+    "mobileBuilds": 0,
+    "originalRecordsPreserved": true,
+    "originalWindowRenewed": false,
+    "paymentTested": false,
+    "purchaseSchemaVerifiedBeforeOpening": true,
+    "releaseReady": false,
+    "runtimeDirectory": "/srv/ido-mobile-candidate-v1/purchase-edge-repair-20261006-v1",
+    "runtimeSelectionRerun": false,
+    "servicesHealthy": true,
+    "sourceCommit": "058bd0cf8f00727c1d420069b295fa0a60eb60c2",
+    "stage": "complete",
+    "status": "purchase-service-live",
+    "volumesRemoved": false
+  }
+}

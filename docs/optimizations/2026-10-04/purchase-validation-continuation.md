@@ -39,4 +39,16 @@ Docker/systemd、HTTP/SQL传输、HostInputs和凭据是明确的隔离测试输
 
 最终包审计已通过：原100个控制器源文件逐字节不变，现有90个runtime文件摘要匹配，owner revision3235的完整规范化内容重建摘要与截图一致；completion/admission均装入新PhaseBoundary。损坏的补丁会在装载前被拒绝。只读查询文件不含启动命令，启动文件包含压缩和解压两层摘要校验及唯一unit/目录，重复执行拒绝。
 
-测试命令：`python3 -B -m unittest test_purchase_live_validation -v`（6/6）；`python3 -B tests/ops/verify_purchase_validation_artifact.py /delivery /completion /edge`（通过）。均运行于无网络、源码/交付目录只读的临时Linux容器。服务端执行和付款测试均为false，不因本地审计改变。
+测试命令：`python3 -B -m unittest test_purchase_live_validation -v`（6/6）；`python3 -B tests/ops/verify_purchase_validation_artifact.py /delivery /completion /edge`（通过）。均运行于无网络、源码/交付目录只读的临时Linux容器。交付生成时服务端执行和付款测试均为false，不因本地审计改变。
+
+## 用户回传：本次恢复完成
+
+用户随后回传本次任务的服务器终端截图，源码提交仍为 `058bd0cf8f00727c1d420069b295fa0a60eb60c2`。任务 `ido-purchase-live-validation-058bd0cf8f00.service` 为 `Result=success`、`ExecMainStatus=0`、`inactive/dead`：这是一次性接续任务正常退出，不是业务主服务停止的证据。
+
+最终日志为 `stage=complete`、`status=purchase-service-live`，耗时514秒；`admissionOpened=true`、`servicesHealthy=true`、`purchaseSchemaVerifiedBeforeOpening=true`。这份回传确认本次恢复已完成，不再需要上传或运行新的恢复入口。此结论来自用户提供的服务器日志截图，助手未直连服务器复核。
+
+`originalRecordsPreserved=true`、`volumesRemoved=false`、`installationRerun=false`、`runtimeSelectionRerun=false`、`originalWindowRenewed=false`；没有重跑迁移、人工重新选择运行目录或刷新旧期限。`imagesBuilt=0`、`mobileBuilds=0`、`paymentTested=false`、`businessFlowsTested=false`、`releaseReady=false`。健康/结构检查完成不能替代完整业务、支付和APP真机验收。
+
+旧压缩包/启动文件继续作为历史证据及依赖保留，当前接续入口标记“已成功执行，不要重跑”。原 `handoff.json` 保留交付时内容，新的执行观察另存为 [purchase-validation-server-observation.json](purchase-validation-server-observation.json)。暂不删除服务器记录、备份、旧源码或运行目录。
+
+证据附件：`codex-clipboard-ae34e005-5475-4a2e-a1c0-1619ca37003d.png`，SHA256 `6e7b9aa44ccae6df1cfc1689251f0dec1bf99348efa896a21439f8424e142a50`。截图未显示本次查询绝对时间，不据此推断长期可用性。
