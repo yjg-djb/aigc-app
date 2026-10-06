@@ -112,6 +112,12 @@ class PhaseBoundary:
     def writers(self,action,plan,record):
         self.base(action,plan,record)
         require(self.inputs.previous_workers() is True)
+        self.inventory(action,plan,record)
+        return self.base(action,plan,record)
+
+    def inventory(self,action,plan,record):
+        """Read-only inventory; callers separately enforce closed/open admission."""
+        require(action in ('select','start','stop') and plan==self.switch.plan and record==self.switch.record)
         s=self.switch;state=s.reader.read();started=s.receipt('start')
         if not started or state['status']=='stopped':require(s.stopped() is True)
         else:
@@ -174,4 +180,4 @@ class PhaseBoundary:
         require(readers<=1 and set(self.ids('container'))==set(before)
                 and set(self.ids('network'))==set(network_ids) and s.reader.read()==state,
                 'PURCHASE_SUCCESSOR_INVENTORY_CHANGED')
-        return self.base(action,plan,record)
+        return True

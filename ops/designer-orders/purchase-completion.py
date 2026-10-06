@@ -136,9 +136,10 @@ class PurchaseCompletion:
         return self.switch.start()  # Existing dispatch is observation only.
 
 
-def complete(session,backup_module,host_key,attachment,credentials,*,recover_install=False,stop=False,**options):
+def complete(session,backup_module,host_key,attachment,credentials,*,recover_install=False,stop=False,on_ready=None,**options):
     """Single ordered callable; no implicit recovery of uncertain installation."""
     require(type(recover_install) is bool and type(stop) is bool and not (stop and recover_install))
+    require(on_ready is None or (callable(on_ready) and not stop))
     required={'receipt_raw','receipt_sha256','web_read','manifest_sha256','authorize','environment','other_writers'}
     require(set(options) in (required,required|{'host_inputs'}))
     require(all(callable(fn) for fn in (attachment,credentials,options['web_read'],options['authorize'])))
@@ -162,4 +163,8 @@ def complete(session,backup_module,host_key,attachment,credentials,*,recover_ins
     else:
         require(not recover_install)
     completion=PurchaseCompletion(session,backup_module,host_key,credentials,**options,action='stop' if stop else 'start')
-    return completion.finish(stop=stop)
+    result=completion.finish(stop=stop)
+    if on_ready is not None:
+        require(result['status']=='purchase-ready-closed')
+        return on_ready(completion)
+    return result
