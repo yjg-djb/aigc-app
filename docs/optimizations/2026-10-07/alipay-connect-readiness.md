@@ -26,7 +26,7 @@
 - 客户端支付宝 action/adapter/handoff/runtime/订单确认及路由装配 181 项通过。
 - 支付宝订单签名、通知验签、查单、退款业务/命令及 runtime 11 文件、418 项通过。
 - 现有主包支付组件装配 2 项通过；使用历史时钟和明确原生替身，仅验证代码行为，不授予当前候选准入。
-- 新建本机临时 PostgreSQL + loopback HTTP 的 36 项通过，包含真实 SQL、交易事务、重复通知、未知退款恢复和唯一结算；支付渠道为合成实现。测试容器结束后已删除，未操作云数据库。见 [执行回执](alipay-connect-evidence/postgres-result.json) 和 [日志](alipay-connect-evidence/postgres.log)。
+- 新建本机临时 PostgreSQL + loopback HTTP 的 36 项通过，包含真实 SQL、交易事务、重复通知、未知退款恢复和唯一结算；支付渠道为合成实现。测试容器结束后已删除，未操作云数据库。见 [执行回执](alipay-connect-evidence/postgres-result.json) 和 [日志](alipay-connect-evidence/postgres.txt)。
 - 主包和 Spike 的 TypeScript 检查、修改文件的 ESLint 通过。
 - 原生历史文件 8/8 与冻结审核摘要相符，见 [源码复核](alipay-connect-evidence/native-source-audit.json)。没有把文件复制回主包。
 - 独立工程 iOS Development / release-evidence 配置内省及真实 autolinking 通过，模块和 AppDelegate subscriber 均识别；主包仍排除该模块。未运行 Xcode、pod install 或构建 IPA。
