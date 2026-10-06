@@ -1,0 +1,90 @@
+{
+  "phase": 71,
+  "sourceCommit": "377af84954b8fa9a504b1cc72a719fd86efde6b7",
+  "baselineCommit": "6c167c22dcbb47bd4040e9b62d1e8bcc7af93707",
+  "checkpoint": "checkpoint/uiux-42-phase71-20261006",
+  "finalTestsPassed": 63,
+  "newTestsPassed": 13,
+  "regressionTestsPassed": 50,
+  "runs": [
+    {
+      "log": "completion-initial.log",
+      "tests": 12,
+      "errors": 9,
+      "exitCode": 1,
+      "reason": "Fixture read lacked real bounded-read signature"
+    },
+    {
+      "log": "completion-second.log",
+      "testsPassed": 12,
+      "exitCode": 0
+    },
+    {
+      "log": "completion-regression-final.log",
+      "testsPassed": 63,
+      "exitCode": 0
+    }
+  ],
+  "checks": {
+    "pythonSyntaxFiles": 4,
+    "gitDiffCheck": true
+  },
+  "actual": [
+    "same original frozen plan/journal",
+    "phase-aware completion and recovery",
+    "protected local records",
+    "fixed runtime derivation and unit replacement",
+    "backup archive/receipt rereads",
+    "maintenance database claim reconstruction",
+    "existing nonroot transition regression"
+  ],
+  "simulated": [
+    "systemd",
+    "Docker metadata",
+    "HTTP/SQL results",
+    "host authorization/environment/other writers",
+    "formal image receipt",
+    "HMAC test cipher and synthetic host key",
+    "run/retire in orchestration order case",
+    "receipt-directory fsync in fixture"
+  ],
+  "files": {
+    "ops/designer-orders/purchase-completion.py": {
+      "bytes": 9156,
+      "sha256": "222e71746b6844d242b0e9399988f13d53d679b47c398351724ad2fb25cc9c8d"
+    },
+    "ops/designer-orders/purchase-session.py": {
+      "bytes": 11104,
+      "sha256": "2a7198668dd6c3f7acff4f53cee1b06ba2efdef26dd1b4524f3c2720e5500c3a"
+    },
+    "ops/designer-orders/purchase-retirement.py": {
+      "bytes": 6263,
+      "sha256": "ceabaabf6f8e262c5f43b4c3cf86040e7f875b32c0ab221bdeeb5cf80f54c4f4"
+    },
+    "tests/ops/test_purchase_completion.py": {
+      "bytes": 17531,
+      "sha256": "dc6467319555d93f8ed4a490d75f92519838df380b4e17727a657bae458b4d46"
+    },
+    "docs/optimizations/2026-10-04/phase71-evidence/completion-initial.log": {
+      "bytes": 20578,
+      "sha256": "02764d0c232449425977b22228b8cbe03e36140e5b1f9f860fb9f20403355627"
+    },
+    "docs/optimizations/2026-10-04/phase71-evidence/completion-regression-final.log": {
+      "bytes": 10061,
+      "sha256": "819b5767cd22e6d0f0dc43db0b0563c405c88b55f5fd3d080f1b51373327a4cd"
+    },
+    "docs/optimizations/2026-10-04/phase71-evidence/completion-second.log": {
+      "bytes": 2067,
+      "sha256": "f971cc9cb0f4bb8ed4975604505bf19bd4fcdb562e3f6dc5306964b857a8f73e"
+    }
+  },
+  "completionCompositionIntegrated": true,
+  "sealedHostLoaderIntegrated": false,
+  "liveProvidersComplete": false,
+  "formalImageReceiptAvailable": false,
+  "deploymentReady": false,
+  "businessFlowsTested": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "serverActions": 0
+}

@@ -1,0 +1,269 @@
+test_actual_session_constructor_rebinds_after_selection (test_purchase_completion.CompletionTests.test_actual_session_constructor_rebinds_after_selection) ... ERROR
+test_archive_tamper_and_leftover_restore_block_selection (test_purchase_completion.CompletionTests.test_archive_tamper_and_leftover_restore_block_selection) ... ERROR
+test_expired_original_window_allows_only_explicit_owned_stop (test_purchase_completion.CompletionTests.test_expired_original_window_allows_only_explicit_owned_stop) ... ERROR
+test_failed_health_uses_same_guard_to_stop_without_restart (test_purchase_completion.CompletionTests.test_failed_health_uses_same_guard_to_stop_without_restart) ... ERROR
+test_finish_and_resume_reuses_plan_backup_and_dispatch (test_purchase_completion.CompletionTests.test_finish_and_resume_reuses_plan_backup_and_dispatch) ... ERROR
+test_foreign_or_changed_original_claims_refused (test_purchase_completion.CompletionTests.test_foreign_or_changed_original_claims_refused) ... ok
+test_live_installer_or_remaining_database_blocks_switch (test_purchase_completion.CompletionTests.test_live_installer_or_remaining_database_blocks_switch) ... ERROR
+test_orchestrator_orders_install_retirement_and_switch (test_purchase_completion.CompletionTests.test_orchestrator_orders_install_retirement_and_switch) ... ERROR
+test_orchestrator_resume_skips_old_session_and_observes_existing_start (test_purchase_completion.CompletionTests.test_orchestrator_resume_skips_old_session_and_observes_existing_start) ... ERROR
+test_partial_selection_resumes_using_stage_guard (test_purchase_completion.CompletionTests.test_partial_selection_resumes_using_stage_guard) ... ERROR
+test_prepared_target_mismatch_blocks_session_before_stop (test_purchase_completion.CompletionTests.test_prepared_target_mismatch_blocks_session_before_stop) ... ok
+test_providers_and_sources_refuse_without_mutation (test_purchase_completion.CompletionTests.test_providers_and_sources_refuse_without_mutation) ... ok
+
+======================================================================
+ERROR: test_actual_session_constructor_rebinds_after_selection (test_purchase_completion.CompletionTests.test_actual_session_constructor_rebinds_after_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 237, in test_actual_session_constructor_rebinds_after_selection
+    self.completion().finish()
+    ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_archive_tamper_and_leftover_restore_block_selection (test_purchase_completion.CompletionTests.test_archive_tamper_and_leftover_restore_block_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 175, in test_archive_tamper_and_leftover_restore_block_selection
+    with self.assertRaises(ValueError):self.completion()
+                                       ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_expired_original_window_allows_only_explicit_owned_stop (test_purchase_completion.CompletionTests.test_expired_original_window_allows_only_explicit_owned_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 207, in test_expired_original_window_allows_only_explicit_owned_stop
+    self.completion().finish();self.now.update(uptime=1901,wall=2801)
+    ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_failed_health_uses_same_guard_to_stop_without_restart (test_purchase_completion.CompletionTests.test_failed_health_uses_same_guard_to_stop_without_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 219, in test_failed_health_uses_same_guard_to_stop_without_restart
+    with self.assertRaisesRegex(RuntimeError,'CANDIDATE_STOPPED'):self.completion().finish()
+                                                                  ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_finish_and_resume_reuses_plan_backup_and_dispatch (test_purchase_completion.CompletionTests.test_finish_and_resume_reuses_plan_backup_and_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 167, in test_finish_and_resume_reuses_plan_backup_and_dispatch
+    value=self.completion();result=value.finish();revision=self.current['revision']
+          ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_live_installer_or_remaining_database_blocks_switch (test_purchase_completion.CompletionTests.test_live_installer_or_remaining_database_blocks_switch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 196, in test_live_installer_or_remaining_database_blocks_switch
+    with self.assertRaises(ValueError):self.completion().finish()
+                                       ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_orchestrator_orders_install_retirement_and_switch (test_purchase_completion.CompletionTests.test_orchestrator_orders_install_retirement_and_switch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 265, in test_orchestrator_orders_install_retirement_and_switch
+    result=M.complete(self.session,self.backup_module,self.host_key,lambda _:None,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 158, in complete
+    completion=PurchaseCompletion(session,backup_module,host_key,credentials,**options,action='stop' if stop else 'start')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_orchestrator_resume_skips_old_session_and_observes_existing_start (test_purchase_completion.CompletionTests.test_orchestrator_resume_skips_old_session_and_observes_existing_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 224, in test_orchestrator_resume_skips_old_session_and_observes_existing_start
+    self.completion().finish()
+    ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+======================================================================
+ERROR: test_partial_selection_resumes_using_stage_guard (test_purchase_completion.CompletionTests.test_partial_selection_resumes_using_stage_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/ops/test_purchase_completion.py", line 251, in test_partial_selection_resumes_using_stage_guard
+    value=self.completion()
+          ^^^^^^^^^^^^^^^^^
+  File "/work/tests/ops/test_purchase_completion.py", line 162, in completion
+    return M.PurchaseCompletion(self.session,self.backup_module,self.host_key,lambda:None,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/purchase-completion.py", line 63, in __init__
+    self.guard(action,self.plan,self.switch.record)
+  File "/work/ops/designer-orders/purchase-completion.py", line 116, in guard
+    require(self.backup.verify(self.plan['backupSha256'])==dict(backupSha256=self.plan['backupSha256'],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup.py", line 74, in verify
+    self.check_receipt(receipt)
+  File "/work/ops/designer-orders/maintenance-backup.py", line 64, in check_receipt
+    require(self.verify_restore(copy.deepcopy(receipt)) is True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 147, in verify_restore
+    key = self.key(folder)
+          ^^^^^^^^^^^^^^^^
+  File "/work/ops/designer-orders/maintenance-backup-engine.py", line 136, in key
+    key = self.host_key.decrypt(self.C.read(folder / 'key.credential', 16384, mode=0o400))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SwitchTests.setUp.<locals>.read() got multiple values for argument 'mode'
+
+----------------------------------------------------------------------
+Ran 12 tests in 6.684s
+
+FAILED (errors=9)

@@ -39,3 +39,5 @@
 第六十四批增加 `PurchaseFlow`，接入顺序是先由当前版本的宿主关闭入口并完成停写，传入含原 stopIntentSha256 的六字段 scope 和预先审核的 Progress 基线，调用 `prepare(resources, backup_module, host_key)`，然后 `install(source_directory, verify_sources, credentials)`。prepare 绑定同一个 DatabaseTakeover 的 C、Progress 和 scope_sha；首次 ensure、冻结后仅 reopen，真实 BackupEngine/BackupEvidence 生产及复验备份。install 内部连好 PurchaseEvidence、PurchaseWorker 和 PurchaseReadback。
 
 该类的 stopped(scope) 必须核验原停写记录、原维护窗口、实际生效 units、关闭的入口和所有写入者；environment(image, delivery, configuration) 必须验证实际文件／镜像／生效配置；previous_worker(scope) 必须排除未回收的旧执行进程，只能识别排他锁下确切绑定的当前执行进程。三个回调都没有生产默认实现，不能用 lambda true 作为现场接线。恢复模式不负责突破失效窗口或回收未停止的旧进程，须先经过独立受控清理。该组合没有服务切换／重开入口能力。详见[第六十四批](implementation-phase64.md)。
+
+第七十一批已增加 `purchase-completion.py` 的 `complete(session, backup_module, host_key, attachment, credentials, ...)`，将原安装／退出与新服务切换串联。切换后恢复不再调用旧配置检查，原计划、备份和启动记录保持绑定；启动前数据卷释放与启动后数据库只读检查分阶段执行。宿主仍须接入 `authorize/environment/other_writers(action, plan, switch_record)` 的真实检查（select/start/stop），固定来源加载入口尚未完成；不能以常量 true 代替。63项本地流程测试通过，未现场实施，详见[第七十一批记录](implementation-phase71.md)。
