@@ -16,6 +16,7 @@ TEMPLATE = '4cb1d0412351e957b7b6c5735eeb6d830d7c750271e98925fd000d8991f58f17'
 AUTHORITY = '646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946'
 SOURCE = '277bd84b02adfa2719cbadf9a448665c9f24b8bd'
 PINS = {
+    'database': '96d59151cb7cb253f1c4d500dee44878ea3f3db7a4a8abd5579245f49b002259',
     'runtime-binding': '44edb95333fa7525dc9aa3b7bc1922a3c88ac11693de8c4050ecf56b5741fc9f',
     'unit-switch': '8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea',
     'host': 'b6d35bf16b67de035a85f57846c0d0fcc6995c26ded2682f70a30dfa5e0674be',
@@ -121,6 +122,27 @@ class CurrentRuntime:
                     and (fields['ActiveState'], fields['SubState']) in (('inactive', 'dead'), ('failed', 'failed'))
                     and fields['Job'] == '' and fields['MainPID'] == fields['ControlPID'] == '0')
         require(self.health.verify_all_stopped() is True)
+        return True
+
+    def idle(self, guard):
+        """Read the existing eight activity counts from the bound live database.
+
+        Reuse the pinned read-only transaction, state/container binding and
+        strict result decoder; historical review/renewal queries are excluded.
+        This is a drain prerequisite, not proof that every writer is stopped.
+        """
+        require(callable(guard) and guard() is True)
+        runtime, _ = self.public_files()
+        database = algorithm('database')
+        database.AUTHORITY = AUTHORITY
+        class CurrentDatabase(database.Database):
+            def __init__(bound):
+                bound.C = self.C
+                bound.runtimes = {'current': {**runtime, 'state': self.reader.states['before']}}
+                bound.read_state, bound.guard = self.reader.read, guard
+                bound.allowed = {database.IDLE_SQL: 'json'}
+        require(CurrentDatabase().verify_idle(self.reader.read()) is True)
+        require(guard() is True)
         return True
 
     def close_admission(self):

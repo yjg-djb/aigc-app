@@ -83,8 +83,17 @@ class PurchaseStop:
         if self.dispatch.exists() or self.dispatch.is_symlink():
             require(self.read(self.dispatch) == claim)
         else:
+            def idle_guard():
+                self.guard()
+                return True
+            # Refuse before closing ingress when payments/jobs are already busy.
+            # Recheck after closure to catch work admitted during the first read.
+            require(self.runtime.idle(idle_guard) is True)
             require(self.runtime.close_admission() is True)
             self.guard()
+            require(self.runtime.gate.verify() is False)
+            require(self.runtime.idle(idle_guard) is True)
+            require(self.runtime.gate.verify() is False)
             # Persist before invoking systemd. Lost replies are observation-only.
             self.C.write_new(self.dispatch, B.canonical(claim), 0o400)
             require(self.read(self.dispatch) == claim)

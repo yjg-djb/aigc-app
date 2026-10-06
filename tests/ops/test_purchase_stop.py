@@ -73,6 +73,9 @@ class StopTests(unittest.TestCase):
             self.opened = False
             return True
         self.runtime.close_admission = close
+        # Composition tests simulate DB activity; dedicated tests below exercise
+        # the real pinned query/container/state algorithm with a Docker fixture.
+        self.runtime.idle = lambda guard: guard()
         self.units_root = self.root / 'systemd'
         self.units_root.mkdir()
         self.runtime.B.ROOT = self.units_root
@@ -148,6 +151,74 @@ class StopTests(unittest.TestCase):
         self.assertEqual(resumed.stop(),scope)
         self.assertEqual(self.stops,1)
         self.assertEqual(self.progress.value,self.initial)
+
+    def test_busy_database_before_or_after_gate_closure_never_stops(self):
+        self.stop.prepare()
+        observations=[]
+        def busy(guard):
+            self.assertTrue(guard()); observations.append(self.opened)
+            raise ValueError('BUSY_DATABASE')
+        self.runtime.idle=busy
+        with self.assertRaises(ValueError):self.stop.stop()
+        self.assertTrue(self.opened)
+        self.assertFalse(self.stop.dispatch.exists())
+        def raced(guard):
+            self.assertTrue(guard()); observations.append(self.opened)
+            if not self.opened:raise ValueError('BUSY_DATABASE')
+            return True
+        self.runtime.idle=raced
+        with self.assertRaises(ValueError):self.stop.stop()
+        self.assertFalse(self.opened)
+        self.assertFalse(self.stop.dispatch.exists())
+        self.assertEqual(self.stops,0)
+        self.assertEqual(observations,[True,True,False])
+
+    def test_idle_read_failure_or_gate_reopening_never_dispatches(self):
+        self.stop.prepare()
+        def unreadable(guard):raise TimeoutError('DATABASE_TIMEOUT')
+        self.runtime.idle=unreadable
+        with self.assertRaises(TimeoutError):self.stop.stop()
+        self.assertTrue(self.opened)
+        def reopened(guard):
+            self.assertTrue(guard());self.opened=True;return True
+        self.runtime.idle=reopened
+        with self.assertRaises(ValueError):self.stop.stop()
+        self.assertEqual(self.stops,0)
+        self.assertFalse(self.stop.dispatch.exists())
+
+    def test_real_idle_query_rejects_activity_bad_counts_and_changed_container(self):
+        database=S.R.algorithm('database')
+        identifier=self.current['resources']['container']['app-db']
+        runtime,_=self.runtime.public_files()
+        container=dict(Id=identifier,Image=runtime['template']['compose']['services']['app-db']['image'],
+            State=dict(Running=True,OOMKilled=False,StartedAt='fixed-start'),RestartCount=0,
+            Config=dict(Labels={'io.ido.mobile-candidate-deployment':S.R.ID,'io.ido.mobile-candidate-role':'app-db'}))
+        self.common.inspect=lambda kind,value:copy.deepcopy(container)
+        self.result=json.dumps({key:0 for key in database.IDLE_KEYS}).encode()
+        self.drift=False
+        def docker(args,payload,**options):
+            self.assertEqual(args,['exec','-i','--user','postgres',identifier,'psql','-X','--no-password',
+                '-h','/var/run/postgresql','-p','5432','-U','postgres','-d','ido_mobile_candidate_'+S.R.ID,
+                '-qAt','-v','ON_ERROR_STOP=1'])
+            self.assertEqual(payload,(database.PREFIX+database.IDLE_SQL+'\nROLLBACK;\n').encode())
+            if self.drift:container['RestartCount']+=1
+            return self.result
+        self.common.docker=docker
+        check=lambda:S.R.CurrentRuntime.idle(self.runtime,lambda:True)
+        self.assertTrue(check())
+        for key in database.IDLE_KEYS:
+            for count in (1,-1,False,'0',0.0):
+                with self.subTest(key=key,count=count):
+                    self.result=json.dumps({name:count if name==key else 0 for name in database.IDLE_KEYS}).encode()
+                    with self.assertRaises(ValueError):check()
+        for raw in (b'{}',b'{"jobs":0,"jobs":0}',b'{"jobs":NaN}',b'not-json'):
+            self.result=raw
+            with self.assertRaises(ValueError):check()
+        self.result=json.dumps({key:0 for key in database.IDLE_KEYS}).encode()
+        self.drift=True
+        with self.assertRaises(ValueError):check()
+        self.drift=False;container['Image']='sha256:'+'0'*64
+        with self.assertRaises(ValueError):check()
 
     def test_damaged_public_file_refuses_before_intent(self):
         self.current_files['operations/api-start.mjs'] += b'\n'
