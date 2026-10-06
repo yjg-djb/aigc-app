@@ -4,8 +4,11 @@ import type { PurchaseMaintenanceEvidence, PurchaseMaintenanceHost, PurchaseMain
 
 /** Inherited pipes only: no listener, process launch or implicit evidence/lock ownership.
  * Supervisor must retain the Python owner's lease through child exit and reconciliation. */
-export function createPurchaseMaintenanceChannel(input: Readable, output: Writable, planSha256: string, timeoutMs = 10_000): PurchaseMaintenanceHost {
-  if (!/^[a-f0-9]{64}$/u.test(planSha256) || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) {
+// An inspection rechecks stopped writers and the restored backup; it is not
+// the short credential prelude. Keep each reply bounded, with the supervisor's
+// overall I/O deadline and original maintenance window enforced separately.
+export function createPurchaseMaintenanceChannel(input: Readable, output: Writable, planSha256: string, timeoutMs = 120_000): PurchaseMaintenanceHost {
+  if (!/^[a-f0-9]{64}$/u.test(planSha256) || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
     throw Error('PURCHASE_MAINTENANCE_CHANNEL_CONFIG');
   }
   const session = randomBytes(16).toString('hex');

@@ -307,7 +307,7 @@ def recover_verified_container(common, binding, lease, source_guard, *, expected
     return evidence
 
 
-def run_verified_container(common, binding, journal, inspect, source_guard, reconcile, credentials, timeout=120):
+def run_verified_container(common, binding, journal, inspect, source_guard, reconcile, credentials, timeout=900):
     """Start a frozen, pre-created migration container; never confuse Docker CLI exit with worker exit.
 
     Caller persists the exact container binding before calling, holds Progress, and
@@ -316,7 +316,10 @@ def run_verified_container(common, binding, journal, inspect, source_guard, reco
     import copy
     import re
     binding = copy.deepcopy(binding)
-    require(type(timeout) in (int, float) and 0 < timeout <= 120)
+    # Repeated full host inspections may each exceed the old 10-second RPC
+    # budget. Bound protocol I/O for the whole worker to 15 minutes. Every
+    # inspection still checks the original stop window; this never renews it.
+    require(type(timeout) in (int, float) and 0 < timeout <= 900)
     require(all(isinstance(binding[key], str) and re.fullmatch('[a-f0-9]{64}', binding[key]) is not None
                 for key in ('containerId', 'databaseContainerId', 'planSha256')))
     require(binding['planSha256'] == journal.plan_sha)
@@ -327,12 +330,9 @@ def run_verified_container(common, binding, journal, inspect, source_guard, reco
     require(journal.assert_lease() is True and source_guard() is True)
     initial = container_state(common, binding)
     require(initial['Status'] == 'created' and initial['Running'] is False)
-    deadline = time.monotonic() + timeout
     ended, clean_exit, process = False, False, None
     with tempfile.TemporaryDirectory(prefix='designer-docker-', dir='/run') as config:
         try:
-            process = attach_container(binding['containerId'], config)
-            pipe = Pipe(process.stdout.fileno(), process.stdin.fileno(), deadline)
             # Only the existing verified credential provider may supply this role.
             # No credential is part of Docker's command, environment or persisted binding.
             password = credentials.frame('app-db')
@@ -342,6 +342,14 @@ def run_verified_container(common, binding, journal, inspect, source_guard, reco
                 frame.extend(('ido-purchase-private-input-v1 ' + binding['planSha256'] + '\n').encode('ascii'))
                 frame.extend(password)
                 require(journal.assert_lease() is True and source_guard() is True)
+                # Finish slow host checks BEFORE starting the child's 10-second
+                # private-input timer. Keep the exact created worker binding;
+                # no cached host proof or relaxed maintenance window is used.
+                initial = container_state(common, binding)
+                require(initial['Status'] == 'created' and initial['Running'] is False)
+                deadline = time.monotonic() + timeout
+                process = attach_container(binding['containerId'], config)
+                pipe = Pipe(process.stdout.fileno(), process.stdin.fileno(), deadline)
                 pipe.write_bytes(frame)
             finally:
                 if isinstance(password, bytearray):

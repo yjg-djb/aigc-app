@@ -14,6 +14,12 @@ const plan = purchaseMaintenancePlanSha(frozenPlan);
 const intent = { planSha256: plan, stage: 'purchase-intent' as const };
 const complete = { planSha256: plan, stage: 'purchase-complete' as const };
 
+test('host inspection timeout is finite and capped independently of private input', () => {
+  for (const timeout of [0, -1, 120_001, Infinity, NaN, 1.5]) {
+    assert.throws(() => createPurchaseMaintenanceChannel(new PassThrough(), new PassThrough(), plan, timeout), /CHANNEL_CONFIG/u);
+  }
+});
+
 test('timeout poisons channel and prevents reuse', async () => {
   const input = new PassThrough(), output = new PassThrough();
   const host = createPurchaseMaintenanceChannel(input, output, plan, 20);
