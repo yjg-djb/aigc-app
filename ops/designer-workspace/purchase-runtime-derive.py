@@ -99,9 +99,23 @@ def derive(read, web_read, receipt_raw, receipt_sha256):
         content = web_read(name)
         require(pin(content) == {k: row[k] for k in ('bytes', 'sha256')}, 'PURCHASE_WEB_CHANGED')
         web[name] = content
+    # The purchase export is provenance, whereas the existing edge consumes
+    # the management serving contract. Bind both without changing asset bytes.
+    require(web_manifest.get('basePath') == '/manage/'
+            and web_manifest.get('environment', {}).get('VITE_APP_RUNTIME_MODE') == 'staging'
+            and web_manifest.get('sourceManifestSha256') == SOURCE,
+            'PURCHASE_WEB_CONTRACT_CHANGED')
+    served_web = copy.deepcopy(web_manifest)
+    served_web.update(format='ido-management-web-v1', origin='https://staging.fcztcx.com')
+    web['management-web-manifest.json'] = canonical(served_web)
+    served_web_sha = sha(web['management-web-manifest.json'])
     files = {name: content.replace(BEFORE.encode(), AFTER.encode())
              for name, content in current.items() if not name.startswith('management-web/')}
     files.update({'management-web/' + name: content for name, content in web.items()})
+    edge_name = 'release/' + ID + '/remote-edge.mjs'
+    previous_web_sha = sha(current['management-web/management-web-manifest.json'])
+    require(files[edge_name].count(previous_web_sha.encode()) == 1, 'EDGE_WEB_PIN_AMBIGUOUS')
+    files[edge_name] = files[edge_name].replace(previous_web_sha.encode(), served_web_sha.encode())
 
     name = 'runtime/linux-release.py'
     text = files[name].decode()
@@ -138,6 +152,10 @@ def derive(read, web_read, receipt_raw, receipt_sha256):
     restored['compose']['services']['api']['image'] = PARENT_IMAGE
     require(restored == original, 'UNEXPECTED_RUNTIME_CHANGE')
     for launcher in template['launchers']:
+        if launcher['name'] == 'remote-edge.mjs':
+            require(pin(current[edge_name]) == {k: launcher[k] for k in ('bytes', 'sha256')},
+                    'EDGE_LAUNCHER_CHANGED')
+            launcher.update(pin(files[edge_name]))
         require(pin(files['release/' + ID + '/' + launcher['name']]) ==
                 {k: launcher[k] for k in ('bytes', 'sha256')}, 'LAUNCHER_CHANGED')
     files[template_name] = canonical(template)
@@ -159,6 +177,7 @@ def derive(read, web_read, receipt_raw, receipt_sha256):
         imageInputsSha256=INPUTS, buildReceiptSha256=receipt_sha256,
         images={role: spec['image'] for role, spec in template['compose']['services'].items()},
         updatedRoles=['api'], managementWebManifestSha256=WEB,
+        servedManagementWebManifestSha256=served_web_sha,
         requiredSchemaChecks=['database_schema_0138', 'saved_work_retention', 'saved_work_purchase',
                               'designer_cart', 'designer_order_invalidation'],
         schemaInstalled=False, admissionOpened=False, serviceSwitchPerformed=False,

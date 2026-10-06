@@ -55,6 +55,9 @@ class DerivationTests(unittest.TestCase):
         template = json.loads(output['runtime/linux-runtime-template.json'])
         expected = json.loads(D.canonical(original).replace(D.BEFORE.encode(), D.AFTER.encode()))
         expected['compose']['services']['api']['image'] = self.receipt['image']
+        for launcher in expected['launchers']:
+            if launcher['name'] == 'remote-edge.mjs':
+                launcher.update(D.pin(output['release/' + D.ID + '/remote-edge.mjs']))
         self.assertEqual(template, expected)
         for key in ('volumes', 'networks', 'credentials', 'realm', 'lifecycle'):
             self.assertEqual(template[key], original[key])
@@ -76,11 +79,21 @@ class DerivationTests(unittest.TestCase):
 
     def test_web_replaced_completely_and_launchers_preserved(self):
         output = self.derive()
+        served = json.loads(output['management-web/management-web-manifest.json'])
+        original = json.loads(self.web['management-web-manifest.json'])
+        self.assertEqual(served, {**original, 'format':'ido-management-web-v1',
+                                 'origin':'https://staging.fcztcx.com'})
         self.assertEqual({n.removeprefix('management-web/'):b for n,b in output.items()
-                          if n.startswith('management-web/')}, self.web)
+                          if n.startswith('management-web/') and not n.endswith('/management-web-manifest.json')},
+                         {n:b for n,b in self.web.items() if n != 'management-web-manifest.json'})
         for name, raw in self.current.items():
             if name.startswith('release/'):
-                self.assertEqual(output[name], raw)
+                if name.endswith('/remote-edge.mjs'):
+                    old_sha = D.sha(self.current['management-web/management-web-manifest.json'])
+                    new_sha = D.sha(output['management-web/management-web-manifest.json'])
+                    self.assertEqual(output[name], raw.replace(old_sha.encode(), new_sha.encode()))
+                else:
+                    self.assertEqual(output[name], raw)
 
     def test_each_current_file_corruption_is_rejected(self):
         for name in self.current:
@@ -146,7 +159,8 @@ class DerivationTests(unittest.TestCase):
         service['volumes'] = [m for m in service['volumes'] if m['target']=='/candidate-management-web']
         container = dict(Id='1'*64,Mounts=[dict(Destination='/candidate-management-web',
             Type='bind',RW=False,Source=D.AFTER+'/management-web')])
-        content = dict(self.web)
+        content = {n.removeprefix('management-web/'):b for n,b in output.items()
+                   if n.startswith('management-web/')}
         calls = []
         def cp(args):
             self.assertEqual(args[:2], ['container','cp'])
