@@ -65,7 +65,7 @@ def payload():
                 and '\\' not in n and ':' not in n)
     require(sha(files['ai-deployment-manifest.json']) == MANIFEST_SHA)
     manifest = json.loads(files['ai-deployment-manifest.json'])
-    require(manifest['destination'] == str(TARGET)
+    require(manifest['destination'] == TARGET.as_posix()
             and set(files) == {'ai-deployment-manifest.json', *manifest['files']})
     for n, pin in manifest['files'].items():
         require(pin == dict(bytes=len(files[n]), sha256=sha(files[n])))
@@ -292,7 +292,7 @@ class Repair:
         require(set(self.files) == set(self.old_files))
         manifest = json.loads(self.files['ai-deployment-manifest.json'])
         require(sha(self.files['ai-deployment-manifest.json']) == MANIFEST_SHA
-                and manifest['destination'] == str(TARGET))
+                and manifest['destination'] == TARGET.as_posix())
         # Public asset bytes and API/database/agent images are unchanged.
         for name, raw in self.old_files.items():
             if name.startswith('management-web/') and not name.endswith('/management-web-manifest.json'):
