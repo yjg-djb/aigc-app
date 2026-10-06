@@ -1,0 +1,24 @@
+{
+  "evidence": "user-supplied-server-screenshot",
+  "screenshot": "purchase-host-preflight-evidence/host-inputs-user-result.png",
+  "screenshotSha256": "7cce918d645b618f6705df1f68a094306b03e4ac882a088df860c9fafd208fd8",
+  "scriptSha256": "2670f579bb342a87526b6d60c994dbb0967ac032e86b03af58491e488391736e",
+  "observed": {
+    "status": "purchase-host-inputs-verified",
+    "stage": "complete",
+    "sourceCommit": "11e5d5c65fef64db2349aea5ebabf02e2c5f3298",
+    "sourceModules": 14,
+    "progressRevision": 287,
+    "image": "sha256:f9a4b4ed8842d9d26006b62e96c9ea105159ff3b4372275184d5fd8281ea00f0",
+    "preparedManifestSha256": "dc2c1518599332d4fc7fa2145244bb6a9f77e7842ac58acd6f90d26376648f48",
+    "backupRuntimeImported": true,
+    "credentialsDecrypted": false,
+    "databaseWrites": 0,
+    "servicesStopped": 0,
+    "mobileBuilds": 0,
+    "executionReady": false,
+    "allWritersVerified": false,
+    "businessFlowsTested": false
+  },
+  "independentSshVerification": false
+}
