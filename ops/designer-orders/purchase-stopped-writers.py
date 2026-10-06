@@ -75,20 +75,22 @@ class StoppedWriters:
                 and re.fullmatch('[a-f0-9]{64}',value['containerId']) is not None)
         return value
 
-    def worker(self, resources, scope):
+    def worker(self, resources, scope, *, read_guard=None):
         s=self.session;frozen=s.flow.frozen();require(frozen is not None)
         binding=self.binding(resources,'app-db');env=dict(item.split('=',1) for item in binding['environment'])
         source=dict(containerId=binding['containerId'],image=binding['image'],
                     user=env['POSTGRES_USER'],database=env['POSTGRES_DB'])
+        guard=(lambda:self.base(scope)) if read_guard is None else read_guard
+        require(callable(guard))
         worker=P.F.W.PurchaseWorker(self.C,s.flow.journal(frozen),frozen['plan'],source,s.directory,
-                                    s.verify_sources,lambda:self.base(scope))
+                                    s.verify_sources,guard)
         return worker,source
 
-    def retirement(self, resources, scope):
+    def retirement(self, resources, scope, *, read_guard=None):
         path=self.C.PRIVATE/'purchase-database-retirement.json'
         if not self.session.exists(path):return False
         bindings={role:self.binding(resources,role) for role in resources.ROLES}
-        worker,_=self.worker(resources,scope)
+        worker,_=self.worker(resources,scope,read_guard=read_guard)
         worker.binding=self.session.read(worker.path('binding'))
         # Original installer is rechecked, never inferred from a retirement flag.
         require(P.R.stopped_worker(worker) is True)
@@ -99,8 +101,8 @@ class StoppedWriters:
         require(self.session.read(path)==expected)
         return True
 
-    def owned_peer(self, value, resources, scope):
-        worker,source=self.worker(resources,scope)
+    def owned_peer(self, value, resources, scope, *, read_guard=None):
+        worker,source=self.worker(resources,scope,read_guard=read_guard)
         name=value['Name'].removeprefix('/')
         binding={**copy.deepcopy(worker.spec),'containerId':value['Id']}
         if name==worker.spec['name']:
@@ -144,7 +146,10 @@ class StoppedWriters:
             return True
         read_guard()
         resources=self._resources(scope,read_guard)
-        retiring=self.retirement(resources,scope)
+        # Worker metadata is also read-only here. Use this same pass's live
+        # guard, enclosed by full entry/exit checks, rather than recursively
+        # rescanning systemd/runtime configuration for each observed peer.
+        retiring=self.retirement(resources,scope,read_guard=read_guard)
         owners={};mountpoints=[];aliases={}
         for role,spec in resources.specs.items():
             volume=self.C.inspect('volume',spec['volume'])
@@ -188,7 +193,7 @@ class StoppedWriters:
                      (re.fullmatch('[a-f0-9]{1,64}',reference) and cid.startswith(reference))]
             if not matched:continue
             require(len(matched)==1 and owners[matched[0]]=='app-db','PURCHASE_FOREIGN_DATABASE_CLIENT')
-            readers+=int(self.owned_peer(value,resources,scope))
+            readers+=int(self.owned_peer(value,resources,scope,read_guard=read_guard))
         require(readers<=1 and set(self.rows())==set(before),'PURCHASE_DATABASE_CLIENTS_CHANGED')
         self.base(scope)
         read_guard()
