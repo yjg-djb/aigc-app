@@ -1,0 +1,70 @@
+{
+  "phase": 69,
+  "sourceCommit": "812314c0b1fb4dbee60bcf04cb50dda5b2a567d7",
+  "baselineCommit": "47c4463bf0b9d0c469631b3dfa1a8efbd467b096",
+  "checkpoint": "checkpoint/uiux-42-phase69-20261006",
+  "finalTestsPassed": 34,
+  "newTestsPassed": 19,
+  "regressionTestsPassed": 15,
+  "runs": [
+    {
+      "log": "switch-initial.log",
+      "testsPassed": 14,
+      "exitCode": 0
+    },
+    {
+      "log": "switch-final.log",
+      "testsPassed": 34,
+      "exitCode": 0
+    }
+  ],
+  "actual": [
+    "fixed public-runtime derivation",
+    "protected unit replacement",
+    "purchase journal lease checks",
+    "non-root owner-state transition",
+    "private child pipe",
+    "owner.lock conflict",
+    "parent state readback"
+  ],
+  "simulated": [
+    "systemd",
+    "Docker image/container metadata",
+    "database",
+    "backup/authorization providers",
+    "health and purchase-readback providers",
+    "account lookup and Python executable for child",
+    "unit/theme fixture hashes",
+    "receipt-directory fsync in fixture"
+  ],
+  "files": {
+    "ops/designer-orders/purchase-switch.py": {
+      "bytes": 14382,
+      "sha256": "16026645a6a639225dc8589d2098f351bebddd3d96ab97534fbddfd7e9c365e2"
+    },
+    "ops/designer-orders/purchase-transition.py": {
+      "bytes": 3519,
+      "sha256": "e5a3fe5660761737e10e52b2edbb83da8d00ee5a37a0e9c826b041f707570a26"
+    },
+    "tests/ops/test_purchase_switch.py": {
+      "bytes": 18937,
+      "sha256": "9a987bd1084f96daab1821c949999aca93d46dd11f60f17930d310b55ac87382"
+    },
+    "docs/optimizations/2026-10-04/phase69-evidence/switch-initial.log": {
+      "bytes": 2241,
+      "sha256": "1d36c540215d8fd7530b9628024fc3de2ff90a27b5fdad4db283a210d81d7535"
+    },
+    "docs/optimizations/2026-10-04/phase69-evidence/switch-final.log": {
+      "bytes": 5403,
+      "sha256": "960ad1e79b36523f6a1d131dd1a89ff02bfc459f8d55d269c68f65dfb815138a"
+    }
+  },
+  "liveServiceSwitchPerformed": false,
+  "hostEntryIntegrated": false,
+  "formalImageReceiptAvailable": false,
+  "deploymentReady": false,
+  "businessFlowsTested": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "serverActions": 0
+}

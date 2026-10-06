@@ -1,0 +1,19 @@
+test_bad_purchase_readback_stops_even_with_healthy_services (test_purchase_switch.SwitchTests.test_bad_purchase_readback_stops_even_with_healthy_services) ... ok
+test_crash_after_claim_never_guesses_start_not_dispatched (test_purchase_switch.SwitchTests.test_crash_after_claim_never_guesses_start_not_dispatched) ... ok
+test_delivery_image_original_window_and_gates_refuse_before_selection (test_purchase_switch.SwitchTests.test_delivery_image_original_window_and_gates_refuse_before_selection) ... ok
+test_expired_start_only_allows_separately_authorized_owned_stop (test_purchase_switch.SwitchTests.test_expired_start_only_allows_separately_authorized_owned_stop) ... ok
+test_foreign_claim_or_retirement_receipt_refused (test_purchase_switch.SwitchTests.test_foreign_claim_or_retirement_receipt_refused) ... ok
+test_foreign_second_unit_blocks_first_write (test_purchase_switch.SwitchTests.test_foreign_second_unit_blocks_first_write) ... ok
+test_lease_or_effective_unit_drift_blocks_dispatch (test_purchase_switch.SwitchTests.test_lease_or_effective_unit_drift_blocks_dispatch) ... ok
+test_lost_start_reply_stops_candidate_and_forbids_second_start (test_purchase_switch.SwitchTests.test_lost_start_reply_stops_candidate_and_forbids_second_start) ... ok
+test_lost_state_reply_does_not_increment_twice (test_purchase_switch.SwitchTests.test_lost_state_reply_does_not_increment_twice) ... ok
+test_lost_stop_reply_observes_without_second_stop (test_purchase_switch.SwitchTests.test_lost_stop_reply_observes_without_second_stop) ... ok
+test_partial_units_resume_forward (test_purchase_switch.SwitchTests.test_partial_units_resume_forward) ... ok
+test_real_nonroot_transition_lost_reply_resumes_same_state (test_purchase_switch.SwitchTests.test_real_nonroot_transition_lost_reply_resumes_same_state) ... ok
+test_real_nonroot_transition_replay_keeps_owner_and_revision (test_purchase_switch.SwitchTests.test_real_nonroot_transition_replay_keeps_owner_and_revision) ... ok
+test_select_start_resume_without_reinstall_or_redispatch (test_purchase_switch.SwitchTests.test_select_start_resume_without_reinstall_or_redispatch) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 12.275s
+
+OK
