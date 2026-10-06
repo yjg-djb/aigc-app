@@ -1,0 +1,26 @@
+{
+  "format": "ido-purchase-build-user-observation-v1",
+  "evidence": "User terminal screenshot; reconstructed receipt bytes match reported SHA256",
+  "screenshot": "codex-clipboard-048e03e0-ef0e-464a-adcc-54f2839fae79.png",
+  "host": "ido-staging-app-01",
+  "image": "sha256:f9a4b4ed8842d9d26006b62e96c9ea105159ff3b4372275184d5fd8281ea00f0",
+  "buildReceiptSha256": "a26a6d71f4250e6769e9b924db37b6dfee4a3245631663bd17d924b6f3169b07",
+  "reportedReceiptPath": "/var/tmp/ido-purchase-image-5oVjgCyx/purchase-image-receipt.json",
+  "independentHostVerification": false,
+  "reportedImagesBuilt": 1,
+  "mobileBuilds": 0,
+  "databaseSchemaInstalled": false,
+  "serviceSwitchPerformed": false,
+  "businessFlowsTested": false,
+  "matchedRuntime": {
+    "files": 90,
+    "destination": "/srv/ido-mobile-candidate-v1/purchase-20261006-v1",
+    "manifestSha256": "dc2c1518599332d4fc7fa2145244bb6a9f77e7842ac58acd6f90d26376648f48",
+    "templateSha256": "56ce62c56d8ef5eec12529478ee3eaad655f2aa9e2daadf7a7ff4de502509242",
+    "artifact": "purchase-runtime-files.tar.gz",
+    "bytes": 3424379,
+    "sha256": "4633d4416a8a5ec1e7cc614b8476097f059e9beb1f08837209945054e7e92ca2",
+    "sourceDerivationCommit": "ad1e6eb06e4177de800ef3209c3156cca8cc723d",
+    "installed": false
+  }
+}
