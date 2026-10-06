@@ -99,7 +99,7 @@ class PurchaseFlow:
             return self.boundary()
 
         engine = E.BackupEngine(self.C, backup_module, self.scope, scope_sha, guard, resources.source, host_key)
-        backup = B.BackupEvidence(self.C, self.scope, guard, engine.create_and_restore, engine.verify_restore)
+        backup = H.backup_evidence(self.C, self.scope, guard, engine.create_and_restore, engine.verify_restore)
         proof = backup.ensure() if frozen is None else backup.verify(frozen['plan']['backupSha256'])
         plan = {key: self.scope[key] for key in H.BASE if key != 'backupSha256'}
         plan.update(backupSha256=proof['backupSha256'], restoreReceiptSha256=proof['backupSha256'],

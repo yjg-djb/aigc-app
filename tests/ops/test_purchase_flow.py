@@ -132,5 +132,16 @@ class FlowTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.prepare()
         self.assertEqual((self.starts,self.dumps),(0,0))
 
+    def test_prior_designer_backup_remains_untouched_during_new_backup_and_resume(self):
+        legacy = {name:b'{"historical-maintenance":"must-preserve"}' for name in
+                  ('designer-backup-intent.json','designer-backup-complete.json')}
+        for name, raw in legacy.items():
+            self.common.write_new(self.root/name,raw,0o400)
+        plan=self.prepare()
+        self.assertEqual(self.prepare(self.new()),plan)
+        self.assertEqual((self.dumps,self.starts,self.reopens),(1,1,1))
+        self.assertTrue((self.root/'purchase-backup-complete.json').is_file())
+        self.assertEqual(legacy,{name:(self.root/name).read_bytes() for name in legacy})
+
 
 if __name__=='__main__':unittest.main()

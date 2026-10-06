@@ -75,8 +75,8 @@ class CompletionTests(unittest.TestCase):
         self.write(folder/'scope.json',dict(scope=scope,scopeSha256=scope_sha));self.write(folder/'receipt.json',receipt)
         self.backup_folder=folder
         boundary=dict(format='ido-designer-backup-intent-v1',scopeSha256=scope_sha,scope=scope)
-        self.write(self.root/'designer-backup-intent.json',boundary)
-        self.write(self.root/'designer-backup-complete.json',dict(boundary=boundary,receipt=receipt))
+        self.write(self.root/'purchase-backup-intent.json',boundary)
+        self.write(self.root/'purchase-backup-complete.json',dict(boundary=boundary,receipt=receipt))
         self.plan.update(backupSha256=M.P.F.B.digest(receipt),restoreReceiptSha256=M.P.F.B.digest(receipt))
         self.progress.value=copy.deepcopy(self.initial);self.path.write_bytes(self.common.canonical(self.initial))
         opts={k:v for k,v in self.options.items() if k!='plan_sha256'}
@@ -115,8 +115,9 @@ class CompletionTests(unittest.TestCase):
         self.common.inspect=inspect
         self.common.docker=self.docker
         launcher='release/'+M.S.R.ID+'/service-start.sh'
-        resources=M.P.D.DatabaseTakeover(self.common,s,lambda:True,lambda:True,runtime['template'],
+        resources=M.P.PurchaseDatabaseTakeover(self.common,s,lambda:True,lambda:True,runtime['template'],
             str(M.S.R.ROOT/launcher),M.S.R.sha(files[launcher]),scope_sha,M.forbidden,M.forbidden)
+        self.purchase_resources=resources
         bindings={}
         for index,role in enumerate(resources.ROLES,7):
             spec=resources.specs[role];binding={**spec,'containerId':str(index)*64};bindings[role]=binding
@@ -176,6 +177,28 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(self.mutations.count('start'),1);self.assertEqual(self.current['revision'],revision)
         self.assertEqual(self.progress.value,before);self.assertGreater(self.backup_checks,0)
 
+    def test_previous_upgrade_records_are_preserved_through_finish_and_resume(self):
+        legacy={name:b'{"previous-upgrade":"preserve"}' for name in
+            ['designer-backup-intent.json','designer-backup-complete.json']+
+            ['designer-database-'+role+'-'+suffix+'.json' for role in ('app-db','identity-db')
+             for suffix in ('create','binding','start')]}
+        for name,raw in legacy.items():self.common.write_new(self.root/name,raw,0o400)
+        result=self.completion().finish()
+        self.assertEqual(self.completion().finish(),result)
+        self.assertEqual(legacy,{name:(self.root/name).read_bytes() for name in legacy})
+        for role,spec in self.purchase_resources.specs.items():
+            self.assertEqual(spec['name'],'ido-purchase-maintenance-'+self.common.ID+'-'+role)
+
+    def test_missing_purchase_claim_cannot_fall_back_to_designer_record(self):
+        for name in ('purchase-backup-complete.json','purchase-database-app-db-binding.json'):
+            path=self.root/name;raw=path.read_bytes()
+            legacy=self.root/name.replace('purchase-','designer-',1)
+            self.common.write_new(legacy,raw,0o400)
+            path.unlink()
+            with self.subTest(name=name),self.assertRaises(FileNotFoundError):self.completion()
+            self.common.write_new(path,raw,0o400)
+        self.assertEqual(self.mutations,[])
+
     def test_archive_tamper_and_leftover_restore_block_selection(self):
         self.restore_leftover=True
         with self.assertRaises(ValueError):self.completion()
@@ -187,7 +210,7 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(self.mutations,[])
 
     def test_foreign_or_changed_original_claims_refused(self):
-        for name in ('purchase-worker-binding.json','designer-database-app-db-start.json','purchase-stop-dispatch.json'):
+        for name in ('purchase-worker-binding.json','purchase-database-app-db-start.json','purchase-stop-dispatch.json'):
             path=self.root/name;raw=path.read_bytes();self.write(path,{'wrong':True})
             with self.subTest(name=name),self.assertRaises((ValueError,KeyError)):self.completion()
             path.unlink();self.common.write_new(path,raw,0o400)

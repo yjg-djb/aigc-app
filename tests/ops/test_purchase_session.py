@@ -57,7 +57,7 @@ class SessionTests(unittest.TestCase):
                 self.check()
                 return dict(containerId='1'*64,image='sha256:'+'2'*64,user='synthetic',database=role)
             def close(self):owner.closes+=1
-        self.patch(P.D,'DatabaseTakeover',Resources)
+        self.patch(P,'PurchaseDatabaseTakeover',Resources)
         class Engine:
             def __init__(self,common,backup,scope,sha,guard,source,host_key):self.scope,self.sha=scope,sha
             def create_and_restore(self,scope,sha):

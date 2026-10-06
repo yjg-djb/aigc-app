@@ -36,7 +36,7 @@ class HostTests(unittest.TestCase):
             self.verify_calls += 1
             self.assertEqual(receipt,self.receipt)
             return self.restore_valid
-        self.backup = H.B.BackupEvidence(self.common,self.scope,guard,lambda scope,sha:copy.deepcopy(self.receipt),verify)
+        self.backup = H.backup_evidence(self.common,self.scope,guard,lambda scope,sha:copy.deepcopy(self.receipt),verify)
         self.backup.ensure()
         self.backup.create_and_restore = lambda *args: self.fail('inspection must not create a new backup')
         self.plan = {key:self.scope[key] for key in H.BASE if key!='backupSha256'}
@@ -94,6 +94,10 @@ class HostTests(unittest.TestCase):
         record['receipt']['databases']['app-db']['afterFingerprint']='9'*64
         self.backup.complete.write_bytes(H.B.canonical(record))
         with self.assertRaises(ValueError):self.inspector().inspect()
+
+    def test_legacy_backup_paths_cannot_supply_purchase_evidence(self):
+        self.backup.intent = self.common.PRIVATE / 'designer-backup-intent.json'
+        with self.assertRaises(ValueError):self.inspector()
 
 
 if __name__ == '__main__':

@@ -27,6 +27,18 @@ def require(ok):
         raise ValueError('PURCHASE_SESSION_REFUSED')
 
 
+class PurchaseDatabaseTakeover(D.DatabaseTakeover):
+    """Same containment, separate claims and container names from prior upgrades."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for role, spec in self.specs.items():
+            spec['name'] = 'ido-purchase-maintenance-' + self.C.ID + '-' + role
+
+    def path(self, role, suffix):
+        require(role in self.ROLES and suffix in ('create', 'binding', 'start'))
+        return self.C.PRIVATE / ('purchase-database-' + role + '-' + suffix + '.json')
+
+
 class PurchaseSession:
     def __init__(self, common, progress, scope, *, baseline_sha256, baseline_revision,
                  baseline_phase, configuration_sha256, source_directory, verify_sources,
@@ -139,7 +151,7 @@ class PurchaseSession:
         require(self.flow is not None)
         runtime, files = self.runtime.public_files()
         launcher_name = 'release/' + S.R.ID + '/service-start.sh'
-        return D.DatabaseTakeover(self.C, self,
+        return PurchaseDatabaseTakeover(self.C, self,
             lambda: self.stop.verify(copy.deepcopy(self.flow.scope)), self.flow.boundary,
             runtime['template'], str(S.R.ROOT / launcher_name), S.R.sha(files[launcher_name]),
             F.B.digest({'format': 'ido-designer-backup-scope-v1', **self.flow.scope}), attachment, credentials)
@@ -163,7 +175,7 @@ class PurchaseSession:
                 return self.flow.boundary()
             engine = F.E.BackupEngine(self.C, backup_module, self.flow.scope, resources.scope_sha,
                                      boundary, resources.source, host_key)
-            backup = F.B.BackupEvidence(self.C, self.flow.scope, boundary,
+            backup = F.H.backup_evidence(self.C, self.flow.scope, boundary,
                                        engine.create_and_restore, engine.verify_restore)
             def guard():
                 self.flow.boundary()

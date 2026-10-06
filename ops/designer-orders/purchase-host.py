@@ -29,6 +29,14 @@ def require(ok):
         raise ValueError('PURCHASE_HOST_REFUSED')
 
 
+def backup_evidence(common, scope, guard, create_and_restore, verify_restore):
+    """Reuse the verified protocol without consuming prior designer receipts."""
+    evidence = B.BackupEvidence(common, scope, guard, create_and_restore, verify_restore)
+    evidence.intent = common.PRIVATE / 'purchase-backup-intent.json'
+    evidence.complete = common.PRIVATE / 'purchase-backup-complete.json'
+    return evidence
+
+
 def plan_sha(plan):
     require(isinstance(plan, dict) and set(plan) == set(BASE + EXTRA))
     require(isinstance(plan['executionId'], str) and re.fullmatch('[a-f0-9]{32}', plan['executionId']) is not None)
@@ -53,6 +61,8 @@ class PurchaseEvidence:
         self.plan = copy.deepcopy(plan)
         self.sha = plan_sha(self.plan)
         require(journal.plan_sha == self.sha and isinstance(backup, B.BackupEvidence))
+        require(backup.intent == backup.C.PRIVATE / 'purchase-backup-intent.json'
+                and backup.complete == backup.C.PRIVATE / 'purchase-backup-complete.json')
         require(callable(environment) and callable(previous_worker))
         self.journal, self.backup = journal, backup
         self.environment, self.previous_worker = environment, previous_worker

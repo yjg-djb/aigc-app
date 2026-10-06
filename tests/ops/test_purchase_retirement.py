@@ -44,7 +44,7 @@ class RetirementTests(unittest.TestCase):
         self.handoff=types.SimpleNamespace(C=self.common,sources={role:types.SimpleNamespace(binding=bindings[role],
             guard=lambda:None,verify=lambda allow_exited=False,role=role:verify(role,allow_exited)) for role in bindings},
             released_volume=released,verify_released=lambda:all(not value['present'] for value in self.db.values()))
-        previous=P.D.DatabaseTakeover
+        previous=P.PurchaseDatabaseTakeover
         class Resources(previous):
             def reopen(self):
                 super().reopen()
@@ -52,7 +52,7 @@ class RetirementTests(unittest.TestCase):
             def source(self,role):
                 verify(role)
                 return source(role)
-        self.patch(P.D,'DatabaseTakeover',Resources)
+        self.patch(P,'PurchaseDatabaseTakeover',Resources)
         def inspect(kind,identifier):
             if kind=='image':return dict(Id=self.plan['image'],Config=dict(Labels={},Env=[]))
             role=next(r for r,b in bindings.items() if b['containerId']==identifier)

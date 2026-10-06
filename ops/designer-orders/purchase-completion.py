@@ -45,7 +45,7 @@ class PurchaseCompletion:
         self.base()
         runtime,files=session.runtime.public_files()
         launcher='release/'+S.R.ID+'/service-start.sh'
-        self.resources=P.D.DatabaseTakeover(self.C,session,self.stopped_boundary,self.base,
+        self.resources=P.PurchaseDatabaseTakeover(self.C,session,self.stopped_boundary,self.base,
             runtime['template'],str(S.R.ROOT/launcher),S.R.sha(files[launcher]),
             P.F.B.digest({'format':'ido-designer-backup-scope-v1',**self.flow.scope}),forbidden,forbidden)
         self.handoff=self.resources.reopen()  # Original claims only; no live start.
@@ -58,7 +58,7 @@ class PurchaseCompletion:
         self.worker.binding=session.read(self.worker.path('binding'))
         engine=P.F.E.BackupEngine(self.C,backup_module,self.flow.scope,self.resources.scope_sha,
                                  self.backup_boundary,forbidden,host_key)
-        self.backup=P.F.B.BackupEvidence(self.C,self.flow.scope,self.backup_boundary,forbidden,engine.verify_restore)
+        self.backup=P.F.H.backup_evidence(self.C,self.flow.scope,self.backup_boundary,forbidden,engine.verify_restore)
         self.guard(action,self.plan,self.switch.record)
 
     def base(self):
