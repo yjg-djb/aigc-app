@@ -4,6 +4,7 @@ The protected package loader verifies this module and its dependencies first.
 Existing credentials are decrypted only when the caller requests a private frame.
 """
 import hashlib
+import copy
 import fcntl
 import importlib.util
 import json
@@ -69,6 +70,7 @@ class HostInputs:
     def __init__(self, common, verify_sources, *, plan_sha256='0'*64):
         require(callable(verify_sources) and verify_sources() is True)
         self.C, self.verify_sources, self.progress = common, verify_sources, None
+        self.session = None
         common.target()
         common.directory(common.PRIVATE)
         require(stat.S_IMODE(common.PRIVATE.lstat().st_mode) == 0o700)
@@ -107,7 +109,45 @@ class HostInputs:
             raise
 
     def lease(self):
-        require(self.journal.assert_lease() is True and self.verify_sources() is True)
+        if self.session is None:
+            require(self.journal.assert_lease() is True)
+        else:
+            self.session_binding()
+            require(self.session.assert_lease() is True)
+        require(self.verify_sources() is True)
+        return True
+
+    def session_binding(self):
+        session = self.session
+        require(session is not None and session.C is self.C and session.progress is self.progress
+                and session.runtime.C is self.C and session.baseline == BASELINE
+                and session.configuration_sha == CONFIGURATION
+                and session.scope == dict(executionId=R.ID, **IDENTITIES,
+                                          deliverySha256=D.SOURCE, image=IMAGE)
+                and session.record == self.session_record
+                and session.directory == self.session_record['sourceDirectory']
+                and session.window == self.session_record['windowSeconds'],
+                'PURCHASE_HOST_SESSION_BINDING_CHANGED')
+        return True
+
+    def bind_session(self, session):
+        """Transfer validation to the same session's evolving frozen plan.
+
+        The fd remains owned here. No second lock, Progress write, new baseline
+        or replacement session is allowed. The session's journal continues to
+        validate the historical baseline and its exact two purchase events.
+        """
+        require(self.session is None, 'PURCHASE_HOST_SESSION_ALREADY_BOUND')
+        self.lease()
+        self.session, self.session_record = session, copy.deepcopy(session.record)
+        try:
+            self.session_binding()
+            require(session.assert_lease() is True)
+            self.lease()
+        except BaseException:
+            self.session = None
+            del self.session_record
+            raise
         return True
 
     def web_read(self, name):
@@ -197,6 +237,7 @@ SPEC.loader.exec_module(DOCKER)
 
     def check(self):
         """New host prerequisites; no password decrypt or business mutations."""
+        require(self.session is None, 'PURCHASE_HOST_CHECK_ALREADY_BOUND')
         self.delivery()
         require(self.journal.read() is None and self.runtime.configuration() == CONFIGURATION)
         require(not any(path.name.startswith('purchase-') for path in self.C.PRIVATE.iterdir()),

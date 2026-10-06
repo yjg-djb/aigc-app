@@ -11,6 +11,7 @@ from unittest.mock import patch
 import test_purchase_stop as F
 
 M = F.load(F.ROOT / 'ops/designer-orders/purchase-host-inputs.py')
+P = F.load(F.ROOT / 'ops/designer-orders/purchase-session.py')
 
 
 class HostInputsTests(unittest.TestCase):
@@ -134,6 +135,81 @@ class HostInputsTests(unittest.TestCase):
         with self.assertRaises(Exception) as failure:context.credentials()
         self.assertEqual(type(failure.exception).__name__,'CredentialError')
         self.assertEqual(self.fixture.path.read_bytes(),self.initial)
+
+    def session(self, context, **overrides):
+        self.fixture.runtime.C=self.C
+        self.patch(P.S.R,'CurrentRuntime',lambda common:self.fixture.runtime)
+        options=dict(**M.BASELINE,configuration_sha256=M.CONFIGURATION,
+            source_directory='/verified/purchase',verify_sources=lambda:self.verified,
+            authorize=lambda scope:context.lease(),environment=lambda *args:context.delivery(),
+            other_writers=lambda scope:True,previous_worker=lambda scope:context.previous_workers(),
+            host_inputs=context)
+        options.update(overrides)
+        return P.PurchaseSession(self.C,context.progress,
+            dict(executionId=M.R.ID,**M.IDENTITIES,deliverySha256=M.D.SOURCE,image=M.IMAGE),**options)
+
+    def frozen(self, session):
+        self.C.write_new(session.path,self.C.canonical(session.record),0o400)
+        record=session.stop.prepare()
+        session.attach_flow(record)
+        scope=session.flow.scope
+        plan={key:scope[key] for key in P.F.H.BASE if key!='backupSha256'}
+        plan.update(backupSha256='a'*64,restoreReceiptSha256='a'*64,configurationSha256=M.CONFIGURATION)
+        value=dict(format='ido-purchase-frozen-plan-v1',scope=scope,baseline=M.BASELINE,
+                   plan=plan,planSha256=P.F.H.plan_sha(plan))
+        self.C.write_new(session.flow.path,self.C.canonical(value),0o400)
+        return session.flow.journal(value)
+
+    def test_actual_session_keeps_original_fd_through_both_purchase_events(self):
+        context=self.new();fd=context.progress.fd
+        session=self.session(context)
+        self.assertIs(context.session,session)
+        journal=self.frozen(session)
+        intent=dict(planSha256=journal.plan_sha,stage='purchase-intent')
+        journal.compare_and_set(None,intent)
+        # The old zero-plan observer refuses this legitimate progression.
+        with self.assertRaises(ValueError):context.journal.assert_lease()
+        self.assertTrue(context.delivery())
+        journal.compare_and_set(intent,dict(planSha256=journal.plan_sha,stage='purchase-complete'))
+        self.assertTrue(context.lease())
+        self.assertEqual(context.progress.fd,fd)
+        self.assertEqual(context.progress.value['revision'],289)
+        with self.assertRaisesRegex(ValueError,'PURCHASE_HOST_CHECK_ALREADY_BOUND'):context.check()
+        with self.assertRaisesRegex(ValueError,'PURCHASE_HOST_SESSION_ALREADY_BOUND'):context.bind_session(session)
+
+    def test_bound_session_rejects_record_scope_and_lock_changes(self):
+        context=self.new();session=self.session(context)
+        for target,key,value in ((session.scope,'image','sha256:'+'0'*64),
+                                 (session.record,'sourceDirectory','/changed')):
+            old=target[key];target[key]=value
+            with self.assertRaisesRegex(ValueError,'PURCHASE_HOST_SESSION_BINDING_CHANGED'):context.lease()
+            target[key]=old
+        self.fixture.lock.rename(self.fixture.root/'original-lock')
+        self.fixture.lock.write_bytes(b'');self.fixture.lock.chmod(0o600)
+        with self.assertRaises(ValueError):context.lease()
+
+    def test_foreign_session_is_refused_without_binding_or_progress_write(self):
+        context=self.new()
+        foreign=self.session(context,host_inputs=None)
+        foreign.configuration_sha='0'*64
+        with self.assertRaisesRegex(ValueError,'PURCHASE_HOST_SESSION_BINDING_CHANGED'):context.bind_session(foreign)
+        self.assertIsNone(context.session)
+        self.assertTrue(context.lease())
+        self.assertEqual(self.fixture.path.read_bytes(),self.initial)
+
+    def test_resumed_session_uses_original_frozen_plan_and_lock(self):
+        context=self.new();session=self.session(context);journal=self.frozen(session)
+        intent=dict(planSha256=journal.plan_sha,stage='purchase-intent')
+        journal.compare_and_set(None,intent)
+        original=self.fixture.path.read_bytes();plan=(self.fixture.root/'purchase-plan.json').read_bytes()
+        context.close()
+        with self.assertRaises(ValueError):M.HostInputs(self.C,lambda:True,plan_sha256='0'*64)
+        self.inputs=M.HostInputs(self.C,lambda:True,plan_sha256=journal.plan_sha)
+        resumed=self.session(self.inputs)
+        self.assertTrue(self.inputs.lease())
+        self.assertEqual(resumed.flow.journal(resumed.flow.frozen()).read(),intent)
+        self.assertEqual(self.fixture.path.read_bytes(),original)
+        self.assertEqual((self.fixture.root/'purchase-plan.json').read_bytes(),plan)
 
 
 class ReceiptTests(unittest.TestCase):

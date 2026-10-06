@@ -42,7 +42,8 @@ class PurchaseDatabaseTakeover(D.DatabaseTakeover):
 class PurchaseSession:
     def __init__(self, common, progress, scope, *, baseline_sha256, baseline_revision,
                  baseline_phase, configuration_sha256, source_directory, verify_sources,
-                 authorize, environment, other_writers, previous_worker, window_seconds=1800):
+                 authorize, environment, other_writers, previous_worker, window_seconds=1800,
+                 host_inputs=None):
         require(F.B.valid_hash(configuration_sha256) and type(window_seconds) is int
                 and 0 < window_seconds <= 1800)
         require(isinstance(source_directory, str) and Path(source_directory).is_absolute()
@@ -73,6 +74,8 @@ class PurchaseSession:
                 ('purchase-stop-intent.json', 'purchase-stop-dispatch.json', 'purchase-plan.json',
                  'purchase-worker-create.json', 'purchase-worker-binding.json', 'purchase-worker-dispatch.json')))
         self.assert_lease()
+        if host_inputs is not None:
+            require(host_inputs.bind_session(self) is True)
 
     @staticmethod
     def exists(path):
