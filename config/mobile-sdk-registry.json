@@ -99,7 +99,16 @@
       "allowedImportRoots": [
         "src/platform/media"
       ],
-      "reason": "Isolated consumer-media playback candidate, aligned with installed expo@57.0.10 bundledNativeModules.json. Not added to the main manifest; device and Release evidence remain outstanding."
+      "reason": "ADR-0007 explicitly authorizes exact-version iOS/Android internal main-app video source. Production remains blocked; native build and Release/device evidence are outstanding.",
+      "internalCandidateException": {
+        "id": "feed-video-internal-20261007-v1",
+        "adr": "docs/adr/ADR-0007-首页视频播放器内部候选接入提案.md",
+        "manifest": "config/video-main-candidate.json",
+        "sourceAudit": "config/video-main-source-audit.json",
+        "acceptedAt": "2026-10-07T11:12:42.000Z",
+        "expiresAt": "2026-10-14T11:12:42.000Z",
+        "productionEligible": false
+      }
     }
   ],
   "capabilities": [
@@ -265,7 +274,7 @@
         "android",
         "ios"
       ],
-      "ownedModulePath": "modules/video-extension",
+      "ownedModulePath": "src/platform/media/video",
       "implementationPolicy": "Start with Expo Video; create native extensions only after measured gaps.",
       "officialDocs": [
         "https://docs.expo.dev/versions/latest/sdk/video/"
@@ -281,7 +290,16 @@
         "current/previous/next player window",
         "first-frame, memory, heat and weak-network measurements",
         "background, audio focus and decoder cleanup"
-      ]
+      ],
+      "internalCandidateException": {
+        "id": "feed-video-internal-20261007-v1",
+        "adr": "docs/adr/ADR-0007-首页视频播放器内部候选接入提案.md",
+        "manifest": "config/video-main-candidate.json",
+        "sourceAudit": "config/video-main-source-audit.json",
+        "acceptedAt": "2026-10-07T11:12:42.000Z",
+        "expiresAt": "2026-10-14T11:12:42.000Z",
+        "productionEligible": false
+      }
     },
     {
       "id": "camera-gallery-upload",

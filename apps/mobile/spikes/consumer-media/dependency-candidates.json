@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": "spike-required",
   "productionEligible": false,
-  "installed": false,
+  "installed": true,
   "baseline": {
     "expo": "57.0.10",
     "react": "19.2.3",
@@ -12,8 +12,9 @@
     "expo-video": {
       "version": "57.0.2",
       "source": "apps/mobile/node_modules/expo/bundledNativeModules.json",
-      "installed": false,
-      "approved": false
+      "installed": true,
+      "approved": false,
+      "mainInternalCandidate": "feed-video-internal-20261007-v1"
     }
   },
   "nativeModules": [
@@ -56,5 +57,6 @@
     "dependencyDeclared": false,
     "encoderImplemented": false
   },
-  "publicWebStatus": "User confirmed there is no public product/content web page yet; keep copy-link entry unconfigured."
+  "publicWebStatus": "User confirmed there is no public product/content web page yet; keep copy-link entry unconfigured.",
+  "nativeModulesInstalled": false
 }

@@ -1,5 +1,9 @@
 import { createRequire } from "node:module";
 const { candidateForBuild } = createRequire(import.meta.url)("./config/alipay-main-candidate.cjs");
+const require = createRequire(import.meta.url);
+const { videoCandidateForBuild } = require("./config/video-main-candidate.cjs");
+const mobilePackage = require("./package.json");
+const eas = require("./eas.json");
 const ENVIRONMENTS = new Set(["development", "staging", "production"]);
 const IOS_IDENTIFIER = /^[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/;
 const ANDROID_IDENTIFIER = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
@@ -26,6 +30,8 @@ export function createConfig(environment = process.env) {
   const developmentClientEnabled = String(environment.MOBILE_DEVELOPMENT_CLIENT || "false").trim() === "true";
   const plugins = [["expo-secure-store", { configureAndroidBackup: true }]];
   if (developmentClientEnabled) plugins.unshift("expo-dev-client");
+  const videoCandidate = videoCandidateForBuild(environment, mobilePackage, eas);
+  plugins.push(["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }]);
   const alipayCandidate = candidateForBuild(environment);
   if (alipayCandidate) plugins.push("./plugins/withAlipayMainCandidate.cjs");
 
@@ -55,11 +61,12 @@ export function createConfig(environment = process.env) {
     plugins,
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
+      videoMainCandidate: { id: videoCandidate.id, productionEligible: false, expiresAt: videoCandidate.expiresAt },
       ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: false, expiresAt: alipayCandidate.expiresAt } } : {}),
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",
-        nativeCapabilitiesEnabled: ["secure-credential-storage"],
+        nativeCapabilitiesEnabled: ["secure-credential-storage", "short-video-feed-internal-candidate"],
         developmentClientEnabled,
       },
     },

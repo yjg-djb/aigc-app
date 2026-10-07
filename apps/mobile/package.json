@@ -21,13 +21,15 @@
     "verify:app-staging": "node scripts/verify-app-staging.mjs",
     "verify:oidc-staging": "node scripts/verify-oidc-staging.mjs",
     "verify:agent-staging": "node scripts/verify-agent-staging.mjs",
-    "verify": "pnpm check:config && pnpm test:contracts && pnpm test:alipay-main-candidate && pnpm typecheck"
+    "verify": "pnpm check:config && pnpm test:contracts && pnpm test:alipay-main-candidate && pnpm test:video-main-candidate && pnpm typecheck",
+    "test:video-main-candidate": "node --test scripts/video-main-candidate.test.mjs scripts/video-plugin.test.mjs"
   },
   "dependencies": {
     "expo": "57.0.10",
     "expo-auth-session": "57.0.6",
     "expo-dev-client": "57.0.10",
     "expo-secure-store": "57.0.1",
+    "expo-video": "57.0.2",
     "expo-web-browser": "57.0.2",
     "react": "19.2.3",
     "react-native": "0.86.2"

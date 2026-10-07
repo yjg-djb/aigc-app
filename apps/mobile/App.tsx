@@ -65,10 +65,12 @@ import { NavigationStatusNotice, type NavigationStatusMessage } from "./src/shar
 import { privateImageFetch } from "./src/platform/network/privateImageFetch.ts";
 import { registerPrivateImageTransport } from "./src/shared/api/mobileApi.ts";
 
+import { MainVideoProvider } from "./src/platform/media/video/MainVideoProvider.tsx";
+
 registerPrivateImageTransport(privateImageFetch);
 
 export default function App() {
-  return <MobileSessionProvider><ConsumerSessionNavigation /></MobileSessionProvider>;
+  return <MainVideoProvider><MobileSessionProvider><ConsumerSessionNavigation /></MobileSessionProvider></MainVideoProvider>;
 }
 
 function ConsumerSessionNavigation() {

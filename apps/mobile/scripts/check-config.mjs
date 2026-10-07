@@ -9,20 +9,21 @@ const base = {
   MOBILE_ANDROID_APPLICATION_ID: "com.fcztcx.mobile",
   MOBILE_APP_SCHEME: "fcztcx",
   MOBILE_DEVELOPMENT_CLIENT: "false",
+  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
 };
 Object.assign(process.env, base, { MOBILE_ENV: "development" });
 const { createConfig } = await import("../app.config.mjs");
-const configs = ["development", "staging", "production"].map((environment) =>
+const configs = ["development", "staging"].map((environment) =>
   createConfig({ ...base, MOBILE_ENV: environment }),
 );
 
-assert.deepEqual(configs.map((config) => config.extra.publicRuntime.environment), ["development", "staging", "production"]);
+assert.deepEqual(configs.map((config) => config.extra.publicRuntime.environment), ["development", "staging"]);
 for (const config of configs) {
   assert.equal(config.newArchEnabled, true);
   assert.equal(config.icon, "./assets/ido-app-icon-v1.png");
   assert.equal(config.jsEngine, "hermes");
-  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }]]);
-  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage"]);
+  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }], ["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }]]);
+  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage", "short-video-feed-internal-candidate"]);
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, false);
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.ios.bundleIdentifier.includes(".spike."), false);
@@ -32,6 +33,7 @@ for (const config of configs) {
     assert.equal(serialized.includes(forbidden), false, `public config contains forbidden key: ${forbidden}`);
   }
 }
+assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
 const appIcon = fs.readFileSync(path.join(root, configs[0].icon));
 assert.equal(appIcon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "app icon must be PNG");
 assert.equal(appIcon.readUInt32BE(16), appIcon.readUInt32BE(20), "app icon must be square");
@@ -68,6 +70,9 @@ assert.deepEqual(internalRelease.env, {
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
   EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261007-v1",
+  EAS_BUILD_PROFILE: "internal-release",
+  EAS_BUILD_PLATFORM: "ios",
 });
 
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");
@@ -88,4 +93,4 @@ assert.deepEqual(publicEnvironmentKeys, [
 ]);
 assert.doesNotMatch(publicEnvironmentKeys.join("\n"), /(?:SECRET|TOKEN|PRIVATE_KEY|MERCHANT)/iu);
 
-console.log("Production mobile public configuration passed.");
+console.log("Internal mobile configuration passed; production video candidate rejected.");

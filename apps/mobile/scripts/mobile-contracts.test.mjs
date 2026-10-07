@@ -4335,7 +4335,7 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(packageJson, /"expo-secure-store": "57\.0\.1"/);
   assert.match(packageJson, /"expo-auth-session": "57\.0\.6"/);
   assert.doesNotMatch(packageJson, /"expo-crypto"/);
-  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage"\]/);
+  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage", "short-video-feed-internal-candidate"\]/);
   assert.match(appConfig, /configureAndroidBackup: true/);
   assert.match(eas, /"developmentClient": true/);
   assert.ok(featureSources.every((source) => !/from ["']expo-(?:auth-session|secure-store|web-browser)["']/.test(source)));

@@ -39,6 +39,26 @@
         "EAS_BUILD_PROFILE": "internal-release",
         "EAS_BUILD_PLATFORM": "ios"
       }
+    },
+    "internal-video-android": {
+      "autoIncrement": true,
+      "developmentClient": false,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "MOBILE_ENV": "staging",
+        "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
+        "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
+        "MOBILE_APP_SCHEME": "fcztcx",
+        "MOBILE_DEVELOPMENT_CLIENT": "false",
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.fcztcx.com/mobile-candidate/app-api",
+        "EXPO_PUBLIC_API_TIMEOUT_MS": "12000",
+        "EXPO_PUBLIC_OIDC_ISSUER": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+        "EAS_BUILD_PROFILE": "internal-video-android",
+        "EAS_BUILD_PLATFORM": "android"
+      }
     }
   }
 }

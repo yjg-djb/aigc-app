@@ -24,8 +24,8 @@ export type ConsumerMediaRuntime = {
   readonly voice: VoiceInputAdapter | null;
   readonly sharing: SharingAdapter | null;
 };
-/** Native candidates are injected only by the isolated spike entry. Main remains closed
- * until registry admission; no dynamic import, mock result, or native dependency here. */
+/** Default remains unavailable; the ADR-0007 main provider injects only video.
+ * Voice and sharing still require their separate native admission. */
 const unavailable: ConsumerMediaRuntime = Object.freeze({ Video: null, voice: null, sharing: null });
 export const ConsumerMediaContext = createContext<ConsumerMediaRuntime>(unavailable);
 export function useConsumerMedia(): ConsumerMediaRuntime { return useContext(ConsumerMediaContext); }

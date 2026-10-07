@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createFeedPlayback, type FeedPlayerPort } from "../spikes/consumer-media/src/createFeedPlayback.ts";
+import { createFeedPlayback, type FeedPlayerPort } from "../src/platform/media/video/createFeedPlayback.ts";
 import { createVoiceAdapter, type VoiceNativeBridge, type VoiceNativeResult } from "../spikes/consumer-media/src/createVoiceAdapter.ts";
 
 function deferred<T>() {
