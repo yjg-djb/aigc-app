@@ -1,6 +1,7 @@
 import { AppModal as Modal } from "./AppModal";
 import { SheetSurface } from "./AppModal";
-import { useEffect, useState } from "react";
+import { useShareAction } from "../../platform/sharing/useShareAction.ts";
+import type { ShareTarget } from "../../platform/sharing/sharingContract.ts";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../messages/zh-CN";
@@ -18,17 +19,15 @@ const options = [
 
 type ShareSheetProps = {
   title: string;
+  target?: ShareTarget;
   visible: boolean;
   onClose: () => void;
 };
 
-export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
+export function ShareSheet({ title, target, visible, onClose }: ShareSheetProps) {
   const reducedMotion = useReducedMotion();
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
-  const [notice, setNotice] = useState("");
-  useEffect(() => {
-    if (!visible) setNotice("");
-  }, [visible]);
+  const { notice, busy, run } = useShareAction(visible, target);
 
   return (
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
@@ -46,7 +45,7 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
           </View>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.options}>
             {options.map(({ label: option, icon }) => (
-              <Pressable key={option} accessibilityHint={copy.unavailable} accessibilityRole="button" onPress={() => setNotice(copy.unavailable)} style={({ pressed }) => [styles.option, layout.isLargeText && styles.optionLarge, pressed && styles.pressed]}>
+              <Pressable key={option} accessibilityState={{ disabled: busy, busy }} disabled={busy} accessibilityRole="button" onPress={() => void run(icon)} style={({ pressed }) => [styles.option, layout.isLargeText && styles.optionLarge, pressed && styles.pressed]}>
                 <FigmaIcon name={icon} size={36} />
                 <Text style={styles.optionText}>{option}</Text>
               </Pressable>

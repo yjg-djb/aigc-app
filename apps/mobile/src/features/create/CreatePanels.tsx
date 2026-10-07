@@ -1,3 +1,5 @@
+import type { useVoiceInput } from "../../platform/media/useVoiceInput.ts";
+import { VoiceInputBody } from "../../shared/ui/VoiceInputBody.tsx";
 import { SheetSurface } from "../../shared/ui/AppModal";
 import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ImageSourcePropType } from "react-native";
@@ -102,10 +104,8 @@ export function ReferencePanel({ error, onError, onRetry, onUse }: { error: bool
   return <SheetSurface style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图演示，请用文字补充想保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>相册和拍照暂未开放。</Text></SheetSurface>;
 }
 
-export function VoicePanel({ state, onAllow, onStop, onRetry }: { state: "permission" | "listening" | "error"; onAllow: () => void; onStop: () => void; onRetry: () => void }) {
-  if (state === "error") return <StatePanel icon="!" title="没有识别到语音" body="请检查麦克风权限，或改用文字继续描述。" action="重新开始" onPress={onRetry} />;
-  if (state === "listening") return <SheetSurface style={styles.statePanel}><View style={styles.voicePulse}><Text style={styles.voicePulseText}>♩</Text></View><Text style={styles.stateTitle}>正在聆听…</Text><Text style={styles.stateBody}>说出这件作品背后的故事，以及希望它给人的感觉。</Text><Pressable accessibilityRole="button" onPress={onStop} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>结束并识别</Text></Pressable></SheetSurface>;
-  return <StatePanel icon="♩" title="允许使用麦克风" body="语音输入会在你主动使用时请求麦克风权限。" action="继续" onPress={onAllow} />;
+export function VoicePanel({ controller }: { controller: ReturnType<typeof useVoiceInput> }) {
+  return <SheetSurface style={[styles.statePanel, { maxHeight: "85%" }]}><ScrollView><VoiceInputBody controller={controller} /></ScrollView></SheetSurface>;
 }
 
 export function DesignerPanel({ name, onSave, onClose }: { name: string; onSave: (value: string) => void; onClose: () => void }) {

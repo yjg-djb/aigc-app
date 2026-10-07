@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-07",
+  "baselineCommit": "a1bc0068c6b48b3b88220e9776f1195a07247c7b",
+  "checkpoint": "checkpoint/media-voice-share-20261007-a1bc0068c",
+  "adapterSourceCommit": "54cb79c9b",
+  "status": "page-wiring-and-isolated-ios-source-prepared-not-native-enabled",
+  "scope": {
+    "homeVideo": "current visible row, current/previous/next window, background/modal pause, explicit retry",
+    "voice": "search and creation drafts only; no auto-submit",
+    "sharing": [
+      "wechat",
+      "moments",
+      "copy-link",
+      "save-poster"
+    ]
+  },
+  "userConfirmation": {
+    "scopeConfirmed": true,
+    "wechatPublicConfiguration": "not-available-prepare-code",
+    "newInstallationBuildAuthorized": false
+  },
+  "validation": {
+    "mobileTypeScript": "passed",
+    "candidateContractTypeScript": "passed; excludes ExpoFeedVideo and native assembly because expo-video is not installed",
+    "newImplementationEslint": "passed, zero warnings",
+    "changedHomeSearchEslint": "no errors",
+    "mobileGuardrails": "passed with existing auth/App file-size warnings and Alipay internal-candidate limitation",
+    "stagingBuildBinding": "passed offline",
+    "regression": {
+      "suites": 7,
+      "uniqueTestsPassed": 100,
+      "afterFinalChanges": {
+        "suites": 4,
+        "testsPassed": 40
+      },
+      "nativeBoundary": "test double; not a native/device pass"
+    },
+    "gitDiffCheck": "passed"
+  },
+  "remaining": {
+    "iosSwiftCompile": "not run",
+    "expoVideoDependency": "candidate only, not installed or in main manifest",
+    "nativeBuilds": 0,
+    "realDeviceAcceptance": "pending",
+    "mainRuntime": "Video/voice/sharing remain unavailable pending SDK admission",
+    "wechat": "typed channel/configuration port prepared; official OpenSDK native bridge, locked version and callback not implemented; AppID and Universal Link missing",
+    "publicShareLanding": "deployed consumer web base not verified; links remain gated",
+    "storeCreatorShareTargets": "no verified public web target contract yet",
+    "androidNativeImplementation": "pending; iOS source is not Android evidence",
+    "isolatedExpoProject": "standalone entry, dependency lock and signing project must be prepared before a separately authorized build"
+  },
+  "remoteEffects": {
+    "deployments": 0,
+    "databaseWrites": 0,
+    "payments": 0,
+    "externalMessages": 0
+  },
+  "rollback": "Review revert of this task's staged commits; no reset/clean, no checkout service changes."
+}

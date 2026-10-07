@@ -59,6 +59,7 @@ import { useCreationCredits } from "./useCreationCredits.ts";
 import type { DesignerDraftItem } from "../../shared/ai/designerWorkspaceClient.ts";
 import { creationDraftCopy } from "../../shared/messages/creationDrafts.ts";
 
+import { useVoiceInput } from "../../platform/media/useVoiceInput.ts";
 const copy = zhCN.entries.create;
 const canvasCopy = zhCN.createCanvas;
 const candidateImages = [
@@ -140,7 +141,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   useEffect(() => { if (initialNotice) scheduleTimeout("notice", () => setDraftNotice(""), 1900); }, [initialNotice, scheduleTimeout]);
   const [referenceName, setReferenceName] = useState("");
   const [referenceError, setReferenceError] = useState(false);
-  const [voiceState, setVoiceState] = useState<"permission" | "listening" | "error">("permission");
+  const voice = useVoiceInput(panel === "voice", text => { setPrompt(prompt.trim() ? `${prompt.trim()} ${text}` : text); setPanel(null); });
   const designerAvatar = require("../../../assets/ido-creation-logo.png");
   const [localAttributes, setLocalAttributes] = useState<AttributeState>({});
   const attributes = localPreview ? localAttributes : designer.attributes;
@@ -346,7 +347,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           onApply={applyCandidate}
           onReference={() => { if (!localPreview) { showNotice(canvasCopy.referenceUnavailable); return; } setReferenceError(false); setPanel("reference"); }}
           onClearReference={() => setReferenceName("")}
-          onVoice={() => { if (!localPreview) { showNotice(canvasCopy.voiceUnavailable); return; } setVoiceState("permission"); setPanel("voice"); }}
+          onVoice={() => setPanel("voice")}
           onIP={() => showNotice(zhCN.createComposer.ipUnavailable)}
         />
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
@@ -370,7 +371,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
             ? <ProductAttributePanel key={selectedTemplate.productId} productId={selectedTemplate.productId} value={attributes} title={selectedTemplate.title} onChange={setAttributes} onClose={() => setPanel(null)} />
             : <AttributePanel value={attributes} title={selectedTemplate.title} onChange={(key, value) => setAttributes({ ...attributes, [key]: value })} onClose={() => setPanel(null)} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
-          {panel === "voice" ? <VoicePanel state={voiceState} onAllow={() => setVoiceState("listening")} onStop={() => setVoiceState("error")} onRetry={() => setVoiceState("permission")} /> : null}
+          {panel === "voice" ? <VoicePanel controller={voice} /> : null}
           {panel === "designer" ? <DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /> : null}
         </KeyboardAvoidingView>
       </Modal>

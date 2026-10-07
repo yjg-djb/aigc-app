@@ -107,7 +107,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
       <Pressable accessibilityRole="button" onPress={() => setShareVisible(true)} style={styles.secondaryAction}><Text style={styles.label}>分享</Text></Pressable>
     </View>
     <PublicContentCommentsSheet content={content} visible={commentsVisible} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} />
-    <ShareSheet title={content.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
   </View>;
 }
 

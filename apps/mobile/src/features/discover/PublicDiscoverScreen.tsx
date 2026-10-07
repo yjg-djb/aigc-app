@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -9,6 +9,8 @@ import { usePublicContentFeed, type PublicContentFeedMode } from "../content/use
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
+import { inVideoWindow, visibleVideoIndex } from "../../platform/media/videoWindow.ts";
+const viewabilityConfig = { itemVisiblePercentThreshold: 80 };
 type Props = {
   readonly contentFeedRevision: number;
   readonly onOpenContent: (contentId: string) => void;
@@ -22,16 +24,22 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const session = useMobileSession();
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    const next = viewableItems.find(item => item.isViewable)?.index;
+    if (next != null) setActiveIndex(next);
+  }, []);
+  const [scrolling, setScrolling] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
   const [relatedContentId, setRelatedContentId] = useState("");
   const resumeScope=`${mode}:${session.status}:${session.sessionBinding??"anonymous"}`;
   const [resume,setResume]=useState<{scope:string;id:string}|null>(null);
   if(resume&&resume.scope!==resumeScope)setResume(null);
-  useEffect(() => { setProductMode(null); }, [mode, session.sessionBinding, session.status]);
+  useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
-  const refresh=()=>{setResume(null);feed.retry();};
+  const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
   const relatedContent=feed.state.status==="content"?feed.state.data.items.find(item=>item.id===relatedContentId):undefined;
   if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
   const authenticationRequired = feed.state.status === "error" && (feed.state.error.kind === "authentication" || feed.state.error.status === 401);
@@ -57,6 +65,12 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         data={feed.state.data.items}
         keyExtractor={item => item.id}
         pagingEnabled
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        onMomentumScrollBegin={() => setScrolling(true)}
+        onScrollBeginDrag={() => setScrolling(true)}
+        onMomentumScrollEnd={event => { setActiveIndex(visibleVideoIndex(event.nativeEvent.contentOffset.y, pageHeight, feed.state.status === "content" ? feed.state.data.items.length : 0)); setScrolling(false); }}
+        onScrollEndDrag={event => { setActiveIndex(visibleVideoIndex(event.nativeEvent.contentOffset.y, pageHeight, feed.state.status === "content" ? feed.state.data.items.length : 0)); setScrolling(false); }}
         scrollEnabled={productMode === null}
         initialNumToRender={2}
         initialScrollIndex={Math.max(0,feed.state.data.items.findIndex(item=>item.id===resumeContentId))}
@@ -67,7 +81,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onEndReachedThreshold={0.4}
         onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item }) => <PublicStoryPage content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+        renderItem={({ item, index }) => <PublicStoryPage active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
           relatedProductsMode={relatedContentId === item.id ? productMode : null}
           onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
           onCloseRelatedProducts={() => setProductMode(null)}

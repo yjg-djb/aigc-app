@@ -95,7 +95,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
         disabled={specifications === "buy" ? disabled || !product.quote : addDisabled}
         onPress={() => { if (specifications === "buy") { setSpecifications(null); setCheckout(true); } else void product.add(); }} /></View>
     </ConsumerSheet>
-    <ShareSheet title={title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ShareSheet target={{ kind: "private", title }} title={title} visible={shareVisible} onClose={() => setShareVisible(false)} />
     <ConsumerSheet title={detailCopy.unavailableTitle} visible={!!notice} onClose={() => setNotice("")}><Text style={styles.description}>{notice}</Text></ConsumerSheet>
     <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
       {storeVisible && product.product ? <PublicEntityDetailScreen entity={{ type: "store", id: product.product.context.storeId, title: product.product.product.storeName, subtitle: "", imageUrl: null, badge: "" }}

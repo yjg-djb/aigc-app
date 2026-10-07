@@ -11,12 +11,13 @@ import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackV
 import { contentAuthorSummary, PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import { usePublicContentActions } from "../content/usePublicContentActions.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
-import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
+import { StoryMedia } from "./StoryMedia.tsx";
 import { RelatedProductsSheet } from "./RelatedProductsSheet";
 
 type Props = {
   readonly content: PublicContent; readonly height: number;
+  readonly active?: boolean; readonly inWindow?: boolean;
   readonly onContentChange: (content: PublicContent) => void;
   readonly onOpenContent: (id: string) => void;
   readonly onOpenAccount: () => void;
@@ -26,7 +27,7 @@ type Props = {
   readonly onOpenProduct: (id: string) => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ content, height, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ content, height, active = false, inWindow = false, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
   const relatedProductsOpen = relatedProductsMode !== null;
   const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
@@ -49,9 +50,8 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     void operation();
   };
   return <View style={[styles.page, { height }]} testID="public-story-page">
-    {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={content.title} resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={StyleSheet.absoluteFill} /> : <View style={styles.coverMissing}><Text style={styles.muted}>{copy.coverMissing}</Text></View>}
+    <StoryMedia key={`${content.id}:${content.videoUrl}`} content={content} active={active} inWindow={inWindow} obscured={relatedProductsOpen || commentsVisible || authorVisible || shareVisible || feedbackVisible} />
     <View pointerEvents="none" style={styles.shade} />
-    {content.kind === "video" ? <Text style={styles.videoNotice}>{copy.videoCover}</Text> : null}
     <ScrollView testID="story-action-rail" accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"} contentContainerStyle={styles.rail} style={[styles.railScroll, { bottom: content.relatedProductIds.length ? barHeight + spacing.xs : spacing.xs }]} showsVerticalScrollIndicator={false}>
       <View style={styles.avatarAction}>
       <Pressable accessibilityRole="button" accessibilityLabel={`查看创作者${content.author.name}`} onPress={() => setAuthorVisible(true)} style={styles.avatarLink}>
@@ -86,7 +86,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>
     </Modal>
     <PublicContentCommentsSheet content={content} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} visible={commentsVisible} />
-    <ShareSheet title={content.title} onClose={() => setShareVisible(false)} visible={shareVisible} />
+    <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} onClose={() => setShareVisible(false)} visible={shareVisible} />
   </View>;
 });
 

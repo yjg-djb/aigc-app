@@ -7,12 +7,15 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 
+import { useVoiceInput } from "../../platform/media/useVoiceInput.ts";
+import { VoiceInputBody } from "../../shared/ui/VoiceInputBody.tsx";
 const copy = zhCN.searchInputs;
-export function SearchInputOptions() {
+export function SearchInputOptions({ onVoiceText }: { onVoiceText: (text: string) => void }) {
   const [mode, setMode] = useState<"voice" | "image" | null>(null);
   const [notice, setNotice] = useState("");
   const reduced = useReducedMotion();
-  const close = () => { setMode(null); setNotice(""); };
+  const voice = useVoiceInput(mode === "voice", text => { onVoiceText(text); setMode(null); });
+  const close = () => { voice.cancel(); setMode(null); setNotice(""); };
   return <>
     <View style={styles.actions}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.voice} onPress={() => setMode("voice")} style={styles.action}><FigmaIcon name="mic" size={20} color={colors.inverseMuted} /><Text style={styles.actionText}>{copy.voice}</Text></Pressable>
@@ -24,7 +27,7 @@ export function SearchInputOptions() {
         <View accessibilityViewIsModal style={styles.card}>
           <View style={styles.header}><Text accessibilityRole="header" style={styles.title}>{mode === "voice" ? copy.voice : copy.addImage}</Text><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={close} style={styles.close}><AppIcon name="close" size={20} color={colors.ink} /></Pressable></View>
           <ScrollView contentContainerStyle={styles.body}>
-            {mode === "voice" ? <><View style={styles.mic}><FigmaIcon name="mic" size={28} color={colors.ink} /></View><Text style={styles.notice}>{copy.voiceUnavailable}</Text></> : copy.sources.map(source => <Pressable key={source} accessibilityRole="button" onPress={() => setNotice(copy.imageUnavailable)} style={styles.source}><Text style={styles.label}>{source}</Text></Pressable>)}
+            {mode === "voice" ? <VoiceInputBody controller={voice} /> : copy.sources.map(source => <Pressable key={source} accessibilityRole="button" onPress={() => setNotice(copy.imageUnavailable)} style={styles.source}><Text style={styles.label}>{source}</Text></Pressable>)}
             {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
           </ScrollView>
         </View>
