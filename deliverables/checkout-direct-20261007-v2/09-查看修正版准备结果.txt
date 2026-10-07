@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-checkout-image-f99aaf3d9ce4.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 5 /var/tmp/ido-checkout-image-f99aaf3d9ce4/progress.log

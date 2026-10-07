@@ -1,0 +1,41 @@
+{
+  "sourceCommit": "f99aaf3d9ce4cf4e04933289ff167bb4a092f05f",
+  "archiveSha256": "e192a12c7147639c8ad2a0cc5f3be0be62175020285a66883e555d464e1ce957",
+  "archiveBytes": 68505,
+  "inputSha256": "9711493115cc0f5e3f06f6bf9075eda83da8482ec930d8b3936ad69bb9b83d59",
+  "patches": [
+    "server/context/commerce.ts",
+    "server/storage/postgres/commerce-repository.ts",
+    "server/bootstrap.mjs"
+  ],
+  "parentImage": "sha256:99fd3afdf5fe15a91d35dd9fe2a25240a9161d60a1c4aa3cb86e53561d73d6a7",
+  "unit": "ido-checkout-image-f99aaf3d9ce4",
+  "receipt": "/var/tmp/ido-checkout-image-f99aaf3d9ce4/receipt.json",
+  "serverExecuted": false,
+  "serverDeploymentPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false,
+  "localSealedArtifactProof": {
+    "bootstrap": {
+      "moduleGraph": true,
+      "httpStartup": true,
+      "gracefulShutdown": true,
+      "profile": "isolated-development",
+      "externalNetwork": false,
+      "database": false,
+      "payment": false
+    },
+    "status": "checkout-image-source-verified",
+    "sourceCommit": "f99aaf3d9ce4cf4e04933289ff167bb4a092f05f",
+    "contract": "commerce-checkout-v2",
+    "purchaseManifestSha256": "ee4a57ff417292a601b1731a57851e64e0b58c3c9c78baacb305a012b18edbd1",
+    "serverFiles": 536,
+    "patchedServerFiles": 3,
+    "databaseWrites": 0,
+    "paymentCalled": false
+  },
+  "localVerificationDependencyImage": "sha256:5be3b16df7fda40fab4f9d509ed55b662b88b150aaba006c8085423ebf6e178d",
+  "actualServerParentImageAcceptance": "pending user execution of 08; exact parent not locally present",
+  "failedImage": "sha256:2394a198337dce18898ffb5aa3deb38f9967538c96aa7f93f3f6d94631e61f21",
+  "oldSwitchRetryAllowed": false
+}

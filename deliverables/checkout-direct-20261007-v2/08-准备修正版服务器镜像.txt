@@ -1,0 +1,21 @@
+# 将 checkout-server-fix-v2.tar.gz 作为文件上传到 /home/ecs-user/，然后整段复制执行。
+# 本步只构建和校验服务器修复镜像，不停止或切换服务，不改数据库，不构建苹果安装包。
+sudo -n bash <<'IDO_CHECKOUT_IMAGE'
+set -euo pipefail
+umask 077
+test "$(hostname -s)" = 'ido-staging-app-01'
+test -f '/home/ecs-user/checkout-server-fix-v2.tar.gz'
+test ! -L '/home/ecs-user/checkout-server-fix-v2.tar.gz'
+printf '%s  %s\n' 'e192a12c7147639c8ad2a0cc5f3be0be62175020285a66883e555d464e1ce957' '/home/ecs-user/checkout-server-fix-v2.tar.gz' | sha256sum --check -
+mkdir -m 700 '/var/tmp/ido-checkout-image-f99aaf3d9ce4'
+tar --extract --gzip --file '/home/ecs-user/checkout-server-fix-v2.tar.gz' --directory '/var/tmp/ido-checkout-image-f99aaf3d9ce4' --no-same-owner --no-same-permissions
+cat > '/var/tmp/ido-checkout-image-f99aaf3d9ce4/build.sh' <<'IDO_CHECKOUT_JOB'
+set -euo pipefail
+cd '/var/tmp/ido-checkout-image-f99aaf3d9ce4'
+python3 -I -B build-image.py context 9711493115cc0f5e3f06f6bf9075eda83da8482ec930d8b3936ad69bb9b83d59 '/var/tmp/ido-checkout-image-f99aaf3d9ce4/receipt.json'
+IDO_CHECKOUT_JOB
+chmod 400 '/var/tmp/ido-checkout-image-f99aaf3d9ce4/build.sh'
+touch '/var/tmp/ido-checkout-image-f99aaf3d9ce4/progress.log'
+chmod 600 '/var/tmp/ido-checkout-image-f99aaf3d9ce4/progress.log'
+systemd-run --unit='ido-checkout-image-f99aaf3d9ce4' --property=Type=exec --property=Restart=no --property=StandardInput=null --property='StandardOutput=append:/var/tmp/ido-checkout-image-f99aaf3d9ce4/progress.log' --property='StandardError=append:/var/tmp/ido-checkout-image-f99aaf3d9ce4/progress.log' /bin/bash '/var/tmp/ido-checkout-image-f99aaf3d9ce4/build.sh'
+IDO_CHECKOUT_IMAGE
