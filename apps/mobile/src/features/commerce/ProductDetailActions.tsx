@@ -27,9 +27,9 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy }: {
+export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false }: {
   onStore: () => void; onSupport: () => void; onCart: () => void;
-  onCustomize: () => void; onBuy: () => void;
+  onCustomize: () => void; onBuy: () => void; customizeDisabled?: boolean; buyDisabled?: boolean; cartDisabled?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width < 375 || fontScale >= 1.5;
@@ -38,15 +38,15 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
       {([
         ["store", copy.store, onStore], ["support", copy.support, onSupport], ["cart", copy.add, onCart],
       ] as const).map(([icon, label, action]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label}
-        onPress={action}
-        style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, pressed && styles.pressed]}>
+        onPress={action} disabled={icon === "cart" && cartDisabled} accessibilityState={{ disabled: icon === "cart" && cartDisabled }}
+        style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, (pressed || icon === "cart" && cartDisabled) && styles.pressed]}>
         <View style={styles.iconFrame}><Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />{icon === "cart" ? <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View> : null}</View>
         <Text style={styles.utilityLabel}>{icon === "cart" ? copy.addShort : label}</Text>
       </Pressable>)}
     </View>
     <View style={[styles.primaryActions, stacked && styles.primaryActionsStacked]}>
-      <Pressable accessibilityRole="button" onPress={onCustomize} style={({ pressed }) => [styles.customize, pressed && styles.pressed]}><Text style={styles.customizeText}>{copy.customize}</Text></Pressable>
-      <Pressable accessibilityRole="button" onPress={onBuy} style={({ pressed }) => [styles.buy, pressed && styles.pressed]}><Text style={styles.buyText}>{copy.buy}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onCustomize} disabled={customizeDisabled} accessibilityState={{ disabled: customizeDisabled }} style={({ pressed }) => [styles.customize, (pressed || customizeDisabled) && styles.pressed]}><Text style={styles.customizeText}>{copy.customize}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onBuy} disabled={buyDisabled} accessibilityState={{ disabled: buyDisabled }} style={({ pressed }) => [styles.buy, (pressed || buyDisabled) && styles.pressed]}><Text style={styles.buyText}>{copy.buy}</Text></Pressable>
     </View>
   </View>;
 }

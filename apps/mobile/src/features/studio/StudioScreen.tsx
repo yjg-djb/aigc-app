@@ -27,7 +27,6 @@ import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
 import { selectedTryOnItems } from "./tryOnSelection.ts";
-import { DesignerPurchaseScreen } from "../commerce/DesignerPurchaseScreen.tsx";
 import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
 import { StudioSceneSources } from "./StudioSceneSources.tsx";
 import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
@@ -61,7 +60,7 @@ const cartCards: readonly WorkCard[] = [
 ] as const;
 
 type StudioProps = { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void;
-  onOpenAccount: () => void; onCreate: () => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign };
+  onOpenAccount: () => void; onCreate: () => void; onOpenConfirmedProduct?: (generationId: string) => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign };
 export function StudioScreen(props: StudioProps) {
   const session = useMobileSession();
   const source = props.confirmedDesign?.source ?? props.source;
@@ -73,12 +72,11 @@ export function StudioScreen(props: StudioProps) {
     confirmedDesign={opened?.scope === scope ? undefined : props.confirmedDesign}
     onOpenDisplay={reference => setOpened(previous => ({ scope, reference, revision: (previous?.revision ?? 0) + 1 }))} />;
 }
-function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, source, confirmedDesign, onOpenDisplay }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
   const screenActive = useScreenActivity();
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
-  const [purchaseDesign, setPurchaseDesign] = useState<ConfirmedDesign | null>(null);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
   const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
   const [outputId, setOutputId] = useState<string | null>(null);
@@ -116,10 +114,15 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
     onImageError: selectedImages[index]?.onImageError }));
+  const openWorkProduct = (generationId: string) => {
+    if (tryOn.disabled || removal.locked) return;
+    if (onOpenConfirmedProduct) void live.confirmWork(generationId, design => onOpenConfirmedProduct(design.source.id));
+    else setNotice(aiCopy.productEntryUnavailable);
+  };
   const openItem = (item: TryOnSourceItem) => {
     if (tryOn.disabled || removal.locked) return;
     clearNoticeTimer();
-    if (item.source === "work") { void live.confirmWork(item.id, setPurchaseDesign); return; }
+    if (item.source === "work") { openWorkProduct(item.id); return; }
     if (item.productId && onOpenProduct) onOpenProduct(item.productId);
     else setNotice(aiCopy.productEntryUnavailable);
   };
@@ -248,14 +251,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
 
-  if (purchaseDesign && !localPreview && boundary.status === "ready" && session.sessionBinding) {
-    return <DesignerPurchaseScreen binding={session.sessionBinding} confirmed={purchaseDesign} onBack={() => setPurchaseDesign(null)} />;
-  }
-
   return (
     <View style={styles.screen}>
       {!localPreview && confirmedDesign && boundary.status === "ready" && (singleWork ? sceneState.selected?.id === confirmedDesign.source.id
-        : selectedItems.length === 1 && selectedItems[0]?.source === "work" && selectedItems[0].id === confirmedDesign.source.id) ? <Pressable accessibilityRole="button" disabled={live.busy} onPress={() => { void live.confirmWork(confirmedDesign.source.id, setPurchaseDesign); }}
+        : selectedItems.length === 1 && selectedItems[0]?.source === "work" && selectedItems[0].id === confirmedDesign.source.id) ? <Pressable accessibilityRole="button" disabled={live.busy} onPress={() => { openWorkProduct(confirmedDesign.source.id); }}
         style={({ pressed }) => ({ minHeight: touchTargets.minimum, padding: spacing.md, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
         <Text style={{ ...typography.body, color: colors.ink }}>{designerPurchaseCopy.open}</Text>
       </Pressable> : null}
@@ -302,7 +301,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
           else {
             clearNoticeTimer();
-            if (singleWork && sceneState.selected && id === `scene:${sceneState.selected.id}`) { void live.confirmWork(sceneState.selected.id, setPurchaseDesign); return; }
+            if (singleWork && sceneState.selected && id === `scene:${sceneState.selected.id}`) { openWorkProduct(sceneState.selected.id); return; }
             const item = selectedItems.find(item => `${item.source}:${item.id}` === id);
             if (item) openItem(item); else setNotice(aiCopy.productEntryUnavailable);
           } }}
@@ -315,7 +314,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
       {!localPreview ? <>
         {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { void live.confirmWork(task.id, setPurchaseDesign); }} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
+          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { openWorkProduct(task.id); }} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
           onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
           : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}

@@ -1,3 +1,4 @@
+vi.mock("../src/features/studio/useStudioWorkProduct.ts", () => ({ useStudioWorkProduct: () => ({}) }));
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { TryOnSourceItem } from "../src/shared/ai/agentClient/index.ts";
@@ -30,11 +31,12 @@ function Harness() {
 }
 it("shows the real favorite title and cover without pretending an unsupported product can be tried on", async () => {
   source = unsupported;
-  h.get.mockResolvedValue({ value: { product: { name: "月弧戒指", coverUrl: "https://assets.example/ring.png" } } });
+  h.get.mockResolvedValue({ value: { product: { name: "月弧戒指", basePrice: 199, currency: "CNY", store: { name: "月弧饰品" }, coverUrl: "https://assets.example/ring.png" } } });
   const view = render(<Harness />);
   await act(async () => { view.getByRole("button", { name: "我的收藏" }).click(); });
   await waitFor(() => expect(view.getByAltText("月弧戒指")).toBeDefined());
   expect(view.getByAltText("月弧戒指").getAttribute("src")).toBe("https://assets.example/ring.png");
+  expect(view.getByText("月弧饰品")).toBeDefined(); expect(view.getByText("¥199")).toBeDefined();
   expect(view.getByText("这件商品暂不支持服装试穿")).toBeDefined();
   expect(view.getByRole("button", { name: "查看月弧戒指详情" }).hasAttribute("disabled")).toBe(false);
   await act(async () => { view.getByRole("button", { name: "查看月弧戒指详情" }).click(); });
@@ -49,7 +51,7 @@ it("shows the real favorite title and cover without pretending an unsupported pr
 it("uses a public thumbnail for an eligible favorite and preserves its authoritative selection", async () => {
   source = { ...unsupported, title: "长裤", slot: "bottom", unavailableReason: null,
     contentPath: `/api/ai/try-on/sources/favorite/${id}/content` };
-  h.get.mockResolvedValue({ value: { product: { name: "墨蓝丹宁长裤", coverUrl: "https://assets.example/pants.png" } } });
+  h.get.mockResolvedValue({ value: { product: { name: "墨蓝丹宁长裤", basePrice: 299, currency: "CNY", store: { name: "丹宁店" }, coverUrl: "https://assets.example/pants.png" } } });
   const view = render(<Harness />);
   await act(async () => { view.getByRole("button", { name: "我的收藏" }).click(); });
   await waitFor(() => expect(view.getByAltText("墨蓝丹宁长裤")).toBeDefined());

@@ -1,3 +1,4 @@
+import "./designer-product-ui-boundary.tsx";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DesignerPurchaseScreen } from "../src/features/commerce/DesignerPurchaseScreen.tsx";
@@ -69,8 +70,9 @@ function writes() { return gate.requestWithMetadata.mock.calls.filter(([path, re
 function props() { return { binding: "synthetic-account-binding", confirmed, onBack: vi.fn(), onAddresses: vi.fn() }; }
 async function open() {
   const input = props(), view = render(<DesignerPurchaseScreen {...input} />);
-  await waitFor(() => expect(view.getByText("¥15.75")).toBeTruthy());
+  await waitFor(() => expect(view.getByText("¥13.25")).toBeTruthy());
   fireEvent.click(view.getByRole("button", { name: productCopy.buy }));
+  fireEvent.click(view.getByRole("button", { name: productCopy.confirmPurchase }));
   await waitFor(() => expect(view.getByText(/原测试地址/)).toBeTruthy());
   return { view, input };
 }
@@ -91,6 +93,7 @@ it.each([
   const { view } = await open(); await send(view);
   await waitFor(() => expect(view.getByRole("button", { name: productCopy.buy })).toBeTruthy());
   await waitFor(() => expect(view.getByRole("button", { name: productCopy.buy }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(view.getByRole("button", { name: productCopy.chooseVariant }));
   expect(view.getByRole("button", { name: productCopy.more }).hasAttribute("disabled")).toBe(false);
   expect(writes()).toHaveLength(1);
   expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-product"))).toHaveLength(2);
@@ -100,9 +103,10 @@ it("reloads price and addresses and requires a new explicit prepare before a new
   let attempt = 0;
   const backend = server({ prepare: key => { if (++attempt === 1) { backend.change(); throw rejected("AI_DESIGNER_PURCHASE_QUOTE_CHANGED"); } return prepared(key); } });
   const { view, input } = await open(); await send(view);
-  await waitFor(() => expect(view.getByText("¥17.75")).toBeTruthy());
+  await waitFor(() => expect(view.getByText("¥15.25")).toBeTruthy());
   expect(writes()).toHaveLength(1); expect(view.queryByText(copy.commit)).toBeNull(); expect(input.onBack).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: productCopy.buy }));
+  fireEvent.click(view.getByRole("button", { name: productCopy.confirmPurchase }));
   await waitFor(() => expect(view.getByText(/新测试地址/)).toBeTruthy());
   expect(writes()).toHaveLength(1);
   fireEvent.click(view.getByRole("button", { name: copy.prepare }));

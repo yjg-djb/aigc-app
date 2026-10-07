@@ -1,76 +1,125 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { ConfirmedDesign } from "../../shared/ai/agentClient/types.ts";
+import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
 import type { DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
 import { confirmedProductCopy as copy } from "../../shared/messages/confirmedProduct.ts";
-import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
+import { productDetailCopy as detailCopy } from "../../shared/messages/productDetail.zh-CN.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { AppModal } from "../../shared/ui/AppModal.tsx";
+import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
+import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
+import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
+import { productDetailPresentation } from "../market/productDetailPresentation.ts";
+import { useProductFavorite } from "../market/useProductFavorite.ts";
+import { ProductDetailActions, ProductDetailHeaderActions } from "./ProductDetailActions.tsx";
 import { DesignerOrderPanel } from "./DesignerOrderPanel.tsx";
 import { useDesignerProduct } from "./useDesignerProduct.ts";
+import { useOriginalProduct } from "./useOriginalProduct.ts";
 
-export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, cartItem, preview, imageError, onImageError, onRetryImage }: {
+const money = (value: number) => `¥${(value / 100).toFixed(2)}`;
+export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount = onBack, cartItem, preview, imageError, onImageError, onRetryImage }: {
   binding: string; confirmed: ConfirmedDesign; onBack: () => void; onCart?: () => void; onAddresses?: () => void; onOrder?: (id: string) => void;
+  onCustomize?: (product: PublicProduct) => void; onOpenAccount?: () => void;
   cartItem?: DesignerCartItem; preview?: string; imageError?: string | null; onImageError?: () => void; onRetryImage?: () => void;
 }) {
+  const largeText = useWindowDimensions().fontScale >= 1.5;
   const product = useDesignerProduct(binding, confirmed, cartItem), [checkout, setCheckout] = useState(false), [locked, setLocked] = useState(false);
+  const [specifications, setSpecifications] = useState<"add" | "buy" | null>(null);
+  const [shareVisible, setShareVisible] = useState(false), [storeVisible, setStoreVisible] = useState(false), [notice, setNotice] = useState("");
+  const original = useOriginalProduct(product.product?.context.productId);
+  const favorite = useProductFavorite(product.product?.context.productId, onOpenAccount);
   const disabled = locked || product.cartUncertain || !product.active;
-  const money = (value: number) => `¥${(value / 100).toFixed(2)}`;
+  const addDisabled = !product.active || product.cartState === "adding" || product.cartState === "added" || !product.quote && !product.cartUncertain;
+  const title = product.product?.product.name ?? copy.title;
+  const selected = product.product?.context.variants.find(item => item.id === product.variant)?.name ?? copy.standard;
+  const presentation = productDetailPresentation({ product: { description: product.product?.product.description ?? "" },
+    commerce: { deliveryDays: { minimum: product.quote?.delivery?.minimumDays ?? 0, maximum: product.quote?.delivery?.maximumDays ?? 0 },
+      shipping: { method: product.quote?.delivery?.shippingMethod ?? "", fee: (product.quote?.shippingFeeMinor ?? 0) / 100 },
+      afterSalesSummary: original.product?.afterSalesSummary ?? "" } });
   const resetSelection = () => { setLocked(false); setCheckout(false); product.retry(); };
+  const price = product.quote ? money(product.quote.unitPriceMinor) : product.quoteError ? copy.priceUnavailable : copy.priceLoading;
   return <View style={styles.screen}>
-    <DetailHeader title={checkout ? copy.checkout : copy.title} backLabel={copy.back} onBack={checkout && !locked ? () => setCheckout(false) : onBack} />
+    {checkout ? <DetailHeader title={copy.checkout} backLabel={copy.back} onBack={!locked ? () => setCheckout(false) : onBack} /> : null}
     <ScrollView contentContainerStyle={styles.content}>
-      {preview ? <Image accessibilityLabel={copy.workTitle} source={{ uri: preview }} onError={onImageError} style={styles.hero} resizeMode="contain" /> : <View style={[styles.hero, styles.placeholder]}><Text style={styles.body}>{imageError ? copy.imageError : copy.workTitle}</Text></View>}
+      {preview ? <Image accessibilityLabel={copy.workTitle} source={{ uri: preview }} onError={onImageError} style={styles.hero} resizeMode="contain" />
+        : <View style={[styles.hero, styles.placeholder]}>{imageError ? <Text style={styles.body}>{copy.imageError}</Text> : <ActivityIndicator accessibilityLabel={copy.loading} color={colors.muted} />}</View>}
       {imageError && onRetryImage ? <Action label={copy.retryImage} onPress={onRetryImage} /> : null}
-      <View style={styles.card}>
-        <Text style={styles.meta}>{copy.saved}</Text>
-        <Text accessibilityRole="header" style={styles.title}>{product.product?.product.name ?? copy.title}</Text>
-        {product.product ? <Text style={styles.body}>{product.product.product.storeName}</Text> : null}
-        {!product.product && !product.error ? <ActivityIndicator accessibilityLabel={copy.loading} /> : null}
+      <View style={styles.summary}>
+        <Text accessibilityLiveRegion="polite" style={product.quote ? styles.price : styles.meta}>{price}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+        {product.product ? <Pressable accessibilityRole="button" accessibilityLabel={detailCopy.store} onPress={() => setStoreVisible(true)} style={styles.store}>
+          <Text style={styles.storeName}>{product.product.product.storeName}</Text><AppIcon name="chevron-right" size={16} color={colors.muted} />
+        </Pressable> : null}
+        {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
         {product.error ? <><Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text><Action label={copy.retry} onPress={product.retry} /></> : null}
-        {product.quote ? <View accessibilityLiveRegion="polite" style={styles.priceRow}><Text style={styles.price}>{money(product.quote.unitPriceMinor)}</Text><Text style={styles.body}>{copy.fee}</Text></View>
-          : product.product ? <Text accessibilityLiveRegion="polite" style={styles.body}>{product.quoteError ? copy.quoteFailed : copy.priceLoading}</Text> : null}
-        {product.product && !checkout ? <Action label={copy.refresh} onPress={product.refreshPrice} disabled={disabled} /> : null}
+        {product.quoteError ? <><Text accessibilityRole="alert" style={styles.meta}>{copy.quoteFailed}</Text><Action label={copy.refresh} onPress={product.refreshPrice} disabled={disabled} /></> : null}
       </View>
-      {product.product && !checkout ? <View style={styles.card}>
-        <Text style={styles.heading}>{copy.variant}</Text>
-        <View style={styles.variants}>{product.product.context.variants.length ? product.product.context.variants.map(item => <Action key={item.id} label={item.name} selected={product.variant === item.id} disabled={disabled} onPress={() => product.choose(item.id)} />) : <Text style={styles.body}>{designerPurchaseCopy.standard}</Text>}</View>
+      {product.quote && presentation.services.length ? <View style={styles.card}>{presentation.services.map(service => <View key={service.label} style={styles.service}><Text style={styles.meta}>{service.label}</Text><Text style={styles.serviceValue}>{service.value}</Text></View>)}</View> : null}
+      {product.product && !checkout ? <Pressable accessibilityRole="button" accessibilityLabel={copy.chooseVariant} onPress={() => setSpecifications("add")} style={[styles.card, styles.specificationEntry]}>
+        <Text style={styles.meta}>{detailCopy.specifications}</Text><Text style={styles.serviceValue}>{selected} · {copy.pieces(product.quantity)}</Text><AppIcon name="chevron-right" size={18} color={colors.muted} />
+      </Pressable> : null}
+      {original.error && !checkout ? <View style={styles.card}><Text style={styles.meta}>{copy.templateUnavailable}</Text><Action label={copy.retryTemplate} onPress={original.retry} /></View> : null}
+      {favorite.error ? <Action label={favorite.error} onPress={favorite.toggle} disabled={favorite.busy} /> : null}
+      {checkout ? <><View style={styles.card}><Text style={styles.body}>{selected} · {copy.pieces(product.quantity)}</Text>
+        {product.quote ? <View style={styles.quantity}><Text style={styles.heading}>{copy.total}</Text><Text style={styles.heading}>{money(product.quote.totalMinor)}</Text></View> : null}
+      </View><DesignerOrderPanel autoLoad binding={binding} quote={product.quote} onLock={() => setLocked(true)} onReset={resetSelection} onOpenOrder={onOrder} cartItem={cartItem} />
+        {onAddresses && !locked ? <Action label={copy.address} onPress={onAddresses} /> : null}</> : null}
+    </ScrollView>
+    {!checkout ? <>
+      <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={product.product ? favorite.toggle : undefined} saved={favorite.saved} favoriteBusy={favorite.busy} />
+      <ProductDetailActions onStore={() => product.product ? setStoreVisible(true) : setNotice(detailCopy.storeUnavailable)} onSupport={() => setNotice(detailCopy.supportUnavailable)}
+        onCart={() => setSpecifications("add")} cartDisabled={!product.product}
+        onCustomize={() => { if (original.product?.customizable && onCustomize) onCustomize(original.product); else setNotice(detailCopy.customizeUnavailable); }}
+        customizeDisabled={disabled || !original.product || !onCustomize} onBuy={() => setSpecifications("buy")} buyDisabled={disabled || !product.quote} />
+    </> : null}
+    <ConsumerSheet visible={specifications !== null} title={copy.variant} onClose={() => setSpecifications(null)}>
+      <ScrollView contentContainerStyle={styles.specifications}>
+        <View style={[styles.specificationProduct, largeText && styles.specificationProductLarge]}>{preview ? <Image accessibilityLabel={copy.workTitle} source={{ uri: preview }} onError={onImageError} resizeMode="contain" style={styles.thumbnail} /> : null}
+          <View style={[styles.summaryCopy, largeText && styles.summaryCopyLarge]}><Text style={styles.heading}>{title}</Text><Text style={styles.specificationPrice}>{price}</Text></View></View>
+        <View style={styles.variants}>{product.product?.context.variants.length ? product.product.context.variants.map(item => <Action key={item.id} label={item.name} selected={product.variant === item.id} disabled={disabled} onPress={() => product.choose(item.id)} />) : <Text style={styles.body}>{copy.standard}</Text>}</View>
         <View style={styles.quantity}><Text style={styles.heading}>{copy.quantity}</Text><View style={styles.quantityButtons}>
           <Action label="−" accessibilityLabel={copy.less} disabled={disabled || product.quantity <= 1} onPress={() => product.changeQuantity(product.quantity - 1)} />
           <Text style={styles.body}>{product.quantity}</Text><Action label="+" accessibilityLabel={copy.more} disabled={disabled || product.quantity >= 99} onPress={() => product.changeQuantity(product.quantity + 1)} />
         </View></View>
-      </View> : null}
-      {product.quote ? <View style={styles.card}>
-        <View style={styles.quantity}><Text style={styles.body}>{copy.shipping}</Text><Text style={styles.body}>{money(product.quote.shippingFeeMinor)}</Text></View>
-        <View style={styles.quantity}><Text style={styles.heading}>{copy.total} · {product.quantity} 件</Text><Text style={styles.heading}>{money(product.quote.totalMinor)}</Text></View>
-        <Text style={styles.body}>{product.quote.scope}</Text>
-        {product.quote.delivery ? <><Text style={styles.heading}>{copy.delivery}</Text><Text style={styles.body}>{product.quote.delivery.minimumDays === null ? copy.noDays : `${product.quote.delivery.minimumDays}–${product.quote.delivery.maximumDays} ${copy.days}`} · {product.quote.delivery.shippingMethod}</Text></> : null}
-        <Text style={styles.meta}>{designerPurchaseCopy.note}</Text>
-      </View> : null}
-      {product.product?.product.description ? <View style={styles.card}><Text style={styles.body}>{product.product.product.description}</Text></View> : null}
-      {product.cartState === "error" ? <Text accessibilityRole="alert" style={styles.body}>{copy.addFailed}</Text> : null}
-      {product.cartState === "rejected" ? <Text accessibilityRole="alert" style={styles.body}>{copy.cartRejected}</Text> : null}
-      {product.cartState === "added" ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.added}</Text> : null}
-      {checkout ? <><DesignerOrderPanel autoLoad binding={binding} quote={product.quote} onLock={() => setLocked(true)} onReset={resetSelection} onOpenOrder={onOrder} cartItem={cartItem} />{onAddresses && !locked ? <Action label={copy.address} onPress={onAddresses} /> : null}</> : null}
-    </ScrollView>
-    {!checkout ? <View style={styles.footer}>
-      {onCart ? <Action label={copy.cart} onPress={onCart} /> : null}
-      <Action label={product.cartState === "adding" ? copy.adding : product.cartState === "added" ? copy.added : copy.add} disabled={!product.active || product.cartState === "adding" || product.cartState === "added" || !product.quote && !product.cartUncertain} onPress={() => void product.add()} />
-      <Action label={copy.buy} primary disabled={disabled || !product.quote} onPress={() => setCheckout(true)} />
-    </View> : null}
+        {product.quote ? <><View style={styles.quantity}><Text style={styles.meta}>{copy.shipping}</Text><Text style={styles.body}>{money(product.quote.shippingFeeMinor)}</Text></View>
+          <View style={styles.quantity}><Text style={styles.heading}>{copy.total}</Text><Text style={styles.heading}>{money(product.quote.totalMinor)}</Text></View></> : null}
+        {product.quoteError ? <><Text accessibilityRole="alert" style={styles.body}>{copy.quoteFailed}</Text><Action label={copy.refresh} onPress={product.refreshPrice} disabled={disabled} /></> : null}
+        {product.cartState === "error" ? <Text accessibilityRole="alert" style={styles.body}>{copy.addFailed}</Text> : null}
+        {product.cartState === "rejected" ? <Text accessibilityRole="alert" style={styles.body}>{copy.cartRejected}</Text> : null}
+        {onCart && (product.cartState === "added" || product.cartUncertain) ? <Action label={copy.cart} onPress={() => { setSpecifications(null); onCart(); }} /> : null}
+      </ScrollView>
+      <View style={styles.sheetFooter}><Action label={specifications === "buy" ? copy.confirmPurchase : product.cartState === "adding" ? copy.adding : product.cartState === "added" ? copy.added : copy.add} primary
+        disabled={specifications === "buy" ? disabled || !product.quote : addDisabled}
+        onPress={() => { if (specifications === "buy") { setSpecifications(null); setCheckout(true); } else void product.add(); }} /></View>
+    </ConsumerSheet>
+    <ShareSheet title={title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ConsumerSheet title={detailCopy.unavailableTitle} visible={!!notice} onClose={() => setNotice("")}><Text style={styles.description}>{notice}</Text></ConsumerSheet>
+    <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
+      {storeVisible && product.product ? <PublicEntityDetailScreen entity={{ type: "store", id: product.product.context.storeId, title: product.product.product.storeName, subtitle: "", imageUrl: null, badge: "" }}
+        backLabel={copy.backToProduct} onBack={() => setStoreVisible(false)} /> : null}
+    </AppModal>
   </View>;
 }
 function Action({ label, accessibilityLabel, onPress, disabled = false, selected = false, primary = false }: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; selected?: boolean; primary?: boolean }) {
   return <Pressable accessibilityLabel={accessibilityLabel ?? label} accessibilityRole="button" accessibilityState={{ disabled, selected }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.action, selected && styles.selected, primary && styles.primary, (pressed || disabled) && styles.dim]}><Text style={[styles.body, primary && styles.inverse]}>{label}</Text></Pressable>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg, gap: spacing.md },
+  screen: { flex: 1, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
   hero: { width: "100%", aspectRatio: 1, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center" },
-  card: { marginHorizontal: spacing.md, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.md },
-  title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.ink }, meta: { ...typography.small, color: colors.secondaryInk },
-  price: { ...typography.title, color: colors.ink }, priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  summary: { padding: spacing.md, gap: spacing.xs, backgroundColor: colors.surface },
+  card: { marginHorizontal: spacing.md, marginTop: spacing.sm, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.md },
+  title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.ink },
+  meta: { ...typography.body, color: colors.muted }, description: { ...typography.body, color: colors.muted }, price: { ...typography.display, color: colors.ink },
+  store: { flexDirection: "row", gap: spacing.xs, alignItems: "center", minHeight: touchTargets.minimum }, storeName: { ...typography.small, color: colors.muted, flexShrink: 1 },
+  service: { flexDirection: "row", gap: spacing.md, minHeight: touchTargets.minimum, alignItems: "center" }, serviceValue: { ...typography.body, color: colors.ink, flex: 1 },
+  specificationEntry: { flexDirection: "row", alignItems: "center", minHeight: 56 },
+  specifications: { padding: spacing.md, gap: spacing.md }, specificationProduct: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  specificationProductLarge: { flexDirection: "column", alignItems: "flex-start" }, summaryCopyLarge: { flex: 0, alignSelf: "stretch" }, specificationPrice: { ...typography.title, color: colors.ink },
+  summaryCopy: { flex: 1, minWidth: 0 }, thumbnail: { width: 84, height: 100, borderRadius: radii.sm, backgroundColor: colors.softFill },
   variants: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, quantity: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }, quantityButtons: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  footer: { padding: spacing.sm, gap: spacing.sm, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  action: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm },
+  sheetFooter: { padding: spacing.md }, action: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm },
   selected: { backgroundColor: colors.softFill, borderColor: colors.ink }, primary: { backgroundColor: colors.ink }, inverse: { color: colors.inverse }, dim: { opacity: 0.5 },
 });

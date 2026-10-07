@@ -1,3 +1,4 @@
+import { productUiFixture } from "./designer-product-ui-boundary.tsx";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createDesignerPurchaseClient } from "../src/shared/ai/designerPurchaseClient.ts";
@@ -6,6 +7,7 @@ import { confirmedProductCopy as copy } from "../src/shared/messages/confirmedPr
 import { MobileApiError } from "../src/platform/network/apiError.ts";
 import { designerUuid as id } from "./designer-fixtures.ts";
 
+const productUi = productUiFixture();
 const gate = vi.hoisted(() => ({ active: true, revision: 0, requestWithMetadata: vi.fn() }));
 const client = vi.hoisted(() => ({ requestWithMetadata: gate.requestWithMetadata }));
 const isActive = vi.hoisted(() => () => gate.active);
@@ -18,7 +20,7 @@ const selection = { designVersionId: id(6), variantId: id(9), quantity: 1 };
 const quote = { ...selection, quoteVersion: "b".repeat(64), currency: "CNY", amountUnit: "CNY_fen", rules: { version: 1, mode: "fixed", fee_minor: 125, scope: "商家定制范围" },
   basePriceMinor: 1200, customizationFeeMinor: 125, unitPriceMinor: 1325, subtotalMinor: 1325, shippingFeeMinor: 250, totalMinor: 1575,
   delivery: { minimumDays: null, maximumDays: null, shippingMethod: "快递" }, validity: "revalidate_on_submission" };
-beforeEach(() => { gate.active = true; gate.revision = 0; gate.requestWithMetadata.mockReset(); });
+beforeEach(() => { productUi.original = undefined; gate.active = true; gate.revision = 0; gate.requestWithMetadata.mockReset(); });
 afterEach(cleanup);
 
 it("binds requests to the confirmed source and rejects crossed or malformed prices", async () => {
@@ -50,8 +52,9 @@ function respond() {
 it("automatically obtains a server price and requotes immediately on quantity changes without ordering", async () => {
   respond();
   const view = render(<DesignerPurchaseScreen binding="synthetic-account-binding" confirmed={confirmed} onBack={() => {}} />);
-  await waitFor(() => expect(view.getByText("¥15.75")).toBeTruthy());
-  expect(view.getByText("我的蓝色夹克")).toBeTruthy();
+  await waitFor(() => expect(view.getByText("¥13.25")).toBeTruthy());
+  fireEvent.click(view.getByRole("button", { name: copy.chooseVariant }));
+  expect(view.getAllByText("我的蓝色夹克").length).toBeTruthy();
   expect(gate.requestWithMetadata.mock.calls[1]![1]).toMatchObject({ expectedSessionBinding: "synthetic-account-binding", body: selection });
   fireEvent.click(view.getByRole("button", { name: copy.more })); expect(view.queryByText("¥15.75")).toBeNull();
   await waitFor(() => expect(view.getByText("¥29.00")).toBeTruthy());
@@ -70,7 +73,8 @@ it("discards a late quote after focus loss and requotes on return", async () => 
   expect(view.queryByText("¥15.75")).toBeNull();
   respond();
   gate.active = true; gate.revision++; view.rerender(<DesignerPurchaseScreen {...props} />);
-  await waitFor(() => expect(view.getByText("¥15.75")).toBeTruthy());
+  await waitFor(() => expect(view.getByText("¥13.25")).toBeTruthy());
+  fireEvent.click(view.getByRole("button", { name: copy.chooseVariant }));
 });
 
 it("never substitutes another SKU for an unavailable saved cart selection", async () => {
@@ -85,11 +89,12 @@ it("never substitutes another SKU for an unavailable saved cart selection", asyn
 it("unlocks price refresh after a definitive price rejection but preserves the key for an uncertain add", async () => {
   respond();
   const view = render(<DesignerPurchaseScreen binding="synthetic-account-binding" confirmed={confirmed} onBack={() => {}} />);
-  await waitFor(() => expect(view.getByText("¥15.75")).toBeTruthy());
+  await waitFor(() => expect(view.getByText("¥13.25")).toBeTruthy());
+  fireEvent.click(view.getByRole("button", { name: copy.chooseVariant }));
   gate.requestWithMetadata.mockRejectedValueOnce(new MobileApiError({ kind: "server", code: "AI_DESIGNER_CART_QUOTE_CHANGED", status: 409, message: "Changed" }));
   fireEvent.click(view.getByText(copy.add)); await waitFor(() => expect(view.getByText(copy.cartRejected)).toBeTruthy());
   expect(view.queryByText("¥15.75")).toBeNull();
-  fireEvent.click(view.getByText(copy.refresh)); await waitFor(() => expect(view.getByText("¥15.75")).toBeTruthy());
+  fireEvent.click(view.getAllByText(copy.refresh).at(-1)!); await waitFor(() => expect(view.getByText("¥15.75")).toBeTruthy());
   gate.requestWithMetadata.mockRejectedValueOnce(Error("lost receipt"));
   fireEvent.click(view.getByText(copy.add)); await waitFor(() => expect(view.getByText(copy.addFailed)).toBeTruthy());
   const pendingKey = gate.requestWithMetadata.mock.calls.at(-1)![1].body.idempotencyKey;
@@ -97,4 +102,21 @@ it("unlocks price refresh after a definitive price rejection but preserves the k
   await waitFor(() => expect(view.getByText(copy.addFailed)).toBeTruthy());
   expect(gate.requestWithMetadata.mock.calls.at(-1)![1].body.idempotencyKey).toBe(pendingKey);
   expect(view.getByRole("button", { name: copy.more }).hasAttribute("disabled")).toBe(true);
+});
+
+
+it("shows the created image but customizes the original catalog template", async () => {
+  respond();
+  productUi.original = { id: id(7), storeId: id(8), name: "原款夹克", category: "服装", resourceType: "product",
+    coverUrl: "https://catalog.example/original.png", gallery: [], basePrice: 12, currency: "CNY", description: "原款",
+    deliveryDays: { minimum: 3, maximum: 5 }, shipping: { method: "快递", fee: 2.5 }, afterSalesSummary: "",
+    priceVersion: "v1", priceUpdatedAt: "2026-10-07", customizable: true, metadata: {}, variants: [], store: null };
+  const onCustomize = vi.fn(), preview = "data:image/png;base64,created-work";
+  const view = render(<DesignerPurchaseScreen binding="synthetic-account-binding" confirmed={confirmed} preview={preview} onBack={vi.fn()} onCustomize={onCustomize} />);
+  await waitFor(() => expect(view.getByText("¥13.25")).toBeTruthy());
+  expect(view.getByRole("img", { name: copy.workTitle }).getAttribute("src")).toBe(preview);
+  fireEvent.click(view.getByRole("button", { name: "定制同款" }));
+  expect(onCustomize).toHaveBeenCalledWith(productUi.original);
+  expect(onCustomize.mock.calls[0]![0].coverUrl).toBe("https://catalog.example/original.png");
+  expect(gate.requestWithMetadata.mock.calls.every(([path]) => /purchase-(product|quote)$/.test(path))).toBe(true);
 });

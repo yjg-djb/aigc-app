@@ -5,19 +5,19 @@ import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSe
 import { createProductFavorites } from "../../shared/commerce/productFavorites.ts";
 import { createProductFavoriteController } from "./productFavoriteController.ts";
 
-export function useProductFavorite(productId: string, onOpenAccount: () => void) {
+export function useProductFavorite(productId: string | undefined, onOpenAccount: () => void) {
   const session = useMobileSession(), binding = resolveCommerceReadSession(session).binding;
   const ownerBinding = session.sessionBinding;
-  const { active, revision, client, isActive } = useScreenRequestGate(!!binding);
-  const controller = useMemo(() => createProductFavoriteController(ownerBinding ?? "", productId), [ownerBinding, productId]);
+  const { active, revision, client, isActive } = useScreenRequestGate(!!binding && !!productId);
+  const controller = useMemo(() => createProductFavoriteController(ownerBinding ?? "", productId ?? ""), [ownerBinding, productId]);
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
   useLayoutEffect(() => {
-    if (!binding || !active) return;
+    if (!binding || !active || !productId) return;
     let live = true;
     const fence = () => { if (!live || !isActive()) throw Error("FAVORITE_SCREEN_INACTIVE"); };
     controller.activate(createProductFavorites(client, binding, fence));
     return () => { live = false; controller.suspend(); };
-  }, [binding, active, revision, client, isActive, controller]);
+  }, [binding, active, revision, client, isActive, controller, productId]);
   return { ...state, saved: binding ? state.saved === true : false,
     toggle: () => { if (!binding) { onOpenAccount(); return; } if (active) void state.toggle(); } };
 }

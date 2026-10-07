@@ -1,3 +1,4 @@
+import "./designer-product-ui-boundary.tsx";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -92,8 +93,9 @@ function wrapper({ children }: { children: ReactNode }) { return <ScreenFocusCon
 function props() { return { binding: sessionBinding, confirmed, onBack: vi.fn(), onAddresses: vi.fn(), onOrder: vi.fn() }; }
 async function open() {
   const input = props(), view = render(<DesignerPurchaseScreen {...input} />, { wrapper }); await flush();
-  expect(view.getByText("¥15.75")).toBeTruthy();
-  fireEvent.click(view.getByRole("button", { name: productCopy.buy })); await flush();
+  expect(view.getByText("¥13.25")).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: productCopy.buy }));
+  fireEvent.click(view.getByRole("button", { name: productCopy.confirmPurchase })); await flush();
   expect(view.getByText(/原测试地址/)).toBeTruthy(); return { view, input };
 }
 async function prepare(view: Awaited<ReturnType<typeof open>>["view"]) {
@@ -275,8 +277,9 @@ it("locks same-frame double commit while invalidation is outstanding", async () 
 it("requires new explicit selection and submission after refreshing price and address", async () => {
   invalidate = key => { changed = true; intents.set(key, invalidated(key)); return json({ intent: invalidated(key) }); };
   const { view } = await open(); await prepare(view); await submit(view); const original = firstKey();
-  expect(view.getByText("¥17.75")).toBeTruthy(); expect(writes()).toHaveLength(3);
-  fireEvent.click(view.getByRole("button", { name: productCopy.buy })); await flush();
+  expect(view.getByText("¥15.25")).toBeTruthy(); expect(writes()).toHaveLength(3);
+  fireEvent.click(view.getByRole("button", { name: productCopy.buy }));
+  fireEvent.click(view.getByRole("button", { name: productCopy.confirmPurchase })); await flush();
   expect(view.getByText(/新测试地址/)).toBeTruthy(); expect(writes()).toHaveLength(3);
   await prepare(view); const next = requireValue(writes().at(-1));
   expect(keyOf(next[1])).not.toBe(original); expect(body(next[1])).toMatchObject({ addressId: replacement.id,

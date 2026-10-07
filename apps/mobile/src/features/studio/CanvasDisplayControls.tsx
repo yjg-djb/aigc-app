@@ -16,6 +16,9 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { savedWorkGestures } from "./savedWorkGestures.ts";
 import { useFavoriteProductPreview } from "./useFavoriteProductPreview.ts";
 
+import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
+import { StudioProductInformation } from "./StudioProductInformation.tsx";
+
 function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen }: {
   client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
   selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void;
@@ -25,11 +28,12 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const work = singleWork ? detail.task : undefined;
   const favorite = item.source === "favorite";
   const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : undefined);
+  const workProduct = useStudioWorkProduct(client, item.source === "work" ? item.id : undefined);
   const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
   const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
-  const title = product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
+  const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
@@ -46,7 +50,11 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
           : retryPreview ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${title}`} onPress={event => { event.stopPropagation(); retryPreview(); }} style={styles.previewRetry}><Text style={styles.body}>{copy.retryImage}</Text></Pressable>
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{title}</Text>{detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}</View>
+    <StudioProductInformation title={title} storeName={workProduct.storeName ?? product.storeName}
+      price={workProduct.priceMinor !== undefined ? `¥${(workProduct.priceMinor / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}` : product.price}
+      loading={workProduct.loading || product.loading} error={workProduct.error || workProduct.priceError || product.error} onRetry={item.source === "work" ? workProduct.retry : product.retry}>
+      {detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
+    </StudioProductInformation>
     </Pressable>
     {!unavailable || selected || work ? <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
       accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>

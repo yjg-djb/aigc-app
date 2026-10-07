@@ -28,6 +28,7 @@ import { CreationFlowScreen } from "./src/features/creation/CreationFlowScreen";
 import { DiscoverScreen } from "./src/features/discover/DiscoverScreen";
 import { initialViewingHistoryState, ViewingHistoryScreen } from "./src/features/history/ViewingHistoryScreen";
 import { MarketScreen } from "./src/features/market/MarketScreen";
+import type { PublicProduct } from "./src/shared/catalog/publicCatalogTypes";
 import { PublicProductDetailScreen } from "./src/features/market/PublicProductDetailScreen";
 import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
 import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
@@ -410,6 +411,11 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     return () => backSubscription.remove();
   }, [activeRoute, clearProtectedLinkState, loginNavigation, routeStack]);
 
+  const customizeProduct = (product: PublicProduct) => {
+    setCreationReference({ id: product.id, productId: product.id, category: "shop", title: product.name, productType: product.category,
+      source: product.store?.name ?? "", sourceType: "商品", image: product.coverUrl ? { uri: product.coverUrl } : undefined });
+    navigateEntry("create");
+  };
   const openConfirmedProduct = (generationId: string, cartItem?: DesignerCartItem) => {
     if (session.status !== "authenticated" || !session.sessionBinding) { openAccount(); return; }
     setRouteStack(current => pushConsumerRoute(current, { route: "confirmed-product", generationId, ...(cartItem ? { cartItem } : {}) }));
@@ -444,13 +450,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
         ? <PublicProductDetailScreen onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
-            onCustomize={product => { setCreationReference({id:product.id,productId:product.id,category:"shop",title:product.name,productType:product.category,source:product.store?.name ?? "",sourceType:"商品",image:product.coverUrl ? {uri:product.coverUrl} : undefined}); navigateEntry("create"); }} />
+            onCustomize={customizeProduct} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
       : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
-        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
+        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />
       : activeRouteEntry?.route === "cart"
         ? <ConnectedCartScreen onBack={popRoute} onCheckout={() => pushRoute("checkout")} onMarket={() => navigateEntry("market")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
@@ -489,7 +495,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
               onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
           </RetainedEntry>
           <RetainedEntry selected={activeEntry === "studio"} focused={activeEntry === "studio" && !activeRoute}>
-            <StudioScreen confirmedDesign={confirmedStudioDesign} onOpenCart={() => pushRoute("cart")} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
+            <StudioScreen onOpenConfirmedProduct={openConfirmedProduct} confirmedDesign={confirmedStudioDesign} onOpenCart={() => pushRoute("cart")} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
               onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
           </RetainedEntry>
         </View>

@@ -8,6 +8,9 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 
+import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
+import { StudioProductInformation } from "./StudioProductInformation.tsx";
+
 export function sceneWorks(history: readonly AgentTask[]) {
   return history.filter(task => task.agent === "creative" && task.state === "completed" && task.design
     && task.assets.some(asset => asset.kind === "design" && Date.parse(asset.expiresAt) > Date.now()));
@@ -15,14 +18,16 @@ export function sceneWorks(history: readonly AgentTask[]) {
 function SceneWork({ client, task, selected, disabled, onSelect, onOpen, onManageWork }: { client: AgentWorkspaceClient | null; task: AgentTask;
   selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void }) {
   const asset = task.assets.find(value => value.kind === "design"), image = useCanvasImage(client, task, asset?.id);
-  const label = copy.sceneWork(new Date(task.updatedAt).toLocaleString());
+  const product = useStudioWorkProduct(client, task.id);
+  const label = product.name ?? copy.sceneWork(new Date(task.updatedAt).toLocaleString());
   return <View style={[styles.card, selected && styles.selected]}><Pressable accessibilityRole="button" {...savedWorkGestures(!disabled && onManageWork ? () => onManageWork(task.id, label) : undefined)} accessibilityLabel={studioProductCopy.view(label)}
     accessibilityState={{ selected, disabled }} disabled={disabled || !onOpen} onPress={onOpen}
     style={({ pressed }) => pressed && { opacity: 0.72 }}>
     {image.preview ? <Image accessibilityLabel={label} source={{ uri: image.preview.dataUri }} onError={image.onImageError} style={styles.image} resizeMode="contain" />
       : image.loading ? <ActivityIndicator /> : image.error ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${label}`}
         onPress={event => { event.stopPropagation(); image.retry(); }} style={styles.action}><Text style={styles.body}>{copy.retryImage}</Text></Pressable> : <Text style={styles.body}>{copy.imageLoading}</Text>}
-    <Text style={styles.label}>{label}</Text>
+    <StudioProductInformation title={label} storeName={product.storeName} price={product.priceMinor !== undefined ? `¥${(product.priceMinor / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}` : undefined}
+      loading={product.loading} error={product.error || product.priceError} onRetry={product.retry} />
   </Pressable><Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(label)} accessibilityState={{ checked: selected, disabled }}
     disabled={disabled} onPress={onSelect} style={styles.select}><AppIcon name={selected ? "check" : "plus"} size={20} color={colors.ink} /></Pressable></View>;
 }
