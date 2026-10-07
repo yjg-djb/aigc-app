@@ -47,7 +47,7 @@ export type OrderSubmissionIntentStatus="prepared"|"submitted"|"resolved"|"consu
 export interface OrderSubmissionIntentRecord { readonly user_id:string;readonly idempotency_key:string;readonly session_binding_id:string;readonly status:OrderSubmissionIntentStatus;readonly checkout:CheckoutInput|null;readonly request_fingerprint:string;readonly order_id:string|null;readonly failure_code:string|null;readonly expires_at:string;readonly created_at:string;readonly updated_at:string; }
 
 export interface CheckoutLine { readonly product_id:string;readonly variant_id:string|null;readonly quantity:number;readonly expected_price_version:string|null;readonly customization:Readonly<Record<string,unknown>>; }
-export interface CheckoutInput { readonly items:readonly CheckoutLine[];readonly addressId:string|null;readonly expectedCartVersion:string;readonly note:string; }
+export interface CheckoutInput { readonly items:readonly CheckoutLine[];readonly addressId:string|null;readonly expectedCartVersion:string|null;readonly source?:"direct";readonly note:string; }
 export interface CartInput { readonly productId:string;readonly variantId:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>;readonly expectedUpdatedAt:string|null; }
 export interface AddressInput { readonly recipient:string;readonly phone:string;readonly province:string;readonly city:string;readonly district:string;readonly detail:string;readonly isDefault:boolean; }
 export interface OrderAction { readonly action:"start_processing"|"ship"|"complete"|"cancel"|"refund"|"confirm_payment";readonly note:string;readonly trackingCarrier:string|null;readonly trackingNo:string|null;readonly idempotencyKey:string; }
@@ -108,7 +108,38 @@ export function normalizeExpectedUpdatedAt(value:unknown,required?:false):string
 export function normalizeExpectedUpdatedAt(value:unknown,required=false):string|null { const body=object(value),raw=body.expectedUpdatedAt??body.expected_updated_at;if(raw==null||raw===""){if(required)throw commerceError("该写操作缺少服务端资源版本，请重新读取后再提交",400,"COMMERCE_VERSION_REQUIRED");return null;}const parsed=new Date(String(raw));if(!Number.isFinite(parsed.getTime()))throw commerceError("资源版本时间无效",400,"COMMERCE_VERSION_INVALID");return parsed.toISOString(); }
 export function normalizeNotificationRead(value:unknown,keyHeader:unknown):NotificationReadInput{const body=object(value);if(!Array.isArray(body.ids)||body.ids.length<1||body.ids.length>50)throw commerceError("请选择 1 到 50 条通知标记为已读",400,"NOTIFICATION_READ_IDS_INVALID");const ids=body.ids.map(item=>requireCommerceUuid(item,"通知"));if(new Set(ids).size!==ids.length)throw commerceError("标记已读不能包含重复通知",400,"NOTIFICATION_READ_IDS_DUPLICATE");const bodyKey=requireIdempotencyKey(body.idempotency_key),headerKey=requireIdempotencyKey(keyHeader);if(bodyKey!==headerKey)throw commerceError("通知已读请求头与请求体的幂等键不一致",400,"NOTIFICATION_READ_IDEMPOTENCY_KEY_MISMATCH");return{ids,idempotencyKey:bodyKey};}
 export function normalizeNotificationPreferences(value:unknown,keyHeader:unknown):NotificationPreferencesInput{const body=object(value);for(const key of ["follow_enabled","interaction_enabled","include_message_preview"]){if(typeof body[key]!=="boolean")throw commerceError("通知偏好设置无效",400,"NOTIFICATION_PREFERENCES_INVALID");}const expectedVersion=Number(body.expected_version);if(!Number.isSafeInteger(expectedVersion)||expectedVersion<1)throw commerceError("通知偏好版本无效，请重新读取后再保存",400,"NOTIFICATION_PREFERENCES_VERSION_INVALID");const bodyKey=requireIdempotencyKey(body.idempotency_key),headerKey=requireIdempotencyKey(keyHeader);if(bodyKey!==headerKey)throw commerceError("通知偏好请求头与请求体的幂等键不一致",400,"NOTIFICATION_PREFERENCES_IDEMPOTENCY_KEY_MISMATCH");return{follow_enabled:Boolean(body.follow_enabled),interaction_enabled:Boolean(body.interaction_enabled),include_message_preview:Boolean(body.include_message_preview),expectedVersion,idempotencyKey:bodyKey};}
-export function normalizeCheckoutInput(value:unknown):CheckoutInput { const body=object(value);if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50)throw commerceError("结算商品数量无效",400,"CHECKOUT_ITEMS_INVALID");const seen=new Set<string>();const items=body.items.map(item=>{const line=object(item),productId=requireCommerceUuid(line.product_id,"商品"),variantId=line.variant_id?requireCommerceUuid(line.variant_id,"规格"):null,key=`${productId}:${variantId??"base"}`,customization=object(line.customization);if(seen.has(key))throw commerceError("同一商品规格不能重复提交",400,"CHECKOUT_DUPLICATE_LINE");seen.add(key);if(JSON.stringify(customization).length>12000)throw commerceError("单件商品的定制信息过长",400,"CHECKOUT_CUSTOMIZATION_TOO_LARGE");return{product_id:productId,variant_id:variantId,quantity:normalizeQuantity(line.quantity),expected_price_version:requireCommerceUuid(line.expected_price_version,"价格版本"),customization};});return{items,addressId:body.addressId?requireCommerceUuid(body.addressId,"地址"):body.address_id?requireCommerceUuid(body.address_id,"地址"):null,expectedCartVersion:requireCommerceUuid(body.expectedCartVersion??body.expected_cart_version,"购物车版本"),note:text(body.note,500)}; }
+/** Direct checkout never reads, consumes or rewrites the buyer's saved cart. */
+export function isDirectCheckout(input: CheckoutInput): boolean {
+  if (input.source !== "direct") return false;
+  if (input.expectedCartVersion !== null || input.items.length !== 1 || !input.addressId
+    || Object.keys(input.items[0]!.customization).length !== 0 || !input.items[0]!.expected_price_version) {
+    throw commerceError("立即购买信息无效，请重新选择商品", 400, "DIRECT_CHECKOUT_INVALID");
+  }
+  return true;
+}
+export function normalizeCheckoutInput(value: unknown): CheckoutInput {
+  const body = object(value);
+  if (body.source !== undefined && body.source !== "direct") throw commerceError("结算来源无效", 400, "CHECKOUT_SOURCE_INVALID");
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) throw commerceError("结算商品数量无效", 400, "CHECKOUT_ITEMS_INVALID");
+  const seen = new Set<string>();
+  const items = body.items.map(item => {
+    const line = object(item), productId = requireCommerceUuid(line.product_id, "商品"), variantId = line.variant_id ? requireCommerceUuid(line.variant_id, "规格") : null;
+    const key = `${productId}:${variantId ?? "base"}`, customization = object(line.customization);
+    if (seen.has(key)) throw commerceError("同一商品规格不能重复提交", 400, "CHECKOUT_DUPLICATE_LINE");
+    seen.add(key);
+    if (JSON.stringify(customization).length > 12000) throw commerceError("单件商品的定制信息过长", 400, "CHECKOUT_CUSTOMIZATION_TOO_LARGE");
+    return { product_id: productId, variant_id: variantId, quantity: normalizeQuantity(line.quantity), expected_price_version: requireCommerceUuid(line.expected_price_version, "价格版本"), customization };
+  });
+  const direct = body.source === "direct";
+  if (direct && (body.expectedCartVersion != null || body.expected_cart_version != null)) throw commerceError("立即购买不能绑定购物车", 400, "DIRECT_CHECKOUT_INVALID");
+  const input: CheckoutInput = { items,
+    addressId: body.addressId ? requireCommerceUuid(body.addressId, "地址") : body.address_id ? requireCommerceUuid(body.address_id, "地址") : null,
+    expectedCartVersion: direct ? null : requireCommerceUuid(body.expectedCartVersion ?? body.expected_cart_version, "购物车版本"),
+    ...(direct ? { source: "direct" as const } : {}), note: text(body.note, 500) };
+  isDirectCheckout(input);
+  return input;
+}
+
 export function normalizeOrderSubmissionIntent(value:unknown,keyHeader:unknown):{readonly sessionBindingId:string;readonly checkout:CheckoutInput;readonly idempotencyKey:string}{const body=object(value),bodyKey=requireIdempotencyKey(body.idempotency_key),headerKey=requireIdempotencyKey(keyHeader);if(bodyKey!==headerKey)throw commerceError("结算提交请求头与请求体的幂等键不一致",400,"CHECKOUT_SUBMISSION_INTENT_IDEMPOTENCY_KEY_MISMATCH");return{sessionBindingId:requireCommerceUuid(body.session_binding_id??body.sessionBindingId,"结算恢复会话"),checkout:normalizeCheckoutInput(body.checkout),idempotencyKey:bodyKey};}
 export function requireOrderSubmissionSession(value:unknown):string{return requireCommerceUuid(value,"结算恢复会话");}
 export function requireIdempotencyKey(value:unknown):string { const key=requireCommerceUuid(value,"幂等键");return key; }

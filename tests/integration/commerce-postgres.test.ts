@@ -135,4 +135,32 @@ suite.sequential("commerce PostgreSQL contract",()=>{
     const outsider = { ...merchant, accountId: randomUUID(), subject: `isolated-merchant-${randomUUID()}`, email: null };
     await expect(service.getMerchantOrder(outsider, fulfillmentId)).rejects.toMatchObject({ statusCode: 404 });
   });
+  it("direct purchase recovers its payload without consuming the cart and reserves inventory only once", async () => {
+    const directBuyer = { ...buyerA, accountId: randomUUID(), subject: `direct-${randomUUID()}`, email: null };
+    await repository.ensurePrincipal(directBuyer);
+    const directProduct = randomUUID(), directVariant = randomUUID(), directPrice = randomUUID();
+    await database.query("insert into products(id,store_id,sku,name,category,base_price,price_version,status,shipping_fee) values($1::uuid,$2::uuid,$3,'Direct Product','test',20,$4::uuid,'active',3)", [directProduct, storeId, `DIRECT-${directProduct}`, directPrice]);
+    await database.query("insert into product_variants(id,product_id,name,sku,price,price_version,stock,low_stock_threshold) values($1::uuid,$2::uuid,'M',$3,25,$4::uuid,3,1)", [directVariant, directProduct, `DIRECT-${directVariant}`, directPrice]);
+    const address = await service.createAddress(directBuyer, { recipient: "Buyer", phone: "13800000000", detail: "Test Road", isDefault: true }, randomUUID());
+    await service.addCart(directBuyer, { productId: directProduct, variantId: directVariant, quantity: 2, customization: { design: "preserve" } }, randomUUID());
+    const body = { source: "direct", expected_cart_version: null, address_id: address.item.id,
+      items: [{ product_id: directProduct, variant_id: directVariant, quantity: 1, expected_price_version: directPrice, customization: {} }] };
+    expect(await service.preflight(directBuyer, body)).toMatchObject({ ready: true, cart_version: null, subtotal: 25, total: 28 });
+    const before = await repository.listCart(directBuyer.accountId), key = randomUUID(), session = randomUUID();
+    await service.prepareOrderSubmissionIntent(directBuyer, { idempotency_key: key, session_binding_id: session, checkout: body }, key);
+    expect((await repository.getCurrentOrderSubmissionIntent(directBuyer.accountId, session))?.checkout).toMatchObject({ source: "direct", expectedCartVersion: null });
+    const result = await service.commitOrderSubmissionIntent(directBuyer, key, { session_binding_id: session });
+    const replay = await service.commitOrderSubmissionIntent(directBuyer, key, { session_binding_id: session });
+    expect(replay.item.id).toBe(result.item.id); expect(replay.replayed).toBe(true);
+    expect(result.item).toMatchObject({ total: 28, payment_status: "unpaid" });
+    expect(await repository.listCart(directBuyer.accountId)).toEqual(before);
+    expect((await database.query<{ stock: number }>("select stock from product_variants where id=$1::uuid", [directVariant])).rows[0]?.stock).toBe(2);
+    await expect(service.preflight(directBuyer, { ...body, items: [{ ...body.items[0], expected_price_version: randomUUID() }] })).rejects.toMatchObject({ code: "CHECKOUT_PRICE_CHANGED" });
+    await expect(service.createOrder(buyerB, body, randomUUID())).rejects.toMatchObject({ code: "ADDRESS_NOT_FOUND" });
+    const twoUnits = { ...body, items: [{ ...body.items[0], quantity: 2 }] };
+    const concurrent = await Promise.allSettled([service.createOrder(directBuyer, twoUnits, randomUUID()), service.createOrder(directBuyer, twoUnits, randomUUID())]);
+    expect(concurrent.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(concurrent.filter(result => result.status === "rejected")).toMatchObject([{ reason: { code: "CHECKOUT_STOCK_SHORTAGE" } }]);
+    expect(await repository.listCart(directBuyer.accountId)).toEqual(before);
+  });
 });
