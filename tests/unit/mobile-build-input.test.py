@@ -68,6 +68,7 @@ class BuildInputTest(unittest.TestCase):
                            "modules/owned/expo-module.config.json": b'{"platforms":["ios","android"]}',
                            "modules/owned/ios/Owned.swift": b"// native module input",
                            "README.md": b"excluded committed documentation",
+                           "tests/non-utf8.test.tsx": bytes([0xff, 0xb2]),
                            ".env": b"EXAMPLE=synthetic-not-a-real-credential",
                            "spikes/auth/App.tsx": b"throw new Error('not the main app')"}.items():
             destination = mobile / name
@@ -100,7 +101,7 @@ class BuildInputTest(unittest.TestCase):
         self.assertEqual((target / "src/main.ts").read_bytes(), b"export const app = true;\r\n")
         for path in ("plugins/withOwned.cjs", "modules/owned/ios/Owned.swift", "modules/owned/expo-module.config.json"):
             self.assertTrue((target / path).is_file())
-        for path in ("README.md", ".env", "spikes", "src/untracked.ts"):
+        for path in ("README.md", ".env", "spikes", "tests", "src/untracked.ts"):
             self.assertFalse((target / path).exists())
         with self.assertRaises(FileExistsError):
             KIT.verify(self.archive, self.result["sha256"], target)
@@ -186,7 +187,7 @@ class BuildInputTest(unittest.TestCase):
 
     def test_missing_asset_and_excluded_runtime_import_fail(self):
         _, files = KIT.verify_bytes(self.data, self.result["sha256"])
-        for ref in ("./assets/missing.png", "./spikes/auth/App", "../external"):
+        for ref in ("./assets/missing.png", "./spikes/auth/App", "./tests/non-utf8.test.tsx", "../external"):
             with self.subTest(ref=ref):
                 changed = {**files, "App.tsx": (("require('" + ref + "');").encode(), 0o100644)}
                 with self.assertRaisesRegex(ValueError, "(?:missing relative|external relative) build input"):

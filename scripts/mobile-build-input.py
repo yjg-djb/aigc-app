@@ -51,6 +51,8 @@ def safe_path(name):
 
 def exclusion(name):
     parts = name.lower().split("/")
+    if parts[0] == "tests":
+        return "non-build test sources"
     if parts[0] in {"spikes", "docs"} or name.lower() == "readme.md":
         return "non-build documentation or standalone Spike"
     if any(p in {"node_modules", ".git", ".expo", ".tmp", ".local-tools", ".pnpm-store",
