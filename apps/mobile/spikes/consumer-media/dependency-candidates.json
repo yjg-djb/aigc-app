@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "status": "spike-required",
+  "productionEligible": false,
+  "installed": false,
+  "baseline": {
+    "expo": "57.0.10",
+    "react": "19.2.3",
+    "react-native": "0.86.2"
+  },
+  "candidates": {
+    "expo-video": {
+      "version": "57.0.2",
+      "source": "apps/mobile/node_modules/expo/bundledNativeModules.json",
+      "installed": false,
+      "approved": false
+    }
+  },
+  "nativeModules": [
+    "modules/voice",
+    "modules/share-assets"
+  ],
+  "plugins": [
+    "plugins/withVoiceInput.cjs",
+    "plugins/withShareAssets.cjs",
+    [
+      "expo-video",
+      {
+        "supportsBackgroundPlayback": false,
+        "supportsPictureInPicture": false
+      }
+    ]
+  ],
+  "platformSourceStatus": {
+    "ios": "written-not-compiled",
+    "android": "not-implemented"
+  },
+  "requiredBeforeBuild": [
+    "isolated Expo project and signing identity",
+    "install isolated frozen dependencies with release-age policy",
+    "clean CNG and config-plugin validation",
+    "explicit approval for that build"
+  ],
+  "wechat": {
+    "appId": null,
+    "universalLink": null,
+    "sdkVersion": null,
+    "sdkBinaryVerified": false,
+    "nativeBridgeImplemented": false
+  },
+  "publicWebBase": null
+}

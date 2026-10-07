@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastReviewedAt": "2026-08-26",
+  "lastReviewedAt": "2026-10-07",
   "packages": [
     {
       "name": "expo",
@@ -89,6 +89,17 @@
         "src/platform/navigation"
       ],
       "reason": "Native screen primitive candidate required by the navigation runtime; it is not approved for the main app without New Architecture and Release-device evidence."
+    },
+    {
+      "name": "expo-video",
+      "status": "spike-required",
+      "versionPolicy": "expo-aligned-exact-after-approval",
+      "candidateSpec": "57.0.2",
+      "directImportAllowed": false,
+      "allowedImportRoots": [
+        "src/platform/media"
+      ],
+      "reason": "Isolated consumer-media playback candidate, aligned with installed expo@57.0.10 bundledNativeModules.json. Not added to the main manifest; device and Release evidence remain outstanding."
     }
   ],
   "capabilities": [
@@ -381,6 +392,63 @@
         "iOS swipe-back and VoiceOver focus restoration",
         "cold/warm/dead-process public and protected deep links without replay",
         "route-state restoration excludes demo transaction facts and re-reads protected server state"
+      ]
+    },
+    {
+      "id": "system-speech-input",
+      "priority": "P1",
+      "status": "spike-required",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "ownedModulePath": "spikes/consumer-media/modules/voice",
+      "implementationPolicy": "Owned Expo Module over OS speech recognition. Current source candidate is iOS only; Android implementation and both platforms' real-device evidence remain pending. Consent on explicit start, no automatic submission, audio files, transcript logs or provider keys.",
+      "officialDocs": [
+        "https://developer.apple.com/documentation/speech/recognizing-speech-in-live-audio",
+        "https://developer.android.com/reference/android/speech/SpeechRecognizer"
+      ],
+      "fallback": "Keep editable text input; permission denial and absent recognizer fail explicitly.",
+      "reviewTriggers": [
+        "OS speech/privacy behavior",
+        "Expo Modules or RN baseline change",
+        "third-party speech provider adoption"
+      ],
+      "requiredEvidence": [
+        "microphone and speech grants/denials on signed iOS Release",
+        "Chinese final transcription inserted once without auto-submit",
+        "permission prompt, background, interruption, cancellation and late-callback fencing",
+        "60 second limit, final-result timeout and audio-session cleanup",
+        "Android OEM recognizer availability and equivalent lifecycle contract"
+      ]
+    },
+    {
+      "id": "clipboard-poster-sharing",
+      "priority": "P1",
+      "status": "spike-required",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "ownedModulePath": "spikes/consumer-media/modules/share-assets",
+      "implementationPolicy": "Owned Expo Module: explicit clipboard write and add-only photo export of title/QR public link. Current source candidate is iOS only. No clipboard/gallery reads, private asset export or automatic publication.",
+      "officialDocs": [
+        "https://developer.apple.com/documentation/uikit/uipasteboard",
+        "https://developer.apple.com/documentation/photokit"
+      ],
+      "fallback": "Return unavailable or permission denied; never show a fake copied/saved result.",
+      "reviewTriggers": [
+        "public landing route or domain change",
+        "Photos/clipboard permissions",
+        "poster content change",
+        "Expo/RN baseline change"
+      ],
+      "requiredEvidence": [
+        "public product/content landing URLs verified from an unauthenticated second device",
+        "explicit clipboard write succeeds with no clipboard read",
+        "add-only Photos permission and denied/cancelled export",
+        "QR scans to the exact public target",
+        "Android clipboard and image export parity"
       ]
     }
   ]

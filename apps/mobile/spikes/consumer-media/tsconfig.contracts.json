@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/createVoiceAdapter.ts",
+    "src/createSharingAdapter.ts"
+  ],
+  "exclude": [
+    "src/ExpoFeedVideo.tsx",
+    "src/ConsumerMediaCandidate.tsx"
+  ]
+}

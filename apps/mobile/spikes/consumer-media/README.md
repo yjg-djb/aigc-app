@@ -1,0 +1,62 @@
+# 视频、语音和分享接入候选（2026-10-07）
+
+状态：页面/控制器接线已写；iOS 原生源码未编译；未安装新依赖；未构建包；未在手机启用。这里是隔离源码候选，不是已通过准入的能力，也不是完整可直接运行的 Expo 工程。
+
+本轮用户确认：主页当前视频播放、离屏/后台暂停；搜索和创作语音转文字后手动提交；微信好友、朋友圈、复制链接、保存海报。用户确认微信开放平台配置尚未申请，先准备接入代码。既有主包、EAS 配置和支付模块没有改变。
+
+## 接入位置与状态
+
+- 主包页面只依赖 `src/platform/media/consumerMediaRuntime.tsx`，默认运行时三个原生能力均为 null。没有从主包导入本目录，亦没有用 Expo Go / WebView 冒充原生能力。
+- `ConsumerMediaCandidate.tsx` 提供隔离候选装配。原生模块缺失会显式失败，不能偷偷降级为成功。要用于独立验证，还须准备独立 Expo entry/manifest/签名和完整锁文件。
+- `ExpoFeedVideo.tsx` 使用官方 Expo Video，邻接三项最多各一个实例；当前项且页面前台且无遮挡才播放。更远项卸载并由 useVideoPlayer 释放。首帧前保留封面，失败可手动重试，无后台音频/PiP。蜂窝流量、内存、发热、弱网指标仍待真实设备测量。
+- `modules/voice` 是 iOS Speech + AVAudioEngine 自有模块。明确开始才申请权限；60 秒结束录音，等待最终识别最多 10 秒；完成、后台、中断、取消、销毁清理音频引擎和监听。无音频文件、业务网络、日志或自动提交。系统识别可能联网；已在开始按钮前说明。
+- `modules/share-assets` 是 iOS 显式复制链接和相册 add-only 保存。海报仅含标题、IDO 和公开网页二维码；不读剪贴板、不读相册、不上传私有图片。图库写入开始后无法撤销，UI 关闭只丢弃迟到回执，不宣称撤回已保存图片。
+- `createSharingAdapter.ts` 区分四个按钮；微信为 typed bridge 注入端口，AppID/Universal Link 校验已写，但官方 OpenSDK 原生桥、版本锁及回跳尚未实现。无配置不会偷偷改成系统分享，也不增加服务端分享计数。
+- Android 系统识别、复制/保存原生实现尚未写；不能把 iOS 源码当 Android 验收。
+
+## SDK 卡片与十二问
+
+| 项目 | 候选选择与待验收项 |
+| --- | --- |
+| 需求/降级 | 视频 P0，语音和媒体分享 P1；失败保留封面/文字输入，显示具体失败；不模拟成功 |
+| 维护者 | Expo 官方视频库；Apple 官方 Speech/UIKit/Photos；本仓库维护模块；微信仅预留 owned bridge |
+| 维护/许可证 | Expo 候选 57.0.2 来自当前已锁 Expo 57.0.10 兼容表；官方下载文档当前示例为 57.0.5，未擅自升级。安装前复核完整许可证、安全更新和七天隔离期 |
+| OS/CPU | iOS podspec 最低 16.4，与主包目标复核后真机验证 arm64；Android 仍待实现与验证 |
+| Expo/New Architecture | 使用 Expo Modules API；源码契约通过本地 TS 检查不等于 Swift/Release 兼容；待 clean CNG 和 Archive |
+| CNG | 自有 config plugins 声明麦克风、语音识别、只写相册；不手改生成目录 |
+| 标识/权限 | 无新增生产 AppID、scheme 或 Universal Link；独立测试标识和签名未创建。微信注册缺失 |
+| 初始化/隐私 | 语音和相册只在明确操作时请求；没有启动时录音或读取相册。系统识别联网披露已写；正式隐私文本仍须同步审查 |
+| Debug/Release | 均未原生构建/真机验证；productionEligible=false |
+| 生命周期 | JS 迟到结果、关闭、重复点击、后台及窗口所有权有本地测试；通话打断、冷启动、系统取消待真机 |
+| 服务端权威 | 语音只修改输入；分享只记录本次本地交互结果；不推进支付、AI、公开发布或服务端计数 |
+| 回滚/替换 | 功能页只依赖 typed adapter；移除候选 provider 即保持禁用；实际源代码基线见下文 |
+
+官方参考：
+- [Expo Video](https://docs.expo.dev/versions/latest/sdk/video/)
+- [Expo Modules API](https://docs.expo.dev/modules/module-api/)
+- [Apple live speech](https://developer.apple.com/documentation/speech/recognizing-speech-in-live-audio)
+- [Android SpeechRecognizer（后续实现）](https://developer.android.com/reference/android/speech/SpeechRecognizer)
+- [Apple Universal Links](https://developer.apple.com/documentation/Xcode/allowing-apps-and-websites-to-link-to-your-content)
+- [微信 iOS 接入指南（配置和官方 SDK 待核对）](https://developers.weixin.qq.com/doc/oplatform/Mobile_App/Access_Guide/iOS.html)
+
+## 分享链路待补齐
+
+公开目标只有商品与公开作品；各自来自服务端详情，路由为已有 Web 前端的 `/products/:id`、`/content/:id`。私有设计不生成外链、不自动发布。尚未确认公开 Web 前端部署地址，因此 `verifiedWebBase` 默认为 null，不能从带认证的 API 地址猜一个分享链接。需对另一台未登录设备验证真实商品/作品链接、撤销发布和不存在对象后再配置。
+
+店铺/创作者页面没有已验证的可分享 Web 落地契约，暂不伪造。当前主包不存在完整原生分享能力：本轮是接线和隔离实现准备，不是已经向微信发送成功。
+
+微信后续需准备公开 AppID、iOS Bundle ID 对应的 Universal Link/AASA、Android 包名/签名；不要把 AppSecret 或私钥放客户端。然后锁官方 SDK、补 owned module 及回跳，独立 Development/Release 真机检查已安装/未安装微信、取消、重复/迟到回调和冷启动。
+
+## 真机验收顺序
+
+1. 先建立隔离 iOS 视频验证工程，固定依赖/锁文件并核对 clean CNG。构建须单独获得用户授权。
+2. 连续 30 条视频，当前/前后项资源窗口、离屏/后台/锁屏/来电暂停、弱网失败重试、首帧/峰值内存/发热/蜂窝流量。
+3. 在第二个可回滚阶段加入语音模块，中文识别、先拒绝后设置授权、权限弹窗、重复点击、说话时退出、60 秒超时、后台无录音。输入内容必须可编辑且不自动发送。
+4. 配置已验证公开落地页，测复制、扫码和 add-only 保存海报；仅在系统保存成功时显示已保存。
+5. 微信配置与 SDK 原生桥补齐后独立验证；之后按 registry 升级准入。Android 另做等价实现与证据。
+6. 主包只能在完成准入，或另有获批准的限时 ADR 例外后启用。新原生能力必须用新二进制，不得 OTA 伪接入。
+
+## 基线
+
+Git checkpoint：`checkpoint/media-voice-share-20261007-a1bc0068c`，基线 `a1bc0068c6b48b3b88220e9776f1195a07247c7b`。
+按阶段提交后用 reviewed revert 回滚本轮源码，保留既有 checkout 服务。Git 不回滚外部配置或设备权限。本轮没有远端部署、数据库写入、消息发送或安装包构建。
