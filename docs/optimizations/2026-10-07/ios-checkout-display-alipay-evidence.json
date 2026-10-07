@@ -6,11 +6,21 @@
   "sourceFiles": 826,
   "sourceBytes": 14127154,
   "candidateId": "alipay-ios-internal-20261007-v1",
-  "candidateExpiresAt": "2026-10-13T17:23:15.000Z",
+  "candidateExpiresAt": "2026-10-13T17:23:15Z",
   "validation": {
-    "mobileTsx": { "passed": 1205, "failed": 0, "boundary": "DOM; not native device evidence" },
-    "mobileContractsAndAlipay": { "passed": 967, "failed": 0 },
-    "buildInput": { "passed": 14, "failed": 0 },
+    "mobileTsx": {
+      "passed": 1205,
+      "failed": 0,
+      "boundary": "DOM; not native device evidence"
+    },
+    "mobileContractsAndAlipay": {
+      "passed": 967,
+      "failed": 0
+    },
+    "buildInput": {
+      "passed": 14,
+      "failed": 0
+    },
     "mobileGuardrails": "passed",
     "mobileTypecheck": "passed",
     "changedFileLint": "no errors; existing sceneWorks and useStudioTryOn warnings",
@@ -24,17 +34,47 @@
     "easShallowCopyMatchesSealedInput": true
   },
   "cloudBuild": {
-    "status": "awaiting-explicit-EAS-upload-approval",
-    "created": false,
-    "sourceUploaded": false,
+    "status": "FINISHED",
+    "created": true,
+    "sourceUploaded": true,
     "project": "@ido_pp/ai-personalization-mobile",
     "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
     "profile": "internal-release",
     "platform": "ios",
     "authorizedJobLimit": 1,
-    "autoReviewRejection": "User approved an iPhone build but did not explicitly authorize source upload to this specific external EAS destination."
+    "autoReviewRejection": "User approved an iPhone build but did not explicitly authorize source upload to this specific external EAS destination.",
+    "buildId": "9e7e3b0b-beab-4823-813a-2912cbb2e643",
+    "buildNumber": "19",
+    "destinationApproval": "User explicitly replied 允许 to the Expo/EAS source-upload and one iPhone build confirmation.",
+    "optionalFingerprintUpload": "Denied by the pinned source-upload guard; EAS accepted the verified source archive and created the one job.",
+    "createdAt": "2026-10-06T23:57:47.278Z",
+    "completedAt": "2026-10-07T00:01:15.892Z",
+    "version": "0.1.0",
+    "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/9e7e3b0b-beab-4823-813a-2912cbb2e643",
+    "artifactUrl": "https://expo.dev/artifacts/eas/6jxkAVA3f7vs4Q3apm5I_MVjcLq-dlkFdMVniDZjrg8.ipa",
+    "artifactBytes": 18048171,
+    "artifactSha256": "9e22435b9e55a823a1995076911f1be917978f60e9c98afaccccd068b04e4ec1",
+    "jobsCreated": 1
   },
   "realPaymentPerformed": false,
   "realRefundPerformed": false,
-  "productionReady": false
+  "productionReady": false,
+  "artifactStaticInspection": {
+    "status": "static-checks-passed-with-macos-and-runtime-limitations",
+    "report": "ios-checkout-display-alipay-static-review.json",
+    "reportSha256": "1eb4e8e903dcdb01256bae72589674b73b4ca0636206775adcb15349ef756194",
+    "alipayNativeSymbolsPresent": true,
+    "profileMatchesPreviousVerifiedProfile": true,
+    "registeredDevices": 1,
+    "appInstalled": false,
+    "appExecuted": false,
+    "completeAppleCodeSignatureVerified": false,
+    "afterSalesSubmissionEnabled": false,
+    "initialInspectorExpectationCorrected": "The pre-existing after-sales screen is disabled and does not import the staged client. No endpoint in Hermes is expected; source and compiled unavailable messages verified."
+  },
+  "acceptanceRemaining": [
+    "iPhone installation and UI/gesture inspection",
+    "Alipay handoff, return and authoritative order-status acceptance; no real payment has been performed",
+    "After-sales submission is still not enabled; do not claim a complete refund/after-sales flow"
+  ]
 }
