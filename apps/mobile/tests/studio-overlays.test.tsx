@@ -94,6 +94,7 @@ it("reports an unavailable live service on the studio canvas without navigating 
   expect(view.getByRole("button", { name: aiCanvasCopy.generate })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
   agent.binding = "synthetic-session-account-B"; view.rerender(<StudioScreen {...props} />);
+  await act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
   expect(view.getByRole("button", { name: aiCanvasCopy.generate })).toBeDefined();
   expect(agent.request.mock.calls.every(call => call[1].method === "GET")).toBe(true);
 });

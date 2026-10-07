@@ -57,6 +57,7 @@ async function server(input: string | URL | Request, options?: RequestInit): Pro
   const url = new URL(input instanceof Request ? input.url : input.toString()), path = url.pathname;
   if (path.endsWith("/session")) return json({ accountId: sessionBinding === bindingA ? id(1) : id(2) });
   if (path.endsWith("/policies")) return json(terms);
+  if (path.endsWith("/system-models")) return json({ models: [], nextAfter: null });
   if (path.endsWith("/history")) return json({ items: [...tasks.values()], nextAfter: null });
   if (path.endsWith("/drafts") && options?.method === "GET") return json({ items: [...drafts.values()].filter(draft => !tasks.has(draft.command.body.idempotencyKey)), nextAfter: null });
   if (path.endsWith("/drafts") && options?.method === "POST") {
@@ -336,4 +337,17 @@ it("dismissing an absent error does not postpone an already scheduled task poll"
   tasks.set(taskA, makeTask(taskA, projectA, false)); const hook = mount(); await flush(); const count = calls(taskA, "GET").length;
   await act(async () => { await vi.advanceTimersByTimeAsync(1500); }); act(() => hook.result.current.dismissError());
   await act(async () => { await vi.advanceTimersByTimeAsync(500); }); await flush(); expect(calls(taskA, "GET")).toHaveLength(count + 1);
+});
+
+it("opens the selected display draft instead of the newest history task and never resubmits it", async () => {
+  tasks.clear();
+  const display = (key: string): AgentTask => ({ ...makeTask(key), agent: "display", design: null,
+    assets: [{ id: id(91), kind: "model_display", contentPath: "/api/ai/display-results/" + key + "/assets/" + id(91) + "/content", expiresAt: new Date(Date.now() + 300_000).toISOString() }] });
+  tasks.set(taskB, display(taskB)); tasks.set(taskA, display(taskA));
+  const source = { version: 1 as const, accountId: id(1), projectId: projectA, agent: "display" as const, id: taskA };
+  const hook = renderHook(() => useAgentWorkspace(bindingA, "display", source, { canvas: true }), { wrapper });
+  await flush();
+  expect(hook.result.current.error).toBeNull();
+  expect(hook.result.current.task?.id).toBe(taskA);
+  expect(writes()).toHaveLength(0);
 });

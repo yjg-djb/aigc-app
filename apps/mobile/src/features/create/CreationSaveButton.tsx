@@ -7,8 +7,10 @@ import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 
 export type CreationSaveState = "idle" | "saving" | "saved";
 /** Only an authoritative confirmation can set saved; the circle never predicts success. */
-export function CreationSaveButton({ state, onPress, onAnimationComplete, label = copy.confirmDesign }: {
-  state: CreationSaveState; onPress: () => void; onAnimationComplete: () => void; label?: string;
+export function CreationSaveButton({ state, onPress, onAnimationComplete, label = copy.confirmDesign, disabled = false,
+  savingLabel = copy.savingDesign, savedLabel = copy.designSaved, hint }: {
+  state: CreationSaveState; onPress: () => void; onAnimationComplete: () => void; label?: string; disabled?: boolean;
+  savingLabel?: string; savedLabel?: string; hint?: string;
 }) {
   const reducedMotion = useReducedMotion();
   const [rotation] = useState(() => new Animated.Value(0));
@@ -26,9 +28,9 @@ export function CreationSaveButton({ state, onPress, onAnimationComplete, label 
     });
     return () => animation.stop();
   }, [state, reducedMotion, rotation]);
-  return <Pressable accessibilityRole="button" accessibilityLabel={state === "saving" ? copy.savingDesign : state === "saved" ? copy.designSaved : label}
-    accessibilityState={{ disabled: state !== "idle", busy: state === "saving" }} disabled={state !== "idle"}
-    onPress={onPress} style={({ pressed }) => [styles.target, pressed && styles.pressed]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={state === "saving" ? savingLabel : state === "saved" ? savedLabel : label} accessibilityHint={hint}
+    accessibilityState={{ disabled: disabled || state !== "idle", busy: state === "saving" }} disabled={disabled || state !== "idle"}
+    onPress={onPress} style={({ pressed }) => [styles.target, (pressed || disabled) && styles.pressed]}>
     <OutlineIcon name="check" />
     {state !== "idle" ? <View pointerEvents="none" style={styles.ringSlot}>
       <Animated.View testID={state === "saved" ? "creation-saved-ring" : "creation-saving-ring"}

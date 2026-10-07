@@ -1,5 +1,5 @@
 import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import type { AgentTask, SystemModel, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { useDisplayWork } from "./useDisplayWork.ts";
@@ -68,7 +68,12 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
   const counts = tryOnSources.map(source => catalog.pages[source].loading || catalog.pages[source].error ? "—" : catalog.pages[source].items.length);
   const columns = layout.isLargeText ? 1 : 2;
   const retry = () => { if (!client) onOpenAccount(); else catalog.refresh(); };
-  return <><View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) => <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }} onPress={() => catalog.changeSource(tryOnSources[index]!)} style={[styles.tab, tab === index && styles.activeTab]}><Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text></Pressable>)}</View>
+  const sourceTabs = <View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) =>
+    <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }}
+      onPress={() => catalog.changeSource(tryOnSources[index]!)} style={[styles.tab, layout.isLargeText && styles.tabLargeText, tab === index && styles.activeTab]}>
+      <Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text>
+    </Pressable>)}</View>;
+  return <>{layout.isLargeText ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroller}>{sourceTabs}</ScrollView> : sourceTabs}
     <FlatList<TryOnSourceItem> key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
       renderItem={({ item }) => {
@@ -108,6 +113,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 }, content: { paddingTop: 8, paddingBottom: 10 },
   tabs: { flexDirection: "row", backgroundColor: colors.surface, padding: spacing.xxs },
   tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", alignContent: "center", justifyContent: "center", borderRadius: radii.pill, flexDirection: "row", gap: spacing.xxs, flexWrap: "wrap" },
+  tabScroller: { flexGrow: 0, flexShrink: 0 },
+  tabLargeText: { flex: 0, flexWrap: "nowrap", paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   tabText: { ...typography.label, color: colors.muted }, count: { ...typography.utility, color: colors.muted },
   activeTab: { backgroundColor: colors.ink }, activeText: { color: colors.inverse },
   settings: { borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.sm, gap: spacing.xs },

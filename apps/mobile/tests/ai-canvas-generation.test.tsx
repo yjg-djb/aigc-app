@@ -1,3 +1,4 @@
+import { studioDraftCopy } from "../src/shared/messages/studioDrafts";
 import { studioProductCopy } from "../src/shared/messages/studioProducts";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -523,7 +524,12 @@ it("keeps model-mode tabs while the first model list is unread instead of showin
 const sendPrompt = (view: ReturnType<typeof render>) => fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key: "Enter" });
 function requestImage(view: ReturnType<typeof render>) {
   if (view.queryByRole("textbox", { name: "创作描述" })) sendPrompt(view);
-  else fireEvent.click(view.getByRole("button", { name: canvasCopy.generate }));
+  else {
+    const button = view.queryByRole("button", { name: canvasCopy.generate })
+      ?? view.getByRole("button", { name: studioDraftCopy.generating });
+    if (button.getAttribute("aria-label") === studioDraftCopy.generating) expect(button).toHaveProperty("disabled", true);
+    fireEvent.click(button);
+  }
 }
 async function finishCreative(h: ReturnType<typeof setup>) {
   const id = [...h.tasks.keys()][0]!; h.complete(id);
@@ -768,9 +774,10 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   expect(h.tasks.size).toBe(2);
   const hero = within(view.getByTestId("studio-hero"));
   expect(hero.getByAltText(canvasCopy.model)).toBeDefined();
-  expect(hero.getByRole("button", { name: "分享当前预览" })).toBeDefined();
+  expect(hero.queryByRole("button", { name: "分享当前预览" })).toBeNull();
+  expect(hero.getByRole("button", { name: studioDraftCopy.open })).toBeDefined();
   expect(hero.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
-  expect(hero.getByTestId("canvas-generation-spinner")).toBeDefined();
+  expect(hero.getByTestId("creation-saving-ring")).toBeDefined();
   for (const name of [canvasCopy.source, canvasCopy.favorites, canvasCopy.cart]) expect(view.getByRole("tab", { name })).toBeDefined();
   expect(view.container.querySelector('[data-columns="2"]')).not.toBeNull();
   expect(view.getByText(canvasCopy.price(2))).toBeDefined();

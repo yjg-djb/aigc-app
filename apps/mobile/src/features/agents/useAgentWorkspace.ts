@@ -73,7 +73,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const scopeKey = accountScope;
   const state = stored.scopeKey === scopeKey ? stored : initial();
   const lease = useRef<Lease | null>(null);
-  const selected = useRef<TaskReference | null>(canvas ? null : source ?? null);
+  // A display draft opens its exact saved task; a creative source still starts a new display canvas.
+  const selected = useRef<TaskReference | null>(canvas ? agent === "display" && source?.agent === "display" ? source : null : source ?? null);
   const selectionScope = useRef(accountScope);
   // Retain the exact command across lost save/submit receipts and focus changes.
   const canvasCommand = useRef<CreateCommand | null>(null);

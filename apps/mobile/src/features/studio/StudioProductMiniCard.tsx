@@ -43,7 +43,7 @@ export function StudioProductMiniCard({ visible, products, onClose, onOpenProduc
     importantForAccessibility={visible ? "auto" : "no-hide-descendants"} pointerEvents={visible ? "auto" : "none"}
     testID="studio-product-side-card" style={[styles.anchor, { width, maxHeight: Math.min(280, layout.studioHeroHeight - spacing.xs * 2),
       opacity: progress, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }] }]}>
-    <View style={styles.header}><Text style={styles.title}>{studioProductCopy.title}</Text>{onRemoveProduct && products.length ? <Text style={styles.meta}>{studioProductCopy.swipeHint}</Text> : null}</View>
+    <View style={styles.header}><Text style={styles.title}>{studioProductCopy.title}</Text></View>
     <ScrollView bounces={false} showsVerticalScrollIndicator={products.length > 1} style={styles.list}>
       {products.length ? products.map(product => <DisplayProductRow key={product.id} product={product} open={revealedId === product.id} disabled={removalDisabled}
         onReveal={open => setRevealedId(open ? product.id : null)} onOpen={() => onOpenProduct(product.id)}

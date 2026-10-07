@@ -4423,7 +4423,11 @@ test("routes every consumer share entry through the shared sheet without fake su
   const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
   const shareConsumers = `${content}\n${creator}\n${commerce}\n${orderDetail}\n${discover}\n${studio}\n${store}`;
 
-  for (const source of [content, creator, discover, studio, store]) assert.match(source, /<ShareSheet/);
+  for (const source of [content, creator, discover, store]) assert.match(source, /<ShareSheet/);
+  // The user replaced the studio share entry with generation and private drafts.
+  assert.doesNotMatch(studio, /<ShareSheet|分享当前预览/);
+  assert.match(studio, /<StudioDraftSheet/);
+  assert.match(studio, /<StudioGenerateButton/);
   assert.match(commerce, /<ShareSheet/);
   assert.match(commerce, /<OrderDetailScreen/);
   assert.doesNotMatch(orderDetail, /<ShareSheet/);
