@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { isValidElement, StrictMode, Suspense, startTransition } from "react";
+import { cloneElement, createElement, isValidElement, type ReactNode, StrictMode, Suspense, startTransition } from "react";
 import { createMobileApiClient, type MobileApiClient } from "../src/platform/network/apiClient.ts";
 import { DesignerCartPanel } from "../src/features/commerce/DesignerCartPanel.tsx";
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus.tsx";
+import { cartCopy } from "../src/shared/messages/cart";
 import { confirmedProductCopy as copy } from "../src/shared/messages/confirmedProduct.ts";
 import { createDesignerCartClient, type DesignerCartItem } from "../src/shared/commerce/designerCartClient.ts";
 import { AppState, nativeEvents } from "./native-test-boundary";
@@ -12,13 +13,16 @@ import { designerUuid as id } from "./designer-fixtures.ts";
 const boundary = vi.hoisted(() => ({ request: vi.fn<MobileApiClient["request"]>(), requestWithMetadata: vi.fn<MobileApiClient["requestWithMetadata"]>() }));
 const handlers = vi.hoisted(() => ({ values: [] as { label: string; press: () => void }[] }));
 vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: boundary }));
+vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async () => {
   const native = await import("./native-test-boundary");
-  return { ...native, Pressable(props: Parameters<typeof native.Pressable>[0]) {
+  return { ...native, View: ({children,testID}: {children?: ReactNode;testID?:string}) => createElement("div", {"data-testid":testID}, children),
+    Pressable(props: Parameters<typeof native.Pressable>[0] & {onLongPress?: () => void;accessibilityActions?: readonly {name:string;label?:string}[]}) {
     const child = props.children;
     const label = isValidElement<{ children?: unknown }>(child) && typeof child.props.children === "string" ? child.props.children : "";
-    if (props.onPress) handlers.values.push({ label, press: props.onPress });
-    return native.Pressable(props);
+    if (props.onPress) handlers.values.push({ label: props.accessibilityLabel?.startsWith("确认移除") ? copy.removeConfirm : label, press: props.onPress });
+    if (props.onLongPress) handlers.values.push({ label: props.accessibilityActions?.[0]?.label === cartCopy.hide ? copy.cancel : copy.remove, press: props.onLongPress });
+    return cloneElement(native.Pressable(props), { onContextMenu: props.onLongPress });
   } };
 });
 const binding = "synthetic-cart-removal-A";
@@ -67,10 +71,10 @@ async function ready(strict = false) {
   const view = render(tree(true)); await screen.findByText(first.productName); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
   return { ...view, focus: (visible: boolean) => view.rerender(tree(visible)), account: (owner: string) => { activeBinding = owner; view.rerender(tree(true, owner)); } };
 }
-function card(name: string) { const parent = screen.getByText(name).parentElement; if (!parent) throw Error("No synthetic item card"); return within(parent); }
+function card(name: string) { return within(screen.getByTestId(`cart-swipe-${name}`)); }
 async function remove(name = first.productName) {
-  fireEvent.click(card(name).getByRole("button", { name: copy.remove }));
-  fireEvent.click(card(name).getByRole("button", { name: copy.removeConfirm }));
+  fireEvent.contextMenu(screen.getByRole("button", { name: name }));
+  fireEvent.click(card(name).getByRole("button", { name: cartCopy.removeItem(name) }));
   await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
 }
 async function retry() { fireEvent.click(screen.getByRole("button", { name: copy.retry })); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull()); }
@@ -86,7 +90,7 @@ it("reads once after removal and renders that same verified authority", async ()
 });
 it("only lists after a verified removal receipt when the original card is used to retry", async () => {
   await ready(); failReads = 1; await remove(); expect(screen.getByText(copy.cartError)).toBeTruthy();
-  fireEvent.click(card(first.productName).getByRole("button", { name: copy.removeConfirm }));
+  fireEvent.click(card(first.productName).getByRole("button", { name: cartCopy.removeItem(first.productName) }));
   await waitFor(() => expect(screen.queryByText(first.productName)).toBeNull()); expect(removes()).toHaveLength(1);
 });
 it("the existing reload control resolves an acknowledged invisible item and permits deleting another", async () => {
@@ -145,21 +149,21 @@ it("an acknowledged deletion remains pending if the authority still contains tha
 });
 it("serializes same-frame confirmation and retry without a second write or list", async () => {
   await ready(); const held = deferred<Response>(); fetcher.mockImplementation((input, init) => body(init).operation === "list" ? held.promise : respond(input, init));
-  fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); const confirm = captured(copy.removeConfirm), reload = captured(copy.retry);
+  fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); const confirm = captured(copy.removeConfirm), reload = captured(copy.retry);
   act(() => { confirm(); confirm(); reload(); }); await waitFor(() => expect(removes()).toHaveLength(1));
   expect(lists()).toHaveLength(2); held.resolve(reply({ cart: { items: [second] } })); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
   expect(removes()).toHaveLength(1); expect(screen.queryByText(first.productName)).toBeNull();
 });
 it("closes effective confirmation, selection and open callbacks after a focus visit ends", async () => {
   items = [{ ...first }]; const view = await ready(); const choose = captured(copy.remove), openItem = captured(copy.cartQuote);
-  fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); const confirm = captured(copy.removeConfirm), cancel = captured(copy.cancel);
+  fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); const confirm = captured(copy.removeConfirm), cancel = captured(copy.cancel);
   view.focus(false); view.focus(true); await screen.findByText(first.productName); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
   act(() => { choose(); confirm(); cancel(); openItem(); }); await flush(); expect(removes()).toHaveLength(0); expect(open).not.toHaveBeenCalled();
-  expect(screen.queryByRole("button", { name: copy.removeConfirm })).toBeNull(); await remove(); expect(removes()).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: cartCopy.removeItem(first.productName) })).toBeNull(); await remove(); expect(removes()).toHaveLength(1);
 });
 it("a cancelled confirmation cannot be executed later from its retained callback", async () => {
-  await ready(); fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); const confirm = captured(copy.removeConfirm);
-  fireEvent.click(card(first.productName).getByRole("button", { name: copy.cancel })); act(() => confirm()); await flush(); expect(removes()).toHaveLength(0);
+  await ready(); fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); const confirm = captured(copy.removeConfirm);
+  fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); act(() => confirm()); await flush(); expect(removes()).toHaveLength(0);
 });
 it("keeps the original item primitives after an unknown request even if an exposed item object changes", async () => {
   await ready(); fireEvent.click(card(first.productName).getByRole("button", { name: copy.cartQuote })); const exposed = open.mock.lastCall?.[0]; if (!exposed) throw Error("No opened item");
@@ -167,7 +171,7 @@ it("keeps the original item primitives after an unknown request even if an expos
   await retry(); expect(body(removes()[1]?.[1])).toEqual(original);
 });
 it("account A to B to A never revives the original effective remove callback", async () => {
-  const view = await ready(); fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); const old = captured(copy.removeConfirm);
+  const view = await ready(); fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); const old = captured(copy.removeConfirm);
   view.account("synthetic-cart-B"); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
   act(() => old()); await flush(); expect(removes()).toHaveLength(0);
   view.account(binding); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull()); act(() => old()); await flush(); expect(removes()).toHaveLength(0);
@@ -175,7 +179,7 @@ it("account A to B to A never revives the original effective remove callback", a
 });
 it("background aborts a receipt authority request and foreground never repeats the remove automatically", async () => {
   await ready(); const held = deferred<Response>(); fetcher.mockImplementation((input, init) => body(init).operation === "list" ? held.promise : respond(input, init));
-  fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); fireEvent.click(card(first.productName).getByRole("button", { name: copy.removeConfirm }));
+  fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); fireEvent.click(card(first.productName).getByRole("button", { name: cartCopy.removeItem(first.productName) }));
   await waitFor(() => expect(lists()).toHaveLength(2)); const options = lists()[1]?.[1];
   act(() => { AppState.currentState = "background"; nativeEvents.activity.forEach(listener => listener("background")); });
   expect(options?.signal?.aborted).toBe(true); held.resolve(reply({ cart: { items: [first, second] } })); await flush(); fetcher.mockImplementation(respond);
@@ -185,15 +189,15 @@ it("background aborts a receipt authority request and foreground never repeats t
 it("a late old-account authority cannot render or release the new account operation", async () => {
   const view = await ready(), old = deferred<Response>(), fresh = deferred<Response>(); let calls = 0;
   fetcher.mockImplementation((input, init) => body(init).operation === "list" ? (++calls === 1 ? old.promise : calls === 2 ? respond(input, init) : fresh.promise) : respond(input, init));
-  fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); fireEvent.click(card(first.productName).getByRole("button", { name: copy.removeConfirm })); await waitFor(() => expect(calls).toBe(1));
+  fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); fireEvent.click(card(first.productName).getByRole("button", { name: cartCopy.removeItem(first.productName) })); await waitFor(() => expect(calls).toBe(1));
   items = [{ ...first }, { ...second }]; view.account("synthetic-cart-B"); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
-  fireEvent.click(card(second.productName).getByRole("button", { name: copy.remove })); fireEvent.click(card(second.productName).getByRole("button", { name: copy.removeConfirm })); await waitFor(() => expect(calls).toBe(3));
+  fireEvent.contextMenu(screen.getByRole("button", { name: second.productName })); fireEvent.click(card(second.productName).getByRole("button", { name: cartCopy.removeItem(second.productName) })); await waitFor(() => expect(calls).toBe(3));
   old.resolve(reply({ cart: { items: [] } })); await flush(); expect(screen.getByRole("progressbar")).toBeTruthy();
   fresh.resolve(reply({ cart: { items: [first] } })); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
   expect(screen.getByText(first.productName)).toBeTruthy(); expect(removes()).toHaveLength(2);
 });
 it("StrictMode preserves explicit confirmation and closes callbacks on a genuine unmount", async () => {
-  const view = await ready(true); fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); const old = captured(copy.removeConfirm);
+  const view = await ready(true); fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); const old = captured(copy.removeConfirm);
   view.unmount(); act(() => old()); await flush(); expect(removes()).toHaveLength(0);
   await ready(); await remove(); expect(removes()).toHaveLength(1);
 });
@@ -215,7 +219,7 @@ it("an uncommitted account change does not dispose the currently displayed cart"
   const waiting = new Promise<void>(() => {});
   function Suspend({ active }: { active: boolean }) { if (active) throw waiting; return null; }
   const tree = (other: boolean) => <Suspense fallback={<span>Waiting</span>}><DesignerCartPanel binding={other ? "synthetic-other" : binding} onOpen={open} /><Suspend active={other} /></Suspense>;
-  const view = render(tree(false)); await screen.findByText(first.productName); fireEvent.click(card(first.productName).getByRole("button", { name: copy.remove })); const current = captured(copy.removeConfirm);
+  const view = render(tree(false)); await screen.findByText(first.productName); fireEvent.contextMenu(screen.getByRole("button", { name: first.productName })); const current = captured(copy.removeConfirm);
   act(() => startTransition(() => view.rerender(tree(true)))); act(() => current()); await waitFor(() => expect(removes()).toHaveLength(1));
   view.rerender(tree(false)); await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull()); expect(screen.queryByText(first.productName)).toBeNull();
 });

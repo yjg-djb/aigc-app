@@ -3927,7 +3927,10 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.doesNotMatch(commerce, /真实结算尚未开放|本地结算演示/);
   assert.doesNotMatch(commerce, /生成待支付演示单/);
   assert.match(connectedCart, /金额在结算时确认/);
-  assert.match(connectedCart, /formatCommerceMoney\(product\.basePrice, product\.currency\)/);
+  const cartProductRow = await readFile(new URL("../src/features/commerce/CartProductRow.tsx", import.meta.url), "utf8");
+  assert.match(cartProductRow, /formatCommerceMoney\(product\.basePrice, product\.currency\)/);
+  assert.match(cartProductRow, /<CartSwipeRow/);
+  assert.doesNotMatch(connectedCart, /accessibilityRole="tab"/);
   assert.doesNotMatch(connectedCart, /reduce\([^\n]*basePrice/);
   assert.match(connectedCart, /onCheckout/);
   assert.match(checkout, /createCheckoutSnapshot/);
@@ -4035,7 +4038,10 @@ test("wires versioned address and cart writes through receipts and authoritative
   assert.match(cart, /assertCartMutationAuthority/);
   assert.match(cart, /assertCartDeletionAuthority/);
   assert.match(cart, /item\.updatedAt/);
-  assert.match(cart, /确认移除/);
+  const cartSwipe = await readFile(new URL("../src/features/commerce/CartSwipeRow.tsx", import.meta.url), "utf8");
+  assert.match(cartSwipe, /open \? <Pressable/);
+  assert.match(cartSwipe, /onPress=\{onRemove\}/);
+  assert.match(cartSwipe, /onPanResponderRelease/);
   assert.match(`${addresses}\n${cart}`, /accessibilityLiveRegion="assertive"/);
   assert.doesNotMatch(`${addresses}\n${cart}\n${controller}\n${repository}`, /\bfetch\s*\(|demoOrders|mock success/i);
 });
