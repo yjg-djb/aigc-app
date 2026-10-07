@@ -11,31 +11,37 @@ const utilityAssets = {
   cart: require("../../../assets/product-detail-actions/cart.png"),
 };
 
-export function ProductDetailHeaderActions({ onBack, onShare }: { onBack: () => void; onShare: () => void }) {
+export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved = false, favoriteBusy = false }: {
+  onBack: () => void; onShare: () => void; onFavorite?: () => void; saved?: boolean; favoriteBusy?: boolean;
+}) {
   return <View pointerEvents="box-none" style={styles.header}>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="share" size={24} /></Pressable>
+    <View testID="product-header-actions" style={styles.headerActions}>
+      {onFavorite ? <Pressable accessibilityRole="button" accessibilityLabel={saved ? copy.saved : copy.favorite}
+        accessibilityState={{ selected: saved, busy: favoriteBusy, disabled: favoriteBusy }} disabled={favoriteBusy} onPress={onFavorite}
+        style={({ pressed }) => [styles.headerButton, (pressed || favoriteBusy) && styles.pressed]}>
+        {saved ? <FigmaIcon name="star" size={24} color={colors.teal} /> : <Image accessible={false} source={utilityAssets.favorite} resizeMode="contain" style={styles.favoriteIcon} />}
+      </Pressable> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="share" size={24} color={colors.ink} /></Pressable>
+    </View>
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, onCustomize, onBuy, saved = false, favoriteBusy = false }: {
-  onStore: () => void; onSupport: () => void; onFavorite: () => void; onCart: () => void;
-  onCustomize: () => void; onBuy: () => void; saved?: boolean; favoriteBusy?: boolean;
+export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy }: {
+  onStore: () => void; onSupport: () => void; onCart: () => void;
+  onCustomize: () => void; onBuy: () => void;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width < 375 || fontScale >= 1.5;
   return <View testID="product-footer" style={[styles.footer, stacked && styles.footerStacked]}>
     <View style={[styles.utilities, stacked && styles.utilitiesStacked]}>
       {([
-        ["store", copy.store, onStore], ["support", copy.support, onSupport],
-        ["favorite", saved ? copy.saved : copy.favorite, onFavorite], ["cart", copy.add, onCart],
+        ["store", copy.store, onStore], ["support", copy.support, onSupport], ["cart", copy.add, onCart],
       ] as const).map(([icon, label, action]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label}
-        disabled={icon === "favorite" && favoriteBusy}
-        accessibilityState={icon === "favorite" ? { selected: saved, busy: favoriteBusy, disabled: favoriteBusy } : undefined} onPress={action}
+        onPress={action}
         style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, pressed && styles.pressed]}>
-        {saved && icon === "favorite" ? <FigmaIcon name="star" size={20} color={colors.teal} />
-          : <View style={styles.iconFrame}><Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />{icon === "cart" ? <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View> : null}</View>}
-        <Text style={styles.utilityLabel}>{label}</Text>
+        <View style={styles.iconFrame}><Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />{icon === "cart" ? <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View> : null}</View>
+        <Text style={styles.utilityLabel}>{icon === "cart" ? copy.addShort : label}</Text>
       </Pressable>)}
     </View>
     <View style={[styles.primaryActions, stacked && styles.primaryActionsStacked]}>
@@ -48,7 +54,9 @@ export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, o
 const styles = StyleSheet.create({
   header: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: spacing.md, flexDirection: "row", justifyContent: "space-between" },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  footer: { flexShrink: 0, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xxs, paddingTop: spacing.xs, paddingBottom: Platform.OS === "android" ? spacing.lg : spacing.sm, gap: spacing.xxs, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  headerActions: { flexDirection: "row", gap: spacing.xs },
+  favoriteIcon: { width: 24, height: 24, tintColor: colors.ink },
+  footer: { flexShrink: 0, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xs, paddingTop: spacing.xs, paddingBottom: Platform.OS === "android" ? spacing.lg : spacing.sm, gap: spacing.xs, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   footerStacked: { flexDirection: "column", paddingHorizontal: spacing.sm },
   utilities: { flexDirection: "row" }, utilitiesStacked: { width: "100%" },
   utility: { minWidth: touchTargets.minimum, minHeight: 54, justifyContent: "center", alignItems: "center", gap: 2 },

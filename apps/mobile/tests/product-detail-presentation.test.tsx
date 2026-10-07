@@ -1,0 +1,27 @@
+import { expect, it } from "vitest";
+import { productDetailPresentation } from "../src/features/market/productDetailPresentation";
+
+it("removes legacy seed annotations without changing authoritative product or fulfillment data", () => {
+  const detail = {
+    product: { description: "连帽廓形与拼接细节。 【体验商品】图片由 AI 生成；价格、规格和库存为流程测试数据，不提供真实发货。", basePrice: 1199 },
+    commerce: { deliveryDays: { minimum: 0, maximum: 0 }, shipping: { method: "体验商品，不实际配送", fee: 0 }, afterSalesSummary: "仅用于测试流程，无真实商品或发货。" },
+  };
+  const before = JSON.stringify(detail), result = productDetailPresentation(detail);
+  expect(result.description).toBe("连帽廓形与拼接细节。"); expect(result.services).toEqual([]);
+  expect(JSON.stringify(detail)).toBe(before);
+});
+
+it("keeps actual product and service copy once, including paid shipping and delivery range", () => {
+  const result = productDetailPresentation({ product: { description: "防水透气，适合户外运动。" },
+    commerce: { deliveryDays: { minimum: 7, maximum: 14 }, shipping: { method: "顺丰配送", fee: 12 }, afterSalesSummary: "按订单售后政策提供服务。" } });
+  expect(result.description).toBe("防水透气，适合户外运动。");
+  expect(result.services).toEqual([
+    { label: "交付", value: "预计 7–14 天" }, { label: "配送", value: "顺丰配送 · 运费 ¥12" }, { label: "服务", value: "按订单售后政策提供服务。" },
+  ]);
+});
+
+it("handles missing description without inventing a delivery estimate", () => {
+  const result = productDetailPresentation({ product: { description: null },
+    commerce: { deliveryDays: { minimum: 0, maximum: 0 }, shipping: { method: "标准配送", fee: 0 }, afterSalesSummary: "" } });
+  expect(result.description).toBe(""); expect(result.services).toEqual([{ label: "配送", value: "标准配送 · 包邮" }]);
+});

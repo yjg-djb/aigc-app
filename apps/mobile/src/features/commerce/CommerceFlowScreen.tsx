@@ -168,8 +168,8 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
         </View>
       </ScrollView>
 
-      <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} />
-      <ProductDetailActions onStore={onOpenStore} onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={onToggleSave} saved={saved} onCart={() => setSpecVisible(true)} onCustomize={onCustomize} onBuy={onBuy} />
+      <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={onToggleSave} saved={saved} />
+      <ProductDetailActions onStore={onOpenStore} onSupport={() => setNotice(copy.supportUnavailable)} onCart={() => setSpecVisible(true)} onCustomize={onCustomize} onBuy={onBuy} />
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
         <View style={styles.modalRoot}>

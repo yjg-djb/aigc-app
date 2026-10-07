@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from "react";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const boundary = vi.hoisted(() => {
@@ -44,9 +44,11 @@ it("routes favorite taps to the server-backed controller and renders its authori
   boundary.saved = false; boundary.favorite.mockReset();
 });
 
-it("shows the six Figma footer actions and routes the shared share sheet/back",()=>{
+it("keeps favorite beside sharing and the five remaining footer actions functional",()=>{
   const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
   for(const name of ["店铺","客服","收藏","加入购物车","定制同款","立即购买"]) expect(view.getByRole("button",{name,exact:true})).toBeDefined();
+  expect(within(view.getByTestId("product-header-actions")).getByRole("button", {name:"收藏",exact:true})).toBeDefined();
+  expect(within(view.getByTestId("product-footer")).queryByRole("button", {name:"收藏",exact:true})).toBeNull();
   fireEvent.click(view.getByRole("button",{name:"分享商品"}));expect(view.getByText("微信好友")).toBeDefined();
   fireEvent.click(view.getByRole("button",{name:"返回商品列表"}));expect(cb.onBack).toHaveBeenCalledOnce();
 });
