@@ -1,0 +1,75 @@
+{
+  "scope": "main-feed-video-internal-candidate-local-validation",
+  "observedAt": "2026-10-07T11:38:21.706989+00:00",
+  "candidateId": "feed-video-internal-20261007-v1",
+  "sourceCommit": "ef2c886526d07c4a719c4c2a0c2a8ac04373ef67",
+  "sourceArchive": {
+    "sha256": "ad2fabb0b87888e58d16ddacd3db4ce928a97c5c2d090c156303e7d9088d123c",
+    "bytes": 10902276,
+    "files": 767,
+    "verified": true,
+    "gitBlobsReadAtPack": true,
+    "gitBlobsVerifiedDuringExtraction": false
+  },
+  "dependencyRestore": {
+    "pnpm": "11.9.0",
+    "offline": true,
+    "frozenLockfile": true,
+    "ignoreScripts": true,
+    "exitCode": 0
+  },
+  "javascriptExport": {
+    "command": "expo export --platform all --output-dir ../js-export --max-workers 2",
+    "offline": true,
+    "envProfile": "internal-video-android",
+    "alipayCandidateEnabled": false,
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "exitCode": 0,
+    "metadataSha256": "b88014ba18e27e11c1b2cde02325ad45fba46be021bfeb59c8924fe9acaa0427",
+    "bundles": {
+      "ios": {
+        "path": "_expo/static/js/ios/AppEntry-20a45b4549963f018adf30b750f4e34d.hbc",
+        "bytes": 3399380,
+        "sha256": "96d858ec6dd24a1b60c5b3edb74c1746c85a7564fbb02431a35fa6bf3c0ab773",
+        "assets": 203,
+        "modulesBundled": 1048
+      },
+      "android": {
+        "path": "_expo/static/js/android/AppEntry-fdc34fb7225b0188ab58baef01af4da9.hbc",
+        "bytes": 3406162,
+        "sha256": "1b7e1eca2f9f13da24dd86d68f8863a16db6190bb09abe77930e01bf5208587b",
+        "assets": 203,
+        "modulesBundled": 1048
+      }
+    }
+  },
+  "checks": {
+    "mainTypes": "passed",
+    "targetedLint": {
+      "errors": 0,
+      "existingAppEffectWarnings": 1
+    },
+    "mainPlayerMediaFeedTests": 63,
+    "guardrailsAdmissionTests": 44,
+    "mobileContracts": 941,
+    "videoAndAlipayConfigTests": 7,
+    "actualVideoPluginIntrospectionTests": 2,
+    "standaloneInputTests": 14,
+    "mobileConfig": "passed",
+    "pnpmCheckMobileGuardrails": "passed-including-staging-build-binding"
+  },
+  "nativeCompiled": false,
+  "deviceTested": false,
+  "binaryBuilt": false,
+  "easInvoked": false,
+  "uploaded": false,
+  "otaPublished": false,
+  "productionApproved": false,
+  "limits": [
+    "Both-platform local JavaScript/Hermes export uses the video Android profile public environment; separate iOS and Android config tests passed.",
+    "Native mocks and plugin introspection do not validate hardware playback, audio focus, memory, decoder behavior, merged native manifests or native compilation."
+  ]
+}
