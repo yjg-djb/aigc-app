@@ -1,0 +1,28 @@
+# 上传 checkout-server-switch-v2.py.gz 到 /home/ecs-user/。本段只执行一次。
+# 会短暂停止并启动应用服务；校验失败时尝试恢复原版本。保留数据，不发起支付。
+sudo -n python3 -I -B - <<'IDO_CHECKOUT_SWITCH'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/checkout-server-switch-v2.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_size!=62346:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(62347)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='26fed23edba3aa8c9b29acfa510e5addf5ae7fc62bb92c4818f07f19961f7803':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='5d3a8a83986c7db78eb8f96b623e37221b2386c8f1b5317c618fa8ebff8282b0':raise SystemExit('STOP: source changed')
+compile(raw,'checkout-server-switch.py','exec')
+os.umask(0o077)
+folder=Path('/var/tmp/ido-checkout-switch-a408ba03a1f3');folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-checkout-switch-a408ba03a1f3','--property=Type=exec','--property=Restart=no',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'switch-checkout-service'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='checkout-switch-background-launched',unit='ido-checkout-switch-a408ba03a1f3',log=str(folder/'progress.log'))))
+IDO_CHECKOUT_SWITCH

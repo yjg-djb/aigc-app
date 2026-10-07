@@ -1,0 +1,15 @@
+{
+  "controllerCommit": "a408ba03a1f3a4628a7512af237a35cdd4a553a3",
+  "imageSourceCommit": "f99aaf3d9ce4cf4e04933289ff167bb4a092f05f",
+  "archiveSha256": "26fed23edba3aa8c9b29acfa510e5addf5ae7fc62bb92c4818f07f19961f7803",
+  "archiveBytes": 62346,
+  "scriptSha256": "5d3a8a83986c7db78eb8f96b623e37221b2386c8f1b5317c618fa8ebff8282b0",
+  "bundleSha256": "23aa2c77720eb68e723e26f1c1b408c48ea482ea341aec00f348c5f789c082b3",
+  "runtimeManifestSha256": "3b1b910b94ef1b0079c4272d4c7df8971ba2c8ef95f9ec29820ca60fe4e3de54",
+  "runtimeTemplateSha256": "05cb61f8bc110cb32e344f63b956856d1b74bf5a39d478f4068ce4bd3ef74dd6",
+  "unit": "ido-checkout-switch-a408ba03a1f3",
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}
