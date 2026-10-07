@@ -1,0 +1,51 @@
+{
+  "sourceCommit": "5bc5a263757b491ec058e03b384a6d0d2fa4373b",
+  "checkpoint": "checkpoint/ios-device-before-20261007-v2",
+  "sourceZipSha256": "321dd2a523ba3dacb058ec6d58907a6384ed5d3cfe73fde73ac7c07e0c9c6fed",
+  "manifestSha256": "91ef628a7d6b03e2e8b7872b5115b2c791978e6c87d0d3740633cbec86da475f",
+  "attempt": {
+    "at": "2026-10-07T07:01:41.384Z",
+    "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+    "platform": "ios",
+    "manifestSha256": "91ef628a7d6b03e2e8b7872b5115b2c791978e6c87d0d3740633cbec86da475f",
+    "requestStarting": true
+  },
+  "receipt": {
+    "id": "08d0e3b4-d462-4cd9-814a-e2b15d178d1d",
+    "status": "NEW",
+    "createdAt": "2026-10-07T07:01:41.921Z",
+    "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3"
+  },
+  "result": {
+    "id": "08d0e3b4-d462-4cd9-814a-e2b15d178d1d",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "createdAt": "2026-10-07T07:01:41.921Z",
+    "completedAt": "2026-10-07T07:05:44.089Z",
+    "appVersion": "0.1.0",
+    "appBuildVersion": "20",
+    "distribution": "INTERNAL",
+    "buildProfile": "internal-release",
+    "artifacts": {
+      "buildUrl": "https://expo.dev/artifacts/eas/a2U9hiTgkERANs7AK1M9aVRZu1WM8HLY7WLovLF8Ivk.ipa",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/a2U9hiTgkERANs7AK1M9aVRZu1WM8HLY7WLovLF8Ivk.ipa"
+    }
+  },
+  "artifact": {
+    "buildId": "08d0e3b4-d462-4cd9-814a-e2b15d178d1d",
+    "sourceCommit": "5bc5a263757b491ec058e03b384a6d0d2fa4373b",
+    "platform": "IOS",
+    "profile": "internal-release",
+    "buildNumber": "20",
+    "version": "0.1.0",
+    "url": "https://expo.dev/artifacts/eas/a2U9hiTgkERANs7AK1M9aVRZu1WM8HLY7WLovLF8Ivk.ipa",
+    "file": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\ios-device-build-20261007-v2\\ido-0.1.0-20.ipa",
+    "bytes": 18067626,
+    "sha256": "9775c0dd1e6ddb70f5f2880cb809917e7bb2fdc22440f67efb79acd5e4403f36",
+    "downloadedAt": "2026-10-07T07:06:27.556Z"
+  },
+  "staticReviewSha256": "afd4dc7c736c75e3ee14eea36f656742567635ef8eede36c1da82df460518311",
+  "cloudJobCount": 1,
+  "realDeviceAcceptancePerformed": false,
+  "realPaymentPerformed": false
+}

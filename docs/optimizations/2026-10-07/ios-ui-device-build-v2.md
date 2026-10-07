@@ -40,3 +40,19 @@ The attempted launcher invocation was rejected by automatic approval review befo
 ## Explicit destination consent
 
 The user replied “允许” to the explicit request to upload the sealed mobile source to the existing Expo/EAS project `ido_pp / ai-personalization-mobile` and create one iPhone internal build. This supplies the destination consent requested by automatic review. Exactly one job is authorized; the existing single-attempt guard and frozen credentials remain in force.
+
+## Successful build and delivered artifact
+
+Exactly one job was created after the explicit destination consent. Job `08d0e3b4-d462-4cd9-814a-e2b15d178d1d` finished successfully at 2026-10-07T07:05:44.089Z. Version: **0.1.0 (20)**, internal-release, iOS Ad Hoc for the existing registered device. No second job or build retry was created.
+
+- Install page: https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/08d0e3b4-d462-4cd9-814a-e2b15d178d1d
+- IPA: https://expo.dev/artifacts/eas/a2U9hiTgkERANs7AK1M9aVRZu1WM8HLY7WLovLF8Ivk.ipa
+- Artifact size: 18,067,626 bytes.
+- IPA SHA256: `9775c0dd1e6ddb70f5f2880cb809917e7bb2fdc22440f67efb79acd5e4403f36`.
+- Source commit: `5bc5a263757b491ec058e03b384a6d0d2fa4373b`.
+- Local file: `.tmp/ios-device-build-20261007-v2/ido-0.1.0-20.ipa`.
+- Evidence: `ios-ui-device-build-v2-evidence.json`; static inspection: `ios-ui-device-build-v2-static-review.json`.
+
+Static inspection passed for identity/version, Hermes format and staging bindings, launcher icon, owned Alipay module/SDK, distinct callback schemes, unchanged candidate expiry, and the same embedded provision/certificate with one registered device. The existing guard declined optional fingerprint upload, while verified source upload and job creation succeeded. No guard was weakened.
+
+This Windows host does not verify the complete Apple executable signature or install/run the app. Physical-device installation, latest layouts/gestures, image loading, original-template customization, cart operations and wallet return remain for device acceptance. Existing after-sales submission remains unavailable as in build 19; no real payment/refund was performed. No backend/database, dependency, native configuration or candidate deadline changed. Build 19 remains available for rollback.

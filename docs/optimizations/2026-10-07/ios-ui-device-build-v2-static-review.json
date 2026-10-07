@@ -1,0 +1,138 @@
+{
+  "format": "ido-ipa-windows-static-review-v1",
+  "buildId": "08d0e3b4-d462-4cd9-814a-e2b15d178d1d",
+  "sourceCommit": "5bc5a263757b491ec058e03b384a6d0d2fa4373b",
+  "observedAt": "2026-10-07T07:06:42.898386+00:00",
+  "ipa": "C:\\Users\\pp\\.codex\\worktrees\\ce29\\app-ui-opt\\.tmp\\ios-device-build-20261007-v2\\ido-0.1.0-20.ipa",
+  "bytes": 18067626,
+  "sha256": "9775c0dd1e6ddb70f5f2880cb809917e7bb2fdc22440f67efb79acd5e4403f36",
+  "openssl": "C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe",
+  "opensslSha256": "822034da8a01558c17cbe53f42f33985a6eaf7c89e21273779f9c6560d8c4d78",
+  "macosCodeSigningVerified": false,
+  "appInstalled": false,
+  "appExecuted": false,
+  "networkUsed": false,
+  "privateSigningMaterialRead": false,
+  "deviceUdidsIncluded": false,
+  "profileContentsWritten": false,
+  "alipayNativeSymbolsPresent": true,
+  "candidateId": "alipay-ios-internal-20261007-v1",
+  "candidateExpiresAt": "2026-10-13T17:23:15.000Z",
+  "productionEligible": false,
+  "bundle": {
+    "CFBundleIdentifier": "com.fcztcx.mobile",
+    "CFBundleVersion": "20",
+    "CFBundleShortVersionString": "0.1.0",
+    "MinimumOSVersion": "16.4"
+  },
+  "urlSchemes": [
+    "fcztcx",
+    "com.fcztcx.mobile",
+    "exp+ai-personalization-mobile",
+    "fcztcx-alipay-pay"
+  ],
+  "iconMetadata": {
+    "CFBundlePrimaryIcon": {
+      "CFBundleIconFiles": [
+        "AppIcon60x60"
+      ],
+      "CFBundleIconName": "AppIcon"
+    }
+  },
+  "iconFiles": [
+    {
+      "path": "Payload/AI.app/AppIcon60x60@2x.png",
+      "bytes": 14763
+    },
+    {
+      "path": "Payload/AI.app/AppIcon76x76@2x~ipad.png",
+      "bytes": 22798
+    }
+  ],
+  "profileMatchesPreviousVerifiedProfile": true,
+  "embeddedProfile": {
+    "sha256": "053664b957eb46ac189ef5c4af07da44ff7e1405d824233444bb9dc5414ea1d8",
+    "uuid": "a7e3ea10-e31b-4f73-bcc9-b2894d2a3c91",
+    "teamIdentifiers": [
+      "MGYGWUY59K"
+    ],
+    "applicationIdentifier": "MGYGWUY59K.com.fcztcx.mobile",
+    "getTaskAllow": false,
+    "provisionsAllDevices": false,
+    "registeredDeviceCount": 1,
+    "expiration": "2027-08-18T03:18:10+00:00",
+    "cmsSignatureVerifiedWithEmbeddedSigner": true,
+    "signerTrustChainVerified": false,
+    "expectedEasProfileRecordId": "12c29aee-e79e-457c-b25b-bfed3cf83bb6",
+    "expectedEasPortalIdentifier": "BU82Y82DD6",
+    "easProfileIdEqualsEmbeddedUuidClaimed": false,
+    "developerCertificate": {
+      "serialNumber": "5124298A73CDDE2819C98B3490FCE67",
+      "sha256": "d80d8eb4c715c65475e5f00863d103a087d8f34fb89e55afa732730985d3e2df",
+      "notBefore": "2026-08-18T03:18:11+00:00",
+      "notAfter": "2027-08-18T03:18:10+00:00"
+    }
+  },
+  "afterSales": {
+    "screenUnchangedFromPreTaskCommit": "683d21b3a",
+    "screenSha256": "675edc43b186fd55f43cedffa9a33cac1537363927c2bf12af7610d209e82eeb",
+    "clientSourcesStaged": true,
+    "clientApiBindingPresent": false,
+    "submissionEnabled": false,
+    "initialInspectorError": "Incorrectly required an endpoint from a staged but unreferenced client; verified existing disabled screen and compiled unavailable messages instead."
+  },
+  "twoPieceBindingStringPresent": true,
+  "management0123AndPhoneRegistrationStringsPresent": true,
+  "mediaRepairBindingStringsPresent": true,
+  "hermes": {
+    "path": "Payload/AI.app/main.jsbundle",
+    "bytes": 3362998,
+    "sha256": "2c9125829c8d78e80b977bce943deb98d71240d330a37788a56dc6837a55e087",
+    "version": 98,
+    "matches": {
+      "apiBaseUrl": {
+        "value": "https://staging.fcztcx.com/mobile-candidate/app-api",
+        "count": 1,
+        "firstByteOffset": 240188
+      },
+      "oidcIssuer": {
+        "value": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+        "count": 1,
+        "firstByteOffset": 366774
+      },
+      "oidcClientId": {
+        "value": "ido-mobile",
+        "count": 1,
+        "firstByteOffset": 266353
+      },
+      "callback": {
+        "value": "fcztcx://oauth/callback",
+        "count": 1,
+        "firstByteOffset": 274484
+      },
+      "oldApi": {
+        "value": "https://staging.fcztcx.com/app-api",
+        "count": 0,
+        "firstByteOffset": -1
+      },
+      "oldIssuer": {
+        "value": "https://staging.fcztcx.com/auth/realms/ido-staging",
+        "count": 0,
+        "firstByteOffset": -1
+      }
+    },
+    "designerBindingStringsPresent": true,
+    "instructionsExecuted": false,
+    "controlFlowVerified": false
+  },
+  "status": "static-checks-passed-with-macos-and-runtime-limitations",
+  "limitations": [
+    "Windows static inspection does not verify the complete Apple Mach-O code signature, app entitlements signature, or install eligibility.",
+    "CMS mathematical signature is verified with its embedded signer; Apple trust chain and revocation are not validated.",
+    "Embedded profile UUID and EAS record/portal IDs are different identifier kinds; equality is not asserted.",
+    "Provision bytes match the prior verified profile; one registered device is covered, without a current physical-device inspection.",
+    "Exact Hermes byte strings do not prove runtime service routing, server deployment or successful login.",
+    "After-sales submission remains unavailable in this candidate; included client sources are not wired to its unchanged screen."
+  ],
+  "helperSha256": "c420002fe8e415b11c1c9fc5eca951360b7c03b1aecd7acd3d5ac9bf88cb1b76"
+}
