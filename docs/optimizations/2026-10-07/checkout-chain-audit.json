@@ -58,7 +58,8 @@
       "preExistingWarnings": 1
     },
     "postgres": "owned local disposable PostgreSQL container removed after verification",
-    "paymentProviderAndNative": "synthetic only"
+    "paymentProviderAndNative": "synthetic only",
+    "v2DeliveryEvidence": "docs/optimizations/2026-10-07/checkout-startup-failure-audit.json; checkout-image-v2-observed.json; checkout-switch-v2-delivery.json"
   },
   "delivery": {
     "serverRuntimeFilesChanged": 3,
@@ -67,13 +68,14 @@
     "dependencyChanges": 0,
     "installationPackagesBuilt": 0,
     "realPaymentsMade": 0,
-    "serverDeployment": "pending operator image preparation and matched runtime switch",
-    "realDeviceAcceptance": "pending after server deployment",
-    "clientPresentationDelivery": "requires a separately authorized new binary; existing build 20 can use the fixed server contract"
+    "serverDeployment": "v2 live: user final checkout-service-live receipt and public readiness passed at 2026-10-07T09:19:24.421Z",
+    "realDeviceAcceptance": "pending authenticated checkout and authoritative payment acceptance on existing Build 20",
+    "clientPresentationDelivery": "requires a separately authorized new binary; existing build 20 can use the fixed server contract",
+    "serverDeploymentEvidence": "docs/optimizations/2026-10-07/checkout-v2-live-observed.json"
   },
   "rollback": {
     "code": "reviewed revert of current commits; keep direct contract while build 20 clients are in use",
-    "server": "retain exact parent image and current runtime; prepare a matched service switch with old-runtime recovery after image receipt",
+    "server": "Original parent image and runtime retained; both v1 and v2 switch attempts are consumed. Any later rollback requires a fresh reviewed operation preserving current database facts.",
     "database": "no schema migration; never restore database to undo live orders or payments"
   }
 }

@@ -1,0 +1,41 @@
+{
+  "status": "server-checkout-fix-live-device-acceptance-pending",
+  "date": "2026-10-07",
+  "evidence": {
+    "kind": "user-provided-final-server-output",
+    "file": "codex-clipboard-b0d82830-47be-440d-8163-a2f8fc3becde.png",
+    "sha256": "8deb4542fd5ef7ff968e5303658b1643c0f46cc8fb0a845f8ad89cf6595b00c5"
+  },
+  "task": {
+    "unit": "ido-checkout-switch-a408ba03a1f3.service",
+    "result": "success",
+    "exitStatus": 0,
+    "activeState": "inactive",
+    "subState": "dead"
+  },
+  "result": {
+    "admissionOpen": true,
+    "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "a408ba03a1f3a4628a7512af237a35cdd4a553a3",
+    "databaseWrites": 0,
+    "image": "sha256:c06a7158e693b88e07ea7bed5cf8cb2438927f0462fe6ad19aa4bb810d20165c",
+    "mobileBuilds": 0,
+    "paymentTested": false,
+    "sourceCommit": "f99aaf3d9ce4cf4e04933289ff167bb4a092f05f",
+    "status": "checkout-service-live"
+  },
+  "publicReadiness": {
+    "status": "passed",
+    "blockers": [],
+    "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "contract": "commerce-checkout-v2",
+    "authenticatedCheckoutVerified": false,
+    "paymentVerified": false,
+    "checkedAt": "2026-10-07T09:19:24.421Z",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "readOnly": true
+  },
+  "authenticatedCheckoutVerified": false,
+  "paymentVerified": false,
+  "installationPackagesBuilt": 0
+}
