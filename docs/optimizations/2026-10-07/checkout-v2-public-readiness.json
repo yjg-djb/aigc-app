@@ -1,0 +1,34 @@
+{
+  "status": "public-checkout-ready-awaiting-switch-completion",
+  "date": "2026-10-07",
+  "userEvidence": [
+    {
+      "file": "codex-clipboard-69062767-ce9b-4f1e-9804-eb3ac05b847a.png",
+      "sha256": "5845322518a91398b188dd2d48f2650e5ee82f82e86805c6e0b6c8f8028b4681"
+    },
+    {
+      "file": "codex-clipboard-cf063c9c-6012-4002-b280-75b33b92e795.png",
+      "sha256": "96274050b8b80d6f8a71962d5f0bd551e72d42300e84cd87144f4731c1cb370b"
+    }
+  ],
+  "observedSwitch": {
+    "unit": "ido-checkout-switch-a408ba03a1f3.service",
+    "activeState": "active",
+    "subState": "running",
+    "lastPhase": "start-new",
+    "completionMarkerObserved": false
+  },
+  "publicReadiness": {
+    "status": "passed",
+    "blockers": [],
+    "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "contract": "commerce-checkout-v2",
+    "authenticatedCheckoutVerified": false,
+    "paymentVerified": false,
+    "checkedAt": "2026-10-07T09:15:25.413Z",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "readOnly": true
+  },
+  "newMobileBuilds": 0,
+  "servicesChangedByAssistant": false
+}
