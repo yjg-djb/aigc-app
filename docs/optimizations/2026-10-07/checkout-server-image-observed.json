@@ -1,0 +1,30 @@
+{
+  "evidenceType": "user-provided-terminal-screenshots",
+  "evidence": [
+    {
+      "name": "codex-clipboard-6580ca06-321b-4576-8b91-a8c5519abaca.png",
+      "sha256": "3a2d5f2721cfb6c69db2676c0bff50d1a699738d536608fae5c942c13a26208c"
+    },
+    {
+      "name": "codex-clipboard-b7772b1e-f83d-4e8c-91de-8e039d23913b.png",
+      "sha256": "9f48dc5e679a23629ef8c45d07467e767c327636112790a2dc58c0a1b08f8597"
+    }
+  ],
+  "directHostAccess": false,
+  "systemd": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead"
+  },
+  "status": "checkout-image-built-not-deployed",
+  "image": "sha256:2394a198337dce18898ffb5aa3deb38f9967538c96aa7f93f3f6d94631e61f21",
+  "parentImage": "sha256:99fd3afdf5fe15a91d35dd9fe2a25240a9161d60a1c4aa3cb86e53561d73d6a7",
+  "runtimeManifestSha256": "50823ab84ffb1b6ab7701294303d164896aafe39283fb74524ad17d314dc781b",
+  "runtimeTemplateSha256": "b1b3b73a4ce04ef6ab748fbbe0426094c36f7e8b6348b74b392475229c27ac3a",
+  "sourceCommit": "b2bd23b63d8a61b353dfb7c90852cec405f25181",
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}
