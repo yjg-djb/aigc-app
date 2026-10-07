@@ -1,0 +1,41 @@
+{
+  "status": "prepared-not-deployed",
+  "archive": "product-video-20261007-v1.zip",
+  "bytes": 1194965,
+  "sha256": "8ff1d21245eae81bebfb9ffac31290ddca936d3e5601a020ae78145737a076fa",
+  "deploySourceSha256": "69ba74a26f250f3db5a1b2eb4b81b7a97fa40b02ab7ccfe6a8ce89efb4ae2b78",
+  "videoSha256": "3d1de6adbaec3369b1804505ed27052e9fa2f4c3d0178fe8584b6b0cb4203907",
+  "baseline": "bbf6f30e99f9c2082b82a00f5acf4e09c841f53e",
+  "checkpoint": "checkpoint/product-video-20261007-bbf6f30e9",
+  "completeDecode": true,
+  "fastStartAtoms": [
+    "ftyp",
+    "moov",
+    "free",
+    "mdat"
+  ],
+  "visualFramesReviewed": [
+    1.5,
+    4.5,
+    7.5,
+    10.5
+  ],
+  "postgresRehearsal": {
+    "status": "passed",
+    "checks": [
+      "invalid-source-transaction-rolls-back",
+      "actual-schema-additive-import",
+      "real-public-repository-and-mobile-decoder",
+      "duplicate-import-rejected-and-original-unchanged",
+      "withdrawal-hides-post-preserves-assets-and-audit"
+    ],
+    "temporaryDatabase": "product_video_26dfbd9bf5594abe9b7fb942938c6851",
+    "removed": true,
+    "serverTouched": false,
+    "limitation": "Local PostgreSQL with actual public catalogue, content and management-account migrations; excludes the separately hosted agent runtime tables. Not live-server execution. Withdrawal database-name guard substituted for this isolated database only."
+  },
+  "serverWrites": 0,
+  "nativeAppBuilds": 0,
+  "newDependencies": 0,
+  "mediaGeneration": "local photo-motion rendering; not an AI video-model run"
+}

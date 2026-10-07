@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checks": [
+    "invalid-source-transaction-rolls-back",
+    "actual-schema-additive-import",
+    "real-public-repository-and-mobile-decoder",
+    "duplicate-import-rejected-and-original-unchanged",
+    "withdrawal-hides-post-preserves-assets-and-audit"
+  ],
+  "temporaryDatabase": "product_video_26dfbd9bf5594abe9b7fb942938c6851",
+  "removed": true,
+  "serverTouched": false,
+  "limitation": "Local PostgreSQL with actual public catalogue, content and management-account migrations; excludes the separately hosted agent runtime tables. Not live-server execution. Withdrawal database-name guard substituted for this isolated database only."
+}

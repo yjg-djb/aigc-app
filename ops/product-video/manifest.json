@@ -1,0 +1,58 @@
+{
+  "version": "product-video-20261007-v1",
+  "productId": "ffa56306-6708-5dab-88c4-93800e359574",
+  "publisherId": "7c7490bc-9900-5516-84f1-2d7357fb7e87",
+  "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+  "referencePostId": "f5c17c41-47e8-56d5-94f1-5d12d397e1a5",
+  "title": "极夜黑滑雪服",
+  "body": "连帽轮廓、拉链与拼接细节。点击关联商品，查看商品详情或定制同款。",
+  "source": {
+    "path": "public/experience-catalog-v1/ski-04.png",
+    "sha256": "528546dbea9d7550490690ae10f62c726482dd157bab3f6d5de0c31b2f982067"
+  },
+  "render": {
+    "method": "original-photo-pan-crop-text",
+    "generativeInference": false,
+    "width": 720,
+    "height": 1280,
+    "fps": 24,
+    "seconds": 12,
+    "frames": 288,
+    "videoCodec": "h264",
+    "pixelFormat": "yuv420p",
+    "audio": false,
+    "fastStart": true,
+    "completeDecode": "passed",
+    "visualReview": "passed: decoded frames at 1.5, 4.5, 7.5, 10.5 seconds"
+  },
+  "files": [
+    {
+      "name": "ski-black-intro-v1.mp4",
+      "bytes": 1112920,
+      "sha256": "3d1de6adbaec3369b1804505ed27052e9fa2f4c3d0178fe8584b6b0cb4203907"
+    },
+    {
+      "name": "ski-black-intro-v1.jpg",
+      "bytes": 84473,
+      "sha256": "568514a967854eb939de0220cac19548cd5c3ed1d61f4ec62ec7e8caa9fdc0eb"
+    }
+  ],
+  "deployment": {
+    "status": "prepared-not-uploaded",
+    "base": "/mobile-candidate/static/product-videos-v1/",
+    "databaseChanged": false,
+    "appBuild": false,
+    "nativeDeviceAcceptance": false
+  },
+  "ids": {
+    "creation": "8b0ac706-f89b-5302-bf32-e6cc733a43b4",
+    "image": "d3d3e6e4-712d-5572-a84b-224754612654",
+    "video": "1d784ebb-e752-5c15-9065-965b024d3176",
+    "event": "b3f612fd-fbce-5258-a9a2-44952db844db",
+    "withdrawEvent": "bc8561f6-7caf-5a30-9aae-a1f1bae9574a"
+  },
+  "videoUrl": "/mobile-candidate/static/product-videos-v1/ski-black-intro-v1.mp4",
+  "coverUrl": "/mobile-candidate/static/product-videos-v1/ski-black-intro-v1.jpg",
+  "importSha256": "4060fa0dcc078450b415b68b90594b047a47b8ad53089ee1599b4c292d205c05",
+  "withdrawSha256": "7005559b9eb5efe68b8fd458a049e7c7215d05f1d8a44cf3faf1a2e3de343f0e"
+}
