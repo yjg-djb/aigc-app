@@ -66,14 +66,15 @@ export type CommerceCheckoutLineInput = {
 export type CommerceCheckoutInput = {
   readonly items: readonly CommerceCheckoutLineInput[];
   readonly addressId: string;
-  readonly expectedCartVersion: string;
+  readonly expectedCartVersion: string | null;
+  readonly source?: "direct";
   readonly note?: string;
 };
 
 export type CommerceCheckoutPreflight = {
   readonly ready: boolean;
   readonly checkedAt: string;
-  readonly cartVersion: string;
+  readonly cartVersion: string | null;
   readonly currency: string;
   readonly subtotal: number;
   readonly shippingFee: number;

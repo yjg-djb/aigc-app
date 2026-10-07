@@ -42,7 +42,7 @@ export function usePublicProductCart(product: PublicProduct) {
       fingerprint: commerceMutationFingerprint(input),
       operation: "commerce-cart-add",
       targetId: `${product.id}:${targetVariantId ?? "base"}`,
-      successMessage: "商品已加入购物车，并完成服务端权威重读。",
+      successMessage: "已加入购物车",
       mutate: async (key, commerceRepository) => { written = await commerceRepository.addCartItem(input, key); },
       readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
       verifyAuthority: (authoritative) => assertCartMutationAuthority({
@@ -59,6 +59,7 @@ export function usePublicProductCart(product: PublicProduct) {
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
 
   return {
+    authenticated: session.status === "authenticated" && session.sessionBinding !== null,
     add,
     authenticate,
     cart,

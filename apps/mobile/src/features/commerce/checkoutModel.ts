@@ -1,3 +1,4 @@
+import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { orderAuthorityFollows, sameCheckoutValue } from "../../shared/commerce/commerceOrderAuthority.ts";
 import { captureCommerceSnapshot, checkoutMoneyMinor } from "../../shared/commerce/commerceSnapshot.ts";
@@ -13,7 +14,7 @@ import type {
 export type CommerceCheckoutSnapshot = {
   readonly address: CommerceAddress;
   readonly cartItems: readonly CommerceCartItem[];
-  readonly cartVersion: string;
+  readonly cartVersion: string | null;
   readonly input: CommerceCheckoutInput;
 };
 
@@ -50,12 +51,20 @@ export function createCheckoutSnapshot(
   return captureCommerceSnapshot({ address, cartItems: [...cartItems], cartVersion: cart.version, input });
 }
 
+export function createDirectCheckoutSnapshot(selection: DirectPurchaseSelection, address: CommerceAddress): CommerceCheckoutSnapshot {
+  return captureCommerceSnapshot({ address, cartItems: [], cartVersion: null, input: {
+    source: "direct", expectedCartVersion: null, addressId: address.id,
+    items: [{ productId: selection.productId, variantId: selection.variantId, quantity: selection.quantity,
+      expectedPriceVersion: selection.expectedPriceVersion, customization: {} }],
+  } });
+}
+
 export function assertCheckoutAuthority(
   snapshot: CommerceCheckoutSnapshot,
-  currentCart: CommerceCartSnapshot,
+  currentCart: CommerceCartSnapshot | null,
   currentAddresses: readonly CommerceAddress[],
 ): void {
-  if (currentCart.version !== snapshot.cartVersion) {
+  if (snapshot.input.source !== "direct" && (!currentCart || currentCart.version !== snapshot.cartVersion)) {
     throw conflict("CHECKOUT_CART_VERSION_CONFLICT", "购物车版本已经变化，请重新选择价格版本并预检。");
   }
   const address = currentAddresses.find((item) => item.id === snapshot.address.id);

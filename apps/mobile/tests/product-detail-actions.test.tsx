@@ -1,10 +1,10 @@
 import { createElement, type ReactNode } from "react";
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const boundary = vi.hoisted(() => {
   vi.stubGlobal("require", () => 1);
-  return { product: {} as Record<string, unknown>, add: vi.fn(), select: vi.fn(), favorite: vi.fn(), saved: false, favoriteBusy: false, binding: "account-A", existing: false, ready: false, retry: false, auth: false };
+  return { product: {} as Record<string, unknown>, add: vi.fn(), select: vi.fn(), favorite: vi.fn(), saved: false, favoriteBusy: false, binding: "account-A", cartError: false, conflict: false, existing: false, ready: false, retry: false, auth: false };
 });
 vi.mock("react-native", async () => {
   const original = await vi.importActual<object>("react-native");
@@ -24,16 +24,16 @@ vi.mock("../src/features/market/usePublicProductDetail", () => ({usePublicProduc
 })}));
 vi.mock("../src/features/market/usePublicProductCart", () => ({usePublicProductCart: () => ({
   selectedVariantId:boundary.ready?variant.id:null,selectedVariant:boundary.ready?variant:null,selectionReady:boundary.ready,
-  existingItem:boundary.existing?{id:"line-A",quantity:1}:null, sessionBusy:false, sessionBinding:boundary.binding,
+  authenticated: !boundary.auth, customizationConflict: boundary.conflict, existingItem:boundary.existing?{id:"line-A",quantity:1}:null, sessionBusy:false, sessionBinding:boundary.binding,
   add:boundary.add,selectVariant:boundary.select,authenticate:vi.fn(),retryMutation:vi.fn(),
   mutation:{busy:false,canRetrySameKey:boundary.retry,feedback:{status:"idle"}},
-  cart:{state:boundary.auth?{status:"authentication-required",message:"请登录"}:{status:"empty"},retry:vi.fn()},
+  cart:{state:boundary.cartError?{status:"error",message:"cart down",retryable:true}:boundary.auth?{status:"authentication-required",message:"请登录"}:{status:"empty"},retry:vi.fn()},
 })}));
 
 import { PublicProductDetailScreen } from "../src/features/market/PublicProductDetailScreen";
-const variant={id:"variant-A",productId:"product-A",name:"M",attributes:{color:"灰色"},price:680,stock:2};
-const callbacks = () => ({onBack:vi.fn(),onOpenAccount:vi.fn(),onOpenCart:vi.fn(),onCustomize:vi.fn()});
-beforeEach(()=>{boundary.product={id:"product-A",storeId:null,store:null,name:"雾灰机能长裤",category:"长裤",coverUrl:null,basePrice:680,currency:"CNY",customizable:true};boundary.ready=false;boundary.auth=false;boundary.existing=false;boundary.retry=false;boundary.binding="account-A";boundary.add.mockReset().mockResolvedValue("success");boundary.select.mockReset();});
+const variant={id:"variant-A",productId:"product-A",name:"M",attributes:{color:"灰色"},price:680,priceVersion:"price-v1",stock:2};
+const callbacks = () => ({onBack:vi.fn(),onOpenAccount:vi.fn(),onOpenCart:vi.fn(),onBuyNow:vi.fn(),onCustomize:vi.fn()});
+beforeEach(()=>{boundary.product={id:"product-A",storeId:null,store:null,name:"雾灰机能长裤",category:"长裤",coverUrl:null,basePrice:680,currency:"CNY",customizable:true};boundary.ready=false;boundary.auth=false;boundary.cartError=false;boundary.conflict=false;boundary.existing=false;boundary.retry=false;boundary.binding="account-A";boundary.add.mockReset().mockResolvedValue("success");boundary.select.mockReset();});
 afterEach(cleanup);
 it("routes favorite taps to the server-backed controller and renders its authoritative saved state", () => {
   const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
@@ -46,7 +46,7 @@ it("routes favorite taps to the server-backed controller and renders its authori
 
 it("shows the six Figma footer actions and routes the shared share sheet/back",()=>{
   const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
-  for(const name of ["店铺","客服","收藏","购物车","定制同款","立即购买"]) expect(view.getByRole("button",{name,exact:true})).toBeDefined();
+  for(const name of ["店铺","客服","收藏","加入购物车","定制同款","立即购买"]) expect(view.getByRole("button",{name,exact:true})).toBeDefined();
   fireEvent.click(view.getByRole("button",{name:"分享商品"}));expect(view.getByText("微信好友")).toBeDefined();
   fireEvent.click(view.getByRole("button",{name:"返回商品列表"}));expect(cb.onBack).toHaveBeenCalledOnce();
 });
@@ -62,29 +62,39 @@ it("does not submit or navigate before explicit specification selection",()=>{
   expect(view.getByRole("button",{name:"请选择规格"}).hasAttribute("disabled")).toBe(true);
   expect(boundary.add).not.toHaveBeenCalled();expect(cb.onOpenCart).not.toHaveBeenCalled();
 });
-it("continues purchase only after a successful authority-checked add, once",async()=>{
-  boundary.ready=true;let finish!: (outcome:string)=>void;boundary.add.mockImplementation(()=>new Promise(resolve=>{finish=resolve}));
-  const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
-  fireEvent.click(view.getByRole("button",{name:"立即购买"}));
-  fireEvent.click(view.getByRole("button",{name:"确认规格，继续购买"}));fireEvent.click(view.getByRole("button",{name:"确认规格，继续购买"}));
-  expect(boundary.add).toHaveBeenCalledOnce();expect(cb.onOpenCart).not.toHaveBeenCalled();
-  await act(async()=>finish("success"));expect(cb.onOpenCart).toHaveBeenCalledOnce();
+
+it.each(["empty", "existing", "customized", "unavailable"])("buys the selected SKU directly when the saved cart is %s", cartState => {
+  boundary.ready = true; boundary.existing = cartState === "existing"; boundary.conflict = cartState === "customized"; boundary.cartError = cartState === "unavailable";
+  const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  fireEvent.click(view.getByRole("button", { name: "立即购买" }));
+  fireEvent.click(view.getByRole("button", { name: "确认", exact: true }));
+  expect(cb.onBuyNow).toHaveBeenCalledOnce();
+  expect(cb.onBuyNow).toHaveBeenCalledWith(expect.objectContaining({ productId: "product-A", variantId: "variant-A", quantity: 1, expectedPriceVersion: "price-v1" }));
+  expect(boundary.add).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
 });
-it("keeps a failed write on the specification sheet",async()=>{
-  boundary.ready=true;boundary.add.mockResolvedValue("failure");const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
-  fireEvent.click(view.getByRole("button",{name:"立即购买"}));fireEvent.click(view.getByRole("button",{name:"确认规格，继续购买"}));
-  await waitFor(()=>expect(boundary.add).toHaveBeenCalledOnce());expect(cb.onOpenCart).not.toHaveBeenCalled();expect(view.getByText("确认规格，继续购买")).toBeDefined();
+it("requires authentication without adding or buying automatically", () => {
+  boundary.ready = true; boundary.auth = true; const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  fireEvent.click(view.getByRole("button", { name: "立即购买" })); fireEvent.click(view.getByRole("button", { name: "登录并继续" }));
+  expect(cb.onOpenAccount).toHaveBeenCalledOnce(); expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(boundary.add).not.toHaveBeenCalled();
 });
-it("does not duplicate an existing cart line or submit after a login redirect",()=>{
-  boundary.ready=true;boundary.existing=true;const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
-  fireEvent.click(view.getByRole("button",{name:"立即购买"}));fireEvent.click(view.getByRole("button",{name:"确认规格，继续购买"}));expect(cb.onOpenCart).toHaveBeenCalledOnce();expect(boundary.add).not.toHaveBeenCalled();
-  boundary.auth=true;view.rerender(<PublicProductDetailScreen productId="product-A" {...cb}/>);fireEvent.click(view.getByRole("button",{name:"立即购买"}));fireEvent.click(view.getByRole("button",{name:"登录并继续"}));expect(cb.onOpenAccount).toHaveBeenCalledOnce();expect(boundary.add).not.toHaveBeenCalled();
+it("the plus cart control opens specifications and only adds, never navigates", async () => {
+  boundary.ready = true; const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  expect(view.getByTestId("add-cart-plus")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "加入购物车" }));
+  const actions = view.getAllByRole("button", { name: "加入购物车" }); fireEvent.click(actions[actions.length - 1]!);
+  await waitFor(() => expect(boundary.add).toHaveBeenCalledOnce());
+  expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
 });
-it.each(["unmount","account","product"])("ignores a late successful add after %s changes",async change=>{
-  boundary.ready=true;let finish!: (outcome:string)=>void;boundary.add.mockImplementation(()=>new Promise(resolve=>{finish=resolve}));
-  const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
-  fireEvent.click(view.getByRole("button",{name:"立即购买"}));fireEvent.click(view.getByRole("button",{name:"确认规格，继续购买"}));
-  if(change==="unmount") view.unmount();
-  else {if(change==="account")boundary.binding="account-B";else boundary.product={...boundary.product,id:"product-B"};view.rerender(<PublicProductDetailScreen productId={change==="product"?"product-B":"product-A"} {...cb}/>);}
-  await act(async()=>finish("success"));expect(cb.onOpenCart).not.toHaveBeenCalled();
+it("existing cart items cannot be added twice", () => {
+  boundary.ready = true; boundary.existing = true; const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  fireEvent.click(view.getByRole("button", { name: "加入购物车" }));
+  expect(view.getByRole("button", { name: "已加入购物车" }).hasAttribute("disabled")).toBe(true);
+  expect(boundary.add).not.toHaveBeenCalled(); expect(cb.onBuyNow).not.toHaveBeenCalled();
+});
+it("failed add remains retryable on the specification sheet", async () => {
+  boundary.ready = true; boundary.add.mockResolvedValue("failure"); const cb = callbacks(), view = render(<PublicProductDetailScreen productId="product-A" {...cb} />);
+  fireEvent.click(view.getByRole("button", { name: "加入购物车" }));
+  fireEvent.click(view.getAllByRole("button", { name: "加入购物车" }).at(-1)!);
+  await waitFor(() => expect(boundary.add).toHaveBeenCalledOnce());
+  expect(view.getByText("选择规格")).toBeDefined(); expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
 });

@@ -48,8 +48,8 @@ type PendingCreate = {
 type PendingRecovery = { readonly idempotencyKey: string | null; readonly sessionBindingId: string };
 type CheckoutScope = { readonly binding: string; readonly active: () => boolean; readonly repository: CommerceCheckoutRepository };
 
-function checkoutRecoverySessionId(sessionBinding: string): string {
-  return createSessionBoundFingerprintIdempotencyKey(sessionBinding, "commerce-order-create", "checkout-submission-recovery-v1");
+function checkoutRecoverySessionId(sessionBinding: string, recoveryScope: string): string {
+  return createSessionBoundFingerprintIdempotencyKey(sessionBinding, "commerce-order-create", recoveryScope === "cart" ? "checkout-submission-recovery-v1" : `checkout-submission-recovery-v1:${recoveryScope}`);
 }
 
 function checkoutWriteFailure(error: unknown, receiptVerified: boolean): CommerceMutationFailure {
@@ -61,6 +61,7 @@ function checkoutWriteFailure(error: unknown, receiptVerified: boolean): Commerc
 export function useCheckoutController(
   sessionBinding: string | null,
   onRefreshAuthority: () => void,
+  recoveryScope = "cart",
 ) {
   const [state, setState] = useState<CheckoutControllerState>(sessionBinding ? { status: "recovering" } : { status: "idle" });
   const [hasPendingCreate, setHasPendingCreate] = useState(Boolean(sessionBinding));
@@ -95,7 +96,7 @@ export function useCheckoutController(
       active = false; mounted.current = false;
       lastPreflight.current = null; pendingCreate.current = null; pendingRecovery.current = null;
     };
-  }, [sessionBinding]);
+  }, [sessionBinding, recoveryScope]);
 
   const isCurrent = useCallback(() => Boolean(scope && mounted.current && scope.binding === sessionBinding && scope.active()), [scope, sessionBinding]);
 
@@ -204,10 +205,10 @@ export function useCheckoutController(
   useEffect(() => {
     if (!scope || !isCurrent() || !sessionBinding || recoveryStarted.current === scope) return;
     recoveryStarted.current = scope;
-    const pending: PendingRecovery = { idempotencyKey: null, sessionBindingId: checkoutRecoverySessionId(sessionBinding) };
+    const pending: PendingRecovery = { idempotencyKey: null, sessionBindingId: checkoutRecoverySessionId(sessionBinding, recoveryScope) };
     rememberRecovery(pending);
     void executeRecovery(pending);
-  }, [executeRecovery, rememberRecovery, sessionBinding, scope, isCurrent]);
+  }, [executeRecovery, rememberRecovery, sessionBinding, recoveryScope, scope, isCurrent]);
 
   const executeCreate = useCallback(async (pending: PendingCreate) => {
     const expectedBinding = sessionBinding;
@@ -219,7 +220,7 @@ export function useCheckoutController(
     try {
       let activePending = pending;
       if (!activePending.authorityChecked) {
-        const [cart, addresses] = await Promise.all([commerceRepository.listCartSnapshot(), commerceRepository.listAddresses()]);
+        const [cart, addresses] = await Promise.all([activePending.snapshot.input.source === "direct" ? Promise.resolve(null) : commerceRepository.listCartSnapshot(), commerceRepository.listAddresses()]);
         if (!isCurrent() || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
         assertCheckoutAuthority(activePending.snapshot, cart, addresses);
         activePending = { ...activePending, authorityChecked: true };
@@ -270,7 +271,7 @@ export function useCheckoutController(
     if (!isCurrent() || actionInFlight.current || preflightInFlight.current || pendingCreate.current || pendingRecovery.current || state.status !== "preflight-ready" || !state.receipt.preflight.ready || !sessionBinding) return;
     const pending: PendingCreate = {
       idempotencyKey: createSessionBoundIdempotencyKey(sessionBinding, "commerce-order-create"),
-      sessionBindingId: checkoutRecoverySessionId(sessionBinding),
+      sessionBindingId: checkoutRecoverySessionId(sessionBinding, recoveryScope),
       snapshot: state.snapshot,
       preflightReceipt: state.receipt,
       authorityChecked: false,
@@ -278,7 +279,7 @@ export function useCheckoutController(
     };
     rememberPending(pending);
     await executeCreate(pending);
-  }, [executeCreate, rememberPending, sessionBinding, state, isCurrent]);
+  }, [executeCreate, rememberPending, sessionBinding, recoveryScope, state, isCurrent]);
 
   const retry = useCallback(async () => {
     if (!isCurrent()) return;

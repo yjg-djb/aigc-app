@@ -1,3 +1,4 @@
+import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import type { DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
 import type { DemoProductId } from "../../shared/catalog/demoCatalog";
@@ -6,13 +7,14 @@ import type { DemoStoreId } from "../../shared/catalog/demoStores";
 /** Each stack entry owns its selection; popping restores that entry's resource. */
 export type ConsumerRouteEntry =
   | { readonly route: "confirmed-product"; readonly generationId: string | null; readonly cartItem?: DesignerCartItem }
+  | { readonly route: "checkout"; readonly purchase?: DirectPurchaseSelection }
   | { readonly route: "cart"; readonly section?: "products" | "designs" }
   | { readonly route: "public-product-detail"; readonly publicProductId: string | null }
   | { readonly route: "public-content-detail"; readonly publicContentId: string | null }
   | { readonly route: "product-detail"; readonly productId: DemoProductId }
   | { readonly route: "store-detail"; readonly storeId: DemoStoreId }
   | { readonly route: "order-detail" | "after-sales"; readonly orderId: string }
-  | { readonly route: Exclude<ConsumerRoute, "confirmed-product" | "cart" | "public-product-detail" | "public-content-detail" | "product-detail" | "store-detail" | "order-detail" | "after-sales"> };
+  | { readonly route: Exclude<ConsumerRoute, "checkout" | "confirmed-product" | "cart" | "public-product-detail" | "public-content-detail" | "product-detail" | "store-detail" | "order-detail" | "after-sales"> };
 
 /** Generic route actions start without a public/private resource selection. */
 export function createConsumerRouteEntry(route: ConsumerRoute): ConsumerRouteEntry {

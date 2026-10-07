@@ -23,7 +23,7 @@ const order: CommerceOrder = { id: input.orderId, number: input.orderNo, status:
   total: 12.34, subtotal: 12.34, shippingFee: 0, discount: 0, currency: "CNY", note: "", address: null, items: [], fulfillments: [],
   trackingCarrier: null, trackingNumber: null, createdAt: iso, updatedAt: iso, paidAt: null, processingAt: null, shippedAt: null,
   completedAt: null, cancelledAt: null, refundedAt: null, expiredAt: null, paymentDueAt: input.expiresAt };
-function page() { return <AlipayCandidateSessionProvider key={h.binding} binding={h.binding}><OrderPaymentStatusCard order={order} onRefreshOrder={() => undefined} /></AlipayCandidateSessionProvider>; }
+function page(compact = false) { return <AlipayCandidateSessionProvider key={h.binding} binding={h.binding}><OrderPaymentStatusCard compact={compact} order={order} onRefreshOrder={() => undefined} /></AlipayCandidateSessionProvider>; }
 function setup() {
   const prepared = { current: createAlipayAppOrderSigner({ ...alipayOptions(), ...candidate.alipay, now: () => now }).prepareIntent(input, "Synthetic physical item") };
   let hasAttempt = false, refreshes = 0;
@@ -81,4 +81,22 @@ it("privacy failure is visible and account replacement clears consent without an
   await waitFor(() => expect(screen.getByText("请先阅读并同意支付宝支付服务隐私说明。")).toBeTruthy());
   expect((screen.getByRole("button", { name: "支付宝支付" }) as HTMLButtonElement).disabled).toBe(true);
   expect(h.pay).not.toHaveBeenCalled(); expect(h.write).not.toHaveBeenCalled();
+});
+
+it("compact cashier omits routine status text but preserves explicit payment and pending-result recovery", async () => {
+  const state = setup(); let finish!: (result: unknown) => void;
+  h.pay.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  render(page(true));
+  await waitFor(() => expect(screen.getByText("支付方式")).toBeTruthy());
+  expect(screen.queryByRole("button", { name: /微信支付/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "我已阅读并同意支付宝支付服务隐私说明。" }));
+  const pay = screen.getByRole("button", { name: "支付宝支付" }) as HTMLButtonElement;
+  await waitFor(() => expect(pay.disabled).toBe(false));
+  expect(screen.queryByText("尚未支付")).toBeNull(); expect(h.write).not.toHaveBeenCalled();
+  fireEvent.click(pay); fireEvent.click(pay);
+  await waitFor(() => expect(h.pay).toHaveBeenCalledOnce());
+  await act(async () => finish({ status: "cancelled", providerCode: "6001" }));
+  await waitFor(() => expect(state.refreshes()).toBe(1));
+  expect(screen.getByText("支付结果待确认")).toBeTruthy(); expect(screen.queryByText("已确认支付")).toBeNull();
+  expect(pay.disabled).toBe(true); expect(h.write).toHaveBeenCalledOnce();
 });

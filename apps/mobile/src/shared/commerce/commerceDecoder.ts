@@ -159,7 +159,7 @@ export function decodeCommercePreflight(value: unknown): CommerceCheckoutPreflig
   return {
     ready: booleanValue(source.ready, "preflight.ready"),
     checkedAt: dateText(source.checked_at, "preflight.checked_at"),
-    cartVersion: nonEmptyText(source.cart_version, "preflight.cart_version"),
+    cartVersion: source.cart_version === null ? null : nonEmptyText(source.cart_version, "preflight.cart_version"),
     currency: nonEmptyText(source.currency, "preflight.currency"),
     subtotal: numberValue(source.subtotal, "preflight.subtotal"),
     shippingFee: numberValue(source.shipping_fee, "preflight.shipping_fee"),

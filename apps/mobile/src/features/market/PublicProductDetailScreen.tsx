@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
+import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
+import { selectDirectPurchase } from "../../shared/commerce/directPurchase.ts";
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -25,7 +27,7 @@ type Props = {
   readonly onOpenProduct?: (productId: string) => void;
   readonly onBack: () => void;
   readonly onOpenAccount: () => void;
-  readonly onOpenCart: () => void;
+  readonly onBuyNow: (purchase: DirectPurchaseSelection) => void;
   readonly onCustomize: (product: PublicProduct) => void;
 };
 
@@ -39,7 +41,7 @@ type ProductDetailRow =
   | { readonly type:"review-pagination" }
   | { readonly type:"boundary" };
 
-export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart, onCustomize, onOpenProduct }: Props) {
+export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onBuyNow, onCustomize, onOpenProduct }: Props) {
   const detail = usePublicProductDetail(productId);
   const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
 
@@ -67,7 +69,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
                 onLoadMoreReviews={detail.loadMoreReviews}
                 onLoadMoreVariants={detail.loadMoreVariants}
                 onOpenAccount={onOpenAccount}
-                onOpenCart={onOpenCart}
+                onBuyNow={onBuyNow}
                 onCustomize={onCustomize}
                 onOpenProduct={onOpenProduct}
                 onRefresh={detail.retry}
@@ -95,7 +97,7 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
 
 function ProductDetailContent({
   detail,requestId,traceId,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
-  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,onBack,onCustomize,onOpenProduct,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onBuyNow,onRefresh,onBack,onCustomize,onOpenProduct,
 }: {
   readonly detail: PublicProductDetailPageView;
   readonly onBack: () => void;
@@ -110,7 +112,7 @@ function ProductDetailContent({
   readonly onLoadMoreVariants: () => void;
   readonly onLoadMoreReviews: () => void;
   readonly onOpenAccount: () => void;
-  readonly onOpenCart: () => void;
+  readonly onBuyNow: (purchase: DirectPurchaseSelection) => void;
   readonly onCustomize: (product: PublicProduct) => void;
   readonly onRefresh: () => void;
   readonly onOpenProduct?: (productId: string) => void;
@@ -146,7 +148,7 @@ function ProductDetailContent({
     <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} />
     {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
     <ProductDetailActions saved={favorite.saved} favoriteBusy={favorite.busy} onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
-      onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={favorite.toggle} onCart={onOpenCart}
+      onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={favorite.toggle} onCart={() => openSpecifications(false)}
       onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
     <ConsumerSheet title="选择规格" visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <FlatList<PublicProductVariant> data={detail.variants.items} keyExtractor={item => item.id} contentContainerStyle={styles.specifications}
@@ -154,7 +156,7 @@ function ProductDetailContent({
         renderItem={({item}) => <View style={styles.specificationRow}><PublicProductVariantChoice currency={product.currency} variant={item} disabled={variantLocked || item.stock < 1} selected={productCart.selectedVariantId === item.id} onSelect={() => productCart.selectVariant(item)} /></View>}
         ListFooterComponent={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />}
       />
-      <PublicProductCartPanel purchaseMode={purchaseMode} controller={{...productCart, authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onOpenCart={() => {setSpecificationsOpen(false);onOpenCart();}} onRefreshProduct={onRefresh} product={product} />
+      <PublicProductCartPanel purchaseMode={purchaseMode} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} product={product} />
     </ConsumerSheet>
     <ShareSheet title={product.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
     <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.noticeBody}>{notice}</Text></ConsumerSheet>

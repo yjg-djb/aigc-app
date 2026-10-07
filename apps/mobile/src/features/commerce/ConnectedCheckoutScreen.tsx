@@ -8,13 +8,14 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
 import { checkoutCopy } from "../../shared/messages/checkout.ts";
-import { createCheckoutSnapshot } from "./checkoutModel.ts";
+import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
+import { CheckoutCashier } from "./CheckoutCashier.tsx";
+import { createCheckoutSnapshot, createDirectCheckoutSnapshot } from "./checkoutModel.ts";
 import {
   CheckoutAddressSection,
   CheckoutProductsSection,
   CheckoutFailureSection,
   CheckoutPreflightSection,
-  CheckoutSuccessSection,
 } from "./CheckoutSections.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCheckoutController } from "./useCheckoutController.ts";
@@ -83,10 +84,11 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
   );
 }
 
-function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
+export function CheckoutSessionContent({ addresses, authenticate, cart, purchase, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
   readonly addresses: readonly CommerceAddress[];
   readonly authenticate: () => void | Promise<unknown>;
-  readonly cart: CommerceCartSnapshot;
+  readonly cart: CommerceCartSnapshot | null;
+  readonly purchase?: DirectPurchaseSelection;
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
   readonly onOpenAddresses: () => void;
@@ -94,25 +96,18 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
   readonly sessionBinding: string | null;
 }) {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(() => addresses.find(item => item.isDefault)?.id ?? addresses[0]?.id ?? null);
-  const checkout = useCheckoutController(sessionBinding, onRefreshAuthority);
+  const recoveryScope = purchase ? `direct:${purchase.productId}:${purchase.variantId ?? "base"}` : "cart";
+  const checkout = useCheckoutController(sessionBinding, onRefreshAuthority, recoveryScope);
+  const backLabel = purchase ? checkoutCopy.backProduct : checkoutCopy.backCart;
   const selectedAddress = addresses.find(item => item.id === selectedAddressId) ?? null;
-  const snapshot = useMemo(() => selectedAddress && cart.items.every(item => item.product?.priceVersion)
-    ? createCheckoutSnapshot(cart, selectedAddress, new Set(cart.items.map(item => item.id))) : null, [cart, selectedAddress]);
+  const snapshot = useMemo(() => !selectedAddress ? null : purchase ? createDirectCheckoutSnapshot(purchase, selectedAddress)
+    : cart && cart.items.every(item => item.product?.priceVersion) ? createCheckoutSnapshot(cart, selectedAddress, new Set(cart.items.map(item => item.id))) : null, [cart, purchase, selectedAddress]);
   const { preflight, state } = checkout;
   // Read-only pricing starts after submission recovery; entering checkout never creates an order.
   useEffect(() => { if (state.status === "idle" && snapshot) void preflight(snapshot); }, [state.status, snapshot, preflight]);
 
   if (checkout.state.status === "success") {
-    const success = checkout.state;
-    const requestId = success.orderReceipt.requestId ?? success.orderReceipt.clientRequestId;
-    return (
-      <View style={styles.screen}>
-        <DetailHeader backLabel="返回购物车" title={zhCN.checkoutConfirmation.title} onBack={onBack} />
-        <ScrollView contentContainerStyle={styles.successContent} showsVerticalScrollIndicator={false} style={styles.scroll}>
-          <CheckoutSuccessSection order={success.order} requestId={requestId} replayed={success.orderReceipt.replayed} onOpenOrder={() => onOpenOrder(success.order.id)} />
-        </ScrollView>
-      </View>
-    );
+    return <CheckoutCashier order={checkout.state.order} onBack={onBack} onOpenOrder={onOpenOrder} />;
   }
 
   const controlsLocked = checkout.busy || checkout.payloadLocked;
@@ -127,12 +122,12 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
+      <DetailHeader backLabel={backLabel} title="确认订单"  onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
 
-        {checkout.state.status === "recovering" ? <View accessible accessibilityLabel={zhCN.checkoutRecovery.accessibility} accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>{zhCN.checkoutRecovery.title}</Text><Text style={styles.recoveryBody}>{zhCN.checkoutRecovery.body}</Text></View></View> : null}
+        {checkout.state.status === "recovering" ? <View accessible accessibilityLabel={zhCN.checkoutRecovery.accessibility} accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>{zhCN.checkoutRecovery.title}</Text></View></View> : null}
         <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onManage={onOpenAddresses} onSelect={(id) => { checkout.reset(); setSelectedAddressId(id); }} />
-        <CheckoutProductsSection items={cart.items} preflight={receipt} />
+        <CheckoutProductsSection items={purchase ? [purchase] : cart?.items ?? []} preflight={receipt} />
         {receipt ? (
           <CheckoutPreflightSection preflight={receipt} />
         ) : null}
@@ -142,7 +137,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
             code={checkout.state.failure.code}
             message={checkout.state.failure.message}
             requestId={checkout.state.failure.requestId ?? checkout.state.failure.traceId}
-            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? checkoutCopy.refresh : checkout.state.failure.retryPolicy === "none" ? "返回购物车" : checkout.state.failure.phase === "create" ? "重试提交" : "重新核对"}
+            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? checkoutCopy.refresh : checkout.state.failure.retryPolicy === "none" ? backLabel : checkout.state.failure.phase === "create" ? "重试提交" : "重新核对"}
             onRetry={checkout.state.failure.retryPolicy === "sign-in" ? () => void authenticate() : checkout.state.failure.retryPolicy === "refresh" ? onRefreshAuthority : checkout.state.failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
           />
         ) : null}

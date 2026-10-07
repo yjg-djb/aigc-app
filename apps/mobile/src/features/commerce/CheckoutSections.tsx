@@ -1,3 +1,4 @@
+import type { CheckoutDisplayItem } from "../../shared/commerce/directPurchase.ts";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
@@ -8,7 +9,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 
 import { commerceOrderStatusLabel, commercePaymentStatusLabel, formatCommerceDate, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
-import type { CommerceAddress, CommerceCartItem, CommerceCheckoutPreflight, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCheckoutPreflight, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 
 function ChoiceMark({ selected }: { readonly selected: boolean }) {
@@ -64,17 +65,18 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
 }
 
 export function CheckoutProductsSection({ items, preflight }: {
-  readonly items: readonly CommerceCartItem[]; readonly preflight?: CommerceCheckoutPreflight;
+  readonly items: readonly CheckoutDisplayItem[]; readonly preflight?: CommerceCheckoutPreflight;
 }) {
   return <View style={styles.section}>
     <Text accessibilityRole="header" style={styles.sectionTitle}>{checkoutCopy.products}</Text>
     {items.map(item => {
       const line = preflight?.lines.find(value => value.productId === item.productId && value.variantId === item.variantId);
-      return <View key={item.id} style={styles.itemCard}>
+      return <View key={`${item.productId}:${item.variantId ?? "base"}`} style={styles.itemCard}>
         {item.product?.coverUrl ? <RemoteImage uri={item.product.coverUrl} label={item.product.name} usage="thumbnail" style={styles.productImage} />
           : <View style={[styles.productImage, styles.productPlaceholder]}><OutlineIcon name="package" size={24} color={colors.muted} /></View>}
         <View style={styles.choiceCopy}>
           <Text style={styles.choiceTitle}>{item.product?.name ?? checkoutCopy.productUnavailable}</Text>
+          {item.variantLabel ? <Text style={styles.choiceBody}>{item.variantLabel}</Text> : null}
           <Text style={styles.choiceBody}>{checkoutCopy.quantity(item.quantity)}</Text>
           <Text style={styles.choiceBody}>{line?.unitPrice !== null && line?.unitPrice !== undefined
             ? formatCommerceMoney(line.unitPrice, preflight!.currency) : checkoutCopy.checking}</Text>

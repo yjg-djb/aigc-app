@@ -83,11 +83,11 @@ it("allows an original add after an authoritative refresh removes the conflictin
   expect(() => command.verifyAuthority({ items: [{ ...saved, customization: { design: {} } }], version: "2" })).toThrow();
 });
 
-it("explains the conflicting design in the existing purchase panel without advancing", () => {
+it("explains the conflicting design in the add-to-cart panel without advancing", () => {
   boundary.items = [item("custom", { design: {} })]; const onOpenCart = vi.fn();
   function Panel() {
     const controller = usePublicProductCart(product);
-    return <PublicProductCartPanel controller={controller} product={product} purchaseMode onOpenAccount={vi.fn()} onOpenCart={onOpenCart} onRefreshProduct={vi.fn()} />;
+    return <PublicProductCartPanel controller={controller} product={product} onOpenAccount={vi.fn()} onBuyNow={onOpenCart} onRefreshProduct={vi.fn()} />;
   }
   const view = render(<Panel />);
   const action = view.getByRole("button", { name: copy.customizationConflict });

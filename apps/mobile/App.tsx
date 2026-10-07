@@ -14,6 +14,7 @@ import { SignInPanel } from "./src/features/account/SignInPanel";
 import { createLoginNavigation, routeRequiresLogin, type LoginDestination } from "./src/platform/navigation/loginNavigation.ts";
 import { LoginRedirectContext } from "./src/platform/navigation/LoginRedirect.tsx";
 import { AfterSalesScreen } from "./src/features/afterSales/AfterSalesScreen";
+import { DirectCheckoutScreen } from "./src/features/commerce/DirectCheckoutScreen";
 import { CommerceFlowScreen } from "./src/features/commerce/CommerceFlowScreen";
 import { paymentRecoveryBinding } from "./src/features/commerce/paymentStatusPresentation.ts";
 import { AlipayCandidateSessionProvider } from "./src/platform/payments/AlipayCandidateSessionProvider.tsx";
@@ -442,7 +443,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")}
+        ? <PublicProductDetailScreen onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
             onCustomize={product => { setCreationReference({id:product.id,productId:product.id,category:"shop",title:product.name,productType:product.category,source:product.store?.name ?? "",sourceType:"商品",image:product.coverUrl ? {uri:product.coverUrl} : undefined}); navigateEntry("create"); }} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
@@ -453,6 +454,8 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />
       : activeRouteEntry?.route === "cart"
         ? <ConnectedCartScreen onBack={popRoute} onCheckout={() => pushRoute("checkout")} onMarket={() => navigateEntry("market")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
+      : activeRouteEntry?.route === "checkout" && activeRouteEntry.purchase
+        ? <DirectCheckoutScreen purchase={activeRouteEntry.purchase} onBack={popRoute} onOpenAddresses={() => pushRoute("address-center")} onOpenOrder={openOrder} />
       : commerceRoutes.includes(activeRoute)
       ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
       : creationRoutes.includes(activeRoute)

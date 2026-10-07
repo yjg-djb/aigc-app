@@ -188,7 +188,12 @@ function checkoutBody(input: CommerceCheckoutInput): Readonly<Record<string, unk
   });
   const note = input.note?.trim() ?? "";
   if (note.length > 500) throw configurationError("COMMERCE_INPUT_INVALID", "订单备注不能超过 500 个字符。");
-  return { items, addressId: uuid(input.addressId, "地址"), expected_cart_version: uuid(input.expectedCartVersion, "购物车版本"), note };
+  if (input.source === "direct" && (items.length !== 1 || input.expectedCartVersion !== null || Object.keys(items[0]!.customization).length > 0)) {
+    throw configurationError("DIRECT_CHECKOUT_INVALID", "立即购买信息已变化，请重新选择商品。");
+  }
+  return { items, addressId: uuid(input.addressId, "地址"),
+    expected_cart_version: input.source === "direct" ? null : uuid(input.expectedCartVersion ?? "", "购物车版本"),
+    ...(input.source === "direct" ? { source: "direct" } : {}), note };
 }
 
 function assertNewOrderState(order: CommerceOrder): CommerceOrder {

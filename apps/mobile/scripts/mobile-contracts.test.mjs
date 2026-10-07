@@ -2083,7 +2083,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
     onOpenProduct: "openProduct",
     onBack: "popRoute",
     onOpenAccount: "openAccount",
-    onOpenCart: '() => pushRoute("cart")',
+    onBuyNow: 'purchase => pushRouteEntry({ route: "checkout", purchase })',
   });
   assert.match(market, /onOpenProduct=\{onOpenProduct\}/);
   assert.match(connected, /row\.products\.map\(product => <ProductCard/);
@@ -2091,9 +2091,10 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(hook, /publicCatalog\.getProductDetail\(productId,\{ variantLimit:PAGE_SIZE,reviewLimit:PAGE_SIZE \}\)/);
   assert.match(screen, /<PublicProductCartPanel/);
   assert.match(cartPanel, /disabled=\{action\.disabled\}/);
-  assert.match(cartPanel, /onPress=\{action\.purchase \? \(\) => void purchase\(\) : action\.onPress\}/);
-  assert.match(cartPanel, /const outcome = await controller\.add\(\)/);
-  assert.match(cartPanel, /token === intent\.current && outcome === "success"\) onOpenCart\(\)/);
+  assert.match(cartPanel, /onPress=\{action\.purchase \? purchase : action\.onPress\}/);
+  assert.match(cartPanel, /if \(purchaseMode\)/);
+  assert.match(cartPanel, /onBuyNow\(\)/);
+  assert.doesNotMatch(cartPanel, /onOpenCart/);
   assert.match(cartHook, /useCommerceCart\(\)/);
   assert.match(cartHook, /operation: "commerce-cart-add"/);
   assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
@@ -2105,7 +2106,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(cartPanel, /已选择 · /);
   assert.match(cartPanel, /minHeight: touchTargets\.minimum/);
   assert.match(cartPanel, /mutation\.canRetrySameKey/);
-  assert.match(cartPanel, /existingItem\.quantity/);
+  assert.match(cartPanel, /controller\.existingItem\) return \{ label: copy\.added/);
   assert.match(cartPanel, /重新读取商品详情/);
   assert.doesNotMatch(`${screen}\n${cartHook}\n${cartPanel}`, /\bfetch\s*\(|onCheckout|mock success/iu);
 });
@@ -3933,9 +3934,9 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.doesNotMatch(checkout, /cartVersionSelected|pendingPaymentAcknowledged|onToggleItem/);
   assert.match(checkout, /state.status === "idle" && snapshot/);
   assert.match(checkout, /checkout.createOrder/);
-  assert.match(checkout, /retryPolicy === "none" \? "返回购物车"/);
+  assert.match(checkout, /retryPolicy === "none" \? backLabel/);
   assert.match(checkout, /checkout\.state\.status === "failure"/);
-  assert.match(checkout, /contentContainerStyle=\{styles\.successContent\}/);
+  assert.match(checkout, /<CheckoutCashier order=\{checkout\.state\.order\}/);
   assert.match(checkout, /const authorityVersion = JSON\.stringify/);
   assert.match(checkout, /key=\{`\$\{session\.sessionBinding \?\? "missing-session"\}:\$\{authorityVersion\}`\}/);
   assert.match(checkoutSections, /preflight\.lines\.filter/);
@@ -3943,7 +3944,8 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkoutSections, /unpaid/);
   assert.match(checkoutSections, /accessibilityLiveRegion="assertive"/);
   assert.match(checkoutController, /createSessionBoundIdempotencyKey\(sessionBinding, "commerce-order-create"\)/);
-  assert.match(checkoutController, /createSessionBoundFingerprintIdempotencyKey\(sessionBinding, "commerce-order-create", "checkout-submission-recovery-v1"\)/);
+  assert.match(checkoutController, /recoveryScope === "cart" \? "checkout-submission-recovery-v1"/);
+  assert.match(checkoutController, /checkoutRecoverySessionId\(sessionBinding, recoveryScope\)/);
   assert.match(checkoutController, /pendingCreate\.current/);
   assert.match(checkoutController, /pendingCreate\.current \|\| pendingRecovery\.current \|\| state\.status !== "preflight-ready"/);
   assert.match(checkoutController, /preflightInFlight\.current/);
@@ -4963,3 +4965,39 @@ test("keeps public product variant and review continuation strict, bounded, obse
   assert.match(view,/已显示 \$\{maxLoaded\} 条评价/);assert.match(view,/错误码：\{failure\.code\}/);
 });
 import "./ai-private-result.test.mjs";
+
+test("direct checkout sends a separate source and decodes an explicit null cart version", async () => {
+  const preflightPayload = {
+    ready: true,
+    checked_at: "2026-08-23T00:30:00.000Z",
+    cart_version: checkoutFixture.expectedCartVersion,
+    currency: "CNY",
+    subtotal: 1280,
+    shipping_fee: 0,
+    total: 1280,
+    lines: [{
+      line_key: `${checkoutFixture.items[0].productId}:${checkoutFixture.items[0].variantId}`,
+      product_id: checkoutFixture.items[0].productId,
+      variant_id: checkoutFixture.items[0].variantId,
+      status: "ready",
+      code: null,
+      message: null,
+      quantity: 1,
+      unit_price: 1280,
+      line_total: 1280,
+      price_version: checkoutFixture.items[0].expectedPriceVersion,
+      shipping_fee: 0,
+    }],
+  };
+  const calls = [], direct = { ...checkoutFixture, source: "direct", expectedCartVersion: null, items: checkoutFixture.items.map(item => ({ ...item, customization: {} })) };
+  const repository = createCommerceRepository({ async request(path, options) { calls.push({ path, options }); return { ...preflightPayload, cart_version: null }; } });
+  const receipt = await repository.preflight(direct);
+  assert.equal(receipt.cartVersion, null);
+  assert.equal(calls[0].path, "/api/orders/preflight");
+  assert.equal(calls[0].options.body.source, "direct");
+  assert.equal(calls[0].options.body.expected_cart_version, null);
+  assert.equal(calls[0].options.body.items.length, 1);
+  await assert.rejects(() => repository.preflight({ ...direct, expectedCartVersion: checkoutFixture.expectedCartVersion }));
+  const missing = createCommerceRepository({ async request() { const result = { ...preflightPayload }; delete result.cart_version; return result; } });
+  await assert.rejects(() => missing.preflight(direct));
+});

@@ -27,15 +27,24 @@ function loginReturnEntry(entry: ConsumerRouteEntry): ConsumerRouteEntry {
     case "store-detail": return { route: entry.route, storeId: entry.storeId };
     case "order-detail":
     case "after-sales": return { route: "order-center" };
+    case "checkout": return entry.purchase ? { route: "public-product-detail", publicProductId: entry.purchase.productId } : { route: "checkout" };
     case "confirmed-product": return { route: "cart", section: "designs" };
     default: return createConsumerRouteEntry(entry.route);
   }
 }
 
 function loginReturnDestination(destination: LoginDestination): LoginDestination {
-  return { ...destination, routes: destination.routes
-    .filter(entry => entry.route !== "login")
-    .map(loginReturnEntry) };
+  const routes: ConsumerRouteEntry[] = [];
+  for (const entry of destination.routes) {
+    if (entry.route === "login") continue;
+    const next = loginReturnEntry(entry), previous = routes.at(-1);
+    // Reauthentication returns direct purchase to freshly read product details,
+    // never to cart checkout or to an old price/address snapshot.
+    if (entry.route === "checkout" && entry.purchase && previous?.route === "public-product-detail"
+      && next.route === "public-product-detail" && previous.publicProductId === next.publicProductId) continue;
+    routes.push(next);
+  }
+  return { ...destination, routes };
 }
 
 /** Only navigation metadata survives the account-owned tree. Never replay a mutation. */

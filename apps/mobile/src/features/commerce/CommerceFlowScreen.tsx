@@ -71,7 +71,7 @@ export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedOrder
   return <OrderDetailScreen orderId={selectedOrderId} onAfterSales={onAfterSales} onBack={onBack} />;
 }
 
-function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenCart, onOpenStore, onBuy, onCheckout }: {
+function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenStore, onBuy, onCheckout }: {
   product: DemoCatalogProduct;
   saved: boolean;
   inCart: boolean;
@@ -169,7 +169,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
       </ScrollView>
 
       <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} />
-      <ProductDetailActions onStore={onOpenStore} onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={onToggleSave} saved={saved} onCart={onOpenCart} onCustomize={onCustomize} onBuy={onBuy} />
+      <ProductDetailActions onStore={onOpenStore} onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={onToggleSave} saved={saved} onCart={() => setSpecVisible(true)} onCustomize={onCustomize} onBuy={onBuy} />
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
         <View style={styles.modalRoot}>

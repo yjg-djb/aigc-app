@@ -9,44 +9,37 @@ import type { usePublicProductCart } from "./usePublicProductCart.ts";
 
 type Controller = ReturnType<typeof usePublicProductCart>;
 
-export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, onRefreshProduct, product, purchaseMode = false }: {
+export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, product, purchaseMode = false }: {
   readonly controller: Controller;
   readonly onOpenAccount: () => void;
-  readonly onOpenCart: () => void;
+  readonly onBuyNow: () => void;
   readonly onRefreshProduct: () => void;
   readonly product: PublicProduct;
   readonly purchaseMode?: boolean;
 }) {
-  const intent = useRef(0);
   const purchasing = useRef(false);
-  useLayoutEffect(() => () => { intent.current += 1; purchasing.current = false; }, [product.id, controller.sessionBinding, purchaseMode]);
-  const purchase = async () => {
-    if (purchasing.current || controller.mutation.busy || controller.mutation.canRetrySameKey || controller.customizationConflict) return;
-    if (controller.existingItem) { onOpenCart(); return; }
-    const token = ++intent.current;
+  useLayoutEffect(() => { purchasing.current = false; }, [product.id, controller.sessionBinding, controller.selectedVariantId, purchaseMode]);
+  const purchase = () => {
+    if (purchasing.current || !controller.authenticated || !controller.selectionReady || controller.mutation.busy || controller.mutation.canRetrySameKey) return;
     purchasing.current = true;
-    try {
-      const outcome = await controller.add();
-      if (token === intent.current && outcome === "success") onOpenCart();
-    } finally { if (token === intent.current) purchasing.current = false; }
+    onBuyNow();
   };
-  const action = resolveAction(controller, onOpenAccount, onOpenCart, onRefreshProduct, purchaseMode);
+  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, purchaseMode);
 
   return (
     <View style={styles.card}>
-      {purchaseMode ? <Text style={styles.body}>{copy.purchaseHint}</Text> : null}
       {product.variants.length === 0
         ? <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text></View>
         : null}
 
-      <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation()} />
-      {controller.cart.state.status === "error" || controller.cart.state.status === "offline" || controller.mutation.canRetrySameKey || controller.customizationConflict ? <Text accessibilityLiveRegion="polite" style={styles.status}>{action.status}</Text> : null}
+      {!purchaseMode ? <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation()} /> : null}
+      {(!purchaseMode && (controller.cart.state.status === "error" || controller.cart.state.status === "offline" || controller.customizationConflict)) || controller.mutation.canRetrySameKey ? <Text accessibilityLiveRegion="polite" style={styles.status}>{action.status}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityHint={action.hint}
         accessibilityState={{ busy: controller.mutation.busy, disabled: action.disabled }}
         disabled={action.disabled}
-        onPress={action.purchase ? () => void purchase() : action.onPress}
+        onPress={action.purchase ? purchase : action.onPress}
         style={({ pressed }) => [styles.action, action.secondary && styles.actionSecondary, action.disabled && styles.disabled, pressed && !action.disabled && styles.pressed]}
       >
         {controller.mutation.busy ? <ActivityIndicator accessibilityLabel="正在加入购物车" color={colors.inverse} /> : null}
@@ -68,7 +61,7 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityHint={variant.stock > 0 ? `选择后按${formatAmount(variant.price, currency)}加入购物车` : "该规格当前缺货"}
+      accessibilityHint={variant.stock > 0 ? `选择该规格，${formatAmount(variant.price, currency)}` : "该规格当前缺货"}
       accessibilityLabel={`${variant.name}，${attributes}，${formatAmount(variant.price, currency)}，${variant.stock > 0 ? `库存${variant.stock}` : "缺货"}`}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
@@ -81,17 +74,23 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   );
 }
 
-function resolveAction(controller: Controller, onOpenAccount: () => void, onOpenCart: () => void, onRefreshProduct: () => void, purchaseMode: boolean): {
+function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, purchaseMode: boolean): {
   readonly label: string;
   readonly status: string;
   readonly hint: string;
   readonly disabled: boolean;
   readonly secondary: boolean;
-  readonly onPress: () => void;
   readonly purchase?: boolean;
+  readonly onPress: () => void;
 } {
   const noAction = () => undefined;
   const state = controller.cart.state;
+  if (purchaseMode) {
+    if (!controller.authenticated) return { label: "登录并继续", status: "", hint: "登录后继续购买", disabled: controller.sessionBusy, secondary: false, onPress: () => void controller.authenticate() };
+    if (!controller.selectionReady) return { label: "请选择规格", status: "", hint: "先选择商品规格", disabled: true, secondary: false, onPress: noAction };
+    if (controller.mutation.canRetrySameKey) return { label: "请先确认加购结果", status: "请返回加购页面确认上次结果。", hint: "上次加购尚未确认", disabled: true, secondary: false, onPress: noAction };
+    return { label: copy.continuePurchase, status: "", hint: copy.purchaseHint, disabled: controller.mutation.busy, secondary: false, purchase: true, onPress: onBuyNow };
+  }
   if (state.status === "loading") return { label: "正在核对购物车…", status: "正在读取当前账号的权威购物车。", hint: "请等待服务端读取完成", disabled: true, secondary: false, onPress: noAction };
   if (state.status === "authentication-required") return { label: "登录并继续", status: state.message, hint: "完成登录后会重新读取购物车，不会自动提交商品", disabled: controller.sessionBusy, secondary: false, onPress: () => void controller.authenticate() };
   if (state.status === "offline") return { label: "恢复网络后重新读取", status: `${state.message}`, hint: "重新读取服务端购物车", disabled: false, secondary: true, onPress: controller.cart.retry };
@@ -101,11 +100,11 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onOpen
   if (!controller.selectionReady) return { label: "请选择规格", status: "必须明确选择一个可售规格，才会开放写入。", hint: "先从上方规格列表选择", disabled: true, secondary: false, onPress: noAction };
   if (controller.mutation.canRetrySameKey) return { label: "请先确认加购结果", status: "加购结果待确认，请在上方重试。", hint: "先处理上方失败恢复操作", disabled: true, secondary: false, onPress: noAction };
   if (controller.customizationConflict) return { label: copy.customizationConflict, status: copy.customizationConflictHint, hint: copy.customizationConflictHint, disabled: true, secondary: false, onPress: noAction };
-  if (controller.existingItem) return { label: purchaseMode ? copy.continuePurchase : "查看购物车", status: `该规格已在购物车，当前数量 ${controller.existingItem.quantity}；不会重复创建条目。`, hint: "打开购物车核对商品和数量", disabled: false, secondary: !purchaseMode, onPress: onOpenCart };
+  if (controller.existingItem) return { label: copy.added, status: "", hint: copy.added, disabled: true, secondary: true, onPress: noAction };
   if (controller.mutation.feedback.status === "failure" && controller.mutation.feedback.retryPolicy === "refresh") {
     return { label: "重新读取商品详情", status: "请重新核对规格、库存和价格。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
   }
-  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, purchase: purchaseMode, onPress: () => void controller.add() };
+  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => void controller.add() };
 }
 
 function formatAmount(amount: number, currency: string): string {

@@ -28,13 +28,13 @@ export function ProductDetailActions({ onStore, onSupport, onFavorite, onCart, o
     <View style={[styles.utilities, stacked && styles.utilitiesStacked]}>
       {([
         ["store", copy.store, onStore], ["support", copy.support, onSupport],
-        ["favorite", saved ? copy.saved : copy.favorite, onFavorite], ["cart", copy.cart, onCart],
+        ["favorite", saved ? copy.saved : copy.favorite, onFavorite], ["cart", copy.add, onCart],
       ] as const).map(([icon, label, action]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label}
         disabled={icon === "favorite" && favoriteBusy}
         accessibilityState={icon === "favorite" ? { selected: saved, busy: favoriteBusy, disabled: favoriteBusy } : undefined} onPress={action}
         style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, pressed && styles.pressed]}>
         {saved && icon === "favorite" ? <FigmaIcon name="star" size={20} color={colors.teal} />
-          : <Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />}
+          : <View style={styles.iconFrame}><Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />{icon === "cart" ? <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View> : null}</View>}
         <Text style={styles.utilityLabel}>{label}</Text>
       </Pressable>)}
     </View>
@@ -52,6 +52,9 @@ const styles = StyleSheet.create({
   footerStacked: { flexDirection: "column", paddingHorizontal: spacing.sm },
   utilities: { flexDirection: "row" }, utilitiesStacked: { width: "100%" },
   utility: { minWidth: touchTargets.minimum, minHeight: 54, justifyContent: "center", alignItems: "center", gap: 2 },
+  iconFrame: { width: 24, height: 22, justifyContent: "center" },
+  plusBadge: { position: "absolute", right: -3, top: -4, width: 13, height: 13, borderRadius: 7, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  plusMark: { color: colors.inverse, fontSize: 12, lineHeight: 13, fontWeight: "700" },
   utilityStacked: { flex: 1 }, utilityIcon: { width: 20, height: 20, tintColor: colors.ink },
   utilityLabel: { ...typography.small, color: colors.muted },
   primaryActions: { flex: 1, flexDirection: "row", gap: spacing.xxs, alignSelf: "stretch" },

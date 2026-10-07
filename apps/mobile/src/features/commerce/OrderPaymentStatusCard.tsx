@@ -10,8 +10,9 @@ import { paymentReadBinding, presentOrderPayment } from "./paymentStatusPresenta
 import { useOrderPaymentStatus } from "./useOrderPaymentStatus.ts";
 import { usePaymentSession } from "../../shared/payments/usePaymentSession.ts";
 
+import { checkoutCopy } from "../../shared/messages/checkout.ts";
 const copy = zhCN.paymentStatus;
-export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly order: CommerceOrder; readonly onRefreshOrder: () => void }) {
+export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false }: { readonly order: CommerceOrder; readonly onRefreshOrder: () => void; readonly compact?: boolean }) {
   const session = useMobileSession();
   const { fontScale, width } = useWindowDimensions();
   const stackActions = fontScale >= 1.35 || width < 360;
@@ -23,18 +24,20 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
   const wechat = presentOrderPayment(order, payment.state, { available: payment.wechatpayAvailable, provider: "wechatpay" });
   const alipay = presentOrderPayment(order, payment.state, { available: payment.alipayAvailable, provider: "alipay" });
   const view = payment.state.reference?.provider === "alipay" || (!payment.state.reference && !payment.wechatpayAvailable && payment.alipayAvailable) ? alipay : wechat;
+  const readyToPay = wechat.canBegin || alipay.canBegin;
+  const routine = view.showPay && !view.failureBody && !view.pauseBody && !payment.state.reference && !payment.state.creationUnconfirmed && (readyToPay || Boolean(alipay.canOfferConsent && consent?.enabled && !consent.accepted));
   if (!binding) return <View style={styles.card}><Text accessibilityRole="header" style={styles.title}>{copy.accountTitle}</Text><Text style={styles.body}>{copy.signInBody}</Text></View>;
   return (
     <View style={styles.card}>
-      <Text accessibilityRole="header" style={styles.label}>{copy.sectionTitle}</Text>
-      <View accessibilityLiveRegion="polite" accessibilityState={{ busy: view.busy }} style={styles.status}>
+      <Text accessibilityRole="header" style={styles.label}>{compact ? checkoutCopy.paymentMethod : copy.sectionTitle}</Text>
+      {!compact || !routine || view.busy ? <View accessibilityLiveRegion="polite" accessibilityState={{ busy: view.busy }} style={styles.status}>
         {view.previousResult ? <Text style={styles.meta}>{view.previousResult}</Text> : null}
         <Text style={[styles.title, view.tone === "success" && styles.success, view.tone === "attention" && styles.attention]}>{view.title}</Text>
-        <Text style={styles.body}>{view.body}</Text>
+        {!compact || !routine ? <Text style={styles.body}>{view.body}</Text> : null}
         {view.activity ? <Text style={styles.meta}>{view.activity}</Text> : null}
         {view.failureBody ? <Text style={styles.failure}>{view.failureBody}</Text> : null}
         {view.pauseBody ? <Text style={styles.meta}>{view.pauseBody}</Text> : null}
-      </View>
+      </View> : null}
       {view.showPay && consent?.enabled ? <View style={styles.consent}>
         <Pressable accessibilityRole="link" onPress={() => { setPrivacyFailed(false); void openAlipayPrivacy().catch(() => setPrivacyFailed(true)); }} style={styles.privacyLink}>
           <Text style={styles.actionText}>{copy.alipayPrivacy}</Text>
@@ -48,17 +51,17 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
       </View> : null}
       <View style={styles.actions}>
         {view.showPay ? <>
-          <Action primary stacked={stackActions} disabled={!wechat.canBegin} label={payment.wechatpayAvailable ? copy.payWechat : `${copy.payWechat} · ${copy.channelUnavailable}`} onPress={() => payment.begin("wechatpay")} />
-          <Action stacked={stackActions} disabled={!alipay.canBegin || Boolean(consent?.enabled && !consent.accepted)} label={payment.alipayAvailable || consent?.enabled ? copy.payAlipay : `${copy.payAlipay} · ${copy.channelUnavailable}`} onPress={() => payment.begin("alipay")} />
+          {!compact || payment.wechatpayAvailable ? <Action primary stacked={stackActions} disabled={!wechat.canBegin} label={payment.wechatpayAvailable ? copy.payWechat : `${copy.payWechat} · ${copy.channelUnavailable}`} onPress={() => payment.begin("wechatpay")} /> : null}
+          {!compact || payment.alipayAvailable || consent?.enabled ? <Action primary={compact} stacked={stackActions} disabled={!alipay.canBegin || Boolean(consent?.enabled && !consent.accepted)} label={payment.alipayAvailable || consent?.enabled ? copy.payAlipay : `${copy.payAlipay} · ${copy.channelUnavailable}`} onPress={() => payment.begin("alipay")} /> : null}
         </> : null}
         {view.canRetry ? <Action stacked={stackActions} label={copy.retryOriginal} onPress={payment.retry} /> : null}
-        {view.canRead ? <Action stacked={stackActions} label={copy.read} onPress={payment.read} /> : null}
+        {view.canRead && (!compact || !routine) ? <Action stacked={stackActions} label={copy.read} onPress={payment.read} /> : null}
         {view.canObserve ? <Action stacked={stackActions} label={copy.observe} onPress={payment.observe} /> : null}
         {view.canPause ? <Action stacked={stackActions} label={copy.pause} onPress={payment.pause} /> : null}
         {view.canRefreshOrder ? <Action stacked={stackActions} label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
       </View>
       {view.orderChanged ? <Text style={styles.meta}>{copy.orderChangedBody}</Text> : null}
-      {view.showPay && view.launchBody !== view.failureBody ? <Text style={styles.boundary}>{consent?.enabled && !consent.accepted ? copy.alipayConsentRequired : view.launchBody}</Text> : null}
+      {view.showPay && (!compact || (!routine && !view.busy)) && view.launchBody !== view.failureBody ? <Text style={styles.boundary}>{consent?.enabled && !consent.accepted ? copy.alipayConsentRequired : view.launchBody}</Text> : null}
     </View>
   );
 }
