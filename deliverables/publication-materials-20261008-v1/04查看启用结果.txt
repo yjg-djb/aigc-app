@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-materials-switch-427a178594a4.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 15 /var/tmp/ido-materials-switch-427a178594a4/progress.log
