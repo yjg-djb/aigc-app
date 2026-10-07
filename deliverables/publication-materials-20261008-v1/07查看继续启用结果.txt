@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-materials-resume-5c5de99f4c3b.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 20 /var/tmp/ido-materials-resume-5c5de99f4c3b/progress.log

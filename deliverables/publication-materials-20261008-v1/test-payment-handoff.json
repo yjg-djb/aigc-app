@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "5c5de99f4c3bb7fecd3cc404ca7602e70721aea2",
+  "controllerSha256": "05af753d71d5df5167148eef8d630c35b35e82c591e39cea723c9e75bb94ebe1",
+  "unit": "ido-materials-resume-5c5de99f4c3b",
+  "files": {
+    "06\u5904\u7406\u6d4b\u8bd5\u652f\u4ed8\u5e76\u7ee7\u7eed\u542f\u7528.txt": "2ebf8a3f22eed9ad835d6ccc336afe8ee4102d00374b87d1dd685cc9dcb93c09",
+    "07\u67e5\u770b\u7ee7\u7eed\u542f\u7528\u7ed3\u679c.txt": "849bfb0c47a58aef332c75ee64d47beaf87d9564d14fc089c803dd379d2c2852"
+  },
+  "sourceFiles": {
+    "diagnose.py": "918fa933db0a850fc070b411192bac59998ba0b87a62e4f89bfcf2f011469afc",
+    "cancel-test-payment.py": "70f0b2b5b381739132ed2f6ce78838516e2a333dabb190e830ce7ff92ba0fafe"
+  },
+  "paymentProviderCalls": 0,
+  "mobileBuilds": 0
+}
