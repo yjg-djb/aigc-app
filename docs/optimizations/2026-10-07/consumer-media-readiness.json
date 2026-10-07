@@ -1,0 +1,71 @@
+{
+  "date": "2026-10-07",
+  "baselineCommit": "682129550d760f6c701eb6f1e09dceb38e6b84a7",
+  "checkpoint": "checkpoint/media-readiness-20261007-682129550",
+  "status": "source-recovery-validated-native-acceptance-pending",
+  "userDecisions": {
+    "poster": "deferred",
+    "qr": "isolated evaluation was permitted, then poster was deferred before downloads or dependency changes",
+    "publicWeb": "none available; retain unconfigured copy-link entry",
+    "wechat": "no AppID or Universal Link; prepare ports only"
+  },
+  "changes": [
+    "Video waits for readyToPlay and follows latest visibility; initial load/rebuffer timeout after 20 seconds without repeated-event extension",
+    "Voice cancellation settles even without native response; listener failures release other resources and JS lock",
+    "iOS candidate waits until active after permissions before recording; recognizer retained; finish idempotent"
+  ],
+  "validation": {
+    "mobileTypeScript": "passed",
+    "candidateContracts": "passed; createFeedPlayback/createVoiceAdapter/createSharingAdapter only, no installed expo-video",
+    "targetedEslint": "passed-zero-warnings",
+    "regression": {
+      "suites": 6,
+      "passed": 68,
+      "newRecoveryCases": 11,
+      "config": "apps/mobile/tests/navigation-lifecycle.config.ts",
+      "files": [
+        "consumer-media.test.tsx",
+        "consumer-media-recovery.test.tsx",
+        "discover-market-presentation.test.tsx",
+        "public-search-lifecycle.test.tsx",
+        "create-keyboard-dismiss.test.tsx",
+        "studio-overlays.test.tsx"
+      ]
+    },
+    "configPluginIntrospection": {
+      "passed": 2,
+      "generatedProjectWritten": false
+    },
+    "guardrails": "passed with pre-existing auth/App size warnings and Alipay internal-candidate restriction",
+    "stagingBinding": "passed offline, not deployment evidence",
+    "gitDiffCheck": "passed",
+    "swiftCompilation": "not run",
+    "kotlinCompilation": "not run",
+    "realDevice": "not run",
+    "expoVideoPackageCompilation": "not run; dependency not installed"
+  },
+  "publicFeedObservation": {
+    "method": "anonymous GET",
+    "url": "https://staging.fcztcx.com/mobile-candidate/app-api/api/content/feed?limit=20",
+    "status": 200,
+    "sampleCount": 20,
+    "videoCount": 0,
+    "playableVideoCount": 0,
+    "scope": "first page only, not all content; no authentication or mutations"
+  },
+  "effects": {
+    "dependencyDownloads": 0,
+    "dependencyInstalls": 0,
+    "mainNativeConfigurationChanges": 0,
+    "nativeBuilds": 0,
+    "OTAUpdates": 0,
+    "serverChanges": 0
+  },
+  "remaining": [
+    "Isolated Expo entry/project, frozen dependencies and signing preparation",
+    "Separately authorized binary build and iOS/Android real-device acceptance before main SDK admission",
+    "Actual video content for feed playback acceptance",
+    "Public web pages and WeChat configuration/official native bridge"
+  ],
+  "rollback": "Reviewed revert of this stage from the recorded checkpoint; preserve unrelated untracked caches and deployed checkout service."
+}

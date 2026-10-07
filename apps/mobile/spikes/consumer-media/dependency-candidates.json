@@ -50,10 +50,11 @@
   },
   "publicWebBase": null,
   "androidQr": {
-    "status": "proposal-only-not-authorized",
+    "status": "deferred-by-user",
     "review": "android-qr-review.json",
     "installed": false,
     "dependencyDeclared": false,
     "encoderImplemented": false
-  }
+  },
+  "publicWebStatus": "User confirmed there is no public product/content web page yet; keep copy-link entry unconfigured."
 }

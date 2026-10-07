@@ -13,6 +13,9 @@ public final class IdoVoiceInputModule: Module {
   private var interruption: NSObjectProtocol?
   private var tapped = false
   private var audioActive = false
+  private var microphoneAuthorized = false
+  private var processing = false
+  private var recognizer: SFSpeechRecognizer?
 
   public func definition() -> ModuleDefinition {
     Name("IdoVoiceInput")
@@ -20,6 +23,7 @@ public final class IdoVoiceInputModule: Module {
     AsyncFunction("start") { (id: String, promise: Promise) in self.start(id, promise) }.runOnQueue(.main)
     Function("finish") { (id: String) in DispatchQueue.main.async { self.finish(id) } }
     Function("cancel") { (id: String) in DispatchQueue.main.async { if self.current == id { self.resolveFailure("interrupted") } } }
+    OnAppBecomesActive { DispatchQueue.main.async { if let id = self.current, self.microphoneAuthorized, self.engine == nil { self.listen(id) } } }
     OnAppEntersBackground { DispatchQueue.main.async { self.resolveFailure("interrupted") } }
     OnDestroy { DispatchQueue.main.async { self.resolveFailure("interrupted") } }
   }
@@ -33,7 +37,7 @@ public final class IdoVoiceInputModule: Module {
       AVAudioSession.sharedInstance().requestRecordPermission { granted in
         DispatchQueue.main.async {
           guard self.current == id else { return }
-          if granted { self.listen(id) } else { self.resolveFailure("permission-denied") }
+          if granted { self.microphoneAuthorized = true; self.listen(id) } else { self.resolveFailure("permission-denied") }
         }
       }
     }
@@ -51,10 +55,12 @@ public final class IdoVoiceInputModule: Module {
   }
 
   private func listen(_ id: String) {
-    guard current == id else { return }
+    guard current == id, engine == nil, microphoneAuthorized else { return }
+    guard UIApplication.shared.applicationState == .active else { return }
     guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN")), recognizer.isAvailable else {
-      resolveFailure("unavailable"); return
+      resolveFailure("recognizer-unavailable"); return
     }
+    self.recognizer = recognizer
     do {
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(.record, mode: .measurement, options: .duckOthers)
@@ -92,7 +98,8 @@ public final class IdoVoiceInputModule: Module {
   }
 
   private func finish(_ id: String) {
-    guard current == id, request != nil else { return }
+    guard current == id, request != nil, !processing else { return }
+    processing = true
     engine?.stop()
     if tapped { engine?.inputNode.removeTap(onBus: 0); tapped = false }
     request?.endAudio()
@@ -107,6 +114,7 @@ public final class IdoVoiceInputModule: Module {
   private func resolve(_ result: [String: String]) {
     guard let promise = pending else { return }
     pending = nil; current = nil // Clear identity before cancellation can issue a callback.
+    microphoneAuthorized = false; processing = false; recognizer = nil
     timer?.invalidate(); timer = nil
     if let observer = interruption { NotificationCenter.default.removeObserver(observer) }
     interruption = nil

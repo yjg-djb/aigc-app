@@ -5,6 +5,7 @@
   },
   "include": [
     "src/createVoiceAdapter.ts",
+    "src/createFeedPlayback.ts",
     "src/createSharingAdapter.ts"
   ],
   "exclude": [
