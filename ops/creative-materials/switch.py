@@ -33,6 +33,15 @@ def code(error):
     return value if re.fullmatch('[A-Z0-9_]{1,100}', value) else type(error).__name__
 
 
+def require_idle_counts(counts,keys):
+    require(type(counts) is dict and set(counts)==keys and all(type(v) is int and v>=0 for v in counts.values()),
+        'MATERIALS_IDLE_COUNTERS_INVALID')
+    if any(counts[k] for k in keys-{'pendingPayments'}):
+        raise ValueError('MATERIALS_ACTIVE_WORK_PENDING')
+    if counts.get('pendingPayments',0):
+        raise ValueError('MATERIALS_PAYMENT_RECONCILIATION_REQUIRED')
+
+
 def module(name, raw, path):
     result = types.ModuleType(name)
     result.__file__ = str(path)
@@ -165,6 +174,7 @@ def host_class(base, D, expected, sources, C, image_check, tls_program):
 
         def live_database(self):
             self.live_review()
+            require_idle_counts(self.db.database(self.db_module.IDLE_SQL),self.db_module.IDLE_KEYS)
             require(self.db.verify_idle(self.reader.read()) is True, 'MATERIALS_BUSY')
             pending = self.db.database(PENDING_SQL)
             require(D.canonical(pending) == b'{"pendingIntents":0}', 'MATERIALS_GENERATION_BUSY')

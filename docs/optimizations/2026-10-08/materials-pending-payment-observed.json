@@ -1,0 +1,32 @@
+{
+  "status": "operator-readonly-pending-payment-confirmed",
+  "screenshot": {
+    "file": "codex-clipboard-cb2111cd-c5ba-4187-b17a-0d0f420b7f1a.png",
+    "sha256": "9c150f20e85980a608e6cff8c7289af190ea7f8a14c1d19c3761815025644cb4"
+  },
+  "observed": {
+    "selectedRuntime": "before",
+    "admissionOpen": true,
+    "databaseBinding": true,
+    "schemaHead": "0138_designer_order_intents",
+    "materialsSchema": false,
+    "receiptsSchema": false,
+    "pendingIntents": 0,
+    "pendingWork": {
+      "agent": 0,
+      "jobs": 0,
+      "pendingPayments": 1,
+      "personal": 0,
+      "queries": 0,
+      "refundCommands": 0,
+      "refunds": 0,
+      "text": 0
+    },
+    "activationRecordsPresent": false
+  },
+  "authorization": "那笔只是我拿来测试的，你可以直接处理掉，没有发起真正的金额支付，为什么每次都会被订单卡住呢？你优化一下这个问题",
+  "conclusion": "The old service remains selected with admission open. A single pending payment blocks preflight; the provider state and order closure are not established by the count alone.",
+  "serverCleanupExecuted": false,
+  "materialsServiceLive": false,
+  "mobileBuilds": 0
+}

@@ -37,4 +37,43 @@ class ReadOnlyDiagnosticTests(unittest.TestCase):
         with patch.object(D.os,'geteuid',return_value=0,create=True),patch.object(D.socket,'gethostname',return_value='local-fixture'),patch.object(D.os,'open') as opened:
             with self.assertRaisesRegex(ValueError,'WRONG_HOST'):D.read_controller()
             opened.assert_not_called()
+class PaymentDiagnosticTests(unittest.TestCase):
+    def sample(self):
+        flags={k:False for k in D.PAYMENT_FLAGS}
+        flags.update(provider='alipay',age='over_1d',orderStatus='cancelled',orderPaymentStatus='unpaid',
+            orderDeadline='passed',providerDeadline='passed',phase='reserved',queryStatus='dead_letter')
+        return dict(total=1,groupCount=1,groups=[dict(count=1,features=flags)])
+    def test_aggregate_schema_rejects_private_or_unexpected_values(self):
+        import copy
+        good=self.sample();self.assertEqual(D.validate_payments(good),good)
+        for key,value in [('provider','PRIVATE'),('age',None),('providerReference',1),('orderId','private')]:
+            changed=copy.deepcopy(good);changed['groups'][0]['features'][key]=value
+            with self.assertRaisesRegex(ValueError,'SHAPE'):D.validate_payments(changed)
+        for value in [dict(total=1,groupCount=0,groups=[]),dict(total=True,groupCount=0,groups=[]),dict(total=0,groupCount=0,groups=[],extra='private')]:
+            with self.assertRaisesRegex(ValueError,'SHAPE'):D.validate_payments(value)
+    def host(self):
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);calls=[]
+        def query(sql):calls.append(sql);return self.sample()
+        host=types.SimpleNamespace(selected=lambda:'before',admission=lambda:True,folder=Path(temp.name)/'unstarted',
+            db=types.SimpleNamespace(binding=lambda x:True,database=query,allowed={}),reader=types.SimpleNamespace(read=lambda:{}),
+            live_review=lambda:True,lease=lambda:True)
+        return host,calls
+    def test_fixed_projection_and_no_mutation(self):
+        h,calls=self.host();result=D.inspect_payments(h,None,None)
+        self.assertEqual(calls,[D.PAYMENTS_SQL]);self.assertEqual(h.db.allowed,{D.PAYMENTS_SQL:'json'})
+        self.assertEqual(result['paymentCalls'],0);self.assertEqual(result['databaseWrites'],0)
+    def test_changed_runtime_admission_or_claim_prevents_read(self):
+        for scenario in ('runtime','admission','claim','binding'):
+            h,calls=self.host()
+            if scenario=='runtime':h.selected=lambda:'after'
+            if scenario=='admission':h.admission=lambda:False
+            if scenario=='claim':h.folder.mkdir()
+            if scenario=='binding':h.db.binding=lambda x:(_ for _ in ()).throw(ValueError('BINDING_CHANGED'))
+            self.assertEqual(D.inspect_payments(h,None,None)['status'],'materials-payment-diagnostic-failed')
+            self.assertEqual(calls,[])
+    def test_lease_loss_redacts_previously_read_counts(self):
+        h,_=self.host();h.lease=lambda:(_ for _ in ()).throw(ValueError('LEASE_CHANGED'))
+        result=D.inspect_payments(h,None,None);self.assertNotIn('pendingPayments',result)
+        self.assertEqual(result['code'],'LEASE_CHANGED')
+
 if __name__=='__main__':unittest.main(verbosity=2)
