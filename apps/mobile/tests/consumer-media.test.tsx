@@ -53,6 +53,45 @@ describe("voice input lifecycle", () => {
     await act(async () => { await hook.result.current.start(); });
     expect(hook.result.current.state).toEqual({ status: "failed", code: "unavailable" });
   });
+  it("lets the owned native module distinguish a permission pause from actual background", async () => {
+    const final = deferred<VoiceNativeResult>(), onText = vi.fn();
+    const bridge: VoiceNativeBridge = { start: async () => final.promise, finish: vi.fn(), cancel: vi.fn(), addListener: () => ({ remove: vi.fn() }) };
+    const hook = renderHook(() => useVoiceInput(true, onText), { wrapper: wrapper({ voice: createVoiceAdapter(bridge) }) });
+    act(() => { void hook.result.current.start(); });
+    activity("background"); // Android can pause while its OS permission activity is on top.
+    expect(bridge.cancel).not.toHaveBeenCalled();
+    activity("active");
+    await act(async () => { final.resolve({ status: "recognized", text: "确认后再搜索" }); });
+    expect(onText).toHaveBeenCalledExactlyOnceWith("确认后再搜索");
+  });
+  it("accepts native background interruption without inserting a transcript", async () => {
+    const final = deferred<VoiceNativeResult>(), onText = vi.fn();
+    const bridge: VoiceNativeBridge = { start: async () => final.promise, finish: vi.fn(), cancel: vi.fn(), addListener: () => ({ remove: vi.fn() }) };
+    const hook = renderHook(() => useVoiceInput(true, onText), { wrapper: wrapper({ voice: createVoiceAdapter(bridge) }) });
+    act(() => { void hook.result.current.start(); });
+    activity("background");
+    await act(async () => { final.resolve({ status: "failed", code: "interrupted" }); });
+    expect(onText).not.toHaveBeenCalled();
+    expect(hook.result.current.state).toEqual({ status: "failed", code: "interrupted" });
+  });
+  it("drops a native final result that races with background", async () => {
+    const final = deferred<VoiceNativeResult>(), onText = vi.fn();
+    const bridge: VoiceNativeBridge = { start: async () => final.promise, finish: vi.fn(), cancel: vi.fn(), addListener: () => ({ remove: vi.fn() }) };
+    const hook = renderHook(() => useVoiceInput(true, onText), { wrapper: wrapper({ voice: createVoiceAdapter(bridge) }) });
+    act(() => { void hook.result.current.start(); });
+    activity("background");
+    await act(async () => { final.resolve({ status: "recognized", text: "不填入" }); });
+    expect(onText).not.toHaveBeenCalled();
+    expect(hook.result.current.state).toEqual({ status: "idle" });
+  });
+  it("reports a device with no speech recognizer and keeps editing available", async () => {
+    const bridge: VoiceNativeBridge = { start: async () => ({ status: "failed", code: "recognizer-unavailable" }), finish: vi.fn(), cancel: vi.fn(), addListener: () => ({ remove: vi.fn() }) };
+    const onText = vi.fn();
+    const hook = renderHook(() => useVoiceInput(true, onText), { wrapper: wrapper({ voice: createVoiceAdapter(bridge) }) });
+    await act(async () => { await hook.result.current.start(); });
+    expect(hook.result.current.state).toEqual({ status: "failed", code: "recognizer-unavailable" });
+    expect(onText).not.toHaveBeenCalled();
+  });
   it("native adapter fences old events, rejects concurrent capture and removes listener", async () => {
     const final = deferred<VoiceNativeResult>(), remove = vi.fn(), started = vi.fn();
     let event!: (value: { id: string }) => void;
@@ -93,6 +132,12 @@ describe("public sharing boundaries", () => {
     const prepare = vi.fn(), perform = vi.fn();
     const hook = renderHook(() => useShareAction(true, { kind: "private", title: "私有草稿" }), { wrapper: wrapper({ sharing: { prepare, perform } }) });
     await act(async () => { await hook.result.current.run("wechat"); }); expect(prepare).not.toHaveBeenCalled();
+  });
+  it("does not report a saved poster when Android has no admitted QR encoder", async () => {
+    const assets = { copyLink: vi.fn(async () => {}), savePoster: vi.fn(async () => "unavailable" as const), cancelPoster: vi.fn() };
+    const adapter = createSharingAdapter({ webBase: "https://public.example", assets, wechat: null, wechatConfiguration: null });
+    const payload = await adapter.prepare(target);
+    expect(await adapter.perform("save-poster", payload, new AbortController().signal)).toEqual({ status: "failed", code: "unavailable" });
   });
   it("does not pretend WeChat is configured; copy and poster use their actual bridges", async () => {
     const assets = { copyLink: vi.fn(async () => {}), savePoster: vi.fn(async () => "saved" as const), cancelPoster: vi.fn() };

@@ -1,0 +1,11 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'com.fcztcx.spike.media'
+version = '0.1.0'
+android {
+  namespace 'com.fcztcx.spike.media.sharing'
+  defaultConfig { minSdkVersion 29 }
+}
+// No third-party QR dependency: admission is still pending.

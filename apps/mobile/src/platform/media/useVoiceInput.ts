@@ -3,6 +3,8 @@ import { AppState } from "react-native";
 import { ScreenFocusContext } from "../navigation/ScreenFocus.tsx";
 import { useConsumerMedia, VoiceInputError, type VoiceFailureCode } from "./consumerMediaRuntime.tsx";
 
+const applicationIsBackground = () => AppState.currentState === "background";
+
 export type VoiceInputState = { status: "idle" | "starting" | "listening" | "processing" }
   | { status: "failed"; code: VoiceFailureCode };
 
@@ -24,11 +26,14 @@ export function useVoiceInput(open: boolean, onText: (text: string) => void) {
     return () => { permitted.current = false; cancel(); };
   }, [open, active, voice, cancel]);
   useEffect(() => {
+    // Android permission activities can report background before a microphone is opened.
+    // Owned native modules distinguish this from ON_STOP and cancel recording themselves.
+    if (voice?.ownsAppLifecycle) return;
     const subscription = AppState.addEventListener("change", value => { if (value === "background") { cancel(); setState({ status: "idle" }); } });
     return () => subscription.remove();
-  }, [cancel]);
+  }, [cancel, voice]);
   const start = async () => {
-    if (!permitted.current || owner.current || AppState.currentState === "background") return;
+    if (!permitted.current || owner.current || applicationIsBackground()) return;
     if (!voice) { setState({ status: "failed", code: "unavailable" }); return; }
     const attempt = new AbortController(); owner.current = attempt;
     setState({ status: "starting" });
@@ -39,6 +44,7 @@ export function useVoiceInput(open: boolean, onText: (text: string) => void) {
         if (owner.current === attempt && permitted.current) setState({ status: "processing" });
       } });
       if (owner.current !== attempt || !permitted.current || attempt.signal.aborted) return;
+      if (applicationIsBackground()) { setState({ status: "idle" }); return; }
       const trimmed = text.trim();
       if (!trimmed) throw new VoiceInputError("no-speech");
       owner.current = null;

@@ -33,7 +33,7 @@
   ],
   "platformSourceStatus": {
     "ios": "written-not-compiled",
-    "android": "not-implemented"
+    "android": "voice-and-copy-written-poster-export-helper-only-not-compiled"
   },
   "requiredBeforeBuild": [
     "isolated Expo project and signing identity",
@@ -48,5 +48,12 @@
     "sdkBinaryVerified": false,
     "nativeBridgeImplemented": false
   },
-  "publicWebBase": null
+  "publicWebBase": null,
+  "androidQr": {
+    "status": "proposal-only-not-authorized",
+    "review": "android-qr-review.json",
+    "installed": false,
+    "dependencyDeclared": false,
+    "encoderImplemented": false
+  }
 }

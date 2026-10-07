@@ -2,11 +2,13 @@ import { createContext, useContext, type ComponentType } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import type { SharingAdapter } from "../sharing/sharingContract.ts";
 
-export type VoiceFailureCode = "unavailable" | "permission-denied" | "busy" | "no-speech" | "network" | "interrupted" | "failed";
+export type VoiceFailureCode = "unavailable" | "recognizer-unavailable" | "permission-denied" | "busy" | "no-speech" | "network" | "interrupted" | "failed";
 export class VoiceInputError extends Error {
   constructor(readonly code: VoiceFailureCode) { super(code); this.name = "VoiceInputError"; }
 }
 export interface VoiceInputAdapter {
+  /** Owned native adapter handles OS permission pauses and cancels on actual background. */
+  readonly ownsAppLifecycle?: true;
   recognize(input: { signal: AbortSignal; onListening: () => void; onProcessing?: () => void }): Promise<string>;
   finish(): void;
 }

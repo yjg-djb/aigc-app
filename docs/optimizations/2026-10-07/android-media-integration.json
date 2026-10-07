@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-07",
+  "baselineCommit": "f00cfc1d659c905fe9d62883005bcea3e98f20db",
+  "checkpoint": "checkpoint/android-media-20261007-f00cfc1d6",
+  "status": "android-source-prepared-partial-not-compiled-not-enabled",
+  "scope": {
+    "voice": "OS SpeechRecognizer owned module, permission pause versus stopped/destroyed lifecycle, Chinese final-only transcript, cancel/destroy, 60 second bound plus 10 second final timeout",
+    "copy": "Explicit clipboard write, foreground and public-URL validation; no clipboard read",
+    "poster": "MediaStore export helper prepared; QR encoder unavailable, native save port returns unavailable",
+    "video": "Existing Expo Video source is cross-platform; dependency and real-device verification still pending",
+    "wechat": "No change: official bridge and public configuration absent"
+  },
+  "validation": {
+    "mobileTypeScript": "passed",
+    "candidateContracts": "passed",
+    "targetedEslint": "passed-zero-warnings",
+    "sharedRegression": {
+      "suites": 7,
+      "passed": 105,
+      "nativeBoundary": "test doubles, not native/device evidence"
+    },
+    "cngIntrospection": {
+      "tests": 2,
+      "passed": 2,
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "writesGeneratedNativeProject": false
+    },
+    "guardrails": "passed with pre-existing auth/App size warnings and Alipay internal-candidate restriction",
+    "stagingBinding": "passed offline",
+    "gitDiffCheck": "passed",
+    "kotlinCompilation": "not run",
+    "swiftCompilation": "not run",
+    "realDeviceAcceptance": "not run"
+  },
+  "effects": {
+    "dependencyInstalls": 0,
+    "mainNativeConfigurationChanges": 0,
+    "nativeBuilds": 0,
+    "OTAUpdates": 0,
+    "serverChanges": 0
+  },
+  "existingInstallationImpact": "No binary, OTA, main app config/dependencies or server state changed. Existing installed Android/iOS applications are unchanged; future native compatibility remains unverified.",
+  "blocked": {
+    "androidQr": "Auto-review denied dependency addition for missing SDK admission. Kept proposal only and completed source work without that dependency."
+  },
+  "next": [
+    "QR isolation exception decision",
+    "isolated validation project and frozen dependency review",
+    "separately authorized device builds and acceptance"
+  ],
+  "rollback": "Reviewed revert of this stage; do not reset/clean unrelated caches or touch live checkout deployment."
+}

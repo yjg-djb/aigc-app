@@ -7,6 +7,7 @@ export const mediaCopy = {
     settingsErrorTitle: "无法打开系统设置", settingsErrorBody: "请手动打开系统设置，找到本应用并调整权限。",
     errors: {
       unavailable: "当前安装包尚未启用语音输入，请先使用文字。",
+      "recognizer-unavailable": "此设备的系统语音识别服务不可用，请使用文字输入。",
       "permission-denied": "未获得麦克风或语音识别权限，可在系统设置中开启。",
       busy: "麦克风正在使用，请稍后再试。",
       "no-speech": "没有识别到清晰的语音，请再说一次。",

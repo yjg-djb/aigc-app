@@ -403,7 +403,7 @@
         "android"
       ],
       "ownedModulePath": "spikes/consumer-media/modules/voice",
-      "implementationPolicy": "Owned Expo Module over OS speech recognition. Current source candidate is iOS only; Android implementation and both platforms' real-device evidence remain pending. Consent on explicit start, no automatic submission, audio files, transcript logs or provider keys.",
+      "implementationPolicy": "Owned Expo Module over OS speech recognition. iOS and Android source candidates are prepared but not compiled or device-validated. Native lifecycle owns permission-pause handling and stops recording on real background; final text only, no audio files, transcript logs or provider keys.",
       "officialDocs": [
         "https://developer.apple.com/documentation/speech/recognizing-speech-in-live-audio",
         "https://developer.android.com/reference/android/speech/SpeechRecognizer"
@@ -431,10 +431,12 @@
         "android"
       ],
       "ownedModulePath": "spikes/consumer-media/modules/share-assets",
-      "implementationPolicy": "Owned Expo Module: explicit clipboard write and add-only photo export of title/QR public link. Current source candidate is iOS only. No clipboard/gallery reads, private asset export or automatic publication.",
+      "implementationPolicy": "Owned Expo Module: explicit clipboard write and add-only photo export of title/QR public link. iOS source prepared; Android clipboard and MediaStore helper prepared, but QR encoder is blocked pending admission and savePoster explicitly unavailable. No clipboard/gallery reads, private asset export or automatic publication. Both platforms still require native/device evidence.",
       "officialDocs": [
         "https://developer.apple.com/documentation/uikit/uipasteboard",
-        "https://developer.apple.com/documentation/photokit"
+        "https://developer.apple.com/documentation/photokit",
+        "https://developer.android.com/develop/ui/views/touch-and-input/copy-paste",
+        "https://developer.android.google.cn/training/data-storage/shared/media?hl=en"
       ],
       "fallback": "Return unavailable or permission denied; never show a fake copied/saved result.",
       "reviewTriggers": [

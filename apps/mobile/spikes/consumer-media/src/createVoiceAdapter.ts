@@ -10,6 +10,7 @@ export function createVoiceAdapter(bridge: VoiceNativeBridge): VoiceInputAdapter
   let sequence = 0;
   let pending: string | null = null;
   return {
+    ownsAppLifecycle: true,
     async recognize({ signal, onListening, onProcessing }) {
       if (signal.aborted) throw new VoiceInputError("interrupted");
       if (pending) throw new VoiceInputError("busy");

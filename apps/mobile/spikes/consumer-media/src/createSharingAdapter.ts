@@ -1,7 +1,7 @@
 import { publicSharePayload, type SharePayload, type SharingAdapter, type ShareResult } from "../../../src/platform/sharing/sharingContract.ts";
 export interface ShareAssetsBridge {
   copyLink(url: string): Promise<void>;
-  savePoster(id: string, title: string, url: string): Promise<"saved" | "cancelled" | "permission" | "failed">;
+  savePoster(id: string, title: string, url: string): Promise<"saved" | "cancelled" | "permission" | "unavailable" | "failed">;
   cancelPoster(id: string): void;
 }
 export interface WechatShareBridge {

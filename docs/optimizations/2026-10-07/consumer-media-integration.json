@@ -46,7 +46,7 @@
     "wechat": "typed channel/configuration port prepared; official OpenSDK native bridge, locked version and callback not implemented; AppID and Universal Link missing",
     "publicShareLanding": "deployed consumer web base not verified; links remain gated",
     "storeCreatorShareTargets": "no verified public web target contract yet",
-    "androidNativeImplementation": "pending; iOS source is not Android evidence",
+    "androidNativeImplementation": "voice/copy source prepared; poster helper only, QR encoder blocked; not compiled or device-validated",
     "isolatedExpoProject": "standalone entry, dependency lock and signing project must be prepared before a separately authorized build"
   },
   "remoteEffects": {
@@ -55,5 +55,6 @@
     "payments": 0,
     "externalMessages": 0
   },
-  "rollback": "Review revert of this task's staged commits; no reset/clean, no checkout service changes."
+  "rollback": "Review revert of this task's staged commits; no reset/clean, no checkout service changes.",
+  "androidFollowUp": "docs/optimizations/2026-10-07/android-media-integration.json"
 }

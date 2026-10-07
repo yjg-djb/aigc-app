@@ -1,10 +1,16 @@
 {
   "platforms": [
-    "apple"
+    "apple",
+    "android"
   ],
   "apple": {
     "modules": [
       "IdoShareAssetsModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "com.fcztcx.spike.media.sharing.IdoShareAssetsModule"
     ]
   }
 }

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "status": "proposal-only-not-authorized",
+  "artifact": "com.google.zxing:core",
+  "candidateVersion": "3.5.4",
+  "scope": "Pure Java QR encoding in the isolated consumer-media spike only; no camera scanner or Android wrapper.",
+  "source": "https://github.com/zxing/zxing/releases/tag/zxing-3.5.4",
+  "license": "Apache-2.0",
+  "licenseSource": "https://github.com/zxing/zxing/blob/zxing-3.5.4/LICENSE",
+  "installed": false,
+  "dependencyDeclared": false,
+  "productionEligible": false,
+  "approvalRequired": true,
+  "reviewRejection": "Dependency addition rejected: registry approval and admission evidence are absent. No dependency/import or encoder was written.",
+  "proposedException": {
+    "action": "Explicitly permit isolated QR dependency evaluation before production SDK admission.",
+    "excludes": [
+      "main application integration",
+      "registry approved status",
+      "APK/IPA or EAS build",
+      "private image upload",
+      "camera/gallery reads"
+    ],
+    "validation": [
+      "official artifact provenance and digest",
+      "license/security/release-age review",
+      "QR encode/decode roundtrip for public URLs",
+      "Android module compilation after isolated toolchain preparation"
+    ],
+    "remainingGate": "Real-device and Release acceptance remain mandatory before main-app admission; every package build separately authorized."
+  }
+}

@@ -1,10 +1,16 @@
 {
   "platforms": [
-    "apple"
+    "apple",
+    "android"
   ],
   "apple": {
     "modules": [
       "IdoVoiceInputModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "com.fcztcx.spike.media.voice.IdoVoiceInputModule"
     ]
   }
 }

@@ -1,6 +1,6 @@
 # 视频、语音和分享接入候选（2026-10-07）
 
-状态：页面/控制器接线已写；iOS 原生源码未编译；未安装新依赖；未构建包；未在手机启用。这里是隔离源码候选，不是已通过准入的能力，也不是完整可直接运行的 Expo 工程。
+状态：页面/控制器接线已写；iOS 与 Android 原生候选源码未编译（Android 海报二维码尚未接通）；未安装新依赖；未构建包；未在手机启用。这里是隔离源码候选，不是已通过准入的能力，也不是完整可直接运行的 Expo 工程。
 
 本轮用户确认：主页当前视频播放、离屏/后台暂停；搜索和创作语音转文字后手动提交；微信好友、朋友圈、复制链接、保存海报。用户确认微信开放平台配置尚未申请，先准备接入代码。既有主包、EAS 配置和支付模块没有改变。
 
@@ -12,17 +12,19 @@
 - `modules/voice` 是 iOS Speech + AVAudioEngine 自有模块。明确开始才申请权限；60 秒结束录音，等待最终识别最多 10 秒；完成、后台、中断、取消、销毁清理音频引擎和监听。无音频文件、业务网络、日志或自动提交。系统识别可能联网；已在开始按钮前说明。
 - `modules/share-assets` 是 iOS 显式复制链接和相册 add-only 保存。海报仅含标题、IDO 和公开网页二维码；不读剪贴板、不读相册、不上传私有图片。图库写入开始后无法撤销，UI 关闭只丢弃迟到回执，不宣称撤回已保存图片。
 - `createSharingAdapter.ts` 区分四个按钮；微信为 typed bridge 注入端口，AppID/Universal Link 校验已写，但官方 OpenSDK 原生桥、版本锁及回跳尚未实现。无配置不会偷偷改成系统分享，也不增加服务端分享计数。
-- Android 系统识别、复制/保存原生实现尚未写；不能把 iOS 源码当 Android 验收。
+- Android 已准备 SpeechRecognizer 语音和 ClipboardManager 复制链接源码：只在明确开始且前台时申请麦克风；识别缺失/语言不支持明确提示；权限弹窗期间不录音，回到 RESUMED 且授权后才开始；录音时暂停、真正退出、销毁均取消并释放。60 秒录音上限、10 秒最终结果等待、重复回调隔离与 iOS 使用同一契约。系统服务是否支持中文仍须逐款真机确认。
+- Android 相册导出辅助类 PosterImageStore 已准备，使用 Android 10+ MediaStore 的 IS_PENDING，完成后才发布到相册，失败删除本次不完整记录；不请求读相册或旧存储权限。**二维码生成器未获准引入，因此 savePoster 当前明确返回 unavailable，导出辅助类尚未接入入口。**
+- 自动审批拒绝了 ZXing 依赖声明，理由为未通过 SDK 准入。已移除该声明及引用，没有安装依赖。具体隔离验证提案见 android-qr-review.json；须确认仅限隔离验证的例外后再准备编码器，不能将其直接标成 approved。
 
 ## SDK 卡片与十二问
 
 | 项目 | 候选选择与待验收项 |
 | --- | --- |
 | 需求/降级 | 视频 P0，语音和媒体分享 P1；失败保留封面/文字输入，显示具体失败；不模拟成功 |
-| 维护者 | Expo 官方视频库；Apple 官方 Speech/UIKit/Photos；本仓库维护模块；微信仅预留 owned bridge |
+| 维护者 | Expo 官方视频库；Apple Speech/UIKit/Photos 与 Android SpeechRecognizer/ClipboardManager/MediaStore；本仓库维护模块；微信仅预留 owned bridge |
 | 维护/许可证 | Expo 候选 57.0.2 来自当前已锁 Expo 57.0.10 兼容表；官方下载文档当前示例为 57.0.5，未擅自升级。安装前复核完整许可证、安全更新和七天隔离期 |
-| OS/CPU | iOS podspec 最低 16.4，与主包目标复核后真机验证 arm64；Android 仍待实现与验证 |
-| Expo/New Architecture | 使用 Expo Modules API；源码契约通过本地 TS 检查不等于 Swift/Release 兼容；待 clean CNG 和 Archive |
+| OS/CPU | iOS podspec 最低 16.4，与主包目标复核后真机验证 arm64；Android 原生候选最低 API 29，需与隔离 Expo 工程的实际下限复核；两端均无编译或真机证据 |
+| Expo/New Architecture | 使用 Expo Modules API；源码契约通过本地 TS 检查不等于 Swift/Release 兼容；两端插件内存 introspection 通过；完整 clean CNG、Kotlin/Swift 编译和 Archive 待验收 |
 | CNG | 自有 config plugins 声明麦克风、语音识别、只写相册；不手改生成目录 |
 | 标识/权限 | 无新增生产 AppID、scheme 或 Universal Link；独立测试标识和签名未创建。微信注册缺失 |
 | 初始化/隐私 | 语音和相册只在明确操作时请求；没有启动时录音或读取相册。系统识别联网披露已写；正式隐私文本仍须同步审查 |
@@ -35,7 +37,7 @@
 - [Expo Video](https://docs.expo.dev/versions/latest/sdk/video/)
 - [Expo Modules API](https://docs.expo.dev/modules/module-api/)
 - [Apple live speech](https://developer.apple.com/documentation/speech/recognizing-speech-in-live-audio)
-- [Android SpeechRecognizer（后续实现）](https://developer.android.com/reference/android/speech/SpeechRecognizer)
+- [Android SpeechRecognizer](https://developer.android.com/reference/android/speech/SpeechRecognizer)
 - [Apple Universal Links](https://developer.apple.com/documentation/Xcode/allowing-apps-and-websites-to-link-to-your-content)
 - [微信 iOS 接入指南（配置和官方 SDK 待核对）](https://developers.weixin.qq.com/doc/oplatform/Mobile_App/Access_Guide/iOS.html)
 
@@ -49,12 +51,23 @@
 
 ## 真机验收顺序
 
-1. 先建立隔离 iOS 视频验证工程，固定依赖/锁文件并核对 clean CNG。构建须单独获得用户授权。
+1. 先建立隔离双端视频验证工程，固定依赖/锁文件并核对 clean CNG。构建须单独获得用户授权。
 2. 连续 30 条视频，当前/前后项资源窗口、离屏/后台/锁屏/来电暂停、弱网失败重试、首帧/峰值内存/发热/蜂窝流量。
 3. 在第二个可回滚阶段加入语音模块，中文识别、先拒绝后设置授权、权限弹窗、重复点击、说话时退出、60 秒超时、后台无录音。输入内容必须可编辑且不自动发送。
 4. 配置已验证公开落地页，测复制、扫码和 add-only 保存海报；仅在系统保存成功时显示已保存。
-5. 微信配置与 SDK 原生桥补齐后独立验证；之后按 registry 升级准入。Android 另做等价实现与证据。
+5. 微信配置与 SDK 原生桥补齐后独立验证；之后按 registry 升级准入。Android 语音/复制源码已补；海报先完成二维码依赖审查，两端各自收集真机证据。
 6. 主包只能在完成准入，或另有获批准的限时 ADR 例外后启用。新原生能力必须用新二进制，不得 OTA 伪接入。
+
+## Android 后续检查（2026-10-07）
+
+- 检查点：checkpoint/android-media-20261007-f00cfc1d6，基线 f00cfc1d659c905fe9d62883005bcea3e98f20db。
+- 主包/候选契约 TypeScript 与变更代码 lint 通过；共享回归 7 套共 105 项通过；两端权限插件 introspection 2 项通过。它们不编译 Kotlin/Swift，也不证明手机运行正常。
+- 主包默认 runtime 仍为 null；未改主包 app config、依赖、锁文件、签名、EAS 配置，未发 OTA。既有手机安装没有被替换。
+- 后续真机重点：Android 最低支持版本、中低端机及目标国产厂商的中文语音服务、首次授权/拒绝/设置返回、Home/锁屏/来电、最终回调迟到、TalkBack；视频 30 条滑动的资源窗口、声音焦点和弱网。没有服务时明确失败，不安装系统服务或暗中更换供应商。
+- 海报辅助类未连接二维码渲染；相册写入开始后的取消、磁盘空间不足、保存后扫码仍须验证。
+- Android 原生调用用包名中的 .spike. 限制隔离用途。main admission 时须独立审查，不删除守卫来跳过准入。
+- [Android 剪贴板](https://developer.android.com/develop/ui/views/touch-and-input/copy-paste)
+- [Android MediaStore](https://developer.android.google.cn/training/data-storage/shared/media?hl=en)
 
 ## 基线
 
