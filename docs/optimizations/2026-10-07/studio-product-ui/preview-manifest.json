@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "89da7028bbd57c8ff01a747e2ebe0bcea85b538b",
+  "kind": "local DOM preview with synthetic service boundaries; not a device build",
+  "files": [
+    {
+      "file": "studio-products-375.jpg",
+      "bytes": 23677,
+      "sha256": "497342c6e868cc02dc6ea859f13b5c5932d11e9c9b6d49d2fd7d1ea9d07a3005"
+    },
+    {
+      "file": "studio-drafts-375.jpg",
+      "bytes": 13583,
+      "sha256": "009dba1724c7aac7ab8feb3132deb6aba6e74639dae46fa66637b235177d8c8c"
+    },
+    {
+      "file": "studio-320-font200.jpg",
+      "bytes": 28372,
+      "sha256": "ac285b2a7dc9fbc1f6cced278d33b499f5ccbe79482481bf5f99fa98be90343d"
+    },
+    {
+      "file": "product-detail-375.jpg",
+      "bytes": 26156,
+      "sha256": "fba2822258fa698debe388e25fdbc5c5e71a11c23198dd9f986a1fd7eb204e2f"
+    },
+    {
+      "file": "product-detail-430.jpg",
+      "bytes": 29346,
+      "sha256": "3670af4c367b489e1d54429b57c4bbcac6bbf3faab97d181bb54b355f607e79a"
+    },
+    {
+      "file": "product-detail-320-font200.jpg",
+      "bytes": 38227,
+      "sha256": "f8b18a8b4a44c7c003a9ee5abb7bad7c7502c221c4b73ef6fc07c28babf47903"
+    }
+  ]
+}
