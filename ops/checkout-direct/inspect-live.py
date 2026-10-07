@@ -42,4 +42,3 @@ if __name__=='__main__':
     try:main()
     except Exception as error:
         print(json.dumps({'status':'read-failed','code':str(error) if isinstance(error,RuntimeError) else type(error).__name__,'serviceChanged':False}),file=sys.stderr);sys.exit(1)
-

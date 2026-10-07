@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "b2bd23b63d8a61b353dfb7c90852cec405f25181",
+  "archiveSha256": "d872c7d5a1c5954c9c5ed4f029f7c1bbed96721a5c8d9cfb9c2a9261b8f5c6fb",
+  "archiveBytes": 67681,
+  "inputSha256": "3b426fc91332dd4f77ca8414e22e557451f7a3de8aa0dbafa3f0812633ca284c",
+  "patches": [
+    "server/context/commerce.ts",
+    "server/storage/postgres/commerce-repository.ts",
+    "server/bootstrap.mjs"
+  ],
+  "parentImage": "sha256:99fd3afdf5fe15a91d35dd9fe2a25240a9161d60a1c4aa3cb86e53561d73d6a7",
+  "unit": "ido-checkout-image-b2bd23b63d8a",
+  "receipt": "/var/tmp/ido-checkout-image-b2bd23b63d8a/receipt.json",
+  "serverExecuted": false,
+  "serverDeploymentPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

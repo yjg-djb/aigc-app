@@ -1,0 +1,22 @@
+{
+  "archiveSha256": "d872c7d5a1c5954c9c5ed4f029f7c1bbed96721a5c8d9cfb9c2a9261b8f5c6fb",
+  "archiveBytes": 67681,
+  "sourceCommit": "b2bd23b63d8a61b353dfb7c90852cec405f25181",
+  "sealedSourceVerification": {
+    "status": "checkout-image-source-verified",
+    "sourceCommit": "b2bd23b63d8a61b353dfb7c90852cec405f25181",
+    "contract": "commerce-checkout-v2",
+    "purchaseManifestSha256": "331ef1edc66a18c433b32410486f6bdacc910663bf11df1babffb39fbf442947",
+    "serverFiles": 536,
+    "patchedServerFiles": 3,
+    "databaseWrites": 0,
+    "paymentCalled": false
+  },
+  "changedSourceRejected": true,
+  "archiveValidated": true,
+  "shellSyntaxValidated": true,
+  "imageBuilderTests": 6,
+  "actualParentImageBuild": "pending on target host; exact parent image unavailable locally",
+  "deploymentExecuted": false,
+  "realPaymentTested": false
+}
