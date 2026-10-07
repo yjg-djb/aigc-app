@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "be1f0a364cf600b7609cbb2e7c7ee59a60878f0e",
+  "kind": "Local DOM preview with synthetic cart data; not device or release evidence",
+  "files": [
+    {
+      "file": "cart-375.jpg",
+      "bytes": 19202,
+      "sha256": "f099de3b57e34127447f1a32170f893837536c2425b9a0e89e8091878893a346"
+    },
+    {
+      "file": "cart-swipe-375.jpg",
+      "bytes": 18848,
+      "sha256": "753ae143eae18673db92fb96fe8d82620747119221cbfbc3c5246af3b5995d2a"
+    },
+    {
+      "file": "cart-320-font200.jpg",
+      "bytes": 37981,
+      "sha256": "4fbb0a3badc3d30676c3b415eb42ca6892d2d4fa14a9c42ad56712107a185f5f"
+    },
+    {
+      "file": "cart-mixed-430.jpg",
+      "bytes": 28064,
+      "sha256": "cbdf6eb13f1cb74cd777c9412c3c81f48f90148806778c29f715112c3cecc80c"
+    }
+  ]
+}
