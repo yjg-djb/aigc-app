@@ -1,0 +1,11 @@
+# Checkout v2 service switch
+
+The server built and verified image `c06a7158e693b88e07ea7bed5cf8cb2438927f0462fe6ad19aa4bb810d20165c` from source `f99aaf3d9ce4cf4e04933289ff167bb4a092f05f`. The observed proof includes complete module loading, isolated HTTP startup and graceful shutdown. It is not live-deployment or payment evidence. See checkout-image-v2-observed.json.
+
+This switch uses a fresh `checkout-direct-switch-20261007-v2` operation and runtime `checkout-direct-20261007-v2`. The failed v1 operation, staged files and image remain untouched. Before closing admission, the controller verifies v1's immutable failure, scope and recovered-old records, rejects a conflicting final outcome, and independently checks the current old service's health, resources and idle state. The initial/root deployment journal and trust anchor remain unchanged.
+
+The existing reviewed controller still enforces the shared deployment lock, exact parent files, old/new source proofs, inherited image configuration, TLS startup preflight, guarded service-user journal transition, atomic drop-in changes, one forward start and at most one recovery start. The new image proof must include the bootstrap checks. No database migration, data restore, payment call or mobile build is included. Runtime changes are limited to the API image and bound public paths; the other images, launchers, environment, schema and volumes remain those already deployed.
+
+Validation: 15 Linux fixture tests passed, including the actual public release readers, actual non-root journal transition, lock conflicts, partial selection/reversal, all 90 parent-file mutation cases, consumed-attempt separation and prior-recovery record checks. Docker/systemd/HTTP/SQL service effects are explicit fixtures in local controller tests; no actual server deployment is claimed.
+
+Only `checkout-service-live` with `checkoutContract=commerce-checkout-v2` and `admissionOpen=true` confirms this script's success. `checkout-restored-old` means recovery succeeded but the fix is not live. Do not rerun either consumed switch. The public readiness check and authenticated device checkout/payment acceptance remain required after the operator returns the final output.

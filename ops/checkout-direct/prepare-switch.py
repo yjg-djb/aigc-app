@@ -51,14 +51,16 @@ def assemble(commit,old):
     require(sha(old['ai-deployment-manifest.json'])==D.PARENT)
     expected=D.derive(old.__getitem__)
     files['deployment-common.py']=old['operations/deployment-common.py']
-    packed=blob(commit,'deliverables/checkout-direct-20261007/checkout-server-fix.tar.gz')
-    require(sha(packed)=='d872c7d5a1c5954c9c5ed4f029f7c1bbed96721a5c8d9cfb9c2a9261b8f5c6fb')
+    packed=blob(commit,'deliverables/checkout-direct-20261007-v2/checkout-server-fix-v2.tar.gz')
+    require(sha(packed)=='e192a12c7147639c8ad2a0cc5f3be0be62175020285a66883e555d464e1ce957')
     with tarfile.open(fileobj=io.BytesIO(packed),mode='r:gz') as archive:
         inputs=json.loads(archive.extractfile('context/inputs.json').read())
+    require(inputs['sourceCommit'] == D.SOURCE and inputs['parentImage'] == D.OLD_IMAGE)
     value=dict(files={n:base64.b64encode(b).decode() for n,b in files.items()},
         pins={n:sha(b) for n,b in files.items()},runtimeManifestSha256=sha(expected['ai-deployment-manifest.json']),
         imageInputs=inputs,
         imageProof=dict(status='checkout-image-source-verified',sourceCommit=D.SOURCE,contract='commerce-checkout-v2',
+            bootstrap=dict(moduleGraph=True,httpStartup=True,gracefulShutdown=True,profile='isolated-development',externalNetwork=False,database=False,payment=False),
             purchaseManifestSha256=inputs['purchaseManifestSha256'],serverFiles=536,patchedServerFiles=3,databaseWrites=0,paymentCalled=False),
         parentProof=dict(status='purchase-image-source-verified',roles=['api','purchase-maintenance'],
             serverFiles=536,maintenanceFiles=12,manifestSha256='348f97e6301d686511abb7f90cae0ccaf59ade13a88c92c5678712b3da9345b0',
@@ -79,13 +81,13 @@ def export(commit,old,destination):
     raw,expected,value=assemble(commit,old)
     packed=gzip.compress(raw,mtime=0)
     unit='ido-checkout-switch-'+commit[:12]
-    command=f'''# 上传 checkout-server-switch.py.gz 到 /home/ecs-user/。本段只执行一次。
+    command=f'''# 上传 checkout-server-switch-v2.py.gz 到 /home/ecs-user/。本段只执行一次。
 # 会短暂停止并启动应用服务；校验失败时尝试恢复原版本。保留数据，不发起支付。
 sudo -n python3 -I -B - <<'IDO_CHECKOUT_SWITCH'
 import gzip,hashlib,json,os,socket,stat,subprocess
 from pathlib import Path
 if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
-fd=os.open('/home/ecs-user/checkout-server-switch.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+fd=os.open('/home/ecs-user/checkout-server-switch-v2.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
 try:
     meta=os.fstat(fd)
     if not stat.S_ISREG(meta.st_mode) or meta.st_size!={len(packed)}:raise SystemExit('STOP: incomplete upload')
@@ -112,13 +114,13 @@ IDO_CHECKOUT_SWITCH
     progress=f'''sudo -n systemctl show {unit}.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
 sudo -n tail -n 15 /var/tmp/{unit}/progress.log
 '''
-    report=dict(controllerCommit=commit,imageSourceCommit='b2bd23b63d8a61b353dfb7c90852cec405f25181',
+    report=dict(controllerCommit=commit,imageSourceCommit=value['imageInputs']['sourceCommit'],
         archiveSha256=sha(packed),archiveBytes=len(packed),scriptSha256=sha(raw),bundleSha256=sha(canonical(value)),
         runtimeManifestSha256=sha(expected['ai-deployment-manifest.json']),
         runtimeTemplateSha256=sha(expected['runtime/linux-runtime-template.json']),unit=unit,
         servicesChanged=False,remoteExecutionPending=True,mobileBuilds=0,paymentTested=False)
-    assets={'checkout-server-switch.py.gz':packed,'05-切换服务器修复版.txt':command.encode(),
-        '06-查看切换结果.txt':progress.encode(),'switch-handoff.json':json.dumps(report,indent=2).encode()}
+    assets={'checkout-server-switch-v2.py.gz':packed,'10-切换服务器修正版.txt':command.encode(),
+        '11-查看修正版切换结果.txt':progress.encode(),'switch-handoff.json':json.dumps(report,indent=2).encode()}
     destination=Path(destination);destination.mkdir(parents=True,exist_ok=True)
     for n,b in assets.items():
         path=destination/n;require(not path.exists() or path.read_bytes()==b);path.write_bytes(b)

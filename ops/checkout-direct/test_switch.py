@@ -29,6 +29,11 @@ expected=D.derive(old.__getitem__)
 sources={n:(ROOT/'ops'/n).read_bytes() for n in E.LIBRARIES}
 
 class DeriveTests(unittest.TestCase):
+    def test_new_image_and_attempt_cannot_reuse_failed_delivery(self):
+        self.assertNotEqual(S.FOLDER,S.PREVIOUS)
+        self.assertNotEqual(D.IMAGE,S.PREVIOUS_IMAGE)
+        self.assertEqual(D.SOURCE,'f99aaf3d9ce4cf4e04933289ff167bb4a092f05f')
+
     def test_only_api_and_owned_paths_change(self):
         before=json.loads(old['runtime/linux-runtime-template.json'])
         after=json.loads(expected['runtime/linux-runtime-template.json'].replace(D.AFTER.encode(),D.BEFORE.encode()))
@@ -38,7 +43,7 @@ class DeriveTests(unittest.TestCase):
         for n,b in old.items():
             if n.startswith(('management-web/','release/')):self.assertEqual(expected[n],b)
         self.assertEqual(len(expected),90)
-        self.assertIn(b"'checkout-direct-20261007-v1'",expected['runtime/linux-release.py'])
+        self.assertIn(b"'checkout-direct-20261007-v2'",expected['runtime/linux-release.py'])
 
     def test_every_changed_parent_file_is_rejected(self):
         for name in old:
@@ -214,6 +219,35 @@ class ActualCompositionTests(unittest.TestCase):
             path.write_bytes(D.canonical({**self.progress,'revision':290}))
             with self.assertRaisesRegex(ValueError,'LEASE_CHANGED'):h.lease()
         finally:path.write_bytes(original);path.chmod(0o600)
+
+    def previous_records(self):
+        folder=self.C.PRIVATE/S.PREVIOUS;folder.mkdir(mode=0o700,exist_ok=True)
+        values={'recovered-old':dict(runtime='before',manifestSha256=D.PARENT,servicesHealthy=True,
+                admissionOpen=True,databaseWrites=0,mobileBuilds=0,paymentTested=False),
+            'failure':dict(phase='start-new',code='AI_DEPLOY_COMMAND_FAILED',automaticRetry=False),
+            'intent':dict(scope=dict(operation=S.PREVIOUS,beforeManifest=D.PARENT,beforeImage=D.OLD_IMAGE,afterImage=S.PREVIOUS_IMAGE))}
+        for name,value in values.items():self.C.write_new(folder/(name+'.json'),D.canonical(value),0o400)
+        return folder
+
+    def test_previous_failure_must_be_fully_recovered_and_records_unchanged(self):
+        self.state();h=self.host();folder=self.previous_records()
+        self.assertTrue(h.verify_previous_recovery())
+        paths=['recovered-old.json','failure.json','intent.json']
+        before={name:(folder/name).read_bytes() for name in paths}
+        for name in paths:
+            path=folder/name
+            try:
+                path.write_bytes(b'{}');path.chmod(0o400)
+                with self.subTest(name=name),self.assertRaises((ValueError,KeyError)):
+                    h.verify_previous_recovery()
+            finally:path.write_bytes(before[name]);path.chmod(0o400)
+        path=folder/'recovery-required.json'
+        try:
+            path.write_bytes(b'{}');path.chmod(0o400)
+            with self.assertRaisesRegex(ValueError,'PREVIOUS_OUTCOME_CHANGED'):h.verify_previous_recovery()
+        finally:path.unlink()
+        self.assertEqual({name:(folder/name).read_bytes() for name in paths},before)
+        self.assertTrue(h.verify_previous_recovery())
 
     def test_partial_unit_selection_rolls_back_both_files(self):
         # Actual CAS/filesystem algorithm, synthetic unit content and systemd responses.

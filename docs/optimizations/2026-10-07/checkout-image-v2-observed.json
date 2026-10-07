@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-07",
+  "kind": "user-provided-server-build-output",
+  "evidence": [
+    {
+      "file": "codex-clipboard-a08b5516-2c1d-49d2-a7a2-85ba3e4e7693.png",
+      "sha256": "5f0b460a09e4905a050cdf91f5b2026a018b3be236a0afd26ae8efb08e2ed4af"
+    },
+    {
+      "file": "codex-clipboard-6982ea00-61d2-4831-8ed0-71ac40ee57ff.png",
+      "sha256": "dca40e66e6fcb236b94b041c2608bf972b96dc1504516307a412593f4209d4f8"
+    }
+  ],
+  "unit": "ido-checkout-image-f99aaf3d9ce4.service",
+  "result": "success",
+  "exitStatus": 0,
+  "activeState": "inactive",
+  "subState": "dead",
+  "image": "sha256:c06a7158e693b88e07ea7bed5cf8cb2438927f0462fe6ad19aa4bb810d20165c",
+  "parentImage": "sha256:99fd3afdf5fe15a91d35dd9fe2a25240a9161d60a1c4aa3cb86e53561d73d6a7",
+  "proof": {
+    "bootstrap": {
+      "moduleGraph": true,
+      "httpStartup": true,
+      "gracefulShutdown": true,
+      "profile": "isolated-development",
+      "externalNetwork": false,
+      "database": false,
+      "payment": false
+    },
+    "status": "checkout-image-source-verified",
+    "sourceCommit": "f99aaf3d9ce4cf4e04933289ff167bb4a092f05f",
+    "contract": "commerce-checkout-v2",
+    "purchaseManifestSha256": "ee4a57ff417292a601b1731a57851e64e0b58c3c9c78baacb305a012b18edbd1",
+    "serverFiles": 536,
+    "patchedServerFiles": 3,
+    "databaseWrites": 0,
+    "paymentCalled": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/purchase-edge-repair-20261006-v1",
+    "manifestSha256": "50823ab84ffb1b6ab7701294303d164896aafe39283fb74524ad17d314dc781b",
+    "templateSha256": "b1b3b73a4ce04ef6ab748fbbe0426094c36f7e8b6348b74b392475229c27ac3a",
+    "verifiedFiles": 89
+  },
+  "status": "checkout-image-built-not-deployed",
+  "imagesBuilt": 1,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

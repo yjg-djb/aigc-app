@@ -6,12 +6,12 @@ import json
 from pathlib import PurePosixPath
 
 BEFORE = '/srv/ido-mobile-candidate-v1/purchase-edge-repair-20261006-v1'
-AFTER = '/srv/ido-mobile-candidate-v1/checkout-direct-20261007-v1'
+AFTER = '/srv/ido-mobile-candidate-v1/checkout-direct-20261007-v2'
 PARENT = '50823ab84ffb1b6ab7701294303d164896aafe39283fb74524ad17d314dc781b'
 OLD_TEMPLATE = 'b1b3b73a4ce04ef6ab748fbbe0426094c36f7e8b6348b74b392475229c27ac3a'
-IMAGE = 'sha256:2394a198337dce18898ffb5aa3deb38f9967538c96aa7f93f3f6d94631e61f21'
+IMAGE = 'sha256:c06a7158e693b88e07ea7bed5cf8cb2438927f0462fe6ad19aa4bb810d20165c'
 OLD_IMAGE = 'sha256:99fd3afdf5fe15a91d35dd9fe2a25240a9161d60a1c4aa3cb86e53561d73d6a7'
-SOURCE = 'b2bd23b63d8a61b353dfb7c90852cec405f25181'
+SOURCE = 'f99aaf3d9ce4cf4e04933289ff167bb4a092f05f'
 ID = '34bcd68236c945dcaa6c181b1d505867'
 AUTHORITY = '646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946'
 OLD_AUTHORITY = '9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6'

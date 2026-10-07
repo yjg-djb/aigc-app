@@ -12,7 +12,9 @@ import ssl
 import stat
 import types
 
-FOLDER = 'checkout-direct-switch-20261007-v1'
+FOLDER = 'checkout-direct-switch-20261007-v2'
+PREVIOUS = 'checkout-direct-switch-20261007-v1'
+PREVIOUS_IMAGE = 'sha256:2394a198337dce18898ffb5aa3deb38f9967538c96aa7f93f3f6d94631e61f21'
 IDENTITY_SQL = """SELECT json_build_object('database',current_database(),
  'systemIdentifier',(SELECT system_identifier::text FROM pg_control_system()),
  'databaseOid',(SELECT oid::text FROM pg_database WHERE datname=current_database()),
@@ -43,7 +45,7 @@ def host_class(base, D, expected, sources, C, image_check, tls_program):
     for key, value in dict(BEFORE=D.BEFORE, AFTER=D.AFTER, OLD_TEMPLATE=D.OLD_TEMPLATE,
             NEW_TEMPLATE=template, OLD_MANIFEST=D.PARENT, NEW_MANIFEST=manifest).items():
         setattr(base, key, value)
-    plan = dict(operation=FOLDER, beforeManifest=D.PARENT, afterManifest=manifest,
+    plan = dict(operation=FOLDER, recoveredPreviousOperation=PREVIOUS, beforeManifest=D.PARENT, afterManifest=manifest,
         beforeImage=D.OLD_IMAGE, afterImage=D.IMAGE, sourceCommit=D.SOURCE,
         schemaChanges=0, databaseWrites=0, paidCalls=0, mobileBuilds=0,
         forwardStarts=1, recoveryStarts=1, windowSeconds=3600, automaticDatabaseRestore=False)
@@ -167,9 +169,29 @@ def host_class(base, D, expected, sources, C, image_check, tls_program):
             require(D.canonical(pending) == b'{"pendingIntents":0}', 'CHECKOUT_GENERATION_BUSY')
             return True
 
+        def verify_previous_recovery(self):
+            self.lease()
+            previous = C.PRIVATE / PREVIOUS
+            C.directory(previous)
+            expected_recovery = dict(runtime='before', manifestSha256=D.PARENT, servicesHealthy=True,
+                admissionOpen=True, databaseWrites=0, mobileBuilds=0, paymentTested=False)
+            require(D.canonical(json.loads(C.read(previous/'recovered-old.json', mode=0o400))) ==
+                    D.canonical(expected_recovery), 'CHECKOUT_PREVIOUS_RECOVERY_UNCONFIRMED')
+            require(json.loads(C.read(previous/'failure.json', mode=0o400)) ==
+                    dict(phase='start-new', code='AI_DEPLOY_COMMAND_FAILED', automaticRetry=False),
+                    'CHECKOUT_PREVIOUS_FAILURE_CHANGED')
+            scope = json.loads(C.read(previous/'intent.json', mode=0o400))['scope']
+            require(scope['operation'] == PREVIOUS and scope['beforeManifest'] == D.PARENT
+                    and scope['beforeImage'] == D.OLD_IMAGE and scope['afterImage'] == PREVIOUS_IMAGE,
+                    'CHECKOUT_PREVIOUS_SCOPE_CHANGED')
+            require(all(not (previous/name).exists() and not (previous/name).is_symlink()
+                    for name in ('complete.json', 'recovery-required.json')), 'CHECKOUT_PREVIOUS_OUTCOME_CHANGED')
+            return True
+
         def check(self):
             self.lease()
             self.verify_delivery()
+            self.verify_previous_recovery()
             require(not self.folder.exists() and not self.folder.is_symlink(), 'CHECKOUT_SWITCH_ALREADY_CLAIMED')
             require(self.selected() == 'before' and self.health.verify_ready('before', True) is True)
             self.verify_release_inputs()
