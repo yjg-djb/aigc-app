@@ -83,9 +83,9 @@ INSERT INTO content_publication_events(id,creation_id,actor_role,action,from_sta
  '撤回本次商品介绍视频','{version}:withdraw','{m["files"][0]["sha256"]}');
 COMMIT;
 """
-(HERE/"import.sql").write_text(sql,encoding="utf-8")
-(HERE/"withdraw.sql").write_text(rollback,encoding="utf-8")
-m["importSha256"]=sha(sql.encode())
-m["withdrawSha256"]=sha(rollback.encode())
-(HERE/"manifest.json").write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+(HERE/"import.sql").write_bytes(sql.encode("utf-8"))
+(HERE/"withdraw.sql").write_bytes(rollback.encode("utf-8"))
+m["importSha256"]=sha((HERE/"import.sql").read_bytes())
+m["withdrawSha256"]=sha((HERE/"withdraw.sql").read_bytes())
+(HERE/"manifest.json").write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n",encoding="utf-8",newline="\n")
 print(json.dumps({"creationId":ids["creation"],"videoUrl":m["videoUrl"]}))

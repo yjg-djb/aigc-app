@@ -12,3 +12,10 @@ ops/media-repair/*.py text eol=lf
 ops/media-repair/*.mjs text eol=lf
 docs/parallel/2026-09-16/B41-mobile-upload-manifest.json text eol=lf
 scripts/probe-designer-signer-linux.mjs text eol=lf
+
+# Product video delivery digests cover exact archived bytes.
+ops/product-video/*.py text eol=lf
+ops/product-video/*.sql text eol=lf
+ops/product-video/*.json text eol=lf
+ops/product-video/delivery/*.txt text eol=lf
+ops/product-video/delivery/*.json text eol=lf

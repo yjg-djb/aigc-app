@@ -8,7 +8,7 @@ VERSION="product-video-20261007-v1"
 ROOT=Path("/srv/ido-mobile-candidate-v1/static/product-videos-v1")
 CONF=Path("/etc/nginx/ido-mobile-candidate/experience-20260916-v1.conf")
 BACKUP=Path("/var/backups/ido-product-video-20261007-v1")
-ARCHIVE=Path("/home/ecs-user/product-video-20261007-v1.zip")
+ARCHIVE=Path("/home/ecs-user/product-video-20261007-v2.zip")
 ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LANG":"C.UTF-8","LC_ALL":"C.UTF-8"}
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 def need(value,code):
@@ -67,10 +67,9 @@ def verify_feed(m):
  need(item["kind"]=="video" and item["video_url"]==m["videoUrl"] and item["related_product_ids"]==[m["productId"]],"PUBLIC_VIDEO_INVALID")
  status,_,raw=request("/mobile-candidate/app-api/api/content/feed?limit=20",500000)
  need(status==200 and any(item["id"]==m["ids"]["creation"] for item in json.loads(raw)["items"]),"FEED_VIDEO_MISSING")
-def main():
- parser=argparse.ArgumentParser();parser.add_argument("--archive-sha256",required=True);args=parser.parse_args()
- need(os.geteuid()==0 and socket.gethostname().split(".")[0]=="ido-staging-app-01","WRONG_HOST")
- raw=read(ARCHIVE,10_000_000);need(sha(raw)==args.archive_sha256,"ARCHIVE_DIGEST_MISMATCH")
+def validate_archive(raw,expected_sha256):
+ """Pure byte-level validation shared by local packaging and the server installer."""
+ need(len(raw)<=10_000_000 and sha(raw)==expected_sha256,"ARCHIVE_DIGEST_MISMATCH")
  import io
  with zipfile.ZipFile(io.BytesIO(raw)) as z:
   names=["manifest.json","import.sql","withdraw.sql","deploy.py","ski-black-intro-v1.mp4","ski-black-intro-v1.jpg"]
@@ -82,6 +81,13 @@ def main():
  for item in m["files"]:
   need(item["name"] in names and sha(payload[item["name"]])==item["sha256"] and len(payload[item["name"]])==item["bytes"],"MEDIA_DIGEST_MISMATCH")
  need(len(m["files"])==2,"MEDIA_COUNT")
+ return m,payload
+
+def main():
+ parser=argparse.ArgumentParser();parser.add_argument("--archive-sha256",required=True);args=parser.parse_args()
+ need(os.geteuid()==0 and socket.gethostname().split(".")[0]=="ido-staging-app-01","WRONG_HOST")
+ raw=read(ARCHIVE,10_000_000)
+ m,payload=validate_archive(raw,args.archive_sha256)
  for parent in [ROOT.parent,CONF.parent,BACKUP.parent]:
   info=parent.stat()
   need(parent.is_dir() and parent.resolve()==parent and info.st_uid==0 and not info.st_mode&0o022,"PARENT_INVALID")

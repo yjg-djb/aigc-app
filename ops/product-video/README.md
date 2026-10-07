@@ -12,10 +12,19 @@
 - **尚未上传服务器，首页尚未发布此条视频。** 没有服务器连接，按用户之前确认的方式交付文件与终端命令。
 - 当前已安装 APP 未启用候选原生播放器；导入数据不等于旧包可播放。原生准入、新包与双端真机验收仍按已有媒体接入流程处理，本次未构建安装包。
 
+## v2 打包修复
+
+旧 v1 归档已停用，仅保留用于回归复现。用户执行 v1 后出现 SQL_DIGEST_MISMATCH，错误发生在任何数据库命令、nginx 修改或静态文件写入之前。
+原因是 Windows write_text 将 SQL 换行变成 CRLF，而 manifest 记录了内存中 LF 文本的摘要。
+v2 固定 SQL 为 UTF-8/LF 字节、对实际落盘字节取摘要，并在发布归档前调用服务器同一个 validate_archive 校验函数。服务器仍对原始字节严格校验，没有跳过或放宽检查。
+新增 10 项归档回归覆盖旧包复现、准备阶段真实落盘、v2 成品包、换行/SQL/视频篡改拒绝、未知条目拒绝、错误在服务端命令前停止及打包阶段拒绝坏源码。
+内容 ID、商品关联、视频及 SQL 语义保持不变；只是交付文件改名为 v2，服务器素材地址与备份目录继续使用原 v1 内容标识。
+本次只修复本地交付材料，尚未重新部署服务器。
+
 ## 交付操作
 
-1. 把 delivery/product-video-20261007-v1.zip **作为文件上传**到 ido-staging-app-01 的 /home/ecs-user/。不要把压缩包或 Python 源码粘贴到命令行。
-2. 打开 delivery/服务器执行命令.txt，整段复制到该服务器终端执行。
+1. 把 delivery/product-video-20261007-v2.zip **作为文件上传**到 ido-staging-app-01 的 /home/ecs-user/。不要把压缩包或 Python 源码粘贴到命令行。
+2. 打开 delivery/服务器执行命令-v2.txt，整段复制到该服务器终端执行。
 3. 安装器核对包摘要、目标主机/数据库、商品和展示身份，先事务演练回滚；新增两个静态媒体文件，nginx 配置备份后平滑重载，校验完整内容和 HTTP Range；最后提交 1 条新视频 + 2 条素材 + 1 条发布事件，并检查首页和详情关联。
 4. 成功结果为 status=deployed。若失败，不直接重跑；读取 /var/backups/ido-product-video-20261007-v1/receipt.json 定位阶段。已成功的同包重复运行仅核对，不重复插入。
 5. 导入后本地可执行 node ops/product-video/verify-public.mjs，匿名核对首页、详情、媒体摘要与分段读取。
@@ -32,4 +41,5 @@ withdraw.sql 只允许固定数据库中本次内容仍为 published/version 1 �
 render.py --ffmpeg <现有FFmpeg可执行文件>：从 public/experience-catalog-v1/ski-04.png 渲染；已有同名成片时拒绝覆盖。
 prepare.py：固定商品关联并准备 SQL。
 rehearse.mjs：仅连接已知本地验证容器端口 127.0.0.1:56437，在随机新数据库执行后清理。运行者负责恢复原容器状态。
-package.py：验证媒体摘要、faststart 和演练证据，生成固定时间戳归档及带摘要的服务器命令。
+package.py：验证实际 SQL/媒体字节摘要、faststart、演练证据，并调用服务器同一归档校验函数；全部通过后才生成 v2 归档及带摘要的服务器命令。
+test_delivery.py：10 项包校验回归，无网络与服务端命令。

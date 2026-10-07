@@ -1,0 +1,17 @@
+# 先将 product-video-20261007-v2.zip 作为文件上传到 /home/ecs-user/。
+# 在 ido-staging-app-01 执行整段。新增 1 条首页视频，平滑重载 nginx；不构建 APP。
+sudo -n python3 -I -B - <<'IDO_PRODUCT_VIDEO'
+import hashlib, io, os, stat, sys, zipfile
+path='/home/ecs-user/product-video-20261007-v2.zip'
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    info=os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_size>10000000: raise SystemExit('上传文件无效')
+    with os.fdopen(fd,'rb',closefd=False) as stream: raw=stream.read(10000001)
+finally: os.close(fd)
+if hashlib.sha256(raw).hexdigest()!='e807b2ad34bba9aa8a2d4550d14522066db666bb226dc2f2737c6b437e574921': raise SystemExit('上传文件不完整或版本不一致')
+with zipfile.ZipFile(io.BytesIO(raw)) as z: source=z.read('deploy.py')
+if hashlib.sha256(source).hexdigest()!='5c1695f5cc4500e635ff92777a73ae4309719cea439f6d6c1e0b7f8729c4ac36': raise SystemExit('执行脚本版本不一致')
+sys.argv=['deploy.py','--archive-sha256','e807b2ad34bba9aa8a2d4550d14522066db666bb226dc2f2737c6b437e574921']
+exec(compile(source,'deploy.py','exec'),{'__name__':'__main__'})
+IDO_PRODUCT_VIDEO

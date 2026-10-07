@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-07",
+  "status": "fixed-locally-awaiting-user-upload",
+  "observedFailure": "SQL_DIGEST_MISMATCH",
+  "rootCause": "Windows text write converted LF to CRLF, but manifest hashed the original LF string.",
+  "priorArchiveSha256": "8ff1d21245eae81bebfb9ffac31290ddca936d3e5601a020ae78145737a076fa",
+  "failedAttemptEffects": "Stops before SQL commands, nginx changes, backup or static asset writes; confirmed against the pinned v1 installer and regression.",
+  "newArchiveSha256": "e807b2ad34bba9aa8a2d4550d14522066db666bb226dc2f2737c6b437e574921",
+  "newArchive": "product-video-20261007-v2.zip",
+  "newArchiveBytes": 1195015,
+  "validator": "Same validate_archive function in packaging and shipped deploy.py; strict raw bytes, no normalization during validation.",
+  "regressionTests": {
+    "passed": 10,
+    "failed": 0
+  },
+  "sqlUnchangedApartFromLineEndings": {
+    "import.sql": true,
+    "withdraw.sql": true
+  },
+  "mediaByteIdentical": {
+    "ski-black-intro-v1.mp4": true,
+    "ski-black-intro-v1.jpg": true
+  },
+  "postgresRehearsal": "Prior content/SQL rehearsal retained; no SQL semantic change, no database re-run this fix.",
+  "serverDeploymentVerified": false,
+  "appBuilds": 0
+}
