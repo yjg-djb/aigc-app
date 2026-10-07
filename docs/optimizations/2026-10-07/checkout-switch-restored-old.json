@@ -1,0 +1,20 @@
+{
+  "evidenceType": "user-provided-terminal-screenshot",
+  "file": "codex-clipboard-0258e450-5dff-4c7c-a537-f8607990ca65.png",
+  "sha256": "802777b37d0be8e4a1cf30840b9630fe7cf8e08057d04457979edc6c072a8176",
+  "systemd": {
+    "Result": "exit-code",
+    "ExecMainStatus": 2,
+    "ActiveState": "failed",
+    "SubState": "failed"
+  },
+  "status": "checkout-restored-old",
+  "phase": "start-new",
+  "code": "AI_DEPLOY_COMMAND_FAILED",
+  "admissionOpen": true,
+  "controllerCommit": "7fe0f3335192d0441a9d9eb4f0d89bb3502cc8cb",
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "paymentTested": false,
+  "nextEvidence": "public supervisor startup report from the failed attempt; no repeat rollout authorized by this diagnostic"
+}
