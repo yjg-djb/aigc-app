@@ -1,0 +1,21 @@
+# 将 publication-materials-server-20261008-v1.tar.gz 作为文件上传到 /home/ecs-user/，然后整段复制执行一次。
+# 只准备和验证服务器镜像，不切换服务、不修改数据库、不构建 APP。
+sudo -n bash <<'IDO_MATERIALS_IMAGE'
+set -euo pipefail
+umask 077
+test "$(hostname -s)" = 'ido-staging-app-01'
+test -f '/home/ecs-user/publication-materials-server-20261008-v1.tar.gz'
+test ! -L '/home/ecs-user/publication-materials-server-20261008-v1.tar.gz'
+printf '%s  %s\n' '8850f328e1810244d558f06bfc78d7f7dc2aa8a35b3c88c9b867bb65fd97552d' '/home/ecs-user/publication-materials-server-20261008-v1.tar.gz' | sha256sum --check -
+mkdir -m 700 '/var/tmp/ido-materials-image-7f751dc3d681'
+tar --extract --gzip --file '/home/ecs-user/publication-materials-server-20261008-v1.tar.gz' --directory '/var/tmp/ido-materials-image-7f751dc3d681' --no-same-owner --no-same-permissions
+cat > '/var/tmp/ido-materials-image-7f751dc3d681/build.sh' <<'IDO_MATERIALS_JOB'
+set -euo pipefail
+cd '/var/tmp/ido-materials-image-7f751dc3d681'
+python3 -I -B build-image.py context 4402fe94233dda56b73173767fcf0fae8015494e25e82beab8adfa4a62337604 '/var/tmp/ido-materials-image-7f751dc3d681/receipt.json'
+IDO_MATERIALS_JOB
+chmod 400 '/var/tmp/ido-materials-image-7f751dc3d681/build.sh'
+touch '/var/tmp/ido-materials-image-7f751dc3d681/progress.log'
+chmod 600 '/var/tmp/ido-materials-image-7f751dc3d681/progress.log'
+systemd-run --unit='ido-materials-image-7f751dc3d681' --property=Type=exec --property=Restart=no --property=StandardInput=null --property='StandardOutput=append:/var/tmp/ido-materials-image-7f751dc3d681/progress.log' --property='StandardError=append:/var/tmp/ido-materials-image-7f751dc3d681/progress.log' /bin/bash '/var/tmp/ido-materials-image-7f751dc3d681/build.sh'
+IDO_MATERIALS_IMAGE

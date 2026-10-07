@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-materials-image-7f751dc3d681.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 5 /var/tmp/ido-materials-image-7f751dc3d681/progress.log

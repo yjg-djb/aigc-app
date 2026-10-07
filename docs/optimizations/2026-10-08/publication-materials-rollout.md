@@ -36,4 +36,6 @@ ops/creative-materials/schema.ts 将 content_mutation_receipts 与 creative_mate
 
 ## 验证记录
 
-准备工具 10 项测试及新增 TypeScript lint 通过。交付源码启动和 PostgreSQL 端到端验证记录在后续本次交付 evidence 中；不能以此代替远程服务或真机验收。
+准备工具 10 项测试通过；实际交付源码 103 项测试（7 个文件）全部通过，其中 86 项使用本机隔离 PostgreSQL。完整入口导入、回环 HTTP 启停、TypeScript、变更文件 lint、架构门禁通过。实际压缩包与已测 payload 逐字节一致，两份终端命令通过 Bash 语法检查。
+
+测试容器已停止并自动移除。详见 publication-materials-delivery-evidence.json。上述证据不代表服务器已部署或真机验收通过。

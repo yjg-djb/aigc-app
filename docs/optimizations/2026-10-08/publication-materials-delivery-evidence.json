@@ -1,0 +1,50 @@
+{
+  "status": "local-preparation-verified-server-execution-pending",
+  "sourceCommit": "7f751dc3d6814ea4025114981e0b8dea9e6a800c",
+  "archive": "deliverables/publication-materials-20261008-v1/publication-materials-server-20261008-v1.tar.gz",
+  "archiveSha256": "8850f328e1810244d558f06bfc78d7f7dc2aa8a35b3c88c9b867bb65fd97552d",
+  "archiveBytes": 108953,
+  "testedAgainst": "exact checkout-v2 parent source plus reviewed 22-path overlay, not current whole server tree",
+  "checks": {
+    "imagePreparationUnitTests": {
+      "passed": 10
+    },
+    "deliveredSourceTests": {
+      "files": 7,
+      "passed": 103,
+      "skipped": 0
+    },
+    "postgresIntegration": {
+      "maintenance": 3,
+      "material": 6,
+      "mutationReceipt": 48,
+      "videoAssetRole": 29
+    },
+    "unitContracts": {
+      "publicationRequest": 12,
+      "material": 4,
+      "designerReference": 1
+    },
+    "bootstrap": {
+      "moduleGraph": true,
+      "loopbackHttp": true,
+      "gracefulShutdown": true,
+      "database": false,
+      "providerCalls": false
+    },
+    "typescript": "passed",
+    "changedTypescriptLint": "passed",
+    "architecture": "passed",
+    "actualArchiveByteMatch": "passed",
+    "launchAndProgressBashSyntax": "passed"
+  },
+  "temporaryPostgresContainer": "stopped-and-removed",
+  "serverExecuted": false,
+  "schemaInstalledOnServer": false,
+  "serverSwitched": false,
+  "realDeviceVerified": false,
+  "realOssUploadVerified": false,
+  "realAiGenerationVerified": false,
+  "installationPackagesBuilt": 0,
+  "next": "operator uploads archive and executes image preparation; actual image receipt required to seal maintenance and activation stage"
+}
