@@ -70,4 +70,40 @@ class CheckoutImageTests(unittest.TestCase):
             docker.assert_not_called()
 
 
+class CheckoutOverlayRegressionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('checkout_preparer', HERE / 'prepare-image.py')
+        cls.P = importlib.util.module_from_spec(spec); spec.loader.exec_module(cls.P)
+        cls.previous, _ = cls.P.base_source()
+
+    def test_scoped_overlay_preserves_deployed_refund_and_fulfillment_behavior(self):
+        patches = self.P.scoped_patches(self.previous)
+        bootstrap = patches['server/bootstrap.mjs'].decode()
+        self.assertNotIn('refund-item-allocation', bootstrap)
+        self.assertNotIn('alipayRuntime?.refundActions', bootstrap)
+        self.assertIn('COMMERCE_CHECKOUT_CAPABILITIES', bootstrap)
+        repository = patches['server/storage/postgres/commerce-repository.ts'].decode()
+        old = self.previous['payload/server/storage/postgres/commerce-repository.ts'].decode()
+        for name in ('transitionAdmin', 'transitionMerchant'):
+            # The original compressed method remains byte-identical; unrelated
+            # newer refund/fulfillment work must not enter this deployment.
+            start = old.index('  ' + name + '(')
+            end = old.index('\n  ', start + 1)
+            self.assertIn(old[start:end], repository)
+        self.assertIn('if(isDirectCheckout(input))return;', repository)
+        self.assertNotIn('rollupOrderFulfillments', patches['server/context/commerce.ts'].decode())
+
+    def test_ambiguous_or_changed_parent_context_is_rejected(self):
+        for value in (b'import changed from "elsewhere";\n', self.previous['payload/server/bootstrap.mjs'] * 2):
+            changed = {**self.previous, 'payload/server/bootstrap.mjs': value}
+            with self.assertRaisesRegex(ValueError, 'CHECKOUT_PATCH_CONTEXT_CHANGED'):
+                self.P.scoped_patches(changed)
+
+    def test_import_failure_regression_is_present_in_failed_delivery(self):
+        failed = self.P.blob('b2bd23b63d8a61b353dfb7c90852cec405f25181', 'server/bootstrap.mjs')
+        self.assertIn(b'./api/routes/refund-item-allocation-routes.ts', failed)
+        self.assertNotIn('payload/server/api/routes/refund-item-allocation-routes.ts', self.previous)
+
+
 if __name__ == '__main__': unittest.main()

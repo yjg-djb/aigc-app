@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-07",
+  "checkpoint": "checkpoint/checkout-startup-failure-before-20261007",
+  "observed": {
+    "kind": "user-provided-readonly-diagnostic-screenshot",
+    "file": "codex-clipboard-76655851-2a47-45cd-aa4a-dca805bfb869.png",
+    "sha256": "85b0769d2fd8f700e786653de44e3b44d51a680e558d8ee26c10bf973eb8e330",
+    "newApiExitCode": 64,
+    "supervisorCode": "SUPERVISOR_ATTACH_EXITED",
+    "mainService": "active/running",
+    "ownerState": "ready",
+    "ownerRevision": 3338,
+    "pending": false,
+    "runtimeTemplateSha256": "b1b3b73a4ce04ef6ab748fbbe0426094c36f7e8b6348b74b392475229c27ac3a"
+  },
+  "rootCause": {
+    "failedImage": "sha256:2394a198337dce18898ffb5aa3deb38f9967538c96aa7f93f3f6d94631e61f21",
+    "failedSourceCommit": "b2bd23b63d8a61b353dfb7c90852cec405f25181",
+    "kind": "whole-file-overlay-from-newer-branch",
+    "missingImports": [
+      "server/api/routes/refund-item-allocation-routes.ts",
+      "server/orchestration/refund-item-allocation-service.ts",
+      "server/storage/postgres/refund-item-allocation-repository.ts"
+    ],
+    "localReproduction": "ERR_MODULE_NOT_FOUND before bootstrap evaluation; launcher maps startup exceptions to exit 64",
+    "diagnosticLimit": "The server launcher suppressed the underlying exception. Local replay of the verified image source proves the missing-module defect; runtime acceptance still pending."
+  },
+  "fix": {
+    "strategy": "apply only reviewed checkout commit hunks onto digest-verified deployed source",
+    "checkoutCommits": [
+      "e564a522b2ca89f5676cc5208905852d451f1ea5",
+      "1d086cac58d6fd4105890488aec19a86e030a1cf"
+    ],
+    "serverFilesChanged": 3,
+    "unrelatedRefundWorkIncluded": false,
+    "databaseMigrations": 0,
+    "currentWorkingServerFilesChanged": false,
+    "verification": "full entry module graph, isolated loopback HTTP startup/health/graceful close, checker hashes pinned"
+  },
+  "validation": {
+    "imageAndOverlayUnitCases": 9,
+    "exactOverlayPostgresCommerceCases": 15,
+    "failedImageRegression": "new bootstrap check rejects prior failed source",
+    "fixedImageRegression": "new bootstrap check accepts scoped source",
+    "bootstrapEnvironment": "local cached server dependency image, network none, read-only, no credentials, no DB",
+    "postgresEnvironment": "owned disposable local PostgreSQL container, removed after test",
+    "realPayment": false,
+    "newMobileBuilds": 0
+  },
+  "delivery": {
+    "serverSwitch": "not retried",
+    "oldOperation": "consumed; must not reuse checkout-direct-switch-20261007-v1",
+    "next": "build and verify new image without switching services; prepare fresh switch only after matched receipt",
+    "realDeviceAcceptance": "pending"
+  }
+}

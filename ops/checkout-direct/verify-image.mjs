@@ -1,3 +1,4 @@
+import { verifyCheckoutBootstrap } from './verify-checkout-bootstrap.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,12 @@ try {
   const raw = readFileSync(new URL('./checkout-source.json', import.meta.url));
   requireValue(process.argv.length === 3 && createHash('sha256').update(raw).digest('hex') === process.argv[2], 'CHECKOUT_SOURCE_CHANGED');
   const source = JSON.parse(raw);
+  requireValue(source.format === 'ido-checkout-overlay-v2', 'CHECKOUT_SOURCE_FORMAT');
+  requireValue(JSON.stringify(Object.keys(source.checks).sort()) === JSON.stringify(['verify-checkout-bootstrap.mjs', 'verify-checkout-image.mjs']), 'CHECKOUT_VERIFY_FILES');
+  for (const [name, pin] of Object.entries(source.checks)) {
+    const bytes = readFileSync(new URL(name, import.meta.url));
+    requireValue(bytes.length === pin.bytes && createHash('sha256').update(bytes).digest('hex') === pin.sha256, 'CHECKOUT_VERIFY_SOURCE_CHANGED');
+  }
   const manifest = readFileSync(new URL('./purchase-image-source.json', import.meta.url));
   const purchaseManifestSha256 = createHash('sha256').update(manifest).digest('hex');
   const proof = await verifyPurchaseImage(fileURLToPath(new URL('.', import.meta.url)), purchaseManifestSha256);
@@ -21,7 +28,8 @@ try {
     try { normalizeCheckoutInput(invalid); } catch { rejected = true; }
     requireValue(rejected, 'CHECKOUT_GUARD_MISSING');
   }
-  console.log(JSON.stringify({ status: 'checkout-image-source-verified', sourceCommit: source.sourceCommit, contract: COMMERCE_CHECKOUT_CAPABILITIES.contract, purchaseManifestSha256, serverFiles: proof.serverFiles, patchedServerFiles: 3, databaseWrites: 0, paymentCalled: false }));
+  const bootstrap = verifyCheckoutBootstrap(new URL('.', import.meta.url));
+  console.log(JSON.stringify({ bootstrap, status: 'checkout-image-source-verified', sourceCommit: source.sourceCommit, contract: COMMERCE_CHECKOUT_CAPABILITIES.contract, purchaseManifestSha256, serverFiles: proof.serverFiles, patchedServerFiles: 3, databaseWrites: 0, paymentCalled: false }));
 } catch (error) {
   console.error(/^CHECKOUT_[A-Z_]+$/u.test(error?.message ?? '') ? error.message : 'CHECKOUT_IMAGE_VERIFY_FAILED');
   process.exitCode = 1;

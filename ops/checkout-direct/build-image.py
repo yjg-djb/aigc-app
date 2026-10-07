@@ -131,7 +131,7 @@ def build(folder, expected, receipt):
     require(re.fullmatch('sha256:[a-f0-9]{64}', identifier), 'CHECKOUT_IMAGE_ID')
     verify_successor(parent, image(identifier), inputs['labels'])
     proof = offline(identifier, '/app/verify-checkout-image.mjs', inputs['sourceSha256'])
-    require(proof == dict(status='checkout-image-source-verified', sourceCommit=inputs['sourceCommit'], contract='commerce-checkout-v2', purchaseManifestSha256=inputs['purchaseManifestSha256'], serverFiles=536, patchedServerFiles=3, databaseWrites=0, paymentCalled=False), 'CHECKOUT_SOURCE_PROOF')
+    require(proof == dict(status='checkout-image-source-verified', sourceCommit=inputs['sourceCommit'], contract='commerce-checkout-v2', bootstrap=dict(moduleGraph=True, httpStartup=True, gracefulShutdown=True, profile='isolated-development', externalNetwork=False, database=False, payment=False), purchaseManifestSha256=inputs['purchaseManifestSha256'], serverFiles=536, patchedServerFiles=3, databaseWrites=0, paymentCalled=False), 'CHECKOUT_SOURCE_PROOF')
     require(public_runtime() == runtime, 'CHECKOUT_RUNTIME_CHANGED_DURING_BUILD')
     result = dict(status='checkout-image-built-not-deployed', image=identifier, parentImage=PARENT, runtime=runtime, proof=proof, imagesBuilt=1, servicesChanged=False, databaseWrites=0, mobileBuilds=0, paymentTested=False)
     with receipt.open('x', encoding='utf-8', newline='\n') as stream:
