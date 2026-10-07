@@ -1,0 +1,90 @@
+{
+  "scope": "publication-and-ai-materials-internal-candidate-local-validation",
+  "observedAt": "2026-10-07T14:02:17.451679+00:00",
+  "candidateId": "creation-materials-internal-20261007-v1",
+  "sourceCommit": "ed324e6d6ce15d7b6bf6e0983278e0a9b42d8805",
+  "sourceArchive": {
+    "sha256": "99e1d7b4f3f1597e6f2826bf553a1ea8ddcb5cd23eb436068a509271711f00f0",
+    "bytes": 10917957,
+    "files": 777,
+    "sourceBytes": 13054220
+  },
+  "gitBlobsReadAtPack": true,
+  "archiveBytesVerifiedAtExtraction": true,
+  "gitBlobsRecheckedAtExtraction": false,
+  "dependencyRestore": {
+    "pnpm": "11.9.0",
+    "offline": true,
+    "frozenLockfile": true,
+    "ignoreScripts": true,
+    "packages": 458,
+    "exitCode": 0
+  },
+  "javascriptExport": {
+    "status": 0,
+    "signal": null,
+    "error": null,
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "profile": "internal-video-android",
+    "offline": true,
+    "binaryBuilt": false,
+    "command": "expo export --platform all --output-dir ../js-export --max-workers 2",
+    "metadataSha256": "844dd1f5fd07e2483bc2dfd08259bbfb8da7eda44a33907aa2f2197122a9804d",
+    "bundles": {
+      "android": {
+        "path": "_expo/static/js/android/AppEntry-679f6fdf99278fdd8ce930def163135f.hbc",
+        "bytes": 3482510,
+        "sha256": "b813e2862d81e9e8d870eec415b761e3238d21e2c20c8ca31739576a4edab2bc",
+        "assets": 203,
+        "modulesBundled": 1040
+      },
+      "ios": {
+        "path": "_expo/static/js/ios/AppEntry-4350955e7cc2260fdd3f9c27fad1541a.hbc",
+        "bytes": 3475136,
+        "sha256": "1ba411d66474bc6be985ab509b9867db124f6ba94f8ab23d5d6d01f18d40ff04",
+        "assets": 203,
+        "modulesBundled": 1066
+      }
+    }
+  },
+  "checks": {
+    "rootTypes": "passed",
+    "mobileTypes": "passed",
+    "changedFileLintErrors": 0,
+    "architecture": {
+      "status": "passed",
+      "serverModules": 536
+    },
+    "pnpmCheckMobileGuardrails": "passed-including-staging-build-binding",
+    "serviceContracts": 54,
+    "realPostgresContractsIncluded": 6,
+    "mobileLifecycleAndNativeBoundaryTests": 87,
+    "guardrailsAndCandidateAdmissionTests": 48,
+    "nativeConfigAndPluginTests": 7,
+    "mobileConfig": "passed"
+  },
+  "testBoundaries": {
+    "database": "temporary-local-postgres-16",
+    "databaseRemoved": true,
+    "AI": "controlled-test-adapter",
+    "OSS": "controlled-test-adapter",
+    "nativePickerAndUpload": "controlled-test-adapter"
+  },
+  "nativeCompiled": false,
+  "deviceTested": false,
+  "binaryBuilt": false,
+  "easInvoked": false,
+  "uploaded": false,
+  "otaPublished": false,
+  "liveServerChanged": false,
+  "productionApproved": false,
+  "limits": [
+    "Independent JS export uses internal-video-android public environment for both platforms; iOS/Android config was checked separately.",
+    "The server feature is disabled until explicit schema installation, storage authorization and controlled deployment.",
+    "Platform IP catalogue requires actual curated images; no fabricated assets are seeded.",
+    "Native gallery permissions, upload cancellation, iCloud/HEIC and video decoding require real-device verification."
+  ]
+}

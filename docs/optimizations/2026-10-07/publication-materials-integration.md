@@ -23,7 +23,9 @@
 
 ## 本地验证与限制
 
-类型、定向 lint、移动端 guardrails、双端配置和插件权限检查已完成；测试结果与最终独立 JS 导出摘要见 publication-materials-local-evidence.json。
+类型、定向 lint、移动端 guardrails、双端配置和插件权限检查已完成。服务合同 54 项（含真实 PostgreSQL 6 项）、移动端生命周期与 native 边界 87 项、准入回归 48 项、原生配置/插件 7 项通过。536 个服务端模块架构检查通过。
+
+实现提交 ed324e6d6ce15d7b6bf6e0983278e0a9b42d8805。从该提交按既有独立源码流程封装 777 个文件，按锁文件离线恢复 458 个依赖，iOS/Android Metro + Hermes JS 导出成功：分别 1066/1040 个模块、203 项资源。源码包 SHA-256：99e1d7b4f3f1597e6f2826bf553a1ea8ddcb5cd23eb436068a509271711f00f0。未改变 Metro 读取边界；共享手机号模块按仓库既有封装规则纳入独立目录。该导出不等于原生编译或设备验收。完整摘要见 publication-materials-local-evidence.json。
 
 真实隔离 PostgreSQL 覆盖迁移/重放、跨账号拒绝、上传确认、草稿与审核、IP 撤销、HTTP 预览/HEAD/Range，以及三张参考图从持久化 AI 任务到确认作品、发布素材的完整链路。云存储、AI Provider 和 native picker 是受控测试边界；没有调用真实付费 AI、没有上传用户图片或发布测试作品。
 
