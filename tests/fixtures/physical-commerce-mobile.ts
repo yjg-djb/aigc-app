@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createCommerceRoutes } from "../../server/api/routes/commerce-routes.ts";
+import { createCommerceService } from "../../server/orchestration/commerce-service.ts";
+import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
+import { createCommerceRepository } from "../../apps/mobile/src/shared/commerce/commerceRepository.ts";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
@@ -20,6 +24,7 @@ export async function physicalCommerceMobileFixture(databaseUrl: string) {
   const database = createPostgresDatabase({ connectionString: databaseUrl, applicationName: "d3-mobile-c255", maxConnections: 6 });
   await applyPostgresMigrations(database, postgresSchemaMigrations);
   const repositories = physicalCommerceRepositories(database);
+  const commerceService = createCommerceService(createPostgresCommerceRepository(database));
   const principal: IdentityPrincipal = { accountId: randomUUID(), subject: randomUUID(), issuer: "synthetic-d3", email: null, displayName: "Synthetic D3", avatarUrl: null, role: "consumer", assuranceLevel: "aal1", authenticationMethods: [] };
   const other = { ...principal, accountId: randomUUID(), subject: randomUUID() };
   await repositories.payments.ensurePrincipal(principal); await repositories.payments.ensurePrincipal(other);
@@ -33,17 +38,21 @@ export async function physicalCommerceMobileFixture(databaseUrl: string) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url!, "http://localhost");
     requests.push({ path: url.pathname, method: req.method!, key: String(req.headers["idempotency-key"] ?? ""), token: req.headers.authorization });
-    const route = createPhysicalCommerceCandidateRoutes({ candidate, authenticate: async () => {
+    const authenticate = async () => {
       if (!revoked && req.headers.authorization === "Bearer synthetic-owner") return principal;
       if (req.headers.authorization === "Bearer synthetic-other") return other;
       throw Object.assign(new Error("Synthetic session revoked"), { statusCode: 401, code: "SESSION_REVOKED" });
-    }, readJsonBody: async () => { const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk)); return JSON.parse(Buffer.concat(chunks).toString()); }, send: (response, status, value) => {
+    };
+    const readJsonBody = async (request: IncomingMessage) => { const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk)); return JSON.parse(Buffer.concat(chunks).toString()); };
+    const send = (response: ServerResponse, status: number, value: unknown) => {
       response.statusCode = status; response.setHeader("content-type", "application/json");
       if (loseCreate && req.method === "POST" && url.pathname.endsWith("/payment-intents")) { loseCreate = false; response.destroy(); return; }
       if (hold && url.pathname.endsWith("/app-action")) { const gate = hold; hold = null; gate.entered.resolve(); void gate.release.promise.then(() => response.end(JSON.stringify(value))); return; }
       response.end(JSON.stringify(value));
-    } });
-    try { if (!await route({ req, res, url })) { res.statusCode = 404; res.end("{}"); } }
+    };
+    const route = createPhysicalCommerceCandidateRoutes({ candidate, authenticate, readJsonBody, send });
+    const commerceRoute = createCommerceRoutes({ service: commerceService, authenticate, readJsonBody, send });
+    try { if (!await route({ req, res, url }) && !await commerceRoute({ req, res, url })) { res.statusCode = 404; res.end("{}"); } }
     catch (error) { const value = error as { statusCode?: number; code?: string }; res.statusCode = value.statusCode ?? 500; res.end(JSON.stringify({ code: value.code ?? "SYNTHETIC_ERROR", message: "Synthetic candidate failure" })); }
   });
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -60,7 +69,7 @@ export async function physicalCommerceMobileFixture(databaseUrl: string) {
     await database.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1::uuid,$2::uuid,$3::uuid,'Synthetic D3','pending_payment',100)", [fulfillmentId, orderId, storeId]);
     return orderId;
   }
-  return { database, repositories, principal, wx, ali, options, config, client, requests, order,
+  return { database, repositories, principal, storeId, commerce: createCommerceRepository(client), wx, ali, options, config, client, requests, order,
     runtime: (adapter: PhysicalPaymentAdapter) => createPhysicalCommercePaymentRuntime(config, { client, adapter }),
     binding: () => session?.sessionBinding ?? null,
     switchAccount() { session = { accessToken: "synthetic-other", sessionBinding: `synthetic-d3-other-${randomUUID()}` }; },

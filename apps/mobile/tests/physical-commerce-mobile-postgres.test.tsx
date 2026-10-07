@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { StrictMode, Suspense, startTransition, useLayoutEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -43,6 +44,41 @@ function controller(s: Awaited<ReturnType<typeof setup>>, orderId: string, adapt
   controllers.push(value); return value;
 }
 suite.sequential("D3 mobile controller and actual hook to unified candidate HTTP/PG (synthetic native/provider)", () => {
+  it.each(["paid", "unpaid"] as const)("direct checkout through actual HTTP/PG preserves the cart and reaches authoritative Alipay %s", async outcome => {
+    const s = await setup(), n = native(), productId = randomUUID(), variantId = randomUUID(), priceVersion = randomUUID();
+    await s.database.query("insert into products(id,store_id,sku,name,category,base_price,price_version,status,shipping_fee) values($1,$2,$3,'Synthetic checkout product','test',100,$4,'active',0)", [productId, s.storeId, productId, randomUUID()]);
+    await s.database.query("insert into product_variants(id,product_id,name,sku,price,price_version,stock) values($1,$2,'Synthetic variant',$3,100,$4,5)", [variantId, productId, variantId, priceVersion]);
+    const address = await s.commerce.createAddress({ recipient: "Synthetic buyer", phone: "13800000000", province: "测试省", city: "测试市", district: "测试区", detail: "本机合成地址", isDefault: true }, randomUUID());
+    await s.commerce.addCartItem({ productId, variantId, quantity: 2, customization: { design: "preserve-synthetic-draft" } }, randomUUID());
+    const originalCart = await s.commerce.listCartSnapshot(), start = s.requests.length;
+    const input = { source: "direct" as const, expectedCartVersion: null, addressId: address.id, note: "", items: [{ productId, variantId, quantity: 1, expectedPriceVersion: priceVersion, customization: {} }] };
+    const quote = await s.commerce.preflight(input);
+    expect(quote.total).toBe(100);
+    expect(quote.cartVersion).toBeNull();
+    const key = randomUUID(), binding = randomUUID();
+    await s.commerce.prepareOrderSubmissionIntent(input, binding, key);
+    const created = await s.commerce.commitOrderSubmissionIntent(key, binding);
+    const recovered = await s.commerce.commitOrderSubmissionIntent(key, binding);
+    expect(recovered.order.id).toBe(created.order.id);
+    expect(recovered.replayed).toBe(true);
+    expect((await s.commerce.getOrder(created.order.id)).paymentStatus).toBe("unpaid");
+    await s.commerce.consumeOrderSubmissionIntent(key, binding);
+    expect(s.requests.slice(start).some(request => request.path.startsWith("/api/cart"))).toBe(false);
+    expect(await s.commerce.listCartSnapshot()).toEqual(originalCart);
+    expect((await s.database.query<{ stock: number }>("select stock from product_variants where id=$1", [variantId])).rows[0]?.stock).toBe(4);
+    expect((await s.database.query<{ count: string }>("select count(*) from orders where user_id=$1", [s.principal.accountId])).rows[0]?.count).toBe("1");
+    if (outcome === "unpaid") s.ali.setState("WAIT_BUYER_PAY");
+    const value = controller(s, created.order.id, n.adapter), started = value.begin("alipay");
+    await waitFor(() => expect(n.launchAlipay).toHaveBeenCalledTimes(1));
+    expect((await s.commerce.getOrder(created.order.id)).paymentStatus).toBe("unpaid");
+    n.returned.resolve({ status: outcome === "paid" ? "returned" : "cancelled" });
+    await started;
+    expect(value.getState().authority?.order.paymentStatus).toBe(outcome);
+    expect((await s.commerce.getOrder(created.order.id)).paymentStatus).toBe(outcome);
+    expect(s.requests.filter(request => request.path.endsWith("/payment/refresh"))).toHaveLength(1);
+    expect(s.requests.filter(request => request.method === "POST" && request.path.endsWith("/payment-intents"))).toHaveLength(1);
+    expect(await s.commerce.listCartSnapshot()).toEqual(originalCart);
+  });
   it("candidate opt-in does not grant native availability and main runtime stays closed", async () => {
     const s = await setup(), orderId = await s.order();
     expect(createPhysicalCommercePaymentRuntime()).toBe(paymentRuntime);

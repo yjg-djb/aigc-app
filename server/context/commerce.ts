@@ -93,6 +93,9 @@ export interface CommerceRepository extends NotificationOutboxDispatcher {
   setNotificationPreferences(userId:string,input:NotificationPreferencesInput,fingerprint:string):Promise<CommerceResult<NotificationPreferencesRecord>>;
 }
 
+/** Public checkout contract advertised only when the commerce routes are assembled. */
+export const COMMERCE_CHECKOUT_CAPABILITIES = Object.freeze({ contract: "commerce-checkout-v2", direct: true, cart: true, submissionIntents: true });
+
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 function text(value:unknown,max:number):string { const result=String(value??"").trim();if(result.length>max)throw commerceError("输入内容过长",400,"COMMERCE_INPUT_INVALID");return result; }
 function object(value:unknown):Readonly<Record<string,unknown>> { return value&&typeof value==="object"&&!Array.isArray(value)?value as Readonly<Record<string,unknown>>:{}; }

@@ -1,3 +1,4 @@
+import { presentCheckoutFailure } from "./checkoutFailure.ts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -110,6 +111,7 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
     return <CheckoutCashier order={checkout.state.order} onBack={onBack} onOpenOrder={onOpenOrder} />;
   }
 
+  const failureView = state.status === "failure" ? presentCheckoutFailure(state.failure, checkout.payloadLocked) : null;
   const controlsLocked = checkout.busy || checkout.payloadLocked;
   const preflightReady = checkout.state.status === "preflight-ready" && checkout.state.receipt.preflight.ready;
   const submitLabel = checkout.state.status === "recovering" ? checkoutCopy.recovering
@@ -127,17 +129,18 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
 
         {checkout.state.status === "recovering" ? <View accessible accessibilityLabel={zhCN.checkoutRecovery.accessibility} accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>{zhCN.checkoutRecovery.title}</Text></View></View> : null}
         <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onManage={onOpenAddresses} onSelect={(id) => { checkout.reset(); setSelectedAddressId(id); }} />
-        <CheckoutProductsSection items={purchase ? [purchase] : cart?.items ?? []} preflight={receipt} />
+        <CheckoutProductsSection items={purchase ? [purchase] : cart?.items ?? []} preflight={receipt} checking={state.status === "preflighting"} />
         {receipt ? (
           <CheckoutPreflightSection preflight={receipt} />
         ) : null}
         {checkout.state.status === "failure" ? (
           <CheckoutFailureSection
+            title={failureView!.title}
             busy={checkout.busy}
             code={checkout.state.failure.code}
-            message={checkout.state.failure.message}
+            message={failureView!.message}
             requestId={checkout.state.failure.requestId ?? checkout.state.failure.traceId}
-            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? checkoutCopy.refresh : checkout.state.failure.retryPolicy === "none" ? backLabel : checkout.state.failure.phase === "create" ? "重试提交" : "重新核对"}
+            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? checkoutCopy.refresh : checkout.state.failure.retryPolicy === "none" ? backLabel : checkout.state.failure.phase === "create" ? checkoutCopy.retrySubmission : checkoutCopy.retryQuote}
             onRetry={checkout.state.failure.retryPolicy === "sign-in" ? () => void authenticate() : checkout.state.failure.retryPolicy === "refresh" ? onRefreshAuthority : checkout.state.failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
           />
         ) : null}

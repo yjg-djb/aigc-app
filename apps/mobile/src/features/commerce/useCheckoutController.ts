@@ -1,3 +1,4 @@
+import { classifyCheckoutPreflightFailure } from "./checkoutFailure.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { MobileApiError } from "../../platform/network/apiError.ts";
@@ -136,9 +137,9 @@ export function useCheckoutController(
       publish({ status: "preflight-ready", snapshot: captured, receipt });
     } catch (error) {
       if (!isCurrent()) return;
-      const failure = classifyCommerceMutationFailure(error);
+      const failure = classifyCheckoutPreflightFailure(error, snapshot.input.source === "direct");
       if (failure.retryPolicy === "refresh") onRefreshAuthority();
-      publish({ status: "failure", failure: { ...failure, phase: "preflight", requestId: failure.traceId } });
+      publish({ status: "failure", failure: { ...failure, phase: "preflight" } });
     } finally {
       if (preflightInFlight.current === attempt) preflightInFlight.current = null;
     }

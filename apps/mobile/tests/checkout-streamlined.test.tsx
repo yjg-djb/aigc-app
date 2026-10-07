@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MobileApiError } from "../src/platform/network/apiError.ts";
 import { DirectCheckoutScreen } from "../src/features/commerce/DirectCheckoutScreen.tsx";
 import { ConnectedCheckoutScreen } from "../src/features/commerce/ConnectedCheckoutScreen.tsx";
 import type { CommerceAddress, CommerceCartSnapshot, CommerceCheckoutPreflight } from "../src/shared/commerce/commerceTypes.ts";
@@ -68,4 +69,43 @@ it("direct and cart checkout cannot recover each other's submission", async () =
   render(<DirectCheckoutScreen purchase={{ productId: "product-A", variantId: null, quantity: 1, expectedPriceVersion: "price-v1", product: cart.items[0]!.product }} onBack={vi.fn()} onOpenAddresses={vi.fn()} onOpenOrder={vi.fn()} />);
   await waitFor(() => expect(h.recovery).toHaveBeenCalledOnce());
   expect(h.recovery.mock.calls[0][0]).not.toBe(cartRecovery);
+});
+
+it("legacy direct checkout rejection is recoverable without pretending an order was submitted", async () => {
+  h.preflight.mockRejectedValueOnce(new MobileApiError({ kind: "server", status: 400, code: "INVALID_RESOURCE_ID", message: "购物车版本标识无效", requestId: "server-checkout-123", traceId: "mobile-checkout-123" }));
+  h.preflight.mockResolvedValue({ preflight: { ...quote, cartVersion: null } });
+  const view = render(<DirectCheckoutScreen purchase={{ productId: "product-A", variantId: null, quantity: 1, expectedPriceVersion: "price-v1", product: cart.items[0]!.product }} onBack={vi.fn()} onOpenAddresses={vi.fn()} onOpenOrder={vi.fn()} />);
+  await waitFor(() => expect(view.getByText("暂时无法结算")).toBeDefined());
+  expect(view.queryByText("当前结果未确认")).toBeNull();
+  expect(view.queryByText("正在核对金额")).toBeNull();
+  expect(view.queryByText(/购物车版本标识无效/)).toBeNull();
+  expect(view.queryByText(/server-checkout-123/)).toBeNull();
+  expect(h.prepare).not.toHaveBeenCalled(); expect(h.commit).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "查看问题详情" }));
+  expect(view.getByText(/server-checkout-123/)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "重新核对" }));
+  await waitFor(() => expect(view.getByRole("button", { name: "去支付" }).hasAttribute("disabled")).toBe(false));
+  expect(h.preflight).toHaveBeenCalledTimes(2); expect(h.listCart).not.toHaveBeenCalled();
+  expect(h.prepare).not.toHaveBeenCalled(); expect(h.commit).not.toHaveBeenCalled();
+});
+it("a read-only quote timeout says pricing failed and retry only repeats the read", async () => {
+  h.preflight.mockRejectedValueOnce(new MobileApiError({ kind: "timeout", code: "REQUEST_TIMEOUT", message: "request timed out" }));
+  const view = page(); await waitFor(() => expect(view.getByText("金额核对失败")).toBeDefined());
+  expect(view.queryByText("正在核对金额")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "重新核对" }));
+  await waitFor(() => expect(view.getByRole("button", { name: "去支付" }).hasAttribute("disabled")).toBe(false));
+  expect(h.prepare).not.toHaveBeenCalled(); expect(h.commit).not.toHaveBeenCalled();
+});
+it("an unconfirmed order submission retains its key and offers confirmation instead of a fresh purchase", async () => {
+  h.commit.mockRejectedValueOnce(new MobileApiError({ kind: "timeout", code: "REQUEST_TIMEOUT", message: "request timed out" }));
+  const view = page();
+  await waitFor(() => expect(view.getByRole("button", { name: "去支付" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(view.getByRole("button", { name: "去支付" }));
+  await waitFor(() => expect(view.getByText("正在确认订单结果")).toBeDefined());
+  expect(view.getByRole("button", { name: "去支付" }).hasAttribute("disabled")).toBe(true);
+  const firstKey = h.commit.mock.calls[0][0];
+  fireEvent.click(view.getByRole("button", { name: "继续确认订单" }));
+  await waitFor(() => expect(h.commit).toHaveBeenCalledTimes(2));
+  expect(h.commit.mock.calls[1][0]).toBe(firstKey);
+  expect(h.preflight).toHaveBeenCalledOnce();
 });

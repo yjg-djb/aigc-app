@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-07",
+  "baselineCommit": "c3511a270eed18e5e39a0c4567a5c04cd7044b99",
+  "checkpoint": "checkpoint/checkout-chain-before-20261007-v1",
+  "incident": {
+    "stage": "order-price-preflight",
+    "code": "INVALID_RESOURCE_ID",
+    "cause": "Build 20 sent source=direct with null cart version to a deployed server that required a cart UUID for every checkout. No order or payment had been initiated at this stage.",
+    "deliveryGap": "Server-first deployment prerequisite was documented but not enforced before the build 20 delivery."
+  },
+  "serverEvidence": {
+    "kind": "user-provided-readonly-terminal-screenshot",
+    "file": "codex-clipboard-f3b0a070-a9b2-458a-aa04-83bb54b8a454.png",
+    "sha256": "0e692ca9ad6e2f83c37f0d85ec6c8d7bff7747d00597423d55de373aae3e4813",
+    "observedAt": "2026-10-07T07:43:24.708505+00:00",
+    "apiImage": "sha256:99fd3afdf5fe15a91d35dd9fe2a25240a9161d60a1c4aa3cb86e53561d73d6a7",
+    "workingDirectory": "/app",
+    "directGuardPresent": false,
+    "directSourcePresent": false,
+    "historicalImageSourceMatched": true,
+    "runtimeTopLevelPythonFiles": 0,
+    "runtimeMissingInferred": false,
+    "directServerAccessByAssistant": false
+  },
+  "localChanges": [
+    "Pricing failures are distinct from uncertain order submissions.",
+    "Pricing failure stops the checking-price label and offers read-only retry.",
+    "Diagnostic identifiers remain accessible behind a details control.",
+    "Unconfirmed order writes retain their original idempotency key.",
+    "Health and readiness expose the direct checkout contract when commerce routes are assembled.",
+    "New build preflight refuses a server without the direct checkout capability."
+  ],
+  "chainReviewed": [
+    "product/SKU and current price version",
+    "owned address and direct/cart snapshot",
+    "server preflight",
+    "durable submission intent and same-key recovery",
+    "transactional price/inventory/order creation",
+    "authoritative order reread",
+    "explicit cashier payment action",
+    "typed Alipay adapter",
+    "provider return followed by authoritative server query"
+  ],
+  "validation": {
+    "mobileUiCases": 8,
+    "mobileHttpPostgresPaymentCases": 30,
+    "postgresCommerceCases": 15,
+    "typedClientAndDirectUnitCases": 10,
+    "readinessCases": 4,
+    "mobileStaticContractCases": 941,
+    "imageBuilderTestMethods": 6,
+    "mobileTypes": "passed",
+    "serverTypes": "passed",
+    "mobileGuardrails": "passed",
+    "stagingBuildBinding": "passed",
+    "changedFileLint": {
+      "errors": 0,
+      "preExistingWarnings": 1
+    },
+    "postgres": "owned local disposable PostgreSQL container removed after verification",
+    "paymentProviderAndNative": "synthetic only"
+  },
+  "delivery": {
+    "serverRuntimeFilesChanged": 3,
+    "databaseMigrations": 0,
+    "nativeConfigurationChanges": 0,
+    "dependencyChanges": 0,
+    "installationPackagesBuilt": 0,
+    "realPaymentsMade": 0,
+    "serverDeployment": "pending operator image preparation and matched runtime switch",
+    "realDeviceAcceptance": "pending after server deployment",
+    "clientPresentationDelivery": "requires a separately authorized new binary; existing build 20 can use the fixed server contract"
+  },
+  "rollback": {
+    "code": "reviewed revert of current commits; keep direct contract while build 20 clients are in use",
+    "server": "retain exact parent image and current runtime; prepare a matched service switch with old-runtime recovery after image receipt",
+    "database": "no schema migration; never restore database to undo live orders or payments"
+  }
+}

@@ -14,6 +14,7 @@
     "build": "vite build",
     "check:architecture": "node scripts/check-architecture.mjs",
     "check:app-gateway-runtime-lock": "node scripts/check-app-gateway-runtime-lock.mjs",
+    "check:mobile-checkout-readiness": "node scripts/check-mobile-checkout-readiness.mjs",
     "check:mobile-guardrails": "node scripts/check-mobile-guardrails.mjs && node scripts/check-mobile-staging-build-binding.mjs",
     "check:budgets": "pnpm verify:bundle-budget && pnpm verify:media-budget",
     "configure:secrets": "powershell -ExecutionPolicy Bypass -File scripts/configure-secrets.ps1",

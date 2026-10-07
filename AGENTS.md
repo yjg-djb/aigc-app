@@ -43,6 +43,7 @@ User rule confirmed on 2026-09-11: “以后构建安装包必须经过我的允
 - A direct user instruction to build is approval for that specified build; do not ask again for the same approved action. An already used approval does not authorize a later build or a retry that creates another cloud job.
 - Requests to continue development, fix code, prepare sources, or run checks are not build approval. Task coordination or delegation alone is not approval; verify the user's explicit permission for the proposed build.
 - Until approved, continue authorized code work and local checks, but do not upload build source, start a package build, or consume build quota.
+- Before an approved consumer build that includes direct purchase, run `node scripts/check-mobile-checkout-readiness.mjs` against the configured service and record its passing result. A build must not expose the new direct-checkout contract while the deployed service lacks it. This public readiness check does not replace authenticated checkout/payment acceptance.
 
 ## Mobile work
 

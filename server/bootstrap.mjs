@@ -1,3 +1,4 @@
+import { COMMERCE_CHECKOUT_CAPABILITIES } from "./context/commerce.ts";
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
 import { createStoreOnboardingRoutes, isStoreOnboardingRequest } from "./api/routes/store-onboarding-routes.ts";
@@ -576,6 +577,7 @@ const dispatchApiRoute = createRouter([
     objectStorage: { configured:productAssetStorage.configured,provider:productAssetStorage.provider },
     apiContractVersion: API_CONTRACT_VERSION,
     apiContractCount: apiContracts.length,
+    checkout: commerceService ? COMMERCE_CHECKOUT_CAPABILITIES : null,
     releaseSha: APP_RELEASE_SHA || null,
     expectedSchemaVersion: APP_SCHEMA_VERSION || null,
     postgres: postgresRuntime
@@ -807,6 +809,7 @@ export async function startServer(options = {}) {
                 : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : orderReadiness && !orderReadiness.ready ? "designer_orders_unavailable" : agentReadiness && !agentReadiness.ok ? "agent_app_unavailable" : "ready"
             : "database_unavailable",
           details: {
+            checkout: commerceService ? COMMERCE_CHECKOUT_CAPABILITIES : null,
             releaseSha: APP_RELEASE_SHA || null,
             expectedSchemaVersion: APP_SCHEMA_VERSION || null,
             databaseSchemaVersion,

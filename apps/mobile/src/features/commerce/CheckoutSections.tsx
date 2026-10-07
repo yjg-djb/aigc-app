@@ -64,8 +64,8 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
   );
 }
 
-export function CheckoutProductsSection({ items, preflight }: {
-  readonly items: readonly CheckoutDisplayItem[]; readonly preflight?: CommerceCheckoutPreflight;
+export function CheckoutProductsSection({ items, preflight, checking = false }: {
+  readonly items: readonly CheckoutDisplayItem[]; readonly preflight?: CommerceCheckoutPreflight; readonly checking?: boolean;
 }) {
   return <View style={styles.section}>
     <Text accessibilityRole="header" style={styles.sectionTitle}>{checkoutCopy.products}</Text>
@@ -79,7 +79,7 @@ export function CheckoutProductsSection({ items, preflight }: {
           {item.variantLabel ? <Text style={styles.choiceBody}>{item.variantLabel}</Text> : null}
           <Text style={styles.choiceBody}>{checkoutCopy.quantity(item.quantity)}</Text>
           <Text style={styles.choiceBody}>{line?.unitPrice !== null && line?.unitPrice !== undefined
-            ? formatCommerceMoney(line.unitPrice, preflight!.currency) : checkoutCopy.checking}</Text>
+            ? formatCommerceMoney(line.unitPrice, preflight!.currency) : checking ? checkoutCopy.checking : checkoutCopy.quoteUnavailable}</Text>
         </View>
       </View>;
     })}
@@ -98,7 +98,8 @@ export function CheckoutPreflightSection({ preflight }: { readonly preflight: Co
   </View>;
 }
 
-export function CheckoutFailureSection({ message, code, requestId, retryLabel, busy, onRetry }: {
+export function CheckoutFailureSection({ title, message, code, requestId, retryLabel, busy, onRetry }: {
+  readonly title: string;
   readonly message: string;
   readonly code: string;
   readonly requestId: string | null;
@@ -106,13 +107,17 @@ export function CheckoutFailureSection({ message, code, requestId, retryLabel, b
   readonly busy: boolean;
   readonly onRetry: () => void;
 }) {
+  const [detailsVisible, setDetailsVisible] = useState(false);
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.section, styles.failure]}>
-      <Text style={styles.resultTitle}>当前结果未确认</Text>
+      <Text style={styles.resultTitle}>{title}</Text>
       <Text style={styles.sectionBody}>{message}</Text>
-      <Text selectable style={styles.requestId}>错误代码：{code}{requestId ? ` · 请求/追踪标识：${requestId}` : ""}</Text>
-      <Pressable accessibilityHint="按当前恢复策略继续，不会伪造成功状态" accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={onRetry} style={({ pressed }) => [styles.secondaryButton, busy && styles.disabled, pressed && !busy && styles.pressed]}>
-        {busy ? <ActivityIndicator accessibilityLabel="正在重试" color={colors.ink} /> : <Text style={styles.secondaryButtonText}>{retryLabel}</Text>}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsVisible }} onPress={() => setDetailsVisible(value => !value)} style={styles.detailsButton}>
+        <Text style={styles.sectionBody}>{detailsVisible ? checkoutCopy.hideProblemDetails : checkoutCopy.problemDetails}</Text>
+      </Pressable>
+      {detailsVisible ? <Text selectable style={styles.requestId}>错误代码：{code}{requestId ? ` · 请求标识：${requestId}` : ""}</Text> : null}
+      <Pressable accessibilityHint={checkoutCopy.recoveryHint} accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={onRetry} style={({ pressed }) => [styles.secondaryButton, busy && styles.disabled, pressed && !busy && styles.pressed]}>
+        {busy ? <ActivityIndicator accessibilityLabel={checkoutCopy.retrying} color={colors.ink} /> : <Text style={styles.secondaryButtonText}>{retryLabel}</Text>}
       </Pressable>
     </View>
   );
@@ -150,6 +155,7 @@ function Amount({ label, value, emphasized = false }: { readonly label: string; 
 }
 
 const styles = StyleSheet.create({
+  detailsButton: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start", paddingVertical: spacing.xs },
   addressChoices: { padding: spacing.md, gap: spacing.md },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card },
   sectionTitle: { ...typography.heading, color: colors.ink },
