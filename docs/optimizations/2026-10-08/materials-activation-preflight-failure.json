@@ -1,0 +1,17 @@
+{
+  "status": "operator-activation-preflight-failed",
+  "controllerCommit": "427a178594a4518403352b0496c9a22b6bee6bdd",
+  "unit": "ido-materials-switch-427a178594a4.service",
+  "exitCode": 1,
+  "errorCode": "SESSION_DATABASE_REFUSED",
+  "progressPhasesObserved": [],
+  "conclusion": "Fixed controller fails in check() before intent, admission closure, backup, schema installation or unit switching. Current live health requires readback.",
+  "rootCause": "unconfirmed: database binding, stable reads, or nonzero idle counters",
+  "automaticRetry": false,
+  "mobileBuilds": 0,
+  "screenshot": {
+    "file": "codex-clipboard-673603b9-5085-40d5-880a-6193e9258820.png",
+    "sha256": "168429c347c26f1b6b9336146a8a777327a5a5149f8396e55b9a52a3e4afffee"
+  },
+  "diagnosticTests": 5
+}
