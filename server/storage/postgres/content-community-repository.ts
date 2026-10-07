@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { materialIds, materialError } from "../../context/creative-material.ts";
+import { requireMaterialAccess } from "./creative-material-repository.ts";
 import { readPublicContentEntity } from "./public-content-entity-repository.ts";
 import { contentMutationEventSnapshotSql,verifyContentMutationReceiptSchema } from "./content-mutation-receipt-schema.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
@@ -134,6 +137,19 @@ async function interactionEvent(tx:QueryExecutor,input:{eventKey:string;fingerpr
 async function available(tx:QueryExecutor,id:string):Promise<Row>{const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and publication_status='published' and moderation_status='active' and visibility='public'",[id]));if(!row)throw contentError("内容不存在或当前不可见",404,"CONTENT_RESOURCE_NOT_FOUND");return row;}
 async function resource(tx:QueryExecutor,type:ContentResourceType,id:string,forUpdate=false):Promise<Row|null>{return first(await tx.query<Row>(type==="creation"?`select id,user_id,moderation_status,publication_status as status,content_kind,video_asset_ref from creation_projects where id=$1::uuid${forUpdate?" for update":""}`:`select id,user_id,moderation_status,status from content_comments where id=$1::uuid${forUpdate?" for update":""}`,[id]));}
 
+async function bindDraftMaterials(tx: QueryExecutor, user: string, creation: string, ids: unknown) {
+  const selected = materialIds(ids, 2), images: string[] = [], videos: string[] = [];
+  for (const id of selected) {
+    const material = await requireMaterialAccess(tx, user, id);
+    if (material.ownerId !== user) throw materialError("OWNERSHIP_CONFLICT",403);
+    const video=material.contentType.startsWith("video/");
+    (video?videos:images).push(material.publicUrl);
+    await tx.query("insert into creation_assets(id,project_id,asset_type,url,metadata) values($1::uuid,$2::uuid,$3,$4,$5::jsonb)",
+      [randomUUID(),creation,video?"video":"image",material.publicUrl,JSON.stringify({materialId:id,sha256:material.sha256})]);
+  }
+  if (images.length>1 || videos.length>1 || videos.length && !images.length) throw materialError("COVER_REQUIRED",400);
+  return { cover:images[0]??null,video:videos[0]??null };
+}
 export function createPostgresContentRepository(database:Database,options:{publicationGovernanceEnabled?:boolean}={}):ContentRepository{
   async function publishCommand(command: ConsumerMutationCommand, id: string,
     resolve: (current: Row) => { readonly input: PublicationInput; readonly decision: "allow" | "review" }): Promise<ContentMutationResult> {
@@ -145,6 +161,10 @@ export function createPostgresContentRepository(database:Database,options:{publi
       // Omitted HTTP fields are normalized once, after the original-event lock.
       const resolved = resolve(current), input = resolved.input;
       let decision = resolved.decision;
+      if (Array.isArray(object(current.payload).materialIds) && (object(current.payload).materialIds as unknown[]).length) {
+        for(const materialId of materialIds(object(current.payload).materialIds,2))await requireMaterialAccess(tx,command.userId,materialId);
+        decision="review";
+      }
       const version = numeric(current.publication_version);
       if (version !== input.expectedVersion) throw contentError("作品已在其他页面更新", 409, "CONTENT_PUBLICATION_VERSION_CONFLICT");
       await assertPublicationReferences(tx, command.userId, id, input);
@@ -183,10 +203,15 @@ export function createPostgresContentRepository(database:Database,options:{publi
       if (replay) return replay;
       const productId = frozen.product_id ? String(frozen.product_id) : null;
       if (productId && !first(await tx.query<Row>("select id from products where id=$1::uuid and status='active'", [productId]))) throw contentError("关联商品不存在或已不可用", 409, "CREATION_PRODUCT_INVALID");
-      const row = first(await tx.query<Row>(`insert into creation_projects(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility)
+      let row = first(await tx.query<Row>(`insert into creation_projects(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility)
         values($1::uuid,$2::uuid,$3,$4::jsonb,'draft','design','draft','active','private') returning *`,
       [userId, productId, frozen.title || null, JSON.stringify(frozen.payload || {})]));
       if (!row) throw contentError("作品保存失败", 409);
+      if (Array.isArray(object(frozen.payload).materialIds) && (object(frozen.payload).materialIds as unknown[]).length) {
+        const refs=await bindDraftMaterials(tx,userId,String(row.id),object(frozen.payload).materialIds);
+        row=first(await tx.query<Row>("update creation_projects set cover_asset_ref=$2,video_asset_ref=$3 where id=$1::uuid returning *",[row.id,refs.cover,refs.video]));
+        if(!row)throw contentError("作品保存失败",409);
+      }
       const event = first(await tx.query<Row>(`insert into content_creation_events(user_id,creation_id,action,source_event_key,request_fingerprint)
         values($1::uuid,$2::uuid,'create',$3,$4) returning id`, [userId, row.id, command.eventKey, command.eventFingerprint]));
       if (!event) throw receiptUnavailable();

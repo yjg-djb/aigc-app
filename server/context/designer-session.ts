@@ -1,3 +1,4 @@
+import { materialIds } from "./creative-material.ts";
 import { createHash } from "node:crypto";
 import { agentAppError, agentAppObject } from "./agent-app-task.ts";
 import { privateResultId } from "./ai-private-result.ts";
@@ -59,10 +60,11 @@ export function captureDesignerCreate(value: unknown) {
   }, attributes: designerAttributes(body.attributes) };
 }
 export function captureDesignerTurn(value: unknown) {
-  const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "message", "attributes", "generation"]);
+  const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "message", "attributes", "generation", "referenceMaterialIds"]);
   const generation = body.generation === undefined ? undefined : agentAppObject(body.generation, ["expectedPriceVersion"]);
   return { idempotencyKey: privateResultId(body.idempotencyKey), expectedVersion: designerVersion(body.expectedVersion),
     message: designerText(body.message, 5000), attributes: designerAttributes(body.attributes),
+    ...(body.referenceMaterialIds === undefined ? {} : { referenceMaterialIds: materialIds(body.referenceMaterialIds) }),
     ...(generation ? { generation: { expectedPriceVersion: designerText(generation.expectedPriceVersion, 100) } } : {}) };
 }
 export function captureDesignerGenerate(value: unknown) {

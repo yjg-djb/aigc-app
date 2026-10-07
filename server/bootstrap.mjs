@@ -129,7 +129,7 @@ import { selectDesignerOrderHostProfile } from "./candidates/designer-order-host
 import { designerOrderIntentsMigrations } from "./candidates/designer-order-intents-migrations.ts";
 import { createDesignerOrderRuntimeFromEnvironment } from "./candidates/designer-order-resources.ts";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
-import { isManagedAgentPath, isAnonymousDesignerTemplateRead } from "./api/agent-app-routing.ts";
+import { isManagedAgentPath, isAnonymousDesignerTemplateRead, isAnonymousMaterialRead } from "./api/agent-app-routing.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
 
@@ -768,7 +768,7 @@ export async function startServer(options = {}) {
             && /^[A-Za-z0-9_-]{32,256}$/u.test(grantToken)
             && (requestUrl.pathname !== "/api/ai/designer-reference/content"
               || grantToken.length === 43 && Buffer.from(grantToken, "base64url").toString("base64url") === grantToken);
-          if ((isManagedAgentPath(req.url) && !grantReader && !isAnonymousDesignerTemplateRead(req)) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
+          if ((isManagedAgentPath(req.url) && !grantReader && !isAnonymousDesignerTemplateRead(req) && !isAnonymousMaterialRead(req)) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
         }
         const url = new URL(req.url, `http://${req.headers.host}`);
         if (designerMerchantRoute && await designerMerchantRoute({ req, res, url })) return;

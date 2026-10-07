@@ -1,3 +1,4 @@
+import { admittedMaterialsInternalSource } from "./mobile-materials-candidate-admission.mjs";
 import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -159,7 +160,7 @@ if (await exists(mobileRoot)) {
       if (entry.status !== "approved") {
         if (await admittedVideoInternalSource(root, mobileRoot, entry)) {
           warnings.push("expo-video 仅获 ADR-0007 双端内测候选例外，生产发布和真机验收尚未通过");
-        } else violations.push(`native-like 依赖未批准: ${name} (${entry.status})`);
+        } else if (await admittedMaterialsInternalSource(root, mobileRoot, entry)) { warnings.push(`${name} 仅获 ADR-0008 内测候选例外，尚待真机验证`); } else violations.push(`native-like 依赖未批准: ${name} (${entry.status})`);
       }
       if (entry.versionPolicy === "exact" && /[~^*xX><|]/.test(version)) {
         violations.push(`原生依赖必须固定精确版本: ${name}@${version}`);
@@ -248,7 +249,7 @@ if (await exists(mobileRoot)) {
         warnings.push("alipay-app-sdk 仅获 ADR-0006 单次 iOS 内部候选例外，仍未 approved；生产/Android 支付不可用");
         continue;
       }
-      if (await admittedVideoInternalSource(root, mobileRoot, capability)) continue;
+      if (await admittedVideoInternalSource(root, mobileRoot, capability) || await admittedMaterialsInternalSource(root, mobileRoot, capability)) continue;
       violations.push(`${relativeName(modulePath)} 已进入生产移动端，但能力 ${capability.id} 尚未 approved`);
     }
   }

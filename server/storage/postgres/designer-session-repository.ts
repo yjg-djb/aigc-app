@@ -1,3 +1,5 @@
+import { requireMaterialAccess } from "./creative-material-repository.ts";
+import { materialIds } from "../../context/creative-material.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { normalizeAiGuideResult, type AiGuideInput, type AiGuideResult } from "../../context/ai-guide.ts";
@@ -104,8 +106,13 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           and (select count(*) from ai_designer_turns where user_id=$5::uuid and created_at>=date_trunc('day',clock_timestamp()))<$4 returning id`,[policy.id,policy.maximumCalls,policy.expiresAt,policy.dailyUserLimit,user])).rows.length;
         if(!allowed)throw designerError("ALLOWANCE_EXHAUSTED",429);
         }
+        for (const materialId of input.referenceMaterialIds ?? []) {
+          const material=await requireMaterialAccess(tx,user,materialId);
+          if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_TYPE_INVALID",400);
+        }
         const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
-          source:row.template.productId?"verified_product":"local_template",prompt:input.message,attributes:input.attributes,previousAttributes:row.attributes,
+          source:row.template.productId?"verified_product":"local_template",prompt:input.message,
+          ...(input.referenceMaterialIds ? {referenceMaterialIds:input.referenceMaterialIds} : {}),attributes:input.attributes,previousAttributes:row.attributes,
           history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
             {role:"user" as const,content:turn.message.slice(0,2000)}, {role:"assistant" as const,content:turn.result!.reply.slice(0,2000)}]),
           ...(row.design?{previousDesign:normalizeAiGuideResult(row.design)}:{})};
@@ -253,11 +260,17 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         }
         // Public dialogue identity and historical templates stay unchanged. Only
         // the immutable generation command carries the governed concrete type.
+        const materialTurn=(await tx.query<{input:AiGuideInput}>("select input from ai_designer_turns where session_id=$1::uuid and user_id=$2::uuid and state='completed' and expected_version=$3 order by created_at desc,id desc limit 1",[id,user,row.version-1])).rows[0];
+        const referenceMaterialIds=materialIds(materialTurn?.input.referenceMaterialIds ?? []);
+        for(const materialId of referenceMaterialIds){
+          const material=await requireMaterialAccess(tx,user,materialId);
+          if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_TYPE_INVALID",400);
+        }
         const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous);
         captureCreativeAgentCommand(user,command.input.creative_agent);
         const receipt=await admit(tx,command);
         await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)
-          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog})]);
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog,referenceMaterialIds})]);
         return receipt;
       });
     },

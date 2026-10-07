@@ -1,3 +1,5 @@
+import { useCreativeMaterials } from "../materials/useCreativeMaterials.ts";
+import { MaterialSelection } from "../materials/MaterialSelection.tsx";
 import { ProductAttributePanel } from "./ProductAttributePanel.tsx";
 import { CreationSaveButton, type CreationSaveState } from "./CreationSaveButton.tsx";
 import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN.ts";
@@ -102,6 +104,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   if (!localPreview && !chosenTemplate && selectedTemplate.productId) setSelectedTemplate(selectedTemplate);
   const templateReady = localPreview || !!selectedTemplate.productId;
   const workspace = registry.get(selectedTemplate, `${workspaceKey}:${selectedTemplate.id}`, resumeId);
+  const materials = useCreativeMaterials(3);
   const designer = useDesignerSession(workspace, !localPreview && templateReady && boundary.status === "ready");
   const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready",
     projectScoped: true, projectId: designer.workspaceProjectId, taskId: designer.workspaceTaskId,
@@ -189,7 +192,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
         if (!templateReady) { setTemplatePickerOpen(true); return; }
         if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
         live.dismissError();
-        void designer.submit(live.terms?.creative.priceVersion, text);
+        if (materials.busy) { showNotice("素材正在上传，请稍候"); return; }
+        void designer.submit(live.terms?.creative.priceVersion, text, materials.items.map(item=>item.id));
       return;
     }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
@@ -312,6 +316,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
             onReload={designer.draftError || designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
 
+        <MaterialSelection controller={materials} compact/>
         <CreateConversation
           inputLocked={!!resumeId && designer.loading}
           composing={keyboardVisible}
@@ -345,10 +350,10 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           onQuote={(item) => setQuotedItem(item)}
           onClearQuote={() => setQuotedItem(undefined)}
           onApply={applyCandidate}
-          onReference={() => { if (!localPreview) { showNotice(canvasCopy.referenceUnavailable); return; } setReferenceError(false); setPanel("reference"); }}
+          onReference={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.album(true); }}
           onClearReference={() => setReferenceName("")}
           onVoice={() => setPanel("voice")}
-          onIP={() => showNotice(zhCN.createComposer.ipUnavailable)}
+          onIP={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.open("ip"); }}
         />
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}

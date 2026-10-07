@@ -21,8 +21,9 @@
     "verify:app-staging": "node scripts/verify-app-staging.mjs",
     "verify:oidc-staging": "node scripts/verify-oidc-staging.mjs",
     "verify:agent-staging": "node scripts/verify-agent-staging.mjs",
-    "verify": "pnpm check:config && pnpm test:contracts && pnpm test:alipay-main-candidate && pnpm test:video-main-candidate && pnpm typecheck",
-    "test:video-main-candidate": "node --test scripts/video-main-candidate.test.mjs scripts/video-plugin.test.mjs"
+    "verify": "pnpm check:config && pnpm test:contracts && pnpm test:alipay-main-candidate && pnpm test:video-main-candidate && pnpm test:materials-candidate && pnpm typecheck",
+    "test:video-main-candidate": "node --test scripts/video-main-candidate.test.mjs scripts/video-plugin.test.mjs",
+    "test:materials-candidate": "node --test scripts/materials-candidate.test.mjs"
   },
   "dependencies": {
     "expo": "57.0.10",
@@ -32,7 +33,10 @@
     "expo-video": "57.0.2",
     "expo-web-browser": "57.0.2",
     "react": "19.2.3",
-    "react-native": "0.86.2"
+    "react-native": "0.86.2",
+    "expo-image-picker": "57.0.7",
+    "expo-file-system": "57.0.1",
+    "expo-image-loader": "57.0.1"
   },
   "devDependencies": {
     "@types/react": "19.2.18",

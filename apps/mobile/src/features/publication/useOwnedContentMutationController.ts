@@ -38,6 +38,7 @@ export type OwnedContentMutationFeedback =
   | { readonly status: "submitting"; readonly operation: OwnedContentMutationOperation }
   | {
       readonly status: "success";
+      readonly publicationId: string;
       readonly operation: OwnedContentMutationOperation;
       readonly message: string;
       readonly requestId: string;
@@ -60,7 +61,7 @@ type AuthorityCallbacks = {
 };
 
 function commandForCreate(value: CreateOwnedDraftInput): MutationCommand {
-  const input = Object.freeze({ title: value.title, body: value.body });
+  const input = Object.freeze({ title: value.title, body: value.body, ...(value.materialIds ? { materialIds: Object.freeze([...value.materialIds]) } : {}) });
   return Object.freeze({ operation: "content-draft-create", input, fingerprint: contentMutationFingerprint(input) });
 }
 
@@ -81,11 +82,11 @@ async function mutate(ownedContent: OwnedContentRepository, command: MutationCom
 }
 
 function successMessage(command: MutationCommand, authority: OwnedContentPublication): string {
-  if (command.operation === "content-draft-create") return "草稿已保存，并已从服务端重新读取。";
-  if (command.operation === "content-publication-withdraw") return "作品已撤回，并已从服务端重新读取。";
+  if (command.operation === "content-draft-create") return "草稿已保存";
+  if (command.operation === "content-publication-withdraw") return "作品已撤回";
   return authority.publicationStatus === "pending_review"
-    ? "作品已进入平台审核队列，并已从服务端重新读取。"
-    : "作品已公开发布，并已从服务端重新读取。";
+    ? "已提交，审核通过后将展示在首页"
+    : "发布成功";
 }
 
 type MutationAccount = {
@@ -173,7 +174,7 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
       callbacks.acceptAuthority(authority, { requestId: authorityRead.requestId, traceId: authorityRead.traceId });
       if (!currentFlight()) return;
       owner.pending = null;
-      owner.feedback = { status: "success", operation: command.operation, message: successMessage(command, authority),
+      owner.feedback = { status: "success", publicationId: authority.id, operation: command.operation, message: successMessage(command, authority),
         requestId: receipt.requestId, traceId: receipt.traceId, authorityRequestId: authorityRead.requestId,
         authorityTraceId: authorityRead.traceId, replayed: receipt.replayed };
       publish(owner);

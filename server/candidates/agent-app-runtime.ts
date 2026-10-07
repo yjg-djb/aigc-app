@@ -1,3 +1,5 @@
+import { createCreativeMaterialRoutes } from "../api/routes/creative-material-routes.ts";
+import type { createCreativeMaterialService } from "../orchestration/creative-material-service.ts";
 import { createPostgresPlatformSupervisionRepository } from "../storage/postgres/platform-supervision-repository.ts";
 import type { IncomingMessage } from "node:http";
 import type { Database } from "../core/database.ts";
@@ -68,6 +70,7 @@ import type { AgentConfirmationTimingSink } from "../orchestration/agent-confirm
 import type { AgentAppExecutionLane } from "../orchestration/agent-app-task-worker.ts";
 
 export interface AgentAppRuntimeOptions {
+  readonly materials?: ReturnType<typeof createCreativeMaterialService>;
   readonly timingSink?: AgentDeliveryTimingSink;
   readonly confirmationTimingSink?: AgentConfirmationTimingSink;
   readonly progress?: AgentProgressLanes;
@@ -159,7 +162,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record, onReviewUnavailable });
   const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess,
     ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
-  const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, options.designer) : undefined;
+  const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, {...options.designer,materialsEnabled:!!options.materials}) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
   const execution = createAgentAppTaskWorker(repository, {
     creative: timedLane("creative", { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
@@ -218,7 +221,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const privateResults = createPrivateResultService(results, storage);
   let running = false;
   return Object.freeze({ service, progress,
-    routes: [createAgentAppProgressRoutes({ authenticate, service: progress }), createTryOnRoutes({ authenticate, service: options.tryOn }),
+    routes: [createCreativeMaterialRoutes({ authenticate, service: options.materials }), createAgentAppProgressRoutes({ authenticate, service: progress }), createTryOnRoutes({ authenticate, service: options.tryOn }),
       ...(options.designerReferences ? [createDesignerReferenceRoutes(options.designerReferences)] : []),
       createDesignerSessionRoutes({ authenticate, service: designer }),
       createAgentAppDraftRoutes({ authenticate, service: createAgentAppDraftService(drafts, service) }),
@@ -230,7 +233,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.designerReferences?.prune()]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.designerReferences?.prune(), options.materials?.prune()]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

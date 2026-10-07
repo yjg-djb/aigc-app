@@ -1,3 +1,5 @@
+import { requireMaterialAccess } from "./creative-material-repository.ts";
+import { materialIds } from "../../context/creative-material.ts";
 import type { Database } from "../../core/database.ts";
 import type { DesignerReferenceGrant, DesignerReferenceRepository, DesignerReferenceSource } from "../../context/designer-reference.ts";
 import { designerError } from "../../context/designer-session.ts";
@@ -8,6 +10,16 @@ import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 export function createPostgresDesignerReferenceRepository(database: Database): DesignerReferenceRepository {
   const results = createPostgresPrivateResultRepository(database);
   return {
+    async resolveMaterials(owner,generationId) {
+      const row=(await database.query<{ids:unknown}>("select snapshot->'referenceMaterialIds' ids from ai_designer_generations where id=$1::uuid and user_id=$2::uuid",[generationId,owner])).rows[0];
+      const sources:DesignerReferenceSource[]=[];
+      for(const id of materialIds(row?.ids??[])){
+        const material=await requireMaterialAccess(database,owner,id);
+        if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_UNAVAILABLE",409);
+        sources.push({kind:"material",material});
+      }
+      return sources;
+    },
     async resolve(owner, generationId): Promise<DesignerReferenceSource | null> {
       privateResultId(owner); privateResultId(generationId);
       const row = (await database.query<{ product_id: string | null; store_id: string | null; previous_task: string | null;

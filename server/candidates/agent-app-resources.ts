@@ -1,3 +1,7 @@
+import { createMaterialRepository } from "../storage/postgres/creative-material-repository.ts";
+import { verifyCreativeMaterialSchema } from "../storage/postgres/creative-material-migration.ts";
+import { createCreativeMaterialService } from "../orchestration/creative-material-service.ts";
+import { createMaterialOssStore } from "../engines/creative-material-oss.ts";
 import { createPostgresPlatformSupervisionRepository } from "../storage/postgres/platform-supervision-repository.ts";
 import { aiOperationsEnabled } from "./ai-operations-configuration.ts";
 import { randomUUID } from "node:crypto";
@@ -81,6 +85,7 @@ export function diagnoseAgentAppResourceFactory(options: AgentAppResourceFactory
 /** Captures deployment inputs once, then creates the host's real database/SDK/identity/Agent adapters as one unit. */
 export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOptions) {
   if (!diagnoseAgentAppResourceFactory(options).ready) throw agentAppError("AI_AGENT_APP_RESOURCE_CONFIGURATION_INVALID", 500);
+  if (![undefined,"false","true"].includes(options.environment.CREATIVE_MATERIALS_ENABLED)) throw agentAppError("MATERIAL_CONFIGURATION_INVALID",500);
   const input = loadAgentAppResourceConfiguration(options.environment), services = Object.freeze({ ...options.services });
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
   const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);
@@ -127,14 +132,23 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database,operationsEnabled), createAgentSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
+    let materials: AgentAppHostResources["materials"];
     let tryOn: AgentAppHostResources["tryOn"];
     let designerReferences: AgentAppHostResources["designerReferences"];
     let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
     try {
+    if (options.environment.CREATIVE_MATERIALS_ENABLED === "true") {
+      if (input.storage.provider !== "aliyun-oss" || !mediaConfiguration) throw agentAppError("MATERIAL_CONFIGURATION_REQUIRED", 500);
+      await verifyCreativeMaterialSchema(database);
+      materials = createCreativeMaterialService({ repository:createMaterialRepository(database,mediaConfiguration.origin+(mediaConfiguration.pathPrefix??"")), privateStorage: storage,
+        publicBase: mediaConfiguration.origin + (mediaConfiguration.pathPrefix ?? ""),
+        store: createMaterialOssStore(input.storage, storage.preflight, transports.oss) });
+    }
       if (designer?.generationFlowEnabled) {
         if (!tryOnConfiguration || !mediaConfiguration) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
         await verifyDesignerGenerationSchema(database);
         designerReferences = createDesignerReferenceService({ repository: createPostgresDesignerReferenceRepository(database), storage,
+          ...(materials && input.storage.provider === "aliyun-oss" ? {materialStore:createMaterialOssStore(input.storage,storage.preflight,transports.oss)} : {}),
           catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog, mediaConfiguration.origin),
           ...mediaConfiguration, ttlMs: 3600000 });
       }
@@ -156,6 +170,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     let closePromise: Promise<void> | undefined;
     return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
+      ...(materials ? { materials } : {}),
       ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),

@@ -24,7 +24,7 @@ function fixture(options: { spikeRoot?: string; ownedModulePath?: string; status
   const directory = mkdtempSync(path.join(temporaryRoot, "case-"));
   fixtures.push(directory);
   mkdirSync(path.join(directory, "scripts"));
-  for (const file of ["check-mobile-guardrails.mjs", "mobile-guardrail-imports.mjs", "mobile-alipay-candidate-admission.mjs", "mobile-video-candidate-admission.mjs"]) {
+  for (const file of ["check-mobile-guardrails.mjs", "mobile-guardrail-imports.mjs", "mobile-alipay-candidate-admission.mjs", "mobile-video-candidate-admission.mjs", "mobile-materials-candidate-admission.mjs"]) {
     copyFileSync(path.join(repository, "scripts", file), path.join(directory, "scripts", file));
   }
   const spikeRoot = options.spikeRoot ?? "spikes";

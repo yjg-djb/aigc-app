@@ -1,113 +1,81 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import type { CreateOwnedDraftInput, OwnedContentKind, OwnedContentPublication, PublishOwnedContentInput } from "../../shared/content/ownedContentTypes.ts";
+import { colors,radii,spacing,touchTargets,typography } from "../../shared/theme/tokens.ts";
+import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts";
+import { useCreativeMaterials } from "../materials/useCreativeMaterials.ts";
+import { MaterialSelection } from "../materials/MaterialSelection.tsx";
+import { publicOwnedCover } from "../../shared/content/publicOwnedCover.ts";
+type Kind=Exclude<OwnedContentKind,"design">;
 
-import type { OwnedContentKind, OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
-
-import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
-
-type PublishKind = Exclude<OwnedContentKind, "design">;
-
-function titleError(value: string): string | null {
-  const length = value.trim().length;
-  return length < 1 || length > 120 ? "标题必须为 1 到 120 个字符。" : null;
-}
-
-function bodyError(value: string): string | null {
-  const length = value.trim().length;
-  return length < 1 || length > 2_000 ? "作品说明必须为 1 到 2000 个字符。" : null;
-}
-
-export function PublicationComposer({ selected, busy, payloadLocked, onClearSelection, onCreateDraft, onPublish }: {
-  readonly selected: OwnedContentPublication | null;
-  readonly busy: boolean;
-  readonly payloadLocked: boolean;
-  readonly onClearSelection: () => void;
-  readonly onCreateDraft: (input: { readonly title: string; readonly body: string }) => void;
-  readonly onPublish: (input: { readonly creationId: string; readonly expectedVersion: number; readonly kind: PublishKind; readonly title: string; readonly body: string }) => void;
-}) {
-  const [title, setTitle] = useState(() => selected?.title ?? "");
-  const [body, setBody] = useState(() => selected?.body ?? "");
-  const [kind, setKind] = useState<PublishKind>(() => selected?.kind === "scene" || selected?.kind === "video" ? selected.kind : "product");
-  const [titleTouched, setTitleTouched] = useState(false);
-  const [bodyTouched, setBodyTouched] = useState(false);
-
-  const cover = selected ? publicOwnedCover(selected) : null;
-  const invalidTitle = titleError(title);
-  const invalidBody = bodyError(body);
-  const disabled = busy || payloadLocked || Boolean(invalidTitle || invalidBody) || selected?.moderationStatus === "hidden";
-  const submit = () => {
-    setTitleTouched(true);
-    setBodyTouched(true);
-    if (invalidTitle || invalidBody || disabled) return;
-    if (selected) onPublish({ creationId: selected.id, expectedVersion: selected.publicationVersion, kind, title, body });
-    else onCreateDraft({ title, body });
+export function PublicationComposer({selected,busy,payloadLocked,onClearSelection,onCreateDraft,onPublish}:{
+  readonly selected:OwnedContentPublication|null;readonly busy:boolean;readonly payloadLocked:boolean;
+  readonly onClearSelection:()=>void;
+  readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind)=>void;
+  readonly onPublish:(input:PublishOwnedContentInput)=>void;
+}){
+  const [title,setTitle]=useState(selected?.title??""),[body,setBody]=useState(selected?.body??"");
+  const [submitted,setSubmitted]=useState(false);
+  const media=useCreativeMaterials(2);
+  const locked=busy||payloadLocked||media.busy||selected?.moderationStatus==="hidden";
+  const image=media.items.find(item=>item.contentType.startsWith("image/"));
+  const video=media.items.find(item=>item.contentType.startsWith("video/"));
+  const cover=image?.previewUrl??(selected?publicOwnedCover(selected):null);
+  const valid=title.trim().length>0&&title.trim().length<=120;
+  const hasMedia=selected?!!(selected.coverAssetRef||selected.videoAssetRef):!!media.items.length;
+  const kind:Kind=video||selected?.videoAssetRef?"video":selected?.kind==="scene"?"scene":"product";
+  const save=(publish:boolean)=>{
+    setSubmitted(true);if(locked||!valid||!hasMedia||!selected&&video&&!image)return;
+    const description=body.trim()||title.trim();
+    if(selected)onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title,body:description});
+    else onCreateDraft({title,body:description,materialIds:media.items.map(item=>item.id)},publish?kind:undefined);
   };
-
-  return (
-    <View style={styles.section}>
-      {cover ? <Image source={{ uri: cover }} accessibilityLabel={selected?.title} style={styles.cover} resizeMode="cover" /> : null}
-      <View style={styles.headingRow}>
-        <View style={styles.headingCopy}>
-          <Text accessibilityRole="header" style={styles.heading}>{selected ? "编辑公开内容" : "新建文字草稿"}</Text>
-          <Text style={styles.subtitle}>{selected ? "编辑作品介绍后发布" : "草稿仅自己可见"}</Text>
-        </View>
-        {selected ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: payloadLocked }} disabled={payloadLocked} onPress={onClearSelection} style={({ pressed }) => [styles.minorButton, payloadLocked && styles.buttonDisabled, pressed && !payloadLocked && styles.pressed]}><Text style={styles.minorButtonText}>新建草稿</Text></Pressable> : null}
+  const restore=media.restore, selectedCover=selected?.coverAssetRef, selectedVideo=selected?.videoAssetRef;
+  useEffect(()=>{
+    const ids=[selectedCover,selectedVideo].flatMap(url=>{
+      const match=url?.match(/\/api\/ai\/materials\/([a-f0-9-]{36})\/public$/u);return match?[match[1]!]:[];
+    });
+    void restore(ids);
+  },[restore,selectedCover,selectedVideo]);
+  return <View style={styles.root}>
+    <View style={styles.editor}>
+      <View style={styles.copy}>
+        <TextInput accessibilityLabel="作品标题" editable={!locked} maxLength={120} value={title} onChangeText={setTitle}
+          placeholder={copy.title} placeholderTextColor={colors.quiet} style={styles.title}/>
+        <TextInput accessibilityLabel="作品说明" editable={!locked} maxLength={2000} multiline value={body} onChangeText={setBody}
+          placeholder={copy.body} placeholderTextColor={colors.quiet} textAlignVertical="top" style={styles.body}/>
+        <Text style={styles.counter}>{body.length}/2000</Text>
       </View>
-
-      {selected ? (
-        <View>
-          <Text style={styles.fieldLabel}>公开内容类型</Text>
-          <View accessibilityRole="tablist" style={styles.kindRow}>
-            {(["product", "scene"] as const).map((value) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ disabled: payloadLocked, selected: kind === value }} disabled={payloadLocked} onPress={() => setKind(value)} style={({ pressed }) => [styles.kindButton, kind === value && styles.kindButtonActive, payloadLocked && styles.buttonDisabled, pressed && !payloadLocked && styles.pressed]}><Text style={[styles.kindText, kind === value && styles.kindTextActive]}>{value === "product" ? "作品" : "场景"}</Text></Pressable>)}
-            <Pressable accessibilityHint="暂不支持上传视频" accessibilityRole="tab" accessibilityState={{ disabled: true, selected: kind === "video" }} disabled style={[styles.kindButton, styles.kindButtonDisabled]}><Text style={styles.kindText}>视频未开放</Text></Pressable>
-          </View>
-        </View>
-      ) : null}
-
-      <View>
-        <View style={styles.labelRow}><Text style={styles.fieldLabel}>作品标题</Text><Text style={styles.counter}>{title.length}/120</Text></View>
-        <TextInput accessibilityLabel="作品标题" accessibilityState={{ disabled: payloadLocked }} editable={!payloadLocked} maxLength={120} onBlur={() => setTitleTouched(true)} onChangeText={setTitle} placeholder="例如：雪场落日穿搭" placeholderTextColor={colors.quiet} style={[styles.input, titleTouched && invalidTitle && styles.inputError]} value={title} />
-        {titleTouched && invalidTitle ? <Text accessibilityLiveRegion="polite" style={styles.errorText}>{invalidTitle}</Text> : null}
-      </View>
-      <View>
-        <View style={styles.labelRow}><Text style={styles.fieldLabel}>作品说明</Text><Text style={styles.counter}>{body.length}/2000</Text></View>
-        <TextInput accessibilityLabel="作品说明" accessibilityState={{ disabled: payloadLocked }} editable={!payloadLocked} maxLength={2000} multiline onBlur={() => setBodyTouched(true)} onChangeText={setBody} placeholder="介绍创作灵感、材质或使用场景" placeholderTextColor={colors.quiet} style={[styles.input, styles.textarea, bodyTouched && invalidBody && styles.inputError]} textAlignVertical="top" value={body} />
-        {bodyTouched && invalidBody ? <Text accessibilityLiveRegion="polite" style={styles.errorText}>{invalidBody}</Text> : null}
-      </View>
-      <Text style={styles.subtitle}>图片与视频上传暂未开放</Text>
-      <Pressable accessibilityHint={selected ? "使用当前版本提交，并重新读取服务端发布状态" : "保存为仅自己可见的服务端草稿"} accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={submit} style={({ pressed }) => [styles.primaryButton, disabled && styles.buttonDisabled, pressed && !disabled && styles.pressed]}><Text style={styles.primaryButtonText}>{busy ? "正在保存…" : selected ? selected.publicationStatus === "published" ? "更新公开内容" : "提交发布" : "保存草稿"}</Text></Pressable>
+      {cover?<Image source={{uri:cover}} accessibilityLabel="作品封面" style={styles.cover}/>:null}
     </View>
-  );
+    {submitted&&!valid?<Text accessibilityRole="alert" style={styles.error}>请填写作品标题</Text>:null}
+    <MaterialSelection controller={media} readOnly={!!selected}/>
+    {!selected?<>
+      <View style={styles.sources}>
+        <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(false)} style={({pressed})=>[styles.source,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.sourceTitle}>＋ {copy.album}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.open("works")} style={({pressed})=>[styles.source,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.sourceTitle}>{copy.works} ›</Text></Pressable>
+      </View>
+      {video?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>{copy.cover}</Text><Text style={styles.hint}>{image?"更换封面 ›":copy.chooseCover+" ›"}</Text></Pressable>:null}
+    </>:<Pressable accessibilityRole="button" disabled={locked} onPress={onClearSelection} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>发布其他作品</Text><Text style={styles.hint}>重新选择 ›</Text></Pressable>}
+    {submitted&&video&&!image&&!selected?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
+    {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
+    <View style={styles.setting}><Text style={styles.label}>可见范围</Text><Text style={styles.hint}>公开</Text></View>
+    <Text style={styles.hint}>{copy.review}</Text>
+    <View style={styles.actions}>
+      {!selected?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(false)} style={({pressed})=>[styles.draft,locked&&styles.disabled,pressed&&styles.pressed]}><Text style={styles.label}>{copy.save}</Text></Pressable>:null}
+      <Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(true)} style={({pressed})=>[styles.publish,locked&&styles.disabled,pressed&&styles.pressed]}>
+        <Text style={styles.publishText}>{busy?"正在提交…":selected?.publicationStatus==="published"?"更新发布":copy.publish}</Text>
+      </Pressable>
+    </View>
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  cover: { width: "100%", height: 220, borderRadius: radii.md, backgroundColor: colors.softFill },
-  section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.md },
-  headingRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
-  headingCopy: { flex: 1, minWidth: 210 },
-  heading: { ...typography.heading, color: colors.ink },
-  subtitle: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  minorButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
-  minorButtonText: { ...typography.label, color: colors.secondaryInk },
-  fieldLabel: { ...typography.label, color: colors.secondaryInk },
-  kindRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs },
-  kindButton: { minHeight: touchTargets.minimum, minWidth: 82, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
-  kindButtonActive: { backgroundColor: colors.ink },
-  kindButtonDisabled: { opacity: 0.48 },
-  kindText: { ...typography.label, color: colors.muted },
-  kindTextActive: { color: colors.inverse },
-  labelRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm, marginBottom: spacing.xs },
-  counter: { ...typography.utility, color: colors.muted },
-  input: { minHeight: 50, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.raisedSurface, color: colors.ink, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, ...typography.body },
-  textarea: { minHeight: 132 },
-  inputError: { borderColor: colors.rose },
-  errorText: { ...typography.small, color: colors.rose, marginTop: spacing.xxs },
-  boundary: { borderRadius: radii.md, backgroundColor: colors.infoSoft, padding: spacing.sm },
-  boundaryTitle: { ...typography.label, color: colors.ink },
-  boundaryBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
-  primaryButton: { minHeight: 50, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
-  primaryButtonText: { ...typography.label, color: colors.inverse },
-  buttonDisabled: { opacity: 0.38 },
-  pressed: { opacity: 0.72 },
+const styles=StyleSheet.create({
+  root:{flex:1,backgroundColor:colors.surface,padding:spacing.md,gap:spacing.md,borderRadius:radii.lg},
+  editor:{flexDirection:"row",gap:spacing.sm},copy:{flex:1,minWidth:0},title:{...typography.heading,color:colors.ink,minHeight:48,paddingVertical:spacing.xs},
+  body:{...typography.body,color:colors.ink,minHeight:140,paddingVertical:spacing.sm},counter:{...typography.caption,color:colors.quiet,textAlign:"right"},
+  cover:{width:96,height:128,borderRadius:radii.sm},sources:{gap:spacing.xs},source:{minHeight:56,padding:spacing.sm,borderRadius:radii.md,backgroundColor:colors.raisedSurface,justifyContent:"center"},
+  sourceTitle:{...typography.label,color:colors.ink},setting:{minHeight:56,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.sm,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
+  label:{...typography.label,color:colors.ink},hint:{...typography.small,color:colors.muted,flexShrink:1},error:{...typography.small,color:colors.rose},
+  actions:{marginTop:"auto",flexDirection:"row",gap:spacing.sm,paddingTop:spacing.md},draft:{minHeight:touchTargets.minimum,paddingHorizontal:spacing.lg,justifyContent:"center",alignItems:"center",borderRadius:radii.md,backgroundColor:colors.softFill},
+  publish:{flex:1,minHeight:touchTargets.minimum,justifyContent:"center",alignItems:"center",borderRadius:radii.md,backgroundColor:colors.ink},publishText:{...typography.label,color:colors.inverse},pressed:{opacity:0.7},disabled:{opacity:0.4},
 });

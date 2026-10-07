@@ -1,0 +1,26 @@
+import * as Picker from "expo-image-picker";
+import * as Files from "expo-file-system/legacy";
+import { Platform } from "react-native";
+import { mobileApiConfiguration } from "../../../shared/config/mobileRuntime.ts";
+import { MobileApiError } from "../../network/apiError.ts";
+
+export type AlbumFile = { readonly uri:string; readonly name:string; readonly contentType:string; readonly byteLength:number; readonly md5:string };
+const error=(code:string,message:string)=>new MobileApiError({kind:"configuration",code,message});
+/** Explicit system-picker action only; no camera, recording, base64 or library scan. */
+export async function pickAlbumFile(imagesOnly:boolean):Promise<AlbumFile|null>{
+  if(!["ios","android"].includes(Platform.OS)||mobileApiConfiguration.status!=="configured"
+    ||mobileApiConfiguration.baseUrl!=="https://staging.fcztcx.com/mobile-candidate/app-api")
+    throw error("MATERIAL_PICKER_UNAVAILABLE","请在内测 APP 中选择相册素材");
+  const result=await Picker.launchImageLibraryAsync({mediaTypes:imagesOnly?["images"]:["images","videos"],
+    allowsMultipleSelection:false,allowsEditing:false,base64:false,exif:false,quality:0.9,
+    videoExportPreset:Picker.VideoExportPreset.H264_1920x1080});
+  if(result.canceled)return null;
+  const asset=result.assets[0];if(!asset||!asset.uri.startsWith("file://"))throw error("MATERIAL_FILE_INVALID","未能读取所选文件，请重新选择");
+  const info=await Files.getInfoAsync(asset.uri,{md5:true});
+  if(!info.exists||info.isDirectory||!("md5" in info)||!info.md5)throw error("MATERIAL_FILE_INVALID","未能读取所选文件，请重新选择");
+  const contentType=asset.mimeType??(asset.type==="video"?"video/mp4":"image/jpeg");
+  if(!["image/jpeg","image/png","image/webp","video/mp4","video/quicktime"].includes(contentType))throw error("MATERIAL_FORMAT_UNSUPPORTED","请选择 JPG、PNG、WebP 图片或 MP4、MOV 视频");
+  const limit=asset.type==="video"?50*1024*1024:8*1024*1024;
+  if(info.size>limit)throw error("MATERIAL_FILE_TOO_LARGE",asset.type==="video"?"视频不能超过 50 MB":"图片不能超过 8 MB");
+  return {uri:asset.uri,name:(asset.fileName??(asset.type==="video"?"视频":"图片")).slice(0,120),contentType,byteLength:info.size,md5:info.md5};
+}

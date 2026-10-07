@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import type { CreateOwnedDraftInput, OwnedContentKind } from "../../shared/content/ownedContentTypes.ts";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
@@ -9,7 +10,10 @@ import { PublicationMutationFeedback } from "./PublicationMutationFeedback.tsx";
 import { useOwnedContentMutationController } from "./useOwnedContentMutationController.ts";
 import { useOwnedContentPublications, type OwnedContentReadState } from "./useOwnedContentPublications.ts";
 
-export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
+export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () => void; onPublished?: () => void }) {
+  const [records,setRecords]=useState(false);
+  const notified=useRef<string|null>(null);
+  const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">}|null>(null);
   const publications = useOwnedContentPublications();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const readyState = publications.state.status === "content" || publications.state.status === "empty" ? publications.state : null;
@@ -24,43 +28,53 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
     refreshAuthority: publications.retry,
   });
 
+  useEffect(()=>{
+    const f=mutations.feedback,intent=publishAfterCreate.current;
+    if(f.status!=="success"||f.operation!=="content-draft-create")return;
+    const draft=items.find(item=>item.id===f.publicationId);if(!draft)return;
+    publishAfterCreate.current=null;setSelectedId(draft.id);
+    if(!intent)return;
+    void mutations.publish({creationId:draft.id,expectedVersion:draft.publicationVersion,kind:intent.kind,title:intent.input.title,body:intent.input.body});
+  },[mutations.feedback,items,mutations]);
+  useEffect(()=>{
+    const f=mutations.feedback;
+    if(f.status==="success"&&f.operation==="content-publication-publish"&&notified.current!==f.requestId){
+      notified.current=f.requestId;onPublished?.();
+    }
+  },[mutations.feedback,onPublished]);
+  useEffect(()=>{publishAfterCreate.current=null;setSelectedId(null);},[publications.session.sessionBinding]);
+  const editor=<>
+    <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={()=>void publications.session.signIn()}/>
+    {ready?<>
+      <PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>
+      <PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
+        onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
+        onCreateDraft={(input,kind)=>{publishAfterCreate.current=kind?{input,kind}:null;void mutations.createDraft(input);}}
+        onPublish={input=>void mutations.publish(input)}/>
+    </>:null}
+  </>;
+
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回" title="发布作品" onBack={onBack} />
+      <DetailHeader backLabel="返回" title={records?"发布记录":"发布作品"} onBack={()=>records?setRecords(false):onBack()}
+        right={!records?<Pressable accessibilityRole="button" disabled={mutations.payloadLocked} onPress={()=>setRecords(true)} style={({pressed})=>[styles.readAction,pressed&&styles.pressed]}><Text style={styles.readActionText}>发布记录</Text></Pressable>:null} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <OwnedPublicationList
+        <View style={[styles.flex,!records&&styles.hidden]}><OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}
           capped={capped}
-          header={<>
-
-            <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={() => void publications.session.signIn()} />
-            {ready ? (
-            <>
-              <PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={() => void mutations.retry()} onSignIn={() => void publications.session.signIn()} />
-              <PublicationComposer
-                key={selected ? `${selected.id}:${selected.updatedAt}` : mutations.feedback.status === "success" && mutations.feedback.operation === "content-draft-create" ? `new:${mutations.feedback.requestId}` : "new"}
-                busy={mutations.busy||publications.loadingMore}
-                onClearSelection={() => setSelectedId(null)}
-                onCreateDraft={(input) => void mutations.createDraft(input)}
-                onPublish={(input) => void mutations.publish(input)}
-                payloadLocked={mutations.payloadLocked}
-                selected={selected}
-              />
-            </>
-          ) : null}
-          </>}
+          header={<><PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={()=>void publications.session.signIn()}/><PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/></>}
           items={items}
           loadingMore={publications.loadingMore}
           maxLoaded={publications.maxLoaded}
           nextCursor={nextCursor}
           onLoadMore={publications.loadMore}
           onRestart={publications.retry}
-          onSelect={(publication) => setSelectedId(publication.id)}
+          onSelect={(publication) => {setSelectedId(publication.id);setRecords(false);mutations.reset();}}
           onWithdraw={(publication, reason) => void mutations.withdraw({ creationId: publication.id, expectedVersion: publication.publicationVersion, reason })}
           pageFailure={publications.pageFailure}
           ready={ready}
           selectedId={selectedId}
-        />
+        /></View><ScrollView style={[styles.flex,records&&styles.hidden]} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:spacing.md,gap:spacing.md,flexGrow:1}}>{editor}</ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -79,7 +93,7 @@ function PublicationReadState({ state, busy, onRetry, onSignIn }: {
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.readPanel, state.status === "offline" ? styles.readOffline : styles.readError]}>
       <Text accessibilityRole="header" style={styles.readTitle}>{signIn ? "需要安全登录" : state.status === "offline" ? "网络不可用" : "个人作品读取失败"}</Text>
       <Text style={styles.readBody}>{state.message}</Text>
-      <Text selectable style={styles.readMeta}>错误代码：{state.code}{state.traceId ? ` · Trace ID：${state.traceId}` : ""}</Text>
+
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={signIn ? onSignIn : onRetry} style={({ pressed }) => [styles.readAction, busy && styles.disabled, pressed && !busy && styles.pressed]}><Text style={styles.readActionText}>{signIn ? "安全登录" : "重新读取"}</Text></Pressable>
     </View>
   );
@@ -88,6 +102,7 @@ function PublicationReadState({ state, busy, onRetry, onSignIn }: {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
+  hidden: { display:"none" },
   authorityBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: spacing.md },
   authorityEyebrow: { ...typography.utility, color: colors.inverseQuiet },
   authorityTitle: { ...typography.heading, color: colors.inverse, marginTop: spacing.xxs },

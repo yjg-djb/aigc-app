@@ -127,7 +127,7 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
       return verifiedMutation(client, "/api/creations", {
         method: "POST",
         auth: "required",
-        body: { title: normalizedTitle, payload: { title: normalizedTitle, story: normalizedBody }, idempotency_key: key },
+        body: { title: normalizedTitle, payload: { title: normalizedTitle, story: normalizedBody, ...(input.materialIds ? { materialIds: input.materialIds.map(contentId) } : {}) }, idempotency_key: key },
       }, key, 201);
     },
 

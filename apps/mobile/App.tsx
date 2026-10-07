@@ -474,7 +474,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
               onBack={popRoute}
             />
           : activeRoute === "content-publishing"
-            ? <ContentPublishingScreen onBack={popRoute} />
+            ? <ContentPublishingScreen onBack={popRoute} onPublished={() => setContentFeedRevision(value => value + 1)} />
             : activeRoute === "after-sales"
               ? <AfterSalesScreen orderId={selectedOrderId} onBack={popRoute} />
               : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout(["lava"])} onOpenContent={openContent} onOpenProduct={(id) => openProduct(id ?? "lava")} onOpenStore={() => openStore("snowline")} onPush={pushRoute} onNavigate={navigateEntry} />

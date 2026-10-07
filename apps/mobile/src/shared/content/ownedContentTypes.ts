@@ -43,6 +43,7 @@ export type OwnedContentAuthorityRead<T> = {
 };
 
 export type CreateOwnedDraftInput = {
+  readonly materialIds?: readonly string[];
   readonly title: string;
   readonly body: string;
 };

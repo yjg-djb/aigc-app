@@ -54,6 +54,7 @@ export interface DesignerSession {
   readonly updatedAt: string;
 }
 export interface DesignerTurnInput {
+  readonly referenceMaterialIds?: readonly string[];
   readonly idempotencyKey: string; readonly expectedVersion: number;
   readonly message: string; readonly attributes: DesignerAttributes;
   readonly generation?: { readonly expectedPriceVersion: string };

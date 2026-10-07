@@ -15,6 +15,7 @@ export interface DesignerRuntimeOptions {
   readonly generationEnabled: boolean;
   readonly operationsEnabled?: boolean;
   readonly generationFlowEnabled?: boolean;
+  readonly materialsEnabled?: boolean;
 }
 export function createDesignerSessionService(database:Database,creativePolicy:AgentAppPolicy,options:DesignerRuntimeOptions) {
   const repository=createPostgresDesignerRepository(database,options.operationsEnabled===true,options.generationFlowEnabled===true),allowance=captureDesignerAllowance(options.allowance),engine=options.engine;
@@ -31,7 +32,9 @@ export function createDesignerSessionService(database:Database,creativePolicy:Ag
     async create(user:string,body:unknown){return repository.create(privateResultId(user),captureDesignerCreate(body));},
     get(user:string,id:string){return repository.get(privateResultId(user),privateResultId(id));},
     latest(user:string,templateId:unknown){return repository.latest(privateResultId(user),designerText(templateId,200));},
-    async turn(user:string,id:string,body:unknown){configured();return repository.enqueue(privateResultId(user),privateResultId(id),captureDesignerTurn(body),allowance,provider,model,creativePolicy.scopeHash);},
+    async turn(user:string,id:string,body:unknown){configured();const input=captureDesignerTurn(body);
+      if(input.referenceMaterialIds?.length&&!options.materialsEnabled)throw designerError("MATERIALS_UNAVAILABLE",503);
+      return repository.enqueue(privateResultId(user),privateResultId(id),input,allowance,provider,model,creativePolicy.scopeHash);},
     async generate(user:string,id:string,body:unknown){
       const owner=privateResultId(user),input=captureDesignerGenerate(body);
       const receipt=await repository.generate(owner,privateResultId(id),input,(tx,command)=>admit(owner,tx,command));

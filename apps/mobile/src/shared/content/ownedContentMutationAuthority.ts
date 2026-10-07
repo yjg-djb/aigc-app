@@ -29,6 +29,14 @@ function assertValidTimestamps(publication: OwnedContentPublication): void {
 export function assertOwnedContentMutationReceipt(command: OwnedContentAuthorityCommand, receipt: OwnedContentPublication): void {
   assertValidTimestamps(receipt);
   if (command.operation === "content-draft-create") {
+    if(command.input.materialIds?.length){
+      const bound=[receipt.coverAssetRef,receipt.videoAssetRef].flatMap(url=>{
+        const match=url?.match(/\/api\/ai\/materials\/([a-f0-9-]{36})\/public$/u);
+        return match?[match[1]!]:[];
+      });
+      if(bound.length!==command.input.materialIds.length||command.input.materialIds.some(id=>!bound.includes(id)))
+        protocol("OWNED_CONTENT_MATERIAL_BINDING_INVALID","素材尚未保存到作品，请重试。",receipt.id);
+    }
     const exactDraft = receipt.title === normalized(command.input.title)
       && receipt.body === normalized(command.input.body)
       && receipt.kind === "design"

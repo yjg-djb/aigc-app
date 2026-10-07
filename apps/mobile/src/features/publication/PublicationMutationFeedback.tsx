@@ -11,15 +11,13 @@ export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDis
 }) {
   if (feedback.status === "idle") return null;
   if (feedback.status === "submitting") {
-    return <View accessibilityLiveRegion="polite" style={[styles.panel, styles.progress]}><Text style={styles.title}>正在确认操作结果</Text><Text style={styles.body}>请勿重复提交。</Text></View>;
+    return <View accessibilityLiveRegion="polite" style={[styles.panel, styles.progress]}><Text style={styles.title}>正在提交…</Text></View>;
   }
   if (feedback.status === "success") {
     return (
       <View accessibilityLiveRegion="polite" style={[styles.panel, styles.success]}>
         <Text accessibilityRole="header" style={styles.title}>操作已完成</Text>
         <Text style={styles.body}>{feedback.message}</Text>
-        <></>
-        <></>
         <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}><Text style={styles.secondaryActionText}>知道了</Text></Pressable>
       </View>
     );
@@ -36,10 +34,9 @@ export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDis
         : "";
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.panel, styles.failure]}>
-      <Text accessibilityRole="header" style={styles.title}>{feedback.kind === "offline" ? "网络不可用" : feedback.kind === "conflict" ? "作品状态已变化" : signIn ? "需要重新登录" : "操作结果待确认"}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{feedback.kind === "offline" ? "网络不可用" : feedback.kind === "conflict" ? "作品状态已变化" : signIn ? "需要重新登录" : "暂未完成提交"}</Text>
       <Text style={styles.body}>{feedback.message}{recovery ? ` ${recovery}` : ""}</Text>
-      <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
-      {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
+      {refreshFailure ? <Text style={styles.body}>{refreshFailure.message}</Text> : null}
       {retry || signIn ? <Pressable accessibilityHint={retry ? "重试确认上次操作" : "使用系统浏览器完成登录"} accessibilityRole="button" onPress={retry ? onRetry : onSignIn} style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}><Text style={styles.primaryActionText}>{retry ? "重试" : "登录"}</Text></Pressable> : null}
       {!retry && !signIn ? <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}><Text style={styles.secondaryActionText}>关闭提示</Text></Pressable> : null}
     </View>

@@ -122,7 +122,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     const session = await owner.client.create(template, state.attributes, command.key); assertOwner(owner);
     receive(session); return session;
   }
-  async function sendTurn(owner: NonNullable<typeof lease>, message: string, attributes: DesignerAttributes, priceVersion: string) {
+  async function sendTurn(owner: NonNullable<typeof lease>, message: string, attributes: DesignerAttributes, priceVersion: string, referenceMaterialIds?: readonly string[]) {
     const turnKey = key();
     update({ outgoingMessage: { id: turnKey, content: message, delivery: "sending" }, draft: "" });
     const session = await readySession(owner); assertOwner(owner);
@@ -131,7 +131,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     imageIntent = serverOwned ? null : { turnId: command.key, priceVersion, attributes };
     serverIntentTurnId = serverOwned ? command.key : null;
     update({ uncertain: true });
-    const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes,
+    const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes, ...(referenceMaterialIds ? { referenceMaterialIds } : {}),
       ...(serverOwned ? { generation: { expectedPriceVersion: priceVersion } } : {}) }); assertOwner(owner);
     // A validated 202 proves admission even before the worker advances the version.
     pending = null; if (sameAttributes(state.attributes, attributes)) dirtyAttributes = false; receive(updated);
@@ -204,13 +204,13 @@ export function createDesignerSessionController(binding: string, template: Desig
     setDraft(draft: string) { update({ draft }); },
     setAttributes(attributes: DesignerAttributes) { dirtyAttributes = true; update({ attributes }); },
     refresh,
-    submit(priceVersion: string | undefined, override?: string) {
+    submit(priceVersion: string | undefined, override?: string, referenceMaterialIds?: readonly string[]) {
       const message = (override ?? state.draft).trim(), attributes = state.attributes;
       if (!message) return Promise.resolve();
       return run(async owner => {
         if (!priceVersion) throw Object.assign(Error("Missing price"), { code: "AI_AGENT_APP_PRICE_CHANGED" });
         if (waiting(state.session)) return;
-        const sent = await sendTurn(owner, message, attributes, priceVersion);
+        const sent = await sendTurn(owner, message, attributes, priceVersion, referenceMaterialIds ? [...referenceMaterialIds] : undefined);
         if (sent.serverOwned) return;
         await waitForDesign(owner);
         await generateReadyTurn(owner);

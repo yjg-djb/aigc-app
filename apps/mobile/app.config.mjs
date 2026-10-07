@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 const { candidateForBuild } = createRequire(import.meta.url)("./config/alipay-main-candidate.cjs");
 const require = createRequire(import.meta.url);
 const { videoCandidateForBuild } = require("./config/video-main-candidate.cjs");
+const { materialsCandidateForBuild } = require("./config/materials-main-candidate.cjs");
 const mobilePackage = require("./package.json");
 const eas = require("./eas.json");
 const ENVIRONMENTS = new Set(["development", "staging", "production"]);
@@ -32,6 +33,8 @@ export function createConfig(environment = process.env) {
   if (developmentClientEnabled) plugins.unshift("expo-dev-client");
   const videoCandidate = videoCandidateForBuild(environment, mobilePackage, eas);
   plugins.push(["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }]);
+  const materialsCandidate=materialsCandidateForBuild(environment, mobilePackage, eas);
+  plugins.push(["expo-image-picker", {photosPermission:"用于选择你要发布或用于 AI 创作的图片和视频",cameraPermission:false,microphonePermission:false}]);
   const alipayCandidate = candidateForBuild(environment);
   if (alipayCandidate) plugins.push("./plugins/withAlipayMainCandidate.cjs");
 
@@ -60,13 +63,14 @@ export function createConfig(environment = process.env) {
     },
     plugins,
     extra: {
+      materialsMainCandidate: {id:materialsCandidate.id,productionEligible:false},
       eas: { projectId: EAS_PROJECT_ID },
       videoMainCandidate: { id: videoCandidate.id, productionEligible: false, expiresAt: videoCandidate.expiresAt },
       ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: false, expiresAt: alipayCandidate.expiresAt } } : {}),
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",
-        nativeCapabilitiesEnabled: ["secure-credential-storage", "short-video-feed-internal-candidate"],
+        nativeCapabilitiesEnabled: ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate"],
         developmentClientEnabled,
       },
     },
