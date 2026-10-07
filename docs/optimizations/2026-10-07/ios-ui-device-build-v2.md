@@ -36,3 +36,7 @@ Retain build 19 and its IPA, the checkpoint above, and all existing server state
 All 846 extracted files match the fixed Git blobs. Exact direct dependency versions, candidate CNG introspection, Apple-only native autolinking, and local iOS Hermes export passed. Exported bundle: `AppEntry-91b4c6834dff68f81a6923d338a4e00f.hbc`. The EAS shallow-copy input matches the sealed source. Upload manifest SHA256: `91ef628a7d6b03e2e8b7872b5115b2c791978e6c87d0d3740633cbec86da475f`. Pinned CLI, existing credential guard and offline launcher check passed. No dependency or native configuration changed from build 19.
 
 The attempted launcher invocation was rejected by automatic approval review before process creation. Its stated reason was missing explicit user consent to transmit internal source to the named third-party Expo/EAS destination. There is no cloud build attempt or receipt for v2 and no job has been created. The user has been asked to explicitly allow upload to `ido_pp / ai-personalization-mobile` and one iPhone internal build. Execution remains pending that answer; this rejection is not bypassed by alternate upload or build paths.
+
+## Explicit destination consent
+
+The user replied “允许” to the explicit request to upload the sealed mobile source to the existing Expo/EAS project `ido_pp / ai-personalization-mobile` and create one iPhone internal build. This supplies the destination consent requested by automatic review. Exactly one job is authorized; the existing single-attempt guard and frozen credentials remain in force.
