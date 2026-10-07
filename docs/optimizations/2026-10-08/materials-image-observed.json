@@ -1,0 +1,16 @@
+{
+  "status": "materials-image-built-not-deployed",
+  "image": "sha256:432fbffe7d5fa16ceda838f61edb40d68abed8cf2549006b8395c9b50dcbcdf1",
+  "sourceCommit": "7f751dc3d6814ea4025114981e0b8dea9e6a800c",
+  "parentImage": "sha256:c06a7158e693b88e07ea7bed5cf8cb2438927f0462fe6ad19aa4bb810d20165c",
+  "servicesChanged": false,
+  "schemaInstalled": false,
+  "materialsEnabled": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "evidence": {
+    "kind": "user-provided-server-output",
+    "file": "codex-clipboard-1f2382d8-8db6-49e9-b1f7-0665a32df003.png",
+    "sha256": "14dc0b2bcaa6b9010de7442d4f06f94cf7bc823cd8d496048112cf1d6c619ddc"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "sqlSha256": "289317bbf4bc80d71eef2e1d2c84b3b767900c1070cc420047609ad91c5b4a8c",
+  "checksums": {
+    "materials": "ca8af7e9f19826293d692242b77bb89045b6102466942398bff812e9ea48bdfc",
+    "receipts": "6f1efcea97949bc1e886bf66cd4470cd57aaab1654457518e9bb8b2ba489fedc"
+  },
+  "sourceFiles": {
+    "ops/creative-materials/export-schema.mjs": "d87bf8484d745706eb466aaeaa8ce6662248edacbb7a8665adf7b187427813f8",
+    "server/storage/postgres/creative-material-migration.ts": "c289b5ccf545b46eb81233fa4a38533fc6ebead473752d960e3f5e0cdc4548c8",
+    "server/storage/postgres/creative-material-schema.sql": "e1605600e288076950c631604d424c56bb8e071a5014b69c0e2ada1348dbc7b0",
+    "server/storage/postgres/creative-material-reference-schema.sql": "c8561483d58e7bd78cd46da6c0adc0bac25d1edf31ad62d0501d6ae002cd123e",
+    "server/storage/postgres/content-mutation-receipt-schema.ts": "ddd49b42d01910ba55e7ce09e5050c251c24e5ff7d9d5d08c4fc974b97058475",
+    "server/storage/postgres/designer-generation-schema.ts": "273406fcc1664ffb20b8407b9904564c268234a9c7137fa518910854af194220",
+    "server/storage/postgres/designer-reference-sql.ts": "35a15880ca43ae7eaeec6814a615e9513702faee8a04c9cf09fe589074d1a754",
+    "server/storage/postgres/designer-input-termination-sql.ts": "752f120d85aab2d5d435bee9892d72bae9b458e53bb3eede4715f30ecc10a55b"
+  }
+}
