@@ -30,3 +30,9 @@ This request also authorizes carrying the unchanged ADR-0006 internal candidate 
 ## Rollback
 
 Retain build 19 and its IPA, the checkpoint above, and all existing server state. This build does not deploy a backend or change business data. Roll back source with a reviewed revert if needed; Git alone does not undo server data or native installation state.
+
+## Sealed input preflight and approval status
+
+All 846 extracted files match the fixed Git blobs. Exact direct dependency versions, candidate CNG introspection, Apple-only native autolinking, and local iOS Hermes export passed. Exported bundle: `AppEntry-91b4c6834dff68f81a6923d338a4e00f.hbc`. The EAS shallow-copy input matches the sealed source. Upload manifest SHA256: `91ef628a7d6b03e2e8b7872b5115b2c791978e6c87d0d3740633cbec86da475f`. Pinned CLI, existing credential guard and offline launcher check passed. No dependency or native configuration changed from build 19.
+
+The attempted launcher invocation was rejected by automatic approval review before process creation. Its stated reason was missing explicit user consent to transmit internal source to the named third-party Expo/EAS destination. There is no cloud build attempt or receipt for v2 and no job has been created. The user has been asked to explicitly allow upload to `ido_pp / ai-personalization-mobile` and one iPhone internal build. Execution remains pending that answer; this rejection is not bypassed by alternate upload or build paths.
