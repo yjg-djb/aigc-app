@@ -1,19 +1,24 @@
-# 推荐服务部署：第一步
+# 推荐服务部署
 
-本包已完成本地验证，尚未在服务器执行。仅准备新镜像，不停服务、不写数据库。
+## 当前进度
 
-1. 将 `feed-recommendations-server-20261008-v1.tar.gz` 原文件上传至 `ido-staging-app-01` 的 `/home/ecs-user/`，无需自行解压。
-2. 打开 `01准备推荐服务器镜像.txt`，整段复制到该服务器终端执行一次。看到 `feed-recommendations-image-launched` 表示已启动后台任务，不代表部署完成。
-3. 使用 `02查看镜像结果.txt` 查询。构建任务仍在 running 时稍后再查看进度，不重复启动。
-4. 返回状态和最后日志。成功标志是 `ExecMainStatus=0` 且日志中出现 `feed-recommendations-image-built-not-deployed`。下一步依据该回执制作三张推荐表安装、每日清理与服务切换包。
+镜像准备已由用户提供的服务器回执确认成功，新镜像为 `sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97`。**服务器尚未切换到推荐版本。** 第一阶段归档保留追溯，不需要再次执行 01 命令。
 
-上传失败或出现 failed 时保留输出，不能把旧包和新命令混用。当前功能开关仍关闭，线上展示不会因本步发生变化。
+## 现在执行第二步
 
-- 工具提交：`18f3e40077fff96230ba8103205dc2609b50b50b`。
-- 功能提交：`93d1177402dfb98ed30a0793001a97b095d7cb92`。
-- 上传文件：75749 字节。
-- SHA-256：`cb1961ebf9c3a8398e18591f94ea7e63a5872250a2a3eded7567a417e4d8b7e8`。
-- 回执位置：`/var/tmp/ido-feed-recommendations-image-18f3e40077ff/receipt.json`。
-- 本地 13 项部署检查、完整服务隔离启动、实际归档解压及摘要校验通过；详情见 local-validation.json。
+1. 将 `feed-recommendations-switch-20261008-v1.py.gz` 原文件上传到 `ido-staging-app-01` 的 `/home/ecs-user/`，无需自行解压。
+2. 打开 `03启用推荐服务.txt`，整段复制到该服务器终端执行一次。
+3. 用 `04查看推荐启用结果.txt` 查询进度，将输出发回。running 表示仍在后台处理，不重复启动。
 
-完整来源、风险边界和下一阶段门槛见 `ops/feed-recommendations/README.md`。本包不构建手机安装包；首页播放按钮的客户端更新需要对应的新客户端版本。
+该步会短暂关闭业务入口，创建加密数据库备份、在隔离库验证恢复及升级，随后安装三张推荐表、配置每日清理、切换服务并验收。失败时按已验证流程尝试恢复旧服务，不自动还原数据库。不会调用支付或构建 APP。
+
+最终成功必须同时满足 `ExecMainStatus=0` 和 `status=feed-recommendations-service-live`；回执应包含 `recommendationsEnabled=true`、`schemaInstalled=true` 和清理定时器信息。`feed-recommendations-restored-old` 表示已恢复旧版，不能算新功能启用成功。若出现失败，保留输出，不重复运行。
+
+- 切换工具提交：`3352139575385f649475a9d8ebe494bf39fb04c1`。
+- 上传包：84900 字节。
+- SHA-256：`5d64af6721349de47321c565820bc2b57c29177c983dd4518ef64e9978e2fcfa`。
+- 后台单元：`ido-feed-recommendations-switch-335213957538.service`。
+- 日志：`/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-feed-recommendations-switch-335213957538/progress.log`。
+- 本地 32 项切换检查、PostgreSQL 实际建表和清理测试、实际导出入口及启动命令验证通过；完整证据见 switch-validation.json 与 ops/feed-recommendations/README.md。
+
+服务端运行验收后，已登录用户的推荐效果和 APP 暂停/播放交互仍需对应客户端版本验证，本包不会更换手机安装包。

@@ -1,0 +1,31 @@
+{
+  "controllerCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "5d64af6721349de47321c565820bc2b57c29177c983dd4518ef64e9978e2fcfa",
+  "archiveBytes": 84900,
+  "image": "sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97",
+  "imageBuildObservedSuccessful": true,
+  "switchFixtureTests": 32,
+  "schemaFixture": {
+    "postgres": 16,
+    "install": true,
+    "catalog": true,
+    "repeatInstallRefused": true,
+    "wrongIdentityRefused": true,
+    "retentionCascade": true,
+    "dismissalsRetained": true
+  },
+  "sealedCommittedEntryVerified": true,
+  "exportedLauncherVerified": true,
+  "privateJobModes": [
+    "0700",
+    "0400",
+    "0600"
+  ],
+  "repeatLaunchRefused": true,
+  "deterministicExport": true,
+  "backupCryptoRehearsalPendingOnServer": true,
+  "systemdTimerActivationPendingOnServer": true,
+  "authenticatedAppAcceptance": false,
+  "serverSwitchExecuted": false,
+  "mobileBuilds": 0
+}
