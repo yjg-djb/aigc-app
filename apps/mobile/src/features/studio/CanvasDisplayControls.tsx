@@ -1,6 +1,6 @@
 import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import type { AgentTask, SystemModel, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import type { AgentTask, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { useDisplayWork } from "./useDisplayWork.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
@@ -106,22 +106,7 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
   </>;
 }
 
-export function CanvasModelSettings({ models, modelId, onSelectModel, scene, onScene, disabled, credits, moreModels }: {
-  models: readonly SystemModel[]; modelId: string | null; onSelectModel: (id: string | null) => void;
-  scene: string; onScene: (value: string) => void; disabled: boolean; credits?: number;
-  moreModels?: () => void;
-}) {
-  return <View style={styles.settings}>
-      <Text style={styles.title}>{copy.model}</Text>
-      <View style={styles.choices}>{models.map(model => <Pressable accessibilityRole="button" accessibilityState={{ selected: modelId === model.id, disabled }} disabled={disabled} key={model.id} onPress={() => onSelectModel(model.id)} style={[styles.choice, modelId === model.id && styles.selected]}><Text style={styles.body}>{model.title}</Text></Pressable>)}
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: modelId === null, disabled }} disabled={disabled} onPress={() => onSelectModel(null)} style={[styles.choice, modelId === null && styles.selected]}><Text style={styles.body}>{copy.noModel}</Text></Pressable>
-      </View>
-      {moreModels ? <Pressable accessibilityRole="button" onPress={moreModels} style={styles.choice}><Text style={styles.body}>{copy.moreModels}</Text></Pressable> : null}
-      <Text style={styles.title}>{copy.scene}</Text>
-      <TextInput accessibilityLabel={copy.scene} value={scene} onChangeText={onScene} editable={!disabled} multiline maxLength={1000} placeholder={copy.scenePlaceholder} placeholderTextColor={colors.muted} style={styles.input} />
-      {credits !== undefined ? <Text style={styles.body}>{copy.price(credits)}</Text> : null}
-    </View>;
-}
+export { CanvasModelSettings } from "./CanvasModelSettings.tsx";
 const styles = StyleSheet.create({
   scroll: { flex: 1 }, content: { paddingTop: 8, paddingBottom: 10 },
   tabs: { flexDirection: "row", backgroundColor: colors.surface, padding: spacing.xxs },

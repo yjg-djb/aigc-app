@@ -3,7 +3,8 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, useWindowDimensi
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { confirmedProductCopy } from "../../shared/messages/confirmedProduct.ts";
-import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid";
+import { colors, productCards, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
 
 const copy = zhCN.profileWorks;
@@ -19,7 +20,7 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
   readonly onSignIn: () => void;
 }) {
   const viewport = useWindowDimensions();
-  const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
+  const grid = useProductGrid(viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2);
   if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={styles.state}><ActivityIndicator accessibilityLabel={copy.loadingLabel} color={colors.info} /><Text style={styles.stateText}>{copy.loading}</Text></View>;
   if (state.status === "authentication-required" || state.status === "offline" || state.status === "error") {
     const signIn = state.status === "authentication-required";
@@ -40,12 +41,12 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
   const filteredItems = filter === "creation" ? state.items.filter(work => work.kind === "design" || work.kind === "product") : state.items;
   const visibleItems = filteredItems.slice(0, 6);
   return (
-    <View style={styles.grid}>
+    <View onLayout={grid.onLayout} style={styles.grid}>
       {visibleItems.map((work) => {
         const coverUrl = publicOwnedCover(work);
         const openShared = onOpenSharedWork && work.publicationStatus === "published" && work.visibility === "public" && work.moderationStatus === "active" && work.policyDecision === "allow";
         return (
-          <Pressable key={work.id} accessibilityHint={openShared ? confirmedProductCopy.shared : copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={() => openShared ? onOpenSharedWork(work.id) : onOpenPublishing()} style={({ pressed }) => [styles.card, singleColumn && styles.singleCard, pressed && styles.pressed]}>
+          <Pressable key={work.id} accessibilityHint={openShared ? confirmedProductCopy.shared : copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={() => openShared ? onOpenSharedWork(work.id) : onOpenPublishing()} style={({ pressed }) => [styles.card, { width: grid.cardWidth }, pressed && styles.pressed]}>
             <View style={styles.cardContent}>
               {coverUrl ? <Image accessible={false} resizeMode="cover" source={{ uri: coverUrl }} style={styles.cover} /> : <View style={styles.cover} />}
               <View style={styles.status}><Text style={styles.statusText}>{work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}</Text></View>
@@ -64,11 +65,11 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.sm },
-  card: { width: "48.4%", borderRadius: radii.sm, backgroundColor: colors.surface, overflow: "hidden" },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: productCards.gap, marginHorizontal: productCards.gutter - spacing.md },
+  card: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden" },
   singleCard: { width: "100%" },
   cardContent: { position: "relative" },
-  cover: { width: "100%", aspectRatio: 0.95, backgroundColor: colors.softFill },
+  cover: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill },
   cardDetails: { padding: spacing.sm },
   cardTop: { gap: spacing.xxs },
   cardTitle: { ...typography.label, color: colors.ink },

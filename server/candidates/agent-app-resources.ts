@@ -168,7 +168,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       }
     } catch (error) { try { await database.close(); } finally { storage.close(); } throw error; }
     let closePromise: Promise<void> | undefined;
-    return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
+    return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: tryOn ? { resolve: (userId, modelId) => tryOn!.media.resolveModel(userId, modelId) } : media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
       ...(materials ? { materials } : {}),
       ...(designerReferences ? { designerReferences } : {}),

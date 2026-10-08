@@ -47,10 +47,9 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
         <Pressable accessibilityLabel="关闭人物选择" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
         <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
           <View style={styles.handle} />
-          <View style={styles.sheetHeader}>
+          <View style={[styles.sheetHeader, styles.pickerHeader]}>
             <View style={styles.headingCopy}>
               <Text style={styles.sheetTitle}>选择数字人</Text>
-              <Text style={styles.sheetBody}>{createStudioOverlays.privacy.pickerDescription}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
           </View>
@@ -153,6 +152,7 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
 }
 
 const styles = StyleSheet.create({
+  pickerHeader: { alignItems: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },

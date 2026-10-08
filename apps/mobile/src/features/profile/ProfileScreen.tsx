@@ -9,7 +9,8 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
-import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { useProductGrid } from "../../shared/layout/useProductGrid";
+import { colors, productCards, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
@@ -165,10 +166,12 @@ function ProfileAvatar({ url }: { readonly url: string | null }) {
 }
 
 function WorkGrid({ works, onCustomize, onToggleSave }: { works: readonly (typeof profileWorks)[number][]; onCustomize?: () => void; onToggleSave?: (id: string) => void }) {
+  const viewport = useWindowDimensions();
+  const grid = useProductGrid(viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2);
   return (
-    <View style={styles.grid}>
+    <View onLayout={grid.onLayout} style={styles.grid}>
       {works.map((work) => (
-        <View key={work.title} style={styles.workCard}>
+        <View key={work.title} style={[styles.workCard, { width: grid.cardWidth }]}>
           <View>
             <View style={styles.workImageWrap}>
             <Image source={work.image} resizeMode="cover" style={styles.workImage} />
@@ -256,9 +259,9 @@ const styles = StyleSheet.create({
   createButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 13, alignItems: "center", justifyContent: "center" },
   buttonLabel: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   createButtonText: { ...typography.small, color: colors.ink, fontWeight: "800" },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
-  workCard: { width: "48.4%", borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface, ...shadows.card },
-  workImageWrap: { width: "100%", height: 160, backgroundColor: colors.softFill },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: productCards.gap, marginHorizontal: productCards.gutter - spacing.md },
+  workCard: { borderRadius: productCards.radius, overflow: "hidden", backgroundColor: colors.surface, ...shadows.card },
+  workImageWrap: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill },
   workImage: { width: "100%", height: "100%" },
   workStatus: { position: "absolute", top: 10, left: 10, minHeight: 22, borderRadius: radii.pill, paddingHorizontal: 8, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
   workStatusText: { ...typography.utility, color: colors.ink, fontWeight: "800" },

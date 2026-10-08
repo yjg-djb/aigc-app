@@ -3,6 +3,7 @@ import { MobileApiError } from "./apiError.ts";
 let mutationSequence = 0;
 
 export type MobileMutationOperation =
+  | "personal-photo-upload"
   | "ai-agent-draft"
   | "ai-agent-project"
   | "ai-generation-create"

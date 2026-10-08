@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -27,6 +27,7 @@ import type { ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shar
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
+import { usePersonalPhoto } from "./usePersonalPhoto.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
 import { selectedTryOnItems } from "./tryOnSelection.ts";
@@ -84,6 +85,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const boundary = resolveAiTaskSession(session);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
   const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
+  const personal = usePersonalPhoto();
   const [outputId, setOutputId] = useState<string | null>(null);
   const { modelId, scene: liveScene, busy: liveBusy } = tryOn;
   // An unread model list is not a user choice to switch to scene-only mode.
@@ -96,9 +98,20 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
   const selectedItems = tryOn.catalog.selectedItems;
   const selectedModel = live.models.find(model => model.id === modelId);
+  useEffect(() => {
+    if (personal.wantsSelection && personal.usable && personal.photo && !tryOn.disabled && !removal.locked) {
+      sceneState.edited(); tryOn.selectModel(personal.photo.id); personal.acknowledgeSelection();
+    }
+  }, [personal.wantsSelection, personal.usable, personal.photo?.id, tryOn.disabled, removal.locked]);
+  useEffect(() => {
+    if (!localPreview && live.client && !live.loading && modelId && !selectedModel && personal.photo?.id !== modelId) void personal.inspect(modelId);
+  }, [modelId, live.client, live.loading]);
+  const personalSelected = !!modelId && !selectedModel;
+
   const output = shownTask?.assets.find(asset => asset.id === outputId) ?? shownTask?.assets[0];
   const result = useCanvasImage(live.client, shownTask, output?.id);
-  const modelPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
+  const systemPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
+  const modelPreview = personalSelected ? personal.image : systemPreview;
   const scenePreview = useCanvasImage(singleWork ? live.client : null, sceneState.selected, sceneState.selected?.assets.find(asset => asset.kind === "design")?.id);
   const firstImage = useTryOnSourceImage(live.client, selectedItems[0]);
   const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
@@ -220,7 +233,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       if (boundary.status !== "ready") { flash(boundary.body); return; }
-      if (liveBusy || removal.locked) return;
+      if (liveBusy || removal.locked || personal.busy) return;
+      if (personalSelected && !personal.usable) { setPickerOpen(true); return; }
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
       if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
       if (tryOn.sourceUnresolved) return;
@@ -271,7 +285,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <CanvasImage busy={canvasBusy} source={heroSource} /> : liveImage ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : !selectedModel && !sceneOnly ? <CanvasImage busy={canvasBusy} accessibilityLabel={aiCopy.modelReference} source={heroSource} /> : null}
+        {localPreview ? <CanvasImage busy={canvasBusy} source={heroSource} /> : liveImage ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting, disabled: live.busy, onPress: () => { void live.cancel(); } } : undefined} active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
         <View style={styles.heroTop}>
@@ -374,9 +388,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
-          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
-          {shownTask?.state === "completed" ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
+        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
+          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
+          {shownTask?.state === "completed" && shownTask.assets.length > 1 ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}
         sourceMode={sourceMode}

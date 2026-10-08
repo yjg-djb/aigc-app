@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { loadTryOnConfiguration } from "../../server/candidates/try-on-configuration.ts";
 import { loadAgentAppHostConfiguration } from "../../server/candidates/agent-app-configuration.ts";
 import { validateAgentAppApiEnvironment } from "../../server/candidates/agent-app-api-configuration.mjs";
@@ -57,6 +57,14 @@ describe("try-on candidate resource activation", () => {
       expect(resources.tryOn?.personal.cleanupNext).toBeTypeOf("function");
       expect(resources.pruneTryOnSourceGrants).toBeTypeOf("function");
       expect(resources.designer?.allowance.maximumCalls).toBe(10);
+      const owner = "00000000-0000-4000-8000-000000000001", person = "00000000-0000-4000-8000-000000000002";
+      const reference = { url: "https://media.synthetic.invalid/api/ai/try-on/person-media/content?access_token=synthetic",
+        expiresAt: new Date(Date.now() + 60000).toISOString(), sha256: "a".repeat(64), contentType: "image/png" as const };
+      const resolver = vi.spyOn(resources.tryOn!.media, "resolveModel").mockResolvedValueOnce(reference);
+      expect(await resources.models.resolve(owner, person)).toEqual(reference);
+      expect(resolver).toHaveBeenCalledWith(owner, person);
+      resolver.mockRejectedValueOnce(Error("PHOTO_REVOKED"));
+      await expect(resources.models.resolve(owner, person)).rejects.toThrow("PHOTO_REVOKED");
     } finally { await resources.close(); }
   });
 });

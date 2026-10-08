@@ -19,3 +19,8 @@ ops/product-video/*.sql text eol=lf
 ops/product-video/*.json text eol=lf
 ops/product-video/delivery/*.txt text eol=lf
 ops/product-video/delivery/*.json text eol=lf
+
+# System-model delivery pins cover exact source and manifest bytes.
+ops/studio-presets/*.py text eol=lf
+ops/studio-presets/*.mjs text eol=lf
+ops/studio-presets/*.json text eol=lf

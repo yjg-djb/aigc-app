@@ -4,22 +4,24 @@ import type { AgentTask } from "../../shared/ai/agentClient/types.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { useConfirmedWorks, type ConfirmedWorksClient } from "./useConfirmedWorks.ts";
 import { confirmedProductCopy as copy } from "../../shared/messages/confirmedProduct.ts";
-import { colors, radii, spacing, typography, touchTargets } from "../../shared/theme/tokens.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid";
+import { colors, productCards, spacing, typography, touchTargets } from "../../shared/theme/tokens.ts";
 
 export function ProfileConfirmedWorks({ binding, onOpen, onCreate }: { binding: string; onOpen: (id: string) => void; onCreate: () => void }) {
   const works = useConfirmedWorks(binding), [visible, setVisible] = useState(6);
   const { width, fontScale } = useWindowDimensions();
-  return <View style={styles.grid}>
-    {works.page?.items.slice(0, visible).map(item => <Work key={item.id} item={item} client={works.page!.client} single={width < 360 || fontScale >= 1.6} onOpen={() => onOpen(item.id)} />)}
+  const grid = useProductGrid(width < 360 || fontScale >= 1.6 ? 1 : 2);
+  return <View onLayout={grid.onLayout} style={styles.grid}>
+    {works.page?.items.slice(0, visible).map(item => <Work key={item.id} item={item} client={works.page!.client} width={grid.cardWidth} onOpen={() => onOpen(item.id)} />)}
     {works.busy ? <View style={styles.state}><ActivityIndicator accessibilityLabel={copy.worksLoading} /><Text style={styles.body}>{copy.worksLoading}</Text></View> : null}
     {works.error ? <View accessibilityRole="alert" style={styles.state}><Text style={styles.body}>{copy.worksError}</Text><Action label={copy.retry} onPress={works.retry} /></View> : null}
     {!works.busy && !works.error && works.page && !works.page.items.length ? <View style={styles.state}><Text style={styles.title}>{copy.worksEmpty}</Text><Text style={styles.body}>{copy.worksBody}</Text><Action label={copy.create} onPress={onCreate} /></View> : null}
     {works.page && (works.page.items.length > visible || works.page.nextAfter) ? <Action label={copy.moreWorks} disabled={works.busy} onPress={() => { setVisible(value => value + 6); if (visible >= works.page!.items.length) void works.more(); }} /> : null}
   </View>;
 }
-function Work({ item, client, single, onOpen }: { item: AgentTask; client: ConfirmedWorksClient; single: boolean; onOpen: () => void }) {
+function Work({ item, client, width, onOpen }: { item: AgentTask; client: ConfirmedWorksClient; width: number; onOpen: () => void }) {
   const image = useCanvasImage(client, item, item.assets.find(asset => asset.kind === "design")?.id);
-  return <View style={[styles.card, single && styles.single]}>
+  return <View style={[styles.card, { width }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${copy.workTitle} ${item.updatedAt.slice(0, 10)}`} accessibilityHint={copy.openWork} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
       {image.preview ? <Image accessible={false} source={{ uri: image.preview.dataUri }} onError={image.onImageError} resizeMode="cover" style={styles.cover} /> : <View style={[styles.cover, styles.placeholder]}><Text style={styles.body}>{image.error ? copy.imageError : copy.workTitle}</Text></View>}
       <View style={styles.details}><Text style={styles.title}>{copy.workTitle}</Text><Text style={styles.body}>{item.updatedAt.slice(0, 10)}</Text></View>
@@ -29,9 +31,9 @@ function Work({ item, client, single, onOpen }: { item: AgentTask; client: Confi
 }
 function Action({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [styles.action, (pressed || disabled) && styles.pressed]}><Text style={styles.body}>{label}</Text></Pressable>; }
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm },
-  card: { width: "48.4%", borderRadius: radii.sm, backgroundColor: colors.surface, overflow: "hidden" }, single: { width: "100%" },
-  cover: { width: "100%", aspectRatio: 0.95, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center", padding: spacing.sm }, details: { padding: spacing.sm, gap: spacing.xs },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: productCards.gap, marginHorizontal: productCards.gutter - spacing.md },
+  card: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden" },
+  cover: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center", padding: spacing.sm }, details: { padding: spacing.sm, gap: spacing.xs },
   title: { ...typography.label, color: colors.ink }, body: { ...typography.small, color: colors.secondaryInk },
   state: { width: "100%", minHeight: 150, padding: spacing.lg, gap: spacing.sm, alignItems: "center", justifyContent: "center" },
   action: { minHeight: touchTargets.minimum, padding: spacing.sm, alignItems: "center", justifyContent: "center" }, pressed: { opacity: 0.55 },

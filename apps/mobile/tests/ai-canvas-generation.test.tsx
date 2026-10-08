@@ -42,6 +42,11 @@ const garment = (source: TryOnSource, n: number, title: string, slot: TryOnSourc
 });
 const terms = { creative: { priceVersion: "creative-v1", credits: 1, dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const },
   display: { priceVersion: "display-v1", credits: 2, dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const } };
+// Preset scenes now open custom text explicitly; exercise the real picker interaction.
+function sceneInput(view: ReturnType<typeof render>) {
+  if (!view.queryByLabelText(canvasCopy.scene)) fireEvent.click(view.getByRole("button", { name: "自定义场景" }));
+  return view.getByLabelText(canvasCopy.scene);
+}
 const flush = async () => { await act(async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); }); };
 function setup() {
   const tasks = new Map<string, AgentTask>(), drafts = new Map<string, AgentDraft>();
@@ -237,7 +242,7 @@ it("restores the exact single-work source, person and scene on cold start instea
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   expect(writes()).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
-  expect(view.getByLabelText(canvasCopy.scene)).toHaveProperty("value", "自然光窗边");
+  expect(sceneInput(view)).toHaveProperty("value", "自然光窗边");
   expect(view.getByRole("button", { name: "原来选中的模特" }).getAttribute("aria-selected")).toBe("true");
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
   requestImage(view); await flush();
@@ -268,9 +273,9 @@ it("keeps a new scene choice when the historical source read finishes late", asy
   const view = render(<StudioScreen {...studioProps} />); await flush();
   requestImage(view); await flush(); expect(writes()).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
-  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "用户刚刚修改的新场景" } });
+  fireEvent.change(sceneInput(view), { target: { value: "用户刚刚修改的新场景" } });
   await act(async () => { release(); }); await flush();
-  expect(view.getByLabelText(canvasCopy.scene)).toHaveProperty("value", "用户刚刚修改的新场景");
+  expect(sceneInput(view)).toHaveProperty("value", "用户刚刚修改的新场景");
   expect(view.queryByAltText(canvasCopy.result)).toBeNull(); expect(writes()).toHaveLength(0);
 });
 
@@ -293,7 +298,7 @@ it.each(["catalog", "direct", "outside-history"])("displays a non-garment work f
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
-  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "自然光窗边" } }); await flush();
+  fireEvent.change(sceneInput(view), { target: { value: "自然光窗边" } }); await flush();
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
 });
 
@@ -348,7 +353,7 @@ it("generates a scene from a completed non-garment work, shows authoritative out
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
-  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "新的雪山场景" } }); await flush();
+  fireEvent.change(sceneInput(view), { target: { value: "新的雪山场景" } }); await flush();
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
 });
 
@@ -357,7 +362,7 @@ it("keeps the scene result visible after an edited scene resumes its lost save r
   h.tasks.set(id, designerTask(id, uuid(942))); h.complete(id); h.savedWorks.add(id);
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
-  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "自然光窗边" } });
+  fireEvent.change(sceneInput(view), { target: { value: "自然光窗边" } });
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
   h.controls.loseSave = true; requestImage(view); await flush();
   fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush();
@@ -771,7 +776,7 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   expect(view.getByTestId("studio-hero")).toBeDefined(); expect(writes()).toHaveLength(before);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   expect(view.getByRole("button", { name: "系统模特 A" })).toBeDefined();
-  fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "自然光摄影棚" } });
+  fireEvent.change(sceneInput(view), { target: { value: "自然光摄影棚" } });
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
   requestImage(view); requestImage(view); await flush();
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(1);
@@ -793,7 +798,8 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   expect(view.queryByRole("tab", { name: canvasCopy.sceneResult })).toBeNull();
-  fireEvent.click(view.getByRole("tab", { name: canvasCopy.modelResult })); await flush();
+  expect(view.queryByRole("tab", { name: canvasCopy.modelResult })).toBeNull(); // One result needs no redundant selector.
+  await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   const total = writes().length; view.unmount(); const restored = render(<StudioScreen {...studioProps} />); await flush();
   expect(restored.getByAltText(canvasCopy.result)).toBeDefined(); expect(writes()).toHaveLength(total);

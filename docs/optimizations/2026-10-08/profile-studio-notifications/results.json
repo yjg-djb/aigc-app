@@ -1,0 +1,129 @@
+{
+  "records": [
+    {
+      "name": "375",
+      "mode": "models",
+      "overflow": false,
+      "confirm": {
+        "x": 20,
+        "y": 744,
+        "width": 335,
+        "height": 48
+      }
+    },
+    {
+      "name": "375",
+      "mode": "works",
+      "overflow": false
+    },
+    {
+      "name": "375",
+      "mode": "sharing",
+      "overflow": false
+    },
+    {
+      "name": "375",
+      "mode": "favorites",
+      "overflow": false
+    },
+    {
+      "name": "375",
+      "mode": "notifications",
+      "overflow": false
+    },
+    {
+      "name": "430",
+      "mode": "models",
+      "overflow": false,
+      "confirm": {
+        "x": 20,
+        "y": 864,
+        "width": 390,
+        "height": 48
+      }
+    },
+    {
+      "name": "430",
+      "mode": "works",
+      "overflow": false
+    },
+    {
+      "name": "430",
+      "mode": "sharing",
+      "overflow": false
+    },
+    {
+      "name": "430",
+      "mode": "favorites",
+      "overflow": false
+    },
+    {
+      "name": "430",
+      "mode": "notifications",
+      "overflow": false
+    },
+    {
+      "name": "large",
+      "mode": "models",
+      "overflow": false,
+      "confirm": {
+        "x": 20,
+        "y": 599,
+        "width": 335,
+        "height": 48
+      }
+    },
+    {
+      "name": "large",
+      "mode": "works",
+      "overflow": false
+    },
+    {
+      "name": "large",
+      "mode": "sharing",
+      "overflow": false
+    },
+    {
+      "name": "large",
+      "mode": "favorites",
+      "overflow": false
+    },
+    {
+      "name": "large",
+      "mode": "notifications",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "mode": "models",
+      "overflow": false,
+      "confirm": {
+        "x": 20,
+        "y": 307,
+        "width": 772,
+        "height": 48
+      }
+    },
+    {
+      "name": "landscape",
+      "mode": "works",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "mode": "sharing",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "mode": "favorites",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "mode": "notifications",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

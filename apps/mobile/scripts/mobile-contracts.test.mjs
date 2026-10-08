@@ -4544,7 +4544,9 @@ test("keeps main entries fluid at compact phone widths with tokenized touch targ
   assert.match(studio, /angleTab: \{ minWidth: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
   assert.match(market, /productCard: \{ width: "48\.4%"/);
   assert.match(market, /productActions: \{ minHeight: touchTargets\.minimum/);
-  assert.match(profile, /workCard: \{ width: "48\.4%"/);
+  assert.match(profile, /useProductGrid/);
+  assert.match(profile, /width: grid\.cardWidth/);
+  assert.match(profile, /gap: productCards\.gap/);
   assert.match(profile, /messageFilter: \{ minHeight: touchTargets\.minimum/);
   assert.match(bottomEntryBar, /item: \{ flex: 1, minHeight: 52/);
   assert.doesNotMatch(`${discover}\n${create}\n${studio}\n${market}\n${profile}`, /width:\s*(375|390|430)\b/);

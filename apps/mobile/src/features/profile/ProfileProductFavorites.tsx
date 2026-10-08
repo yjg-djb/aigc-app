@@ -1,6 +1,6 @@
 import { productFavoritesCopy as copy } from "../../shared/messages/productFavorites.zh-CN.ts";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -9,10 +9,13 @@ import { createProductFavorites } from "../../shared/commerce/productFavorites.t
 import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid";
+import { colors, productCards, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 
 type Item = { id: string; name: string; cover: string | null };
 export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOpenProduct: (id: string) => void; onOpenAccount: () => void }) {
+  const viewport = useWindowDimensions();
+  const grid = useProductGrid(viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2);
   const session = useMobileSession(), binding = resolveCommerceReadSession(session).binding;
   const { active, revision, client, isActive } = useScreenRequestGate(!!binding);
   const [retry, setRetry] = useState(0);
@@ -50,9 +53,9 @@ export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOp
   }, [binding, active, revision, retry, client, isActive]);
   if (!binding) return <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.action}><Text style={styles.body}>{copy.signIn}</Text></Pressable>;
   const current = state.binding === binding ? state : { items: [], busy: true, error: false, cursor: null };
-  return <View style={styles.root}>
-    {current.items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={copy.view(item.name)} onPress={() => onOpenProduct(item.id)} style={styles.item}>
-      {item.cover ? <RemoteImage uri={item.cover} label={item.name} usage="thumbnail" style={styles.image} /> : null}<Text style={styles.body}>{item.name}</Text>
+  return <View onLayout={grid.onLayout} style={styles.root}>
+    {current.items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={copy.view(item.name)} onPress={() => onOpenProduct(item.id)} style={[styles.item, { width: grid.cardWidth }]}>
+      {item.cover ? <RemoteImage uri={item.cover} label={item.name} usage="thumbnail" resizeMode="cover" style={styles.image} /> : <View style={styles.image} />}<Text style={styles.title}>{item.name}</Text>
     </Pressable>)}
     {current.busy ? <ActivityIndicator accessibilityLabel={copy.loading} /> : current.error
       ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
@@ -61,9 +64,10 @@ export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOp
   </View>;
 }
 const styles = StyleSheet.create({
-  root: { padding: spacing.md, gap: spacing.sm },
-  item: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.surface },
-  image: { width: 64, height: 64, borderRadius: radii.sm },
+  root: { flexDirection: "row", flexWrap: "wrap", gap: productCards.gap, marginHorizontal: productCards.gutter - spacing.md },
+  item: { minHeight: touchTargets.minimum, borderRadius: productCards.radius, overflow: "hidden", backgroundColor: colors.surface },
+  image: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill },
+  title: { ...typography.label, color: colors.ink, padding: spacing.sm },
   body: { ...typography.body, color: colors.secondaryInk, flexShrink: 1 },
-  action: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", padding: spacing.md },
+  action: { width: "100%", minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", padding: spacing.md },
 });

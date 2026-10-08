@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "batchId": "d8c5da20-5c49-47eb-b65d-bd9b77d32823",
+  "rightsRef": "user-requested-fictional-models-20261008",
+  "models": [
+    {
+      "id": "77c6d66d-04e6-4739-9376-36d96e02ce4f",
+      "assetId": "6b942340-df2d-4982-b308-10419b895628",
+      "title": "自然直发",
+      "gender": "female",
+      "file": "assets/woman-natural.webp",
+      "sha256": "3176c94e3b61d3113e7bdc58da8627c472de4a17362e5e620e443253dac37b89",
+      "byteLength": 81492,
+      "contentType": "image/webp"
+    },
+    {
+      "id": "7a5466b8-31bd-4dc3-b175-d9c019a6bbc3",
+      "assetId": "6dc96144-14f3-48fc-b0a8-7fd1a733eccc",
+      "title": "利落短发",
+      "gender": "female",
+      "file": "assets/woman-bob.webp",
+      "sha256": "b34fa863bc68c432e11963747f8c57fedc0d4d988c79f2ba68a1338d90adf2e3",
+      "byteLength": 78554,
+      "contentType": "image/webp"
+    },
+    {
+      "id": "2081d03a-1c8c-47d5-9728-03ac162cde5b",
+      "assetId": "5eebd0de-acf0-4ab1-b52f-6369b947a281",
+      "title": "清爽短发",
+      "gender": "male",
+      "file": "assets/man-city.webp",
+      "sha256": "37b4c0caf8bdc5f0552a4138dc4741c89617b045915e7681a5a8152e16356a17",
+      "byteLength": 92868,
+      "contentType": "image/webp"
+    },
+    {
+      "id": "9b3196c4-8523-4b13-ac13-7ec1ddf15c3b",
+      "assetId": "36c07c1b-9938-4b72-ab9b-edb738c475a5",
+      "title": "自然卷发",
+      "gender": "male",
+      "file": "assets/man-curly.webp",
+      "sha256": "d980ade4bef26eba9ee7ca7a69379485ee98f1a3062d6e030c4124f525ebc7e8",
+      "byteLength": 68142,
+      "contentType": "image/webp"
+    }
+  ],
+  "sources": [
+    {
+      "key": "woman-natural",
+      "source": "exec-1589b361-535b-4d64-ae3f-53f36f619b27.png",
+      "title": "自然直发",
+      "kind": "female",
+      "sha256": "3176c94e3b61d3113e7bdc58da8627c472de4a17362e5e620e443253dac37b89",
+      "byteLength": 81492
+    },
+    {
+      "key": "woman-bob",
+      "source": "exec-f1b48a64-0d22-4b6b-b974-ee5a02b8447c.png",
+      "title": "利落短发",
+      "kind": "female",
+      "sha256": "b34fa863bc68c432e11963747f8c57fedc0d4d988c79f2ba68a1338d90adf2e3",
+      "byteLength": 78554
+    },
+    {
+      "key": "man-city",
+      "source": "exec-c7b70857-f1cf-46aa-8f8a-e93112309a56.png",
+      "title": "清爽短发",
+      "kind": "male",
+      "sha256": "37b4c0caf8bdc5f0552a4138dc4741c89617b045915e7681a5a8152e16356a17",
+      "byteLength": 92868
+    },
+    {
+      "key": "man-curly",
+      "source": "exec-c16076e1-647b-49d8-bb72-3a7f8173345d.png",
+      "title": "自然卷发",
+      "kind": "male",
+      "sha256": "d980ade4bef26eba9ee7ca7a69379485ee98f1a3062d6e030c4124f525ebc7e8",
+      "byteLength": 68142
+    },
+    {
+      "key": "scene-studio",
+      "source": "exec-68630a40-3199-4972-83d2-5c5c33810b92.png",
+      "title": "极简影棚",
+      "kind": "scene",
+      "sha256": "15daed6ca9a5a16891402bd97b4c387c2ce5499d21d39f936e06a31b395befe4",
+      "byteLength": 53876
+    },
+    {
+      "key": "scene-city",
+      "source": "exec-f218d18e-10b6-499a-b3a6-009dbec2340c.png",
+      "title": "城市街道",
+      "kind": "scene",
+      "sha256": "756de092fbc0318c70e75a120062a879236bf6b541d5f1d70ce2a7493c7d4b0c",
+      "byteLength": 375150
+    },
+    {
+      "key": "scene-nature",
+      "source": "exec-bff9dc4b-4fcc-4d73-a0b0-708ec2431163.png",
+      "title": "自然花园",
+      "kind": "scene",
+      "sha256": "6e70ea00d61f10f2e918a5c5ea4a680aa632f135367ef297dd46863bb73b5627",
+      "byteLength": 621828
+    }
+  ]
+}

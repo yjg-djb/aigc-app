@@ -1,0 +1,43 @@
+{
+  "records": [
+    {
+      "file": "agent-app-media-postgres.test.ts",
+      "status": "passed",
+      "passed": 12,
+      "skipped": 0
+    },
+    {
+      "file": "agent-company-assets-postgres.test.ts",
+      "status": "passed",
+      "passed": 24,
+      "skipped": 0
+    },
+    {
+      "file": "display-try-on-postgres.test.ts",
+      "status": "passed",
+      "passed": 17,
+      "skipped": 0
+    },
+    {
+      "file": "display-try-on-v2-postgres.test.ts",
+      "status": "passed",
+      "passed": 4,
+      "skipped": 0
+    },
+    {
+      "file": "person-photo-journal-ack-postgres.test.ts",
+      "status": "passed",
+      "passed": 23,
+      "skipped": 0
+    },
+    {
+      "file": "person-photo-review-recovery-postgres.test.ts",
+      "status": "passed",
+      "passed": 24,
+      "skipped": 0
+    }
+  ],
+  "cleaned": true,
+  "localOnly": true,
+  "externalProviderCalls": 0
+}
