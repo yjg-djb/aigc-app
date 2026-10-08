@@ -13,7 +13,7 @@ User authorization: group the variant rail with the hero; separate price/name/de
 - The dedicated information component reads existing typed product/commerce data: category, store where available, customization capability, delivery range, shipping method/fee and after-sales policy. Missing fulfillment metadata is explicitly pending; an empty shipping method with fee 0 no longer invents free shipping. Seed-only operational annotations remain filtered as before.
 - Reviews remain the authoritative paginated/virtualized API collection. Empty results say no buyer reviews. No review counts, ratings, addresses or shipping guarantees were fabricated.
 - Standalone specs body row removed; rail All, add-to-cart and Buy retain their existing specification sheet and exact SKU selection.
-- Header sharing uses the existing owned Lucide export pipeline (forward), plus file-text and shield-check information icons. No dependency/native configuration change. The header gains a solid surface while scrolling so controls do not overlap visible copy.
+- Header sharing preserves the original Figma share silhouette with a transparent interior and black outline; file-text and shield-check remain the information icons. No dependency/native configuration change. The header gains a solid surface while scrolling so controls do not overlap visible copy.
 
 ## Validation
 
@@ -36,3 +36,9 @@ User authorization: group the variant rail with the hero; separate price/name/de
 No server changes, database writes, installation build or quota usage occurred. Already delivered iOS 21 and Android 14 packages predate this change. Include this commit in a separately authorized future build.
 
 To undo, review and revert the product-detail-information implementation commit against the baseline tag; do not reset or clean the worktree. This is a client-only change and does not roll back any live data or prior unrelated work.
+
+## Share icon correction
+
+The user clarified that the original filled arrow must become hollow, retaining its shape. Replaced the mistakenly substituted Lucide forward glyph with `share-outline`: the exact original `figma-consumer/share.svg` path and viewBox, fill none, rounded 2.5-unit stroke. Position, 24-point size and click behavior are unchanged. The original source remains untouched; 1x/2x/3x assets are exported. Removed the unused substitute glyph.
+
+`share-outline-corrected.png` shows the corrected icon on white. Earlier page screenshots above predate this icon-only correction. Path equality verified against the original SVG; mobile types, guardrails and 13 existing product-action tests passed. Baseline: `3d8d60c62b4b54b6d029e1b57caa3d7ddd825bac`; checkpoint: `checkpoint/product-share-hollow-20261008`. No installation build.

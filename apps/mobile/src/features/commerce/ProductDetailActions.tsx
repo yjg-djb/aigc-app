@@ -22,7 +22,7 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
         style={({ pressed }) => [styles.headerButton, (pressed || favoriteBusy) && styles.pressed]}>
         {saved ? <FigmaIcon name="star" size={24} color={colors.teal} /> : <Image accessible={false} source={utilityAssets.favorite} resizeMode="contain" style={styles.favoriteIcon} />}
       </Pressable> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="forward" size={24} color={colors.ink} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} color={colors.ink} /></Pressable>
     </View>
   </View>;
 }
