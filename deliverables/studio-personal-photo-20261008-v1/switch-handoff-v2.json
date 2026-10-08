@@ -1,0 +1,15 @@
+{
+  "controllerCommit": "cd5b136b2d8c73d09cac34b7f94c1102d3e9da64",
+  "imageSourceCommit": "3504cb7ebf0417153da4daab386bfe8977ac20a6",
+  "archiveSha256": "5049890e10ebe65a316a8f61f93b4d086cdc8c7e90d711d70e27d612d503868e",
+  "archiveBytes": 64576,
+  "scriptSha256": "ce225de736469b72f4b206d6bcd4b7802353edc2e3fb3334ab7961668e060e57",
+  "bundleSha256": "a2aa378d952253bb5792e3d17102dc15ca478c9bf19b150543c97232eb45048c",
+  "runtimeManifestSha256": "35ee426ca4f02ebe3632b81fe3a461662eb6258f85976b9701bd3cb7f38377c1",
+  "runtimeTemplateSha256": "f72c79451db714cc067eba45c672d1cd2deef823bfd5e4c3204ff8b3ac21e77d",
+  "unit": "ido-photo-compat-switch-cd5b136b2d8c",
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

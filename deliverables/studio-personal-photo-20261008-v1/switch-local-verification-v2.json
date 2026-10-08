@@ -1,0 +1,25 @@
+{
+  "controllerCommit": "cd5b136b2d8c73d09cac34b7f94c1102d3e9da64",
+  "archiveSha256": "5049890e10ebe65a316a8f61f93b4d086cdc8c7e90d711d70e27d612d503868e",
+  "archiveBytes": 64576,
+  "scriptSha256": "ce225de736469b72f4b206d6bcd4b7802353edc2e3fb3334ab7961668e060e57",
+  "sealedFiles": 15,
+  "allSealedFilesAndEntryMatchTestedSnapshot": true,
+  "runtimeAndImageUnchangedFromV1": true,
+  "launcherPythonCompiled": true,
+  "launcherBashSyntaxVerified": true,
+  "tests": {
+    "passed": 25,
+    "skipped": 0,
+    "network": "none",
+    "actualStickyTemporaryDirectory": true,
+    "oldFailureReproduced": true,
+    "systemd": "simulated",
+    "filesystemPermissions": "real Linux",
+    "remoteExecution": false
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

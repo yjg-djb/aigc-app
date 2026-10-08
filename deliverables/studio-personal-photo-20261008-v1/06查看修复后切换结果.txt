@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-photo-compat-switch-cd5b136b2d8c.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 15 /var/tmp/ido-photo-compat-switch-cd5b136b2d8c/progress.log
