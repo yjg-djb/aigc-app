@@ -1,0 +1,12 @@
+{
+  "controllerCommit": "e8c69a54b69d882b6b0a4ad0ea3a25436e3d16db",
+  "scriptSha256": "15145dd93b22e3e92f8faa64e0cb71c0d86fcfbfcc8afd60bd53183e70be5c80",
+  "packedSha256": "4200250dea671408ce85236f210c023e7bab7c0419aa56430d352fed59c68c59",
+  "scriptBytes": 9300,
+  "unit": "ido-photo-compat-resume-e8c69a54b69d",
+  "switchScriptSha256": "ce225de736469b72f4b206d6bcd4b7802353edc2e3fb3334ab7961668e060e57",
+  "newUploadRequired": false,
+  "imageBuilds": 0,
+  "mobileBuilds": 0,
+  "remoteExecutionPending": true
+}

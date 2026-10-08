@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "e8c69a54b69d882b6b0a4ad0ea3a25436e3d16db",
+  "scriptSha256": "15145dd93b22e3e92f8faa64e0cb71c0d86fcfbfcc8afd60bd53183e70be5c80",
+  "helperAndWrapperMatchTestedSnapshot": true,
+  "embeddedCommandIntegrityVerified": true,
+  "pythonAndBashSyntaxVerified": true,
+  "tests": {
+    "passed": 29,
+    "skipped": 0,
+    "realLinuxFilesystem": true,
+    "systemd": "simulated",
+    "network": "none"
+  },
+  "newUploadRequired": false,
+  "remoteReceiptMetadataPending": true,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "imageBuilds": 0
+}

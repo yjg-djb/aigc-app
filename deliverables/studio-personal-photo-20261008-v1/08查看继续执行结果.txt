@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-photo-compat-resume-e8c69a54b69d.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 15 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-photo-compat-resume-e8c69a54b69d/progress.log
