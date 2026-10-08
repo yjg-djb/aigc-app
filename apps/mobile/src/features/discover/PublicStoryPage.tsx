@@ -1,4 +1,7 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
+import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
+import { useRecommendationFeedback } from "./useRecommendationFeedback.ts";
 import { memo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
@@ -16,6 +19,7 @@ import { StoryMedia } from "./StoryMedia.tsx";
 import { RelatedProductsSheet } from "./RelatedProductsSheet";
 
 type Props = {
+  readonly playbackMemory?: FeedPlaybackMemory; readonly onDismissed?: (id:string)=>void;
   readonly content: PublicContent; readonly height: number;
   readonly active?: boolean; readonly inWindow?: boolean;
   readonly onContentChange: (content: PublicContent) => void;
@@ -27,7 +31,7 @@ type Props = {
   readonly onOpenProduct: (id: string) => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ content, height, active = false, inWindow = false, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, content, height, active = false, inWindow = false, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
   const relatedProductsOpen = relatedProductsMode !== null;
   const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
@@ -35,6 +39,14 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
   const [shareVisible, setShareVisible] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const reducedMotion = useReducedMotion();
+  const foreground=useScreenActivity();
+  const [optionsVisible,setOptionsVisible]=useState(false),[dismissing,setDismissing]=useState(false),[dismissError,setDismissError]=useState(false);
+  const obscured=relatedProductsOpen||commentsVisible||authorVisible||shareVisible||feedbackVisible||optionsVisible;
+  const recommendation=useRecommendationFeedback(content,active&&foreground&&!obscured,active&&foreground);
+  const dismiss=async()=>{if(dismissing)return;if(actions.sessionStatus!=="authenticated"){setOptionsVisible(false);onOpenAccount();return;}
+    setDismissing(true);setDismissError(false);
+    try{await recommendation.dismiss();setOptionsVisible(false);onDismissed?.(content.id);}catch{setDismissError(true);}finally{setDismissing(false);}
+  };
   const actions = usePublicContentActions(content, onContentChange);
   const disabled = actions.mutation.busy || actions.sessionBusy;
   const pendingOperation = actions.mutation.feedback.status === "failure" && actions.mutation.feedback.retryPolicy === "same-key"
@@ -50,7 +62,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     void operation();
   };
   return <View style={[styles.page, { height }]} testID="public-story-page">
-    <StoryMedia key={`${content.id}:${content.videoUrl}`} content={content} active={active} inWindow={inWindow} obscured={relatedProductsOpen || commentsVisible || authorVisible || shareVisible || feedbackVisible} />
+    <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} inWindow={inWindow} obscured={obscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={content.recommendation&&onDismissed?()=>setOptionsVisible(true):undefined} />
     <View pointerEvents="none" style={styles.shade} />
     <ScrollView testID="story-action-rail" accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"} contentContainerStyle={styles.rail} style={[styles.railScroll, { bottom: content.relatedProductIds.length ? barHeight + spacing.xs : spacing.xs }]} showsVerticalScrollIndicator={false}>
       <View style={styles.avatarAction}>
@@ -78,7 +90,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     {content.relatedProductIds.length ? <RelatedProductsSheet mode={relatedProductsMode}
       productIds={content.relatedProductIds} onBarHeight={setBarHeight}
       onChangeMode={onChangeRelatedMode} onClose={onCloseRelatedProducts}
-      onOpenProduct={onOpenProduct} /> : null}
+      onOpenProduct={id=>{recommendation.onProductOpened();onOpenProduct(id);}} /> : null}
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
       {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" onBack={() => setAuthorVisible(false)} onOpenContent={(id) => { setAuthorVisible(false); onOpenContent(id); }} onOpenProduct={(id) => { setAuthorVisible(false); onOpenProduct(id); }} /></View> : null}
     </Modal>
@@ -86,6 +98,15 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>
     </Modal>
     <PublicContentCommentsSheet content={content} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} visible={commentsVisible} />
+    <Modal transparent visible={optionsVisible} animationType={reducedMotion?"none":"fade"} onRequestClose={()=>{if(!dismissing)setOptionsVisible(false);}}>
+      <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} disabled={dismissing} onPress={()=>setOptionsVisible(false)} style={styles.scrim}/>
+        <View accessibilityViewIsModal style={styles.sheet}>
+          <Pressable accessibilityRole="button" accessibilityState={{busy:dismissing,disabled:dismissing}} disabled={dismissing} onPress={()=>void dismiss()} style={styles.close}><Text>{copy.notInterested}</Text></Pressable>
+          {dismissError?<Text accessibilityLiveRegion="polite">{copy.feedbackFailure}</Text>:null}
+          <Pressable accessibilityRole="button" disabled={dismissing} onPress={()=>setOptionsVisible(false)} style={styles.close}><Text>{copy.cancel}</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
     <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} onClose={() => setShareVisible(false)} visible={shareVisible} />
   </View>;
 });

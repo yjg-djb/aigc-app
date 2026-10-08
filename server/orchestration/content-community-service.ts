@@ -1,3 +1,4 @@
+import { normalizeRecommendationSignal, type ContentRecommendationRepository } from "../context/content-recommendation.ts";
 import { normalizePublicContentEntityQuery,requirePublicContentEntityType } from "../context/public-content-entity.ts";
 import type { IdentityPrincipal } from "../context/account.ts";
 import { assessContent,capturePublicationRequest,contentError,contentFingerprint,encodePublicContentCommentCursor,encodePublicContentFeedCursor,normalizeComment,normalizeContentCaseListQuery,normalizeContentEventListQuery,normalizeCreation,normalizeModerationAction,normalizeModerationAppeal,normalizeOwnedCollectionQuery,normalizePublicContentCommentQuery,normalizePublicContentFeedQuery,normalizeReport,parseCursor,parseOwnedPublicationCursor,requireContentKey,requireContentUuid,type ContentRepository,type ContentResourceType } from "../context/content-community.ts";
@@ -10,7 +11,7 @@ function publicationLimit(value:unknown):number{if(value===null||value===undefin
 function keyset(value:string|null):{readonly at:string;readonly id:string}|null{return value?parseCursor(value):null;}
 function reason(value:unknown,max=1000):string{const result=String(value||"").normalize("NFKC").trim();if(result.length<4||result.length>max)throw contentError("请填写完整原因");return result;}
 function idempotencyKey(value:Readonly<Record<string,unknown>>,header:unknown):string{const bodyKey=requireContentKey(value.idempotency_key),headerKey=requireContentKey(header);if(bodyKey!==headerKey)throw contentError("请求头与请求体的幂等键不一致",400,"CONTENT_IDEMPOTENCY_KEY_MISMATCH");return bodyKey;}
-export function createContentCommunityService(repository:ContentRepository,platform?:PlatformGovernanceRepository){
+export function createContentCommunityService(repository:ContentRepository,platform?:PlatformGovernanceRepository,recommendations?:ContentRecommendationRepository){
   const platformAuthorizer=platform?createPlatformAuthorizer(platform):null;
   async function prepare(principal:IdentityPrincipal):Promise<void>{await repository.ensurePrincipal(principal);}
   async function admin(principal:IdentityPrincipal,permission:"platform.content.read"|"platform.content.moderate"):Promise<void>{if(!platformAuthorizer)throw contentError("平台内容授权服务不可用",503,"CONTENT_PLATFORM_AUTHORIZER_UNAVAILABLE");await platformAuthorizer.authorize(principal,permission);}
@@ -23,7 +24,21 @@ export function createContentCommunityService(repository:ContentRepository,platf
     async getFavorite(principal:IdentityPrincipal,id:string){await prepare(principal);return repository.getProductFavorite(principal.accountId,requireContentUuid(id,"商品"));},
     async addFavorite(principal:IdentityPrincipal,body:unknown,headerKey:unknown){await prepare(principal);const value=record(body),productId=requireContentUuid(value.productId??value.product_id,"商品"),key=idempotencyKey(value,headerKey);return repository.setProductFavorite(principal.accountId,productId,true,key,contentFingerprint({productId,active:true}));},
     async removeFavorite(principal:IdentityPrincipal,id:string,body:unknown,headerKey:unknown){await prepare(principal);const value=record(body),productId=requireContentUuid(id,"商品"),key=idempotencyKey(value,headerKey);return repository.setProductFavorite(principal.accountId,productId,false,key,contentFingerprint({productId,active:false}));},
-    async listFeed(principal:IdentityPrincipal|null,query:{readonly cursor:unknown;readonly limit:unknown;readonly feed?:unknown}){if(principal)await prepare(principal);const viewerId=principal?.accountId||null,normalized=normalizePublicContentFeedQuery(query,viewerId),followingOnly=normalized.feed==="following";if(followingOnly&&!principal)throw contentError("请先登录后查看关注内容",401,"AUTH_REQUIRED");const result=await repository.listFeed(viewerId,normalized.cursor,normalized.limit,followingOnly),next=keyset(result.nextCursor);return{items:result.items,next_cursor:next?encodePublicContentFeedCursor(next.at,next.id,viewerId,normalized.feed):null};},
+    async listFeed(principal:IdentityPrincipal|null,query:{readonly cursor:unknown;readonly limit:unknown;readonly feed?:unknown}){if(principal)await prepare(principal);const viewerId=principal?.accountId||null;
+      if(recommendations && (!query.feed || query.feed==="recommend")) {
+        const normalized=normalizePublicContentFeedQuery({...query,cursor:null},viewerId);
+        const page=await recommendations.list(viewerId,query.cursor,normalized.limit);
+        return {items:page.items,next_cursor:page.nextCursor,strategy:"rules-v1"};
+      }
+      const normalized=normalizePublicContentFeedQuery(query,viewerId),followingOnly=normalized.feed==="following";if(followingOnly&&!principal)throw contentError("请先登录后查看关注内容",401,"AUTH_REQUIRED");const result=await repository.listFeed(viewerId,normalized.cursor,normalized.limit,followingOnly),next=keyset(result.nextCursor);return{items:result.items,next_cursor:next?encodePublicContentFeedCursor(next.at,next.id,viewerId,normalized.feed):null};},
+    async recordRecommendation(principal:IdentityPrincipal,body:unknown){
+      if(!recommendations)throw contentError("推荐反馈暂未启用",503,"CONTENT_RECOMMENDATIONS_UNAVAILABLE");
+      const signal=normalizeRecommendationSignal(body);await prepare(principal);return recommendations.record(principal.accountId,signal);
+    },
+    async dismissRecommendation(principal:IdentityPrincipal,id:string){
+      if(!recommendations)throw contentError("推荐反馈暂未启用",503,"CONTENT_RECOMMENDATIONS_UNAVAILABLE");
+      const target=requireContentUuid(id);await prepare(principal);return recommendations.dismiss(principal.accountId,target);
+    },
     async getPublicEntity(principal:IdentityPrincipal|null,rawType:string,rawId:string,input:{readonly tab?:unknown;readonly limit?:unknown;readonly cursor?:unknown}){const type=requirePublicContentEntityType(rawType),id=requireContentUuid(rawId,"主页"),viewerId=principal?.accountId??null,query=normalizePublicContentEntityQuery(input,viewerId,type,id);const page=await repository.getPublicEntity(viewerId,type,id,query);if(!page)throw contentError("主页不存在或暂不可用",404,"PUBLIC_CONTENT_ENTITY_NOT_FOUND");return page;},
     async getPublicCreation(principal:IdentityPrincipal|null,id:string){if(principal)await prepare(principal);const item=await repository.getPublicCreation(principal?.accountId||null,requireContentUuid(id,"作品"));if(!item)throw contentError("公开作品不存在",404,"PUBLIC_CONTENT_NOT_FOUND");return item;},
     async listPublications(principal:IdentityPrincipal,query:{readonly cursor:unknown;readonly limit:unknown}){await prepare(principal);const result=await repository.listPublications(principal.accountId,parseOwnedPublicationCursor(query.cursor,principal.accountId),publicationLimit(query.limit));return{items:result.items,next_cursor:result.nextCursor};},

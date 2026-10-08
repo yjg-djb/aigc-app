@@ -1,4 +1,5 @@
 export const discoverMessages = {
+  options: "作品选项", notInterested: "不感兴趣", feedbackFailure: "操作未确认，请重试", cancel: "取消",
   recommend: "推荐", following: "关注", search: "搜索作品和商品", publish: "发布作品",
   loading: "正在加载作品…", errorTitle: "暂时无法加载作品", errorBody: "请检查网络连接，稍后重试。",
   signInTitle: "登录后查看关注", signInBody: "关注创作者，随时发现他们的新作品。", signIn: "登录", verify: "重新登录",

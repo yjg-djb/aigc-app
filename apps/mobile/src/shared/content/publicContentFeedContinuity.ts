@@ -10,7 +10,7 @@ export type PublicContentFeedMerge = {
 /** A follow belongs to an author; likes, saves and counts still belong to each work. */
 export function applyPublicContentAuthority(current:readonly PublicContent[],content:PublicContent,followingOnly:boolean):readonly PublicContent[] {
   if(followingOnly&&!content.viewer.followingAuthor)return current.filter(item=>item.author.id!==content.author.id);
-  return current.map(item=>item.id===content.id?content:item.author.id===content.author.id
+  return current.map(item=>item.id===content.id?{...content,...(item.publicationVersion===content.publicationVersion&&item.recommendation?{recommendation:item.recommendation}:{})}:item.author.id===content.author.id
     ? {...item,viewer:{...item.viewer,followingAuthor:content.viewer.followingAuthor}}:item);
 }
 

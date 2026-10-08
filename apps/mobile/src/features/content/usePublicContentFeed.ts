@@ -52,6 +52,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
   readonly state: PublicReadState<PublicContentFeedView>;
   readonly retry: () => void;
   readonly acceptAuthoritative: (content: PublicContent) => void;
+  readonly removeRecommendation: (id: string) => void;
   readonly loadMore: () => void;
   readonly loadingMore: boolean;
   readonly loadMoreError: MobileApiError | null;
@@ -60,7 +61,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
   const session = useMobileSession();
   const activity = useScreenRequestGate();
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([mode, session.status, session.sessionBinding, authorityRevision, attempt, activity.revision, resumeContentId]);
+  const key = JSON.stringify([mode, session.status, session.sessionBinding, session.account?.preferences.version, authorityRevision, attempt, activity.revision, resumeContentId]);
   const owner = useMemo(() => ({ key, ...createScreenRequestGate(activity.client) }), [activity.client, key]);
   const publicContent = useMemo(() => createPublicContentRepository(owner.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [owner.client]);
   const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(owner.client), [owner.client]);
@@ -171,5 +172,14 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
       return { lifetime, authorityRevision: nextAuthorityRevision, state: items.length ? { status: "content", data } : { status: "empty", data } };
     });
   }, [isCurrent, lifetime, mode]);
-  return { state, retry, acceptAuthoritative, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED };
+  const removeRecommendation=useCallback((id:string)=>{
+    if(!isCurrent(lifetime))return;
+    const revision=lifetime.advanceAuthorityRevision();
+    setResult(current=>{
+      if(current?.lifetime!==lifetime||current.state.status!=="content")return current;
+      const data={...current.state.data,items:current.state.data.items.filter(item=>item.id!==id)};
+      return {lifetime,authorityRevision:revision,state:{status:data.items.length?"content":"empty",data}};
+    });
+  },[isCurrent,lifetime]);
+  return { state, retry, acceptAuthoritative, removeRecommendation, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED };
 }

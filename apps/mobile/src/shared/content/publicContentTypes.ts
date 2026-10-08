@@ -15,6 +15,7 @@ export type PublicContent = {
   readonly relatedProductIds: readonly string[];
   readonly publicationVersion: number;
   readonly publishedAt: string;
+  readonly recommendation?: { readonly sessionId: string; readonly tracking: boolean };
   readonly metrics: {
     readonly likes: number;
     readonly saves: number | null;

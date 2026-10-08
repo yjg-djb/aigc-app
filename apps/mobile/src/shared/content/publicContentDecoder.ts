@@ -77,6 +77,7 @@ export function decodePublicContent(value: unknown, path = "content"): PublicCon
       .map((item, index) => nonEmptyText(item, `${path}.related_product_ids[${index}]`)),
     publicationVersion: integer(source.publication_version, `${path}.publication_version`),
     publishedAt: dateText(source.published_at, `${path}.published_at`),
+    ...(source.recommendation === undefined ? {} : { recommendation: decodeRecommendation(source.recommendation,path) }),
     metrics: {
       likes: integer(source.like_count, `${path}.like_count`),
       // Older servers omit this aggregate; unknown must never masquerade as zero.
@@ -149,4 +150,10 @@ export function decodeDeletedContentComment(value: unknown, expectedCommentId: s
   const id = nonEmptyText(source.id, "deletedComment.id");
   if (id !== expectedCommentId || source.status !== "deleted") invalid("deletedComment.status");
   return id;
+}
+
+function decodeRecommendation(value:unknown,path:string): NonNullable<PublicContent["recommendation"]> {
+ const item=record(value,`${path}.recommendation`),id=nonEmptyText(item.session_id,`${path}.recommendation.session_id`);
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(id))return invalid(`${path}.recommendation.session_id`);
+ return {sessionId:id,tracking:booleanValue(item.tracking,`${path}.recommendation.tracking`)};
 }

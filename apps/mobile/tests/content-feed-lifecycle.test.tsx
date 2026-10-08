@@ -5,7 +5,7 @@ import type { MobileApiClient, MobileApiRequestOptions } from "../src/platform/n
 import { AppState, nativeEvents } from "./native-test-boundary";
 
 const h = vi.hoisted(() => ({ request: vi.fn<(path: string, options?: MobileApiRequestOptions) => Promise<object>>(), requestWithMetadata: vi.fn<(path: string, options?: MobileApiRequestOptions) => Promise<ReturnType<typeof response>>>(), session: {
-  status: "authenticated", sessionBinding: "synthetic-feed-account-A",
+  status: "authenticated", sessionBinding: "synthetic-feed-account-A", account: {preferences:{version:1}},
 } }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: h }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
@@ -324,4 +324,12 @@ it("removes every unfollowed author row and binds the resulting empty feed to a 
   act(() => hook.result.current.acceptAuthoritative({ ...item, viewer: { ...item.viewer, followingAuthor: false } }));
   expect(hook.result.current.state.status).toBe("empty"); expect(contents(hook.result.current)).toEqual([]);
   act(() => hook.result.current.retry()); await flush(); expect(contents(hook.result.current).map(content => content.id)).toEqual([id(1)]);
+});
+
+it("invalidates an in-flight page when recommendation preferences change",async()=>{
+ const hook=renderHook(()=>usePublicContentFeed("recommend"),{wrapper});await flush();
+ const old=deferred<ReturnType<typeof response>>();h.requestWithMetadata.mockReturnValueOnce(old.promise);act(()=>hook.result.current.loadMore());
+ const pending=options(1);h.session.account.preferences.version+=1;hook.rerender();await flush();
+ old.resolve(response([2],null));await flush();expect(pending.signal?.aborted).toBe(true);
+ expect(contents(hook.result.current).map(item=>item.id)).toEqual([id(1)]);
 });

@@ -15,6 +15,8 @@ export interface VoiceInputAdapter {
 export type FeedVideoProps = {
   readonly uri: string;
   readonly playing: boolean;
+  readonly initialPositionSeconds?: number;
+  readonly onProgress?: (positionSeconds: number, playing: boolean) => void;
   readonly style: StyleProp<ViewStyle>;
   readonly onError: () => void;
   readonly onReady: () => void;

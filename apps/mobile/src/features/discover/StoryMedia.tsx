@@ -1,40 +1,58 @@
-import { useState, type ComponentType } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useConsumerMedia, type FeedVideoProps } from "../../platform/media/consumerMediaRuntime.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { mediaCopy } from "../../shared/messages/media.zh-CN.ts";
-import { colors, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, motion, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { discoverMessages } from "./discoverMessages.ts";
 
-export function StoryMedia({ content, inWindow, active, obscured }: {
-  content: PublicContent; inWindow: boolean; active: boolean; obscured: boolean;
+export function StoryMedia({ content, inWindow, active, obscured, memory, onProgress, onFeedback }: {
+ content:PublicContent;inWindow:boolean;active:boolean;obscured:boolean;memory?:FeedPlaybackMemory;
+ onProgress?:(position:number,playing:boolean)=>void;onFeedback?:()=>void;
 }) {
-  const { Video } = useConsumerMedia();
-  const foreground = useScreenActivity();
-  const [paused, setPaused] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const isVideo = content.kind === "video";
-  const mountPlayer = isVideo && Video !== null && !!content.videoUrl && inWindow && foreground && !failed;
-  const message = !Video ? mediaCopy.video.unavailable : !content.videoUrl ? mediaCopy.video.missing : failed ? mediaCopy.video.retry : "";
-  return <>
-    {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={content.title} resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={StyleSheet.absoluteFill} />
-      : <View style={styles.missing}><Text style={styles.muted}>{discoverMessages.coverMissing}</Text></View>}
-    {mountPlayer ? <MountedVideo key={`${content.videoUrl}:${attempt}`} Video={Video} uri={content.videoUrl!} playing={active && !obscured && !paused} onError={() => setFailed(true)} /> : null}
-    {isVideo && Video && content.videoUrl ? <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={failed ? mediaCopy.video.retry : paused ? mediaCopy.video.play : mediaCopy.video.pause}
-      onPress={() => { if (failed) { setFailed(false); setAttempt(value => value + 1); } else setPaused(value => !value); }} /> : null}
-    {isVideo && message ? <Text pointerEvents="none" style={styles.notice}>{message}</Text> : null}
-  </>;
+ const { Video }=useConsumerMedia(), foreground=useScreenActivity(),reducedMotion=useReducedMotion();
+ const [localMemory]=useState<FeedPlaybackMemory>(()=>new Map());
+ const playbackMemory=memory??localMemory;
+ const identity=`${content.id}:${content.publicationVersion}:${content.videoUrl}`;
+ const [paused,setPaused]=useState(()=>playbackMemory.get(identity)?.paused??false);
+ const [failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
+ const [opacity]=useState(()=>new Animated.Value(paused?0.65:0));
+ const position=useRef(playbackMemory.get(identity)?.position??0);
+ const isVideo=content.kind==="video";
+ const mountPlayer=isVideo&&Video!==null&&!!content.videoUrl&&inWindow&&foreground&&!failed;
+ const playing=active&&!obscured&&!paused&&foreground;
+ const callbacks=useRef({onProgress,paused,playing});
+ useLayoutEffect(()=>{callbacks.current={onProgress,paused,playing};},[onProgress,paused,playing]);
+ const remember=(nextPaused:boolean)=>{if(playbackMemory){if(playbackMemory.size>=100&&!playbackMemory.has(identity))playbackMemory.delete(playbackMemory.keys().next().value!);playbackMemory.set(identity,{paused:nextPaused,position:position.current});}};
+ useEffect(()=>{const animation=Animated.timing(opacity,{toValue:paused?0.65:0,duration:reducedMotion?0:motion.quickFeedback,useNativeDriver:true});animation.start();return()=>animation.stop();},[opacity,paused,reducedMotion]);
+ useEffect(()=>{if(!playing)onProgress?.(position.current,false);},[playing,onProgress]);
+ const progress=(next:number,actuallyPlaying:boolean)=>{if(Number.isFinite(next)&&next>=0)position.current=next;remember(callbacks.current.paused);callbacks.current.onProgress?.(next,actuallyPlaying&&callbacks.current.playing);};
+ const message=!Video?mediaCopy.video.unavailable:!content.videoUrl?mediaCopy.video.missing:failed?mediaCopy.video.retry:"";
+ return <>
+  {content.coverUrl?<RemoteImage uri={content.coverUrl} label={content.title} resizeMode={content.kind==="product"?"contain":"cover"} dark style={StyleSheet.absoluteFill}/>:<View style={styles.missing}><Text style={styles.muted}>{discoverMessages.coverMissing}</Text></View>}
+  {mountPlayer?<MountedVideo key={`${content.videoUrl}:${attempt}`} Video={Video} uri={content.videoUrl!} playing={playing} initialPositionSeconds={playbackMemory.get(identity)?.position??0} onProgress={progress} onError={()=>setFailed(true)}/>:null}
+  {(isVideo&&Video&&content.videoUrl)||onFeedback?<Pressable testID="story-media-control" style={StyleSheet.absoluteFill} accessibilityRole={isVideo?"button":"image"}
+   accessibilityLabel={isVideo?failed?mediaCopy.video.retry:paused?mediaCopy.video.play:mediaCopy.video.pause:content.title}
+   accessibilityActions={onFeedback?[{name:"recommendation-feedback",label:discoverMessages.notInterested}]:undefined}
+   onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="recommendation-feedback")onFeedback?.();}}
+   onLongPress={onFeedback}
+   onPress={()=>{if(!isVideo||!Video||!content.videoUrl)return;if(failed){setFailed(false);setAttempt(v=>v+1);}else{const next=!paused;setPaused(next);remember(next);if(next)onProgress?.(position.current,false);}}}/>:null}
+  {mountPlayer&&active&&!obscured?<Animated.View testID="story-paused-indicator" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.playIndicator,{opacity}]}><AppIcon name="play" size={64} color={colors.inverse}/></Animated.View>:null}
+  {isVideo&&message?<Text pointerEvents="none" style={styles.notice}>{message}</Text>:null}
+ </>;
 }
-/** First-frame state belongs to this native instance, not to a row kept across backgrounding. */
-function MountedVideo({ Video, uri, playing, onError }: { Video: ComponentType<FeedVideoProps>; uri: string; playing: boolean; onError: () => void }) {
-  const [ready, setReady] = useState(false);
-  return <Video uri={uri} playing={playing} style={[StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]} onReady={() => setReady(true)} onError={onError} />;
+/** Resume position is captured once per native mount, so progress cannot replace the source. */
+function MountedVideo({Video,initialPositionSeconds,...props}:Omit<FeedVideoProps,"style"|"onReady">&{Video:ComponentType<FeedVideoProps>}) {
+ const [ready,setReady]=useState(false),[initialPosition]=useState(initialPositionSeconds);
+ return <Video {...props} initialPositionSeconds={initialPosition} style={[StyleSheet.absoluteFill,{opacity:ready?1:0}]} onReady={()=>setReady(true)}/>;
 }
-const styles = StyleSheet.create({
-  notice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: touchTargets.minimum + spacing.xs },
-  missing: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
-  muted: { ...typography.small, color: colors.inverseMuted },
+const styles=StyleSheet.create({
+ notice:{...typography.small,color:colors.inverse,padding:spacing.md,marginTop:touchTargets.minimum+spacing.xs},
+ missing:{...StyleSheet.absoluteFill,alignItems:"center",justifyContent:"center"},muted:{...typography.small,color:colors.inverseMuted},
+ playIndicator:{...StyleSheet.absoluteFill,alignItems:"center",justifyContent:"center"},
 });

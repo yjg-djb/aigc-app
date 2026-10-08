@@ -73,6 +73,8 @@ import { createAiGenerationService } from "./orchestration/ai-generation-service
 import { createCommerceService } from "./orchestration/commerce-service.ts";
 import { createPaymentService } from "./orchestration/payment-service.ts";
 import { createPaymentQueryScheduler } from "./orchestration/payment-query-scheduler.ts";
+import { createContentRecommendationRepository } from "./storage/postgres/content-recommendation-repository.ts";
+import { verifyContentRecommendationSchema } from "./storage/postgres/content-recommendation-schema.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createRefundCommandScheduler } from "./orchestration/refund-command-scheduler.ts";
@@ -519,8 +521,12 @@ const paymentService = paymentRepository
 const paymentQueryScheduler = paymentRepository
   ? createPaymentQueryScheduler(paymentRepository,paymentGateway)
   : null;
+const recommendationsEnabled = process.env.CONTENT_RECOMMENDATIONS_ENABLED === "true";
+if (recommendationsEnabled && !postgresRuntime) throw new Error("CONTENT_RECOMMENDATIONS_DATABASE_REQUIRED");
+if (recommendationsEnabled) await verifyContentRecommendationSchema(postgresRuntime.database);
+const contentRecommendations = recommendationsEnabled ? createContentRecommendationRepository(postgresRuntime.database) : undefined;
 const contentCommunityService = postgresRuntime && platformGovernanceRepository
-  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED}),platformGovernanceRepository)
+  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED}),platformGovernanceRepository,contentRecommendations)
   : null;
 const afterSalesRepository = postgresRuntime
   ? createPostgresAfterSalesRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)

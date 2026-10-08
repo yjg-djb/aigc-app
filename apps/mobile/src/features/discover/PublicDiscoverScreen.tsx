@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -9,6 +9,7 @@ import { usePublicContentFeed, type PublicContentFeedMode } from "../content/use
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
+import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import { inVideoWindow, visibleVideoIndex } from "../../platform/media/videoWindow.ts";
 const viewabilityConfig = { itemVisiblePercentThreshold: 80 };
 type Props = {
@@ -34,6 +35,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
   const [relatedContentId, setRelatedContentId] = useState("");
   const resumeScope=`${mode}:${session.status}:${session.sessionBinding??"anonymous"}`;
+  const playbackMemory=useMemo(()=>({scope:resumeScope,items:new Map() as FeedPlaybackMemory}),[resumeScope]);
   const [resume,setResume]=useState<{scope:string;id:string}|null>(null);
   if(resume&&resume.scope!==resumeScope)setResume(null);
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
@@ -81,14 +83,14 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onEndReachedThreshold={0.4}
         onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item, index }) => <PublicStoryPage active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+        renderItem={({ item, index }) => <PublicStoryPage playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
           relatedProductsMode={relatedContentId === item.id ? productMode : null}
           onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
           onCloseRelatedProducts={() => setProductMode(null)}
           onOpenProduct={id => { setResume({scope:resumeScope,id:item.id}); onOpenProduct(id); }} /> }
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
-          {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
+          {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
           <Pressable accessibilityRole="button" accessibilityState={feed.state.data.nextCursor ? { expanded: showDetails } : undefined} onPress={() => feed.state.status === "content" && !feed.state.data.nextCursor ? refresh() : setShowDetails(value => !value)} style={styles.detailsButton}><Text style={styles.footerText}>{!feed.state.data.nextCursor ? copy.refreshForMore : showDetails ? copy.hideDetails : copy.details}</Text></Pressable>
           {showDetails ? <View><></>{feed.state.data.capped ? <Text style={styles.footerText}>{`当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。`}</Text> : null}</View> : null}
         </View>}

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useEffect, useRef } from "react";
+import { mediaCopy } from "../src/shared/messages/media.zh-CN.ts";
 import { MainVideoProvider } from "../src/platform/media/video/MainVideoProvider.tsx";
 import { videoRuntimeAllowed } from "../src/platform/media/video/videoRuntimePolicy.ts";
 import { useConsumerMedia } from "../src/platform/media/consumerMediaRuntime.tsx";
@@ -11,10 +12,10 @@ import type { PublicContent } from "../src/shared/content/publicContentTypes.ts"
 import { AppState, nativeEvents } from "./native-test-boundary.tsx";
 
 type FakePlayer = {
-  uri: string; live: boolean; playing: boolean;
+  uri: string; live: boolean; playing: boolean; currentTime:number;duration:number;status:string;
   play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>;
   replaceAsync: ReturnType<typeof vi.fn>; addListener: ReturnType<typeof vi.fn>;
-  emit: (status: string) => void;
+  emit: (status: string) => void; tick:(position:number)=>void;
 };
 const native = vi.hoisted(() => ({ players: [] as FakePlayer[] }));
 vi.mock("../src/shared/config/mobileRuntime.ts", () => ({
@@ -25,15 +26,17 @@ vi.mock("expo-video", () => ({
   useVideoPlayer: (_source: null, setup: (player: FakePlayer) => void) => {
     const ref = useRef<FakePlayer | null>(null);
     if (!ref.current) {
-      let callback: ((event: { status: string }) => void) | undefined;
+      const listeners=new Map<string,Set<(event:Record<string,unknown>)=>void>>();
+      const emit=(name:string,event:Record<string,unknown>)=>listeners.get(name)?.forEach(callback=>callback(event));
       const player: FakePlayer = {
-        uri: "", live: true, playing: false,
-        play: vi.fn(() => { player.playing = true; }), pause: vi.fn(() => { player.playing = false; }),
+        uri: "", live: true, playing: false,currentTime:0,duration:60,status:"loading",
+        play: vi.fn(() => { player.playing = true;emit("playingChange",{isPlaying:true}); }), pause: vi.fn(() => { player.playing = false;emit("playingChange",{isPlaying:false}); }),
         replaceAsync: vi.fn(async (source: { uri: string }) => { player.uri = source.uri; }),
-        addListener: vi.fn((_name: string, listener: (event: { status: string }) => void) => {
-          callback = listener; return { remove: () => { callback = undefined; } };
+        addListener: vi.fn((name: string, listener: (event: Record<string,unknown>) => void) => {
+          const callbacks=listeners.get(name)??new Set();callbacks.add(listener);listeners.set(name,callbacks);return {remove:()=>callbacks.delete(listener)};
         }),
-        emit: status => callback?.({ status }),
+        emit: status => {player.status=status;emit("statusChange",{ status });},
+        tick:position=>{player.currentTime=position;emit("timeUpdate",{currentTime:position});},
       };
       ref.current = player; setup(player); native.players.push(player);
     }
@@ -99,4 +102,34 @@ describe("main app video assembly with a controlled native boundary", () => {
     expect(native.players.filter(p => p.live)).toHaveLength(1); ready();
     expect(native.players.filter(p => p.playing)).toHaveLength(1);
   });
+});
+
+
+describe("pause feedback and effective playback contract",()=>{
+ it("shows a resume action, preserves a manual pause behind panels and resumes the same position after remount",()=>{
+  const memory=new Map();const progress=vi.fn();
+  const element=(obscured=false)=><MainVideoProvider><StoryMedia content={media(0)} memory={memory} inWindow active obscured={obscured} onProgress={progress}/></MainVideoProvider>;
+  const view=render(element());ready();const original=native.players.find(p=>p.live)!;
+  act(()=>original.tick(12));fireEvent.click(view.getByRole("button",{name:"暂停视频"}));
+  expect(original.playing).toBe(false);expect(view.getByTestId("story-paused-indicator")).toBeTruthy();
+  view.rerender(element(true));view.rerender(element());expect(original.playing).toBe(false);
+  expect(view.getByRole("button",{name:"播放视频"})).toBeTruthy();view.unmount();
+  const restored=render(element());ready();const fresh=native.players.find(p=>p.live)!;
+  expect(fresh.currentTime).toBe(12);expect(fresh.playing).toBe(false);
+  fireEvent.click(restored.getByRole("button",{name:"播放视频"}));expect(fresh.playing).toBe(true);
+  expect(fresh.currentTime).toBe(12);
+ });
+ it("reports only actual ready playback, and reports a stop on buffering",()=>{
+  const progress=vi.fn();render(<MainVideoProvider><StoryMedia content={media(0)} inWindow active obscured={false} onProgress={progress}/></MainVideoProvider>);ready();
+  const player=native.players.find(p=>p.live)!;act(()=>player.tick(1));expect(progress).toHaveBeenLastCalledWith(1,true);
+  act(()=>player.emit("loading"));act(()=>player.tick(1));expect(progress).toHaveBeenLastCalledWith(1,false);
+ });
+});
+
+it("reports a native seek failure instead of silently restarting at zero",()=>{
+ const memory=new Map([["0:undefined:https://cdn.example/0.mp4",{paused:true,position:12}]]);
+ const view=render(<MainVideoProvider><StoryMedia content={media(0)} memory={memory} inWindow active obscured={false}/></MainVideoProvider>);
+ const player=native.players.find(p=>p.live)!;
+ Object.defineProperty(player,"currentTime",{get:()=>0,set:()=>{throw Error("Native seek failed");}});
+ ready();expect(player.live).toBe(false);expect(view.getByRole("button",{name:mediaCopy.video.retry})).toBeTruthy();
 });
