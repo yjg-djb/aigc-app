@@ -28,11 +28,13 @@ export function usePublicProductCart(product: PublicProduct) {
   // The current server has one line per product/SKU. Never overwrite a design to add its original.
   const customizationConflict = !existingItem && matchingItems.length > 0;
 
-  const selectVariant = useCallback((variant: PublicProductVariant) => {
-    if (variant.productId !== product.id || variant.stock < 1 || mutation.busy || mutation.canRetrySameKey) return;
-    setSelection({ productId: product.id, variantId: variant.id });
+  const selectVariant = useCallback((variant: PublicProductVariant | null) => {
+    if (mutation.busy || mutation.canRetrySameKey) return;
+    const current = variant ? product.variants.find(item => item.id === variant.id && item.productId === product.id) : null;
+    if (variant && (variant.productId !== product.id || !current || current.stock < 1)) return;
+    setSelection({ productId: product.id, variantId: current?.id ?? null });
     mutation.reset();
-  }, [mutation, product.id]);
+  }, [mutation, product.id, product.variants]);
 
   const add = useCallback(async (): Promise<CommerceMutationOutcome> => {
     if (!selectionReady || (cart.state.status !== "content" && cart.state.status !== "empty") || existingItem || customizationConflict) return "failure";

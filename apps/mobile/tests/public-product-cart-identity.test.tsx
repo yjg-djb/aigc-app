@@ -94,3 +94,17 @@ it("explains the conflicting design in the add-to-cart panel without advancing",
   expect(action.hasAttribute("disabled")).toBe(true); expect(view.getByText(copy.customizationConflictHint)).toBeDefined();
   fireEvent.click(action); expect(onOpenCart).not.toHaveBeenCalled(); expect(boundary.execute).not.toHaveBeenCalled();
 });
+
+it("clearing a partial specification removes the old SKU and cannot add it", async () => {
+  const hook = renderHook(() => usePublicProductCart({ ...product, variants: [variant] }));
+  act(() => hook.result.current.selectVariant(variant)); expect(hook.result.current.selectionReady).toBe(true);
+  act(() => hook.result.current.selectVariant(null)); expect(hook.result.current.selectedVariantId).toBeNull();
+  await act(async () => { expect(await hook.result.current.add()).toBe("failure"); });
+  expect(boundary.execute).not.toHaveBeenCalled();
+});
+it("rejects an unloaded SKU and uses refreshed stock instead of a stale option", () => {
+  const hook = renderHook(({ variants }) => usePublicProductCart({ ...product, variants }), { initialProps: { variants: [variant] } });
+  act(() => hook.result.current.selectVariant({ ...variant, id: "unknown" })); expect(hook.result.current.selectedVariantId).toBeNull();
+  hook.rerender({ variants: [{ ...variant, stock: 0 }] });
+  act(() => hook.result.current.selectVariant(variant)); expect(hook.result.current.selectionReady).toBe(false);
+});

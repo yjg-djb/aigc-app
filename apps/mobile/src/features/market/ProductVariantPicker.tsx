@@ -1,0 +1,73 @@
+import type { ReactNode } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes";
+import { productVariantCopy as copy } from "../../shared/messages/productVariants.zh-CN";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
+import { RemoteImage } from "../../shared/ui/RemoteImage";
+import { attributeAvailable, matchingVariants } from "./productVariantOptions";
+import type { useProductVariantPresentation } from "./useProductVariantPresentation";
+
+type Presentation = ReturnType<typeof useProductVariantPresentation>;
+type Option = { key: string; label: string; imageUrl: string | null; visual: boolean; selected: boolean; available: boolean; choose: () => void; price?: number };
+type Row = { key: string; title?: string; axisLabel?: string; columns?: number; options?: readonly Option[] };
+export function ProductVariantPicker({ product, presentation, selected, disabled, footer }: {
+  product: PublicProduct; presentation: Presentation; selected: PublicProductVariant | null; disabled: boolean; footer: ReactNode;
+}) {
+  const { fontScale, height, width } = useWindowDimensions(), compact = fontScale >= 1.5 || height < width;
+  const rows: Row[] = [], { model, choices } = presentation;
+  const append = (key: string, title: string, options: Option[], columns: number) => {
+    rows.push({ key: `${key}-title`, title });
+    for (let i = 0; i < options.length; i += columns) rows.push({ key: `${key}-${i}`, axisLabel: title, columns, options: options.slice(i, i + columns) });
+  };
+  if (model.axes.length) for (const axis of model.axes) {
+    const visual = axis.key === model.primaryKey;
+    append(axis.key, axis.label, axis.values.map(value => ({ key: value, label: value, visual,
+      imageUrl: matchingVariants(model, { [axis.key]: value }).find(v => v.imageUrl)?.imageUrl ?? null,
+      selected: choices[axis.key] === value, available: attributeAvailable(model, choices, axis.key, value),
+      choose: () => presentation.choose(axis.key, value),
+    })), visual && !compact ? 3 : 1);
+  } else if (model.variants.length) append("variants", copy.style, model.variants.map(variant => ({
+    key: variant.id, label: Object.values(variant.attributes).join(" · ") || variant.name, imageUrl: variant.imageUrl,
+    visual: true, selected: variant.id === selected?.id, available: variant.stock > 0, price: variant.price,
+    choose: () => presentation.chooseVariant(variant),
+  })), compact ? 1 : 3);
+  const imageUrl = presentation.hasPreview ? presentation.imageUrl : product.coverUrl;
+  const remaining = model.axes.filter(axis => choices[axis.key] === undefined).map(axis => axis.label).join("、");
+  return <FlatList<Row> testID="product-variant-picker" style={styles.list} contentContainerStyle={styles.content} data={rows} keyExtractor={row => row.key}
+    initialNumToRender={6} windowSize={5} ListFooterComponent={<>{footer}</>}
+    ListHeaderComponent={<View style={[styles.summary, compact && styles.summaryCompact]}>
+      {imageUrl ? <RemoteImage uri={imageUrl} label={presentation.label || product.name} usage="thumbnail" style={styles.summaryImage} />
+        : <View style={[styles.summaryImage, styles.emptyImage]}><Text style={styles.meta}>{copy.noImage}</Text></View>}
+      <View style={styles.summaryCopy}><Text style={styles.price}>{copy.amount(selected?.price ?? product.basePrice, product.currency)}</Text>
+        <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.meta}>{selected ? copy.selectedValue(Object.values(selected.attributes).join(" · ") || selected.name) : remaining ? copy.chooseRemaining(remaining) : model.variants.length ? copy.choose : copy.standard}</Text>
+      </View>
+    </View>}
+    renderItem={({ item }) => item.title ? <Text accessibilityRole="header" style={styles.axisTitle}>{item.title}</Text> : <View style={styles.row}>{item.options?.map(option =>
+      <Pressable key={option.key} accessibilityRole="radio" accessibilityLabel={copy.chooseValue(item.axisLabel ?? copy.style, option.label)}
+        accessibilityHint={!option.available ? copy.unavailable : undefined} accessibilityState={{ selected: option.selected, disabled: disabled || !option.available }}
+        disabled={disabled || !option.available} onPress={option.choose}
+        style={({ pressed }) => [styles.option, option.selected && styles.optionSelected, !option.available && styles.unavailable, pressed && styles.pressed]}>
+        {option.visual && !compact ? option.imageUrl ? <RemoteImage uri={option.imageUrl} label={option.label} usage="thumbnail" resizeMode="cover" style={styles.optionImage} />
+          : <View style={[styles.optionImage, styles.emptyImage]}><Text style={styles.meta}>{copy.noImage}</Text></View> : null}
+        <View style={styles.optionCopy}><View style={styles.labelRow}><Text style={styles.label}>{option.label}</Text><View style={styles.check}>{option.selected ? <AppIcon name="check" size={16} color={colors.ink} /> : null}</View></View>
+          {option.price !== undefined ? <Text style={styles.meta}>{copy.amount(option.price, product.currency)}</Text> : null}
+          {!option.available ? <Text style={styles.meta}>{copy.unavailable}</Text> : null}
+        </View>
+      </Pressable>)}{Array.from({ length: (item.columns ?? 0) - (item.options?.length ?? 0) }, (_, index) => <View key={`empty-${index}`} style={styles.spacer} />)}</View>} />;
+}
+const styles = StyleSheet.create({
+  list: { flex: 1, minHeight: 0 }, content: { padding: spacing.md },
+  summary: { flexDirection: "row", gap: spacing.md, alignItems: "center", marginBottom: spacing.md }, summaryCompact: { alignItems: "flex-start" },
+  summaryImage: { width: 84, height: 96, borderRadius: radii.sm, overflow: "hidden", backgroundColor: colors.softFill }, summaryCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  price: { ...typography.title, color: colors.ink }, productName: { ...typography.label, color: colors.ink }, meta: { ...typography.small, color: colors.muted },
+  axisTitle: { ...typography.heading, color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.sm },
+  row: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
+  spacer: { flex: 1 },
+  option: { flex: 1, minWidth: 0, borderWidth: 2, borderColor: colors.line, borderRadius: radii.sm, overflow: "hidden", backgroundColor: colors.raisedSurface },
+  optionSelected: { borderColor: colors.ink, backgroundColor: colors.softFill }, optionImage: { width: "100%", aspectRatio: 1 },
+  emptyImage: { alignItems: "center", justifyContent: "center" }, optionCopy: { minHeight: touchTargets.minimum, padding: spacing.sm, justifyContent: "center", gap: spacing.xxs },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xxs }, check: { width: 16, height: 16 },
+  label: { ...typography.body, color: colors.ink, flex: 1 }, unavailable: { opacity: 0.45 }, pressed: { opacity: 0.68 },
+});

@@ -1,0 +1,55 @@
+import type { PublicProductVariant } from "../../shared/catalog/publicCatalogTypes";
+import { productVariantCopy as copy } from "../../shared/messages/productVariants.zh-CN";
+
+export type VariantChoices = Readonly<Record<string, string>>;
+export type VariantAxis = { key: string; label: string; values: readonly string[] };
+export type VariantOptions = { axes: readonly VariantAxis[]; primaryKey: string | null; variants: readonly PublicProductVariant[] };
+const labels: Record<string, string> = { color: copy.color, colour: copy.color, size: copy.size, model: copy.model, material: copy.material, length: copy.length, style: copy.style };
+const visual = ["color", "colour", "颜色", "配色", "model", "型号", "style", "款式"];
+const rank = (key: string) => { const index = visual.indexOf(key.toLowerCase()); return index < 0 ? 100 : index; };
+
+/** Group only explicit, consistent attributes. Ambiguous or heterogeneous SKUs stay individually selectable. */
+export function buildVariantOptions(variants: readonly PublicProductVariant[]): VariantOptions {
+  const keys = Object.keys(variants[0]?.attributes ?? {}).sort((a, b) => rank(a) - rank(b));
+  const combinations = variants.map(v => JSON.stringify(keys.map(key => v.attributes[key])));
+  const uniform = keys.length > 0 && variants.every(v => Object.keys(v.attributes).length === keys.length && keys.every(key => typeof v.attributes[key] === "string" && v.attributes[key].trim()))
+    && new Set(combinations).size === variants.length;
+  const axes = uniform ? keys.map(key => ({ key, label: Object.hasOwn(labels, key.toLowerCase()) ? labels[key.toLowerCase()]! : key, values: [...new Set(variants.map(v => v.attributes[key]!))] })) : [];
+  return { axes, primaryKey: axes.find(axis => rank(axis.key) < 100)?.key ?? null, variants };
+}
+export function matchingVariants(model: VariantOptions, choices: VariantChoices) {
+  return model.variants.filter(v => Object.entries(choices).every(([key, value]) => v.attributes[key] === value));
+}
+export function exactVariant(model: VariantOptions, choices: VariantChoices) {
+  if (!model.axes.length || model.axes.some(axis => !Object.hasOwn(choices, axis.key))) return null;
+  const matches = matchingVariants(model, choices);
+  return matches.length === 1 && matches[0]!.stock > 0 ? matches[0]! : null;
+}
+export function chooseAttribute(model: VariantOptions, current: VariantChoices, key: string, value: string): VariantChoices {
+  if (!model.axes.some(axis => axis.key === key && axis.values.includes(value))) return current;
+  const next: Record<string, string> = { [key]: value };
+  // Preserve explicit compatible choices; never choose a size on the user's behalf.
+  for (const axis of model.axes) if (axis.key !== key && current[axis.key] !== undefined) {
+    const candidate = { ...next, [axis.key]: current[axis.key]! };
+    if (matchingVariants(model, candidate).some(v => v.stock > 0)) next[axis.key] = current[axis.key]!;
+  }
+  return next;
+}
+export function attributeAvailable(model: VariantOptions, choices: VariantChoices, key: string, value: string) {
+  // Earlier groups constrain later ones. Later choices must not trap the user in
+  // a combination that can only be changed by changing two attributes at once.
+  const position = model.axes.findIndex(axis => axis.key === key);
+  if (position < 0) return false;
+  const earlier = new Set(model.axes.slice(0, position).map(axis => axis.key));
+  const rest = Object.fromEntries(Object.entries(choices).filter(([name]) => earlier.has(name)));
+  return matchingVariants(model, { ...rest, [key]: value }).some(v => v.stock > 0);
+}
+export type VariantPreview = { id: string; label: string; imageUrl: string | null; available: boolean; variant?: PublicProductVariant };
+export function variantPreviews(model: VariantOptions): readonly VariantPreview[] {
+  const axis = model.axes.find(a => a.key === model.primaryKey);
+  if (!axis) return model.variants.map(variant => ({ id: variant.id, label: variant.name, imageUrl: variant.imageUrl, available: variant.stock > 0, variant }));
+  return axis.values.map(value => {
+    const rows = matchingVariants(model, { [axis.key]: value });
+    return { id: value, label: value, imageUrl: rows.find(v => v.imageUrl)?.imageUrl ?? null, available: rows.some(v => v.stock > 0) };
+  });
+}

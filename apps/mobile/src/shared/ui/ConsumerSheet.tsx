@@ -7,15 +7,15 @@ import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 import { colors, radii, spacing, touchTargets, typography } from "../theme/tokens";
 import { AppIcon } from "./AppIcon";
 
-export function ConsumerSheet({ visible, onClose, title, children }: PropsWithChildren<{
-  visible: boolean; onClose: () => void; title: string;
+export function ConsumerSheet({ visible, onClose, title, children, expanded = false }: PropsWithChildren<{
+  visible: boolean; onClose: () => void; title: string; expanded?: boolean;
 }>) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const reduced = useReducedMotion();
   return <Modal transparent visible={visible} animationType={reduced ? "none" : "slide"} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} style={styles.scrim} onPress={onClose} />
-      <SheetSurface accessibilityViewIsModal style={[styles.sheet, { height: layout.compactSheetMaxHeight }]}>
+      <SheetSurface accessibilityViewIsModal style={[styles.sheet, { height: expanded ? layout.sheetMaxHeight : layout.compactSheetMaxHeight }]}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>

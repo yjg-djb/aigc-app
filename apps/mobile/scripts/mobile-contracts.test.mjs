@@ -4971,8 +4971,11 @@ test("keeps public product variant and review continuation strict, bounded, obse
   assert.match(controller,/mergePublicProductReviewPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED_REVIEWS\)/);assert.match(controller,/mergePublicProductVariantPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED_VARIANTS\)/);assert.match(controller,/presentationEvidence:presentationEvidence\(read\)/);
   assert.match(continuity,/PUBLIC_PRODUCT_VARIANT_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_VARIANT_CONTINUATION_SCOPE_MISMATCH/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_SCOPE_MISMATCH/);
   assert.match(continuity,/combined\.slice\(0,maxLoaded\)/);assert.match(continuity,/nextCursor:capped \? null/);
-  assert.match(view,/<FlatList<PublicProductReview>/);assert.match(view,/<FlatList<PublicProductVariant>/);assert.doesNotMatch(view,/<ScrollView/);
-  assert.match(view,/keyExtractor=\{item => item\.id\}/);assert.match(view,/重试当前规格页/);assert.match(view,/重试当前评价页/);
+  assert.match(view,/<FlatList<PublicProductReview>/);assert.match(view,/<ProductVariantPicker/);assert.doesNotMatch(view,/<ScrollView/);
+  const picker = await readFile(new URL("../src/features/market/ProductVariantPicker.tsx",import.meta.url),"utf8");
+  assert.match(picker, /<FlatList<Row>/);assert.match(picker, /ListFooterComponent=/);assert.doesNotMatch(picker, /<ScrollView/);
+  assert.match(view, /footer=\{<VariantPagination/);
+  assert.match(picker,/keyExtractor=\{row => row\.key\}/);assert.match(view,/重试当前规格页/);assert.match(view,/重试当前评价页/);
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/accessibilityState=\{\{ busy:loading,disabled:loading \}\}/);
   assert.match(view,/已显示 \$\{maxLoaded\} 条评价/);assert.match(view,/错误码：\{failure\.code\}/);
 });

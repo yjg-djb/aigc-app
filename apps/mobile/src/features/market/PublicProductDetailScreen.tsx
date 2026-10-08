@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
 import { selectDirectPurchase } from "../../shared/commerce/directPurchase.ts";
 import type { MobileApiError } from "../../platform/network/apiError.ts";
-import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
@@ -16,12 +16,16 @@ import { ProductDetailActions, ProductDetailHeaderActions } from "../commerce/Pr
 import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen";
 import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
-import { PublicProductCartPanel, PublicProductVariantChoice } from "./PublicProductCartPanel.tsx";
+import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
 import { usePublicProductCart } from "./usePublicProductCart.ts";
 import { useProductFavorite } from "./useProductFavorite.ts";
 import { productDetailPresentation } from "./productDetailPresentation";
+import { ProductVariantRail } from "./ProductVariantRail";
+import { ProductVariantPicker } from "./ProductVariantPicker";
+import { useProductVariantPresentation } from "./useProductVariantPresentation";
+import { productVariantCopy } from "../../shared/messages/productVariants.zh-CN";
 
 type Props = {
   readonly productId: string;
@@ -113,7 +117,11 @@ function ProductDetailContent({
   const productCart = usePublicProductCart(product);
   const favorite = useProductFavorite(product.id, onOpenAccount);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
-  const selected = product.variants.find(item => item.id === productCart.selectedVariantId);
+  const selected = productCart.selectedVariant;
+  const variants = useProductVariantPresentation(product.variants, selected, productCart.selectVariant, variantLocked);
+  const remainingAttributes = variants.model.axes.filter(axis => variants.choices[axis.key] === undefined).map(axis => axis.label).join("、");
+  const specificationSummary = selected ? Object.values(selected.attributes).join(" · ") || selected.name
+    : product.variants.length ? [variants.label, productVariantCopy.chooseRemaining(remainingAttributes || productVariantCopy.style)].filter(Boolean).join(" · ") : copy.standardVariant;
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
   const openSpecifications = (purchase: boolean) => { setPurchaseMode(purchase); setSpecificationsOpen(true); };
   return <>
@@ -122,9 +130,12 @@ function ProductDetailContent({
       data={detail.reviews.items}
       keyExtractor={review => review.id}
       ListHeaderComponent={<>
-        <ProductDetailOverview detail={detail} />
+        <ProductDetailOverview detail={detail} preview={variants.hasPreview ? { imageUrl: variants.imageUrl, label: variants.label } : undefined} selectedPrice={selected?.price}>
+          <ProductVariantRail items={variants.previews} selectedKey={variants.previewKey} disabled={variantLocked} hasMore={Boolean(detail.variants.nextCursor) || detail.variants.capped}
+            onPreview={variants.preview} onAll={() => openSpecifications(false)} />
+        </ProductDetailOverview>
         <Pressable accessibilityRole="button" accessibilityLabel="选择商品规格" onPress={() => openSpecifications(false)} style={styles.specificationEntry}>
-          <Text style={styles.metaLabel}>{copy.specifications}</Text><Text style={styles.specificationValue}>{selected ? Object.values(selected.attributes).join(" · ") || selected.name : product.variants.length ? copy.chooseSpecifications : copy.standardVariant}</Text>
+          <Text style={styles.metaLabel}>{copy.specifications}</Text><Text style={styles.specificationValue}>{specificationSummary}</Text>
           <AppIcon name="chevron-right" color={colors.muted} size={18} />
         </Pressable>
         <ReviewSectionHeader detail={detail} />
@@ -137,12 +148,9 @@ function ProductDetailContent({
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
       onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
-    <ConsumerSheet title="选择规格" visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
-      <FlatList<PublicProductVariant> data={detail.variants.items} keyExtractor={item => item.id} contentContainerStyle={styles.specifications}
-        ListHeaderComponent={<View style={styles.specificationProduct}>{product.coverUrl ? <RemoteImage uri={product.coverUrl} label={product.name} usage="thumbnail" style={styles.specificationImage} /> : null}<View style={styles.summaryCopy}><Text style={styles.productName}>{product.name}</Text><Text style={styles.price}>{formatPrice(product)}</Text></View></View>}
-        renderItem={({item}) => <View style={styles.specificationRow}><PublicProductVariantChoice currency={product.currency} variant={item} disabled={variantLocked || item.stock < 1} selected={productCart.selectedVariantId === item.id} onSelect={() => productCart.selectVariant(item)} /></View>}
-        ListFooterComponent={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />}
-      />
+    <ConsumerSheet title="选择规格" expanded visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
+      <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
+        footer={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />} />
       <PublicProductCartPanel purchaseMode={purchaseMode} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} product={product} />
     </ConsumerSheet>
     <ShareSheet target={{ kind: "product", id: product.id, title: product.name }} title={product.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
@@ -153,18 +161,23 @@ function ProductDetailContent({
   </>;
 }
 
-export function ProductDetailOverview({ detail }: { readonly detail: PublicProductDetailPageView }) {
+export function ProductDetailOverview({ detail, preview, selectedPrice, children }: {
+  readonly detail: PublicProductDetailPageView; readonly preview?: { imageUrl: string | null; label: string };
+  readonly selectedPrice?: number; readonly children?: ReactNode;
+}) {
   const { product } = detail;
   const presentation = productDetailPresentation(detail);
+  const imageUrl = preview ? preview.imageUrl : product.coverUrl;
   return <>
-    <View style={styles.hero}>
-      {product.coverUrl
-        ? <RemoteImage uri={product.coverUrl} label={`${product.name}商品图`} style={styles.heroImage} />
-        : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>商品图片待补充</Text></View>}
+    <View testID="product-detail-hero" style={styles.hero}>
+      {imageUrl
+        ? <RemoteImage uri={imageUrl} label={preview?.label || `${product.name}商品图`} style={styles.heroImage} />
+        : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>{preview ? productVariantCopy.noImage : "商品图片待补充"}</Text></View>}
 
     </View>
+    {children}
     <View style={styles.summaryCard}>
-      <Text style={styles.productPrice}>{formatPrice(product)}</Text>
+      <Text style={styles.productPrice}>{formatAmount(selectedPrice ?? product.basePrice, product.currency)}</Text>
       <Text accessibilityRole="header" style={styles.productName}>{product.name}</Text>
       {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
     </View>
@@ -262,9 +275,6 @@ function formatAmount(amount: number, currency: string): string {
   return currency === "CNY" ? `¥${formatted}` : `${currency} ${formatted}`;
 }
 
-function formatPrice(product: Pick<PublicProduct,"basePrice" | "currency">): string {
-  return formatAmount(product.basePrice, product.currency);
-}
 
 function Meta({ label, value }: { readonly label: string; readonly value: string }) {
   return <View style={styles.metaRow}><Text style={styles.metaLabel}>{label}</Text><Text style={styles.metaValue}>{value}</Text></View>;
@@ -277,10 +287,6 @@ const styles = StyleSheet.create({
   noticeBody: { ...typography.body, color: colors.muted, padding: spacing.lg },
   specificationEntry: { minHeight: 56, padding: spacing.md, gap: spacing.sm, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
   specificationValue: { ...typography.body, color: colors.ink, flex: 1 },
-  specifications: { padding: spacing.md },
-  specificationProduct: { flexDirection: "row", gap: spacing.md, marginBottom: spacing.md, alignItems: "center" },
-  specificationImage: { width: 84, height: 100, borderRadius: radii.sm },
-  specificationRow: { marginBottom: spacing.sm },
   pressed: { opacity: 0.72 },
   stateRoot: { flex: 1, paddingHorizontal: spacing.xl, alignItems: "center", justifyContent: "center" },
   stateMark: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
