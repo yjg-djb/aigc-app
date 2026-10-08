@@ -1,3 +1,5 @@
+> 最新状态（2026-10-08）：用户回执确认 materials-service-live、schemaInstalled=true、materialsEnabled=true、admissionOpen=true。公网结算及素材路由复核通过。旧操作说明和失败记录保留为历史，不要重跑。证据见 [上线记录](materials-service-live-observed.json)。尚未构建 APP，真实上传/发布/AI 参考输入及 iPhone/Android 真机验收仍待完成。
+
 # 发布与创作素材服务器候选交付
 
 ## 范围与基底
@@ -80,3 +82,12 @@ ops/creative-materials/schema.ts 将 content_mutation_receipts 与 creative_mate
 本轮回归：只读诊断 9 项、真实 PostgreSQL 事务/分类 8 项（含 10 个并发变化子场景）、主机保护/维护分类 6 项、交付条件接续 5 项、Linux 原切换回归 16 项，共 44 项通过。PostgreSQL 测试使用禁网 tmpfs 容器并已自动清理；Linux 组合测试需创建模拟 ecs-user，初次只读根文件系统使 fixture 无法初始化，改用独立容器的临时根后全部通过，仓库仍只读且网络关闭。
 
 当前仅为工具、源码及交付完成；尚未收到本次服务器支付处理或素材启用成功回执，也未构建 APP。原消费者界面、订单/支付业务状态机未更改。剩余真实查单原因应以本次只读分组和后续业务证据判断，不能把一笔测试作废当作支付整链路验收。
+
+
+## 服务启用成功与外部复核
+
+用户最终截图确认接续任务 exit=0、inactive/dead，业务服务已完成启用。inactive/dead 是这次一次性维护任务结束，并非业务服务停止；admissionOpen=true 和最终 materials-service-live 共同确认受控切换、原健康检查、数据库结构与素材路由检查已通过。
+
+独立公网读取在 2026-10-08 08:07（Asia/Shanghai）完成。已有 check-mobile-checkout-readiness.mjs 返回 passed、commerce-checkout-v2，健康/就绪返回一致的 releaseSha a203f32d46aaf85ff95cb9488507e09f2d0ac470；该标识是运行时自报版本，不能拿它替代本次镜像源码 SHA。素材预览使用不存在的固定 token 返回 HTTP 404 / MATERIAL_PREVIEW_EXPIRED，证明新版已配置路由可达，不证明真实素材上传或 AI 生成成功。镜像和本次源码身份以固定控制器校验及服务器回执为据。
+
+本轮没有授权账号登录、真实上传、公开发布、调用支付或生成收费内容，因此公网探测只读。平台 IP 素材目录的内容完整性、真实 OSS 上传及授权选材、素材参与 AI 输入和发布审核仍需在对应新客户端上验收；不把 server-live 当作 App 真机验收。用户要求暂不构建继续有效。

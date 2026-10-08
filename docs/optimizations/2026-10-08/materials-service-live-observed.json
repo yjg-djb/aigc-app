@@ -1,0 +1,55 @@
+{
+  "status": "server-live-public-readback-passed",
+  "serverReceipt": {
+    "status": "materials-service-live",
+    "admissionOpen": true,
+    "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "427a178594a4518403352b0496c9a22b6bee6bdd",
+    "image": "sha256:432fbffe7d5fa16ceda838f61edb40d68abed8cf2549006b8395c9b50dcbcdf1",
+    "materialsEnabled": true,
+    "mobileBuilds": 0,
+    "paymentTested": false,
+    "schemaInstalled": true,
+    "sourceCommit": "7f751dc3d6814ea4025114981e0b8dea9e6a800c"
+  },
+  "unit": "ido-materials-resume-5c5de99f4c3b.service",
+  "systemd": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead"
+  },
+  "evidence": {
+    "kind": "user-provided-server-output",
+    "file": "codex-clipboard-e0ed0577-bdb0-40b2-ab8a-e88baf33bb7a.png",
+    "sha256": "5013c7995f44aed4c8d6dd38879bc83c8b2f4724fecd72dbf91afa5de5ea5509"
+  },
+  "publicReadback": {
+    "checkout": {
+      "status": "passed",
+      "blockers": [],
+      "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+      "contract": "commerce-checkout-v2",
+      "authenticatedCheckoutVerified": false,
+      "paymentVerified": false,
+      "checkedAt": "2026-10-08T00:07:38.651Z",
+      "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+      "readOnly": true
+    },
+    "materials": {
+      "status": "passed",
+      "httpStatus": 404,
+      "expectedCodeObserved": true,
+      "checkedAt": "2026-10-08T00:07:39.987116+00:00",
+      "readOnly": true,
+      "realUploadVerified": false
+    }
+  },
+  "authenticatedCheckoutVerified": false,
+  "realUploadVerified": false,
+  "realPublicationVerified": false,
+  "realIpReferenceGenerationVerified": false,
+  "realDeviceVerified": false,
+  "paymentCleanupEvidence": "The guarded resume only launches after the single test-void receipt and idle postcheck pass; the payment receipt itself is not visible in this screenshot.",
+  "installationPackagesBuilt": 0
+}
