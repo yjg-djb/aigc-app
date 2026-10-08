@@ -35,3 +35,5 @@
 - [消息中心](notifications-375.png)
 - [大字体](models-large.png)
 - [本机数据库检查](postgres-result.json)
+
+交付源码提交：`b270e31eeae7b4c18a9d1752e68d2513517d336d`。系统模特包 SHA-256：`aad313e8b6cede030802b2d6ad23e1c50aceba8556b08702d790110f186b75e5`，345673 字节。封装后再次解封校验全部素材摘要，并在与容器一致的 Node ESM eval 模式检查成功；未在远端执行。

@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-studio-models-b270e31eeae7.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 10 /var/tmp/ido-studio-models-b270e31eeae7/progress.log

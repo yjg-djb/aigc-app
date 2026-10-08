@@ -1,0 +1,43 @@
+{
+  "sourceCommit": "b270e31eeae7b4c18a9d1752e68d2513517d336d",
+  "archiveSha256": "aad313e8b6cede030802b2d6ad23e1c50aceba8556b08702d790110f186b75e5",
+  "archiveBytes": 345673,
+  "scriptSha256": "a67b12fab71cebea35ee6c50a445fd8a4411a583fef094a744145af5833be24c",
+  "modelCount": 4,
+  "maximumReviews": 4,
+  "imageGenerationCalls": 0,
+  "userCreditCharges": 0,
+  "mobileBuilds": 0,
+  "serviceActions": 0,
+  "remoteExecutionPending": true,
+  "files": {
+    "import.mjs": {
+      "sha256": "d1146e4dbc07105b66febfbdb3b270d52b634b4bdd3289a42e195dca60b9f98b",
+      "bytes": 8049
+    },
+    "manifest.json": {
+      "sha256": "e9408d2f06c20ba556c3e01e33d3763eead01c1041db72825f21fae917dd64c7",
+      "bytes": 3507
+    },
+    "assets/woman-natural.webp": {
+      "sha256": "3176c94e3b61d3113e7bdc58da8627c472de4a17362e5e620e443253dac37b89",
+      "bytes": 81492
+    },
+    "assets/woman-bob.webp": {
+      "sha256": "b34fa863bc68c432e11963747f8c57fedc0d4d988c79f2ba68a1338d90adf2e3",
+      "bytes": 78554
+    },
+    "assets/man-city.webp": {
+      "sha256": "37b4c0caf8bdc5f0552a4138dc4741c89617b045915e7681a5a8152e16356a17",
+      "bytes": 92868
+    },
+    "assets/man-curly.webp": {
+      "sha256": "d980ade4bef26eba9ee7ca7a69379485ee98f1a3062d6e030c4124f525ebc7e8",
+      "bytes": 68142
+    },
+    "deployment-common.py": {
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07",
+      "bytes": 10161
+    }
+  }
+}
