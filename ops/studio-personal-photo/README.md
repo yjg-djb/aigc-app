@@ -55,3 +55,12 @@ v2 使用新的压缩文件名和按源码提交唯一命名的后台作业；�
 `prepare-receipt-repair.py` 从提交导出无需上传的恢复命令：校验已上传 v2 压缩包及其解压脚本的完整 SHA，要求 v2 unit 明确 failed/exit 1、实际切换操作目录尚未被认领，创建独占的新恢复作业目录。修正后用原 v2 严格读取器复查，并启动逐字节未变的 v2 切换脚本；新作业按源码提交独立命名，禁止重复启动。原服务、schema、订单、模特、镜像和安装包均不另行修改。服务切换和失败恢复仍由原已验证流程负责。
 
 29 项离线 Linux 检查通过、0 跳过：包括原回执写入在两种 umask 下的真实权限、固定内容匹配后收紧、其他权限/内容拒绝且不改动、无需上传的完整恢复入口、v2 脚本逐字节复用和禁止二次启动。systemd 调度仍为模拟，远程实际元数据与最终启用状态需用户回传。若不是预期的权限差异，停止并保留现场，不自动 chmod 其他对象或重放业务操作。
+
+
+## 已收到服务启用成功回执（2026-10-08）
+
+用户截图确认回执实际为 root-owned 0644、单链接、1097 字节；内容核验通过后已收紧至 0600。恢复作业 `ido-photo-compat-resume-e8c69a54b69d.service` 返回 success/exit 0/inactive/dead，最终 `photo-compat-service-live`，业务入口重新开放、本人照片 resolver 和素材服务启用，镜像为预定 `sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9`。数据库写入和 schema 变更均为 0，mobileBuilds 0。完整观察记录在 `observed-service-live.json`。
+
+另于 `2026-10-08T14:19:17.537Z` 独立执行公开只读 `scripts/check-mobile-checkout-readiness.mjs`，health/ready 与 commerce-checkout-v2 检查 passed，公开 releaseSha `a203f32d46aaf85ff95cb9488507e09f2d0ac470`。该值是 API 对外 release 标识，不等同于此次 resolver 移植源码提交；实际镜像与源码由上面的切换回执记录。未执行认证下单、支付或本人照片真机验收，也未构建新安装包。
+
+服务器切换步骤现已完成，不再执行任何旧准备、切换、修复命令。移动端界面和真实相册选择/上传/展示效果仍需包含本轮改动的安装包在真机验收。

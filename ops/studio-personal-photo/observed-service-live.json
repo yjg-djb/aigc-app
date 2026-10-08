@@ -1,0 +1,52 @@
+{
+  "evidence": "user-provided-terminal-screenshots-and-independent-public-readiness",
+  "observedDate": "2026-10-08",
+  "screenshots": [
+    "codex-clipboard-50f83300-bb34-4b1e-97d8-5235548c30f8.png",
+    "codex-clipboard-4445820d-1516-4ef0-b4fd-9f593c8d54ae.png"
+  ],
+  "unit": "ido-photo-compat-resume-e8c69a54b69d.service",
+  "resumeControllerCommit": "e8c69a54b69d882b6b0a4ad0ea3a25436e3d16db",
+  "receiptRepair": {
+    "regular": true,
+    "ownerUid": 0,
+    "previousMode": "0o644",
+    "mode": "0o600",
+    "links": 1,
+    "bytes": 1097,
+    "changed": true
+  },
+  "systemd": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead"
+  },
+  "result": {
+    "admissionOpen": true,
+    "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "cd5b136b2d8c73d09cac34b7f94c1102d3e9da64",
+    "databaseWrites": 0,
+    "image": "sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9",
+    "materialsEnabled": true,
+    "mobileBuilds": 0,
+    "paymentTested": false,
+    "personalPhotoResolverEnabled": true,
+    "schemaChanges": 0,
+    "sourceCommit": "3504cb7ebf0417153da4daab386bfe8977ac20a6",
+    "status": "photo-compat-service-live"
+  },
+  "independentPublicReadiness": {
+    "status": "passed",
+    "blockers": [],
+    "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "contract": "commerce-checkout-v2",
+    "authenticatedCheckoutVerified": false,
+    "paymentVerified": false,
+    "checkedAt": "2026-10-08T14:19:17.537Z",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "readOnly": true
+  },
+  "mobileRealDeviceAcceptance": false,
+  "newMobileBuilds": 0
+}
