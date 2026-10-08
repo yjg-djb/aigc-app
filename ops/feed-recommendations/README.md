@@ -1,17 +1,17 @@
 # 首页基础推荐服务部署 v1
 
-日期：2026-10-08。用户授权：部署到服务端。当前仅交付第一阶段镜像准备，不代表已经部署或启用推荐。
+准备日期：2026-10-08；上线确认：2026-10-09（北京时间）。用户授权：部署到服务端。推荐版本已成功切换，公网推荐与结算健康复核通过。证据见 [observed-service-live.json](observed-service-live.json)。
 
-## 来源和当前服务
+## 来源和部署前服务
 
 - 功能提交：`93d1177402dfb98ed30a0793001a97b095d7cb92`。
 - 部署前基线：`24a47200ca950a9017316777fa44c3a28279b0ff`。
 - 检查点：`codex/checkpoint-feed-server-rollout-20261008`。
 - 服务器：`ido-staging-app-01`，部署 ID `34bcd68236c945dcaa6c181b1d505867`。
-- 最后经用户回执确认的镜像：`sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9`。
-- 已上线源码制备提交：`3504cb7ebf0417153da4daab386bfe8977ac20a6`。
-- 当前运行目录：`/srv/ido-mobile-candidate-v1/studio-personal-photo-20261008-v1`。
-- 当前公开运行清单摘要：`35ee426ca4f02ebe3632b81fe3a461662eb6258f85976b9701bd3cb7f38377c1`。
+- 部署前经用户回执确认的镜像：`sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9`。
+- 部署前源码制备提交：`3504cb7ebf0417153da4daab386bfe8977ac20a6`。
+- 部署前运行目录：`/srv/ido-mobile-candidate-v1/studio-personal-photo-20261008-v1`。
+- 部署前公开运行清单摘要：`35ee426ca4f02ebe3632b81fe3a461662eb6258f85976b9701bd3cb7f38377c1`。
 
 上线版本是逐次审查的增量源码，不能用整个开发分支直接覆盖。prepare-image.py 从已归档的源码重建 545 个服务端文件，仅移植功能提交的七个改动，形成 548 个文件；其他文件逐字节保留，包括本人照片解析、素材和 commerce-checkout-v2。部署工具不修改支付提供方、原生 SDK 或 APP 配置。
 
@@ -29,7 +29,7 @@
 
 收到第一阶段成功回执后，依据实际镜像摘要制作下一阶段包，并验证当前运行状态和私有部署进度。沿用维护锁、关闭入口、待处理任务检查、加密备份和隔离恢复验证；安装并验证新增的三张推荐表，接入每天执行的 30 天会话数据清理，再启用 CONTENT_RECOMMENDATIONS_ENABLED 并切换服务。校验失败按已有流程恢复旧服务；不自动回退数据库，不删除新表或用户反馈。
 
-必须补齐服务器实际执行回执、维护任务结果、游客和登录推荐接口验收后，才可声明启用完成。播放/暂停的客户端呈现仍需用户授权的新安装包和真机验证，服务端部署不能替代它。
+服务端启用须有实际执行回执、初始维护任务及游客接口验收证据。已登录个性化行为须单独验收，不以公网检查代替。播放/暂停的客户端呈现仍需对应安装包和真机验证，服务端部署不能替代它。
 
 ## 本地验证
 
@@ -58,3 +58,16 @@ Windows 源码检查命令：`python -B -m unittest discover -s ops/feed-recomme
 本轮验证：32 项 Linux fixture 测试通过，覆盖源码清单、回执安全、实际 public release readers、维护锁、状态迁移、部分选择恢复、启动失败恢复、DDL/定时器失败恢复、定时器所有权、游客策略字段、密封入口组装。另有独立 PostgreSQL 16 测试验证实际 SQL 安装、精确 catalog、重复安装拒绝、错误数据库身份拒绝、过期清理/级联和持久偏好保留。minimal Python fixture 不含 cryptography，因此密封入口组装测试显式替身仅替换该既有依赖的导入，不执行备份；实际加密恢复和升级演练必须在服务器切换前成功。真实 systemd timer 的运行验收也在服务器执行，不宣称已在本机启动 timer。
 
 修复了本地测试发现的 DDL search_path 问题（建表明确使用 public），没有把失败测试产生的脚本交付服务器。夹具需要 root 所有权/权限模拟的能力；生产验证容器仍使用原来的受限权限。
+
+## 上线结果：2026-10-09
+
+用户回传切换任务 `ido-feed-recommendations-switch-335213957538.service` 成功结束：Result=success、ExecMainStatus=0；inactive/dead 是一次性任务结束状态。最终回执为 `feed-recommendations-service-live`，入口开放、三张推荐表已安装、规则 `rules-v1` 已启用，素材和本人照片解析仍启用。
+
+- 镜像：`sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97`。
+- 镜像源码制备提交：`18f3e40077fff96230ba8103205dc2609b50b50b`；切换控制器：`3352139575385f649475a9d8ebe494bf39fb04c1`。
+- 该控制器成功路径选择的运行目录：`/srv/ido-mobile-candidate-v1/feed-recommendations-20261008-v1`。运行清单摘要 `00fe6d53a846cd7075de2214f631283b7a8b4a72557a5eec0fc4e8a4a7afddae`，模板摘要 `39fefd4c8e777a107134e58bbaede4b2cf0b3a6b4dba4c7ac84e93c8234105d4`，与封存 switch-handoff.json 对应。
+- 成功回执表明控制器的加密备份、隔离恢复/升级演练、表验证、初始清理和定时器 active/enabled 门槛已通过。每日清理定时器为 `ido-feed-retention-34bcd68236c945dcaa6c181b1d505867.timer`，保留窗口 30 天；尚未独立观察后续日程触发。
+- 2026-10-08T16:21:09.844Z（北京时间 10 月 9 日 00:21）独立公网结算健康检查通过，contract 为 commerce-checkout-v2。接口自报 releaseSha 是继承的基线标记，不能代替本次镜像源码 SHA。
+- 2026-10-08T16:21:10.512Z 独立请求游客推荐接口成功，strategy=rules-v1，返回 2 条且有下一页，每条含会话标识、tracking=false；未存储内容正文或用户标识。
+
+本次没有构建 APP 或执行真实支付。已登录个性化反馈、手机播放/暂停以及实际推荐效果仍需对应客户端验收。历史 image/switch-handoff 与 validation 文件保留导出时状态，当前上线状态以 observed-service-live.json 为准；不要重复运行已完成的启动命令。

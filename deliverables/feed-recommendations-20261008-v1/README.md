@@ -2,9 +2,9 @@
 
 ## 当前进度
 
-镜像准备已由用户提供的服务器回执确认成功，新镜像为 `sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97`。**服务器尚未切换到推荐版本。** 第一阶段归档保留追溯，不需要再次执行 01 命令。
+2026-10-09（北京时间），服务器切换成功，推荐规则 rules-v1 已启用。用户回执为 feed-recommendations-service-live、ExecMainStatus=0，公网推荐和结算健康复核通过。实际镜像为 `sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97`。详细证据见 [observed-service-live.json](../../ops/feed-recommendations/observed-service-live.json)。本目录命令与包仅保留追溯，不要重复启动已完成的部署。
 
-## 现在执行第二步
+## 已完成的第二阶段操作（归档）
 
 1. 将 `feed-recommendations-switch-20261008-v1.py.gz` 原文件上传到 `ido-staging-app-01` 的 `/home/ecs-user/`，无需自行解压。
 2. 打开 `03启用推荐服务.txt`，整段复制到该服务器终端执行一次。
@@ -21,4 +21,4 @@
 - 日志：`/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-feed-recommendations-switch-335213957538/progress.log`。
 - 本地 32 项切换检查、PostgreSQL 实际建表和清理测试、实际导出入口及启动命令验证通过；完整证据见 switch-validation.json 与 ops/feed-recommendations/README.md。
 
-服务端运行验收后，已登录用户的推荐效果和 APP 暂停/播放交互仍需对应客户端版本验证，本包不会更换手机安装包。
+服务端运行验收已完成；推荐表、初始清理及每日 30 天清理任务已通过控制器门槛。后续定时触发、已登录推荐效果和 APP 暂停/播放交互仍需对应验收。本次未构建手机安装包，也未执行真实支付。image/switch-handoff 与 validation 文件描述导出时状态，保留不改；上线结果由上述 observed-service-live.json 单独记录。

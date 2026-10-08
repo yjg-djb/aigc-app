@@ -1,0 +1,63 @@
+{
+  "evidence": "user-provided-terminal-screenshots-and-independent-public-checks",
+  "observedDate": "2026-10-09",
+  "timezone": "Asia/Shanghai",
+  "screenshots": [
+    "codex-clipboard-7d075e00-d0ee-4e82-8277-cea98455915e.png",
+    "codex-clipboard-e1f9e871-e20d-4ae8-a179-ae29e8a1bd40.png"
+  ],
+  "host": "ido-staging-app-01",
+  "unit": "ido-feed-recommendations-switch-335213957538.service",
+  "systemd": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead"
+  },
+  "result": {
+    "admissionOpen": true,
+    "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+    "image": "sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97",
+    "materialsEnabled": true,
+    "mobileBuilds": 0,
+    "paymentTested": false,
+    "personalPhotoResolverEnabled": true,
+    "recommendationVersion": "rules-v1",
+    "recommendationsEnabled": true,
+    "retentionDays": 30,
+    "retentionTimer": "ido-feed-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaInstalled": true,
+    "sourceCommit": "18f3e40077fff96230ba8103205dc2609b50b50b",
+    "status": "feed-recommendations-service-live"
+  },
+  "independentPublicReadiness": {
+    "status": "passed",
+    "blockers": [],
+    "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "contract": "commerce-checkout-v2",
+    "authenticatedCheckoutVerified": false,
+    "paymentVerified": false,
+    "checkedAt": "2026-10-08T16:21:09.844Z",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "readOnly": true
+  },
+  "independentPublicFeed": {
+    "status": "passed",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "strategy": "rules-v1",
+    "itemCount": 2,
+    "anonymousTracking": false,
+    "hasNextPage": true,
+    "checkedAt": "2026-10-08T16:21:10.512Z",
+    "authenticatedAcceptance": false
+  },
+  "evidenceLimits": {
+    "releaseShaIsInheritedBaselineMarker": true,
+    "publicFeedMayCreateRecommendationSnapshot": true,
+    "laterScheduledRetentionRunObserved": false,
+    "authenticatedPersonalizationAccepted": false,
+    "mobileRealDeviceAcceptance": false,
+    "newMobileBuilds": 0
+  }
+}
