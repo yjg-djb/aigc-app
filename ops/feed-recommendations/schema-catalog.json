@@ -1,0 +1,388 @@
+{
+  "tables": [
+    {
+      "columns": [
+        [
+          "user_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "creation_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ]
+      ],
+      "constraints": [
+        [
+          "content_recommendation_dismissals_creation_id_fkey",
+          "f",
+          "FOREIGN KEY (creation_id) REFERENCES creation_projects(id) ON DELETE CASCADE",
+          true
+        ],
+        [
+          "content_recommendation_dismissals_pkey",
+          "p",
+          "PRIMARY KEY (user_id, creation_id)",
+          true
+        ],
+        [
+          "content_recommendation_dismissals_user_id_fkey",
+          "f",
+          "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+          true
+        ]
+      ],
+      "force_rls": false,
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "indexes": [
+        [
+          "content_recommendation_dismissals_pkey",
+          "CREATE UNIQUE INDEX content_recommendation_dismissals_pkey ON public.content_recommendation_dismissals USING btree (user_id, creation_id)",
+          true,
+          true
+        ]
+      ],
+      "kind": "r",
+      "name": "content_recommendation_dismissals",
+      "owner": "postgres",
+      "policies": 0,
+      "rls": true
+    },
+    {
+      "columns": [
+        [
+          "session_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "creation_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "publication_version",
+          "bigint",
+          true,
+          null
+        ],
+        [
+          "position",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "served_at",
+          "timestamp with time zone",
+          false,
+          null
+        ],
+        [
+          "watch_ms",
+          "integer",
+          true,
+          "0"
+        ],
+        [
+          "product_opened",
+          "boolean",
+          true,
+          "false"
+        ]
+      ],
+      "constraints": [
+        [
+          "content_recommendation_items_creation_id_fkey",
+          "f",
+          "FOREIGN KEY (creation_id) REFERENCES creation_projects(id) ON DELETE CASCADE",
+          true
+        ],
+        [
+          "content_recommendation_items_pkey",
+          "p",
+          "PRIMARY KEY (session_id, creation_id)",
+          true
+        ],
+        [
+          "content_recommendation_items_position_check",
+          "c",
+          "CHECK (((\"position\" >= 1) AND (\"position\" <= 100)))",
+          true
+        ],
+        [
+          "content_recommendation_items_session_id_fkey",
+          "f",
+          "FOREIGN KEY (session_id) REFERENCES content_recommendation_sessions(id) ON DELETE CASCADE",
+          true
+        ],
+        [
+          "content_recommendation_items_session_id_position_key",
+          "u",
+          "UNIQUE (session_id, \"position\")",
+          true
+        ],
+        [
+          "content_recommendation_items_watch_ms_check",
+          "c",
+          "CHECK (((watch_ms >= 0) AND (watch_ms <= 120000)))",
+          true
+        ]
+      ],
+      "force_rls": false,
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "indexes": [
+        [
+          "content_recommendation_items_content",
+          "CREATE INDEX content_recommendation_items_content ON public.content_recommendation_items USING btree (creation_id, session_id)",
+          true,
+          true
+        ],
+        [
+          "content_recommendation_items_pkey",
+          "CREATE UNIQUE INDEX content_recommendation_items_pkey ON public.content_recommendation_items USING btree (session_id, creation_id)",
+          true,
+          true
+        ],
+        [
+          "content_recommendation_items_session_id_position_key",
+          "CREATE UNIQUE INDEX content_recommendation_items_session_id_position_key ON public.content_recommendation_items USING btree (session_id, \"position\")",
+          true,
+          true
+        ]
+      ],
+      "kind": "r",
+      "name": "content_recommendation_items",
+      "owner": "postgres",
+      "policies": 0,
+      "rls": true
+    },
+    {
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "viewer_id",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "personalized",
+          "boolean",
+          true,
+          null
+        ],
+        [
+          "analytics",
+          "boolean",
+          true,
+          null
+        ],
+        [
+          "preference_version",
+          "bigint",
+          true,
+          null
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ],
+        [
+          "expires_at",
+          "timestamp with time zone",
+          true,
+          "(now() + '00:30:00'::interval)"
+        ]
+      ],
+      "constraints": [
+        [
+          "content_recommendation_sessions_pkey",
+          "p",
+          "PRIMARY KEY (id)",
+          true
+        ],
+        [
+          "content_recommendation_sessions_viewer_id_fkey",
+          "f",
+          "FOREIGN KEY (viewer_id) REFERENCES profiles(id) ON DELETE CASCADE",
+          true
+        ]
+      ],
+      "force_rls": false,
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "indexes": [
+        [
+          "content_recommendation_sessions_expiry",
+          "CREATE INDEX content_recommendation_sessions_expiry ON public.content_recommendation_sessions USING btree (created_at)",
+          true,
+          true
+        ],
+        [
+          "content_recommendation_sessions_owner",
+          "CREATE INDEX content_recommendation_sessions_owner ON public.content_recommendation_sessions USING btree (viewer_id, created_at DESC)",
+          true,
+          true
+        ],
+        [
+          "content_recommendation_sessions_pkey",
+          "CREATE UNIQUE INDEX content_recommendation_sessions_pkey ON public.content_recommendation_sessions USING btree (id)",
+          true,
+          true
+        ]
+      ],
+      "kind": "r",
+      "name": "content_recommendation_sessions",
+      "owner": "postgres",
+      "policies": 0,
+      "rls": true
+    }
+  ]
+}

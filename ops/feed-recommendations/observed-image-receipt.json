@@ -1,0 +1,42 @@
+{
+  "evidence": "User supplied successful systemd and progress.log screenshot 2026-10-08",
+  "unit": "ido-feed-recommendations-image-18f3e40077ff",
+  "result": {
+    "status": "feed-recommendations-image-built-not-deployed",
+    "image": "sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97",
+    "parentImage": "sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9",
+    "runtime": {
+      "directory": "/srv/ido-mobile-candidate-v1/studio-personal-photo-20261008-v1",
+      "manifestSha256": "35ee426ca4f02ebe3632b81fe3a461662eb6258f85976b9701bd3cb7f38377c1",
+      "templateSha256": "f72c79451db714cc067eba45c672d1cd2deef823bfd5e4c3204ff8b3ac21e77d",
+      "verifiedFiles": 89
+    },
+    "proof": {
+      "status": "feed-recommendations-image-source-verified",
+      "sourceCommit": "18f3e40077fff96230ba8103205dc2609b50b50b",
+      "contract": "commerce-checkout-v2",
+      "bootstrap": {
+        "moduleGraph": true,
+        "httpStartup": true,
+        "gracefulShutdown": true,
+        "profile": "isolated-development",
+        "externalNetwork": false,
+        "database": false,
+        "payment": false
+      },
+      "serverFiles": 548,
+      "patchedServerFiles": 7,
+      "schemaInstalled": false,
+      "recommendationsEnabled": false,
+      "featureCommit": "93d1177402dfb98ed30a0793001a97b095d7cb92",
+      "resolverSourceVerified": true,
+      "databaseWrites": 0,
+      "paymentCalled": false
+    },
+    "imagesBuilt": 1,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  }
+}

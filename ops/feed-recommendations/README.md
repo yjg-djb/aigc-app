@@ -41,3 +41,20 @@
 
 Linux 检查命令：`python3 -B -m unittest test_image.RecommendationImageTests test_image.UploadLauncherTests test_image.ReceiptModeTests -v`（只读挂载本目录，无网络）。
 Windows 源码检查命令：`python -B -m unittest discover -s ops/feed-recommendations -p test_image.py -k RecommendationOverlayTests -v`。
+
+
+## 第二阶段：已据实际镜像回执准备切换
+
+2026-10-09：用户提供第一阶段成功回执。真实镜像为 `sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97`，完整回执在 observed-image-receipt.json；这仍不表示服务已切换。
+
+切换脚本读取 root 私有回执并比较全部字段，重新运行父/新镜像离线证明。运行目录仅更改路径、API 镜像与 CONTENT_RECOMMENDATIONS_ENABLED=true；其余 89 项公开资产及结算/照片/素材功能保持来源约束。共享维护锁贯穿切换，独占意图、时间窗、前进启动一次和恢复启动一次规则继续生效。
+
+关闭入口并确认空闲后：加密备份全部应用表，在无网络临时 PostgreSQL 容器恢复，核对数据摘要，再在同一恢复容器试装新推荐表和验证精确 catalog。临时容器删除确认、源库摘要未变后，才运行生产库的单事务增量 DDL。不会修改历史迁移记录，不会自动还原数据库。新表按列、默认值、约束、索引有效性、RLS、授权和策略数量完整核对。
+
+清理任务使用独占 root 脚本，固定每天北京时间 04:20（最多随机延后 10 分钟），与部署共用维护锁；持锁冲突跳过一次，避免同部署并发。仅在该版本切换回执成功、入口正常、运行镜像/目录/数据库身份匹配时执行。SQL 只删除超过 30 天的推荐会话，明细级联删除，保留“不感兴趣”。初始清理在新服务验收期间执行；定时器启用和 active/enabled 验证成功后才写完成回执。恢复旧服务时先停用该定时器。未来更换服务版本须接管或停用此绑定任务，不可把旧任务成功日志当新版本清理证明。
+
+验收包含新服务健康、commerce-checkout-v2、素材公开路由、管理端资源和内外两条游客推荐路径，明确要求 strategy=rules-v1。游客检查会产生必要的推荐快照，不能称此阶段数据库写入为零。没有发布作品、支付或替用户发送互动。已登录 APP 的个性化行为与真机播放仍是后续验收事项。
+
+本轮验证：32 项 Linux fixture 测试通过，覆盖源码清单、回执安全、实际 public release readers、维护锁、状态迁移、部分选择恢复、启动失败恢复、DDL/定时器失败恢复、定时器所有权、游客策略字段、密封入口组装。另有独立 PostgreSQL 16 测试验证实际 SQL 安装、精确 catalog、重复安装拒绝、错误数据库身份拒绝、过期清理/级联和持久偏好保留。minimal Python fixture 不含 cryptography，因此密封入口组装测试显式替身仅替换该既有依赖的导入，不执行备份；实际加密恢复和升级演练必须在服务器切换前成功。真实 systemd timer 的运行验收也在服务器执行，不宣称已在本机启动 timer。
+
+修复了本地测试发现的 DDL search_path 问题（建表明确使用 public），没有把失败测试产生的脚本交付服务器。夹具需要 root 所有权/权限模拟的能力；生产验证容器仍使用原来的受限权限。
