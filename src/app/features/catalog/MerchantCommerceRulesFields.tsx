@@ -9,7 +9,7 @@ export function MerchantCommerceRulesFields({ value, disabled, onChange }: {
   const inputClass = "mt-1 min-h-11 w-full rounded-[14px] bg-slate-50 px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 disabled:opacity-50";
   return <fieldset disabled={disabled} className="col-span-2 mt-2 min-w-0 space-y-3 rounded-[14px] border border-slate-200 p-3">
     <legend className="px-1 text-sm font-bold text-slate-900">定制购买计价</legend>
-    <p id={`${id}-help`} className="text-xs leading-5 text-slate-600">定制费按每件收取，在所选商品或规格价格上计算；运费另算。修改后沿用商品审核流程，最终报价以服务器为准。</p>
+    <p id={`${id}-help`} className="text-xs leading-5 text-slate-600">新商品默认定制附加费 0 元，保留商品或规格原价。店铺可按件设置费用和范围；运费另算，修改后沿用商品审核流程。</p>
     {value.unsupported && !value.dirty && <p role="status" className="text-xs leading-5 text-amber-800">原规则无法在此表单中识别，普通保存会保留原值；选择新的购买方式后将替换原计价规则。</p>}
     <label className="block text-sm font-medium text-slate-700" htmlFor={`${id}-mode`}>定制购买方式</label>
     <select id={`${id}-mode`} value={value.mode} aria-describedby={`${id}-help ${id}-feedback`} className={inputClass}

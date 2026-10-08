@@ -32,7 +32,7 @@ const MerchantProductVariantManager=lazy(()=>import("../features/catalog/Merchan
 const MerchantProductImportPanel=lazy(()=>import("../features/catalog/MerchantProductImportPanel").then(module=>({default:module.MerchantProductImportPanel})));
 
 import { MerchantCommerceRulesFields } from "../features/catalog/MerchantCommerceRulesFields";
-import { EMPTY_COMMERCE_RULE_FORM, commerceRuleFormIssue, commerceRulePatch, readCommerceRuleForm, type CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
+import { NEW_COMMERCE_RULE_FORM, commerceRuleFormIssue, commerceRulePatch, readCommerceRuleForm, type CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -122,7 +122,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [filter, setFilter] = useState<MerchantProductListStatus>("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
-  const [commerceRules, setCommerceRules] = useState<CommerceRuleForm>(EMPTY_COMMERCE_RULE_FORM);
+  const [commerceRules, setCommerceRules] = useState<CommerceRuleForm>(NEW_COMMERCE_RULE_FORM);
   const commerceIssue = commerceRuleFormIssue(commerceRules);
   const [loading, setLoading] = useState(true);
   const [loadingMore,setLoadingMore]=useState(false);
@@ -213,7 +213,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const startNew = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
-    setCommerceRules({ ...EMPTY_COMMERCE_RULE_FORM });
+    setCommerceRules({ ...NEW_COMMERCE_RULE_FORM });
     setCategoryAuthorityReady(false);
     setNotice("");
     setMode("form");

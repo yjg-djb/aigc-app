@@ -2,6 +2,10 @@ export type CommerceMode = "included" | "fixed" | "disabled";
 export type CommerceRuleForm = { mode: CommerceMode | "unconfigured"; fee: string; scope: string; dirty: boolean; unsupported: boolean };
 export const EMPTY_COMMERCE_RULE_FORM: CommerceRuleForm = { mode: "unconfigured", fee: "", scope: "", dirty: false, unsupported: false };
 
+// Explicit new-product proposal; legacy edits keep their saved rules unchanged.
+export const NEW_COMMERCE_RULE_FORM: CommerceRuleForm = { mode: "included", fee: "0.00",
+  scope: "商品支持范围内的基础定制，附加费为 0 元", dirty: true, unsupported: false };
+
 export function readCommerceRuleForm(schema?: Record<string, unknown>): CommerceRuleForm {
   const value = schema?.commerce_rules;
   if (value === undefined) return { ...EMPTY_COMMERCE_RULE_FORM };

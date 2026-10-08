@@ -96,6 +96,7 @@ export async function createDesignerOrderRuntimeCandidate(options:{
     product:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.product(principal,body,combined);},
     cart:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.cart(principal,body,combined);},
     context:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.context(principal,body,combined);},
+    summary:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.summary(principal,body,combined);},
     quote:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.quote(principal,body,combined);},
   }});
   return Object.freeze({

@@ -26,3 +26,15 @@ describe("product governance platform authorization",()=>{
     await expect(service.reviewProduct(reviewer,created.id,body,key)).resolves.toMatchObject({item:{status:"active"},key,replayed:true});
   });
 });
+
+it("lets only the owning merchant edit the surcharge through the reviewed product mutation", async () => {
+  const other = { ...merchant, accountId: "fa900000-0000-4000-8000-000000000009", subject: "other" };
+  const repository = createMemoryProductGovernanceRepository({ stores: [store, { ...store, id: "fab00000-0000-4000-8000-000000000010", owner_id: other.accountId }], categories: [category] });
+  const service = createProductGovernanceService(repository, platform() as never);
+  const created = await service.createProduct(merchant, { name: "店铺定制商品", category: "Accessory", category_id: category.id, base_price: 99, idempotency_key: key });
+  const change = { status: "draft", idempotency_key: "fac00000-0000-4000-8000-000000000011", expected_updated_at: created.updated_at,
+    customization_schema: { commerce_rules: { version: 1, mode: "fixed", fee_minor: 500, scope: "单面印花" } } };
+  await expect(service.updateProduct(other, created.id, change)).rejects.toMatchObject({ code: "MERCHANT_PRODUCT_NOT_FOUND" });
+  await expect(service.updateProduct(reader, created.id, change)).rejects.toMatchObject({ statusCode: 403 });
+  await expect(service.updateProduct(merchant, created.id, change)).resolves.toMatchObject({ status: "draft", customization_schema: change.customization_schema });
+});

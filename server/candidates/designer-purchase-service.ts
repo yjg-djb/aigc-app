@@ -4,6 +4,7 @@ import { privateResultId } from "../context/ai-private-result.ts";
 import { designerError } from "../context/designer-session.ts";
 import { createDesignerPurchaseVersionRepository } from "../storage/postgres/designer-purchase-version-repository.ts";
 import { createDesignerPurchaseQuoteRepository } from "../storage/postgres/designer-purchase-quote.ts";
+import { readDesignerPurchaseSummary } from "../storage/postgres/designer-purchase-summary.ts";
 import { createDesignerCartService } from "./designer-cart-service.ts";
 
 function fields(body: unknown, keys: readonly string[]) {
@@ -49,6 +50,10 @@ export function createDesignerPurchaseService(database: Database) {
           productId: source.productId, storeId: source.storeId, variants,
           variantRequired: variants.length > 0, validity: "quote_required" as const };
       });
+    },
+    summary(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
+      const input = fields(body, ["designVersionId"]), designVersionId = privateResultId(input.designVersionId);
+      return run(principal, signal, (db, user) => readDesignerPurchaseSummary(db, user, designVersionId));
     },
     quote(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
       const input = fields(body, ["designVersionId", "variantId", "quantity"]);

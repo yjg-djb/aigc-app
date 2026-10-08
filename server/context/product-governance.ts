@@ -1,5 +1,5 @@
 import type { ProductReviewCommerce } from "./product-review-commerce.ts";
-import { parseDesignerCommerceRules } from "./designer-commerce-rules.ts";
+import { DEFAULT_DESIGNER_COMMERCE_RULES, parseDesignerCommerceRules } from "./designer-commerce-rules.ts";
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
@@ -257,6 +257,9 @@ export function normalizeProductMutation(body: Record<string,unknown>,current?: 
     customizable:payload.customizable===undefined ? current?.customizable!==false : payload.customizable===true,customization_schema:object(payload.customization_schema ?? current?.customization_schema),
     status:nextStatus,metadata:object(payload.metadata ?? current?.metadata),
   };
+  if (!current && normalized.customizable && !Object.hasOwn(normalized.customization_schema, "commerce_rules")) {
+    normalized.customization_schema = { ...normalized.customization_schema, commerce_rules: { ...DEFAULT_DESIGNER_COMMERCE_RULES } };
+  }
   if (payload.customization_schema !== undefined && Object.hasOwn(normalized.customization_schema, "commerce_rules")) {
     try { parseDesignerCommerceRules(normalized.customization_schema.commerce_rules); }
     catch (error) {

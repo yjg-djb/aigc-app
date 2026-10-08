@@ -55,3 +55,22 @@ describe("merchant commerce rules contract", () => {
     expect(normalizeProductMutation({ idempotency_key: body.idempotency_key, status: "draft" }, current).payload.customization_schema).toEqual({ commerce_rules: rule });
   });
 });
+
+it("persists a zero surcharge for a new customizable product, including API clients without a pricing field", () => {
+  const saved = normalizeProductMutation(body).payload;
+  expect(saved.customization_schema).toMatchObject({ commerce_rules: { version: 1, mode: "included", fee_minor: 0 } });
+  expect(quote((saved.customization_schema as { commerce_rules: unknown }).commerce_rules)).toMatchObject({ basePriceMinor: 9900, customizationFeeMinor: 0, totalMinor: 20300 });
+  const noncustom = normalizeProductMutation({ ...body, customizable: false });
+  expect(noncustom.payload.customization_schema).toEqual({});
+  const current = { ...saved, customization_schema: {} } as MerchantProduct;
+  expect(normalizeProductMutation({ idempotency_key: body.idempotency_key, description: "只改文案" }, current).payload.customization_schema).toEqual({});
+});
+it("prefills a visible zero-fee merchant proposal and preserves explicit fixed or disabled policies", async () => {
+  const { NEW_COMMERCE_RULE_FORM } = await import("../../src/app/features/catalog/merchantCommerceRules");
+  const patch = commerceRulePatch(NEW_COMMERCE_RULE_FORM);
+  expect(patch.customization_schema).toEqual(normalizeProductMutation(body).payload.customization_schema);
+  for (const mode of ["fixed", "disabled"]) {
+    const rules = { version: 1, mode, fee_minor: mode === "fixed" ? 1500 : 0, scope: "店铺自定范围" };
+    expect(normalizeProductMutation({ ...body, customization_schema: { commerce_rules: rules } }).payload.customization_schema).toEqual({ commerce_rules: rules });
+  }
+});

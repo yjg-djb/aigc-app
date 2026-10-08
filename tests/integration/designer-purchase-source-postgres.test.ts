@@ -742,6 +742,20 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect(a.context).toEqual({designVersionId:expect.any(String),confirmationId:t.choice.confirmationId,productId:t.product,storeId:t.store,
         variants:[{id:variantId,name:"M 蓝色"}],variantRequired:true,validity:"quote_required"});
       const input={designVersionId:a.context.designVersionId,variantId,quantity:2};
+      const summaryInput = { designVersionId: input.designVersionId };
+      const summaryResponse = await post("purchase-summary", summaryInput);
+      expect(summaryResponse.status).toBe(200); expect(summaryResponse.headers.get("cache-control")).toBe("no-store");
+      expect(await summaryResponse.json()).toEqual({ summary: { ...summaryInput, currency: "CNY", amountUnit: "CNY_fen", unitPriceMinor: 1325, customizationFeeMinor: 125, priceKind: "exact", validity: "quote_required" } });
+      expect((await post("purchase-summary", { ...summaryInput, unitPriceMinor: 0 })).status).toBe(400);
+      // A sold-out lower UUID must not hide the remaining available SKU; reference price adds the saved fee.
+      const secondVariant = randomUUID();
+      await database.query("insert into product_variants(id,product_id,name,price,stock) values($1,$2,'L',15,2)", [secondVariant, t.product]);
+      await database.query("update product_variants set stock=0 where id=$1", [variantId]);
+      expect(await (await post("purchase-summary", summaryInput)).json()).toMatchObject({ summary: { unitPriceMinor: 1625, priceKind: "from" } });
+      await database.query("update product_variants set stock=0 where id=$1", [secondVariant]);
+      expect(await (await post("purchase-summary", summaryInput)).json()).toMatchObject({ code: "AI_DESIGNER_PURCHASE_STOCK_SHORTAGE" });
+      await database.query("delete from product_variants where id=$1", [secondVariant]);
+      await database.query("update product_variants set stock=5 where id=$1", [variantId]);
       const response=await post("purchase-quote",input);expect(response.status).toBe(200);
       const {quote}=await response.json();expect(quote).toMatchObject({totalMinor:2900,amountUnit:"CNY_fen",quantity:2,validity:"revalidate_on_submission"});
       for(const key of ["sourceSha256","selectionKey","objectKey","source","identityJson"])expect(quote).not.toHaveProperty(key);
@@ -753,6 +767,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       const foreign=await setup();principal=submissionPrincipal(foreign.h.userId);
       expect((await post("purchase-context",t.choice)).status).toBeGreaterThanOrEqual(400);
       expect((await post("purchase-quote",input)).status).toBe(404);
+      expect((await post("purchase-summary",summaryInput)).status).toBe(404);
       principal=submissionPrincipal(t.h.userId);await database.query("update profiles set account_status='suspended' where id=$1",[t.h.userId]);
       expect((await post("purchase-context",t.choice)).status).toBe(403);
       expect((await counts()).rows).toEqual(before);

@@ -18,7 +18,7 @@ export function createDesignerPurchaseRoutes(options: {
 }) {
   return async ({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }): Promise<boolean> => {
     const action = url.pathname === "/api/ai/designer/purchase-context" ? "context" : url.pathname === "/api/ai/designer/purchase-quote" ? "quote"
-      : url.pathname === "/api/ai/designer/purchase-product" ? "product" : url.pathname === "/api/ai/designer/purchase-cart" ? "cart" : null;
+      : url.pathname === "/api/ai/designer/purchase-product" ? "product" : url.pathname === "/api/ai/designer/purchase-cart" ? "cart" : url.pathname === "/api/ai/designer/purchase-summary" ? "summary" : null;
     if (!action) return false;
     res.setHeader("Cache-Control", "no-store"); res.setHeader("Pragma", "no-cache"); res.setHeader("X-Content-Type-Options", "nosniff");
     const controller = new AbortController(), stop = () => controller.abort();
