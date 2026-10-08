@@ -5,7 +5,7 @@ import { useScreenActivity } from "../../platform/navigation/ScreenFocus";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../theme/tokens";
 
 /** Indeterminate feedback only: server state, never animation, ends generation. */
-export function CanvasProgress({ active, label, cancel }: { active: boolean; label: string; cancel?: { label: string; disabled: boolean; onPress: () => void } }) {
+export function CanvasProgress({ active, label, notice, cancel }: { active: boolean; label: string; notice?: string; cancel?: { label: string; disabled: boolean; onPress: () => void } }) {
   const focused = useScreenActivity(), reduced = useReducedMotion();
   const [sweep] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
@@ -20,6 +20,7 @@ export function CanvasProgress({ active, label, cancel }: { active: boolean; lab
   return <View pointerEvents="box-none" style={styles.position}>
     <View testID="canvas-progress" style={styles.panel}>
       <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={styles.feedback}>
+        {notice ? <Text accessibilityLiveRegion="polite" style={styles.label}>{notice}</Text> : null}
       <Text style={styles.label}>{label}</Text>
       <View accessible={false} style={styles.track} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
         <Animated.View style={[styles.segment, { width: width * 0.3,

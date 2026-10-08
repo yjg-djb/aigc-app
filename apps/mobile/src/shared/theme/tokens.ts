@@ -47,6 +47,7 @@ export const brandGradients = {
 } as const;
 
 export const spacing = { xxs: 4, xs: 6, sm: 10, md: 16, lg: 20, xl: 28, xxl: 40 } as const;
+export const productCards = { gutter: 8, gap: 8, radius: 18, imageAspectRatio: 1.14 } as const;
 export const radii = { xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 28, pill: 999 } as const;
 
 // Shared image-to-canvas transition. Keep the centre and all image proportions intact.

@@ -5,7 +5,7 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { useDisplayWork } from "./useDisplayWork.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
 import type { useTryOnCatalog } from "./useTryOnCatalog.ts";
@@ -17,6 +17,7 @@ import { savedWorkGestures } from "./savedWorkGestures.ts";
 import { useFavoriteProductPreview } from "./useFavoriteProductPreview.ts";
 
 import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
 
 function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen }: {
@@ -32,6 +33,8 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
+  const amount = workProduct.priceMinor === undefined ? undefined : `¥${(workProduct.priceMinor / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`;
+  const workPrice = amount && workProduct.priceKind === "from" ? studioProductCopy.fromPrice(amount) : amount;
   const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
   const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
@@ -51,8 +54,8 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
     </View>
     <StudioProductInformation title={title} storeName={workProduct.storeName ?? product.storeName}
-      price={workProduct.priceMinor !== undefined ? `¥${(workProduct.priceMinor / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}` : product.price}
-      loading={workProduct.loading || product.loading} error={workProduct.error || workProduct.priceError || product.error} onRetry={item.source === "work" ? workProduct.retry : product.retry}>
+      price={workPrice ?? product.price}
+      loading={workProduct.loading || workProduct.priceLoading || product.loading} error={workProduct.priceError || workProduct.error || product.error} onRetry={item.source === "work" ? workProduct.retry : product.retry}>
       {detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
     </StudioProductInformation>
     </Pressable>
@@ -76,6 +79,7 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
   const tab = tryOnSources.indexOf(catalog.activeSource), page = catalog.activePage;
   const counts = tryOnSources.map(source => catalog.pages[source].loading || catalog.pages[source].error ? "—" : catalog.pages[source].items.length);
   const columns = layout.isLargeText ? 1 : 2;
+  const grid = useProductGrid(columns);
   const retry = () => { if (!client) onOpenAccount(); else catalog.refresh(); };
   const sourceTabs = <View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) =>
     <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }}
@@ -83,12 +87,12 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
       <Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text>
     </Pressable>)}</View>;
   return <>{layout.isLargeText ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroller}>{sourceTabs}</ScrollView> : sourceTabs}
-    <FlatList<TryOnSourceItem> key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
+    <FlatList<TryOnSourceItem> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
       renderItem={({ item }) => {
         const work = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
-        return <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork}
+        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork}
           selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
           onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
@@ -132,11 +136,11 @@ const styles = StyleSheet.create({
   choice: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: radii.pill, backgroundColor: colors.surface },
   selected: { borderColor: colors.ink, borderWidth: 2 },
   input: { ...typography.input, color: colors.ink, textAlignVertical: "top", minHeight: 64, borderRadius: radii.md, padding: spacing.xs, borderWidth: 1, borderColor: colors.line },
-  workRow: { gap: 8, marginBottom: 8 }, cell: { width: "48.8%" }, cellLargeText: { width: "100%", marginBottom: spacing.sm },
-  work: { borderRadius: 18, backgroundColor: colors.surface, overflow: "hidden", flex: 1 },
-  cardOutline: { ...StyleSheet.absoluteFill, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  workRow: { gap: productCards.gap, marginBottom: productCards.gap }, cellLargeText: { marginBottom: productCards.gap },
+  work: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden", flex: 1 },
+  cardOutline: { ...StyleSheet.absoluteFill, borderRadius: productCards.radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   selectedOutline: { borderColor: colors.ink, borderWidth: 2 },
-  workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
+  workImageWrap: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   pressed: { opacity: 0.72 },

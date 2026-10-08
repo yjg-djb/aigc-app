@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Animated } from "react-native";
 import { nativeEvents } from "./native-test-boundary";
@@ -35,4 +35,18 @@ it("animates only the thinking dots and releases its timer on background and unm
   expect(vi.getTimerCount()).toBe(0);
   act(()=>{ for(const listener of nativeEvents.activity) listener("active"); });
   expect(vi.getTimerCount()).toBe(1);view.unmount();expect(vi.getTimerCount()).toBe(0);
+});
+
+it("shows cost only for a new request, expires after three seconds, and does not replay on foreground", async () => {
+  vi.useFakeTimers();
+  const { useGenerationCostNotice } = await import("../src/features/studio/useGenerationCostNotice");
+  const view = renderHook(() => useGenerationCostNotice());
+  expect(view.result.current.label).toBeUndefined();
+  act(() => view.result.current.show(2)); expect(view.result.current.label).toBe("本次生成 2 积分");
+  act(() => vi.advanceTimersByTime(3000)); expect(view.result.current.label).toBeUndefined();
+  act(() => view.result.current.show(1));
+  act(() => { for (const listener of nativeEvents.activity) listener("background"); });
+  act(() => { for (const listener of nativeEvents.activity) listener("active"); });
+  expect(view.result.current.label).toBeUndefined();
+  view.unmount(); expect(vi.getTimerCount()).toBe(0);
 });

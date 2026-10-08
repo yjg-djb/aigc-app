@@ -335,8 +335,9 @@ it("generates a scene from a completed non-garment work, shows authoritative out
   // There is deliberately no usable garment slot: scene generation uses the actual design task.
   const view = render(<StudioScreen {...studioProps} />); await flush();
   expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
-  expect(view.getByText(canvasCopy.price(2))).toBeDefined(); expect(writes()).toHaveLength(0);
+  expect(view.queryByText(canvasCopy.price(2))).toBeNull(); expect(writes()).toHaveLength(0);
   requestImage(view); requestImage(view); await flush();
+  expect(within(view.getByTestId("canvas-progress")).getByText(canvasCopy.price(2))).toBeDefined();
   const draft = [...h.drafts.values()][0]!;
   expect(draft.command.body.input).toMatchObject({ projectId: uuid(902), modelId: null,
     selection: { sourceTaskId: h.tasks.get(id)!.design!.taskId, outputs: ["scene"], scene: canvasCopy.defaultScene } });

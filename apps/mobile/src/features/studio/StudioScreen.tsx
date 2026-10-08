@@ -35,6 +35,7 @@ import { StudioSceneSources } from "./StudioSceneSources.tsx";
 import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
 import { SavedWorkActions } from "./SavedWorkActions.tsx";
 import { useStudioScene } from "./useStudioScene.ts";
+import { useGenerationCostNotice } from "./useGenerationCostNotice";
 import { StudioGenerateButton } from "./StudioGenerateButton";
 import { StudioDraftSheet } from "./StudioDraftSheet";
 import { studioDraftCopy } from "../../shared/messages/studioDrafts";
@@ -77,6 +78,7 @@ export function StudioScreen(props: StudioProps) {
 }
 function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
   const screenActive = useScreenActivity();
+  const costNotice = useGenerationCostNotice();
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
@@ -225,10 +227,12 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
       if (singleWork) {
         if (!sceneState.selected) { flash(aiCopy.noSceneWork); return; }
+        costNotice.show(live.terms?.display.credits);
         void sceneState.generate(); return;
       }
       if (!selectedItems.length) { flash(aiCopy.noDesign); return; }
       if (modelId === null) { setPickerOpen(true); return; }
+      costNotice.show(live.terms?.display.credits);
       try { void live.generateTryOn(selectedTryOnItems(selectedItems), modelId, liveScene); }
       catch { flash(aiCopy.unavailable); }
       return;
@@ -269,12 +273,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
         {localPreview ? <CanvasImage busy={canvasBusy} source={heroSource} /> : liveImage ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : !selectedModel && !sceneOnly ? <CanvasImage busy={canvasBusy} accessibilityLabel={aiCopy.modelReference} source={heroSource} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
-        <CanvasProgress cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting, disabled: live.busy, onPress: () => { void live.cancel(); } } : undefined} active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
+        <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting, disabled: live.busy, onPress: () => { void live.cancel(); } } : undefined} active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
-            {!localPreview ? <Text style={styles.liveCaption}>{live.submissionUnconfirmed && live.draft ? aiCopy.price(live.draft.command.terms.credits) : live.terms ? aiCopy.price(live.terms.display.credits) : aiCopy.feePending}</Text> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
               disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked)}
               label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}

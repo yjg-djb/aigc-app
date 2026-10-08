@@ -46,6 +46,13 @@ export function createDesignerPurchaseClient(transport: AgentAppTransport, fence
       return { designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId, productId: uuid(raw.productId), storeId: uuid(raw.storeId),
         variants, variantRequired, validity: choice(raw.validity, ["quote_required"]) };
     },
+    async summary(designVersionId: string): Promise<{ unitPriceMinor: number; customizationFeeMinor: number; priceKind: "from" | "exact" }> {
+      const id = uuid(designVersionId), data = record(await request("summary", { designVersionId: id }), ["summary"]);
+      const raw = record(data.summary, ["designVersionId", "currency", "amountUnit", "unitPriceMinor", "customizationFeeMinor", "priceKind", "validity"]);
+      if (raw.designVersionId !== id || raw.currency !== "CNY" || raw.amountUnit !== "CNY_fen" || raw.validity !== "quote_required") return invalid();
+      const unitPriceMinor = integer(raw.unitPriceMinor, 0, 999_999_999_999);
+      return { unitPriceMinor, customizationFeeMinor: integer(raw.customizationFeeMinor, 0, Math.min(unitPriceMinor, 100_000_000)), priceKind: choice(raw.priceKind, ["from", "exact"]) };
+    },
     async quote(input: PurchaseSelection): Promise<PurchaseQuote> {
       const selection = { designVersionId: uuid(input.designVersionId), variantId: input.variantId === null ? null : uuid(input.variantId), quantity: integer(input.quantity, 1, 99) };
       const data = record(await request("quote", selection), ["quote"]);

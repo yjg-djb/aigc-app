@@ -7,13 +7,14 @@ import { useLoginRedirect } from "../../platform/navigation/LoginRedirect";
 import type { MobileApiError } from "../../platform/network/apiError";
 import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes";
 import { zhCN } from "../../shared/messages/zh-CN";
-import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors, productCards, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
 import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog";
 import { selectMarketPresentation, type MarketProductFilter } from "./marketPresentation.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { marketMessages as messages } from "./marketMessages.ts";
 
 const copy = zhCN.entries.market;
@@ -76,8 +77,9 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const data = state.status === "content" || state.status === "empty" ? state.data : null;
   const presentation = selectMarketPresentation(data, query, category, filter);
   const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
+  const grid = useProductGrid(singleColumn ? 1 : 2, productCards.gutter * 2);
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
-  return <FlatList<ConnectedMarketRow>
+  return <FlatList<ConnectedMarketRow> onLayout={grid.onLayout}
     initialNumToRender={3}
     maxToRenderPerBatch={3}
     windowSize={5}
@@ -113,7 +115,7 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       experiencePagination={data ? <ExperiencePagination count={data.experience.items.length} nextCursor={data.experience.nextCursor} capped={data.experience.capped} maxLoaded={maxLoaded} loading={loadingMoreExperience} failure={experiencePageFailure} onLoadMore={onLoadMoreExperience} onRestart={onRetry} /> : null}
     />}
     renderItem={({ item }) => <ConnectedMarketRowView
-      productColumns={singleColumn ? 1 : 2}
+      cardWidth={grid.cardWidth} productColumns={singleColumn ? 1 : 2}
       row={item}
       onOpenProduct={onOpenProduct}
     />}
@@ -159,11 +161,11 @@ function MarketHeader({ onOpenSearch, section, onSection, state, data, query, on
   </>;
 }
 
-function ConnectedMarketRowView({ row, productColumns, onOpenProduct }: {
-  readonly row: ConnectedMarketRow; readonly productColumns: 1 | 2; readonly onOpenProduct: (id: string) => void;
+function ConnectedMarketRowView({ row, productColumns, cardWidth, onOpenProduct }: {
+  readonly row: ConnectedMarketRow; readonly cardWidth: number; readonly productColumns: 1 | 2; readonly onOpenProduct: (id: string) => void;
 }) {
   if (row.kind !== "product-row") return null;
-  return <View style={[styles.productRow, productColumns === 1 && styles.productRowSingle]}>{row.products.map(product => <ProductCard key={product.id} product={product} singleColumn={productColumns === 1} onOpen={() => onOpenProduct(product.id)} />)}</View>;
+  return <View style={[styles.productRow, productColumns === 1 && styles.productRowSingle]}>{row.products.map(product => <ProductCard key={product.id} product={product} width={cardWidth} onOpen={() => onOpenProduct(product.id)} />)}</View>;
 }
 
 function ExperiencePagination({ count, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
@@ -252,10 +254,10 @@ function formatProductPrice(product: PublicProductListItem): string {
   return `${product.currency === "CNY" ? "¥" : `${product.currency} `}${amount}`;
 }
 
-function ProductCard({ product,singleColumn,onOpen }: { readonly product: PublicProductListItem;readonly singleColumn: boolean;readonly onOpen: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,singleColumn && styles.productCardSingle,pressed && styles.pressed]}>
+function ProductCard({ product,width,onOpen }: { readonly product: PublicProductListItem;readonly width: number;readonly onOpen: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
-      {product.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}商品图片`} usage="thumbnail" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
+      {product.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}商品图片`} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
 
     </View>
     <View style={styles.productFooter}>
@@ -292,7 +294,7 @@ const styles = StyleSheet.create({
   modalRoot: { flex:1,justifyContent:"flex-end" },
   modalScrim: { ...StyleSheet.absoluteFill,backgroundColor:colors.scrim },
   storeSheet: { maxHeight:"80%",padding:spacing.lg,backgroundColor:colors.surface,borderTopLeftRadius:radii.xl,borderTopRightRadius:radii.xl },
-  content: { paddingHorizontal:spacing.md,paddingTop:0,paddingBottom:20,backgroundColor:colors.canvas },
+  content: { paddingHorizontal:productCards.gutter,paddingTop:0,paddingBottom:20,backgroundColor:colors.canvas },
   headerRow: { minHeight:42,flexDirection:"row",alignItems:"center",justifyContent:"space-between" },
   title: { ...typography.title,color:colors.ink },
   readOnlyPill: { minHeight:34,borderRadius:radii.pill,backgroundColor:colors.surface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,paddingHorizontal:11,flexDirection:"row",alignItems:"center",gap:6 },
@@ -317,11 +319,10 @@ const styles = StyleSheet.create({
   assetPlaceholder: { flex:1,minHeight:150,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center" },
   assetPlaceholderText: { ...typography.heading,color:colors.quiet,fontWeight:"900",letterSpacing:1.5 },
   catalogHeading: { marginTop:spacing.lg,marginBottom:spacing.sm },
-  productRow: { flexDirection:"row",justifyContent:"space-between",gap:spacing.sm,marginBottom:spacing.sm },
+  productRow: { flexDirection:"row",gap:productCards.gap,marginBottom:productCards.gap },
   productRowSingle: { flexDirection:"column" },
-  productCard: { width:"48.4%",borderRadius:18,overflow:"hidden",backgroundColor:colors.surface },
-  productCardSingle: { width:"100%" },
-  productImageWrap: { aspectRatio:1.02,overflow:"hidden",backgroundColor:colors.softFill },
+  productCard: { borderRadius:productCards.radius,overflow:"hidden",backgroundColor:colors.surface },
+  productImageWrap: { aspectRatio:productCards.imageAspectRatio,overflow:"hidden",backgroundColor:colors.softFill },
   productImage: { width:"100%",height:"100%" },
   productBadges: { position:"absolute",left:9,top:9,right:9,flexDirection:"row",flexWrap:"wrap",gap:4 },
   productBadge: { ...typography.utility,color:colors.secondaryInk,fontWeight:"900",borderRadius:radii.pill,backgroundColor:colors.glass,paddingHorizontal:7,paddingVertical:4 },

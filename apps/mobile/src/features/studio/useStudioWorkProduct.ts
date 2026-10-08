@@ -4,7 +4,8 @@ import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx"
 import { createDesignerPurchaseClient } from "../../shared/ai/designerPurchaseClient.ts";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 
-type Summary = { name: string; storeName: string; priceMinor?: number; priceError?: boolean };
+import { studioPriceIssue } from "./studioPriceIssue";
+type Summary = { name: string; storeName: string; priceMinor?: number; priceKind?: "from" | "exact"; priceError?: string; priceLoading?: boolean };
 /** Visible cards read the saved design's merchant and current quote; no cart/order mutations. */
 export function useStudioWorkProduct(owner: AgentWorkspaceClient | null, generationId?: string) {
   const { sessionBinding: binding } = useMobileSession();
@@ -25,12 +26,11 @@ export function useStudioWorkProduct(owner: AgentWorkspaceClient | null, generat
         client.requestWithMetadata(path, { ...options, signal: abort.signal, expectedSessionBinding: binding }) }, fence);
       const product = await purchase.product(confirmed); fence();
       const value = { name: product.product.name, storeName: product.product.storeName };
-      setResult({ owner, key, value });
+      setResult({ owner, key, value: { ...value, priceLoading: true } });
       try {
-        const quote = await purchase.quote({ designVersionId: product.context.designVersionId,
-          variantId: product.context.variants[0]?.id ?? null, quantity: 1 });
-        fence(); setResult({ owner, key, value: { ...value, priceMinor: quote.unitPriceMinor } });
-      } catch { if (live && isActive()) setResult({ owner, key, value: { ...value, priceError: true } }); }
+        const summary = await purchase.summary(product.context.designVersionId);
+        fence(); setResult({ owner, key, value: { ...value, priceMinor: summary.unitPriceMinor, priceKind: summary.priceKind } });
+      } catch (error) { if (live && isActive()) setResult({ owner, key, value: { ...value, priceError: studioPriceIssue(error) } }); }
     })().catch(() => { if (live && isActive()) setResult({ owner, key, error: true }); });
     return () => { live = false; abort.abort(); };
   }, [active, binding, client, generationId, isActive, key, owner]);
