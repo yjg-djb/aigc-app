@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-feed-recommendations-image-18f3e40077ff.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-feed-recommendations-image-18f3e40077ff/progress.log

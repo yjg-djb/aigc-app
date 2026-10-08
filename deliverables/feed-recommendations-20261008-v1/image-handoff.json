@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "18f3e40077fff96230ba8103205dc2609b50b50b",
+  "featureCommit": "93d1177402dfb98ed30a0793001a97b095d7cb92",
+  "parentImage": "sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9",
+  "archiveSha256": "cb1961ebf9c3a8398e18591f94ea7e63a5872250a2a3eded7567a417e4d8b7e8",
+  "archiveBytes": 75749,
+  "inputsSha256": "f32176878d323d16775e324550bdd48ff956a6b11f0baf11ed69be76ecc03ac2",
+  "sourceManifestSha256": "9308105ef614d3d0247e64a751cc0e4bf681b84bc523ff53a2c1fd0e0c762b62",
+  "unit": "ido-feed-recommendations-image-18f3e40077ff",
+  "receipt": "/var/tmp/ido-feed-recommendations-image-18f3e40077ff/receipt.json",
+  "serverExecuted": false,
+  "serverDeploymentPending": true,
+  "mobileBuilds": 0,
+  "databaseWrites": 0,
+  "patches": [
+    "server/api/routes/content-community-routes.ts",
+    "server/bootstrap.mjs",
+    "server/context/content-recommendation.ts",
+    "server/orchestration/content-community-service.ts",
+    "server/storage/postgres/content-community-repository.ts",
+    "server/storage/postgres/content-recommendation-repository.ts",
+    "server/storage/postgres/content-recommendation-schema.ts"
+  ]
+}
