@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -7,6 +7,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 
 type Props = {
+  toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
   inputLocked?: boolean; prompt: string; quotedText?: string; referenceName: string; generating: boolean;
   onLayout?: (height: number) => void; onFocus?: () => void; onRequestLogin?: () => void;
   onChange: (value: string) => void; onSubmit: () => void;
@@ -15,9 +16,14 @@ type Props = {
 const copy = zhCN.createComposer;
 
 /** Local input tools reuse the existing callbacks; opening them never submits a generation. */
-export function CreatePromptComposer({ inputLocked = false, prompt, quotedText, referenceName, generating, onLayout, onFocus,
+export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLocked = false, prompt, quotedText, referenceName, generating, onLayout, onFocus,
   onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onVoice, onIP }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const expanded = toolsExpanded ?? localExpanded;
+  const setExpanded = useCallback((value: boolean) => { setLocalExpanded(value); onToolsExpanded?.(value); }, [onToolsExpanded]);
+  const [toolsMounted, setToolsMounted] = useState(expanded);
+  const [toolsHeight, setToolsHeight] = useState(touchTargets.minimum + spacing.md * 2 + typography.utility.lineHeight + spacing.xs * 2);
+  if (expanded && !toolsMounted) setToolsMounted(true);
   const inputRef = useRef<TextInput>(null);
   const fieldTouch = useRef<{ x: number; y: number } | null>(null);
   const [contentHeight, setContentHeight] = useState(0);
@@ -31,16 +37,17 @@ export function CreatePromptComposer({ inputLocked = false, prompt, quotedText, 
   const disabled = generating || !prompt.trim();
 
   useEffect(() => {
+    let current = true;
     const animation = Animated.timing(reveal, { toValue: expanded ? 1 : 0,
-      duration: reducedMotion ? 0 : motion.quickFeedback, useNativeDriver: true });
-    animation.start();
-    return () => animation.stop();
+      duration: reducedMotion ? 0 : motion.standardNavigation, useNativeDriver: false });
+    animation.start(({ finished }) => { if (current && finished && !expanded) setToolsMounted(false); });
+    return () => { current = false; animation.stop(); };
   }, [expanded, reducedMotion, reveal]);
   useEffect(() => {
     if (!expanded) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => { setExpanded(false); return true; });
     return () => back.remove();
-  }, [expanded]);
+  }, [expanded, setExpanded]);
   const openTool = (action: () => void) => { setExpanded(false); Keyboard.dismiss(); action(); };
 
   return <View testID="create-composer" onLayout={event => onLayout?.(event.nativeEvent.layout.height)}
@@ -77,14 +84,19 @@ export function CreatePromptComposer({ inputLocked = false, prompt, quotedText, 
         <AppIcon name="plus" color={colors.ink} size={26} />
       </Pressable>
     </View>
-    {expanded ? <Animated.View testID="create-input-tools" style={[styles.tools, { opacity: reveal,
-      transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [spacing.lg, 0] }) }] }]}>
+    {toolsMounted ? <Animated.View testID="create-input-tools" pointerEvents={expanded ? "auto" : "none"}
+      accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}
+      style={{ overflow: "hidden", height: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, toolsHeight] }), opacity: reveal,
+      transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [spacing.lg, 0] }) }] }}>
+      <View onLayout={event => setToolsHeight(event.nativeEvent.layout.height)} style={[styles.tools, styles.toolContents]}>
+
       <Pressable accessibilityLabel={copy.addReference} accessibilityRole="button" onPress={() => openTool(onReference)} style={({ pressed }) => [styles.tool, pressed && styles.pressed]}>
         <View style={styles.toolIcon}><OutlineIcon name="image" color={colors.secondaryInk} size={26} /></View><Text style={styles.toolText}>{copy.image}</Text>
       </Pressable>
       <Pressable accessibilityLabel={copy.ip} accessibilityRole="button" onPress={() => openTool(onIP)} style={({ pressed }) => [styles.tool, pressed && styles.pressed]}>
         <View style={styles.toolIcon}><OutlineIcon name="puzzle" color={colors.secondaryInk} size={26} /></View><Text style={styles.toolText}>{copy.ip}</Text>
       </Pressable>
+      </View>
     </Animated.View> : null}
   </View>;
 }
@@ -103,6 +115,7 @@ const styles = StyleSheet.create({
   placeholder: { ...typography.input, color: colors.quiet },
   counter: { ...typography.caption, color: colors.muted, marginLeft: spacing.xs },
   iconButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  toolContents: { position: "absolute", top: 0, left: 0, right: 0 },
   tools: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs },
   tool: { minWidth: touchTargets.minimum, alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
   toolIcon: { width: touchTargets.minimum + spacing.md, height: touchTargets.minimum + spacing.md, borderRadius: radii.md, backgroundColor: colors.raisedSurface, alignItems: "center", justifyContent: "center" },

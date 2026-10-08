@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -49,10 +49,16 @@ it("leaves a reader at their history position until they return to the bottom or
   expect(scroll.end).toHaveBeenCalled();
 });
 
-it("places the simple cost and zero balance after the latest designer role and opens drafts from its icon", () => {
-  const drafts = vi.fn(), view = render(<CreateConversation {...props} onOpenDrafts={drafts} generationCredits={1} remainingCredits={0} items={[answer, user, { ...answer, id: "latest" }]} />);
-  expect(view.getAllByText(/消耗 1 积分 · 剩余 0/)).toHaveLength(1);
-  expect(view.getByText(/消耗 1 积分 · 剩余 0/).textContent).toContain("产品设计师（消耗 1 积分 · 剩余 0）");
-  expect(view.queryByText("本次生成 1 积分")).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: "创作草稿" })); expect(drafts).toHaveBeenCalledOnce();
+it("uses only the designer name and cost in replies, with no draft button or role caption", () => {
+  const view = render(<CreateConversation {...props} generationCredits={1} remainingCredits={0} items={[answer, user, { ...answer, id: "latest" }]} />);
+  expect(view.getByText("· 消耗 1 积分").parentElement?.textContent).toBe("AI 设计师 · 消耗 1 积分");
+  expect(view.queryByText(/产品设计师|我对你的理解|剩余 0/)).toBeNull();
+  expect(view.queryByRole("button", { name: "创作草稿" })).toBeNull();
+});
+
+
+it("opens the initial guidance at the top instead of scrolling a large-text user past it", () => {
+  render(<CreateConversation {...props} quickStarts={["参考灵感"]} />);
+  act(() => { scroll.props.onContentSizeChange?.(390, 1200); scroll.props.onLayout?.(); });
+  expect(scroll.end).not.toHaveBeenCalled();
 });

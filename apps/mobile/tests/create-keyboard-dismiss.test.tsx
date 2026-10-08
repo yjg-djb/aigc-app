@@ -1,3 +1,6 @@
+vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: vi.fn(async () => null) }));
+vi.mock("../src/platform/network/materialFileUpload", () => ({ uploadMaterialFile: vi.fn() }));
+vi.mock("../src/features/create/useCreateViews", () => ({ useCreateViews: (template: { image: unknown }) => ({ count: 1, index: 0, source: template.image, loading: false, error: false, select: vi.fn(), retry: vi.fn() }) }));
 import type { ReactNode, ComponentProps } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -12,7 +15,7 @@ vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return {
   ...boundary,
-  PanResponder: { create: (callbacks: PanResponderCallbacks) => { native.gestures = callbacks; return { panHandlers: {} }; } },
+  PanResponder: { create: (callbacks: PanResponderCallbacks) => { if (callbacks.onMoveShouldSetPanResponderCapture) native.gestures = callbacks; return { panHandlers: {} }; } },
   Keyboard: { ...boundary.Keyboard, isVisible: () => boundary.Keyboard.visible, dismiss: () => { native.dismiss(); boundary.emitKeyboard(false); } },
 }; });
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-create-A" }) }));

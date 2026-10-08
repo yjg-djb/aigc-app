@@ -1,3 +1,6 @@
+vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: vi.fn(async () => null) }));
+vi.mock("../src/platform/network/materialFileUpload", () => ({ uploadMaterialFile: vi.fn() }));
+vi.mock("../src/features/create/useCreateViews", () => ({ useCreateViews: (template: { image: unknown }) => ({ count: 1, index: 0, source: template.image, loading: false, error: false, select: vi.fn(), retry: vi.fn() }) }));
 vi.mock("../src/features/studio/useStudioWorkProduct.ts", () => ({ useStudioWorkProduct: () => ({}) }));
 import { studioDraftCopy } from "../src/shared/messages/studioDrafts";
 import { studioProductCopy } from "../src/shared/messages/studioProducts";
@@ -548,14 +551,15 @@ it.each(["/sessions", "/turns"])("shows submitted text and hides guidance before
     return handler(path, options);
   });
   const view = render(creation()); await flush();
-  expect(view.getByText("试着这样说")).toBeDefined();
+  expect(view.getByText("从一个灵感开始")).toBeDefined();
   enterPrompt(view, "一条龙刺绣"); sendPrompt(view); await flush();
   expect(view.getAllByText("一条龙刺绣")).toHaveLength(1);
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
-  expect(view.queryByText("试着这样说")).toBeNull(); expect(view.queryByText("更多灵感")).toBeNull();
+  expect(view.queryByText("从一个灵感开始")).toBeNull(); expect(view.queryByText("更多灵感")).toBeNull();
   expect(view.queryByText(canvasCopy.processing)).toBeNull();
-  const loading = view.getByTestId("designer-thinking");
-  expect(loading.parentElement?.textContent).toContain("AI 设计师");
+  const loading = view.getByTestId("creation-thinking");
+  expect(loading.textContent).toContain("正在思考");
+  expect(view.queryByTestId("designer-thinking")).toBeNull();
   release(); await flush();
   expect(view.getAllByText("一条龙刺绣")).toHaveLength(1);
   expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
@@ -640,7 +644,7 @@ it("waits for the save receipt, ignores repeated taps and retains text typed dur
   const save = view.getByRole("button", { name: canvasCopy.confirmDesign });
   fireEvent.click(save); fireEvent.click(save); await flush();
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(1);
-  expect(view.getByTestId("creation-saving-ring")).toBeDefined();
+  expect(view.getByTestId("canvas-progress")).toBeDefined();
   expect(view.queryByTestId("creation-saved-ring")).toBeNull();
   enterPrompt(view, "保存过程中补充的想法");
   sendPrompt(view); await flush();
@@ -697,7 +701,7 @@ it("generates from the original creation canvas, prevents a double submit and au
   expect(view.queryByText(copy.title.creative)).toBeNull();
   enterPrompt(view); sendPrompt(view); sendPrompt(view); await flush();
   expect(h.tasks.size).toBe(1); expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
-  expect(view.getByText(canvasCopy.queued)).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull(); expect(view.getByTestId("designer-thinking")).toBeDefined(); expect(view.getByText("极简灰色夹克")).toBeDefined(); expect(view.getByTestId("create-hero")).toBeDefined();
+  expect(view.getByText(canvasCopy.queued)).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull(); expect(view.getByTestId("creation-thinking")).toBeDefined(); expect(view.getByText("极简灰色夹克")).toBeDefined(); expect(view.getByTestId("create-hero")).toBeDefined();
   await finishCreative(h);
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   expect(view.queryByRole("button", { name: copy.confirm })).toBeNull();
@@ -720,7 +724,7 @@ it("keeps observing a work awaiting review and displays its approved result with
   const id = [...h.tasks.keys()][0]!;
   h.tasks.set(id, { ...h.tasks.get(id)!, state: "needs_review" });
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
-  expect(view.getByText(canvasCopy.needs_review)).toBeDefined(); expect(view.getByTestId("designer-thinking")).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull();
+  expect(view.getByText(canvasCopy.needs_review)).toBeDefined(); expect(view.getByTestId("creation-thinking")).toBeDefined(); expect(view.queryByTestId("canvas-generation-spinner")).toBeNull();
   const before = writes().length;
   h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(4000); }); await flush();
@@ -778,7 +782,7 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   expect(hero.queryByRole("button", { name: "分享当前预览" })).toBeNull();
   expect(hero.getByRole("button", { name: studioDraftCopy.open })).toBeDefined();
   expect(hero.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
-  expect(hero.getByTestId("creation-saving-ring")).toBeDefined();
+  expect(hero.getByTestId("canvas-progress")).toBeDefined();
   for (const name of [canvasCopy.source, canvasCopy.favorites, canvasCopy.cart]) expect(view.getByRole("tab", { name })).toBeDefined();
   expect(view.container.querySelector('[data-columns="2"]')).not.toBeNull();
   expect(view.getByText(canvasCopy.price(2))).toBeDefined();

@@ -1,3 +1,6 @@
+vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: vi.fn(async () => null) }));
+vi.mock("../src/platform/network/materialFileUpload", () => ({ uploadMaterialFile: vi.fn() }));
+vi.mock("../src/features/create/useCreateViews", () => ({ useCreateViews: (template: { image: unknown }) => ({ count: 1, index: 0, source: template.image, loading: false, error: false, select: vi.fn(), retry: vi.fn() }) }));
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { zhCN } from "../src/shared/messages/zh-CN";
@@ -41,22 +44,13 @@ import { createStudioOverlays } from "../src/shared/messages/createStudioOverlay
 beforeEach(() => { state.status = "signed-out"; state.binding = null; state.draft = null; state.request.mockReset(); state.write.mockReset(); state.saveIntent.mockReset(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-it("keeps all four selected viewpoints without replacing the front image or issuing a render", () => {
-  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} />);
-  fireEvent.click(view.getByRole("button", { name: "切换产品视角，当前正面" }));
-  for (const angle of ["正面", "背面", "左侧", "右侧"]) expect(view.getByRole("tab", { name: angle })).toBeDefined();
-  for (const angle of ["背面", "左侧", "右侧"]) {
-    fireEvent.click(view.getByRole("tab", { name: angle }));
-    expect(view.getByRole("tab", { name: angle }).getAttribute("aria-selected")).toBe("true");
-    expect(view.getByText(createStudioOverlays.missingAngle(angle))).toBeDefined();
-  }
-  fireEvent.click(view.getByRole("button", { name: createStudioOverlays.closeAngles }));
-  expect(view.queryByRole("tab", { name: "右侧" })).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: "切换产品视角，当前右侧" }));
-  expect(view.getByRole("tab", { name: "右侧" }).getAttribute("aria-selected")).toBe("true");
-  fireEvent.click(view.getByRole("tab", { name: "正面" }));
-  expect(view.queryByText(createStudioOverlays.missingAngle("右侧"))).toBeNull();
-  expect(state.request).not.toHaveBeenCalled();
+it("replaces the angle button with an accessible draft entry without inventing views", () => {
+  const account = vi.fn();
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={account} />);
+  expect(view.queryByRole("button", { name: /切换产品视角/ })).toBeNull();
+  expect(view.queryByRole("tab", { name: "背面" })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "创作草稿" }));
+  expect(account).toHaveBeenCalledOnce();
   expect(state.write).not.toHaveBeenCalled();
 });
 
@@ -170,3 +164,15 @@ for (const pending of [false, true]) {
     expect(state.write).not.toHaveBeenCalled();
   });
 }
+
+
+it("tapping outside the open material tools collapses them without submitting or losing text", () => {
+  state.status = "authenticated"; state.binding = "synthetic-session-account-A";
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} />);
+  fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "保留输入" } });
+  fireEvent.click(view.getByRole("button", { name: zhCN.createComposer.expand }));
+  expect(view.getByRole("button", { name: zhCN.createComposer.ip })).toBeDefined();
+  fireEvent.click(view.getAllByRole("button", { name: zhCN.createComposer.collapse }).at(-1)!);
+  expect(view.queryByRole("button", { name: zhCN.createComposer.ip })).toBeNull();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("保留输入");
+});

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CreationSaveButton } from "../create/CreationSaveButton";
 import { studioDraftCopy as copy } from "../../shared/messages/studioDrafts";
 
-/** Uses the creation check and its exact native ring; completion comes from the server. */
+/** Uses the stable creation check; completion comes from the server. */
 export function StudioGenerateButton({ busy, completedKey, disabled, label, hint, onPress }: {
   busy: boolean; completedKey?: string; disabled: boolean; label: string; hint?: string; onPress: () => void;
 }) {

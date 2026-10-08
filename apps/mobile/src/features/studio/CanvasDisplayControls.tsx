@@ -41,12 +41,12 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const blocked = disabled || !manage && detail.loading || !manage && unavailable && !selected && !detail.error && !product.error;
   const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
   const select = () => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); };
-  return <View style={[styles.work, selected && styles.selected]}>
+  return <View style={styles.work}>
     <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={studioProductCopy.view(title)}
       accessibilityState={{ selected, disabled: disabled || !onOpen }} disabled={disabled || !onOpen} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
     <View style={styles.workImageWrap}>
-      {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" style={styles.workImage} />
-        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
+      {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" resizeMode="cover" style={styles.workImage} />
+        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="cover" fadeDuration={0} style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
           : retryPreview ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${title}`} onPress={event => { event.stopPropagation(); retryPreview(); }} style={styles.previewRetry}><Text style={styles.body}>{copy.retryImage}</Text></Pressable>
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
     </View>
@@ -56,6 +56,7 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
       {detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
     </StudioProductInformation>
     </Pressable>
+    <View pointerEvents="none" style={[styles.cardOutline, selected && styles.selectedOutline]} />
     {!unavailable || selected || work ? <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
       accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
       <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
@@ -132,7 +133,9 @@ const styles = StyleSheet.create({
   selected: { borderColor: colors.ink, borderWidth: 2 },
   input: { ...typography.input, color: colors.ink, textAlignVertical: "top", minHeight: 64, borderRadius: radii.md, padding: spacing.xs, borderWidth: 1, borderColor: colors.line },
   workRow: { gap: 8, marginBottom: 8 }, cell: { width: "48.8%" }, cellLargeText: { width: "100%", marginBottom: spacing.sm },
-  work: { borderRadius: 18, backgroundColor: colors.surface, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flex: 1 },
+  work: { borderRadius: 18, backgroundColor: colors.surface, overflow: "hidden", flex: 1 },
+  cardOutline: { ...StyleSheet.absoluteFill, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  selectedOutline: { borderColor: colors.ink, borderWidth: 2 },
   workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },

@@ -45,7 +45,7 @@ function expectContained(frame: Size, source: Size, bounds: NonNullable<ReturnTy
   expect(bounds.left * 2 + bounds.width).toBeCloseTo(frame.width, 8);
   expect(bounds.top * 2 + bounds.height).toBeCloseTo(frame.height, 8);
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); native.images = []; native.frame = { width: 390, height: 420 }; });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); native.images = []; native.frame = { width: 390, height: 420 }; });
 
 it.each([
   ["square product", { width: 1024, height: 1024 }],
@@ -97,7 +97,7 @@ it("keeps the full foreground above the transition during keyboard and orientati
     }
     expect(view.getAllByRole("img")).toHaveLength(1);
     expect(foreground.getAttribute("data-resize-mode")).toBe("contain");
-    expect(foreground.getAttribute("data-blur")).toBeNull();
+    expect(foreground.getAttribute("data-fade-duration")).toBe("0");
   }
 });
 
@@ -131,7 +131,7 @@ it("propagates main decode errors while removing all decoration and resets a dif
   loaded({ width: 1024, height: 1024 });
   const event = failed();
   expect(view.queryByTestId("canvas-image-background")).toBeNull();
-  expect(view.queryByTestId("canvas-image-transition")).toBeNull();
+  expect(view.getByTestId("canvas-image-transition")).toBeDefined();
   expect(onError).toHaveBeenCalledExactlyOnceWith(event);
   view.rerender(<CanvasImage source={12} accessibilityLabel="模板" onError={onError} />);
   fireEvent.click(view.getByTestId("canvas-frame"));
@@ -172,9 +172,9 @@ it.each([false, true])("reserves reload for the main image and never passes it t
     expect(image.getAttribute("data-resize-method")).toBe("resize");
     const size = readStyle(image);
     expect(size.width).toBeGreaterThan(0);
-    expect(size.width).toBeLessThanOrEqual(native.frame.width / 2);
+    expect(size.width).toBeLessThanOrEqual(native.frame.width);
     expect(size.height).toBeGreaterThan(0);
-    expect(size.height).toBeLessThanOrEqual(native.frame.height / 2);
+    expect(size.height).toBeLessThanOrEqual(native.frame.height);
   }
   expect(item.cache).toBe("reload");
   expect(onLoad).toHaveBeenCalledTimes(1);
@@ -191,7 +191,9 @@ it("isolates decoration failures without invalidating or retrying the visible ma
   failed(decoration);
   expect(view.getByRole("img")).toBe(mainBefore);
   expect(view.queryByTestId("canvas-image-edge-left")).toBeNull();
-  expect(view.getByTestId("canvas-image-edge-right")).toBeDefined();
+  expect(view.queryByTestId("canvas-image-edge-right")).toBeNull();
+  expect(view.getByRole("img").getAttribute("data-resize-mode")).toBe("cover");
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(1);
   expect(onError).not.toHaveBeenCalled();
   expect(onLoad).toHaveBeenCalledTimes(1);
 });
@@ -209,4 +211,42 @@ it("keeps all decoration out of touch handling and exposes only one accessible o
   }
   expect(view.getAllByRole("img")).toHaveLength(1);
   expect(view.getByRole("img", { name: "产品原图" })).toBeDefined();
+});
+
+
+it("reveals the photograph and all edge fills in the same frame, exactly once", () => {
+  const ready = vi.fn();
+  const view = render(<CanvasImage source={{ uri: "https://synthetic.invalid/a.png" }} onReady={ready} />);
+  fireEvent.click(view.getByTestId("canvas-frame"));
+  loaded({ width: 1000, height: 1500 });
+  const decorations = native.images.slice(-4, -1);
+  expect(decorations).toHaveLength(3);
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(0);
+  loaded({ width: 1000, height: 1500 }, decorations[0]);
+  loaded({ width: 1000, height: 1500 }, decorations[1]);
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(0);
+  expect(ready).not.toHaveBeenCalled();
+  loaded({ width: 1000, height: 1500 }, decorations[2]);
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(1);
+  loaded({ width: 1000, height: 1500 }, decorations[2]);
+  expect(ready).toHaveBeenCalledOnce();
+});
+
+it("bounds a stalled edge decode and discards its pending reveal when the source changes", () => {
+  vi.useFakeTimers(); vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const ready = vi.fn();
+  const view = render(<CanvasImage source={1} onReady={ready} />);
+  fireEvent.click(view.getByTestId("canvas-frame")); loaded({ width: 1000, height: 1500 });
+  const oldEdge = native.images.slice(-4, -1)[0];
+  act(() => vi.advanceTimersByTime(1000));
+  view.rerender(<CanvasImage source={2} onReady={ready} />);
+  fireEvent.click(view.getByTestId("canvas-frame")); loaded({ width: 1000, height: 1500 });
+  loaded({ width: 1000, height: 1500 }, oldEdge);
+  act(() => vi.advanceTimersByTime(1001));
+  expect(ready).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(1000));
+  expect(ready).toHaveBeenCalledOnce();
+  expect(view.getByRole("img").getAttribute("data-resize-mode")).toBe("cover");
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(1);
+  view.unmount(); vi.useRealTimers();
 });

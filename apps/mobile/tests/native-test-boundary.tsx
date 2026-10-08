@@ -50,7 +50,7 @@ export function FlatList<T>({ data, renderItem, keyExtractor, numColumns, ListEm
   numColumns?: number; ListEmptyComponent?: ReactNode; ListFooterComponent?: ReactNode;
 }) { return createElement("div", { "data-columns": numColumns }, data.length ? data.map((item, index) => createElement("div", { key: keyExtractor(item, index) }, renderItem({ item, index }))) : ListEmptyComponent, ListFooterComponent); }
 export function useWindowDimensions() { return { width: 390, height: 844, fontScale: 1 }; }
-export function Text({ children }: { children?: ReactNode }) { return createElement("span", null, children); }
+export function Text({ children, testID }: { children?: ReactNode; testID?: string }) { return createElement("span", { "data-testid": testID }, children); }
 export function Pressable({ children, onPress, disabled, accessibilityLabel }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel }, children);
 }
@@ -87,3 +87,5 @@ export const Animated = {
   }),
 };
 export const Easing = { linear: (value: number) => value };
+
+export const AccessibilityInfo = { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) };

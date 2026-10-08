@@ -4112,8 +4112,10 @@ test("keeps after-sales local while publishing uses authoritative typed services
   assert.doesNotMatch(afterSales, /demoOrders|serviceRecords|SF1234567890|refundAmount/);
   assert.match(publishing, /<PublicationMutationFeedback/);
   assert.match(publishing, /payloadLocked=\{mutations\.payloadLocked\}/);
-  assert.match(composer, /保存为仅自己可见的服务端草稿/);
-  assert.match(composer, /视频未开放/);
+  assert.match(composer, /onPress=\{\(\)\s*=>\s*save\(false\)\}/);
+  assert.match(composer, /onPress=\{\(\)\s*=>\s*save\(true\)\}/);
+  assert.match(composer, /materialIds:\s*media\.items\.map\(item\s*=>\s*item\.id\)/);
+  assert.match(composer, /media\.album\(false\)/);
   assert.match(list, /确认撤回当前版本/);
   assert.match(list, /reasonTouched/);
   assert.match(profileWorks, /filteredItems\.slice\(0, 6\)/);
@@ -4143,8 +4145,8 @@ test("keeps owned-publication conflict recovery exact, session-fenced, and obser
   assert.doesNotMatch(controller, /catch \{\s*authorityRefreshed = false;/);
   assert.doesNotMatch(controller, /}\s*input\.refreshAuthority\(\);\s*}/);
   assert.match(feedback, /collectionRefreshRequested/);
-  assert.match(feedback, /重读失败：/);
-  assert.match(feedback, /refreshFailure\.traceId/);
+  assert.match(feedback, /自动重读失败/);
+  assert.match(feedback, /refreshFailure\.message/);
   assert.match(feedback, /refreshFailure\?\.status === "authentication-required"/);
 });
 
@@ -4335,7 +4337,7 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(packageJson, /"expo-secure-store": "57\.0\.1"/);
   assert.match(packageJson, /"expo-auth-session": "57\.0\.6"/);
   assert.doesNotMatch(packageJson, /"expo-crypto"/);
-  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage", "short-video-feed-internal-candidate"\]/);
+  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate"\]/);
   assert.match(appConfig, /configureAndroidBackup: true/);
   assert.match(eas, /"developmentClient": true/);
   assert.ok(featureSources.every((source) => !/from ["']expo-(?:auth-session|secure-store|web-browser)["']/.test(source)));

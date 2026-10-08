@@ -26,7 +26,10 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
-import { CreateAngleRail, type CreateAngle } from "./CreateAngleRail";
+import { useCreateViews } from "./useCreateViews";
+import { CreateViewSwipe } from "./CreateViewSwipe";
+import { CanvasProgress } from "../../shared/ui/CanvasProgress";
+import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
@@ -111,12 +114,13 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
     taskRevision: designer.workspaceRevision });
   const remainingCredits = useCreationCredits(registry.storage, screenActive && !localPreview && boundary.status === "ready", `${live.task?.id}:${live.task?.state}:${designer.session?.updatedAt}`);
   const [draftsOpen, setDraftsOpen] = useState(false);
-  const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
   const [lastCompletedTask, setLastCompletedTask] = useState<typeof live.task>(null);
+  const views = useCreateViews(selectedTemplate, live.task?.state === "completed" ? live.task : lastCompletedTask, !localPreview);
+  const result = useCanvasImage(live.client, live.task, views.assetId ?? live.task?.assets.find(asset => asset.kind === "design")?.id);
   if (result.preview && live.task?.state === "completed" && lastCompletedTask?.id !== live.task.id) setLastCompletedTask(live.task);
   // Keep the last authorized design visible during a revision. This second
   // private-image reader renews its own grant and drops pixels at expiry.
-  const retained = useCanvasImage(live.client, lastCompletedTask, lastCompletedTask?.assets.find(asset => asset.kind === "design")?.id);
+  const retained = useCanvasImage(live.client, lastCompletedTask, lastCompletedTask?.assets.find(asset => asset.id === views.assetId)?.id ?? lastCompletedTask?.assets.find(asset => asset.kind === "design")?.id);
   const visiblePreview = result.preview ?? retained.preview;
   const liveBusy = live.loading || live.busy || canvasPending(live.task) || designer.loading || designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending");
   const keyboardVisible = useKeyboardVisible();
@@ -127,8 +131,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
   const [panel, setPanel] = useState<UtilityPanel>(null);
-  const [viewMode, setViewMode] = useState<CreateAngle>("front");
-  const [angleRailOpen, setAngleRailOpen] = useState(false);
+  const [toolsExpanded, setToolsExpanded] = useState(false);
   const [localPrompt, setLocalPrompt] = useState("");
   const prompt = localPreview ? localPrompt : designer.draft;
   const setPrompt = localPreview ? setLocalPrompt : designer.setDraft;
@@ -162,6 +165,12 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
     savedAction.current = null; saveOwner.current = null; setSaveState("idle");
     if (screenActive) action?.();
   };
+  const waitingForGeneration = !localPreview && boundary.status === "ready" && !designer.error && !live.error
+    && (canvasPending(live.task) || designer.session?.generationIntent?.state === "pending");
+  const [readyImage, setReadyImage] = useState<string>();
+  const imagePending = !result.error && (result.loading || !!result.preview && readyImage !== result.preview.dataUri);
+  const canvasBusy = screenActive && (localPreview ? generating : waitingForGeneration || saveState === "saving" || imagePending);
+  const progressLabel = saveState === "saving" ? aiCopy.savingDesign : imagePending && !waitingForGeneration ? experience.imagePreparing : creationProgressLabel(designer, live.task, live.error);
   const heroHeight = layoutPolicy.createHeroHeight;
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width - 16, height: heroHeight });
   const [availableHeight, setAvailableHeight] = useState(viewport.height);
@@ -277,6 +286,16 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
     scheduleTimeout("complete", onComplete, 160);
   };
 
+  const openDrafts = () => {
+    if (localPreview) { showNotice(creationDraftCopy.login); return; }
+    if (boundary.status !== "ready") { onOpenAccount(); return; }
+    setDraftsOpen(true);
+  };
+  const stepView = (direction: number) => {
+    if (views.count > 1 && !appliedImage) views.select(direction);
+    else if (views.error) { views.retry(); showNotice(experience.viewsLoading); }
+    else showNotice(views.loading ? experience.viewsLoading : experience.singleView);
+  };
   const openDraft = (item: DesignerDraftItem) => {
     void workspace.flush();
     const template = registry.template(item.sessionId) ?? { ...item.template, category: "recommended" as const, source: item.storeName ?? "", sourceType: "", image: item.coverUrl ? { uri: item.coverUrl } : undefined };
@@ -285,29 +304,30 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
 
   return (
     <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss}
-      onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>
+      style={styles.screen}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}>{draftNotice === aiCopy.designSaved ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}<Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
-          {visiblePreview ? <CanvasImage onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} />
-            : localPreview ? <CanvasImage accessibilityLabel={selectedTemplate.title} source={appliedImage ?? selectedTemplate.image} />
-            : selectedTemplate.image && typeof selectedTemplate.image === "object" && "uri" in selectedTemplate.image && selectedTemplate.image.uri
-              ? <RemoteImage canvas uri={selectedTemplate.image.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
+          {visiblePreview ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(visiblePreview.dataUri)} onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} />
+            : localPreview ? <CanvasImage busy={canvasBusy} accessibilityLabel={selectedTemplate.title} source={appliedImage ?? views.source} />
+            : views.source && typeof views.source === "object" && "uri" in views.source && views.source.uri
+              ? <RemoteImage busy={canvasBusy} canvas uri={views.source.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
               : <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}><Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text></Pressable>}
-          {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>演示内容，不会生成作品</Text></View> : null}
-          {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
+          {templateReady ? <CreateViewSwipe width={viewport.width} disabled={canvasBusy || keyboardVisible || toolsExpanded} count={appliedImage ? 1 : views.count} index={views.index} onStep={stepView} /> : null}
+          <CanvasProgress active={canvasBusy} label={localPreview ? stageLabel : progressLabel} />
+          {views.count > 1 && !appliedImage ? <View pointerEvents="none" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{experience.viewPosition(views.index, views.count)}</Text></View> : null}
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
             <CreationSaveButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} state={saveState} onPress={completeCreation} onAnimationComplete={finishSaveAnimation} />
           </View>
-          <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
-            <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
+          <View style={[styles.heroBottom, keyboardVisible && styles.controlsHidden]}>
+            <View style={styles.heroBottomLeft}>
               <CanvasActionButton label="产品属性" onPress={() => setPanel("attributes")} icon="sliders" />
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
-            <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
+            <CanvasActionButton label={creationDraftCopy.open} onPress={openDrafts} icon="draft" />
           </View>
           {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
             awaitingNewTask={designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending")}
@@ -317,11 +337,11 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
         </CreateCanvasPreview>
 
         <MaterialSelection controller={materials} compact/>
-        <CreateConversation
+        <CreateConversation toolsExpanded={toolsExpanded} onToolsExpanded={setToolsExpanded}
           inputLocked={!!resumeId && designer.loading}
           composing={keyboardVisible}
           onComposerLayout={setComposerHeight}
-          onPromptFocus={() => { setRestCanvas({width:viewport.width - 16,height:heroHeight}); setAngleRailOpen(false); }}
+          onPromptFocus={() => { setRestCanvas({width:viewport.width - 16,height:heroHeight}); setToolsExpanded(false); }}
           onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
           localPreview={localPreview}
           serviceMessage={!templateReady ? shopTemplateCopy.selectFirst : boundary.status !== "ready" ? shopTemplateCopy.login : live.loading || designer.loading ? shopTemplateCopy.connecting : designer.error ?? live.error ?? shopTemplateCopy.ready}
@@ -338,12 +358,11 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           appliedItemId={appliedItemId}
           quotedItem={quotedItem}
           referenceName={referenceName}
-          generating={localPreview ? generating : boundary.status === "ready" && liveBusy}
+          generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
           stageLabel={localPreview ? stageLabel : creationProgressLabel(designer, live.task, live.error)}
           generationCredits={localPreview ? undefined : live.task?.billing.credits ?? live.terms?.creative.credits}
           remainingCredits={remainingCredits}
           onEditDesigner={() => setPanel("designer")}
-          onOpenDrafts={() => { if (localPreview) { showNotice(creationDraftCopy.login); return; } if (boundary.status !== "ready") { onOpenAccount(); return; } setDraftsOpen(true); }}
           onPromptChange={setPrompt}
           onSubmit={submitPrompt}
           onSelectConcept={selectConcept}
@@ -355,6 +374,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           onVoice={() => setPanel("voice")}
           onIP={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.open("ip"); }}
         />
+        {toolsExpanded ? <Pressable accessibilityRole="button" accessibilityLabel={zhCN.createComposer.collapse} testID="create-dismiss-tools"
+          onPress={() => setToolsExpanded(false)} style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}
           style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
@@ -387,7 +408,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs },
-  hero: { flexShrink: 0, overflow: "hidden", borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between" },
+  hero: { flexShrink: 0, overflow: "hidden", borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.softFill, padding: spacing.xs, justifyContent: "space-between" },
   controlsHidden: { display: "none" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", backgroundColor: colors.surface, borderRadius: radii.pill },

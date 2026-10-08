@@ -8,6 +8,9 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { taskProgressLabel } from "../agents/generationProgress";
+import { CanvasProgress } from "../../shared/ui/CanvasProgress";
+import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
@@ -15,7 +18,7 @@ import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
 import { StudioProductMiniCard } from "./StudioProductMiniCard";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { creationUsesLocalPreview, resolveAiTaskSession } from "../create/aiTaskPresentation.ts";
-import { useAgentWorkspace, canvasFailureHeld } from "../agents/useAgentWorkspace.ts";
+import { useAgentWorkspace, canvasFailureHeld, canvasPending } from "../agents/useAgentWorkspace.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
@@ -154,6 +157,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const [displayAngle, setDisplayAngle] = useState<DisplayAngle>("front");
   const [generationState, setGenerationState] = useState<"idle" | "generating" | "generated" | "error">("idle");
   const [notice, setNotice] = useState("");
+  const [readyImage, setReadyImage] = useState<string>();
+  const generatingCanvas = localPreview ? generationState === "generating" : boundary.status === "ready" && !live.error && (live.busy || canvasPending(live.task));
+  const imagePending = !result.error && (result.loading || !!result.preview && readyImage !== result.preview.dataUri);
+  const canvasBusy = screenActive && (generatingCanvas || imagePending);
   const heroHeight = layoutPolicy.studioHeroHeight;
   const visibleCards = activeTab === 0 ? workCards : activeTab === 1 ? favoriteCards : cartCards.filter((item) => cartIds.includes(item.id));
   const tabCounts = [workCards.length, favoriteCards.length, cartIds.length] as const;
@@ -260,8 +267,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <CanvasImage source={heroSource} /> : liveImage ? <CanvasImage onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : !selectedModel && !sceneOnly ? <CanvasImage accessibilityLabel={aiCopy.modelReference} source={heroSource} /> : null}
+        {localPreview ? <CanvasImage busy={canvasBusy} source={heroSource} /> : liveImage ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : !selectedModel && !sceneOnly ? <CanvasImage busy={canvasBusy} accessibilityLabel={aiCopy.modelReference} source={heroSource} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
+        <CanvasProgress cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting, disabled: live.busy, onPress: () => { void live.cancel(); } } : undefined} active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
           <View style={styles.heroTopActions}>
@@ -306,7 +314,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             if (item) openItem(item); else setNotice(aiCopy.productEntryUnavailable);
           } }}
       />
-      {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} showProgress onCancel={() => { void live.cancel(); }}
+      {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} showProgress={false} onCancel={() => { void live.cancel(); }}
         error={displayIssue?.message ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
         onTaskReload={live.refresh} onReload={displayIssue?.retry ?? live.refresh} /> : null}
       </View>

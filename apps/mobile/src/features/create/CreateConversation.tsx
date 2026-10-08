@@ -1,12 +1,12 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { DesignerLogoLoading } from "./DesignerLogoLoading";
+import { ThinkingText } from "./ThinkingText";
+import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { creationDraftCopy } from "../../shared/messages/creationDrafts.ts";
-import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { CreatePromptComposer } from "./CreatePromptComposer";
 import { useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
@@ -27,6 +27,7 @@ export type CreateConversationItem =
   | { id: string; role: "assistant"; content: string; kind: "candidate"; image: number };
 
 type Props = {
+  toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
   composing?: boolean;
   inputLocked?: boolean;
   onComposerLayout?: (height: number) => void;
@@ -48,7 +49,7 @@ type Props = {
   generationCredits?: number;
   remainingCredits?: number | null;
   onEditDesigner: () => void;
-  onOpenDrafts: () => void;
+  onOpenDrafts?: () => void;
   onPromptChange: (value: string) => void;
   onRequestLogin?: () => void;
   onSubmit: (value?: string) => void;
@@ -87,6 +88,7 @@ export const createConcepts: readonly CreateConcept[] = [
 ] as const;
 
 export function CreateConversation({
+  toolsExpanded, onToolsExpanded,
   composing = false,
   inputLocked = false,
   onComposerLayout,
@@ -104,11 +106,11 @@ export function CreateConversation({
   quotedItem,
   referenceName,
   generating,
-  stageLabel,
+
   generationCredits,
   remainingCredits,
   onEditDesigner,
-  onOpenDrafts,
+
   onPromptChange,
   onRequestLogin,
   onSubmit,
@@ -124,45 +126,46 @@ export function CreateConversation({
   const [moreSuggestions, setMoreSuggestions] = useState(false);
   const conversation = useRef<ScrollView>(null);
   const followTail = useRef(true);
+  const hasMessages = items.length > 0;
+  const lastItemId = items.at(-1)?.id;
   const lastAssistantId = items.findLast(item => item.role === "assistant")?.id;
   const lastUserId = items.findLast(item => item.role === "user")?.id;
   const previousUserId = useRef(lastUserId);
   const scrollToLatest = () => {
-    if (followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
+    if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
   };
   useLayoutEffect(() => {
     // Sending a new message resumes following. Reading older replies must not
     // be interrupted by a background answer or a loading animation.
     if (previousUserId.current !== lastUserId) followTail.current = true;
     previousUserId.current = lastUserId;
-    if (followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
-  }, [composing, lastUserId, items.at(-1)?.id]);
+    if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
+  }, [composing, hasMessages, lastUserId, lastItemId]);
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
       <View style={[styles.header, composing && styles.conversationHidden]}>
         <View style={styles.identityGroup}>
         <Pressable accessibilityRole="button" accessibilityLabel="自定义 AI 设计师" onPress={onEditDesigner} style={styles.identityButton}>
           <Image source={designerAvatar} style={styles.headerAvatar} />
-          <Text numberOfLines={1} style={styles.identityName}>{designerName}</Text>
+          <Text numberOfLines={2} style={styles.identityName}>{designerName}</Text>
           <FigmaIcon name="pen" size={14} />
         </Pressable>
-        {generating && items.length > 0 ? <DesignerLogoLoading label={stageLabel} /> : null}
+
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={creationDraftCopy.open} onPress={onOpenDrafts} style={({ pressed }) => [styles.draftButton, pressed && styles.pressed]}>
-          <OutlineIcon name="draft" size={22} />
-        </Pressable>
+        {generationCredits !== undefined ? <Text style={styles.headerCost}>{experience.consumption(generationCredits).replace(" · ", "")}</Text> : null}
       </View>
 
-      {!localPreview && generating && items.length > 0 ? <Text testID="creation-progress" accessibilityLiveRegion="polite" style={styles.progressLabel}>{stageLabel}</Text> : null}
+
       <ScrollView ref={conversation} onContentSizeChange={scrollToLatest} onLayout={scrollToLatest}
         onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
           followTail.current = contentSize.height - layoutMeasurement.height - contentOffset.y <= 48;
         }} scrollEventThrottle={32}
         style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
-          <Text style={styles.assistantRole}>{designerRole}{creationDraftCopy.points(generationCredits, remainingCredits)}</Text>
+          <Text style={styles.welcomeTitle}>{experience.welcome}</Text>
+          <Text style={styles.guideStatus}>{experience.welcomeHint}</Text>
           {serviceMessage && serviceMessage !== shopTemplateCopy.ready ? <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage}</Text> : null}
-          <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>
+          <Text style={styles.quickStartTitle}>{experience.suggestion}</Text>
           {quickStarts.slice(0, moreSuggestions ? 3 : 1).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreSuggestions }} onPress={() => setMoreSuggestions(value => !value)} style={styles.moreSuggestions}><Text style={styles.guideStatus}>{moreSuggestions ? shopTemplateCopy.fewerSuggestions : shopTemplateCopy.moreSuggestions}</Text></Pressable>
         </View> : items.length === 0 ? (
@@ -198,7 +201,7 @@ export function CreateConversation({
               <View key={item.id} style={styles.assistantRow}>
                 <Image source={designerAvatar} style={styles.messageAvatar} />
                 <View style={styles.assistantMessage}>
-                  <Text style={styles.messageLabel}>{item.kind === "candidate" ? "为你做的视觉草案" : "我对你的理解"}<Text style={styles.assistantRole}> · {designerRole}{!localPreview && item.id === lastAssistantId ? creationDraftCopy.points(generationCredits, remainingCredits) : ""}</Text></Text>
+                  <Text style={styles.messageLabel}>{designerName}<Text style={styles.assistantRole}>{!localPreview && item.id === lastAssistantId ? experience.consumption(generationCredits) : ""}</Text></Text>
                   <Text style={styles.assistantText}>{item.content}</Text>
 
                   {item.kind === "understanding" ? (
@@ -241,9 +244,10 @@ export function CreateConversation({
             ))}
           </View>
         )}
+      {generating && items.length > 0 ? <ThinkingText /> : null}
       </ScrollView>
 
-      <CreatePromptComposer inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
+      <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
         onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
         onSubmit={() => onSubmit()} onReference={onReference} onVoice={onVoice} onIP={onIP}
         onClearQuote={onClearQuote} onClearReference={onClearReference} />
@@ -252,7 +256,6 @@ export function CreateConversation({
 }
 
 const styles = StyleSheet.create({
-  progressLabel: { ...typography.small, color: colors.ink, paddingHorizontal: spacing.md, paddingBottom: spacing.xs, flexShrink: 1 },
   shell: { flex: 1, minHeight: 0, overflow: "hidden", borderBottomLeftRadius: 26, borderBottomRightRadius: 26, backgroundColor: colors.surface },
   composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
   conversationHidden: { display: "none" },
@@ -260,8 +263,7 @@ const styles = StyleSheet.create({
   identityGroup: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   identityButton: { flexShrink: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },
-  identityName: { ...typography.small, color: colors.ink, fontWeight: "900", maxWidth: 130, flexShrink: 1 },
-  draftButton: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  identityName: { ...typography.small, color: colors.ink, fontWeight: "900", flexShrink: 1 },
   conversationContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 },
   conversationScroll: { flex: 1, minHeight: 0 },
   assistantRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
@@ -272,8 +274,10 @@ const styles = StyleSheet.create({
   assistantRole: { ...typography.utility, color: colors.muted },
   guideStatus: { ...typography.utility, color: colors.muted },
   guideQuestion: { ...typography.small, color: colors.secondaryInk, fontWeight: "700", marginTop: 5 },
-  quickStartBlock: { marginTop: 9, gap: 6 },
-  quickStartTitle: { ...typography.utility, color: colors.muted, fontWeight: "700" },
+  welcomeTitle: { ...typography.body, color: colors.ink, fontWeight: "700" },
+  headerCost: { ...typography.caption, color: colors.muted, flexShrink: 1, paddingHorizontal: spacing.xs },
+  quickStartBlock: { gap: spacing.xs },
+  quickStartTitle: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
   quickStart: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.raisedSurface, paddingHorizontal: 10, paddingVertical: 8, flexDirection: "row", alignItems: "flex-start", gap: 7 },
   moreSuggestions: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start" },
   quickStartIcon: { color: colors.teal, fontSize: 11, marginTop: 1 },

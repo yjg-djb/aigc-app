@@ -54,10 +54,12 @@ export const canvasMedia = {
   surface: colors.surface,
   transparent: "rgba(255,255,255,0)",
   transition: spacing.md,
-  edgeSample: 4,
+  generationBlur: 12,
+  edgeSample: 1,
   edgeOverlap: 1,
-  edgeBlur: 6,
-  backgroundScale: 0.25,
+  // Exact edge pixels keep the photograph and extension in the same color plane.
+  edgeBlur: 0,
+  backgroundScale: 1,
 } as const;
 
 export const touchTargets = {
@@ -72,6 +74,10 @@ export const motion = {
   shareSheet: 280,
   designerLogoDraw: 2400,
   confirmSave: 650,
+  canvasReveal: 360,
+  canvasEdgeWait: 2000,
+  generationSweep: 1500,
+  thinkingDots: 480,
 } as const;
 
 const bodyFont = Platform.select({ ios: "PingFang SC", android: "sans-serif", default: "sans-serif" });
