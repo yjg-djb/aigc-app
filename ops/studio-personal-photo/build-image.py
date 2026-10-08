@@ -139,6 +139,7 @@ def build(folder, expected, receipt):
     require(after == PARENT, 'PHOTO_COMPAT_LIVE_IMAGE_CHANGED_DURING_BUILD')
     result = dict(status='photo-compat-image-built-not-deployed', image=identifier, parentImage=PARENT, runtime=runtime, proof=proof, imagesBuilt=1, servicesChanged=False, databaseWrites=0, mobileBuilds=0, paymentTested=False)
     with receipt.open('x', encoding='utf-8', newline='\n') as stream:
+        os.fchmod(stream.fileno(), 0o600)
         json.dump(result, stream, sort_keys=True); stream.write('\n'); stream.flush(); os.fsync(stream.fileno())
     return result
 

@@ -38,7 +38,7 @@ def load(name, raw, path):
 
 
 
-def read_image_receipt():
+def read_image_receipt(*, repair_expected=None):
     """Read the fixed root-owned build receipt through held directory descriptors.
 
     /var/tmp may be shared and sticky. This exception is confined to this
@@ -69,8 +69,15 @@ def read_image_receipt():
         fd = os.open('receipt.json', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=directory)
         descriptors.append(fd)
         before = os.fstat(fd)
-        require(stat.S_ISREG(before.st_mode) and before.st_uid == 0 and before.st_nlink == 1
-            and stat.S_IMODE(before.st_mode) == 0o600 and 0 < before.st_size <= 16384, 'PHOTO_COMPAT_RECEIPT_FILE_UNSAFE')
+        mode = stat.S_IMODE(before.st_mode)
+        if repair_expected is not None:
+            print(json.dumps(dict(status='photo-compat-receipt-metadata', regular=stat.S_ISREG(before.st_mode),
+                ownerUid=before.st_uid, mode=oct(mode), links=before.st_nlink, bytes=before.st_size)), flush=True)
+        require(stat.S_ISREG(before.st_mode), 'PHOTO_COMPAT_RECEIPT_NOT_REGULAR')
+        require(before.st_uid == 0, 'PHOTO_COMPAT_RECEIPT_OWNER_UNSAFE')
+        require(before.st_nlink == 1, 'PHOTO_COMPAT_RECEIPT_LINKS_UNSAFE')
+        require(mode == 0o600 or (repair_expected is not None and mode == 0o644), 'PHOTO_COMPAT_RECEIPT_MODE_UNSAFE')
+        require(0 < before.st_size <= 16384, 'PHOTO_COMPAT_RECEIPT_SIZE_UNSAFE')
         chunks, remaining = [], 16385
         while remaining:
             chunk = os.read(fd, remaining)
@@ -83,7 +90,20 @@ def read_image_receipt():
         for parent, name, opened, original in bindings:
             require(original == identity(os.fstat(opened))
                 == identity(os.stat(name, dir_fd=parent, follow_symlinks=False)), 'PHOTO_COMPAT_RECEIPT_PATH_CHANGED')
-        return json.loads(raw)
+        value = json.loads(raw)
+        if repair_expected is not None:
+            require(type(repair_expected) is dict and value == repair_expected, 'PHOTO_COMPAT_BUILD_RECEIPT_CHANGED')
+            # Only narrow the already pinned, root-owned receipt's permissions.
+            # Never modify an unexpected file or follow a substituted pathname.
+            if mode == 0o644: os.fchmod(fd, 0o600)
+            after = os.fstat(fd)
+            require(stat.S_IMODE(after.st_mode) == 0o600 and before.st_ino == after.st_ino
+                and before.st_dev == after.st_dev and before.st_uid == after.st_uid == 0
+                and before.st_size == after.st_size and after.st_nlink == 1
+                and after.st_mtime_ns == before.st_mtime_ns, 'PHOTO_COMPAT_RECEIPT_REPAIR_UNCONFIRMED')
+            print(json.dumps(dict(status='photo-compat-receipt-permissions-verified', previousMode=oct(mode),
+                mode='0o600', changed=mode == 0o644)), flush=True)
+        return value
     finally:
         for fd in reversed(descriptors): os.close(fd)
 

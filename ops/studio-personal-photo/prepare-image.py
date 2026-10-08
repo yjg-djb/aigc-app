@@ -84,6 +84,7 @@ mkdir -m 700 '{directory}'
 tar --extract --gzip --file '{archive}' --directory '{directory}' --no-same-owner --no-same-permissions
 cat > '{directory}/build.sh' <<'IDO_PHOTO_COMPAT_JOB'
 set -euo pipefail
+umask 077
 cd '{directory}'
 python3 -I -B build-image.py context {inputs_sha} '{directory}/receipt.json'
 IDO_PHOTO_COMPAT_JOB

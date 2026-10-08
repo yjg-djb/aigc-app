@@ -1,5 +1,10 @@
 """Linux fixture tests. Never run on the actual deployment host."""
+import ast
 import base64
+import gzip
+import inspect
+import io
+import tarfile
 import copy
 import importlib.util
 import json
@@ -206,13 +211,13 @@ class ReceiptTests(unittest.TestCase):
 
     def test_hardlink_fifo_empty_and_oversize_are_refused(self):
         link=self.folder/'linked.json';os.link(self.receipt,link)
-        with self.assertRaisesRegex(ValueError,'RECEIPT_FILE_UNSAFE'):RUN.read_image_receipt()
+        with self.assertRaisesRegex(ValueError,'RECEIPT_(LINKS|SIZE|NOT_REGULAR)'):RUN.read_image_receipt()
         link.unlink()
         for raw in (b'',b' '*16385):
             self.receipt.write_bytes(raw)
-            with self.assertRaisesRegex(ValueError,'RECEIPT_FILE_UNSAFE'):RUN.read_image_receipt()
+            with self.assertRaisesRegex(ValueError,'RECEIPT_(LINKS|SIZE|NOT_REGULAR)'):RUN.read_image_receipt()
         self.receipt.unlink();os.mkfifo(self.receipt,0o600)
-        with self.assertRaisesRegex(ValueError,'RECEIPT_FILE_UNSAFE'):RUN.read_image_receipt()
+        with self.assertRaisesRegex(ValueError,'RECEIPT_(LINKS|SIZE|NOT_REGULAR)'):RUN.read_image_receipt()
 
     def test_replaced_or_modified_receipt_and_replaced_parent_are_refused(self):
         original=self.receipt.read_bytes()
@@ -243,6 +248,70 @@ class ReceiptTests(unittest.TestCase):
         for _ in range(10):
             with self.assertRaises(json.JSONDecodeError):RUN.read_image_receipt()
         self.assertEqual(count(),baseline)
+
+    def test_only_exact_known_receipt_can_be_narrowed_to_private_mode(self):
+        self.receipt.chmod(0o644);before=self.receipt.read_bytes()
+        with self.assertRaisesRegex(ValueError,'RECEIPT_MODE_UNSAFE'):RUN.read_image_receipt()
+        self.assertEqual(RUN.read_image_receipt(repair_expected=self.value),self.value)
+        self.assertEqual(self.receipt.read_bytes(),before)
+        self.assertEqual(stat.S_IMODE(self.receipt.stat().st_mode),0o600)
+        self.assertEqual(RUN.read_image_receipt(),self.value)
+        self.assertEqual(RUN.read_image_receipt(repair_expected=self.value),self.value)
+
+    def test_normalization_refuses_unexpected_content_or_permissions_without_changes(self):
+        before=self.receipt.read_bytes()
+        self.receipt.chmod(0o644)
+        with self.assertRaisesRegex(ValueError,'BUILD_RECEIPT_CHANGED'):
+            RUN.read_image_receipt(repair_expected={**self.value,'image':'wrong'})
+        self.assertEqual(stat.S_IMODE(self.receipt.stat().st_mode),0o644)
+        for mode in (0o666,0o640,0o400,0o4600):
+            self.receipt.chmod(mode)
+            with self.assertRaisesRegex(ValueError,'RECEIPT_MODE_UNSAFE'):
+                RUN.read_image_receipt(repair_expected=self.value)
+            self.assertEqual(stat.S_IMODE(self.receipt.stat().st_mode),mode)
+        self.assertEqual(self.receipt.read_bytes(),before)
+
+    def test_real_receipt_writer_under_system_manager_and_private_umasks(self):
+        archive=ROOT/'deliverables/studio-personal-photo-20261008-v1/studio-personal-photo-server-20261008-v1.tar.gz'
+        with tarfile.open(fileobj=io.BytesIO(archive.read_bytes()),mode='r:gz') as tar:
+            original=tar.extractfile('build-image.py').read().decode()
+        fixed=(ROOT/'ops/studio-personal-photo/build-image.py').read_text()
+        for source,mask,wanted in ((original,0o022,0o644),(original,0o077,0o600),(fixed,0o022,0o600),(fixed,0o077,0o600)):
+            tree=ast.parse(source)
+            build=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='build')
+            writer=next(n for n in build.body if isinstance(n,ast.With) and ast.unparse(n.items[0].context_expr).startswith('receipt.open('))
+            receipt=self.folder/'writer.json'
+            previous=os.umask(mask)
+            try:exec(compile(ast.Module(body=[writer],type_ignores=[]),'<actual build receipt writer>','exec'),dict(receipt=receipt,result=self.value,os=os,json=json))
+            finally:os.umask(previous)
+            self.assertEqual(stat.S_IMODE(receipt.stat().st_mode),wanted)
+            self.assertEqual(json.loads(receipt.read_bytes()),self.value)
+            receipt.unlink()
+
+    def test_no_upload_repair_reuses_exact_v2_script_once(self):
+        repair=load(ROOT/'ops/studio-personal-photo/repair-receipt-template.py')
+        repair.SOURCE_COMMIT='c'*40
+        repair.READ_RECEIPT_SOURCE=inspect.getsource(RUN.read_image_receipt)
+        upload=Path('/home/ecs-user/studio-personal-photo-switch-20261008-v2.py.gz')
+        upload.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(ROOT/'deliverables/studio-personal-photo-20261008-v1'/upload.name,upload)
+        private=Path('/var/lib/ido-ai-deployment-'+D.ID);private.mkdir(mode=0o700,exist_ok=True)
+        folder=private/('ido-photo-compat-resume-'+'c'*12)
+        self.addCleanup(lambda:shutil.rmtree(folder) if folder.exists() else None)
+        self.receipt.chmod(0o644);calls=[]
+        def run(args,**kw):
+            calls.append(args)
+            if args[0]=='/usr/bin/systemctl':return types.SimpleNamespace(returncode=0,stdout=b'Result=exit-code\nExecMainStatus=1\nActiveState=failed\nSubState=failed\n')
+            self.assertEqual(args[0],'/usr/bin/systemd-run')
+            self.assertIn('--property=UMask=0077',args)
+            self.assertEqual((folder/'run.py').read_bytes(),gzip.decompress(upload.read_bytes()))
+            self.assertEqual(stat.S_IMODE(self.receipt.stat().st_mode),0o600)
+            return types.SimpleNamespace(returncode=0,stdout=b'')
+        with patch.object(repair.socket,'gethostname',lambda:'ido-staging-app-01'),patch.object(repair.subprocess,'run',run):
+            repair.main()
+            with self.assertRaises(FileExistsError):repair.main()
+        self.assertEqual(sum(a[0]=='/usr/bin/systemd-run' for a in calls),1)
+        self.assertEqual(stat.S_IMODE((folder/'run.py').stat().st_mode),0o400)
 
     def test_changed_receipt_cannot_reach_staging(self):
         self.value['image']='sha256:'+'0'*64

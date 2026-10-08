@@ -1,0 +1,27 @@
+{
+  "evidence": "user-provided-terminal-screenshots",
+  "observedDate": "2026-10-08",
+  "screenshots": [
+    "codex-clipboard-44ff58c1-f53e-47f9-add7-555689666f03.png",
+    "codex-clipboard-f5b95813-9362-4cf3-aa80-df66416aadb8.png"
+  ],
+  "unit": "ido-photo-compat-switch-cd5b136b2d8c.service",
+  "systemd": {
+    "Result": "exit-code",
+    "ExecMainStatus": 1,
+    "ActiveState": "failed",
+    "SubState": "failed"
+  },
+  "result": {
+    "status": "photo-compat-switch-failed",
+    "code": "PHOTO_COMPAT_RECEIPT_FILE_UNSAFE",
+    "automaticRetry": false,
+    "databaseRestore": false,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "inferredCause": "systemd transient build service does not inherit shell umask; original receipt writer under 022 produces 0644, strict reader requires 0600",
+  "remoteFileMetadataConfirmed": false,
+  "repairMustVerifyActualMetadataAndExactPinnedContent": true,
+  "servicesNotReachedByFailedEntry": true
+}
