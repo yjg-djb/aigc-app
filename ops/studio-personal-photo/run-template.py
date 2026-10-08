@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 BUNDLE = None
@@ -34,6 +35,57 @@ def load(name, raw, path):
     result.__file__ = str(path)
     exec(compile(raw, str(path), 'exec'), result.__dict__)
     return result
+
+
+
+def read_image_receipt():
+    """Read the fixed root-owned build receipt through held directory descriptors.
+
+    /var/tmp may be shared and sticky. This exception is confined to this
+    receipt reader; deployment and private-state directory rules stay strict.
+    """
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    descriptors, bindings = [], []
+    identity = lambda m: (m.st_dev, m.st_ino, m.st_mode, m.st_uid, m.st_gid)
+    try:
+        fd = os.open('/', directory_flags)
+        descriptors.append(fd)
+        root = os.fstat(fd)
+        require(root.st_uid == 0 and not root.st_mode & 0o022, 'PHOTO_COMPAT_RECEIPT_ROOT_UNSAFE')
+        for name in ('var', 'tmp', 'ido-photo-compat-image-3504cb7ebf04'):
+            parent = fd
+            fd = os.open(name, directory_flags, dir_fd=parent)
+            descriptors.append(fd)
+            meta = os.fstat(fd)
+            require(stat.S_ISDIR(meta.st_mode) and meta.st_uid == 0, 'PHOTO_COMPAT_RECEIPT_DIRECTORY_UNSAFE')
+            if name == 'tmp':
+                require(not meta.st_mode & 0o022 or bool(meta.st_mode & stat.S_ISVTX), 'PHOTO_COMPAT_RECEIPT_TMP_UNSAFE')
+            elif name == 'var':
+                require(not meta.st_mode & 0o022, 'PHOTO_COMPAT_RECEIPT_PARENT_UNSAFE')
+            else:
+                require(stat.S_IMODE(meta.st_mode) == 0o700, 'PHOTO_COMPAT_RECEIPT_JOB_UNSAFE')
+            bindings.append((parent, name, fd, identity(meta)))
+        directory = fd
+        fd = os.open('receipt.json', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=directory)
+        descriptors.append(fd)
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == 0 and before.st_nlink == 1
+            and stat.S_IMODE(before.st_mode) == 0o600 and 0 < before.st_size <= 16384, 'PHOTO_COMPAT_RECEIPT_FILE_UNSAFE')
+        chunks, remaining = [], 16385
+        while remaining:
+            chunk = os.read(fd, remaining)
+            if not chunk: break
+            chunks.append(chunk); remaining -= len(chunk)
+        raw = b''.join(chunks)
+        signature = lambda m: (*identity(m), m.st_nlink, m.st_size, m.st_mtime_ns, m.st_ctime_ns)
+        require(len(raw) == before.st_size and signature(before) == signature(os.fstat(fd))
+            == signature(os.stat('receipt.json', dir_fd=directory, follow_symlinks=False)), 'PHOTO_COMPAT_RECEIPT_CHANGED')
+        for parent, name, opened, original in bindings:
+            require(original == identity(os.fstat(opened))
+                == identity(os.stat(name, dir_fd=parent, follow_symlinks=False)), 'PHOTO_COMPAT_RECEIPT_PATH_CHANGED')
+        return json.loads(raw)
+    finally:
+        for fd in reversed(descriptors): os.close(fd)
 
 
 def stage(C, D, expected):
@@ -80,7 +132,7 @@ def main(action):
     D = load('photo-compat_derive', files['derive-runtime.py'], '/sealed-photo-compat/derive-runtime.py')
     C = load('photo-compat_common', files['deployment-common.py'], Path(D.BEFORE)/'operations/deployment-common.py')
     C.target()
-    receipt = json.loads(C.read(Path('/var/tmp/ido-photo-compat-image-3504cb7ebf04/receipt.json'), mode=0o600))
+    receipt = read_image_receipt()
     require(receipt == value['imageReceipt'], 'PHOTO_COMPAT_BUILD_RECEIPT_CHANGED')
     before = json.loads(C.read(Path(D.BEFORE)/'ai-deployment-manifest.json'))
     require(hashlib.sha256(C.read(Path(D.BEFORE)/'ai-deployment-manifest.json')).hexdigest() == D.PARENT)

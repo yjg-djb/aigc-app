@@ -1,4 +1,5 @@
 """Linux fixture tests. Never run on the actual deployment host."""
+import base64
 import copy
 import importlib.util
 import json
@@ -7,11 +8,13 @@ from pathlib import Path
 import pwd
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[2]
 PARENT=ROOT/'.tmp/studio-photo-switch-parent'
@@ -152,6 +155,112 @@ class LifecycleTests(unittest.TestCase):
             with self.subTest(field=field),self.assertRaises(ValueError):h.checkout_health()
 
 @unittest.skipUnless(sys.platform=='linux' and os.geteuid()==0,'requires disposable Linux container')
+class ReceiptTests(unittest.TestCase):
+    def setUp(self):
+        if not Path('/.dockerenv').is_file() or socket.gethostname().split('.')[0]=='ido-staging-app-01':
+            raise RuntimeError('REQUIRES_DISPOSABLE_CONTAINER')
+        self.folder=Path('/var/tmp/ido-photo-compat-image-3504cb7ebf04')
+        self.folder.mkdir(mode=0o700)
+        self.addCleanup(lambda:shutil.rmtree(self.folder))
+        self.receipt=self.folder/'receipt.json'
+        self.value=json.loads((ROOT/'ops/studio-personal-photo/observed-image-receipt.json').read_bytes())['result']
+        self.receipt.write_text(json.dumps(self.value));self.receipt.chmod(0o600)
+        self.assertEqual(stat.S_IMODE(Path('/var/tmp').stat().st_mode),0o1777)
+
+    def test_reproduces_old_failure_and_reads_exact_receipt_without_chmod(self):
+        common=load(PARENT/'operations/deployment-common.py')
+        with self.assertRaisesRegex(common.DeployError,'AI_DEPLOY_UNSAFE_DIRECTORY'):
+            common.read(self.receipt,mode=0o600)
+        before=Path('/var/tmp').stat()
+        self.assertEqual(RUN.read_image_receipt(),self.value)
+        self.assertEqual(Path('/var/tmp').stat().st_mode,before.st_mode)
+        self.assertEqual(self.receipt.stat().st_mode,stat.S_IFREG|0o600)
+
+    def test_shared_temp_requires_root_owner_and_sticky_bit(self):
+        for uid,mode in ((0,0o777),(1000,0o1777)):
+            with self.subTest(uid=uid,mode=mode):
+                try:
+                    os.chown('/var/tmp',uid,0);os.chmod('/var/tmp',mode)
+                    with self.assertRaisesRegex(ValueError,'RECEIPT_.*UNSAFE'):RUN.read_image_receipt()
+                finally:os.chown('/var/tmp',0,0);os.chmod('/var/tmp',0o1777)
+
+    def test_receipt_and_job_owner_and_mode_are_enforced(self):
+        for path,uid,mode in ((self.folder,1000,0o700),(self.folder,0,0o755),(self.receipt,1000,0o600),(self.receipt,0,0o644)):
+            original=path.stat()
+            with self.subTest(path=str(path),uid=uid,mode=mode):
+                try:
+                    os.chown(path,uid,0);path.chmod(mode)
+                    with self.assertRaisesRegex(ValueError,'RECEIPT_.*UNSAFE'):RUN.read_image_receipt()
+                finally:os.chown(path,original.st_uid,original.st_gid);path.chmod(stat.S_IMODE(original.st_mode))
+
+    def test_symlink_job_and_symlink_file_are_refused(self):
+        held=self.folder.with_name(self.folder.name+'-held')
+        self.folder.rename(held)
+        try:
+            self.folder.symlink_to(held,target_is_directory=True)
+            with self.assertRaises(OSError):RUN.read_image_receipt()
+        finally:self.folder.unlink();held.rename(self.folder)
+        target=self.folder/'held.json';self.receipt.rename(target)
+        self.receipt.symlink_to(target)
+        with self.assertRaises(OSError):RUN.read_image_receipt()
+
+    def test_hardlink_fifo_empty_and_oversize_are_refused(self):
+        link=self.folder/'linked.json';os.link(self.receipt,link)
+        with self.assertRaisesRegex(ValueError,'RECEIPT_FILE_UNSAFE'):RUN.read_image_receipt()
+        link.unlink()
+        for raw in (b'',b' '*16385):
+            self.receipt.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError,'RECEIPT_FILE_UNSAFE'):RUN.read_image_receipt()
+        self.receipt.unlink();os.mkfifo(self.receipt,0o600)
+        with self.assertRaisesRegex(ValueError,'RECEIPT_FILE_UNSAFE'):RUN.read_image_receipt()
+
+    def test_replaced_or_modified_receipt_and_replaced_parent_are_refused(self):
+        original=self.receipt.read_bytes()
+        for change in ('content','file','directory'):
+            real_read=os.read;changed=[];held=self.folder.with_name(self.folder.name+'-held')
+            def read(fd,n):
+                raw=real_read(fd,n)
+                if raw and not changed:
+                    changed.append(True)
+                    if change=='content':self.receipt.write_bytes(original+b' ')
+                    elif change=='file':
+                        replacement=self.folder/'replacement.json';replacement.write_bytes(original);replacement.chmod(0o600)
+                        os.replace(replacement,self.receipt)
+                    else:self.folder.rename(held);self.folder.mkdir(mode=0o700)
+                return raw
+            try:
+                with self.subTest(change=change),patch.object(RUN.os,'read',read),self.assertRaisesRegex(ValueError,'RECEIPT_(PATH_)?CHANGED'):
+                    RUN.read_image_receipt()
+            finally:
+                if held.exists():self.folder.rmdir();held.rename(self.folder)
+                self.receipt.write_bytes(original)
+
+    def test_bad_json_and_descriptor_cleanup(self):
+        count=lambda:len(list(Path('/proc/self/fd').iterdir()))
+        baseline=count()
+        for _ in range(10):self.assertEqual(RUN.read_image_receipt(),self.value)
+        self.receipt.write_bytes(b'not-json')
+        for _ in range(10):
+            with self.assertRaises(json.JSONDecodeError):RUN.read_image_receipt()
+        self.assertEqual(count(),baseline)
+
+    def test_changed_receipt_cannot_reach_staging(self):
+        self.value['image']='sha256:'+'0'*64
+        self.receipt.write_text(json.dumps(self.value))
+        value=dict(imageReceipt=json.loads((ROOT/'ops/studio-personal-photo/observed-image-receipt.json').read_bytes())['result'])
+        files={'derive-runtime.py':(ROOT/'ops/studio-personal-photo/derive-runtime.py').read_bytes(),
+            'deployment-common.py':old['operations/deployment-common.py']}
+        real_load=RUN.load
+        def load_fixture(name,raw,path):
+            m=real_load(name,raw,path)
+            if name=='photo-compat_common':m.target=lambda:None
+            return m
+        with patch.object(RUN,'payload',lambda:(value,files)),patch.object(RUN,'load',load_fixture),patch.object(RUN,'stage') as stage:
+            with self.assertRaisesRegex(ValueError,'BUILD_RECEIPT_CHANGED'):RUN.main('switch-photo-compat-service')
+            stage.assert_not_called()
+
+
+@unittest.skipUnless(sys.platform=='linux' and os.geteuid()==0,'requires disposable Linux container')
 class ActualCompositionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -203,6 +312,39 @@ class ActualCompositionTests(unittest.TestCase):
                 h.progress.fd,observed,h.lease,lambda got:got==want and h.reader.read()==want)
             self.assertEqual(result,want)
         self.assertEqual(h.reader.read()['revision'],52)
+        self.assertEqual(json.loads(self.C.read(self.C.PRIVATE/'progress.json',mode=0o600)),self.progress)
+
+    def test_entry_reads_real_temp_receipt_before_staging_and_host(self):
+        folder=Path('/var/tmp/ido-photo-compat-image-3504cb7ebf04');folder.mkdir(mode=0o700)
+        self.addCleanup(lambda:shutil.rmtree(folder))
+        receipt=json.loads((ROOT/'ops/studio-personal-photo/observed-image-receipt.json').read_bytes())['result']
+        p=folder/'receipt.json';p.write_text(json.dumps(receipt));p.chmod(0o600)
+        value=dict(imageReceipt=receipt,runtimeManifestSha256=D.sha(expected['ai-deployment-manifest.json']))
+        files={**sources,'derive-runtime.py':(ROOT/'ops/studio-personal-photo/derive-runtime.py').read_bytes(),
+            'deployment-common.py':old['operations/deployment-common.py'],
+            'switch.py':(ROOT/'ops/studio-personal-photo/switch.py').read_bytes(),
+            'build-image.py':(ROOT/'ops/studio-personal-photo/build-image.py').read_bytes()}
+        real_load=RUN.load;reached=[]
+        class ReachedVerifiedHost(Exception):pass
+        def load_fixture(name,raw,path):
+            if name=='photo-compat_common':return self.C
+            m=real_load(name,raw,path)
+            if name=='photo-compat_switch':
+                def host_class(*args):
+                    H=S.host_class(*args)
+                    def constructor():
+                        h=H()
+                        try:reached.append(h.verify_release_inputs())
+                        finally:h.close()
+                        raise ReachedVerifiedHost()
+                    return constructor
+                m.host_class=host_class
+            return m
+        self.state()
+        with patch.object(RUN,'payload',lambda:(value,files)),patch.object(RUN,'load',load_fixture):
+            with self.assertRaises(ReachedVerifiedHost):RUN.main('switch-photo-compat-service')
+        self.assertEqual(reached,[True])
+        self.assertFalse((self.C.PRIVATE/S.FOLDER).exists())
         self.assertEqual(json.loads(self.C.read(self.C.PRIVATE/'progress.json',mode=0o600)),self.progress)
 
     def test_public_directories_remain_traversable_under_private_umask(self):

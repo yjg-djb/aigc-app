@@ -74,13 +74,13 @@ def export(commit,old,destination):
     raw,expected,value=assemble(commit,old)
     packed=gzip.compress(raw,mtime=0)
     unit='ido-photo-compat-switch-'+commit[:12]
-    command=f'''# 上传 studio-personal-photo-switch-20261008-v1.py.gz 到 /home/ecs-user/。本段只执行一次。
+    command=f'''# 上传 studio-personal-photo-switch-20261008-v2.py.gz 到 /home/ecs-user/。本段只执行一次。
 # 会短暂停止并启动应用服务；校验失败时尝试恢复原版本。保留数据，不发起支付、不构建 APP。
 sudo -n python3 -I -B - <<'IDO_PHOTO_COMPAT_SWITCH'
 import gzip,hashlib,json,os,socket,stat,subprocess
 from pathlib import Path
 if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
-fd=os.open('/home/ecs-user/studio-personal-photo-switch-20261008-v1.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+fd=os.open('/home/ecs-user/studio-personal-photo-switch-20261008-v2.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
 try:
     meta=os.fstat(fd)
     if not stat.S_ISREG(meta.st_mode) or meta.st_size!={len(packed)}:raise SystemExit('STOP: incomplete upload')
@@ -112,8 +112,8 @@ sudo -n tail -n 15 /var/tmp/{unit}/progress.log
         runtimeManifestSha256=sha(expected['ai-deployment-manifest.json']),
         runtimeTemplateSha256=sha(expected['runtime/linux-runtime-template.json']),unit=unit,
         servicesChanged=False,remoteExecutionPending=True,mobileBuilds=0,paymentTested=False)
-    assets={'studio-personal-photo-switch-20261008-v1.py.gz':packed,'03切换本人照片兼容服务.txt':command.encode(),
-        '04查看切换结果.txt':progress.encode(),'switch-handoff.json':json.dumps(report,indent=2).encode()}
+    assets={'studio-personal-photo-switch-20261008-v2.py.gz':packed,'05修复后切换本人照片兼容服务.txt':command.encode(),
+        '06查看修复后切换结果.txt':progress.encode(),'switch-handoff-v2.json':json.dumps(report,indent=2).encode()}
     destination=Path(destination);destination.mkdir(parents=True,exist_ok=True)
     for n,b in assets.items():
         path=destination/n;require(not path.exists() or path.read_bytes()==b);path.write_bytes(b)

@@ -1,0 +1,31 @@
+{
+  "evidence": "user-provided-terminal-screenshots",
+  "observedDate": "2026-10-08",
+  "screenshots": [
+    "codex-clipboard-454f544c-784e-40bd-a0af-23800fc59f0e.png",
+    "codex-clipboard-20495dcd-fafb-41ba-abee-52536d630acc.png"
+  ],
+  "unit": "ido-photo-compat-switch-01fbbf8567ed.service",
+  "systemd": {
+    "Result": "exit-code",
+    "ExecMainStatus": 1,
+    "ActiveState": "failed",
+    "SubState": "failed"
+  },
+  "result": {
+    "status": "photo-compat-switch-failed",
+    "code": "AI_DEPLOY_UNSAFE_DIRECTORY",
+    "automaticRetry": false,
+    "databaseRestore": false,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "localReproduction": {
+    "cause": "strict deployment directory reader rejects sticky /var/tmp ancestor of root-owned build receipt",
+    "entrypoint": "C.read(build receipt)",
+    "beforeMaintenanceLease": true,
+    "beforeStaging": true,
+    "beforeServiceActions": true
+  },
+  "remoteStateDirectlyInspected": false
+}
