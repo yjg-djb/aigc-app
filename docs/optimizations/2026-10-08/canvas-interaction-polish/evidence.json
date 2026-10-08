@@ -1,0 +1,104 @@
+{
+  "status": "implemented-local-validation-passed-awaiting-native-device-validation",
+  "recordedAt": "2026-10-08T03:11:10.035713+00:00",
+  "sourceCommit": "6bd6ee2c3249a55f71dd7532240e23484d45542e",
+  "baselineCommit": "816e5f048",
+  "checkpoint": "checkpoint/create-studio-polish-20261008",
+  "requestedBehavior": [
+    "Show the contained photograph and its edge extensions together after decoding, with a matching neutral first frame and bottom transition.",
+    "Collapse image/IP tools downward on outside tap, focus, hardware back, or selecting a tool, retaining typed input.",
+    "Compact initial inspiration content; assistant response header contains designer name and consumption, with animated thinking text instead of a header spinner.",
+    "Keep creation and display checkmarks still. Use a centered indeterminate progress bar during authoritative pending work and blur-to-clear image reveal.",
+    "Replace the creation view icon with horizontal swiping across existing catalog photos or the generated task own design assets.",
+    "Move creation drafts to the lower-right canvas position.",
+    "Clip display card images to their container and overlay selection outlines without changing image layout."
+  ],
+  "checks": {
+    "mobileTypescript": "passed",
+    "pnpmCheckMobileGuardrails": "passed (architecture and staging build binding)",
+    "targetedEslint": {
+      "errors": 0,
+      "warnings": 2,
+      "warningRule": "react-refresh/only-export-components",
+      "files": [
+        "CreateConversation.tsx",
+        "CreateViewSwipe.tsx"
+      ]
+    },
+    "domRegression": {
+      "files": 18,
+      "passed": 219,
+      "failed": 0,
+      "skipped": 0,
+      "reportSha256": "5ec703a820ea972ad414dc7438015c62fd6b343954e1107edfa71b8ebd7fcf65"
+    },
+    "mobileContracts": {
+      "passed": 941,
+      "failed": 0,
+      "skipped": 0,
+      "reportSha256": "de1e4e6277c93b285b28b6a170482195c3dc8156657d83a75048943e9ae3b5cc"
+    },
+    "diffCheck": "passed",
+    "domVisualReview": {
+      "cases": 9,
+      "pageErrors": 0,
+      "overflowFailures": 0,
+      "coverage": [
+        "375px",
+        "430px",
+        "thinking",
+        "tools expanded",
+        "assistant reply",
+        "display cards",
+        "200% font"
+      ],
+      "screenshots": [
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/create-375.png",
+          "sha256": "da898a82763c072049589d5dd0aec147434a751b4505ffcf249d6ff7f28766df"
+        },
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/thinking.png",
+          "sha256": "199379c456c0306ccd36fcf481b1e0f43f813c23bf22e081e1748d888c3b2233"
+        },
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/tools.png",
+          "sha256": "aab1aa8673b86b1e71e642a34185fc1ffe0425c0c03ae9663e40250e60b60e7d"
+        },
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/reply.png",
+          "sha256": "feab1ae070ee639e620ec1a608f4fb5a2f68e90dc8406ba992521295d2983b7d"
+        },
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/studio.png",
+          "sha256": "1455b9ae42b3ff3bb68864216cef4485b862623c19efa5553c9b4f22903b3de3"
+        },
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/create-large.png",
+          "sha256": "c93da0ea39d4186964e96f801d97867e8f5b0a50edee81487f2188a45366ca0d"
+        },
+        {
+          "path": "docs/optimizations/2026-10-08/canvas-interaction-polish/studio-large.png",
+          "sha256": "a83ed1725549c89edf34ca5632348f9916fed5d8f548ab8e4d7cf5c63dc38321"
+        }
+      ]
+    }
+  },
+  "testMaintenance": "Updated three stale contracts from prior publication/materials integration: explicit draft/publish actions and material attachments; readable authority-refresh failure; the already-approved creation-materials native candidate whitelist. No implementation or capability approval changed for these assertions.",
+  "authorityAndPrivacy": "Progress is indeterminate and cannot confirm generation/save. Server task state and verified image readiness end feedback. Existing private preview grants, expiry and ownership fences remain in force.",
+  "errorRecovery": "Main image errors retain existing retry behavior. Failed or stalled decorative edge images log a diagnostic and use a cover fallback so a successfully decoded image does not remain hidden.",
+  "limitations": [
+    "DOM previews use a React Native style/animation boundary and local fixture data; they are layout evidence only, not iOS or Android acceptance evidence.",
+    "Native blur animation, swipe feel, reduce-motion behavior and image memory/performance still require the later authorized real-device build.",
+    "View switching uses real existing images only; a single image shows a notice instead of inventing a side/back view.",
+    "Cover-mode card thumbnails may crop the edges; the main canvas preserves the full photograph during normal operation."
+  ],
+  "nativeDependenciesChanged": false,
+  "expoConfigurationChanged": false,
+  "backendChanged": false,
+  "serverDeploymentPerformed": false,
+  "installationPackagesBuilt": 0,
+  "otaPublished": false,
+  "realDeviceVerified": false,
+  "existingInstalledAppUpdated": false
+}
