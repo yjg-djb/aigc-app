@@ -1,0 +1,139 @@
+"""Sealed photo-compat service-only entry. Export inserts authenticated public code."""
+import base64
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+BUNDLE = None
+BUNDLE_SHA = None
+SOURCE_COMMIT = None
+
+
+def require(ok, code='PHOTO_COMPAT_ENTRY_REFUSED'):
+    if ok is not True: raise ValueError(code)
+
+
+def payload():
+    raw = gzip.decompress(base64.b85decode(BUNDLE))
+    require(hashlib.sha256(raw).hexdigest() == BUNDLE_SHA)
+    value = json.loads(raw)
+    files = {n: base64.b64decode(b, validate=True) for n,b in value['files'].items()}
+    require(set(files) == set(value['pins']))
+    for n,b in files.items():
+        require(hashlib.sha256(b).hexdigest() == value['pins'][n])
+    return value, files
+
+
+def load(name, raw, path):
+    import types
+    result = types.ModuleType(name)
+    result.__file__ = str(path)
+    exec(compile(raw, str(path), 'exec'), result.__dict__)
+    return result
+
+
+def stage(C, D, expected):
+    import tempfile
+    destination = Path(D.AFTER)
+    C.directory(destination.parent)
+    if destination.exists() or destination.is_symlink():
+        C.directory(destination)
+        require(all(C.read(destination/n, mode=0o444) == b for n,b in expected.items()), 'PHOTO_COMPAT_DESTINATION_OCCUPIED')
+    else:
+        # No service points at the new directory until every file is fsynced.
+        temporary = Path(tempfile.mkdtemp(prefix='.photo-compat-direct-', dir=destination.parent))
+        os.chmod(temporary, 0o755)
+        for n,b in expected.items():
+            path = temporary/n
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+            # The entry uses private umask 077; public runtime directories must
+            # still be traversable by the service user. Only touch this new tree.
+            for directory in (path.parent, *path.parent.parents):
+                if directory == temporary: break
+                os.chmod(directory, 0o755)
+            C.write_new(path, b, 0o444)
+        (temporary/'admission').mkdir(mode=0o755)
+        os.chmod(temporary/'admission', 0o755)
+        C.fsync_directory(temporary)
+        require(not destination.exists() and not destination.is_symlink())
+        os.rename(temporary, destination)
+        C.fsync_directory(destination.parent)
+    actual = set()
+    for path in destination.rglob('*'):
+        require(not path.is_symlink(), 'PHOTO_COMPAT_STAGED_LINK')
+        if path.is_file(): actual.add(path.relative_to(destination).as_posix())
+    require(actual == set(expected), 'PHOTO_COMPAT_STAGED_EXTRA_FILE')
+    C.directory(destination/'admission')
+    require(list((destination/'admission').iterdir()) == [], 'PHOTO_COMPAT_NEW_GATE_NOT_CLOSED')
+
+
+def main(action):
+    require(action == 'switch-photo-compat-service', 'PHOTO_COMPAT_ACTION_REQUIRED')
+    import resource
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.umask(0o077)
+    value, files = payload()
+    D = load('photo-compat_derive', files['derive-runtime.py'], '/sealed-photo-compat/derive-runtime.py')
+    C = load('photo-compat_common', files['deployment-common.py'], Path(D.BEFORE)/'operations/deployment-common.py')
+    C.target()
+    receipt = json.loads(C.read(Path('/var/tmp/ido-photo-compat-image-3504cb7ebf04/receipt.json'), mode=0o600))
+    require(receipt == value['imageReceipt'], 'PHOTO_COMPAT_BUILD_RECEIPT_CHANGED')
+    before = json.loads(C.read(Path(D.BEFORE)/'ai-deployment-manifest.json'))
+    require(hashlib.sha256(C.read(Path(D.BEFORE)/'ai-deployment-manifest.json')).hexdigest() == D.PARENT)
+    require(before['files']['operations/deployment-common.py']['sha256'] == hashlib.sha256(files['deployment-common.py']).hexdigest())
+    # Hold the same shared maintenance lease during staging and the whole switch.
+    initial = C.read(C.PRIVATE/'progress.json', mode=0o600)
+    lease = C.Progress(json.loads(initial)['manifestSha256'])
+    try:
+        require(C.read(C.PRIVATE/'progress.json', mode=0o600) == initial)
+        expected = D.derive(lambda n: C.read(Path(D.BEFORE)/n))
+        require(D.sha(expected['ai-deployment-manifest.json']) == value['runtimeManifestSha256'])
+        stage(C,D,expected)
+    finally:
+        lease.close()
+    # Constructor takes a fresh lease and rechecks all staged/parent inputs;
+    # another operator winning this small gap causes preflight refusal.
+    S = load('photo-compat_switch', files['switch.py'], '/sealed-photo-compat/switch.py')
+    base = load('photo-compat_base', files['management/switch-management-login-runtime.py'], '/sealed-photo-compat/base.py')
+    B = load('photo-compat_image', files['build-image.py'], '/sealed-photo-compat/build-image.py')
+    tls = load('photo-compat_tls', files['designer-workspace/rollout-switch.py'], '/sealed-photo-compat/tls.py')
+    require(tls.STARTUP_TLS_PROGRAM.count('RESERVE = 1800') == 1)
+    tls_program = tls.STARTUP_TLS_PROGRAM.replace('RESERVE = 1800','RESERVE = 3600')
+
+    def image_check(common):
+        parent, successor = (common.inspect('image', n) for n in (D.OLD_IMAGE, D.IMAGE))
+        require(parent['Id'] == D.OLD_IMAGE and successor['Id'] == D.IMAGE)
+        B.verify_successor(parent, successor, value['imageInputs']['labels'])
+        for image, script, digest, proof in (
+            (D.OLD_IMAGE,'/app/verify-materials-image.mjs',B.PARENT_MANIFEST,value['parentProof']),
+            (D.IMAGE,'/app/verify-photo-compat-image.mjs',value['imageInputs']['sourceSha256'],value['imageProof'])):
+            raw = common.transient(['run','--rm','--pull=never','--network=none','--read-only',
+                '--cap-drop=ALL','--security-opt=no-new-privileges','--user=1000:1000',
+                '--memory=512m','--pids-limit=128','--label','io.ido.ai-maintenance-execution='+D.ID,
+                '--entrypoint=node',image,script,digest], image, timeout=120, limit=8192)
+            require(D.canonical(json.loads(raw)) == D.canonical(proof), 'PHOTO_COMPAT_IMAGE_PROOF_CHANGED')
+
+    host = S.host_class(base,D,expected,files,C,image_check,tls_program)()
+    try:
+        result = host.apply()
+        result['controllerCommit'] = SOURCE_COMMIT
+        print(json.dumps(result, sort_keys=True), flush=True)
+        return 0 if result['status'] == 'photo-compat-service-live' else 2
+    finally:
+        host.close()
+
+
+if __name__ == '__main__':
+    try:
+        require(len(sys.argv) == 2, 'PHOTO_COMPAT_ARGUMENTS')
+        sys.exit(main(sys.argv[1]))
+    except Exception as error:
+        value = str(error)
+        safe = value if re.fullmatch('[A-Z0-9_]{1,100}', value) else type(error).__name__
+        print(json.dumps(dict(status='photo-compat-switch-failed', code=safe,
+            automaticRetry=False, databaseRestore=False, mobileBuilds=0, paymentTested=False)), flush=True)
+        sys.exit(1)

@@ -21,3 +21,15 @@
 `prepare-image.py <commit> <destination>` 仅从提交导出，交付摘要在 `image-handoff.json`。服务器 `build-image.py` 验证现有运行目录所有公共文件、父镜像、完整来源；在 `--network=none` 中构建/验证，镜像测试容器不挂载在线数据或密钥。生成的回执以 `photo-compat-image-built-not-deployed` 为成功，不意味着已切换。
 
 此阶段不停止/重启任何在线服务，不修改数据库，不检查/处理订单，不重导模特。服务器镜像摘要只有实际构建后才能确认；收到回执后再准备绑定该摘要的服务切换流程。准备失败时保留线上旧镜像，先看回执，不盲目重跑。源代码回退用 reviewed revert，保留其他工作；后续服务切换仍需明确旧镜像和旧 runtime 恢复，Git 本身不能回退线上状态。
+
+## 镜像回执及服务切换（2026-10-08）
+
+用户终端截图确认镜像构建成功：`sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9`，状态 `photo-compat-image-built-not-deployed`，服务未切换、数据库写入 0。完整观察记录在 `observed-image-receipt.json`，为用户提供的终端证据，不是本机直接访问服务器。
+
+切换基线 `6c5595b874eae462325f2157deb7666df7304b75`，检查点 `checkpoint/studio-personal-photo-switch-20261008`。新的切换操作只更换 API 镜像和受管理的 runtime 路径；其他服务镜像、环境开关、挂载、数据卷、89 个公共文件的业务内容保持继承。将与 `/var/tmp/ido-photo-compat-image-3504cb7ebf04/receipt.json` 重新核对，分别离线验证父/新镜像，确认当前素材服务完成记录及 readiness 后才关入口。
+
+本机无网络的一次性 Linux 容器验证 16 项、0 跳过：完整父文件篡改拒绝、只改镜像/路径、真实服务用户 release 读取、状态向前/向后转换、锁争用、权限、部分 unit 切换恢复、成功/重复/忙碌/启动失败/健康失败/恢复失败/超时分支。额外复现入口 umask 077，显式设置新公共目录 0755，避免服务用户无法遍历。未连接线上数据或 Docker socket。
+
+切换沿用维护锁和有限时间窗口；关闭入口后再检查空闲，前向启动一次，失败最多恢复旧服务一次。若恢复也失败，保持入口关闭并报告 recovery-required。没有 schema 安装、数据库恢复、订单作废、支付/审核/生成调用或新安装包构建。存在真实在途任务时先停止切换，不隐式清理业务。
+
+服务切换完成以 `photo-compat-service-live` 为准；`photo-compat-restored-old` 表示恢复原服务，不能当作更新完成。用户尚未执行本次切换，APP 真机及新包仍未验收。源回退采用 reviewed revert；服务器回退使用这两个固定 runtime 及镜像的恢复路径，不依赖 Git 重置。

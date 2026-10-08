@@ -1,0 +1,44 @@
+{
+  "evidence": "user-provided-terminal-screenshots",
+  "observedDate": "2026-10-08",
+  "screenshots": [
+    "codex-clipboard-c4cbf34e-e834-4bab-be90-6a038cd8ec9e.png",
+    "codex-clipboard-49a8aabb-95c0-4bfa-99b8-8fd698b3b58c.png"
+  ],
+  "result": {
+    "status": "photo-compat-image-built-not-deployed",
+    "image": "sha256:b6d7467e266a422397a23c32d677cac2c14c99b35df47547d015938ce62ea4f9",
+    "parentImage": "sha256:432fbffe7d5fa16ceda838f61edb40d68abed8cf2549006b8395c9b50dcbcdf1",
+    "runtime": {
+      "directory": "/srv/ido-mobile-candidate-v1/publication-materials-20261008-v1",
+      "manifestSha256": "1c77bb85927efd474df273f679385e8b5844198a1c3ce588a7807527f9df6ae9",
+      "templateSha256": "6c122b6040b8f37fa486a658d0a109495b1614b9250458dc23431b5029bde04c",
+      "verifiedFiles": 89
+    },
+    "proof": {
+      "status": "photo-compat-image-source-verified",
+      "sourceCommit": "3504cb7ebf0417153da4daab386bfe8977ac20a6",
+      "contract": "commerce-checkout-v2",
+      "bootstrap": {
+        "moduleGraph": true,
+        "httpStartup": true,
+        "gracefulShutdown": true,
+        "profile": "isolated-development",
+        "externalNetwork": false,
+        "database": false,
+        "payment": false
+      },
+      "serverFiles": 545,
+      "patchedServerFiles": 1,
+      "schemaChanges": 0,
+      "resolverSourceVerified": true,
+      "databaseWrites": 0,
+      "paymentCalled": false
+    },
+    "imagesBuilt": 1,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  }
+}
