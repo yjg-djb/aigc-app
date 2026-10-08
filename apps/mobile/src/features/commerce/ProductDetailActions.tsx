@@ -11,10 +11,10 @@ const utilityAssets = {
   cart: require("../../../assets/product-detail-actions/cart.png"),
 };
 
-export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved = false, favoriteBusy = false }: {
-  onBack: () => void; onShare: () => void; onFavorite?: () => void; saved?: boolean; favoriteBusy?: boolean;
+export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved = false, favoriteBusy = false, solid = false }: {
+  onBack: () => void; onShare: () => void; onFavorite?: () => void; saved?: boolean; favoriteBusy?: boolean; solid?: boolean;
 }) {
-  return <View pointerEvents="box-none" style={styles.header}>
+  return <View pointerEvents="box-none" style={[styles.header, solid && styles.headerSolid]}>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
     <View testID="product-header-actions" style={styles.headerActions}>
       {onFavorite ? <Pressable accessibilityRole="button" accessibilityLabel={saved ? copy.saved : copy.favorite}
@@ -22,7 +22,7 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
         style={({ pressed }) => [styles.headerButton, (pressed || favoriteBusy) && styles.pressed]}>
         {saved ? <FigmaIcon name="star" size={24} color={colors.teal} /> : <Image accessible={false} source={utilityAssets.favorite} resizeMode="contain" style={styles.favoriteIcon} />}
       </Pressable> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="share" size={24} color={colors.ink} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="forward" size={24} color={colors.ink} /></Pressable>
     </View>
   </View>;
 }
@@ -53,6 +53,7 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
 
 const styles = StyleSheet.create({
   header: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: spacing.md, flexDirection: "row", justifyContent: "space-between" },
+  headerSolid: { backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   headerActions: { flexDirection: "row", gap: spacing.xs },
   favoriteIcon: { width: 24, height: 24, tintColor: colors.ink },

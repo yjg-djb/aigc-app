@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const sharp = createRequire(import.meta.url)("sharp");
 const root = new URL("../assets/control-outline/", import.meta.url);
 await mkdir(root, { recursive: true });
-const names = ["x", "message-circle", "layers", "check", "sliders-horizontal", "eye", "user-round", "share-2", "wand-sparkles", "send", "search", "trash-2", "chevron-left", "credit-card", "package", "truck", "message-square", "rotate-ccw", "mic", "image", "puzzle", "file-pen-line"];
+const names = ["forward", "file-text", "shield-check", "x", "message-circle", "layers", "check", "sliders-horizontal", "eye", "user-round", "share-2", "wand-sparkles", "send", "search", "trash-2", "chevron-left", "credit-card", "package", "truck", "message-square", "rotate-ccw", "mic", "image", "puzzle", "file-pen-line"];
 for (const name of names) {
   const { __iconNode } = await import(`../../../node_modules/lucide-react/dist/esm/icons/${name}.js`);
   const paths = __iconNode.map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).filter(([k]) => k !== "key").map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");

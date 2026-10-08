@@ -25,3 +25,10 @@ it("handles missing description without inventing a delivery estimate", () => {
     commerce: { deliveryDays: { minimum: 0, maximum: 0 }, shipping: { method: "标准配送", fee: 0 }, afterSalesSummary: "" } });
   expect(result.description).toBe(""); expect(result.services).toEqual([{ label: "配送", value: "标准配送 · 包邮" }]);
 });
+
+it("does not turn absent fulfillment metadata into a free-shipping promise", () => {
+  const result = productDetailPresentation({ product: { description: null },
+    commerce: { deliveryDays: { minimum: 0, maximum: 0 }, shipping: { method: "  ", fee: 0 }, afterSalesSummary: "" } });
+  expect(result.delivery).toBeNull(); expect(result.shipping).toBeNull(); expect(result.service).toBeNull();
+  expect(result.services).toEqual([]);
+});

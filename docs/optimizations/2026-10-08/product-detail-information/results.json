@@ -1,0 +1,173 @@
+{
+  "records": [
+    {
+      "name": "375",
+      "hero": {
+        "x": 0,
+        "y": 0,
+        "width": 375,
+        "height": 375
+      },
+      "rail": {
+        "x": 0,
+        "y": 375,
+        "width": 375,
+        "height": 80
+      },
+      "summary": {
+        "x": 0,
+        "y": 455,
+        "width": 375,
+        "height": 118
+      },
+      "confirm": {
+        "x": 16,
+        "y": 752,
+        "width": 343,
+        "height": 44
+      },
+      "overflow": false
+    },
+    {
+      "name": "430",
+      "hero": {
+        "x": 0,
+        "y": 0,
+        "width": 430,
+        "height": 430
+      },
+      "rail": {
+        "x": 0,
+        "y": 430,
+        "width": 430,
+        "height": 80
+      },
+      "summary": {
+        "x": 0,
+        "y": 510,
+        "width": 430,
+        "height": 118
+      },
+      "confirm": {
+        "x": 16,
+        "y": 872,
+        "width": 398,
+        "height": 44
+      },
+      "overflow": false
+    },
+    {
+      "name": "large",
+      "hero": {
+        "x": 0,
+        "y": 0,
+        "width": 375,
+        "height": 375
+      },
+      "rail": {
+        "x": 0,
+        "y": 375,
+        "width": 375,
+        "height": 112
+      },
+      "summary": {
+        "x": 0,
+        "y": 487,
+        "width": 375,
+        "height": 236
+      },
+      "confirm": {
+        "x": 16,
+        "y": 591,
+        "width": 343,
+        "height": 60
+      },
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "hero": {
+        "x": 0,
+        "y": 0,
+        "width": 812,
+        "height": 812
+      },
+      "rail": {
+        "x": 0,
+        "y": 812,
+        "width": 812,
+        "height": 80
+      },
+      "summary": {
+        "x": 0,
+        "y": 892,
+        "width": 812,
+        "height": 118
+      },
+      "confirm": {
+        "x": 122,
+        "y": 315,
+        "width": 568,
+        "height": 44
+      },
+      "overflow": false
+    },
+    {
+      "name": "empty",
+      "hero": {
+        "x": 0,
+        "y": 0,
+        "width": 375,
+        "height": 375
+      },
+      "rail": {
+        "x": 0,
+        "y": 375,
+        "width": 375,
+        "height": 80
+      },
+      "summary": {
+        "x": 0,
+        "y": 455,
+        "width": 375,
+        "height": 118
+      },
+      "confirm": {
+        "x": 16,
+        "y": 752,
+        "width": 343,
+        "height": 44
+      },
+      "overflow": false
+    },
+    {
+      "name": "shirt",
+      "hero": {
+        "x": 0,
+        "y": 0,
+        "width": 430,
+        "height": 430
+      },
+      "rail": {
+        "x": 0,
+        "y": 430,
+        "width": 430,
+        "height": 80
+      },
+      "summary": {
+        "x": 0,
+        "y": 510,
+        "width": 430,
+        "height": 118
+      },
+      "confirm": {
+        "x": 16,
+        "y": 872,
+        "width": 398,
+        "height": 44
+      },
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

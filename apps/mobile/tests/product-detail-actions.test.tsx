@@ -100,3 +100,16 @@ it("failed add remains retryable on the specification sheet", async () => {
   await waitFor(() => expect(boundary.add).toHaveBeenCalledOnce());
   expect(view.getByText("选择规格")).toBeDefined(); expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
 });
+
+it("shows authoritative information and honest empty reviews without a duplicate specification entry", () => {
+  const view = render(<PublicProductDetailScreen productId="product-A" {...callbacks()} />);
+  const information = within(view.getByTestId("product-detail-information"));
+  for (const text of ["商品信息", "长裤", "支持个性定制", "物流与交付", "预计 7–14 天", "标准配送 · 包邮", "服务政策", "按订单售后政策"]) {
+    expect(information.getByText(text)).toBeDefined();
+  }
+  expect(view.getByText("暂无买家评价")).toBeDefined();
+  expect(view.queryByRole("button", { name: "选择商品规格" })).toBeNull();
+  expect(view.queryByText(/100%|次日达|7天无理由/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "立即购买", exact: true }));
+  expect(view.getByText("选择规格")).toBeDefined();
+});

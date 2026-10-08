@@ -28,10 +28,10 @@ export function ProductVariantRail({ items, selectedKey, disabled, hasMore, onPr
   </View>;
 }
 const styles = StyleSheet.create({
-  rail: { marginHorizontal: -spacing.md, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.surface },
+  rail: { paddingVertical: spacing.sm, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.softFill },
   list: { flex: 1, minWidth: 0 }, content: { paddingLeft: spacing.md, gap: spacing.xs },
   option: { borderWidth: 2, borderColor: colors.line, borderRadius: radii.sm, padding: spacing.xxs, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  selected: { borderColor: colors.ink }, image: { width: 48, height: 48, borderRadius: radii.xs, overflow: "hidden", backgroundColor: colors.softFill },
+  selected: { borderColor: colors.ink, backgroundColor: colors.surface }, image: { width: 48, height: 48, borderRadius: radii.xs, overflow: "hidden", backgroundColor: colors.softFill },
   placeholder: { alignItems: "center", justifyContent: "center" }, text: { flex: 1, minWidth: 0 },
   label: { ...typography.small, color: colors.ink }, empty: { ...typography.utility, color: colors.muted, textAlign: "center" },
   all: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, paddingHorizontal: spacing.xs, flexDirection: "row", gap: spacing.xxs, alignItems: "center", justifyContent: "center" },

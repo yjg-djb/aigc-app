@@ -6,16 +6,16 @@ import type { DirectPurchaseSelection } from "../../shared/commerce/directPurcha
 import { selectDirectPurchase } from "../../shared/commerce/directPurchase.ts";
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
-import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
-import { AppIcon } from "../../shared/ui/AppIcon";
 import { AppModal } from "../../shared/ui/AppModal";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { ProductDetailActions, ProductDetailHeaderActions } from "../commerce/ProductDetailActions";
 import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen";
 import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
-import { SectionHeading } from "../../shared/ui/Primitives.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
+import { ProductDetailInformation } from "./ProductDetailInformation";
 import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
@@ -109,6 +109,7 @@ function ProductDetailContent({
   readonly onOpenProduct?: (productId: string) => void;
 }) {
   const [specificationsOpen, setSpecificationsOpen] = useState(false);
+  const [headerSolid, setHeaderSolid] = useState(false);
   const [purchaseMode, setPurchaseMode] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
   const [storeVisible, setStoreVisible] = useState(false);
@@ -119,14 +120,13 @@ function ProductDetailContent({
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
   const selected = productCart.selectedVariant;
   const variants = useProductVariantPresentation(product.variants, selected, productCart.selectVariant, variantLocked);
-  const remainingAttributes = variants.model.axes.filter(axis => variants.choices[axis.key] === undefined).map(axis => axis.label).join("、");
-  const specificationSummary = selected ? Object.values(selected.attributes).join(" · ") || selected.name
-    : product.variants.length ? [variants.label, productVariantCopy.chooseRemaining(remainingAttributes || productVariantCopy.style)].filter(Boolean).join(" · ") : copy.standardVariant;
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
   const openSpecifications = (purchase: boolean) => { setPurchaseMode(purchase); setSpecificationsOpen(true); };
   return <>
     <FlatList<PublicProductReview>
       contentContainerStyle={styles.content}
+      scrollEventThrottle={16}
+      onScroll={event => setHeaderSolid(event.nativeEvent.contentOffset.y > spacing.md)}
       data={detail.reviews.items}
       keyExtractor={review => review.id}
       ListHeaderComponent={<>
@@ -134,16 +134,13 @@ function ProductDetailContent({
           <ProductVariantRail items={variants.previews} selectedKey={variants.previewKey} disabled={variantLocked} hasMore={Boolean(detail.variants.nextCursor) || detail.variants.capped}
             onPreview={variants.preview} onAll={() => openSpecifications(false)} />
         </ProductDetailOverview>
-        <Pressable accessibilityRole="button" accessibilityLabel="选择商品规格" onPress={() => openSpecifications(false)} style={styles.specificationEntry}>
-          <Text style={styles.metaLabel}>{copy.specifications}</Text><Text style={styles.specificationValue}>{specificationSummary}</Text>
-          <AppIcon name="chevron-right" color={colors.muted} size={18} />
-        </Pressable>
+        <ProductDetailInformation detail={detail} />
         <ReviewSectionHeader detail={detail} />
       </>}
       renderItem={({item}) => <ProductReviewRow review={item} />}
       ListFooterComponent={<ReviewPagination capped={detail.reviews.capped} count={detail.reviews.items.length} failure={reviewPageFailure} loading={loadingMoreReviews} maxLoaded={maxLoadedReviews} nextCursor={detail.reviews.nextCursor} onLoadMore={onLoadMoreReviews} onRestart={onRefresh} />}
     />
-    <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={favorite.toggle} saved={favorite.saved} favoriteBusy={favorite.busy} />
+    <ProductDetailHeaderActions solid={headerSolid} onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={favorite.toggle} saved={favorite.saved} favoriteBusy={favorite.busy} />
     {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
@@ -169,28 +166,31 @@ export function ProductDetailOverview({ detail, preview, selectedPrice, children
   const presentation = productDetailPresentation(detail);
   const imageUrl = preview ? preview.imageUrl : product.coverUrl;
   return <>
-    <View testID="product-detail-hero" style={styles.hero}>
-      {imageUrl
-        ? <RemoteImage uri={imageUrl} label={preview?.label || `${product.name}商品图`} style={styles.heroImage} />
-        : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>{preview ? productVariantCopy.noImage : "商品图片待补充"}</Text></View>}
+    <View testID="product-detail-media" style={styles.mediaGroup}>
+      <View testID="product-detail-hero" style={styles.hero}>
+        {imageUrl
+          ? <RemoteImage uri={imageUrl} label={preview?.label || `${product.name}商品图`} style={styles.heroImage} />
+          : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>{preview ? productVariantCopy.noImage : "商品图片待补充"}</Text></View>}
 
+      </View>
+      {children}
     </View>
-    {children}
-    <View style={styles.summaryCard}>
+    <View testID="product-detail-summary" style={styles.summaryCard}>
       <Text style={styles.productPrice}>{formatAmount(selectedPrice ?? product.basePrice, product.currency)}</Text>
       <Text accessibilityRole="header" style={styles.productName}>{product.name}</Text>
       {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
     </View>
-    {presentation.services.length ? <View style={styles.sectionCard}>
-      {presentation.services.map(service => <Meta key={service.label} {...service} />)}
-    </View> : null}
   </>;
 }
 
 function ReviewSectionHeader({ detail }: { readonly detail: PublicProductDetailPageView }) {
-  if (!detail.reviews.total) return null;
-  return <View style={styles.reviewSectionHeader}>
-    <SectionHeading title="用户评价" action={detail.reviews.total ? `${detail.reviews.total} 条` : "暂无评价"} />
+  return <View style={[styles.reviewSectionHeader, !detail.reviews.total && styles.emptyReviewSection]}>
+    <View style={styles.reviewHeading}>
+      <OutlineIcon name="review" size={20} color={colors.muted} />
+      <Text accessibilityRole="header" style={styles.reviewTitle}>{copy.buyerReviews}</Text>
+      {detail.reviews.total > 0 ? <Text style={styles.reviewCount}>{copy.reviewCount(detail.reviews.total)}</Text> : null}
+    </View>
+    {!detail.reviews.total ? <Text style={styles.emptyCopy}>{copy.noReviews}</Text> : null}
   </View>;
 }
 
@@ -276,17 +276,11 @@ function formatAmount(amount: number, currency: string): string {
 }
 
 
-function Meta({ label, value }: { readonly label: string; readonly value: string }) {
-  return <View style={styles.metaRow}><Text style={styles.metaLabel}>{label}</Text><Text style={styles.metaValue}>{value}</Text></View>;
-}
-
 const styles = StyleSheet.create({
   favoriteFeedback: { minHeight: touchTargets.minimum, backgroundColor: colors.roseSoft },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   noticeBody: { ...typography.body, color: colors.muted, padding: spacing.lg },
-  specificationEntry: { minHeight: 56, padding: spacing.md, gap: spacing.sm, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
-  specificationValue: { ...typography.body, color: colors.ink, flex: 1 },
   pressed: { opacity: 0.72 },
   stateRoot: { flex: 1, paddingHorizontal: spacing.xl, alignItems: "center", justifyContent: "center" },
   stateMark: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
@@ -295,43 +289,30 @@ const styles = StyleSheet.create({
   stateBody: { ...typography.body, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
   retryButton: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   retryButtonText: { ...typography.label, color: colors.inverse },
-  hero: { aspectRatio: 1, marginHorizontal: -spacing.md, overflow: "hidden", backgroundColor: colors.softFill },
+  mediaGroup: { marginHorizontal: -spacing.md, backgroundColor: colors.softFill },
+  hero: { aspectRatio: 1, overflow: "hidden", backgroundColor: colors.softFill },
   heroImage: { width: "100%", height: "100%" },
   heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   heroPlaceholderText: { ...typography.display, color: colors.quiet },
   heroPlaceholderMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
-  heroBadge: { position: "absolute", left: spacing.md, top: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.darkGlass },
-  heroBadgeText: { ...typography.label, color: colors.inverse },
   summaryCard: { padding: spacing.md, marginHorizontal: -spacing.md, backgroundColor: colors.surface, gap: spacing.xs },
-  presentationMeta: { ...typography.utility, color: colors.muted, marginBottom: spacing.xs },
-  summaryTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  summaryCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { ...typography.small, color: colors.muted },
-  productName: { ...typography.title, color: colors.ink, marginTop: spacing.xxs },
-  price: { ...typography.heading, color: colors.ink },
-  productPrice: { ...typography.display, color: colors.ink },
+  productName: { ...typography.heading, color: colors.ink },
+  productPrice: { ...typography.title, color: colors.ink },
   description: { ...typography.body, color: colors.muted },
-  factRow: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },
-  fact: { flex: 1, paddingVertical: spacing.xs },
-  factLabel: { ...typography.small, color: colors.muted },
-  factValue: { ...typography.label, color: colors.ink, marginTop: spacing.xxs },
-  sectionCard: { marginTop: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xxs, borderRadius: radii.md, backgroundColor: colors.surface },
-  variantSectionHeader: { marginTop: spacing.md, padding: spacing.md, paddingBottom: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
-  sectionHint: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
-  variantRow: { paddingHorizontal: spacing.md, paddingBottom: spacing.xs, backgroundColor: colors.surface },
   variantPagination: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg, backgroundColor: colors.surface },
-  reviewSectionHeader: { marginTop: spacing.md, padding: spacing.md, paddingBottom: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
+  reviewSectionHeader: { marginTop: spacing.sm, marginHorizontal: -spacing.md, padding: spacing.md, paddingBottom: spacing.sm, backgroundColor: colors.surface },
+  reviewHeading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  reviewTitle: { ...typography.heading, color: colors.ink, flexShrink: 1 },
+  reviewCount: { ...typography.small, color: colors.muted },
+  emptyReviewSection: { paddingBottom: spacing.md },
   emptyCopy: { ...typography.body, color: colors.muted, marginTop: spacing.sm },
-  metaRow: { minHeight: touchTargets.minimum, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  metaLabel: { ...typography.body, color: colors.muted, minWidth: 44, flexShrink: 0 },
-  metaValue: { ...typography.body, color: colors.secondaryInk, flex: 1 },
-  review: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, backgroundColor: colors.surface },
+  review: { marginHorizontal: -spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, backgroundColor: colors.surface },
   reviewTop: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
-  reviewName: { ...typography.label, color: colors.ink },
+  reviewName: { ...typography.label, color: colors.ink, flex: 1 },
   reviewRating: { ...typography.small, color: colors.warning },
   reviewBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
   reviewDate: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
-  reviewPagination: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg, backgroundColor: colors.surface },
+  reviewPagination: { marginHorizontal: -spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, backgroundColor: colors.surface },
   paginationStatus: { ...typography.small, color: colors.muted },
   paginationFailure: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.roseSoft },
   paginationFailureTitle: { ...typography.label, color: colors.rose },
@@ -341,7 +322,4 @@ const styles = StyleSheet.create({
   paginationButtonText: { ...typography.label, color: colors.inverse },
   restartButton: { minHeight: touchTargets.minimum, marginTop: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   restartButtonText: { ...typography.label, color: colors.secondaryInk },
-  readOnlyCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
-  readOnlyTitle: { ...typography.heading, color: colors.info },
-  readOnlyBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
 });

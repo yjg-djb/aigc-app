@@ -15,11 +15,17 @@ export function productDetailPresentation(detail: ProductSummary) {
   const { deliveryDays, shipping, afterSalesSummary } = detail.commerce;
   const services: { label: string; value: string }[] = [];
   if (deliveryDays.maximum > 0) services.push({ label: copy.delivery, value: copy.deliveryDays(deliveryDays.minimum, deliveryDays.maximum) });
-  if (!operationalCopy.test(shipping.method)) {
+  if (shipping.method.trim() && !operationalCopy.test(shipping.method)) {
     const fee = shipping.fee > 0 ? copy.shippingFee(`¥${shipping.fee.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`) : copy.freeShipping;
     services.push({ label: copy.shipping, value: [shipping.method, fee].filter(Boolean).join(" · ") });
   }
   const afterSales = customerCopy(afterSalesSummary);
   if (afterSales) services.push({ label: copy.service, value: afterSales });
-  return { description: customerCopy(detail.product.description), services };
+  return {
+    description: customerCopy(detail.product.description),
+    services,
+    delivery: services.find(row => row.label === copy.delivery)?.value ?? null,
+    shipping: services.find(row => row.label === copy.shipping)?.value ?? null,
+    service: afterSales || null,
+  };
 }
