@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "3504cb7ebf0417153da4daab386bfe8977ac20a6",
+  "archiveSha256": "99a7af982df24895669a4b7cda0b617ef988312d90eb2e873c08e0506ea13a38",
+  "archiveBytes": 41007,
+  "inputSha256": "5838294bc09e4b545bdc755b15e3791f68d96eedc0f3f8ebec020236bd290eed",
+  "parentImage": "sha256:432fbffe7d5fa16ceda838f61edb40d68abed8cf2549006b8395c9b50dcbcdf1",
+  "patches": [
+    "server/candidates/agent-app-resources.ts"
+  ],
+  "unit": "ido-photo-compat-image-3504cb7ebf04",
+  "receipt": "/var/tmp/ido-photo-compat-image-3504cb7ebf04/receipt.json",
+  "serverExecuted": false,
+  "serverDeploymentPending": true,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

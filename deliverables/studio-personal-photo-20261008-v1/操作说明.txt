@@ -1,0 +1,11 @@
+4 个系统模特已导入成功，不要重复导入。
+
+下一步：只准备“上传本人”的服务端兼容镜像，尚不切换服务。
+
+1. 把 studio-personal-photo-server-20261008-v1.tar.gz 作为文件上传至 ido-staging-app-01 的 /home/ecs-user/。
+2. 打开 01-准备服务器镜像.txt，整段复制到该服务器终端，执行一次。
+3. 用 02-查看准备结果.txt 中两条命令查看结果；若 active/running，稍后只重复查看命令。
+4. 看到 photo-compat-image-built-not-deployed，把结果截图发回，用其中 image 摘要准备后续切换。
+
+这一步不停止在线服务、不修改数据库、不处理订单、不扣用户积分、不构建 APP。
+如显示 preparation-failed，发送结果定位，不重复执行准备命令。

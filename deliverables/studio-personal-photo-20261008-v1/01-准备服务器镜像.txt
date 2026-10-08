@@ -1,0 +1,21 @@
+# 将 studio-personal-photo-server-20261008-v1.tar.gz 作为文件上传到 /home/ecs-user/，然后整段复制执行一次。
+# 只准备和验证服务器镜像，不切换服务、不修改数据库、不构建 APP。
+sudo -n bash <<'IDO_PHOTO_COMPAT_IMAGE'
+set -euo pipefail
+umask 077
+test "$(hostname -s)" = 'ido-staging-app-01'
+test -f '/home/ecs-user/studio-personal-photo-server-20261008-v1.tar.gz'
+test ! -L '/home/ecs-user/studio-personal-photo-server-20261008-v1.tar.gz'
+printf '%s  %s\n' '99a7af982df24895669a4b7cda0b617ef988312d90eb2e873c08e0506ea13a38' '/home/ecs-user/studio-personal-photo-server-20261008-v1.tar.gz' | sha256sum --check -
+mkdir -m 700 '/var/tmp/ido-photo-compat-image-3504cb7ebf04'
+tar --extract --gzip --file '/home/ecs-user/studio-personal-photo-server-20261008-v1.tar.gz' --directory '/var/tmp/ido-photo-compat-image-3504cb7ebf04' --no-same-owner --no-same-permissions
+cat > '/var/tmp/ido-photo-compat-image-3504cb7ebf04/build.sh' <<'IDO_PHOTO_COMPAT_JOB'
+set -euo pipefail
+cd '/var/tmp/ido-photo-compat-image-3504cb7ebf04'
+python3 -I -B build-image.py context 5838294bc09e4b545bdc755b15e3791f68d96eedc0f3f8ebec020236bd290eed '/var/tmp/ido-photo-compat-image-3504cb7ebf04/receipt.json'
+IDO_PHOTO_COMPAT_JOB
+chmod 400 '/var/tmp/ido-photo-compat-image-3504cb7ebf04/build.sh'
+touch '/var/tmp/ido-photo-compat-image-3504cb7ebf04/progress.log'
+chmod 600 '/var/tmp/ido-photo-compat-image-3504cb7ebf04/progress.log'
+systemd-run --unit='ido-photo-compat-image-3504cb7ebf04' --property=Type=exec --property=Restart=no --property=StandardInput=null --property='StandardOutput=append:/var/tmp/ido-photo-compat-image-3504cb7ebf04/progress.log' --property='StandardError=append:/var/tmp/ido-photo-compat-image-3504cb7ebf04/progress.log' /bin/bash '/var/tmp/ido-photo-compat-image-3504cb7ebf04/build.sh'
+IDO_PHOTO_COMPAT_IMAGE

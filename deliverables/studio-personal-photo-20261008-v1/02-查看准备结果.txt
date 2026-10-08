@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-photo-compat-image-3504cb7ebf04.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 5 /var/tmp/ido-photo-compat-image-3504cb7ebf04/progress.log

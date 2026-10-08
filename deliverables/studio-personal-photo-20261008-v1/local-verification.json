@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "3504cb7ebf0417153da4daab386bfe8977ac20a6",
+  "archiveSha256": "99a7af982df24895669a4b7cda0b617ef988312d90eb2e873c08e0506ea13a38",
+  "archiveBytes": 41007,
+  "sourceSha256": "4cabf2f06047fad51c6d9e0a9044cb2a96126ac22600a493cd29ec1d5b0709ba",
+  "pythonChecksPassed": 9,
+  "reconstructedSourceTestsPassed": 3,
+  "archiveMembers": 6,
+  "archiveIntegrityVerified": true,
+  "inputContextVerified": true,
+  "commandSyntaxVerified": true,
+  "isolatedStartupVerified": true,
+  "schemaChanges": 0,
+  "remoteImageBuildConfirmed": false,
+  "serviceSwitched": false,
+  "mobileBuilds": 0
+}
