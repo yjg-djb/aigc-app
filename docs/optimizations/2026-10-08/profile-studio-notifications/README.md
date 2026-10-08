@@ -37,3 +37,9 @@
 - [本机数据库检查](postgres-result.json)
 
 交付源码提交：`b270e31eeae7b4c18a9d1752e68d2513517d336d`。系统模特包 SHA-256：`aad313e8b6cede030802b2d6ad23e1c50aceba8556b08702d790110f186b75e5`，345673 字节。封装后再次解封校验全部素材摘要，并在与容器一致的 Node ESM eval 模式检查成功；未在远端执行。
+
+## 后续服务器回执（2026-10-08）
+
+用户提供终端截图确认 `studio-models-imported`，4 个系统模特导入成功，批次 `d8c5da20-5c49-47eb-b65d-bd9b77d32823`；任务正常退出（success / 0 / inactive / dead）。4 次素材审核、0 次生成、0 用户积分扣除、0 APP 构建、0 服务操作。原文见 `studio-model-import-observed.json`。这取代上方历史交付时“尚未远端执行”的状态；无须重新导入。
+
+统一本人照片 resolver 的服务器部署仍待下一步完成，使用 `ops/studio-personal-photo` 的单行兼容补丁镜像准备流程；客户端真机验证及下一次获准的安装包仍待完成。

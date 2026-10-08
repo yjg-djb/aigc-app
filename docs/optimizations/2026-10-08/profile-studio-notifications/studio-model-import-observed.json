@@ -1,0 +1,25 @@
+{
+  "evidence": "user-provided-terminal-screenshots",
+  "observedDate": "2026-10-08",
+  "unit": "ido-studio-models-b270e31eeae7.service",
+  "systemd": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead"
+  },
+  "result": {
+    "status": "studio-models-imported",
+    "batchId": "d8c5da20-5c49-47eb-b65d-bd9b77d32823",
+    "modelCount": 4,
+    "generationCalls": 0,
+    "userCreditCharges": 0,
+    "moderationPosts": 4,
+    "mobileBuilds": 0,
+    "serviceActions": 0
+  },
+  "screenshots": [
+    "codex-clipboard-72364417-a62b-4086-9b24-61830dbadc1c.png",
+    "codex-clipboard-668f58fa-6d48-4e10-8725-02c43f487102.png"
+  ]
+}
