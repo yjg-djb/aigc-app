@@ -1,0 +1,74 @@
+{
+  "sourceCommit": "503264fa4ba309b5fe34c8c0db147b9c6fd8c1d3",
+  "serverCommit": "2447507a99e7a52736e8c251ae1a5df4b1f486c7",
+  "baseline": "93ca5fc6b928a53090a3b9c9142f8882cb00d2c8",
+  "checkpoint": "checkpoint/catalog-pricing-polish-20261008",
+  "candidateOnly": true,
+  "tests": {
+    "mobileComponents": {
+      "numTotalTests": 99,
+      "numPassedTests": 99,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "success": true
+    },
+    "serverMerchantUnits": {
+      "numTotalTests": 98,
+      "numPassedTests": 98,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "success": true
+    },
+    "noticeFinalRecheck": {
+      "numTotalTests": 4,
+      "numPassedTests": 4,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "success": true
+    }
+  },
+  "mobileContracts": {
+    "passed": 941,
+    "failed": 0
+  },
+  "repairPolicyUnits": {
+    "passed": 4,
+    "failed": 0
+  },
+  "types": {
+    "mobile": "passed",
+    "server": "passed",
+    "admin": "passed"
+  },
+  "architecture": "passed",
+  "mobileGuardrails": "passed-with-existing-advisories",
+  "lint": {
+    "errors": 0,
+    "remainingWarnings": "3 pre-existing unused bindings in ConnectedMarketScreen; new hook clean"
+  },
+  "postgresIntegration": {
+    "status": "blocked",
+    "reason": "ECONNREFUSED 127.0.0.1:56437; Docker Desktop startup timed out",
+    "assertionsExecuted": 0,
+    "skipped": 241
+  },
+  "visual": {
+    "kind": "actual TSX with DOM/native-boundary fixtures; not native evidence",
+    "scenarios": 7,
+    "screenshots": 8,
+    "overflow": false,
+    "pageErrors": []
+  },
+  "repair": {
+    "path": "scripts/experience-catalog/initialize-customization-fee.py",
+    "bytes": 9707,
+    "sha256": "26b62d63a67fbb5383e8699a9b48cfa1d0383101a60ada7970cdd40eb387c7c7",
+    "status": "prepared-not-executed",
+    "sqlEngineValidated": false
+  },
+  "deploymentPerformed": false,
+  "databaseChanged": false,
+  "appBuilds": 0,
+  "realDeviceVerified": false,
+  "paymentCalled": false
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "studio-375",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "studio-430",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "studio-large",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "market-375",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "market-430",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "market-large",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "generation",
+    "overflow": false,
+    "errors": []
+  }
+]
