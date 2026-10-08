@@ -1,0 +1,23 @@
+{
+  "controllerCommit": "01fbbf8567ed1513f46839b5f68501f1b615d7b9",
+  "archiveSha256": "17bb7b9b5680fbb536bce15eeecdcbda3db4dec1af151b364a8262d16ca102eb",
+  "archiveBytes": 63693,
+  "scriptSha256": "e0302dc44bcdb400e6aa781d240796b6c99971683587cffba784beef742d57b4",
+  "bundleSha256": "a2aa378d952253bb5792e3d17102dc15ca478c9bf19b150543c97232eb45048c",
+  "sealedFiles": 15,
+  "allSealedFilesMatchTestedSnapshot": true,
+  "launcherPythonCompiled": true,
+  "launcherBashSyntaxVerified": true,
+  "linuxCompositionAndLifecycleTests": {
+    "passed": 16,
+    "skipped": 0,
+    "network": "none",
+    "systemd": "simulated",
+    "filesystemPermissions": "real Linux",
+    "remoteExecution": false
+  },
+  "remoteExecutionPending": true,
+  "servicesChanged": false,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}
