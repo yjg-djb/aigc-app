@@ -4,6 +4,7 @@ import type { AfterSaleActionInput, AfterSaleMessage, AfterSaleRequest } from ".
 import type { createMobileAfterSaleApplication } from "../../shared/afterSales/afterSalesRepository.ts";
 import { afterSalesLifecycle as copy } from "../../shared/messages/afterSales.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
 
 type Controller = ReturnType<typeof createMobileAfterSaleApplication>;
 type Props = { readonly item: AfterSaleRequest; readonly currency: string | null; readonly controller: Controller;
@@ -24,6 +25,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
   const [expanded, setExpanded] = useState(false), [note, setNote] = useState("");
   const [carrier, setCarrier] = useState(""), [trackingNo, setTrackingNo] = useState("");
   const [confirmWithdraw, setConfirmWithdraw] = useState(false), [busy, setBusy] = useState(false);
+  const [evidenceBusy, setEvidenceBusy] = useState(false), [evidenceNames, setEvidenceNames] = useState<readonly string[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [messages, setMessages] = useState<readonly AfterSaleMessage[]>([]), [cursor, setCursor] = useState<string | null>(null);
   const [reading, setReading] = useState(false), [readError, setReadError] = useState<string | null>(null);
@@ -65,6 +67,13 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
       await onRefresh();
     } finally { flight.current = false; if (alive.current) setBusy(false); }
   }
+  async function uploadEvidence() {
+    if (evidenceBusy || busy) return;
+    setEvidenceBusy(true); setFeedback(null);
+    try { const file=await pickAlbumFile(true); if(!file)return; const bytes=await readAlbumImageBytes(file); await controller.uploadEvidence(item.id,bytes,file.contentType as "image/jpeg"|"image/png"|"image/webp",file.name); bytes.fill(0); if(alive.current)setEvidenceNames(current=>[...current,file.name]); }
+    catch(error){if(alive.current)setFeedback(error instanceof Error?error.message:copy.evidenceUploadFailed);}
+    finally{if(alive.current)setEvidenceBusy(false);}
+  }
   const due = deadline(item), money = (value: number) => (currency ? currency + " " : "") + value.toFixed(2);
   const button = (label: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled} onPress={onPress} style={[styles.button, (busy || disabled) && styles.disabled]}><Text style={styles.buttonText}>{label}</Text></Pressable>;
   return <View style={styles.card}>
@@ -76,6 +85,8 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
     {button(expanded ? copy.close : copy.history, () => { setExpanded(!expanded); if (!expanded) void load(); })}
     {expanded ? <View style={styles.details}>
       <Text style={styles.caption}>{copy.requestedReason}</Text><Text style={styles.body}>{item.reason}</Text>
+      {button(evidenceBusy ? copy.uploadingEvidence : copy.chooseEvidence, () => void uploadEvidence(), evidenceBusy)}
+      {evidenceNames.map(name=><Text key={name} style={styles.caption}>{name}</Text>)}
       {reading ? <Text style={styles.caption}>{copy.working}</Text> : null}
       {readError ? <Text accessibilityRole="alert" style={styles.body}>{readError}</Text> : null}
       {button(copy.refresh, () => { void load(); void onRefresh(); }, reading)}

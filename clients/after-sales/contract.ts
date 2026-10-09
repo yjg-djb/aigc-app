@@ -18,6 +18,7 @@ export interface AfterSaleRequest {
   readonly return_due_at: string | null; readonly refund_due_at: string | null;
   readonly refund_confirmed_at: string | null; readonly resolved_at: string | null;
 }
+export interface AfterSaleEvidence { readonly id:string; readonly request_id:string; readonly file_name:string; readonly content_type:"image/jpeg"|"image/png"|"image/webp"; readonly byte_length:number; readonly sha256:string; readonly created_at:string; }
 export interface AfterSaleCreateInput {
   readonly fulfillmentId: string; readonly requestType: AfterSaleType; readonly reason: string; readonly reasonCode?: string;
 }
@@ -55,6 +56,13 @@ function date(value: unknown): string { const result = text(value); if (!Number.
 function money(value: unknown): number { if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || !Number.isSafeInteger(Math.round(value * 100)) || Math.round(value * 100) / 100 !== value) throw invalid(); return value; }
 function nullableMoney(value: unknown): number | null { return value === null ? null : money(value); }
 function nullableDate(value: unknown): string | null { return value == null ? null : date(value); }
+export function decodeAfterSaleEvidence(value: unknown, requestId: string): AfterSaleEvidence {
+  const r=record(value), request=afterSaleId(r.request_id), contentType=r.content_type;
+  if(request!==afterSaleId(requestId)||typeof r.file_name!=="string"||!r.file_name.trim()||r.file_name.length>120
+    ||!["image/jpeg","image/png","image/webp"].includes(String(contentType))||!Number.isSafeInteger(r.byte_length)||Number(r.byte_length)<16||Number(r.byte_length)>8*1024*1024
+    ||typeof r.sha256!=="string"||!/^[a-f0-9]{64}$/u.test(r.sha256))throw invalid();
+  return{id:afterSaleId(r.id),request_id:request,file_name:r.file_name,content_type:contentType as AfterSaleEvidence["content_type"],byte_length:Number(r.byte_length),sha256:r.sha256,created_at:date(r.created_at)};
+}
 
 export function decodeAfterSaleRefundEligibility(value: unknown, orderId: string, fulfillmentId: string): AfterSaleRefundEligibility {
   const r = record(value), order = afterSaleId(r.order_id), fulfillment = afterSaleId(r.fulfillment_id);

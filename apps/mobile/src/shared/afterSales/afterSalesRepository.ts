@@ -12,6 +12,7 @@ export function createMobileAfterSaleApplication(client: MobileApiClient, orderI
   const repository = createAfterSaleClient({
     async read(path) { check(); const value = await client.request<unknown>(path, options()); check(); return value; },
     async write(path, body, key) { check(); const value = await client.requestWithMetadata<unknown>(path, { ...options(), method: "POST", idempotencyKey: key, body }); check(); return value; },
+    async upload(path, bytes, contentType, fileName, key) { check(); const value = await client.requestWithMetadata<unknown>(path, { ...options(), method: "POST", idempotencyKey: key, binaryUpload: { bytes, contentType, fileName } }); check(); return value; },
   }, orderId, isCurrent);
   return createAfterSaleApplicationController(repository, { isCurrent, createKey: (purpose: MobileMutationOperation = "after-sale-create") => createSessionBoundIdempotencyKey(binding, purpose) });
 }

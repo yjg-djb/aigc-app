@@ -1,9 +1,12 @@
-import { afterSaleId, decodeAfterSaleRefundEligibility, decodeAfterSaleRequest, normalizeAfterSaleInput, AfterSaleClientError, type AfterSaleCreateInput, type AfterSaleListPage, normalizeConsumerAction, decodeAfterSaleMessage, type AfterSaleActionInput } from "./contract.ts";
+import { afterSaleId, decodeAfterSaleEvidence, decodeAfterSaleRefundEligibility, decodeAfterSaleRequest, normalizeAfterSaleInput, AfterSaleClientError, type AfterSaleCreateInput, type AfterSaleListPage, normalizeConsumerAction, decodeAfterSaleMessage, type AfterSaleActionInput } from "./contract.ts";
 
 export interface AfterSaleTransport {
   read(path: string): Promise<unknown>;
   write(path: string, body: Readonly<Record<string, unknown>>, key: string): Promise<{
     readonly data: unknown; readonly status: number; readonly idempotencyKey: string | null; readonly idempotencyReplayed: boolean | null;
+  }>;
+  upload?(path:string,bytes:Uint8Array,contentType:"image/jpeg"|"image/png"|"image/webp",fileName:string,key:string):Promise<{
+    readonly data:unknown; readonly status:number; readonly idempotencyKey:string|null; readonly idempotencyReplayed:boolean|null;
   }>;
 }
 export function createAfterSaleClient(transport: AfterSaleTransport, orderId: string, isCurrent: () => boolean) {
@@ -27,6 +30,8 @@ export function createAfterSaleClient(transport: AfterSaleTransport, orderId: st
       if (!Array.isArray(items) || !(raw.next_cursor === null || typeof raw.next_cursor === "string")) throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "售后列表响应无效。");
       return { items: items.map(item => decodeAfterSaleRequest(item, order)), next_cursor: raw.next_cursor } satisfies AfterSaleListPage;
     },
+    async evidence(id:string){check();const requestId=afterSaleId(id),value=await transport.read(`/api/after-sales/${requestId}/evidence`);check();if(!Array.isArray(value))throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID","售后凭证列表响应无效。");return value.map(item=>decodeAfterSaleEvidence(item,requestId));},
+    async uploadEvidence(id:string,bytes:Uint8Array,contentType:"image/jpeg"|"image/png"|"image/webp",fileName:string,idempotencyKey:string){check();const requestId=afterSaleId(id),key=afterSaleId(idempotencyKey);if(!transport.upload)throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_UPLOAD_UNAVAILABLE","当前客户端不支持售后凭证上传。");const receipt=await transport.upload(`/api/after-sales/${requestId}/evidence`,bytes,contentType,fileName,key);try{check();if(![200,201].includes(receipt.status)||receipt.idempotencyKey!==key||typeof receipt.idempotencyReplayed!=="boolean")throw new Error("售后凭证缺少可验证的幂等回执。");const accepted=decodeAfterSaleEvidence(receipt.data,requestId);const authority=(await transport.read(`/api/after-sales/${requestId}/evidence`)) as unknown;if(!Array.isArray(authority)||!authority.some(item=>{try{const decoded=decodeAfterSaleEvidence(item,requestId);return decoded.id===accepted.id&&decoded.sha256===accepted.sha256;}catch{return false;}}))throw new Error("售后凭证尚未确认。");return accepted;}catch(cause){throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_CONFIRMATION_PENDING","售后凭证结果尚未确认，请保留原图片重试。",true,{cause});}},
     async act(id: string, input: AfterSaleActionInput, idempotencyKey: string) {
       check(); const requestId = afterSaleId(id), key = afterSaleId(idempotencyKey), normalized = normalizeConsumerAction(input);
       const receipt = await transport.write("/api/after-sales/" + requestId + "/actions", { ...normalized, idempotency_key: key }, key);

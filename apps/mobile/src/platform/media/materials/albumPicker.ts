@@ -1,5 +1,6 @@
 import * as Picker from "expo-image-picker";
 import * as Files from "expo-file-system/legacy";
+import { File } from "expo-file-system";
 import { Platform } from "react-native";
 import { mobileApiConfiguration } from "../../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "../../network/apiError.ts";
@@ -23,4 +24,10 @@ export async function pickAlbumFile(imagesOnly:boolean):Promise<AlbumFile|null>{
   const limit=asset.type==="video"?50*1024*1024:8*1024*1024;
   if(info.size>limit)throw error("MATERIAL_FILE_TOO_LARGE",asset.type==="video"?"视频不能超过 50 MB":"图片不能超过 8 MB");
   return {uri:asset.uri,name:(asset.fileName??(asset.type==="video"?"视频":"图片")).slice(0,120),contentType,byteLength:info.size,md5:info.md5};
+}
+/** Reads the already selected local image through the platform adapter; feature code never touches native files. */
+export async function readAlbumImageBytes(file:AlbumFile):Promise<Uint8Array>{
+  if(!["image/jpeg","image/png","image/webp"].includes(file.contentType)||file.byteLength<16||file.byteLength>8*1024*1024)throw error("MATERIAL_FILE_INVALID","未能读取所选图片，请重新选择");
+  const source=new File(file.uri);if(!source.exists||source.size!==file.byteLength)throw error("MATERIAL_FILE_INVALID","所选图片已变化，请重新选择");
+  const bytes=await source.bytes();if(bytes.byteLength!==file.byteLength)throw error("MATERIAL_FILE_INVALID","所选图片已变化，请重新选择");return bytes;
 }

@@ -19,5 +19,6 @@ export const afterSalesLifecycle = {
   refundConfirmed: "渠道已确认退款", completed: "完成时间", responseDue: "响应期限", returnDue: "寄回期限", refundDue: "退款处理期限",
   requestedAmount: "申请金额", approvedAmount: "核准金额", requestedReason: "申请说明",
   authorityAmount: "可申请金额以提交时核验结果为准。", noRefundNeeded: "换货、补发由商家核实处理。",
-  evidenceUnavailable: "暂不支持上传图片，可先填写问题说明并联系商家补充凭证。",
+  evidenceUnavailable: "支持 JPG、PNG、WebP，单张不超过 8 MB。",
+  chooseEvidence: "添加图片凭证", uploadingEvidence: "图片上传中…", evidenceUploadFailed: "申请已提交，图片上传失败，可在申请记录中重试。",
 } as const;

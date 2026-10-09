@@ -14,6 +14,8 @@ export type MobileApiRequestOptions = {
   readonly body?: unknown;
   /** In-memory bytes from the approved media adapter; only the authenticated personal-photo endpoint accepts these. */
   readonly photoUpload?: { readonly bytes: Uint8Array; readonly contentType: "image/jpeg" | "image/png" | "image/webp" };
+  /** In-memory bytes from the approved media adapter; only the authenticated after-sales evidence endpoint accepts these. */
+  readonly binaryUpload?: { readonly bytes: Uint8Array; readonly contentType: "image/jpeg" | "image/png" | "image/webp"; readonly fileName: string };
   readonly headers?: Readonly<Record<string, string>>;
   readonly auth?: MobileApiAuthMode;
   readonly idempotencyKey?: string;
@@ -320,12 +322,20 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       throw new MobileApiError({ kind: "configuration", code: "REGISTRATION_REQUEST_INVALID", message: "注册请求不能携带已有身份或自动重试。" });
     }
     const privateImage = requestOptions.responseType === "private-image";
-    const upload = requestOptions.photoUpload;
-    if (upload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
+    const upload = requestOptions.photoUpload ?? requestOptions.binaryUpload;
+    const binaryUpload = requestOptions.binaryUpload;
+    if (binaryUpload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
+      || requestOptions.replayPolicy !== "never" || !requestOptions.idempotencyKey
+      || !/^\/api\/after-sales\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/evidence$/u.test(path)
+      || !(binaryUpload.bytes instanceof Uint8Array) || binaryUpload.bytes.byteLength < 16 || binaryUpload.bytes.byteLength > 8 * 1024 * 1024
+      || !["image/png", "image/jpeg", "image/webp"].includes(binaryUpload.contentType) || !binaryUpload.fileName.trim() || binaryUpload.fileName.length > 120)) {
+      throw new MobileApiError({ kind: "configuration", code: "AFTER_SALE_EVIDENCE_UPLOAD_INVALID", message: "售后凭证上传请求不符合要求。" });
+    }
+    if (requestOptions.photoUpload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
       || requestOptions.replayPolicy !== "never" || !requestOptions.idempotencyKey
       || !/^\/api\/ai\/try-on\/person-photos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/upload$/u.test(path)
-      || !(upload.bytes instanceof Uint8Array) || upload.bytes.byteLength < 16 || upload.bytes.byteLength > 7000000
-      || !["image/png", "image/jpeg", "image/webp"].includes(upload.contentType))) {
+      || !(requestOptions.photoUpload.bytes instanceof Uint8Array) || requestOptions.photoUpload.bytes.byteLength < 16 || requestOptions.photoUpload.bytes.byteLength > 7000000
+      || !["image/png", "image/jpeg", "image/webp"].includes(requestOptions.photoUpload.contentType))) {
       throw new MobileApiError({ kind: "configuration", code: "PERSON_PHOTO_UPLOAD_INVALID", message: "本人照片上传请求不符合要求。" });
     }
     if (privateImage && (method !== "GET" || auth !== "required" || !isAgentPrivateImagePath(path))) {
@@ -353,6 +363,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       headers.set("Content-Type", upload.contentType);
       headers.set("Content-Length", String(body.byteLength));
       headers.set("Cache-Control", "no-store");
+      if (binaryUpload) headers.set("X-File-Name", encodeURIComponent(binaryUpload.fileName));
     }
     if (requestOptions.body !== undefined) {
       try {

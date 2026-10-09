@@ -7,6 +7,10 @@ export type AfterSaleRole="consumer"|"merchant"|"platform";
 export type AfterSaleType="cancel_refund"|"refund_only"|"return_refund"|"exchange"|"reship";
 export type AfterSaleStatus="pending_merchant"|"awaiting_consumer"|"merchant_rejected"|"pending_platform"|"awaiting_consumer_return"|"return_in_transit"|"inspecting_return"|"approved_pending_refund"|"replacement_pending"|"replacement_shipped"|"refund_processing"|"refund_failed"|"refund_confirmed"|"resolved"|"rejected"|"withdrawn";
 export interface AfterSaleRequest extends Readonly<Record<string,unknown>>{readonly id:string;readonly request_no:string;readonly order_id:string;readonly fulfillment_id:string;readonly user_id:string;readonly store_id:string;readonly request_type:AfterSaleType;readonly status:AfterSaleStatus;readonly requested_amount:number;readonly approved_amount:number|null;readonly version:number;}
+export const afterSaleEvidenceTypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as const;
+export type AfterSaleEvidenceContentType=keyof typeof afterSaleEvidenceTypes;
+export interface AfterSaleEvidence{readonly id:string;readonly request_id:string;readonly file_name:string;readonly content_type:AfterSaleEvidenceContentType;readonly byte_length:number;readonly sha256:string;readonly created_at:string;}
+export interface AfterSaleEvidenceUpload{readonly idempotencyKey:string;readonly fileName:string;readonly contentType:AfterSaleEvidenceContentType;readonly byteLength:number;readonly sha256:string;readonly bytes:Uint8Array;}
 export interface AfterSaleCreateInput{readonly fulfillmentId:string;readonly requestType:AfterSaleType;readonly reasonCode:string;readonly reason:string;readonly evidence:Readonly<Record<string,unknown>>;readonly idempotencyKey:string;}
 export interface AfterSaleActionInput{readonly action:string;readonly note:string;readonly evidence:Readonly<Record<string,unknown>>;readonly logistics:Readonly<Record<string,unknown>>;readonly approvedAmount:number|null;readonly idempotencyKey:string;}
 export interface AfterSaleMessageInput{readonly body:string;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly attachments:readonly Readonly<Record<string,unknown>>[];readonly idempotencyKey:string;}
@@ -66,6 +70,9 @@ export interface AfterSalesRepository{
   getMessage(actorId:string,role:AfterSaleRole,requestId:string,messageId:string):Promise<AfterSaleMessage|null>;
   createMessage(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleMessageInput,fingerprint:string):Promise<AfterSaleMessageMutationResult>;
   getReadState(actorId:string,role:AfterSaleRole,requestId:string):Promise<AfterSaleMessageReadState|null>;
+  listEvidence?(actorId:string,role:AfterSaleRole,requestId:string):Promise<readonly AfterSaleEvidence[]>;
+  readEvidence?(actorId:string,role:AfterSaleRole,requestId:string,evidenceId:string):Promise<{readonly item:AfterSaleEvidence;readonly bytes:Uint8Array}|null>;
+  uploadEvidence?(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleEvidenceUpload,fingerprint:string):Promise<{readonly item:AfterSaleEvidence;readonly replayed:boolean}>;
   markRead(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleMessageReadInput,fingerprint:string):Promise<AfterSaleMessageReadMutationResult>;
   refundInventorySummary(windowDays:number,pendingSlaMinutes:number):Promise<RefundInventoryOperationsSummary>;
   listRefundInventoryEffects(query:RefundInventoryOperationsQuery):Promise<RefundInventoryOperationsPage>;
@@ -97,6 +104,15 @@ export function requireAfterSaleRefundAmount(eligibility: AfterSaleRefundEligibi
   return eligibility.available_amount;
 }
 export function requireAfterSaleUuid(value:unknown,label="资源"):string{const id=String(value||"").trim().toLowerCase();if(!UUID.test(id))throw afterSaleError(`${label}标识无效`,400,"INVALID_RESOURCE_ID");return id;}
+export function normalizeAfterSaleEvidenceUpload(fileName:unknown,contentType:unknown,bytes:Uint8Array,idempotencyKey:unknown):AfterSaleEvidenceUpload{
+  const name=String(fileName??"").trim(),type=String(contentType??"") as AfterSaleEvidenceContentType,key=requireAfterSaleUuid(idempotencyKey,"幂等键");
+  const hasControl=Array.from(name).some(character=>(character.codePointAt(0)??0)<32);
+  if(!name||name.length>120||hasControl||/[\\/]/u.test(name)||!Object.hasOwn(afterSaleEvidenceTypes,type)||!(bytes instanceof Uint8Array)||bytes.byteLength<16||bytes.byteLength>8*1024*1024)throw afterSaleError("售后凭证必须是 16 字节至 8 MB 的 JPG、PNG 或 WebP 图片",413,"AFTER_SALE_EVIDENCE_INVALID");
+  const valid=type==="image/png"?Buffer.from(bytes).subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):type==="image/jpeg"?(bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes.at(-2)===255&&bytes.at(-1)===217):(Buffer.from(bytes).toString("ascii",0,4)==="RIFF"&&Buffer.from(bytes).toString("ascii",8,12)==="WEBP");
+  if(!valid)throw afterSaleError("图片内容与文件类型不一致",422,"AFTER_SALE_EVIDENCE_FORMAT_INVALID");
+  const sha256=createHash("sha256").update(bytes).digest("hex");
+  return{fileName:name,contentType:type,byteLength:bytes.byteLength,sha256,bytes,idempotencyKey:key};
+}
 export function requireAfterSaleStatus(value:unknown):AfterSaleStatus|"all"{const status=String(value||"all") as AfterSaleStatus|"all";if(status!=="all"&&!STATUSES.has(status))throw afterSaleError("售后状态筛选不正确",400,"AFTER_SALE_STATUS_INVALID");return status;}
 function afterSaleListScopeHash(actorId:string,role:AfterSaleRole,status:AfterSaleStatus|"all",orderId:string|null):string{return createHash("sha256").update(`after-sale-list:${actorId}:${role}:${status}:${orderId??"all"}`).digest("hex").slice(0,24);}
 function afterSaleListTimestamp(value:unknown):string{const result=String(value??"").trim();if(result.length>80||!Number.isFinite(new Date(result).getTime()))throw afterSaleError("售后分页游标时间无效",400,"AFTER_SALE_CURSOR_INVALID");return result;}

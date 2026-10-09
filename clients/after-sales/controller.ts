@@ -46,6 +46,11 @@ export function createAfterSaleApplicationController(client: AfterSaleClient, op
     async readEligibility(fulfillmentId: string) { check(); const value = await client.eligibility(fulfillmentId); check(); return value; },
     async list(cursor: string | null = null) { check(); const value = await client.list(cursor); check(); return value; },
     async messages(id: string, cursor: string | null = null) { check(); const value = await client.messages(id, cursor); check(); return value; },
+    async evidence(id: string) { check(); const value = await client.evidence(id); check(); return value; },
+    uploadEvidence(id: string, bytes: Uint8Array, contentType: "image/jpeg" | "image/png" | "image/webp", fileName: string) {
+      try { const requestId = afterSaleId(id); return mutate("after-sale-evidence:" + requestId + ":" + fileName + ":" + bytes.byteLength, fileName + ":" + contentType + ":" + bytes.byteLength, key => client.uploadEvidence(requestId, bytes, contentType, fileName, key)); }
+      catch (error) { return Promise.reject(error); }
+    },
     act(id: string, input: AfterSaleActionInput) {
       try {
         const requestId = afterSaleId(id), normalized = normalizeConsumerAction(input);

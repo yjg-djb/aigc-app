@@ -15,6 +15,7 @@ import { CompactChip } from "../../shared/ui/CompactChip";
 import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
 import { afterSalesLifecycle } from "../../shared/messages/afterSales.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { pickAlbumFile, readAlbumImageBytes, type AlbumFile } from "../../platform/media/materials/albumPicker.ts";
 
 const copy = consumerPages.afterSales;
 const emptyOrderId = "00000000-0000-4000-8000-000000000000";
@@ -48,6 +49,8 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
   const [type, setType] = useState<AfterSaleType>("refund_only");
   const [reason, setReason] = useState("");
   const [description, setDescription] = useState("");
+  const [evidenceFile, setEvidenceFile] = useState<AlbumFile | null>(null);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
   const [existing, setExisting] = useState<readonly AfterSaleRequest[]>([]);
   const [listCursor, setListCursor] = useState<string | null>(null);
@@ -142,7 +145,12 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
       const value = await controller.submit({ fulfillmentId: selectedFulfillment.id, requestType: type, reason: reason.trim() + (description.trim() ? "：" + description.trim() : ""), reasonCode: "other" });
       if (!mounted.current) return;
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
-      setFeedback({ kind: "success", message: copy.submitSuccess });
+      if (evidenceFile) {
+        setEvidenceBusy(true);
+        try { const bytes = await readAlbumImageBytes(evidenceFile); await controller.uploadEvidence(value.id, bytes, evidenceFile.contentType as "image/jpeg" | "image/png" | "image/webp", evidenceFile.name); bytes.fill(0); setEvidenceFile(null); setFeedback({ kind: "success", message: copy.submitSuccess }); }
+        catch { setFeedback({ kind: "error", message: afterSalesLifecycle.evidenceUploadFailed }); }
+        finally { if (mounted.current) setEvidenceBusy(false); }
+      } else setFeedback({ kind: "success", message: copy.submitSuccess });
       setReason("");
       setDescription("");
     } catch (error) {
@@ -182,7 +190,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
         <View accessibilityRole="radiogroup" style={styles.types}>{typeOptions.map(option => <CompactChip key={option.value} role="radio" label={option.label} selected={type === option.value} onPress={() => setType(option.value)} />)}</View>
         <TextInput accessibilityLabel={copy.reason} placeholder={copy.reasonPlaceholder} placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} maxLength={80} style={styles.reason} />
         <View style={styles.card}><Text style={styles.label}>{copy.description}</Text><TextInput accessibilityLabel={copy.description} multiline textAlignVertical="top" placeholder={copy.descriptionPlaceholder} placeholderTextColor={colors.muted} maxLength={300} value={description} onChangeText={setDescription} style={styles.description} /><Text style={styles.count}>{description.length}/300</Text></View>
-        <View style={styles.evidence}><FigmaIcon name="image" size={24} color={colors.muted} /><View style={styles.evidenceCopy}><Text style={styles.heading}>{copy.addEvidence}</Text><Text style={styles.caption}>{afterSalesLifecycle.evidenceUnavailable}</Text></View></View>
+        <Pressable accessibilityRole="button" disabled={busy || evidenceBusy} onPress={() => void pickAlbumFile(true).then(value => { if (mounted.current && value) setEvidenceFile(value); }).catch(error => { if (mounted.current) setFeedback({ kind: "error", message: error instanceof Error ? error.message : afterSalesLifecycle.evidenceUploadFailed }); })} style={styles.evidence}><FigmaIcon name="image" size={24} color={colors.muted} /><View style={styles.evidenceCopy}><Text style={styles.heading}>{evidenceFile?.name ?? afterSalesLifecycle.chooseEvidence}</Text><Text style={styles.caption}>{evidenceBusy ? afterSalesLifecycle.uploadingEvidence : afterSalesLifecycle.evidenceUnavailable}</Text></View><Text style={styles.chevron}>›</Text></Pressable>
         <View style={styles.card}><View style={styles.row}><Text style={styles.label}>{copy.refundable}</Text><Text style={styles.heading}>{eligibility?.available == null ? (controller ? copy.amountUnavailable : "—") : eligibility.currency + " " + eligibility.available.toFixed(2)}</Text></View><Text style={styles.caption}>{reading || !eligibility ? copy.loadingEligibility : eligibility.eligible ? "服务端已确认可申请，金额以提交时的权威结果为准。" : copy.eligibilityUnavailable}</Text></View>
         {feedback ? <View accessibilityRole="alert" style={[styles.feedback, feedback.kind === "error" ? styles.error : styles.success]}><Text style={styles.feedbackText}>{feedback.message}</Text></View> : null}
         {controller ? <View style={styles.card}>
@@ -194,7 +202,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
           {listCursor ? <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh(true)} style={styles.back}><Text style={styles.buttonText}>{afterSalesLifecycle.more}</Text></Pressable> : null}
         </View> : null}
       </ScrollView>}
-    <View style={styles.footer}><Pressable accessibilityRole="button" onPress={handleBack} style={styles.back}><Text style={styles.buttonText}>{copy.returnOrder}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !controller || !selectedFulfillment || !reason.trim() }} disabled={busy || !controller || !selectedFulfillment || !reason.trim()} onPress={() => void submit()} style={[styles.submit, (busy || !controller || !selectedFulfillment || !reason.trim()) && styles.disabled]}><Text style={styles.submitText}>{busy ? copy.submitting : controller ? copy.submitUnavailable : "暂不可提交"}</Text></Pressable></View>
+    <View style={styles.footer}><Pressable accessibilityRole="button" onPress={handleBack} style={styles.back}><Text style={styles.buttonText}>{copy.returnOrder}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || evidenceBusy || !controller || !selectedFulfillment || !reason.trim() }} disabled={busy || evidenceBusy || !controller || !selectedFulfillment || !reason.trim()} onPress={() => void submit()} style={[styles.submit, (busy || evidenceBusy || !controller || !selectedFulfillment || !reason.trim()) && styles.disabled]}><Text style={styles.submitText}>{busy ? copy.submitting : evidenceBusy ? afterSalesLifecycle.uploadingEvidence : controller ? copy.submitUnavailable : "暂不可提交"}</Text></Pressable></View>
   </KeyboardAvoidingView>;
 }
 
