@@ -25,6 +25,33 @@ describe("refund eligibility client contract", () => {
     expect(decodeAfterSaleRefundEligibility({ ...eligibility, eligible: false, reason: "PAYMENT_SOURCE_NOT_FOUND", available_amount: null }, orderId, fulfillmentId)).toMatchObject({ available_amount: null, eligible: false });
   });
 });
+describe("after-sale recovery reads", () => {
+  it("scopes the list to the current order and decodes the public projection", async () => {
+    const s = setup();
+    s.read.mockResolvedValue({ items: [request], next_cursor: null });
+    await expect(s.controller.list()).resolves.toEqual({ items: [request], next_cursor: null });
+    expect(s.read).toHaveBeenCalledWith("/api/after-sales?orderId=" + encodeURIComponent(orderId) + "&limit=50");
+  });
+  it("verifies a consumer action against the current order and retains its key after an uncertain result", async () => {
+    const s = setup();
+    await expect(s.controller.act(request.id, { action: "escalate", note: "申请平台复核" })).resolves.toEqual(request);
+    expect(s.write).toHaveBeenCalledWith(`/api/after-sales/${id}/actions`, {
+      action: "escalate", note: "申请平台复核", evidence: {}, logistics: undefined, idempotency_key: key,
+    }, key);
+    s.write.mockRejectedValueOnce(new TypeError("Lost action receipt"));
+    await expect(s.controller.act(request.id, { action: "withdraw", note: "我需要撤回申请" })).rejects.toThrow("Lost action receipt");
+    await expect(s.controller.act(request.id, { action: "withdraw", note: "我需要撤回申请" })).resolves.toEqual(request);
+    expect(s.createKey).toHaveBeenCalledTimes(2);
+    expect(s.write.mock.calls.at(-1)).toEqual(s.write.mock.calls.at(-2));
+  });
+  it("reads only participant text messages for the current request", async () => {
+    const message = { id, request_id: id, sender_role: "merchant", audience: "participants", body: "请补充退货说明", attachments: [], created_at: request.created_at };
+    const s = setup(); s.read.mockResolvedValue({ items: [message], next_cursor: null });
+    await expect(s.controller.messages(request.id)).resolves.toEqual({ items: [{ id, request_id: id, sender_role: "merchant", body: "请补充退货说明", created_at: request.created_at }], next_cursor: null });
+    expect(s.read).toHaveBeenCalledWith(`/api/after-sales/${id}/messages?limit=20`);
+  });
+});
+
 describe("explicit after-sale application", () => {
   it("preflights and verifies receipt plus exact detail, without sending a client amount", async () => {
     const s = setup(); await expect(s.controller.submit({ ...input, requestedAmount: 999 } as typeof input)).resolves.toEqual(request);

@@ -1,37 +1,211 @@
-import { consumerPages } from "../../shared/messages/consumerPages";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useCommerceOrder, useCommerceOrders } from "../commerce/useCommerceReads.ts";
+import type { CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
+import { createMobileAfterSaleApplication } from "../../shared/afterSales/afterSalesRepository.ts";
+import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
+import { isMobileApiError } from "../../platform/network/apiError.ts";
+import { consumerPages } from "../../shared/messages/consumerPages";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { CompactChip } from "../../shared/ui/CompactChip";
+import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
+import { afterSalesLifecycle } from "../../shared/messages/afterSales.ts";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 
 const copy = consumerPages.afterSales;
-const serviceTypes = [copy.refund, copy.returnRefund, copy.exchange, copy.replace] as const;
+const emptyOrderId = "00000000-0000-4000-8000-000000000000";
+const emptyFulfillments: readonly { readonly id: string; readonly storeName: string }[] = [];
+const typeOptions: readonly { readonly value: AfterSaleType; readonly label: string }[] = [
+  { value: "refund_only", label: copy.refund },
+  { value: "return_refund", label: copy.returnRefund },
+  { value: "exchange", label: copy.exchange },
+  { value: "reship", label: copy.replace },
+];
+type Props = { readonly orderId: string; readonly onBack: () => void };
 
-export function AfterSalesScreen({ orderId, onBack }: { readonly orderId: string; readonly onBack: () => void }) {
-  const [type, setType] = useState<(typeof serviceTypes)[number]>(copy.refund);
+export function AfterSalesScreen({ orderId, onBack }: Props) {
+  const session = useMobileSession();
+  return <AfterSalesSessionScreen key={(session.sessionBinding ?? "signed-out") + ":" + orderId} orderId={orderId} onBack={onBack} />;
+}
+
+function AfterSalesSessionScreen({ orderId, onBack }: Props) {
+  const [selected, setSelected] = useState(orderId);
+  return <AfterSalesOrderScreen key={selected} orderId={selected} onBack={() => { if (!orderId && selected) setSelected(""); else onBack(); }} onSelectOrder={setSelected} />;
+}
+
+function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { readonly onSelectOrder: (id: string) => void }) {
+  const session = useMobileSession();
+  const gate = useScreenRequestGate();
+  const mounted = useRef(false);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const [selectedOrderId, setSelectedOrderId] = useState(orderId);
+  const activeOrderId = selectedOrderId || emptyOrderId;
+  const [selectedFulfillmentId, setSelectedFulfillmentId] = useState<string | null>(null);
+  const [type, setType] = useState<AfterSaleType>("refund_only");
   const [reason, setReason] = useState("");
   const [description, setDescription] = useState("");
+  const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
+  const [existing, setExisting] = useState<readonly AfterSaleRequest[]>([]);
+  const [listCursor, setListCursor] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const orders = useCommerceOrders();
+  const orderRead = useCommerceOrder(activeOrderId);
+  const controller = useMemo(() => {
+    if (!selectedOrderId || !session.sessionBinding) return null;
+    try {
+      const binding = session.sessionBinding;
+      return createMobileAfterSaleApplication(gate.client, selectedOrderId, binding, () => mounted.current && gate.isActive() ? binding : null);
+    } catch {
+      return null;
+    }
+  }, [selectedOrderId, session.sessionBinding, gate.client, gate.isActive]);
+
+  const order = orderRead.state.status === "content" ? orderRead.state.data : null;
+  const fulfillments = order?.fulfillments ?? emptyFulfillments;
+  const selectedFulfillment = fulfillments.find(item => item.id === selectedFulfillmentId) ?? fulfillments[0] ?? null;
+
+  useEffect(() => {
+    setSelectedOrderId(orderId);
+  }, [orderId]);
+  useEffect(() => {
+    setSelectedFulfillmentId(fulfillments[0]?.id ?? null);
+  }, [activeOrderId, order?.fulfillments]);
+  useEffect(() => {
+    if (!controller) {
+      setExisting([]);
+      setEligibility(null);
+      return;
+    }
+    let active = true;
+    setReading(true); setListError(null);
+    void controller.list().then(page => {
+      if (active) { setExisting(page.items); setListCursor(page.next_cursor); }
+    }).catch(error => {
+      if (active) setListError(error instanceof Error ? error.message : afterSalesLifecycle.readFailure);
+    }).finally(() => {
+      if (active) setReading(false);
+    });
+    return () => { active = false; };
+  }, [controller, gate.revision]);
+  useEffect(() => {
+    if (!controller || !selectedFulfillment) {
+      setEligibility(null);
+      return;
+    }
+    let active = true;
+    setEligibility(null);
+    void controller.readEligibility(selectedFulfillment.id).then(value => {
+      if (active) setEligibility({ eligible: value.eligible, available: value.available_amount, currency: value.currency, message: value.reason });
+    }).catch(error => {
+      if (active) setEligibility({ eligible: false, available: null, currency: order?.currency ?? "CNY", message: isMobileApiError(error) ? error.message : copy.eligibilityUnavailable });
+    });
+    return () => { active = false; };
+  }, [controller, selectedFulfillment?.id, order?.currency, gate.revision]);
+
+  async function refresh(older = false) {
+    if (!controller) return;
+    setReading(true); setListError(null);
+    try {
+      const page = await controller.list(older ? listCursor : null);
+      if (!mounted.current) return;
+      if (older && page.next_cursor && page.next_cursor === listCursor) throw new Error(afterSalesLifecycle.readFailure);
+      setExisting(current => older ? [...current, ...page.items.filter(item => !current.some(value => value.id === item.id))] : page.items);
+      setListCursor(page.next_cursor);
+    } catch (error) { if (mounted.current) setListError(error instanceof Error ? error.message : afterSalesLifecycle.readFailure); }
+    finally { if (mounted.current) setReading(false); }
+  }
+
+  const handleBack = () => {
+    if (!orderId && selectedOrderId) {
+      setSelectedOrderId("");
+      setFeedback(null);
+      return;
+    }
+    onBack();
+  };
+  const submit = async () => {
+    if (!controller || !selectedFulfillment || !reason.trim() || busy) return;
+    if (!eligibility?.eligible && (type === "refund_only" || type === "return_refund")) {
+      setFeedback({ kind: "error", message: eligibility?.message ?? copy.eligibilityUnavailable });
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const value = await controller.submit({ fulfillmentId: selectedFulfillment.id, requestType: type, reason: reason.trim() + (description.trim() ? "：" + description.trim() : ""), reasonCode: "other" });
+      if (!mounted.current) return;
+      setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
+      setFeedback({ kind: "success", message: copy.submitSuccess });
+      setReason("");
+      setDescription("");
+    } catch (error) {
+      if (!mounted.current) return;
+      let message = isMobileApiError(error) || error instanceof Error ? error.message : copy.submitFailure;
+      if (controller) {
+        setReading(true);
+        try {
+          const page = await controller.list();
+          if (!mounted.current) return;
+          setExisting(page.items);
+          if (error instanceof AfterSaleClientError && error.pending) message = copy.submitPending;
+        } catch {
+          // Keep the original submit error when the recovery read is unavailable.
+        } finally {
+          if (mounted.current) setReading(false);
+        }
+      }
+      if (mounted.current) setFeedback({ kind: "error", message });
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  };
+
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-    <DetailHeader backLabel={copy.returnOrder} title={copy.title} onBack={onBack} />
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={styles.card}><Text style={styles.label}>{copy.order}</Text><Text selectable numberOfLines={2} style={styles.order}>{orderId || copy.chooseOrder}</Text></View>
-      <Text accessibilityRole="header" style={styles.heading}>{copy.type}</Text>
-      <View accessibilityRole="radiogroup" style={styles.types}>{serviceTypes.map(value => <CompactChip key={value} role="radio" label={value} selected={type === value} onPress={() => setType(value)} />)}</View>
-      <TextInput accessibilityLabel={copy.reason} placeholder={copy.reasonPlaceholder} placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} maxLength={80} style={styles.reason} />
-      <View style={styles.card}><Text style={styles.label}>{copy.description}</Text><TextInput accessibilityLabel={copy.description} multiline textAlignVertical="top" placeholder={copy.descriptionPlaceholder} placeholderTextColor={colors.muted} maxLength={300} value={description} onChangeText={setDescription} style={styles.description} /><Text style={styles.count}>{description.length}/300</Text></View>
-      <View accessibilityState={{ disabled: true }} style={styles.evidence}><FigmaIcon name="image" size={24} color={colors.muted} /><View style={styles.evidenceCopy}><Text style={styles.heading}>{copy.addEvidence}</Text><Text style={styles.caption}>{copy.evidenceUnavailable}</Text></View></View>
-      <View style={styles.card}><View style={styles.row}><Text style={styles.label}>{copy.refundable}</Text><Text style={styles.heading}>—</Text></View><Text style={styles.caption}>{copy.serviceUnavailable}</Text></View>
-    </ScrollView>
-    <View style={styles.footer}><Pressable accessibilityRole="button" onPress={onBack} style={styles.back}><Text style={styles.buttonText}>{copy.returnOrder}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ disabled: true }} disabled style={styles.disabled}><Text style={styles.disabledText}>{copy.submitUnavailable}</Text></Pressable></View>
+    <DetailHeader backLabel={copy.returnOrder} title={copy.title} onBack={handleBack} />
+    {!selectedOrderId ? <OrderSelector orders={orders.state.status === "content" ? orders.state.data.items : []} loading={orders.state.status === "loading"} onSelect={onSelectOrder} /> :
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.card}>
+          <Text style={styles.label}>{copy.order}</Text>
+          <Text selectable numberOfLines={2} style={styles.order}>{order?.number ?? selectedOrderId}</Text>
+          {order?.items[0] ? <Text numberOfLines={2} style={styles.caption}>{order.items[0].productName}{order.items.length > 1 ? " 等 " + order.items.length + " 件" : ""}</Text> : null}
+        </View>
+        {fulfillments.length > 1 ? <View style={styles.card}><Text style={styles.label}>{copy.chooseFulfillment}</Text><View style={styles.types}>{fulfillments.map(item => <CompactChip key={item.id} label={item.storeName} selected={selectedFulfillment?.id === item.id} onPress={() => setSelectedFulfillmentId(item.id)} />)}</View></View> : null}
+        {orderRead.state.status === "loading" ? <Text style={styles.info}>{copy.loadingOrder}</Text> : null}
+        <Text accessibilityRole="header" style={styles.heading}>{copy.type}</Text>
+        <View accessibilityRole="radiogroup" style={styles.types}>{typeOptions.map(option => <CompactChip key={option.value} role="radio" label={option.label} selected={type === option.value} onPress={() => setType(option.value)} />)}</View>
+        <TextInput accessibilityLabel={copy.reason} placeholder={copy.reasonPlaceholder} placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} maxLength={80} style={styles.reason} />
+        <View style={styles.card}><Text style={styles.label}>{copy.description}</Text><TextInput accessibilityLabel={copy.description} multiline textAlignVertical="top" placeholder={copy.descriptionPlaceholder} placeholderTextColor={colors.muted} maxLength={300} value={description} onChangeText={setDescription} style={styles.description} /><Text style={styles.count}>{description.length}/300</Text></View>
+        <View style={styles.evidence}><FigmaIcon name="image" size={24} color={colors.muted} /><View style={styles.evidenceCopy}><Text style={styles.heading}>{copy.addEvidence}</Text><Text style={styles.caption}>{afterSalesLifecycle.evidenceUnavailable}</Text></View></View>
+        <View style={styles.card}><View style={styles.row}><Text style={styles.label}>{copy.refundable}</Text><Text style={styles.heading}>{eligibility?.available == null ? (controller ? copy.amountUnavailable : "—") : eligibility.currency + " " + eligibility.available.toFixed(2)}</Text></View><Text style={styles.caption}>{reading || !eligibility ? copy.loadingEligibility : eligibility.eligible ? "服务端已确认可申请，金额以提交时的权威结果为准。" : copy.eligibilityUnavailable}</Text></View>
+        {feedback ? <View accessibilityRole="alert" style={[styles.feedback, feedback.kind === "error" ? styles.error : styles.success]}><Text style={styles.feedbackText}>{feedback.message}</Text></View> : null}
+        {controller ? <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.heading}>{copy.existing}</Text>
+          <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh()} style={styles.back}><Text style={styles.buttonText}>{reading ? copy.refreshing : afterSalesLifecycle.refresh}</Text></Pressable>
+          {listError ? <Text accessibilityRole="alert" style={styles.caption}>{listError}</Text> : null}
+          {!existing.length && !reading && !listError ? <Text style={styles.caption}>{afterSalesLifecycle.noRequests}</Text> : null}
+          {existing.map(item => <AfterSaleRequestCard key={item.id} item={item} currency={order?.currency ?? null} controller={controller} onUpdated={value => setExisting(current => current.map(row => row.id === value.id ? value : row))} onRefresh={() => refresh()} />)}
+          {listCursor ? <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh(true)} style={styles.back}><Text style={styles.buttonText}>{afterSalesLifecycle.more}</Text></Pressable> : null}
+        </View> : null}
+      </ScrollView>}
+    <View style={styles.footer}><Pressable accessibilityRole="button" onPress={handleBack} style={styles.back}><Text style={styles.buttonText}>{copy.returnOrder}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !controller || !selectedFulfillment || !reason.trim() }} disabled={busy || !controller || !selectedFulfillment || !reason.trim()} onPress={() => void submit()} style={[styles.submit, (busy || !controller || !selectedFulfillment || !reason.trim()) && styles.disabled]}><Text style={styles.submitText}>{busy ? copy.submitting : controller ? copy.submitUnavailable : "暂不可提交"}</Text></Pressable></View>
   </KeyboardAvoidingView>;
+}
+
+function OrderSelector({ orders, loading, onSelect }: { readonly orders: readonly CommerceOrderSummary[]; readonly loading: boolean; readonly onSelect: (id: string) => void }) {
+  return <ScrollView contentContainerStyle={styles.selector}><Text accessibilityRole="header" style={styles.heading}>{copy.selectOrder}</Text><Text style={styles.info}>{copy.chooseOrder}</Text>{loading ? <Text style={styles.info}>{copy.loadingOrder}</Text> : orders.length ? orders.map(order => <Pressable key={order.id} accessibilityRole="button" onPress={() => onSelect(order.id)} style={({ pressed }) => [styles.orderOption, pressed && styles.pressed]}><View style={styles.orderCopy}><Text style={styles.orderTitle}>{order.firstItem?.productName ?? order.number}</Text><Text style={styles.caption}>{order.number} · {order.total.toFixed(2)} {order.currency}</Text></View><Text style={styles.chevron}>›</Text></Pressable>) : <Text style={styles.info}>{copy.noEligibleOrder}</Text>}</ScrollView>;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
+  selector: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
   heading: { ...typography.heading, color: colors.ink },
   label: { ...typography.small, color: colors.muted },
   card: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, gap: spacing.xs },
@@ -43,10 +217,21 @@ const styles = StyleSheet.create({
   evidence: { minHeight: 88, borderRadius: radii.lg, backgroundColor: colors.raisedSurface, padding: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md },
   evidenceCopy: { flex: 1, gap: spacing.xs },
   caption: { ...typography.small, color: colors.muted },
+  info: { ...typography.body, color: colors.muted, padding: spacing.md },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  feedback: { borderRadius: radii.md, padding: spacing.md },
+  success: { backgroundColor: colors.softFill },
+  error: { backgroundColor: colors.softFill },
+  feedbackText: { ...typography.body, color: colors.ink },
+  orderOption: { minHeight: 72, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  orderCopy: { flex: 1, gap: spacing.xxs },
+  orderTitle: { ...typography.body, color: colors.ink, fontWeight: "800" },
   footer: { padding: spacing.md, gap: spacing.md, flexDirection: "row", backgroundColor: colors.surface },
-  back: { flex: 1, minHeight: 48, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
-  disabled: { flex: 1, minHeight: 48, borderRadius: radii.sm, backgroundColor: colors.subduedFill, alignItems: "center", justifyContent: "center" },
+  back: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  submit: { flex: 1.4, minHeight: touchTargets.minimum, borderRadius: radii.sm, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  disabled: { backgroundColor: colors.subduedFill },
   buttonText: { ...typography.label, color: colors.ink },
-  disabledText: { ...typography.label, color: colors.muted },
+  submitText: { ...typography.label, color: colors.inverse },
+  chevron: { ...typography.heading, color: colors.muted },
+  pressed: { opacity: 0.62 },
 });

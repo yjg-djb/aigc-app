@@ -1,0 +1,23 @@
+export const afterSalesLifecycle = {
+  status: {
+    pending_merchant: "等待商家处理", awaiting_consumer: "等待补充信息", merchant_rejected: "商家已拒绝",
+    pending_platform: "等待平台介入", awaiting_consumer_return: "等待寄回", return_in_transit: "退货运输中",
+    inspecting_return: "商家验货中", approved_pending_refund: "等待退款", replacement_pending: "等待换货",
+    replacement_shipped: "换货已发出", refund_processing: "退款处理中", refund_failed: "退款失败，等待核对",
+    refund_confirmed: "退款已确认", resolved: "已完成", rejected: "平台已拒绝", withdrawn: "已撤回",
+  },
+  refresh: "刷新进度", more: "加载更多", history: "沟通与处理", close: "收起",
+  noRequests: "暂无售后申请", readFailure: "售后记录读取失败，请刷新重试。", orderFailure: "订单读取失败，请重试。",
+  note: "补充说明", notePlaceholder: "请描述需要补充的问题（至少四个字）", send: "发送说明",
+  messageEmpty: "暂无沟通记录", messageFailure: "沟通记录读取失败，请重试。", sent: "说明已发送",
+  roles: { consumer: "我", merchant: "商家", platform: "平台" },
+  escalate: "申请平台介入", withdraw: "撤回申请", supplement: "提交补充信息",
+  confirmWithdrawal: "确认撤回申请", cancel: "取消", confirmResolution: "确认已收到换货",
+  carrier: "物流公司", tracking: "退货运单号", submitReturn: "提交退货物流",
+  returnReminder: "请先在沟通记录中与商家确认退货地址，再填写已寄出的物流信息。",
+  working: "处理中…", actionSuccess: "处理状态已更新", actionFailure: "处理失败，请重试。",
+  refundConfirmed: "渠道已确认退款", completed: "完成时间", responseDue: "响应期限", returnDue: "寄回期限", refundDue: "退款处理期限",
+  requestedAmount: "申请金额", approvedAmount: "核准金额", requestedReason: "申请说明",
+  authorityAmount: "可申请金额以提交时核验结果为准。", noRefundNeeded: "换货、补发由商家核实处理。",
+  evidenceUnavailable: "暂不支持上传图片，可先填写问题说明并联系商家补充凭证。",
+} as const;

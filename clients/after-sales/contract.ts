@@ -15,9 +15,31 @@ export interface AfterSaleRequest {
   readonly requested_amount: number; readonly approved_amount: number | null; readonly version: number;
   readonly created_at: string; readonly updated_at: string; readonly response_due_at: string | null;
   readonly store_name: string | null; readonly fulfillment_status: string | null;
+  readonly return_due_at: string | null; readonly refund_due_at: string | null;
+  readonly refund_confirmed_at: string | null; readonly resolved_at: string | null;
 }
 export interface AfterSaleCreateInput {
   readonly fulfillmentId: string; readonly requestType: AfterSaleType; readonly reason: string; readonly reasonCode?: string;
+}
+export interface AfterSaleListPage {
+  readonly items: readonly AfterSaleRequest[];
+  readonly next_cursor: string | null;
+}
+
+export type AfterSaleConsumerAction = "withdraw" | "escalate" | "supplement" | "submit_return" | "confirm_resolution";
+export interface AfterSaleActionInput { readonly action: AfterSaleConsumerAction; readonly note: string; readonly logistics?: { readonly carrier: string; readonly trackingNo: string }; }
+export function normalizeConsumerAction(input: AfterSaleActionInput) {
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+  if (!["withdraw", "escalate", "supplement", "submit_return", "confirm_resolution"].includes(input.action) || note.length < 4 || note.length > 1000) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "请填写至少四个字的处理说明。");
+  const carrier = input.logistics?.carrier.trim() ?? "", trackingNo = input.logistics?.trackingNo.trim() ?? "";
+  if (input.action === "submit_return" && (!carrier || carrier.length > 80 || trackingNo.length < 5 || trackingNo.length > 100)) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "请填写有效的物流公司和运单号。");
+  return { action: input.action, note, evidence: {}, logistics: input.action === "submit_return" ? { carrier, trackingNo } : undefined };
+}
+export interface AfterSaleMessage { readonly id: string; readonly request_id: string; readonly sender_role: "consumer" | "merchant" | "platform"; readonly body: string; readonly created_at: string; }
+export function decodeAfterSaleMessage(value: unknown, requestId: string): AfterSaleMessage {
+  const r = record(value);
+  if (r.request_id !== afterSaleId(requestId) || r.audience !== "participants" || !["consumer", "merchant", "platform"].includes(String(r.sender_role)) || !Array.isArray(r.attachments) || r.attachments.length !== 0) throw invalid();
+  return { id: afterSaleId(r.id), request_id: afterSaleId(r.request_id), sender_role: r.sender_role as AfterSaleMessage["sender_role"], body: text(r.body), created_at: date(r.created_at) };
 }
 export class AfterSaleClientError extends Error {
   constructor(readonly code: string, message: string, readonly pending = false, options?: ErrorOptions) { super(message, options); this.name = "AfterSaleClientError"; }
@@ -32,6 +54,7 @@ function text(value: unknown): string { if (typeof value !== "string" || !value.
 function date(value: unknown): string { const result = text(value); if (!Number.isFinite(Date.parse(result))) throw invalid(); return result; }
 function money(value: unknown): number { if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || !Number.isSafeInteger(Math.round(value * 100)) || Math.round(value * 100) / 100 !== value) throw invalid(); return value; }
 function nullableMoney(value: unknown): number | null { return value === null ? null : money(value); }
+function nullableDate(value: unknown): string | null { return value == null ? null : date(value); }
 
 export function decodeAfterSaleRefundEligibility(value: unknown, orderId: string, fulfillmentId: string): AfterSaleRefundEligibility {
   const r = record(value), order = afterSaleId(r.order_id), fulfillment = afterSaleId(r.fulfillment_id);
@@ -52,7 +75,9 @@ export function decodeAfterSaleRequest(value: unknown, orderId: string): AfterSa
     request_type: r.request_type as AfterSaleType, status: r.status as AfterSaleRequest["status"], reason: text(r.reason), requested_amount: money(r.requested_amount),
     approved_amount: nullableMoney(r.approved_amount), version: Number(r.version), created_at: date(r.created_at), updated_at: date(r.updated_at),
     response_due_at: r.response_due_at == null ? null : date(r.response_due_at), store_name: r.store_name == null ? null : text(r.store_name),
-    fulfillment_status: r.fulfillment_status == null ? null : text(r.fulfillment_status) };
+    fulfillment_status: r.fulfillment_status == null ? null : text(r.fulfillment_status),
+    return_due_at: nullableDate(r.return_due_at), refund_due_at: nullableDate(r.refund_due_at),
+    refund_confirmed_at: nullableDate(r.refund_confirmed_at), resolved_at: nullableDate(r.resolved_at) };
 }
 export function normalizeAfterSaleInput(input: AfterSaleCreateInput) {
   const reason = typeof input.reason === "string" ? input.reason.trim() : "", reasonCode = input.reasonCode ?? "other";

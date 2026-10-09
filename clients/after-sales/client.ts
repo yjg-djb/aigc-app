@@ -1,4 +1,4 @@
-import { afterSaleId, decodeAfterSaleRefundEligibility, decodeAfterSaleRequest, normalizeAfterSaleInput, AfterSaleClientError, type AfterSaleCreateInput } from "./contract.ts";
+import { afterSaleId, decodeAfterSaleRefundEligibility, decodeAfterSaleRequest, normalizeAfterSaleInput, AfterSaleClientError, type AfterSaleCreateInput, type AfterSaleListPage, normalizeConsumerAction, decodeAfterSaleMessage, type AfterSaleActionInput } from "./contract.ts";
 
 export interface AfterSaleTransport {
   read(path: string): Promise<unknown>;
@@ -17,6 +17,54 @@ export function createAfterSaleClient(transport: AfterSaleTransport, orderId: st
     },
     async get(id: string) { check(); const key = afterSaleId(id), value = await transport.read(`/api/after-sales/${key}`); check();
       const result = decodeAfterSaleRequest(value, order); if (result.id !== key) throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "售后详情标识不匹配。"); return result;
+    },
+    async list(cursor: string | null = null) {
+      check();
+      const value = await transport.read('/api/after-sales?orderId=' + encodeURIComponent(order) + '&limit=50' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+      check();
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "售后列表响应无效。");
+      const raw = value as Record<string, unknown>, items = raw.items;
+      if (!Array.isArray(items) || !(raw.next_cursor === null || typeof raw.next_cursor === "string")) throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "售后列表响应无效。");
+      return { items: items.map(item => decodeAfterSaleRequest(item, order)), next_cursor: raw.next_cursor } satisfies AfterSaleListPage;
+    },
+    async act(id: string, input: AfterSaleActionInput, idempotencyKey: string) {
+      check(); const requestId = afterSaleId(id), key = afterSaleId(idempotencyKey), normalized = normalizeConsumerAction(input);
+      const receipt = await transport.write("/api/after-sales/" + requestId + "/actions", { ...normalized, idempotency_key: key }, key);
+      try {
+        check();
+        if (![200, 201].includes(receipt.status) || receipt.idempotencyKey !== key || typeof receipt.idempotencyReplayed !== "boolean") throw new Error("售后处理缺少可验证的幂等回执。");
+        const accepted = decodeAfterSaleRequest(receipt.data, order);
+        if (accepted.id !== requestId) throw new Error("售后处理回执标识不一致。");
+        const authority = decodeAfterSaleRequest(await transport.read("/api/after-sales/" + requestId), order); check();
+        if (authority.id !== requestId || authority.fulfillment_id !== accepted.fulfillment_id || authority.request_type !== accepted.request_type || authority.version < accepted.version) throw new Error("售后处理状态尚未确认。");
+        return authority;
+      } catch (cause) {
+        throw new AfterSaleClientError("AFTER_SALE_CONFIRMATION_PENDING", "处理结果尚未确认，请保留原内容重试或刷新原申请。", true, { cause });
+      }
+    },
+    async messages(id: string, cursor: string | null = null) {
+      check(); const requestId = afterSaleId(id);
+      const value = await transport.read("/api/after-sales/" + requestId + "/messages?limit=20" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "")); check();
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "沟通记录响应无效。");
+      const raw = value as Record<string, unknown>;
+      if (!Array.isArray(raw.items) || !(raw.next_cursor === null || typeof raw.next_cursor === "string")) throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID", "沟通记录响应无效。");
+      return { items: raw.items.map(item => decodeAfterSaleMessage(item, requestId)), next_cursor: raw.next_cursor };
+    },
+    async sendMessage(id: string, body: string, idempotencyKey: string) {
+      check(); const requestId = afterSaleId(id), key = afterSaleId(idempotencyKey), note = body.trim();
+      if (note.length < 4 || note.length > 1000) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "补充说明需填写 4 至 1000 个字符。");
+      const receipt = await transport.write("/api/after-sales/" + requestId + "/messages", { body: note, audience: "participants", attachments: [], idempotency_key: key }, key);
+      try {
+        check();
+        if (![200, 201].includes(receipt.status) || receipt.idempotencyKey !== key || typeof receipt.idempotencyReplayed !== "boolean") throw new Error("消息缺少可验证的幂等回执。");
+        const accepted = decodeAfterSaleMessage(receipt.data, requestId);
+        if (accepted.body !== note || accepted.sender_role !== "consumer") throw new Error("消息回执与本次发送不一致。");
+        const authority = decodeAfterSaleMessage(await transport.read("/api/after-sales/" + requestId + "/messages/" + accepted.id), requestId); check();
+        if (authority.id !== accepted.id || authority.body !== note || authority.sender_role !== "consumer") throw new Error("消息尚未确认。");
+        return authority;
+      } catch (cause) {
+        throw new AfterSaleClientError("AFTER_SALE_CONFIRMATION_PENDING", "消息发送结果尚未确认，请保留原内容重试。", true, { cause });
+      }
     },
     async create(input: AfterSaleCreateInput, idempotencyKey: string) {
       check(); const normalized = normalizeAfterSaleInput(input), key = afterSaleId(idempotencyKey);
