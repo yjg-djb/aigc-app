@@ -16,7 +16,7 @@ services:
       SKIP_LOCAL_ENV_FILE: "true"
       DEPLOYMENT_SCOPE: staging
       APP_RELEASE_SHA: ${APP_RELEASE_SHA:?APP_RELEASE_SHA must be the exact packaged Git commit}
-      APP_SCHEMA_VERSION: 0011_legacy_data_continuity
+      APP_SCHEMA_VERSION: ${APP_SCHEMA_VERSION:?APP_SCHEMA_VERSION must equal the latest migration recorded by the release manifest}
       AI_ENGINE_ENABLED: "false"
       AI_INLINE_WORKER: "false"
       AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false"
