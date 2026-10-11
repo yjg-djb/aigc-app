@@ -4104,11 +4104,12 @@ test("keeps after-sales local while publishing uses authoritative typed services
 
   const consumerPages = await readFile(new URL("../src/shared/messages/consumerPages.ts", import.meta.url), "utf8");
   assert.match(afterSales, /consumerPages\.afterSales/);
-  assert.match(afterSales, /accessibilityState=\{\{ disabled: true \}\} disabled/);
+  assert.match(afterSales, /accessibilityState=\{\{ disabled:/);
+  assert.match(afterSales, /disabled=\{busy \|\| evidenceBusy \|\| !controller/);
   assert.match(afterSales, /onChangeText=\{setReason\}/);
   assert.match(afterSales, /onChangeText=\{setDescription\}/);
-  assert.match(consumerPages, /售后服务开通后可提交申请/);
-  assert.match(consumerPages, /暂不可提交/);
+  assert.match(consumerPages, /请先选择可申请售后的履约单/);
+  assert.match(consumerPages, /提交售后申请/);
   assert.doesNotMatch(afterSales, /demoOrders|serviceRecords|SF1234567890|refundAmount/);
   assert.match(publishing, /<PublicationMutationFeedback/);
   assert.match(publishing, /payloadLocked=\{mutations\.payloadLocked\}/);
