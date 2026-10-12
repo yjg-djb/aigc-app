@@ -8,13 +8,13 @@ export const materialsCandidateFiles=["app.config.mjs","package.json","pnpm-lock
 export async function admittedMaterialsInternalSource(root,mobileRoot,entry,now=Date.now()){
   const e=entry.internalCandidateException,versions={"expo-image-picker":"57.0.7","expo-file-system":"57.0.1","expo-image-loader":"57.0.1"};
   if(entry.status!=="spike-required"||!(entry.id==="camera-gallery-upload"||Object.hasOwn(versions,entry.name)&&versions[entry.name]===entry.candidateSpec)
-    ||e?.id!=="creation-materials-internal-20261007-v1"||e.productionEligible!==false
-    ||e.acceptedAt!=="2026-10-07T12:51:54.000Z"||e.expiresAt!=="2026-10-14T12:51:54.000Z"
+    ||e?.id!=="creation-materials-ios-internal-20261012-v1"||e.productionEligible!==false
+    ||e.acceptedAt!=="2026-10-12T03:56:06.000Z"||e.expiresAt!=="2026-10-19T03:56:06.000Z"
     ||e.manifest!=="config/materials-main-candidate.json"||e.sourceAudit!=="config/materials-main-source-audit.json"
-    ||e.adr!=="docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md")return false;
+    ||e.adr!=="docs/adr/ADR-0009-最新素材源码iOS内部候选.md")return false;
   try{
     const adr=await readFile(path.join(root,e.adr),"utf8");
-    if(!adr.includes("状态：Accepted，仅 iOS / Android 发布与创作素材内部候选接入")||!adr.includes("同意内测候选接入，暂不构建"))return false;
+    if(!adr.includes("状态：Accepted，仅当前源码 iOS 内部素材候选")||!adr.includes("用户同意建立新候选，并授权一个 iOS 内部构建"))return false;
     const manifest=JSON.parse(await readFile(path.join(mobileRoot,e.manifest),"utf8"));
     createRequire(import.meta.url)(path.join(mobileRoot,"config/materials-main-candidate.cjs")).assertMaterialsCandidate(manifest,now);
     const pkg=JSON.parse(await readFile(path.join(mobileRoot,"package.json"),"utf8"));

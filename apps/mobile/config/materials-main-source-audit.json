@@ -1,14 +1,14 @@
 {
-  "candidateId": "creation-materials-internal-20261007-v1",
+  "candidateId": "creation-materials-ios-internal-20261012-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
     "app.config.mjs": "d69b16311775b64057e189874107f49be45c81677557183ca66e0e9411f5fae2",
-    "config/materials-main-candidate.cjs": "9b0c48208dc135d546cef1d36e3df608ecac3044b18c3e1e0a8bcdf66356fd8a",
-    "config/materials-main-candidate.json": "f2d3d72dee62897e918e05ba2fd8c852c31ff0518e6718c72d161bf528c6d4e3",
+    "config/materials-main-candidate.cjs": "cbdd21c1caedb936d61f25819d8f1f9b682274d44b913f82e25ededce4762a4f",
+    "config/materials-main-candidate.json": "caf9f23b1dfc608a56782c450c30c44e29b1fe55c3a596ac34b859724d0b596d",
     "package.json": "3d84c2324ff350aa7da3fa4124e5aa79a4eb68bec035b380c80d8ea25a72a8ce",
     "pnpm-lock.yaml": "9e4f4218270761842aa042ffe6ba952d336e6d42408cc9ecdce6c9b0f4fa8d80",
     "pnpm-workspace.yaml": "2cb3a1f3986d38c2e3cf32033d67641b0353a476e6a0d9d9e1bb958f749d7607",
-    "src/platform/media/materials/albumPicker.ts": "4ba97a51480536236600dae0890ce2476e51f79a9e99379a20eaf64de7439ef5",
+    "src/platform/media/materials/albumPicker.ts": "7966efb78644f83ccd48e782c716ce244e0c8274fc7a716d692090dc941feb5f",
     "src/platform/network/materialFileUpload.ts": "374eaf47211b2a3c18bd2a68a6fc7b36d51d57cbf4d0fd09672cfacf221b6194"
   }
 }

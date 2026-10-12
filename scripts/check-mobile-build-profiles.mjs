@@ -17,7 +17,7 @@ assert.equal(manifest.main, "expo/AppEntry");
 const require = createRequire(join(project, "package.json"));
 const dependencies = {};
 for (const [name, expected] of Object.entries({ ...manifest.dependencies, ...manifest.devDependencies })) {
-  const installed = readJson(require.resolve(`${name}/package.json`)).version;
+  const installed = readJson(join(project, "node_modules", name, "package.json")).version;
   assert.equal(installed, expected, `installed dependency differs: ${name}`);
   dependencies[name] = installed;
 }
@@ -43,14 +43,17 @@ for (const [name, developmentClient] of [["development", true], ["internal-relea
   assert.equal(config.jsEngine, "hermes");
   assert.equal(config.ios.bundleIdentifier, "com.fcztcx.mobile");
   assert.equal(config.android.package, "com.fcztcx.mobile");
-  assert.equal(config.scheme, "fcztcx");
+  assert.deepEqual(config.scheme, developmentClient ? "fcztcx" : ["fcztcx", "fcztcx-alipay-pay"]);
+  require(join(project, "config/materials-main-candidate.cjs")).materialsCandidateForBuild(eas.build[name].env, manifest, eas);
+  require(join(project, "config/video-main-candidate.cjs")).videoCandidateForBuild(eas.build[name].env, manifest, eas);
+  if (!developmentClient) require(join(project, "config/alipay-main-candidate.cjs")).assertCandidateExpoConfig(config);
   assert.equal(config.owner, "ido_pp");
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.extra.publicRuntime.environment, "staging");
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, developmentClient);
   assert.equal(config.updates.enabled, false);
   const plugins = config.plugins.map(plugin => typeof plugin === "string" ? plugin : plugin[0]);
-  assert.deepEqual(plugins, developmentClient ? ["expo-dev-client", "expo-secure-store"] : ["expo-secure-store"]);
+  assert.deepEqual(plugins, developmentClient ? ["expo-dev-client", "expo-secure-store", "expo-video", "expo-image-picker"] : ["expo-secure-store", "expo-video", "expo-image-picker", "./plugins/withAlipayMainCandidate.cjs"]);
   profiles[name] = { command: [process.execPath, ...command], exitCode: result.status,
     package: config.android.package, bundleIdentifier: config.ios.bundleIdentifier, scheme: config.scheme,
     projectId: config.extra.eas.projectId, owner: config.owner, developmentClient, plugins,

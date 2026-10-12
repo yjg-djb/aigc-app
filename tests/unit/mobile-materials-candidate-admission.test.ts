@@ -9,7 +9,7 @@ const mobile = path.join(root, "apps/mobile");
 const registry = JSON.parse(await readFile(path.join(root, "config/mobile-sdk-registry.json"), "utf8"));
 const entry = registry.packages.find((item: { name: string }) => item.name === "expo-image-picker");
 const capability = registry.capabilities.find((item: { id: string }) => item.id === "camera-gallery-upload");
-const now = Date.parse("2026-10-07T12:51:55.000Z");
+const now = Date.parse("2026-10-12T03:56:07.000Z");
 const temporaryRoot = path.join(root, ".tmp/materials-admission-fixtures");
 const fixtures: string[] = [];
 async function fixture() {
@@ -34,6 +34,7 @@ describe("exact materials source admission", () => {
   it("accepts the reviewed package and capability only", async () => {
     expect(await admittedMaterialsInternalSource(root, mobile, entry, now)).toBe(true);
     expect(await admittedMaterialsInternalSource(root, mobile, capability, now)).toBe(true);
+    expect(await admittedMaterialsInternalSource(root, mobile, { ...entry, internalCandidateException: { ...entry.internalCandidateException, id: "creation-materials-internal-20261007-v1" } }, now)).toBe(false);
     expect(await admittedMaterialsInternalSource(root, mobile, { ...entry, name: "expo-camera" }, now)).toBe(false);
     expect(await admittedMaterialsInternalSource(root, mobile, { ...entry, internalCandidateException: undefined }, now)).toBe(false);
     expect(await admittedMaterialsInternalSource(root, mobile, { ...entry, candidateSpec: "57.0.5" }, now)).toBe(false);
@@ -42,7 +43,7 @@ describe("exact materials source admission", () => {
     for (const changed of [{ expiresAt: "2027-01-01T00:00:00.000Z" }, { productionEligible: true }, { id: "another" }]) {
       expect(await admittedMaterialsInternalSource(root, mobile, { ...entry, internalCandidateException: { ...entry.internalCandidateException, ...changed } }, now)).toBe(false);
     }
-    expect(await admittedMaterialsInternalSource(root, mobile, entry, Date.parse("2026-10-14T12:51:54.000Z"))).toBe(false);
+    expect(await admittedMaterialsInternalSource(root, mobile, entry, Date.parse("2026-10-19T03:56:06.000Z"))).toBe(false);
   });
   it("rejects altered provider source and removed source audit entries", async () => {
     const folder = await fixture(), app = path.join(folder, "apps/mobile");

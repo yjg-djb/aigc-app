@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 import {candidate,assertMaterialsCandidate,materialsCandidateForBuild} from "../config/materials-main-candidate.cjs";
 const require=createRequire(import.meta.url),pkg=JSON.parse(await readFile(new URL("../package.json",import.meta.url),"utf8"));
 const eas=JSON.parse(await readFile(new URL("../eas.json",import.meta.url),"utf8")),now=Date.parse(candidate.acceptedAt)+1000;
-test("materials remain an exact, expiring internal iOS/Android candidate",()=>{
+test("materials remain an exact, expiring internal iOS candidate",()=>{
  for(const profile of candidate.profiles)assert.equal(materialsCandidateForBuild({...eas.build[profile].env,EAS_BUILD_PROFILE:profile},pkg,eas,now).id,candidate.id);
  for(const changed of [{productionEligible:true},{buildAuthorized:true},{camera:true},{microphone:true},{backgroundUpload:true},{expiresAt:"2027-01-01"},{packages:[candidate.packages[0],candidate.packages[0],candidate.packages[2]]}])
    assert.throws(()=>assertMaterialsCandidate({...candidate,...changed},now));
  for(const time of [Date.parse(candidate.acceptedAt)-1,Date.parse(candidate.expiresAt),NaN])assert.throws(()=>assertMaterialsCandidate(candidate,time));
- for(const changed of [{MOBILE_ENV:"production"},{EXPO_PUBLIC_API_BASE_URL:"https://other.invalid"},{EAS_BUILD:"true"},{EAS_BUILD_PLATFORM:"web"}])
+ for(const changed of [{MOBILE_ENV:"production"},{EXPO_PUBLIC_API_BASE_URL:"https://other.invalid"},{EAS_BUILD:"true"},{EAS_BUILD_PLATFORM:"web"},{EAS_BUILD_PLATFORM:"android"},{EAS_BUILD_PROFILE:"internal-video-android"}])
    assert.throws(()=>materialsCandidateForBuild({...eas.build.development.env,...changed},pkg,eas,now));
 });
 test("real picker config plugin has photo rationale but no camera/microphone permission and is repeatable",async()=>{

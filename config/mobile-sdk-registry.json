@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastReviewedAt": "2026-10-07",
+  "lastReviewedAt": "2026-10-12",
   "packages": [
     {
       "name": "expo",
@@ -120,16 +120,27 @@
         "src/platform/media",
         "src/platform/network"
       ],
-      "reason": "ADR-0008 explicitly approved an expiring internal source candidate. Native Release and device validation remain outstanding. No binary build authorized.",
+      "reason": "ADR-0009 approves reviewed current source for an iOS-only internal candidate. Production stays blocked; native Release/device acceptance is outstanding. One cloud build is separately authorized by the user, not by the source manifest.",
       "internalCandidateException": {
-        "id": "creation-materials-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+        "id": "creation-materials-ios-internal-20261012-v1",
+        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-07T12:51:54.000Z",
-        "expiresAt": "2026-10-14T12:51:54.000Z",
+        "acceptedAt": "2026-10-12T03:56:06.000Z",
+        "expiresAt": "2026-10-19T03:56:06.000Z",
         "productionEligible": false
-      }
+      },
+      "previousInternalCandidateExceptions": [
+        {
+          "id": "creation-materials-internal-20261007-v1",
+          "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-07T12:51:54.000Z",
+          "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        }
+      ]
     },
     {
       "name": "expo-file-system",
@@ -141,16 +152,27 @@
         "src/platform/media",
         "src/platform/network"
       ],
-      "reason": "ADR-0008 explicitly approved an expiring internal source candidate. Native Release and device validation remain outstanding. No binary build authorized.",
+      "reason": "ADR-0009 approves reviewed current source for an iOS-only internal candidate. Production stays blocked; native Release/device acceptance is outstanding. One cloud build is separately authorized by the user, not by the source manifest.",
       "internalCandidateException": {
-        "id": "creation-materials-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+        "id": "creation-materials-ios-internal-20261012-v1",
+        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-07T12:51:54.000Z",
-        "expiresAt": "2026-10-14T12:51:54.000Z",
+        "acceptedAt": "2026-10-12T03:56:06.000Z",
+        "expiresAt": "2026-10-19T03:56:06.000Z",
         "productionEligible": false
-      }
+      },
+      "previousInternalCandidateExceptions": [
+        {
+          "id": "creation-materials-internal-20261007-v1",
+          "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-07T12:51:54.000Z",
+          "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        }
+      ]
     },
     {
       "name": "expo-image-loader",
@@ -162,16 +184,27 @@
         "src/platform/media",
         "src/platform/network"
       ],
-      "reason": "ADR-0008 explicitly approved an expiring internal source candidate. Native Release and device validation remain outstanding. No binary build authorized.",
+      "reason": "ADR-0009 approves reviewed current source for an iOS-only internal candidate. Production stays blocked; native Release/device acceptance is outstanding. One cloud build is separately authorized by the user, not by the source manifest.",
       "internalCandidateException": {
-        "id": "creation-materials-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+        "id": "creation-materials-ios-internal-20261012-v1",
+        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-07T12:51:54.000Z",
-        "expiresAt": "2026-10-14T12:51:54.000Z",
+        "acceptedAt": "2026-10-12T03:56:06.000Z",
+        "expiresAt": "2026-10-19T03:56:06.000Z",
         "productionEligible": false
-      }
+      },
+      "previousInternalCandidateExceptions": [
+        {
+          "id": "creation-materials-internal-20261007-v1",
+          "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-07T12:51:54.000Z",
+          "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -391,14 +424,25 @@
         "no Base64 payload or business data in AsyncStorage"
       ],
       "internalCandidateException": {
-        "id": "creation-materials-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+        "id": "creation-materials-ios-internal-20261012-v1",
+        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-07T12:51:54.000Z",
-        "expiresAt": "2026-10-14T12:51:54.000Z",
+        "acceptedAt": "2026-10-12T03:56:06.000Z",
+        "expiresAt": "2026-10-19T03:56:06.000Z",
         "productionEligible": false
-      }
+      },
+      "previousInternalCandidateExceptions": [
+        {
+          "id": "creation-materials-internal-20261007-v1",
+          "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-07T12:51:54.000Z",
+          "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        }
+      ]
     },
     {
       "id": "secure-credential-storage",

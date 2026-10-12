@@ -1,9 +1,9 @@
 {
-  "id": "creation-materials-internal-20261007-v1",
+  "id": "creation-materials-ios-internal-20261012-v1",
   "status": "accepted-internal-candidate-only",
   "productionEligible": false,
-  "acceptedAt": "2026-10-07T12:51:54.000Z",
-  "expiresAt": "2026-10-14T12:51:54.000Z",
+  "acceptedAt": "2026-10-12T03:56:06.000Z",
+  "expiresAt": "2026-10-19T03:56:06.000Z",
   "packages": [
     {
       "name": "expo-image-picker",
@@ -38,13 +38,11 @@
   "buildAuthorized": false,
   "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
   "platforms": [
-    "ios",
-    "android"
+    "ios"
   ],
   "profiles": [
     "development",
-    "internal-release",
-    "internal-video-android"
+    "internal-release"
   ],
-  "adr": "docs/adr/ADR-0008-发布与创作素材内部候选接入提案.md"
+  "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md"
 }
