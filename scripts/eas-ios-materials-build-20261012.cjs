@@ -26,7 +26,8 @@ function checkCandidateContext(ctx, profile, source, platform) {
   const expected = { ...base.publicEnvironment(profile), ...candidateEnvironment };
   check(canonical(ctx.env) === canonical(expected) && canonical(ctx.buildProfile.env) === canonical(expected), "MATERIALS_CANDIDATE_ENVIRONMENT_CHANGED");
   const eas = JSON.parse(fs.readFileSync(path.join(source, "eas.json")));
-  require(path.join(source, "config/materials-main-candidate.cjs")).materialsCandidateForBuild(ctx.env, ctx.exp, eas);
+  const mobilePackage = JSON.parse(fs.readFileSync(path.join(source, "package.json")));
+  require(path.join(source, "config/materials-main-candidate.cjs")).materialsCandidateForBuild(ctx.env, mobilePackage, eas);
   require(path.join(source, "config/alipay-main-candidate.cjs")).assertCandidateExpoConfig(ctx.exp);
   base.checkContext({ ...ctx, exp: { ...ctx.exp, scheme: "fcztcx" }, env: base.publicEnvironment(profile),
     buildProfile: { ...ctx.buildProfile, env: base.publicEnvironment(profile) } }, profile, source, platform);
