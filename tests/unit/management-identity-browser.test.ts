@@ -39,6 +39,8 @@ it("does not mark public catalog reads as a management-domain request", async ()
   const { sendApiRequest } = await import("../../src/app/services/httpTransport");
   await sendApiRequest("/api/product-categories?limit=20", undefined, "management-token");
   expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "store" }) }));
+  await sendApiRequest("/api/products", { method: "POST" }, "management-token");
+  expect(fetcher).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ headers: expect.objectContaining({ "X-IDO-Identity-Scope": "store" }) }));
 });
 it("prefills the registered E.164 identity from a normal 11-digit store phone", async () => {
   window.history.replaceState({}, "", "/manage/store");
