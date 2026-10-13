@@ -23,7 +23,7 @@ suite.sequential("management role enforcement with PostgreSQL", () => {
   afterAll(async () => { await db?.close(); });
   it("rejects an identity admin without the required database role", async () => { await expect(check(unassigned, "/api/admin/settlement-batches", "POST")).rejects.toMatchObject({ statusCode: 403 }); });
   it("allows real finance reads, keeps auditing read-only and separates after-sales", async () => {
-    await check(finance, "/api/admin/settlement-batches"); await expect(createSettlementService(createPostgresSettlementRepository(db)).listBatches(finance, { status: "all", cursor: null, limit: 20 })).resolves.toMatchObject({ items: expect.any(Array) });
+    await check(finance, "/api/admin/settlement-batches"); await expect(createSettlementService(createPostgresSettlementRepository(db),platform).listBatches(finance, { status: "all", cursor: null, limit: 20 })).resolves.toMatchObject({ items: expect.any(Array) });
     await check(auditor, "/api/admin/settlement-adjustments"); await expect(check(auditor, "/api/admin/settlement-adjustments", "POST")).rejects.toMatchObject({ statusCode: 403 });
     await check(order, "/api/admin/after-sales/id/actions", "POST"); await expect(check(order, "/api/admin/settlement-batches", "POST")).rejects.toMatchObject({ statusCode: 403 });
     await expect(check(finance, "/api/admin/after-sales/id/actions", "POST")).rejects.toMatchObject({ statusCode: 403 });

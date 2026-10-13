@@ -13,8 +13,9 @@ describe("management operation UI", () => {
     mocks.request.mockRejectedValueOnce(new Error("Response lost")).mockResolvedValueOnce({ id: "saved" }); const saved = vi.fn();
     render(<FinanceOperationForm title="保存复核" path="/api/admin/settlement-adjustments/id/actions" fields={[{ name: "note", label: "复核说明" }]} payload={values => ({ action: "approve", note: values.get("note") })} onSaved={saved} />);
     fireEvent.change(screen.getByLabelText("复核说明"), { target: { value: "Verified receipt" } }); fireEvent.click(screen.getByRole("button", { name: "保存复核" }));
+    expect(mocks.request).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "确认提交" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Response lost"); expect(saved).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "保存复核" })); await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "确认提交" })); await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     const first = mocks.request.mock.calls[0]![1], second = mocks.request.mock.calls[1]![1]; expect(first.headers["Idempotency-Key"]).toBe(second.headers["Idempotency-Key"]); expect(JSON.parse(first.body).idempotency_key).toBe(first.headers["Idempotency-Key"]);
   });
   it("shows batches to a reader without financial mutation controls", async () => {

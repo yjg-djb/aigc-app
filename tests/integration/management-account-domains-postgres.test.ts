@@ -40,6 +40,12 @@ suite.sequential("independent accounts with real PostgreSQL",()=>{
   const k=randomUUID();await service.register(admin,{domain:"platform",subject:operator.subject,display_name:"Operator",reason:"Register platform account",idempotency_key:k},k);
   expect(new Set([consumer,merchant.accountId,admin.accountId]).size).toBe(3);
  });
+ it("never upgrades a legacy identity-provider admin during request-time profile sync",async()=>{
+  const legacyId=randomUUID(),legacy:IdentityPrincipal={accountId:legacyId,subject:legacyId,issuer:"legacy-app-admin-test",email:null,displayName:"Legacy app admin",avatarUrl:null,role:"admin",assuranceLevel:"aal2",authenticationMethods:[]};
+  await db.query("insert into profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'consumer',$2,$3,'Legacy app admin')",[legacyId,legacy.issuer,legacy.subject]);
+  await platform.ensurePrincipal(legacy);
+  expect((await platform.access(legacyId)).roles).toEqual([]);
+ });
  it("requires an explicitly registered identity and rejects user impersonation",async()=>{
   await accounts.assertAccess(merchant);await accounts.assertAccess(admin);
   await expect(accounts.assertAccess({...merchant,accountId:consumer})).rejects.toMatchObject({statusCode:403});

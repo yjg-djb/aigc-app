@@ -541,7 +541,7 @@ const refundCommandScheduler = afterSalesRepository
   ? createRefundCommandScheduler(afterSalesRepository,refundGateway)
   : null;
 const settlementService = postgresRuntime
-  ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED))
+  ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED),platformGovernanceRepository || undefined)
   : null;
 const platformGovernanceService = platformGovernanceRepository
   ? createPlatformGovernanceService(platformGovernanceRepository)
