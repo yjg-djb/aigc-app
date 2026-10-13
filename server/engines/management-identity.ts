@@ -14,14 +14,34 @@ export function createManagementIdentityProvider(environment: NodeJS.ProcessEnv,
   }
   return createJwtIdentityProvider({ issuer, audience, authorizedParty, accountDomain: domain, ...(jwksUrl ? { jwksUrl } : {}) });
 }
+function normalizedScope(scope: string | string[] | undefined): ManagementDomain | undefined {
+  if (scope === undefined) return undefined;
+  const value = Array.isArray(scope) ? [...new Set(scope.map(item => String(item).trim()).filter(Boolean))] : [String(scope).trim()];
+  if (value.length !== 1 || (value[0] !== "store" && value[0] !== "platform")) {
+    throw managementAccountError("管理账号体系标识无效");
+  }
+  return value[0] as ManagementDomain;
+}
+
+function sharedCatalogueDomain(pathname: string, method: string, scope: ManagementDomain | undefined): ManagementDomain | null {
+  const verb = String(method || "GET").toUpperCase();
+  const sharedRead = verb === "GET" && (
+    pathname === "/api/product-categories" || pathname === "/api/products" || pathname.startsWith("/api/products/") ||
+    pathname === "/api/search" || pathname === "/api/market/experience"
+  );
+  if (sharedRead) return scope || null;
+  if (verb === "POST" && ["/api/products", "/api/products/assets", "/api/products/import", "/api/products/import/preflight"].includes(pathname)) return "store";
+  return null;
+}
+
 export function managementRequestDomain(requestUrl: string | undefined, scope: string | string[] | undefined, method = "GET"): ManagementDomain | null {
   const pathname = new URL(requestUrl || "/", "http://api.internal").pathname;
+  const normalized = normalizedScope(scope);
   const verb = String(method || "GET").toUpperCase();
   const domain = pathname === "/api/admin" || pathname.startsWith("/api/admin/") ? "platform"
     : pathname === "/api/merchant" || pathname.startsWith("/api/merchant/") ? "store"
-    : verb === "POST" && ["/api/products", "/api/products/assets", "/api/products/import", "/api/products/import/preflight"].includes(pathname) ? "store"
-    : null;
-  if (scope !== undefined && scope !== domain) throw managementAccountError("此账号不能访问其他账号体系的接口");
+    : sharedCatalogueDomain(pathname, verb, normalized);
+  if (normalized !== undefined && normalized !== domain) throw managementAccountError("此账号不能访问其他账号体系的接口");
   return domain;
 }
 export async function authenticateManagementIdentity(provider: IdentityProvider | null, authorization: string | string[] | undefined) {
