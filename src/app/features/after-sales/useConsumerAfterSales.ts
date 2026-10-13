@@ -59,7 +59,9 @@ export function useConsumerAfterSales({ accountId, orderId }: { readonly account
     const intent = previous?.token === token && previous.fingerprint === fingerprint ? previous : { token, fingerprint, key: crypto.randomUUID() };
     actionIntent.current = intent; const ticket = { token }; flight.current = ticket; request.current++; firstFlight.current = null; pageFlight.current = null;
     patch({ mutationBusy: item.id, mutationError: "", notice: "", loading: false, pageBusy: false });
-    try { const authority = await client.act(item.id, action, intent.key); if (!isCurrent()) return;
+    try {
+      const authority = await client.act(item.id, { action, note: action === "escalate" ? "申请平台复核" : "用户撤回售后申请" }, intent.key);
+      if (!isCurrent()) return;
       actionIntent.current = null; patch(current => ({ items: current.items.map(entry => entry.id === authority.id ? authority : entry), notice: action === "escalate" ? "平台复核申请已由服务端确认" : "撤回状态已由服务端确认" }));
     } catch (cause) { patch({ mutationError: message(cause, "售后状态更新失败，请使用同一意图重试") }); }
     finally { if (flight.current === ticket) { flight.current = null; patch({ mutationBusy: "" }); } }

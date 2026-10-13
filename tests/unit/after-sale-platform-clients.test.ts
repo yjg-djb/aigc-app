@@ -30,6 +30,24 @@ function fixture(kind: "mobile" | "web") {
 }
 afterEach(() => { vi.unstubAllGlobals(); setApiAccessTokenProvider(null); setApiSessionRecoveryProvider(null); });
 describe.each(["mobile", "web"] as const)("%s real typed transport", kind => {
+  it.each(["withdraw", "escalate"] as const)("sends %s as structured input and reads authority before returning", async action => {
+    const s = fixture(kind), actionInput = { action, note: "Synthetic action note" };
+    await expect(s.controller.act(id, actionInput)).resolves.toEqual(request);
+    expect(s.calls.map(c => c.method)).toEqual(["POST", "GET"]);
+    const write = s.calls[0]!;
+    expect(write.path).toBe('/api/after-sales/' + id + '/actions');
+    expect(JSON.parse(write.body!)).toMatchObject({ ...actionInput, idempotency_key: write.key });
+    expect(s.calls.at(-1)?.path).toBe('/api/after-sales/' + id);
+  });
+  it("retains the action and its key after a lost write without automatic replay", async () => {
+    const s = fixture(kind), actionInput = { action: "withdraw" as const, note: "Synthetic withdrawal" };
+    s.lose(); await expect(s.controller.act(id, actionInput)).rejects.toThrow();
+    expect(s.calls).toHaveLength(1);
+    await expect(s.controller.act(id, actionInput)).resolves.toEqual(request);
+    const writes = s.calls.filter(c => c.method === "POST");
+    expect(writes).toHaveLength(2); expect(writes[0]).toEqual(writes[1]);
+    expect(s.sessions.recoverAccessSession).not.toHaveBeenCalled(); expect(s.webRecovery).not.toHaveBeenCalled();
+  });
   it("reads only on explicit request and sends one amount-free POST with a matching receipt/read", async () => {
     const s = fixture(kind); expect(s.calls).toEqual([]);
     await expect(s.controller.readEligibility(fulfillmentId)).resolves.toEqual(eligibility); expect(s.calls.map(c => c.method)).toEqual(["GET"]);

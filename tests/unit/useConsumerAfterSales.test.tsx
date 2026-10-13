@@ -17,6 +17,21 @@ function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>
 describe("consumer after-sales controller",()=>{
   beforeEach(()=>{actAfterSale.mockReset();createAfterSale.mockReset();listAfterSalesPage.mockReset();readEligibility.mockReset().mockResolvedValue({eligible:true,reason:null});});
 
+  it.each(["withdraw","escalate"] as const)("passes structured %s input and retains its key on an uncertain retry",async action=>{
+    const row=item("a5300000-0000-4000-8000-000000000034");
+    listAfterSalesPage.mockResolvedValue({items:[row],next_cursor:null});
+    actAfterSale.mockRejectedValueOnce(new Error("Synthetic uncertain action")).mockResolvedValueOnce({...row,version:2});
+    const {result}=renderHook(()=>useConsumerAfterSales({accountId:accountA,orderId:orderA}));
+    await waitFor(()=>expect(result.current.loading).toBe(false));
+    await act(async()=>{await result.current.act(row,action);});
+    expect(result.current.mutationError).toContain("Synthetic uncertain action");
+    await act(async()=>{await result.current.act(row,action);});
+    expect(actAfterSale).toHaveBeenCalledTimes(2);
+    expect(actAfterSale.mock.calls[0]).toEqual([row.id,{action,note:action==="escalate"?"申请平台复核":"用户撤回售后申请"},expect.any(String)]);
+    expect(actAfterSale.mock.calls[1]).toEqual(actAfterSale.mock.calls[0]);
+    expect(result.current.items[0]?.version).toBe(2);
+  });
+
   it("de-duplicates continuation pages and retries the same failed cursor",async()=>{
     const first=item("a5300000-0000-4000-8000-000000000021"),second=item("a5300000-0000-4000-8000-000000000022");
     listAfterSalesPage.mockResolvedValueOnce({items:[first],next_cursor:"cursor-1"}).mockRejectedValueOnce(new Error("续页失败（Trace ID：after-1）")).mockResolvedValueOnce({items:[first,second],next_cursor:null});
