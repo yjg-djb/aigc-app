@@ -14,10 +14,13 @@ export function createManagementIdentityProvider(environment: NodeJS.ProcessEnv,
   }
   return createJwtIdentityProvider({ issuer, audience, authorizedParty, accountDomain: domain, ...(jwksUrl ? { jwksUrl } : {}) });
 }
-export function managementRequestDomain(requestUrl: string | undefined, scope: string | string[] | undefined): ManagementDomain | null {
+export function managementRequestDomain(requestUrl: string | undefined, scope: string | string[] | undefined, method = "GET"): ManagementDomain | null {
   const pathname = new URL(requestUrl || "/", "http://api.internal").pathname;
+  const verb = String(method || "GET").toUpperCase();
   const domain = pathname === "/api/admin" || pathname.startsWith("/api/admin/") ? "platform"
-    : pathname === "/api/merchant" || pathname.startsWith("/api/merchant/") ? "store" : null;
+    : pathname === "/api/merchant" || pathname.startsWith("/api/merchant/") ? "store"
+    : verb === "POST" && ["/api/products", "/api/products/assets", "/api/products/import", "/api/products/import/preflight"].includes(pathname) ? "store"
+    : null;
   if (scope !== undefined && scope !== domain) throw managementAccountError("此账号不能访问其他账号体系的接口");
   return domain;
 }

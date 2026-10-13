@@ -315,7 +315,7 @@ function localDemoPrincipal() {
 
 async function authenticateIdentity(req) {
   const authorization=String(req.headers.authorization||"");
-  const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"]);
+  const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method);
   if (domain) {
     const principal = await authenticateManagementIdentity(domain==="store"?storeIdentityProvider:platformIdentityProvider,authorization);
     if (!managementAccountRepository) throw Object.assign(new Error("独立管理账号目录尚未启用"),{statusCode:503,code:"MANAGEMENT_ACCOUNTS_NOT_CONFIGURED",expose:true});
@@ -636,7 +636,7 @@ const dispatchApiRoute = createRouter([
 async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
-  if (managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
+  if (managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method)) await authenticateIdentity(req);
   if (await dispatchApiRoute({ req, res, url })) return;
   return send(res, 404, { message: "接口不存在" });
 }
@@ -774,7 +774,7 @@ export async function startServer(options = {}) {
             && /^[A-Za-z0-9_-]{32,256}$/u.test(grantToken)
             && (requestUrl.pathname !== "/api/ai/designer-reference/content"
               || grantToken.length === 43 && Buffer.from(grantToken, "base64url").toString("base64url") === grantToken);
-          if ((isManagedAgentPath(req.url) && !grantReader && !isAnonymousDesignerTemplateRead(req) && !isAnonymousMaterialRead(req)) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
+          if ((isManagedAgentPath(req.url) && !grantReader && !isAnonymousDesignerTemplateRead(req) && !isAnonymousMaterialRead(req)) || managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method)) await authenticateIdentity(req);
         }
         const url = new URL(req.url, `http://${req.headers.host}`);
         if (designerMerchantRoute && await designerMerchantRoute({ req, res, url })) return;

@@ -33,6 +33,13 @@ it("marks authenticated management requests for the dedicated verifier", async (
   await sendApiRequest("/api/merchant/store", undefined, "app-token");
   expect(fetcher.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "store" }) }));
 });
+it("does not mark public catalog reads as a management-domain request", async () => {
+  window.history.replaceState({}, "", "/manage/store/products");
+  const fetcher = vi.fn<typeof fetch>(async () => new Response("{}")); vi.stubGlobal("fetch", fetcher);
+  const { sendApiRequest } = await import("../../src/app/services/httpTransport");
+  await sendApiRequest("/api/product-categories?limit=20", undefined, "management-token");
+  expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "store" }) }));
+});
 it("prefills the registered E.164 identity from a normal 11-digit store phone", async () => {
   window.history.replaceState({}, "", "/manage/store");
   vi.stubEnv("VITE_STORE_OIDC_URL", "https://login.example.test");
