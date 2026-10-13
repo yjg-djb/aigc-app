@@ -20,11 +20,13 @@ import { createPostgresCommerceRepository } from "../../server/storage/postgres/
 import { createPostgresAfterSalesRepository } from "../../server/storage/postgres/after-sales-repository.ts";
 const suite=process.env.TEST_DATABASE_URL?describe:describe.skip;
 suite.sequential("independent accounts with real PostgreSQL",()=>{
- const db=createPostgresDatabase({connectionString:process.env.TEST_DATABASE_URL||""}),accounts=createPostgresManagementAccountRepository(db),platform=createPostgresPlatformGovernanceRepository(db,true),users=createPostgresPlatformSupervisionRepository(db);
+ let db:ReturnType<typeof createPostgresDatabase>,accounts:ReturnType<typeof createPostgresManagementAccountRepository>,platform:ReturnType<typeof createPostgresPlatformGovernanceRepository>,users:ReturnType<typeof createPostgresPlatformSupervisionRepository>,service:ReturnType<typeof createManagementAccountService>;
  const issuers={store:"https://test.test/realms/store",platform:"https://test.test/realms/platform"},subject=randomUUID(),consumer=randomUUID(),store=randomUUID(),otherStore=randomUUID();
  const principal=(domain:"store"|"platform",sub=subject):IdentityPrincipal=>({accountId:managementAccountId(domain,issuers[domain],sub),accountDomain:domain,subject:sub,issuer:issuers[domain],email:null,displayName:"Independent account",avatarUrl:null,role:domain==="store"?"merchant":"admin",assuranceLevel:"aal2",authenticationMethods:[]});
- const admin=principal("platform"),merchant=principal("store"),operator=principal("platform",randomUUID()),service=createManagementAccountService(accounts,platform,issuers);
- beforeAll(async()=>{await applyPostgresMigrations(db,[...postgresSchemaMigrations,platformSupervisionMigration,managementAccountMigration]);
+ const admin=principal("platform"),merchant=principal("store"),operator=principal("platform",randomUUID());
+ beforeAll(async()=>{
+  db=createPostgresDatabase({connectionString:process.env.TEST_DATABASE_URL!});accounts=createPostgresManagementAccountRepository(db);platform=createPostgresPlatformGovernanceRepository(db,true);users=createPostgresPlatformSupervisionRepository(db);service=createManagementAccountService(accounts,platform,issuers);
+  await applyPostgresMigrations(db,[...postgresSchemaMigrations,platformSupervisionMigration,managementAccountMigration]);
   await db.query("insert into profiles(id,display_name) values($1,'APP user')",[consumer]);
   await db.query("insert into stores(id,owner_id,name,slug,store_type,status) values($1::uuid,$3::uuid,'Bound store',$1::uuid::text,'merchant','active'),($2::uuid,null,'Other store',$2::uuid::text,'merchant','active')",[store,otherStore,consumer]);
   // Explicit fixture bootstrap; real login never automatically creates an administrator.
@@ -32,7 +34,7 @@ suite.sequential("independent accounts with real PostgreSQL",()=>{
   await db.query("insert into management_accounts(id,account_domain,identity_issuer,identity_subject,display_name) values($1,'platform',$2,$3,'Bootstrap')",[admin.accountId,admin.issuer,admin.subject]);
   await db.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1,'super_admin','active',$1,'Explicit test bootstrap')",[admin.accountId]);
  },120000);
- afterAll(async()=>db.close());
+ afterAll(async()=>db?.close());
  it("registers separate store/platform identities and preserves idempotency",async()=>{
   const key=randomUUID(),input={domain:"store",subject,display_name:"Store staff",store_id:store,reason:"Register test account",idempotency_key:key};
   const a=await service.register(admin,input,key);expect(await service.register(admin,input,key)).toMatchObject({id:merchant.accountId});expect(a).toMatchObject({id:merchant.accountId,store_id:store});
