@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("separate management entry authorization", () => {
   it("renders only store navigation after the server grants an owned store", async () => {
     mocks.store.mockResolvedValue({ id: "store-a", name: "甲店", status: "active" });
-    mocks.request.mockResolvedValue({ checked_at: new Date().toISOString(), metrics: [] });
+    mocks.request.mockResolvedValue({ authorized: true, revision: "revision-1", store: { id: "store-a", name: "甲店", status: "active" } });
     render(<MemoryRouter initialEntries={["/manage/store"]}><ManagementEntry /></MemoryRouter>);
     expect(await screen.findByRole("navigation", { name: "店铺管理导航" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "全平台订单" })).toBeNull(); expect(mocks.access).not.toHaveBeenCalled();
