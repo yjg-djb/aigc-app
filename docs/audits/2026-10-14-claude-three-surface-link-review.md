@@ -145,6 +145,33 @@ sudo nginx -T 2>/dev/null | grep -nE 'client_max_body_size|mobile-candidate'
 - 已有问题 A：product-governance 和 merchant-catalog 各有 1 项断言最新 schema 是 `0093_ai_generation_job_state_authority`，但仓库里已经有 `0094_after_sale_evidence`。断言过期，和本次改动无关。
 - 已有问题 B：`management-app-joint-postgres`（App 加管理端的真实 HTTP 联合测试）在迁移阶段报 `0094 sequence conflict`，冲突对象是 `0094_after_sale_evidence` 和 `0094_creative_agent_submission_candidate`，也就是交接文档里说的迁移编号分叉。这个测试目前无法运行。
 
+## 阶段 2–3 结果：staging 已切换（2026-10-14）
+
+方案 A（整个主线部署）不可行。主线比线上多出迁移 `0094_after_sale_evidence`，它和候选链里的 `0094_creative_agent_submission_candidate` 编号冲突，API 一启动就会失败；而且部署主线还需要改线上数据库。因此按项目的发布规则，改成"线上源码 + 审查过的叠加"：
+
+- API 镜像 `sha256:d08d0d64…`：在线上推荐版镜像 `c01276af…` 之上只替换 4 个服务端文件，分别是：
+  - `management-identity.ts`
+  - `bootstrap.mjs`（3 处调用补上 `req.method`）
+  - `platform-governance-repository.ts`（去掉自动授予 super_admin）
+  - `product-governance-repository.ts`（审核通过前检查 APP 可见性）
+  
+  其余 544 个文件逐字节不变。
+- 管理 Web：线上网页的源码（purchase delivery `e1d172f4`）可以逐字节重建出线上的 bundle，在此基础上只替换 `httpTransport.ts`。语义上有变化的只有入口 chunk，新入口为 `management-ByYHoRbU.js`。
+- 切换工具 `ops/management-link-fix/`：共享库和 2026-10-08 feed 切换器（`3352139`）逐字节相同。流程包括：
+  - 先加密备份，并在隔离容器里演练恢复；
+  - 只换 API 镜像和管理 Web 的绑定；
+  - 失败时恢复旧服务一次；
+  - 30 天推荐会话清理定时器交接给新 runtime。
+  
+  测试情况：Linux 夹具测试 23 项、镜像测试 5 项，全部通过；只读预检通过。
+- 第一次切换被支付空闲闸门拦下，原因是一笔 10 月 12 日的过期测试支付一直处于 pending。闸门已调整为只容忍"可证明无法再支付"的记录：订单已取消且未付、两个截止时间都已过去超过 1 小时、没有活跃的查单任务。这类记录只计数，不做修改。根因（过期未付的支付不会自动终结）作为后续任务单独处理。
+
+上线证据见 `ops/management-link-fix/observed-service-live.json`：
+
+- 店铺 scope 读取分类：原来返回 403，现在返回 401（转去走店铺登录）；
+- 跨域写入：仍然返回 403；
+- 健康检查、checkout、推荐 rules-v1、三个 realm：均正常。
+
 ## 四、未验证 / 边界
 
 - 没有登录服务器。503 的具体原因、nginx 的实际配置、当前镜像 digest 都要靠阶段 0 的输出确认。
