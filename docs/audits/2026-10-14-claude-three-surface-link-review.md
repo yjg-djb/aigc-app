@@ -172,6 +172,22 @@ sudo nginx -T 2>/dev/null | grep -nE 'client_max_body_size|mobile-candidate'
 - 跨域写入：仍然返回 403；
 - 健康检查、checkout、推荐 rules-v1、三个 realm：均正常。
 
+### 管理后台控制台界面上线包（只换管理网页，准备中）
+
+- 界面改动在主线：`78af05fbc`、`f706ebd24`、`a43c20b72`、`f2fbe4272`、`bf9c31b43`。
+- 线上叠加文件：`ops/management-ux-20261014/overlay/`，共 15 个文件，都钉了指纹。叠加在线上管理网页源码之上，消费者 APP 文件 0 改动。
+- 主线与线上的差异：两个订单页的控制台视图目前只在叠加里，即 `MerchantOrderConsoleView.tsx` 和 `PlatformOrderManagementPage` 的 console 分支。原因是主线这两个页面的源码和线上不同。以后主线与线上合并时，需要把这两处移植回主线。
+- 首屏 CSS 预算：
+  - 只在控制台里生效的样式改为随控制台框架按需加载，预算本身没有放宽；
+  - 首屏 CSS 183,337 B，预算 184,320 B；拆分前为 184,496 B，超出预算。
+- 切换工具 `ops/management-ux-20261014/`：
+  - 父版本是线上 management-link runtime `28810f5f`；
+  - API 镜像 `d08d0d64` 保持不变；
+  - 只换管理网页（43 个文件）和相关的钉值；
+  - 推荐清理定时器从 `ido-management-link-retention` 交接过来。
+- 测试：Linux 夹具测试 24 项全部通过。
+- 上线包：`deliverables/management-ux-20261014-v1`，控制器提交 `2f29fa18`，runtime `7b84908a`，served web `71f98395`。服务器预检和切换都还没有执行。
+
 ## 四、未验证 / 边界
 
 - 没有登录服务器。503 的具体原因、nginx 的实际配置、当前镜像 digest 都要靠阶段 0 的输出确认。
