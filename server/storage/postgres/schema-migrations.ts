@@ -3204,25 +3204,6 @@ alter table ai_generation_jobs add constraint ai_generation_job_state_authority 
 `;
 const aiGenerationJobStateAuthorityMigration:PostgresMigration={id:"0093_ai_generation_job_state_authority",checksum:createHash("sha256").update(aiGenerationJobStateAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationJobStateAuthoritySql);}};
 
-const afterSaleEvidenceSql=`
-create table if not exists after_sale_evidence(
- id uuid primary key default gen_random_uuid(),request_id uuid not null references after_sale_requests(id) on delete restrict,
- owner_id uuid not null references profiles(id) on delete restrict,file_name text not null,
- content_type text not null check(content_type in('image/jpeg','image/png','image/webp')),
- byte_length integer not null check(byte_length between 16 and 8388608),sha256 text not null check(sha256~'^[0-9a-f]{64}$'),
- bytes bytea not null check(octet_length(bytes)=byte_length),source_event_key text not null unique,created_at timestamptz not null default now(),
- unique(request_id,sha256)
-);
-create index if not exists after_sale_evidence_request_idx on after_sale_evidence(request_id,created_at asc,id asc);
-alter table after_sale_evidence enable row level security;
-do $$ begin
- if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='after_sale_evidence' and policyname='after_sale_evidence_owner') then
-  create policy after_sale_evidence_owner on after_sale_evidence using(owner_id=nullif(current_setting('app.account_id',true),'')::uuid or exists(select 1 from after_sale_requests r where r.id=request_id and r.user_id=nullif(current_setting('app.account_id',true),'')::uuid));
- end if;
-end $$;
-`;
-const afterSaleEvidenceMigration:PostgresMigration={id:"0094_after_sale_evidence",checksum:createHash("sha256").update(afterSaleEvidenceSql).digest("hex"),async up(transaction){await transaction.query(afterSaleEvidenceSql);}};
-
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3317,5 +3298,4 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiManualTaskOperationReceiptAuthorityMigration,
   aiGenerationFailureReasonAuthorityMigration,
   aiGenerationJobStateAuthorityMigration,
-  afterSaleEvidenceMigration,
 ];
