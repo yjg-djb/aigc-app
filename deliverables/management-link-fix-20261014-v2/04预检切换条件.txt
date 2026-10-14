@@ -1,0 +1,32 @@
+# 上传 management-link-switch-20261014-v1.py.gz 到 /home/ecs-user/。本段只执行一次。
+# 只读预检：核对镜像、回执、运行目录、进度锁和上一次切换记录；不写文件、不停服务、不改数据库。
+sudo -n python3 -I -B - <<'IDO_MANAGEMENT_LINK_SWITCH'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/management-link-switch-20261014-v1.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!=424546:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(424547)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='d9195b618f408bc0e14dbb5ba84ba3444cb68006923eac24a19fd031427b054a':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='9cf359f88a974abfbce2d1f34a3876bad20fefd00de83d269fc6224448c17725':raise SystemExit('STOP: source changed')
+compile(raw,'management-link-switch.py','exec')
+os.umask(0o077)
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for parent in [Path('/'),Path('/var'),Path('/var/lib'),private]:
+    meta=parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid!=0 or meta.st_mode&0o022:raise SystemExit('STOP: private directory changed')
+folder=private/'ido-management-link-switch-preflight-1eb63a5a9d7e';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-management-link-switch-preflight-1eb63a5a9d7e','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'preflight-management-link'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='management-link-preflight-launched',unit='ido-management-link-switch-preflight-1eb63a5a9d7e',log=str(folder/'progress.log'))))
+IDO_MANAGEMENT_LINK_SWITCH
