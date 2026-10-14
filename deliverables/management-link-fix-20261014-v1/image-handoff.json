@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "4ca24918aba95fd06560fec5e0699993e0d5bfbf",
+  "fixCommit": "1168002c7827505f98590eef729b7199be14e378",
+  "parentImage": "sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97",
+  "archiveSha256": "3a90335d4614a8af7122938f4520e0652f02709e2b8b3bc12d7d781b77d29401",
+  "archiveBytes": 70002,
+  "inputsSha256": "9b6c776795877ded45876b5159dd970906ae34c8b237467196d459f0842fda6d",
+  "sourceManifestSha256": "79496e8d1191d5ad045c4fede1c7e42cd928cecf5cbf1db69dd03c40977bd5ac",
+  "unit": "ido-management-link-image-4ca24918aba9",
+  "receipt": "/var/tmp/ido-management-link-image-4ca24918aba9/receipt.json",
+  "serverExecuted": false,
+  "serverDeploymentPending": true,
+  "mobileBuilds": 0,
+  "databaseWrites": 0,
+  "patches": [
+    "server/bootstrap.mjs",
+    "server/engines/management-identity.ts",
+    "server/storage/postgres/platform-governance-repository.ts",
+    "server/storage/postgres/product-governance-repository.ts"
+  ]
+}

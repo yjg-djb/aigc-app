@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-management-link-image-4ca24918aba9.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-management-link-image-4ca24918aba9/progress.log
