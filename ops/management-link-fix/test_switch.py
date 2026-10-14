@@ -351,6 +351,24 @@ class ActualCompositionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'DESTINATION_OCCUPIED'): self.RUN.stage(self.C, D, expected)
         finally: p.write_bytes(original); p.chmod(0o444)
 
+    def test_preflight_accepts_identical_staged_tree_and_refuses_tamper(self):
+        previous = self.C.PRIVATE/S.PREVIOUS; previous.mkdir(mode=0o700, exist_ok=True)
+        if not (previous/'complete.json').exists(): self.C.write_new(previous/'complete.json', D.canonical(S.PREVIOUS_COMPLETE), 0o400)
+        value = dict(runtimeManifestSha256=D.sha(expected['ai-deployment-manifest.json']))
+        files = {'switch.py': (HERE/'switch.py').read_bytes()}
+        self.assertTrue(Path(D.AFTER).exists())  # Staged by setUpClass, as by the first (refused) switch attempt.
+        before = {p: p.stat().st_mtime_ns for p in Path(D.AFTER).rglob('*')}
+        with patch('builtins.print') as printed:
+            self.assertEqual(self.RUN.preflight(self.C, D, expected, value, files), 0)
+        result = json.loads(printed.call_args.args[0])
+        self.assertEqual((result['status'], result['alreadyStagedVerified'], result['filesWritten']), ('management-link-preflight-passed', True, 0))
+        self.assertEqual(before, {p: p.stat().st_mtime_ns for p in Path(D.AFTER).rglob('*')})
+        extra = Path(D.AFTER)/'runtime/unexpected.py'
+        try:
+            self.C.write_new(extra, b'x', 0o444)
+            with self.assertRaisesRegex(ValueError, 'STAGED_EXTRA_FILE'): self.RUN.preflight(self.C, D, expected, value, files)
+        finally: extra.unlink()
+
     def test_real_release_readers_accept_old_and_new(self):
         for root in (D.BEFORE, D.AFTER):
             program = ('import importlib.util,json;from pathlib import Path;p=Path('+repr(root)+')/"runtime/linux-release.py";'

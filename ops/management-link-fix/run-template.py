@@ -84,13 +84,27 @@ def read_image_receipt():
         for fd in reversed(descriptors): os.close(fd)
 
 
+def verify_staged(C, D, expected):
+    """Read-only: an existing destination must be exactly the derived tree with a closed gate."""
+    destination = Path(D.AFTER)
+    C.directory(destination)
+    require(all(C.read(destination/n, mode=0o444) == b for n, b in expected.items()), 'MANAGEMENT_LINK_DESTINATION_OCCUPIED')
+    actual = set()
+    for path in destination.rglob('*'):
+        require(not path.is_symlink(), 'MANAGEMENT_LINK_STAGED_LINK')
+        if path.is_file(): actual.add(path.relative_to(destination).as_posix())
+    require(actual == set(expected), 'MANAGEMENT_LINK_STAGED_EXTRA_FILE')
+    C.directory(destination/'admission')
+    require(list((destination/'admission').iterdir()) == [], 'MANAGEMENT_LINK_NEW_GATE_NOT_CLOSED')
+    return True
+
+
 def stage(C, D, expected):
     import tempfile
     destination = Path(D.AFTER)
     C.directory(destination.parent)
     if destination.exists() or destination.is_symlink():
-        C.directory(destination)
-        require(all(C.read(destination/n, mode=0o444) == b for n, b in expected.items()), 'MANAGEMENT_LINK_DESTINATION_OCCUPIED')
+        verify_staged(C, D, expected)
     else:
         # No service points at the new directory until every file is fsynced.
         temporary = Path(tempfile.mkdtemp(prefix='.management-link-direct-', dir=destination.parent))
@@ -109,13 +123,7 @@ def stage(C, D, expected):
         require(not destination.exists() and not destination.is_symlink())
         os.rename(temporary, destination)
         C.fsync_directory(destination.parent)
-    actual = set()
-    for path in destination.rglob('*'):
-        require(not path.is_symlink(), 'MANAGEMENT_LINK_STAGED_LINK')
-        if path.is_file(): actual.add(path.relative_to(destination).as_posix())
-    require(actual == set(expected), 'MANAGEMENT_LINK_STAGED_EXTRA_FILE')
-    C.directory(destination/'admission')
-    require(list((destination/'admission').iterdir()) == [], 'MANAGEMENT_LINK_NEW_GATE_NOT_CLOSED')
+    verify_staged(C, D, expected)
 
 
 def main(action):
@@ -202,10 +210,13 @@ def preflight(C, D, expected, value, files):
     previous = C.PRIVATE/S.PREVIOUS
     require(json.loads(C.read(previous/'complete.json', mode=0o400)) == S.PREVIOUS_COMPLETE, 'MANAGEMENT_LINK_PARENT_SWITCH_UNCONFIRMED')
     require(all(not (previous/n).exists() for n in ('failure.json', 'recovered-old.json', 'recovery-required.json')), 'MANAGEMENT_LINK_PARENT_SWITCH_CHANGED')
-    require(not (C.PRIVATE/S.FOLDER).exists() and not Path(D.AFTER).exists(), 'MANAGEMENT_LINK_SWITCH_ALREADY_CLAIMED')
+    require(not (C.PRIVATE/S.FOLDER).exists() and not (C.PRIVATE/S.FOLDER).is_symlink(), 'MANAGEMENT_LINK_SWITCH_ALREADY_CLAIMED')
+    # A tree staged by an earlier attempt is reused by the switch only if byte-identical; check the same here.
+    staged = Path(D.AFTER).exists() or Path(D.AFTER).is_symlink()
+    if staged: verify_staged(C, D, expected)
     for identifier in (D.OLD_IMAGE, D.IMAGE): require(C.inspect('image', identifier)['Id'] == identifier, 'MANAGEMENT_LINK_IMAGE_MISSING')
     result = dict(status='management-link-preflight-passed', runtimeManifestSha256=value['runtimeManifestSha256'],
-        runtimeTemplateSha256=D.sha(expected['runtime/linux-runtime-template.json']), stagedFiles=len(expected),
+        runtimeTemplateSha256=D.sha(expected['runtime/linux-runtime-template.json']), stagedFiles=len(expected), alreadyStagedVerified=staged,
         servicesChanged=False, filesWritten=0, databaseWrites=0)
     print(json.dumps(result, sort_keys=True), flush=True)
     return 0
