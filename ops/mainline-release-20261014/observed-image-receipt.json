@@ -1,0 +1,12 @@
+{
+  "evidence": "User supplied systemd show and progress.log terminal screenshots 2026-10-14 (v2 image)",
+  "unit": "ido-mainline-image-894d2ab5acd4",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "image": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35",
+  "parentImage": "sha256:d08d0d6401f7a6c38c9854283fda89d1460b4a5910f0253d43054d0e8c7fd6ea",
+  "sourceCommit": "894d2ab5acd4b7ab423b3354b700dc5b91cca4fb",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/management-ux-20261014-v1", "manifestSha256": "7b84908a8a3418cfe423162aceea6e7b561646d3d1404bf7536a67acb49595fe", "templateSha256": "22bab83a0e5316fb53952039d6ea248b684e26c1774f5009da9ef6a0a6638c11", "verifiedFiles": 92},
+  "status": "mainline-image-built-not-deployed",
+  "servicesChanged": false,
+  "databaseWrites": 0
+}
