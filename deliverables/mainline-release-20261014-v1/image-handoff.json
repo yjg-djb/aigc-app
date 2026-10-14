@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "174ff539c196982fccffa9c2860b5fa4be87e546",
+  "parentImage": "sha256:d08d0d6401f7a6c38c9854283fda89d1460b4a5910f0253d43054d0e8c7fd6ea",
+  "archiveSha256": "1f89caedbbcf98cdd81b833917db2d594b532f2644ce01fa924f90e6f4ff2069",
+  "archiveBytes": 240841,
+  "inputsSha256": "073be98b322f90ba44e9dfa981440daa52692f285eba93a0dc94005ec0ba1ed6",
+  "sourceManifestSha256": "fd756cda46816a2a53536ddd0d9e72fa6f5b38f78a3d1ebd058c7b0d7a0b4de9",
+  "unit": "ido-mainline-image-174ff539c196",
+  "receipt": "/var/tmp/ido-mainline-image-174ff539c196/receipt.json",
+  "changedServerFiles": 45,
+  "addedServerFiles": 24,
+  "serverExecuted": false,
+  "serverDeploymentPending": true,
+  "mobileBuilds": 0,
+  "databaseWrites": 0
+}
