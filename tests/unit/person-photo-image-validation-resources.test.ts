@@ -12,7 +12,7 @@ import type { TestFetch } from "../fixtures/fetch.ts";
 
 const fixture = agentAppResourceFixture("postgresql://synthetic:offline-only@127.0.0.1:1/unused");
 afterAll(() => fixture.close());
-const feature = { AGENT_APP_TRY_ON_ENABLED: "true", AGENT_APP_DESIGNER_ENABLED: "true", AGENT_APP_MEDIA_MODE: "private-gateway",
+const feature = { AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION: "agent", AGENT_APP_TRY_ON_ENABLED: "true", AGENT_APP_DESIGNER_ENABLED: "true", AGENT_APP_MEDIA_MODE: "private-gateway",
   AGENT_APP_REVIEW_MODE: "tencent-ims", AGENT_APP_TRY_ON_CATALOG_ORIGINS: '["https://media.synthetic.invalid"]' };
 const environment = { ...fixture.environment, ...safetyEnvironment(), ...feature,
   AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "300000",
@@ -25,9 +25,9 @@ const host = loadAgentAppHostConfiguration({ ...agentAppHostEnvironment({ creati
   display: { ...price, scopeHash: input.display.scopeHash } }), ...feature, APP_SCHEMA_VERSION: TRY_ON_APP_SCHEMA, AGENT_APP_WORKER_STALE_MS: "120000" });
 const receipt = { policy: "decoded-still-v1", sha256: personPhotoHash(safetyPng), byteLength: safetyPng.length, contentType: "image/png", width: 2, height: 2, frames: 1 };
 
-async function resources(fetcher: TestFetch) {
+async function resources(fetcher: TestFetch, env: Record<string, string | undefined> = environment) {
   const review = vi.fn<TestFetch>(async () => { throw Error("MODERATION_MUST_NOT_RUN_DURING_IMAGE_PREFLIGHT"); });
-  const resource = await createAgentAppResourceFactory({ environment, services: {}, transports: { ...fixture.transports, agent: fetcher, review } })(host);
+  const resource = await createAgentAppResourceFactory({ environment: env as typeof environment, services: {}, transports: { ...fixture.transports, agent: fetcher, review } })(host);
   const query = vi.spyOn(resource.database, "query").mockRejectedValue(Error("UNEXPECTED_PREFLIGHT_QUERY"));
   // Mirror only the three existing read-only preflights. Unknown queries continue to fail.
   query.mockResolvedValueOnce({ rows: [{ present: false }], rowCount: 1 });
@@ -37,6 +37,14 @@ async function resources(fetcher: TestFetch) {
 }
 
 describe("personal photo decoder resource capability", () => {
+  it("does not call the agent validation endpoint unless the deployment enables it, and refuses unknown modes", async () => {
+    const fetcher = vi.fn<TestFetch>(async () => Response.json(receipt));
+    const { AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION: _mode, ...disabled } = environment; void _mode;
+    const h = await resources(fetcher, disabled);
+    try { await h.resource.preflight(new AbortController().signal).catch(() => undefined); expect(fetcher.mock.calls.some(([url]) => String(url).endsWith("/media/image-validation"))).toBe(false); }
+    finally { await h.resource.close?.(); }
+    await expect(resources(fetcher, { ...environment, AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION: "on" })).rejects.toMatchObject({ code: "AI_AGENT_APP_IMAGE_VALIDATION_MODE_INVALID" });
+  });
   it("uses the captured creative endpoint/token and agent transport for a real 2 by 2 PNG preflight", async () => {
     const fetcher = vi.fn<TestFetch>(async () => Response.json(receipt)), h = await resources(fetcher);
     try {

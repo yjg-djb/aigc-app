@@ -64,10 +64,11 @@ async function fixture() {
 }
 
 describe("personal photo requires full decoding before durable effects", () => {
-  it("requires an explicit validator capability at construction", async () => {
+  it("rejects a malformed validator capability; absence means the deployment has not enabled agent validation", async () => {
     const h = await fixture();
-    expect(() => Reflect.apply(createTryOnPersonMediaService, undefined, [h.repository, h.storage, h.review, { ...h.options, imageValidator: undefined }]))
+    expect(() => Reflect.apply(createTryOnPersonMediaService, undefined, [h.repository, h.storage, h.review, { ...h.options, imageValidator: { validate: "no" } }]))
       .toThrowError(expect.objectContaining({ code: "AI_PERSON_PHOTO_CONFIG_INVALID" }));
+    expect(() => Reflect.apply(createTryOnPersonMediaService, undefined, [h.repository, h.storage, h.review, { ...h.options, imageValidator: undefined }])).not.toThrow();
   });
   it("validates the original bytes before quarantine and again before the one-time review claim", async () => {
     const h = await fixture(); await h.upload(); expect(h.imageValidator.validate).toHaveBeenCalledOnce();

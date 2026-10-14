@@ -93,6 +93,10 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
   const designer = loadDesignerRuntimeOptions(options.environment, transports.designer);
   const operationsEnabled = aiOperationsEnabled(options.environment);
   const tryOnConfiguration = loadTryOnConfiguration(options.environment);
+  // Agent-side image validation needs a creative agent with /media/image-validation (ido-ai-engine b8429623a).
+  // A deployment enables it explicitly ("agent") once that agent is live; unset keeps the pre-validation admission.
+  const imageValidationMode = options.environment.AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION ?? "disabled";
+  if (imageValidationMode !== "agent" && imageValidationMode !== "disabled") throw agentAppError("AI_AGENT_APP_IMAGE_VALIDATION_MODE_INVALID", 500);
   return async (configuration: AgentAppHostConfiguration): Promise<AgentAppHostResources> => {
     if (input.creative.scopeHash !== configuration.policies.creative.scopeHash || input.display.scopeHash !== configuration.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
     assertPrivateStorageIdentity(configuration.storageIdentity, input.storage.provider === "aliyun-oss" ? ossPrivateStorageIdentity(input.storage) : privateStorageIdentity(input.storage));
@@ -120,7 +124,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const identityFetch: typeof fetch = (url, init) => (transports.identity ?? fetch)(url, { ...init, redirect: "error" });
     const identity = createJwtIdentityProvider({ ...input.identity, fetch: identityFetch });
     const keys = createIdentityKeySetLoader({ url: input.identity.jwksUrl, fetcher: identityFetch, cacheTtlMs: 300000 });
-    const imageValidator = tryOnConfiguration ? createCreativeAgentImageValidator({ ...input.creative, timeoutMs: input.timeoutMs, fetcher: transports.agent ?? fetch }) : undefined;
+    const imageValidator = tryOnConfiguration && imageValidationMode === "agent" ? createCreativeAgentImageValidator({ ...input.creative, timeoutMs: input.timeoutMs, fetcher: transports.agent ?? fetch }) : undefined;
     const storage = input.storage.provider === "aliyun-oss" ? createOssPrivateResultStorage(input.storage, transports.oss) : createPrivateResultStorage(input.storage, transports.storage);
     let database: ReturnType<typeof createPostgresDatabase>;
     try { database = createPostgresDatabase({ connectionString: input.databaseUrl, connectionTimeoutMs: 5000, maxConnections: 10, idleTimeoutMs: 30000 }); }
@@ -157,7 +161,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         const sources = createPostgresTryOnSourceRepository(database);
         const personal = createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database), storage, companyReview,
           { retentionMs: tryOnConfiguration.personalRetentionMs, uploadTtlMs: tryOnConfiguration.personalUploadTtlMs,
-            consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs, imageValidator: imageValidator! });
+            consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs, ...(imageValidator ? { imageValidator } : {}) });
         const imageMedia = createTryOnMediaService({ inspect: sources.inspect, storage, media, models: mediaRepository, personal,
           issueSourceGrant: (...args) => sourceGrants.issue(...args),
           catalog: createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins, transports.catalog, mediaConfiguration.origin), ...mediaConfiguration, pathPrefix: mediaConfiguration.pathPrefix });

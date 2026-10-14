@@ -7,7 +7,8 @@ import {
 } from "../context/try-on-person-media.ts";
 
 export interface PersonPhotoOptions {
-  readonly imageValidator: ImageValidator;
+  /** Absent when the deployment has not enabled agent image validation (AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION). */
+  readonly imageValidator?: ImageValidator;
   readonly retentionMs: number; readonly uploadTtlMs: number; readonly consentVersion: string;
   readonly readTtlMs?: number; readonly now?: () => number;
 }
@@ -17,7 +18,7 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
   review: PersonPhotoReview, options: PersonPhotoOptions) {
   const now = options.now ?? Date.now, readTtl = options.readTtlMs ?? 60_000;
   const imageValidator = options.imageValidator;
-  if (!imageValidator || typeof imageValidator.validate !== "function"
+  if ((imageValidator !== undefined && typeof imageValidator?.validate !== "function")
     || !Number.isSafeInteger(options.retentionMs) || options.retentionMs < 60_000 || options.retentionMs > 30 * 86400_000
     || !Number.isSafeInteger(options.uploadTtlMs) || options.uploadTtlMs < 1000 || options.uploadTtlMs > 900_000
     || options.uploadTtlMs > options.retentionMs || !Number.isSafeInteger(readTtl) || readTtl < 1000 || readTtl > 3600_000
@@ -48,6 +49,7 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
   }
   async function validate(source: PersonPhotoSource, bytes: Uint8Array, signal: AbortSignal) {
     signal.throwIfAborted();
+    if (!imageValidator) return; // Validation not enabled for this deployment; admission checks below still apply.
     await imageValidator.validate({ sha256: source.sha256, byteLength: source.byteLength, contentType: source.contentType }, bytes, signal);
     signal.throwIfAborted();
   }
