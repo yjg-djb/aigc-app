@@ -4,6 +4,7 @@ import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { decodeInventoryMovementCursor,decodeMerchantProductCursor,decodeProductReviewQueueCursor,decodeProductVariantCursor,normalizeInventoryAlertListQuery,normalizeInventoryMovementListQuery,normalizeMerchantProductListQuery,normalizeProductReviewQueueQuery,normalizeProductVariantListQuery } from "../../server/context/product-governance.ts";
 import type { Database,DatabaseQueryResult,QueryExecutor } from "../../server/core/database.ts";
 import { createProductGovernanceService } from "../../server/orchestration/product-governance-service.ts";
+import { createPostgresCatalogReadRepository } from "../../server/storage/postgres/catalog-read-repository.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { createPostgresProductGovernanceRepository } from "../../server/storage/postgres/product-governance-repository.ts";
 import { createPostgresPlatformGovernanceRepository } from "../../server/storage/postgres/platform-governance-repository.ts";
@@ -197,6 +198,27 @@ suite.sequential("product governance PostgreSQL contract",()=>{
     expect(statements).toHaveLength(1);
     const found=page.items.find(item=>item.id===id);expect(found?.commerce_review).toMatchObject({review_version_id:version,status,fee_minor:fee});
     expect(JSON.stringify(found)).not.toContain("不能显示实时值");expect(JSON.stringify(found)).not.toContain("must not emit");
+  });
+
+  it("only approves products the public APP catalogue will actually list",async()=>{
+    const catalog=createPostgresCatalogReadRepository(database);
+    const listed=async(id:string)=>(await catalog.listProducts(null,100)).items.some(item=>item.id===id);
+    const body={category:"授权分类",category_id:policyIds.category,base_price:259,description:"店铺创建、平台审核、APP 可见",cover_url:"https://example.test/three-surface.webp",status:"pending_review"};
+    const expiredMerchant:IdentityPrincipal={...merchant,accountId:"ef410000-0000-4000-8000-000000000001",subject:"ef41",email:"expired-store@example.test"};
+    await repository.ensurePrincipal(expiredMerchant);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values('ef420000-0000-4000-8000-000000000002',$1::uuid,'资质过期店','expired-qualification-store','merchant','active',now()-interval '1 day')",[expiredMerchant.accountId]);
+    const blocked=await service.createProduct(expiredMerchant,{...body,name:"资质过期店商品",idempotency_key:"ef400000-0000-4000-8000-000000000001"});
+    const blockedKey="ef400000-0000-4000-8000-000000000002";
+    await expect(service.reviewProduct(admin,blocked.id,{decision:"approve",review_version_id:blocked.current_review_version_id,idempotency_key:blockedKey},blockedKey)).rejects.toMatchObject({statusCode:409,code:"PRODUCT_NOT_MARKET_VISIBLE",message:expect.stringContaining("店铺资质")});
+    expect((await database.query<{status:string}>("select status from products where id=$1::uuid",[blocked.id])).rows[0]?.status).toBe("pending_review");
+    const batchKey="ef400000-0000-4000-8000-000000000003",batch=await service.reviewProductsBatch(admin,{decision:"approve",idempotency_key:batchKey,items:[{product_id:blocked.id,review_version_id:blocked.current_review_version_id}]},batchKey);
+    expect(batch.item).toMatchObject({batch:{status:"failed",failed_count:1},items:[{product_id:blocked.id,status:"failed",error_message:expect.stringContaining("APP")}]});
+    expect(await listed(blocked.id)).toBe(false);
+    const visible=await service.createProduct(merchant,{...body,name:"三端链路商品",idempotency_key:"ef400000-0000-4000-8000-000000000004"});
+    expect(await listed(visible.id)).toBe(false);
+    const approveKey="ef400000-0000-4000-8000-000000000005";
+    await expect(service.reviewProduct(admin,visible.id,{decision:"approve",review_version_id:visible.current_review_version_id,idempotency_key:approveKey},approveKey)).resolves.toMatchObject({item:{status:"active"}});
+    expect(await listed(visible.id)).toBe(true);
   });
 
 });
