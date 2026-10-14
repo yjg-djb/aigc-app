@@ -17,6 +17,8 @@ export interface ProductReviewQueueItem {
   readonly id:string;readonly store_id:string;readonly store_name:string;readonly sku:string|null;readonly name:string;readonly category:string;
   readonly description:string|null;readonly cover_url:string|null;readonly base_price:number;readonly customizable:boolean;readonly status:ProductReviewQueueStatus;
   readonly submitted_at:string|null;readonly reviewed_at:string|null;readonly review_reason:string|null;readonly current_review_version_id:string|null;readonly updated_at:string;
+  /** A reviewed change to a product that stays on sale in its approved version until this decision. */
+  readonly change_request:boolean;
 }
 export interface ProductReviewQueuePage { readonly items:readonly ProductReviewQueueItem[];readonly nextCursor:string|null }
 export interface ProductReviewMutationResult { readonly product:MerchantProduct;readonly replayed:boolean }

@@ -166,7 +166,7 @@ suite.sequential("product governance PostgreSQL contract",()=>{
     await database.query(`insert into product_review_versions(id,product_id,store_id,version,status,snapshot,submitted_by,submitted_at) select ('d6000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,('d5000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,1,'pending',jsonb_build_object('product_id','d5000000-0000-4000-8000-'||lpad(n::text,12,'0')),$2::uuid,'2026-09-01T01:00:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55) n on conflict(id) do update set status='pending'`,[storeId,merchant.accountId]);
     await database.query(`update products product set current_review_version_id=review.id from product_review_versions review where review.product_id=product.id and product.id::text like 'd5000000-%'`);
     const statements:string[]=[],measured=createPostgresProductGovernanceRepository(measuredDatabase(database,statements)),firstQuery=normalizeProductReviewQueueQuery({status:"pending_review",cursor:null,limit:13},admin.accountId),first=await measured.listReviewQueue(admin.accountId,firstQuery);expect(statements).toHaveLength(1);expect(first.items).toHaveLength(13);expect(first.nextCursor).toBeTruthy();expect(decodeProductReviewQueueCursor(first.nextCursor,admin.accountId,"pending_review")?.at).toMatch(/[.]\d{6}Z$/u);
-    expect(Object.keys(first.items[0]||{}).sort()).toEqual(["commerce_review","base_price","category","cover_url","current_review_version_id","customizable","description","id","name","review_reason","reviewed_at","sku","status","store_id","store_name","submitted_at","updated_at"].sort());expect(first.items[0]?.store_name).toBe("目录测试店");
+    expect(Object.keys(first.items[0]||{}).sort()).toEqual(["commerce_review","change_request","base_price","category","cover_url","current_review_version_id","customizable","description","id","name","review_reason","reviewed_at","sku","status","store_id","store_name","submitted_at","updated_at"].sort());expect(first.items[0]?.store_name).toBe("目录测试店");
     const ids=first.items.map(item=>item.id);let cursor=first.nextCursor;while(cursor){const query=normalizeProductReviewQueueQuery({status:"pending_review",cursor,limit:13},admin.accountId),page=await repository.listReviewQueue(admin.accountId,query);ids.push(...page.items.map(item=>item.id));cursor=page.nextCursor;}const fixtureIds=ids.filter(id=>id.startsWith("d5000000-"));expect(fixtureIds).toHaveLength(55);expect(new Set(fixtureIds).size).toBe(55);expect(fixtureIds[0]).toBe("d5000000-0000-4000-8000-000000000055");expect(fixtureIds.at(-1)).toBe("d5000000-0000-4000-8000-000000000001");
     expect(()=>normalizeProductReviewQueueQuery({status:"active",cursor:first.nextCursor,limit:13},admin.accountId)).toThrow(expect.objectContaining({code:"PRODUCT_REVIEW_QUEUE_CURSOR_INVALID"}));expect(()=>normalizeProductReviewQueueQuery({status:"pending_review",cursor:first.nextCursor,limit:13},otherAdmin.accountId)).toThrow(expect.objectContaining({code:"PRODUCT_REVIEW_QUEUE_CURSOR_INVALID"}));
     const indexes=(await database.query<{indexname:string}>("select indexname from pg_indexes where schemaname=current_schema() and indexname='admin_product_reviews_status_updated_page_idx'")).rows.map(row=>row.indexname);expect(indexes).toEqual(["admin_product_reviews_status_updated_page_idx"]);
@@ -219,6 +219,34 @@ suite.sequential("product governance PostgreSQL contract",()=>{
     const approveKey="ef400000-0000-4000-8000-000000000005";
     await expect(service.reviewProduct(admin,visible.id,{decision:"approve",review_version_id:visible.current_review_version_id,idempotency_key:approveKey},approveKey)).resolves.toMatchObject({item:{status:"active"}});
     expect(await listed(visible.id)).toBe(true);
+  });
+
+  it("keeps the approved version on sale while a change to it is reviewed, then applies or discards the change",async()=>{
+    const catalog=createPostgresCatalogReadRepository(database),live=async(id:string)=>(await catalog.listProducts(null,100)).items.find(item=>item.id===id);
+    const queue=async()=>(await service.listReviewQueue(admin,"pending_review",null,50)).items;
+    const created=await service.createProduct(merchant,{category:"授权分类",category_id:policyIds.category,base_price:100,description:"在售版本",cover_url:"https://example.test/v1.webp",status:"pending_review",name:"在售商品 v1",idempotency_key:"ef500000-0000-4000-8000-000000000001"});
+    const k1="ef500000-0000-4000-8000-000000000002";await service.reviewProduct(admin,created.id,{decision:"approve",review_version_id:created.current_review_version_id,idempotency_key:k1},k1);
+    const sold=await live(created.id);expect(sold).toMatchObject({name:"在售商品 v1",base_price:100});
+    let current=(await repository.findMerchantProduct(storeId,created.id))!;
+    const change=await service.updateProduct(merchant,created.id,{status:"pending_review",name:"在售商品 v2",base_price:120,expected_updated_at:current.updated_at,idempotency_key:"ef500000-0000-4000-8000-000000000003"});
+    expect(change).toMatchObject({status:"active",name:"在售商品 v1"});expect(change.current_review_version_id).not.toBe(change.approved_review_version_id);
+    expect(await live(created.id)).toMatchObject({name:"在售商品 v1",base_price:100}); // The APP keeps selling v1.
+    const item=(await queue()).find(row=>row.id===created.id);expect(item).toMatchObject({change_request:true,status:"pending_review",name:"在售商品 v2",base_price:120,current_review_version_id:change.current_review_version_id});
+    const k2="ef500000-0000-4000-8000-000000000004",approved=await service.reviewProduct(admin,created.id,{decision:"approve",review_version_id:change.current_review_version_id,idempotency_key:k2},k2);
+    expect(approved.item).toMatchObject({status:"active",name:"在售商品 v2",base_price:120,approved_review_version_id:change.current_review_version_id,current_review_version_id:change.current_review_version_id});
+    const after=await live(created.id);expect(after).toMatchObject({name:"在售商品 v2",base_price:120});expect(after!.price_version).not.toBe(sold!.price_version);
+    expect((await queue()).some(row=>row.id===created.id)).toBe(false);
+    current=(await repository.findMerchantProduct(storeId,created.id))!;
+    const rejectedChange=await service.updateProduct(merchant,created.id,{status:"pending_review",name:"违规改名",expected_updated_at:current.updated_at,idempotency_key:"ef500000-0000-4000-8000-000000000005"});
+    const k3="ef500000-0000-4000-8000-000000000006",rejected=await service.reviewProduct(admin,created.id,{decision:"reject",reason:"商品名称不符合规范",review_version_id:rejectedChange.current_review_version_id,idempotency_key:k3},k3);
+    expect(rejected.item).toMatchObject({status:"active",name:"在售商品 v2",review_reason:"商品名称不符合规范",current_review_version_id:change.current_review_version_id});
+    expect(await live(created.id)).toMatchObject({name:"在售商品 v2"});
+    current=(await repository.findMerchantProduct(storeId,created.id))!;
+    const withdrawn=await service.updateProduct(merchant,created.id,{status:"pending_review",description:"待撤回修改",expected_updated_at:current.updated_at,idempotency_key:"ef500000-0000-4000-8000-000000000007"});
+    const kept=await service.updateProduct(merchant,created.id,{status:"active",expected_updated_at:withdrawn.updated_at,idempotency_key:"ef500000-0000-4000-8000-000000000008"});
+    expect(kept).toMatchObject({status:"active",description:"在售版本",current_review_version_id:change.current_review_version_id,review_reason:null});
+    expect((await database.query<{status:string}>("select status from product_review_versions where id=$1::uuid",[withdrawn.current_review_version_id])).rows[0]?.status).toBe("withdrawn");
+    expect((await queue()).some(row=>row.id===created.id)).toBe(false);
   });
 
 });

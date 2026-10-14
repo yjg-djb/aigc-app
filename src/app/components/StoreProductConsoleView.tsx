@@ -6,7 +6,7 @@ import type { CommerceRuleForm } from "../features/catalog/merchantCommerceRules
 import type { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
 import type { MerchantStore } from "../features/merchant/types";
 import { MerchantCommerceRulesFields } from "../features/catalog/MerchantCommerceRulesFields";
-import { PRODUCT_FILTERS, productPublishIssues, statusMeta, type ProductForm, type ProductMode } from "./StoreProductManagerPage";
+import { PRODUCT_FILTERS, hasPendingChange, productPublishIssues, productStateMeta, rejectedChangeReason, type ProductForm, type ProductMode } from "./StoreProductManagerPage";
 
 const MerchantProductPolicySection = lazy(() => import("../features/catalog/MerchantProductPolicySection").then(module => ({ default: module.MerchantProductPolicySection })));
 const MerchantProductCategoryField = lazy(() => import("../features/catalog/MerchantProductCategoryField").then(module => ({ default: module.MerchantProductCategoryField })));
@@ -21,7 +21,7 @@ export interface StoreProductConsoleContext {
   loading: boolean; loadingMore: boolean; listError: string; continuationError: string; hasMore: boolean; nextCursor: string | null;
   loadMoreProducts: () => void; retryProducts: () => void; retryManufacturingProducts: () => void; refreshAfterImport: () => Promise<boolean>;
   startNew: () => void; startEdit: (product: MarketApiProduct) => void; startVariants: (product: MarketApiProduct) => void;
-  changeStatus: (product: MarketApiProduct, status: "draft" | "pending_review" | "archived") => Promise<void>;
+  changeStatus: (product: MarketApiProduct, status: "draft" | "pending_review" | "archived" | "active") => Promise<void>;
   busy: boolean; uploading: boolean; notice: string; setNotice: (notice: string) => void;
   editing: MarketApiProduct | null; form: ProductForm; updateForm: <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => void;
   setCategory: (selection: { categoryId: string; categoryName: string }) => void; setPolicy: (selection: MerchantProductPolicySelection) => void;
@@ -69,7 +69,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             <th scope="col" className="px-5 py-3">商品</th><th scope="col" className="px-4 py-3">分类</th><th scope="col" className="px-4 py-3 text-right">价格</th>
             <th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-4 py-3">待完善 / 审核意见</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{ctx.products.map(product => {
-            const state = statusMeta(product.status), issues = productPublishIssues(product);
+            const state = productStateMeta(product), issues = productPublishIssues(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product);
             return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
               <td className="px-5 py-3"><div className="flex items-center gap-3">
                 <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <img src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
@@ -77,11 +77,12 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
               <td className="px-4 py-3 text-slate-600">{product.category}</td>
               <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(product.base_price).toLocaleString("zh-CN")}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${state.className}`}>{state.label}</span></td>
-              <td className="max-w-[260px] px-4 py-3 text-[13px]">{product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : <span className="text-slate-400">—</span>}</td>
+              <td className="max-w-[260px] px-4 py-3 text-[13px]">{product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : pendingChange ? <span className="text-indigo-700">修改审核中，原版本继续在售</span> : changeRejected ? <span className="text-rose-700">修改未通过：{changeRejected}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : <span className="text-slate-400">—</span>}</td>
               <td className="px-5 py-3"><div className="flex justify-end gap-1.5">
-                <button type="button" disabled={product.status === "suspended"} onClick={() => ctx.startEdit(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100 disabled:opacity-35"><Pencil size={14} aria-hidden="true" />编辑</button>
+                <button type="button" disabled={product.status === "suspended" || pendingChange} title={pendingChange ? "修改审核中，撤回后可重新编辑" : undefined} onClick={() => ctx.startEdit(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100 disabled:opacity-35"><Pencil size={14} aria-hidden="true" />编辑</button>
                 <button type="button" onClick={() => ctx.startVariants(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100"><Boxes size={14} aria-hidden="true" />规格</button>
                 {product.status === "suspended" ? <button type="button" disabled className="h-8 rounded-md px-2.5 text-[13px] text-rose-700 opacity-60">平台锁定</button>
+                  : pendingChange ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "active")} className="h-8 rounded-md px-2.5 text-[13px] text-indigo-700 hover:bg-indigo-50 disabled:opacity-40">撤回修改</button>
                   : product.status === "active" ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "draft")} className="h-8 rounded-md px-2.5 text-[13px] text-amber-700 hover:bg-amber-50 disabled:opacity-40">下架</button>
                   : product.status === "pending_review" ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "draft")} className="h-8 rounded-md px-2.5 text-[13px] text-indigo-700 hover:bg-indigo-50 disabled:opacity-40">撤回审核</button>
                   : <button type="button" disabled={ctx.busy || issues.length > 0} onClick={() => void ctx.changeStatus(product, "pending_review")} className="h-8 rounded-md px-2.5 text-[13px] text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35">提交审核</button>}

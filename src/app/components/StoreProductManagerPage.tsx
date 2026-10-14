@@ -93,6 +93,21 @@ function productToForm(product: MarketApiProduct): ProductForm {
 }
 
 
+/** A live product whose edit is under review: the approved version keeps selling until the platform decides. */
+export function hasPendingChange(product: MarketApiProduct): boolean {
+  return product.status === "active" && Boolean(product.current_review_version_id) && product.current_review_version_id !== product.approved_review_version_id;
+}
+
+/** List badge: like statusMeta, plus the pending-change state of a live product. */
+export function productStateMeta(product: MarketApiProduct) {
+  return hasPendingChange(product) ? { label: "修改审核中", className: "bg-indigo-50 text-indigo-700" } : statusMeta(product.status);
+}
+
+/** Why the last change to a live product was not accepted (the approved version kept selling). */
+export function rejectedChangeReason(product: MarketApiProduct): string | null {
+  return product.status === "active" && !hasPendingChange(product) && product.review_reason ? product.review_reason : null;
+}
+
 export function statusMeta(status?: MarketApiProduct["status"]) {
   if (status === "active") return { label: "已上架", className: "bg-emerald-50 text-emerald-700" };
   if (status === "pending_review") return { label: "待审核", className: "bg-indigo-50 text-indigo-700" };
@@ -249,7 +264,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     const signature=JSON.stringify({operation:editing?"update":"create",productId:editing?.id||null,expectedUpdatedAt:editing?.updated_at||null,data});
     const key=productIntent.keyFor(signature);
     const success = status === "pending_review"
-      ? editing?.status === "active" ? "商品修改已提交复审，审核期间暂不展示" : "商品已提交平台审核"
+      ? editing?.status === "active" ? "商品修改已提交审核，审核期间原版本继续销售" : "商品已提交平台审核"
       : editing?.status === "active" ? "商品已下架并保存为草稿" : editing?.status === "pending_review" ? "商品已撤回并保存为草稿" : "商品草稿已保存";
     const saved = await run(
       () => editing ? updateMerchantProduct(editing.id, data,editing.updated_at,key) : createProduct(data,key),
@@ -264,7 +279,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     }
   };
 
-  const changeStatus = async (product: MarketApiProduct, status: "draft" | "pending_review" | "archived") => {
+  const changeStatus = async (product: MarketApiProduct, status: "draft" | "pending_review" | "archived" | "active") => {
     if (status === "pending_review") {
       const issues = productPublishIssues(product);
       if (issues.length) {
@@ -272,7 +287,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
         return;
       }
     }
-    const label = status === "pending_review" ? "商品已提交平台审核" : status === "archived" ? "商品已归档" : product.status === "pending_review" ? "商品已撤回为草稿" : "商品已下架并转为草稿";
+    const label = status === "active" ? "已撤回修改，原版本继续在售" : status === "pending_review" ? "商品已提交平台审核" : status === "archived" ? "商品已归档" : product.status === "pending_review" ? "商品已撤回为草稿" : "商品已下架并转为草稿";
     const signature=JSON.stringify({operation:"status",productId:product.id,expectedUpdatedAt:product.updated_at,status}),key=productIntent.keyFor(signature);
     if(await run(() => updateMerchantProduct(product.id, { status },product.updated_at,key), label, true))productIntent.clear(signature);
   };
@@ -354,7 +369,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
             ) : (
               <div className="space-y-3">
                 {products.map(product => {
-                  const state = statusMeta(product.status);
+                  const state = productStateMeta(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product);
                   const readinessIssues = productPublishIssues(product);
                   return (
                     <article key={product.id} className="rounded-[20px] bg-white p-3 shadow-sm ring-1 ring-slate-100">
@@ -371,13 +386,17 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
                           <p className="mt-2 text-[15px] font-extrabold text-slate-950">¥{Number(product.base_price).toLocaleString("zh-CN")}</p>
                           {product.status !== "active" && readinessIssues.length > 0 && <p className="mt-1 truncate text-[9px] font-bold text-amber-600">待完善：{readinessIssues.join("、")}</p>}
                           {product.status === "rejected" && product.review_reason && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-rose-600">驳回原因：{product.review_reason}</p>}
+                          {pendingChange && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-indigo-600">修改审核中，原版本继续在售</p>}
+                          {changeRejected && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-rose-600">修改未通过：{changeRejected}</p>}
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2">
-                        <button disabled={product.status==="suspended"} onClick={() => startEdit(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100 disabled:opacity-35"><Pencil size={12} />编辑</button>
+                        <button disabled={product.status==="suspended" || pendingChange} title={pendingChange ? "修改审核中，撤回后可重新编辑" : undefined} onClick={() => startEdit(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100 disabled:opacity-35"><Pencil size={12} />编辑</button>
                         <button onClick={() => startVariants(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-cyan-50 text-[10px] font-extrabold text-cyan-700 ring-1 ring-cyan-100"><Boxes size={12} />规格</button>
                         {product.status === "suspended" ? (
                           <button disabled className="h-9 rounded-[12px] bg-rose-50 text-[10px] font-extrabold text-rose-700 opacity-60">平台锁定</button>
+                        ) : pendingChange ? (
+                          <button disabled={busy} onClick={() => void changeStatus(product, "active")} className="h-9 rounded-[12px] bg-indigo-50 text-[10px] font-extrabold text-indigo-700 disabled:opacity-40">撤回修改</button>
                         ) : product.status === "active" ? (
                           <button disabled={busy} onClick={() => void changeStatus(product, "draft")} className="h-9 rounded-[12px] bg-amber-50 text-[10px] font-extrabold text-amber-700 disabled:opacity-40">下架</button>
                         ) : product.status === "pending_review" ? (

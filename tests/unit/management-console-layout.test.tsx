@@ -45,6 +45,20 @@ describe("management console layout",()=>{
     expect(screen.getByRole("columnheader",{name:"状态"})).toBeInTheDocument();
   });
 
+  it("a live product with a change under review keeps selling, cannot be re-edited and can withdraw the change",async()=>{
+    catalog.listMerchantProducts.mockResolvedValue({items:[{id:"c2000000-0000-4000-8000-000000000004",store_id:store.id,name:"在售商品",category:"平台配饰",resource_type:"product",base_price:99,status:"active",current_review_version_id:"c9000000-0000-4000-8000-000000000002",approved_review_version_id:"c9000000-0000-4000-8000-000000000001",updated_at:"2026-09-01T00:00:00.000Z"},
+      {id:"c2000000-0000-4000-8000-000000000005",store_id:store.id,name:"改名被驳回",category:"平台配饰",resource_type:"product",base_price:99,status:"active",review_reason:"名称不规范",current_review_version_id:"c9000000-0000-4000-8000-000000000003",approved_review_version_id:"c9000000-0000-4000-8000-000000000003",updated_at:"2026-09-01T00:00:00.000Z"}],next_cursor:null,has_more:false});
+    catalog.updateMerchantProduct.mockResolvedValue({});
+    render(<StoreProductManagerPage store={store} onBack={vi.fn()} onChanged={vi.fn(async()=>undefined)} layout="console"/>);
+    const row=(await screen.findByText("在售商品")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("修改审核中")).toBeInTheDocument();expect(within(row).getByText(/原版本继续在售/u)).toBeInTheDocument();
+    expect(within(row).getByRole("button",{name:/编辑/u})).toBeDisabled();
+    await userEvent.setup().click(within(row).getByRole("button",{name:"撤回修改"}));
+    expect(catalog.updateMerchantProduct).toHaveBeenCalledWith("c2000000-0000-4000-8000-000000000004",{status:"active"},"2026-09-01T00:00:00.000Z",expect.any(String));
+    const rejected=screen.getByText("改名被驳回").closest("tr") as HTMLElement;
+    expect(within(rejected).getByText("已上架")).toBeInTheDocument();expect(within(rejected).getByText("修改未通过：名称不规范")).toBeInTheDocument();
+  });
+
   it("console form labels every field and keeps brand/IP before the submit panel",async()=>{
     await openForm("console");
     for(const label of ["商品名称 *","价格（元）*","购买方式","材质","尺寸 / 规格","商品描述"])expect(screen.getByLabelText(label)).toBeInTheDocument();
