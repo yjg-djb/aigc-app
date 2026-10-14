@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PRODUCT_IMAGE_MAX_EDGE, PRODUCT_IMAGE_TARGET_BYTES, prepareProductImage } from "../../src/app/features/catalog/productImagePreparation";
+import { PRODUCT_IMAGE_FALLBACK_EDGE, PRODUCT_IMAGE_MAX_EDGE, PRODUCT_IMAGE_TARGET_BYTES, prepareProductImage } from "../../src/app/features/catalog/productImagePreparation";
 
 const file = (bytes: number, type = "image/jpeg", name = "photo.jpeg") => new File([new Uint8Array(bytes)], name, { type });
 
@@ -20,12 +20,24 @@ describe("product image preparation before upload", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it("downscales a large phone photo to the max edge and steps quality down until it fits", async () => {
-    const s = stubImage(4032, 3024, [2_400_000, 1_700_000, 1_200_000]);
+    const s = stubImage(4032, 3024, [2_400_000, 1_700_000, 690_000]);
     const result = await prepareProductImage(file(5_000_000));
-    expect(s.drawn).toEqual([[PRODUCT_IMAGE_MAX_EDGE, 1920]]);
+    expect(s.drawn).toEqual([[PRODUCT_IMAGE_MAX_EDGE, 1536]]);
     expect(s.qualities).toEqual([0.86, 0.78, 0.7]);
     expect(result.size).toBeLessThanOrEqual(PRODUCT_IMAGE_TARGET_BYTES); expect(result.type).toBe("image/jpeg"); expect(result.name).toBe("photo.jpg");
     expect(s.context.fillRect).toHaveBeenCalled(); // JPEG gets an opaque background.
+  });
+
+  it("stays under the 1 MiB base64 JSON body limit", () => {
+    expect(Math.ceil(PRODUCT_IMAGE_TARGET_BYTES / 3) * 4 + 4096).toBeLessThan(1024 * 1024);
+  });
+
+  it("takes a smaller second pass when the lowest quality at the max edge is still too large", async () => {
+    const s = stubImage(4032, 3024, [1_500_000, 1_300_000, 1_100_000, 900_000, 650_000]);
+    const result = await prepareProductImage(file(5_000_000));
+    expect(s.drawn).toEqual([[PRODUCT_IMAGE_MAX_EDGE, 1536], [PRODUCT_IMAGE_FALLBACK_EDGE, 1200]]);
+    expect(s.qualities).toEqual([0.86, 0.78, 0.7, 0.62, 0.86]);
+    expect(result.size).toBe(650_000);
   });
 
   it("keeps an already small image untouched", async () => {
