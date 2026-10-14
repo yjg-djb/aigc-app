@@ -23,7 +23,8 @@ import { merchantPolicySelectionIssue,type MerchantProductPolicySelection } from
 import { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
 import { useMutationIntent } from "../features/catalog/useMutationIntent";
 import type { MerchantStore } from "../features/merchant/types";
-import { StoreProductConsoleView } from "./StoreProductConsoleView";
+// Desktop console view: its own chunk, so the in-app panel does not carry it.
+const StoreProductConsoleView = lazy(() => import("./StoreProductConsoleView").then(m => ({ default: m.StoreProductConsoleView })));
 
 const MerchantProductPolicySection=lazy(()=>import("../features/catalog/MerchantProductPolicySection").then(module=>({default:module.MerchantProductPolicySection})));
 const MerchantProductCategoryField=lazy(()=>import("../features/catalog/MerchantProductCategoryField").then(module=>({default:module.MerchantProductCategoryField})));
@@ -309,7 +310,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
 
   const refreshAfterImport=useCallback(async()=>{if(!await loadOwnProducts({status:filter}))return false;try{await onChanged();return true;}catch{return false;}},[filter,loadOwnProducts,onChanged]);
 
-  if (layout === "console") return <StoreProductConsoleView ctx={{
+  if (layout === "console") return <Suspense fallback={<p role="status" className="p-5 text-sm text-slate-500">正在加载商品管理…</p>}><StoreProductConsoleView ctx={{
     store, mode, setMode, onChanged, products, filter, setFilter, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
     loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter }),
     retryManufacturingProducts: () => void loadOwnProducts({ status: "all", cursor: nextCursor, append: Boolean(nextCursor) }), refreshAfterImport,
@@ -318,7 +319,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     setPolicy: selection => setForm(current => ({ ...current, policyMode: selection.mode, brandId: selection.brandId, licenseId: selection.licenseId })),
     onCategoryAuthorityChange: handleCategoryAuthorityChange, commerceRules, setCommerceRules, commerceIssue, publishIssues, saveProduct, uploadCover,
     policySelection, policyOptions, variantProduct,
-  }} />;
+  }} /></Suspense>;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
