@@ -29,6 +29,9 @@ import { createRefundItemAllocationService } from "./orchestration/refund-item-a
 import { createPostgresRefundItemAllocationRepository } from "./storage/postgres/refund-item-allocation-repository.ts";
 import { createSettlementRoutes } from "./api/routes/settlement-routes.ts";
 import { createPlatformGovernanceRoutes } from "./api/routes/platform-governance-routes.ts";
+import { createCategoryGovernanceRoutes } from "./api/routes/category-governance-routes.ts";
+import { createCategoryGovernanceService } from "./orchestration/category-governance-service.ts";
+import { createPostgresCategoryGovernanceRepository } from "./storage/postgres/category-governance-repository.ts";
 import { createObservabilityRoutes } from "./api/routes/observability-routes.ts";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
@@ -543,6 +546,9 @@ const refundCommandScheduler = afterSalesRepository
 const settlementService = postgresRuntime
   ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED),platformGovernanceRepository || undefined)
   : null;
+const categoryGovernanceService = postgresRuntime && platformGovernanceRepository
+  ? createCategoryGovernanceService(createPostgresCategoryGovernanceRepository(postgresRuntime.database),platformGovernanceRepository)
+  : null;
 const platformGovernanceService = platformGovernanceRepository
   ? createPlatformGovernanceService(platformGovernanceRepository)
   : null;
@@ -617,6 +623,7 @@ const dispatchApiRoute = createRouter([
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(refundItemAllocationService ? [createRefundItemAllocationRoutes({service:refundItemAllocationService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(categoryGovernanceService ? [createCategoryGovernanceRoutes({service:categoryGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceService ? [createPlatformGovernanceRoutes({service:platformGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(observabilityService ? [createObservabilityRoutes({service:observabilityService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(publicCatalogService ? [createPublicCatalogRoutes(publicCatalogService,send)] : []),

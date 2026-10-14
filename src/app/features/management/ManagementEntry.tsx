@@ -21,6 +21,7 @@ const Settlements = lazy(() => import("../after-sales/MerchantSettlementPage").t
 const StoreReview = lazy(() => import("../../components/PlatformStoreReviewPage").then(m => ({ default: m.PlatformStoreReviewPage })));
 const ProductReview = lazy(() => import("../../components/PlatformProductReviewPage").then(m => ({ default: m.PlatformProductReviewPage })));
 const PlatformOrders = lazy(() => import("../../components/PlatformOrderManagementPage").then(m => ({ default: m.PlatformOrderManagementPage })));
+const Categories = lazy(() => import("./PlatformCategoryManager").then(m => ({ default: m.PlatformCategoryManager })));
 const Governance = lazy(() => import("../admin/PlatformAdminCenterPage").then(m => ({ default: m.PlatformAdminCenterPage })));
 const PolicyEditor = lazy(() => import("./PolicyEditor").then(m => ({ default: m.PolicyEditor })));
 const AiTasks = lazy(() => import("./AiTaskList").then(m => ({ default: m.AiTaskList })));
@@ -75,7 +76,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "评论 · 举报 · 申诉"]] : []),
     ...(permitted("platform.after_sales.read") ? [["after-sales", "售后处理与争议"]] : []),
     ...(permitted("platform.merchant.read") ? [["stores", "店铺审核与管理"]] : []),
-    ...(permitted("platform.catalog.read") ? [["products", "商品审核"]] : []),
+    ...(permitted("platform.catalog.read") ? [["products", "商品审核"], ["categories", "商品分类"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
     ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
     ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-tasks", "AI 人工处理"]] : []),
@@ -100,6 +101,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "stores" && <StoreReview onBack={back} layout="console" />}
           {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <PlatformOrders onBack={back} layout="console" />}
+          {section === "categories" && <Categories canManage={permitted("platform.catalog.manage")} />}
           {section === "rights" && <PolicyEditor />}
           {section === "ai" && <AiTasks />}
           {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
