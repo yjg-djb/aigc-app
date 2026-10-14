@@ -86,7 +86,7 @@ def export(commit, destination):
     _, source, _, _ = L.assemble(PARENT_COMMIT)  # source.tar_bytes: the reviewed deterministic tar writer
     packed = source.tar_bytes(contents); archive_sha = sha(packed); inputs_sha = sha(files['inputs.json'])
     unit = 'ido-mainline-image-' + commit[:12]; directory = '/var/tmp/' + unit
-    filename = 'mainline-server-20261014-v1.tar.gz'
+    filename = 'mainline-server-20261014-v2.tar.gz'
     launcher = git('show', commit + ':' + HERE + 'launch-template.py').decode()
     for key, value in dict(ARCHIVE='/home/ecs-user/' + filename, ARCHIVE_SHA=archive_sha, ARCHIVE_BYTES=len(packed), UNIT=unit, INPUTS_SHA=inputs_sha).items():
         marker = key + ' = None'; require(launcher.count(marker) == 1); launcher = launcher.replace(marker, key + ' = ' + repr(value))

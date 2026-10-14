@@ -138,7 +138,7 @@ def build(folder, expected, receipt):
     verify_successor(parent, image(identifier), inputs['labels'])
     proof = offline(identifier, '/app/verify-mainline-image.mjs', inputs['sourceSha256'])
     require(proof == dict(status='mainline-image-source-verified', sourceCommit=inputs['sourceCommit'], contract='commerce-checkout-v2', bootstrap=BOOTSTRAP,
-        serverFiles=inputs['serverFiles'], changedServerFiles=inputs['changedServerFiles'], addedServerFiles=inputs['addedServerFiles'], schemaHead='0138_designer_order_intents',
+        serverFiles=inputs['serverFiles'], changedServerFiles=inputs['changedServerFiles'], addedServerFiles=inputs['addedServerFiles'], schemaHead='0138_designer_order_intents', candidateEntryLoaded=True, agentImageValidation='disabled',
         recommendationsVersion='rules-v1', receiptAutoConfirmDays=7, schemaChanges=0, databaseWrites=0, paymentCalled=False), 'MAINLINE_IMAGE_SOURCE_PROOF')
     require(public_runtime() == runtime, 'MAINLINE_RUNTIME_CHANGED_DURING_BUILD')
     after = json.loads(docker('inspect', '--type', 'container', '--format', '{{json .Image}}', prefix))

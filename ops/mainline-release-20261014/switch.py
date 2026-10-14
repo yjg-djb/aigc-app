@@ -13,7 +13,8 @@ import ssl
 import stat
 import types
 
-FOLDER = 'mainline-switch-20261014-v1'
+# v1 ran on 2026-10-14 and restored the old runtime (API exit 64: agent image-validation preflight); its records stay.
+FOLDER = 'mainline-switch-20261014-v2'
 PREVIOUS = 'management-ux-switch-20261014-v1'
 DATABASE = None
 RETENTION = None

@@ -6,7 +6,7 @@ never left silently failing. Rollback disables ours and re-enables the verified 
 from pathlib import Path
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
-NAME = 'ido-mainline-retention-' + ID
+NAME = 'ido-mainline-v2-retention-' + ID  # v1 units remain installed and disabled from the restored attempt
 PREVIOUS = 'ido-management-ux-retention-' + ID
 ROOT = Path('/etc/systemd/system')
 ENTRY = None  # Sealed entry bytes (this switch's run.py), set by the loader.

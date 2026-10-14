@@ -25,10 +25,10 @@ LIBRARIES = ['management/switch-management-login-runtime.py', 'designer-workspac
 FEED_FILES = ['feed-recommendations/schema-catalog.json', 'feed-recommendations/catalog.sql']
 OWN = ['derive-runtime.py', 'switch.py', 'database.py', 'retention.py']
 HERE = 'ops/mainline-release-20261014/'
-IMAGE_ARCHIVE = 'deliverables/mainline-release-20261014-v1/mainline-server-20261014-v1.tar.gz'
-IMAGE_ARCHIVE_SHA = '1f89caedbbcf98cdd81b833917db2d594b532f2644ce01fa924f90e6f4ff2069'
+IMAGE_ARCHIVE = 'deliverables/mainline-release-20261014-v2/mainline-server-20261014-v2.tar.gz'
+IMAGE_ARCHIVE_SHA = None  # Set to the exported v2 image archive digest before the switch export.
 UNIT = 'ido-mainline-switch-'
-FILENAME = 'mainline-switch-20261014-v1.py.gz'
+FILENAME = 'mainline-switch-20261014-v2.py.gz'
 
 
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -54,7 +54,7 @@ def image_receipt(inputs, observed):
     B = load('build-image.py', (ROOT/HERE/'build-image.py').read_bytes())
     proof = dict(status='mainline-image-source-verified', sourceCommit=inputs['sourceCommit'], contract='commerce-checkout-v2', bootstrap=B.BOOTSTRAP,
         serverFiles=inputs['serverFiles'], changedServerFiles=inputs['changedServerFiles'], addedServerFiles=inputs['addedServerFiles'],
-        schemaHead='0138_designer_order_intents', recommendationsVersion='rules-v1', receiptAutoConfirmDays=7, schemaChanges=0, databaseWrites=0, paymentCalled=False)
+        schemaHead='0138_designer_order_intents', candidateEntryLoaded=True, agentImageValidation='disabled', recommendationsVersion='rules-v1', receiptAutoConfirmDays=7, schemaChanges=0, databaseWrites=0, paymentCalled=False)
     receipt = dict(status='mainline-image-built-not-deployed', image=observed['image'], parentImage=B.PARENT,
         runtime=observed['runtime'], proof=proof, imagesBuilt=1, servicesChanged=False, databaseWrites=0, mobileBuilds=0, paymentTested=False)
     require(observed['parentImage'] == B.PARENT and observed['sourceCommit'] == inputs['sourceCommit'] and observed['status'] == receipt['status'])

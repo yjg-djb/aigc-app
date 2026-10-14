@@ -12,7 +12,7 @@ import json
 from pathlib import PurePosixPath
 
 BEFORE = '/srv/ido-mobile-candidate-v1/management-ux-20261014-v1'
-AFTER = '/srv/ido-mobile-candidate-v1/mainline-20261014-v1'
+AFTER = '/srv/ido-mobile-candidate-v1/mainline-20261014-v2'  # v1 directory stays from the restored attempt
 PARENT = '7b84908a8a3418cfe423162aceea6e7b561646d3d1404bf7536a67acb49595fe'
 OLD_TEMPLATE = '22bab83a0e5316fb53952039d6ea248b684e26c1774f5009da9ef6a0a6638c11'
 OLD_IMAGE = 'sha256:d08d0d6401f7a6c38c9854283fda89d1460b4a5910f0253d43054d0e8c7fd6ea'

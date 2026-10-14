@@ -18,7 +18,7 @@ RUNTIME = dict(directory=str(B.BEFORE), manifestSha256=B.RUNTIME_MANIFEST, templ
 def successor_proof(inputs):
     return dict(status='mainline-image-source-verified', sourceCommit=inputs['sourceCommit'], contract='commerce-checkout-v2', bootstrap=B.BOOTSTRAP,
         serverFiles=inputs['serverFiles'], changedServerFiles=inputs['changedServerFiles'], addedServerFiles=inputs['addedServerFiles'],
-        schemaHead='0138_designer_order_intents', recommendationsVersion='rules-v1', receiptAutoConfirmDays=7, schemaChanges=0, databaseWrites=0, paymentCalled=False)
+        schemaHead='0138_designer_order_intents', candidateEntryLoaded=True, agentImageValidation='disabled', recommendationsVersion='rules-v1', receiptAutoConfirmDays=7, schemaChanges=0, databaseWrites=0, paymentCalled=False)
 
 
 class FakeDocker:

@@ -61,10 +61,18 @@ try {
   requireValue(typeof evidence.installAfterSaleEvidenceSchema === 'function', 'MAINLINE_EVIDENCE_OVERLAY');
   const bootstrapSource = readFileSync(join(root, 'server/bootstrap.mjs'), 'utf8');
   requireValue(bootstrapSource.includes('createCategoryGovernanceRoutes(') && bootstrapSource.split('managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method)').length === 4, 'MAINLINE_BOOTSTRAP_WIRING');
+  // The deployed API starts through the agent-app candidate entry (release api-start.mjs), not the development profile:
+  // load that whole module graph, and require agent image validation to stay off unless the deployment enables it
+  // (the live creative agent has no /media/image-validation endpoint).
+  const entry = await load('server/candidates/agent-app-experience-entry.mjs');
+  requireValue(typeof entry.startAgentAppExperience === 'function', 'MAINLINE_CANDIDATE_ENTRY');
+  const resourcesSource = readFileSync(join(root, 'server/candidates/agent-app-resources.ts'), 'utf8');
+  requireValue(resourcesSource.includes('AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION ?? "disabled"') && resourcesSource.includes('imageValidationMode === "agent" ? createCreativeAgentImageValidator('), 'MAINLINE_IMAGE_VALIDATION_GATE');
+  await load('server/candidates/agent-app-resources.ts');
   const bootstrap = verifyCheckoutBootstrap(new URL('.', import.meta.url));
   console.log(JSON.stringify({ status: 'mainline-image-source-verified', sourceCommit: source.sourceCommit, contract: commerce.COMMERCE_CHECKOUT_CAPABILITIES.contract,
     bootstrap, serverFiles: source.serverFiles, changedServerFiles: source.changedServerFiles, addedServerFiles: source.addedServerFiles,
-    schemaHead: CHAIN_HEAD, recommendationsVersion: recommendation.RECOMMENDATION_VERSION, receiptAutoConfirmDays: 7, schemaChanges: 0, databaseWrites: 0, paymentCalled: false }));
+    schemaHead: CHAIN_HEAD, candidateEntryLoaded: true, agentImageValidation: 'disabled', recommendationsVersion: recommendation.RECOMMENDATION_VERSION, receiptAutoConfirmDays: 7, schemaChanges: 0, databaseWrites: 0, paymentCalled: false }));
 } catch (error) {
   console.error(/^MAINLINE_[A-Z_]+$/u.test(error?.message ?? '') ? error.message : 'MAINLINE_IMAGE_VERIFY_FAILED');
   process.exitCode = 1;
