@@ -1,0 +1,13 @@
+{
+  "evidence": "User supplied systemd show and progress.log terminal screenshots 2026-10-14",
+  "unit": "ido-management-link-image-4ca24918aba9",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "image": "sha256:d08d0d6401f7a6c38c9854283fda89d1460b4a5910f0253d43054d0e8c7fd6ea",
+  "parentImage": "sha256:c01276afb3746e7433bf5c0a54e3ea858c036734c5f85d97fd1fb4d866078e97",
+  "sourceCommit": "4ca24918aba95fd06560fec5e0699993e0d5bfbf",
+  "fixCommit": "1168002c7827505f98590eef729b7199be14e378",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/feed-recommendations-20261008-v1", "manifestSha256": "00fe6d53a846cd7075de2214f631283b7a8b4a72557a5eec0fc4e8a4a7afddae", "templateSha256": "39fefd4c8e777a107134e58bbaede4b2cf0b3a6b4dba4c7ac84e93c8234105d4", "verifiedFiles": 89},
+  "status": "management-link-image-built-not-deployed",
+  "servicesChanged": false,
+  "databaseWrites": 0
+}
