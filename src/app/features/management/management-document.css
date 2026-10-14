@@ -1,0 +1,6 @@
+/* The shared theme locks <body> for the consumer phone shell, whose panes scroll internally.
+   Management pages flow with the document, so the management entry restores page scrolling. */
+body.ido-management-document {
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+}

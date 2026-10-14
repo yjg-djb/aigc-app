@@ -9,6 +9,7 @@ import type { PlatformAccess } from "../admin/types";
 import { ManagementOverview } from "./ManagementOverview";
 import { managementPathDomain } from "../../services/identityConfiguration";
 import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
+import { ManagementPageBoundary } from "./ManagementPageBoundary";
 
 const ManagementAuthPage = lazy(() => import("./ManagementAuthPage").then(m => ({ default: m.ManagementAuthPage })));
 const StoreOnboarding = lazy(() => import("./StoreOnboarding").then(m => ({ default: m.StoreOnboarding })));
@@ -86,14 +87,14 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const changed = async () => { reload(); };
   const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
+    <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
     {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>重新登录并验证</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : <div className="grid min-h-[calc(100vh-96px)] md:grid-cols-[240px_1fr]">
-      <aside className="border-r border-slate-200 bg-white"><button type="button" aria-expanded={menuOpen} aria-controls={`management-nav-${scope}`} onClick={() => setMenuOpen(value => !value)} className="flex min-h-14 w-full items-center justify-between gap-3 border-b px-4 text-left text-sm font-semibold md:hidden"><span>管理菜单 · {entries.find(([id]) => id === section)?.[1] || "当前页面"}</span><span>{menuOpen ? "收起" : "展开"}</span></button><nav id={`management-nav-${scope}`} aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className={`${menuOpen ? "block" : "hidden"} p-4 md:block`}>{entries.map(([id, label]) => <Link key={id} onClick={() => setMenuOpen(false)} aria-current={section === id ? "page" : undefined} to={`${base}/${id}`} className={`mb-2 block rounded-lg px-4 py-3 text-sm ${section === id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>{label}</Link>)}<p className="mt-8 px-4 text-xs leading-6 text-slate-500">{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</p></nav></aside>
-      <main className="min-w-0 p-4 md:p-6"><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
+      <aside className="border-r border-slate-200 bg-white"><button type="button" aria-expanded={menuOpen} aria-controls={`management-nav-${scope}`} onClick={() => setMenuOpen(value => !value)} className="flex min-h-14 w-full items-center justify-between gap-3 border-b px-4 text-left text-sm font-semibold md:hidden"><span>管理菜单 · {entries.find(([id]) => id === section)?.[1] || "当前页面"}</span><span>{menuOpen ? "收起" : "展开"}</span></button><nav id={`management-nav-${scope}`} aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className={`${menuOpen ? "block" : "hidden"} p-4 md:sticky md:top-[88px] md:block md:max-h-[calc(100vh-88px)] md:overflow-y-auto`}>{entries.map(([id, label]) => <Link key={id} onClick={() => setMenuOpen(false)} aria-current={section === id ? "page" : undefined} to={`${base}/${id}`} className={`mb-2 block rounded-lg px-4 py-3 text-sm ${section === id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>{label}</Link>)}<p className="mt-8 px-4 text-xs leading-6 text-slate-500">{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</p></nav></aside>
+      <main className="min-w-0 p-4 md:p-6"><ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
           {section === "after-sales" && <AfterSales role="merchant" onBack={back} />}
-          {section === "products" && <Products store={store} onBack={back} onChanged={changed} />}
+          {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <MerchantOrders store={store} onBack={back} />}
           {section === "settlements" && <Settlements onBack={back} />}
         </> : scope === "platform" ? <>
@@ -113,7 +114,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "after-sales" && <AfterSales role="platform" onBack={back} />}
           {section === "governance" && <Governance onBack={back} />}
         </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}
-      </Suspense></main>
+      </Suspense></ManagementPageBoundary></main>
     </div>}
   </div>;
 }
