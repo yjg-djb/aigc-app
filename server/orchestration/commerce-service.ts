@@ -1,7 +1,7 @@
 import { requirePlatformAdmin,type IdentityPrincipal } from "../context/account.ts";
 import {
   commerceError,commerceFingerprint,COMMERCE_ADDRESS_LIMIT,COMMERCE_CART_ITEM_LIMIT,normalizeAddressInput,normalizeCartInput,normalizeCartUpdate,normalizeCheckoutInput,normalizeExpectedUpdatedAt,normalizeNotificationPage,normalizeNotificationPreferences,normalizeNotificationRead,
-  normalizeAdminOrderQueueQuery,normalizeFulfillmentBatch,normalizeMerchantFulfillmentQueueQuery,normalizeOrderAction,normalizeOrderPage,normalizeOrderSubmissionIntent,requireCommerceUuid,requireIdempotencyKey,requireOrderSubmissionSession,assertMerchantAction,type AddressRecord,type CartRecord,type CommerceRepository,type OrderRecord,type OrderSubmissionIntentRecord,
+  normalizeAdminOrderQueueQuery,normalizeFulfillmentBatch,normalizeMerchantFulfillmentQueueQuery,normalizeOrderAction,normalizeOrderPage,normalizeOrderSubmissionIntent,normalizeReceiptConfirmation,ORDER_AUTO_RECEIPT_DAYS,requireCommerceUuid,requireIdempotencyKey,requireOrderSubmissionSession,assertMerchantAction,type AddressRecord,type CartRecord,type CommerceRepository,type OrderRecord,type OrderSubmissionIntentRecord,
 } from "../context/commerce.ts";
 
 export function createCommerceService(repository:CommerceRepository){
@@ -47,6 +47,8 @@ export function createCommerceService(repository:CommerceRepository){
     async markNotificationsRead(principal:IdentityPrincipal,body:unknown,keyHeader:unknown){await prepare(principal);const input=normalizeNotificationRead(body,keyHeader);return repository.markNotificationsRead(principal.accountId,input,commerceFingerprint({ids:input.ids}));},
     async getNotificationPreferences(principal:IdentityPrincipal){await prepare(principal);return repository.getNotificationPreferences(principal.accountId);},
     async setNotificationPreferences(principal:IdentityPrincipal,body:unknown,keyHeader:unknown){await prepare(principal);const input=normalizeNotificationPreferences(body,keyHeader);return repository.setNotificationPreferences(principal.accountId,input,commerceFingerprint({...input,idempotencyKey:undefined}));},
+    async confirmReceipt(principal:IdentityPrincipal,fulfillmentId:string,body:unknown,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(fulfillmentId,"履约单"),input=normalizeReceiptConfirmation(body,keyHeader);return repository.confirmReceipt(principal.accountId,id,input,commerceFingerprint({id,action:"confirm_receipt"}));},
+    async autoConfirmReceipts(limitValue:unknown){const limit=Math.min(200,Math.max(1,Math.trunc(Number(limitValue||50))||50));return repository.autoConfirmReceipts(limit,ORDER_AUTO_RECEIPT_DAYS);},
     async expirePendingOrders(limitValue:unknown){const limit=Math.min(200,Math.max(1,Math.trunc(Number(limitValue||50))||50));return repository.expirePendingOrders(limit);},
   };
 }

@@ -91,7 +91,8 @@ suite.sequential("authoritative refund order projection", () => {
 
   it("allows the remaining store to finish without reviving its refunded sibling", async () => {
     const s = await f.setup("stripe", 50), other = await f.split(s); await s.complete(await s.authorize());
-    for (const name of ["start_processing", "ship", "complete"] as const) await merchantMove(other.otherMerchant.accountId, other.otherFulfillment, name);
+    for (const name of ["start_processing", "ship"] as const) await merchantMove(other.otherMerchant.accountId, other.otherFulfillment, name);
+    const receiptKey = randomUUID(); await f.commerce().confirmReceipt(buyer.accountId, other.otherFulfillment, { idempotencyKey: receiptKey }, commerceFingerprint({ id: other.otherFulfillment, action: "confirm_receipt" })); // Buyer completes; stores cannot.
     await http.assertOrder(s.orderId, { status: "completed", payment_status: "paid" });
     expect((await db.query("select status from order_fulfillments where id=$1", [s.fulfillmentId])).rows[0]).toEqual({ status: "refunded" });
   });

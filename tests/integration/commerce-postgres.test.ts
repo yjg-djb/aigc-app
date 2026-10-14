@@ -119,7 +119,7 @@ suite.sequential("commerce PostgreSQL contract",()=>{
     await database.query("insert into order_items(id,order_id,fulfillment_id,store_id,product_id,variant_id,product_name,quantity,unit_price,line_total,customization,price_version) values($1,$2,$3,$4,$5,$6,'Merchant authority fixture',1,20,20,'{}',$7)", [itemId, orderId, fulfillmentId, storeId, productId, variantId, priceVersion]);
     let current = decodeMerchantDetail(await service.getMerchantOrder(merchant, fulfillmentId), storeId, fulfillmentId);
     const original = current;
-    for (const action of ["start_processing", "ship", "complete"] as const) {
+    for (const action of ["start_processing", "ship"] as const) {
       const command: MerchantCommand = { action, note: `本机合成履约检查 ${action}`, tracking_carrier: action === "start_processing" ? "" : "测试物流", tracking_no: action === "start_processing" ? "" : "LOCAL-PG-12345" }, key = randomUUID(), body = { ...command, idempotency_key: key };
       const result = await service.transitionMerchant(merchant, fulfillmentId, body, key), receipt = decodeMerchantReceipt(result.item, storeId, fulfillmentId);
       expect(result.replayed).toBe(false); assertMerchantReceipt(current, command, receipt);
@@ -130,6 +130,10 @@ suite.sequential("commerce PostgreSQL contract",()=>{
       await expect(service.transitionMerchant(merchant, fulfillmentId, { ...body, note: "不能改变同一请求内容" }, key)).rejects.toMatchObject({ statusCode: 409 });
       current = authority;
     }
+    const completeKey = randomUUID();
+    await expect(service.transitionMerchant(merchant, fulfillmentId, { action: "complete", note: "", idempotency_key: completeKey }, completeKey)).rejects.toMatchObject({ code: "ORDER_COMPLETION_BY_BUYER", statusCode: 409 });
+    const receiptKey = randomUUID(); await service.confirmReceipt(buyerA, fulfillmentId, { idempotency_key: receiptKey }, receiptKey);
+    current = decodeMerchantDetail(await service.getMerchantOrder(merchant, fulfillmentId), storeId, fulfillmentId);
     expect(current.status).toBe("completed"); expect(current.tracking_no).toBe("LOCAL-PG-12345"); expect(current.orders).not.toHaveProperty("user_id");
     expect((await database.query<{ count: string }>("select count(*) from commerce_action_idempotency where target_id=$1", [fulfillmentId])).rows[0]?.count).toBe("3");
     const outsider = { ...merchant, accountId: randomUUID(), subject: `isolated-merchant-${randomUUID()}`, email: null };

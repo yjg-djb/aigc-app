@@ -9,6 +9,7 @@ import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
 import { createPostgresCommerceRepository } from "./storage/postgres/commerce-repository.ts";
+import { ORDER_AUTO_RECEIPT_DAYS } from "./context/commerce.ts";
 import { createPostgresContentRepository } from "./storage/postgres/content-community-repository.ts";
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
 
@@ -64,6 +65,7 @@ let stopping=false;
 let lastHeartbeat=0;
 let lastGenerationRecovery=0;
 let lastCommerceMaintenance=0;
+let lastReceiptConfirmation=0;
 let lastNotificationDispatch=0;
 function writeWorkerError(event:string,error:unknown,fallbackCode:string,fields:Readonly<Record<string,unknown>>={}):void{process.stderr.write(`${JSON.stringify({level:"error",event,workerId,...fields,error:serializeError(error,fallbackCode)})}\n`);}
 for(const signal of ["SIGINT","SIGTERM"] as const)process.once(signal,()=>{stopping=true;});
@@ -74,6 +76,7 @@ try {
     if(Date.now()-lastGenerationRecovery>=AI_GENERATION_RECOVERY_INTERVAL_MS){lastGenerationRecovery=Date.now();try{await service.recoverStale(aiGenerationStaleBefore());}catch(error){writeWorkerError("ai_generation_recovery_failed",error,"AI_GENERATION_RECOVERY_FAILED");}try{const guides=await service.recoverStaleGuides(aiGuideStaleBefore());if(guides.scanned>0)process.stdout.write(`${JSON.stringify({level:"warn",event:"ai_guide_recovery_completed",workerId,...guides})}\n`);}catch(error){writeWorkerError("ai_guide_recovery_failed",error,"AI_GUIDE_RECOVERY_FAILED");}}
     if(Date.now()-lastHeartbeat>=15_000){await service.heartbeat(workerId);lastHeartbeat=Date.now();}
     if(Date.now()-lastCommerceMaintenance>=15_000){try{await commerceRepository.expirePendingOrders(100);}catch(error){writeWorkerError("commerce_pending_order_expiry_failed",error,"COMMERCE_PENDING_ORDER_EXPIRY_FAILED");}lastCommerceMaintenance=Date.now();}
+    if(Date.now()-lastReceiptConfirmation>=300_000){try{const confirmed=await commerceRepository.autoConfirmReceipts(100,ORDER_AUTO_RECEIPT_DAYS);if(confirmed>0)process.stdout.write(`${JSON.stringify({level:"info",event:"commerce_receipts_auto_confirmed",workerId,count:confirmed})}\n`);}catch(error){writeWorkerError("commerce_receipt_auto_confirmation_failed",error,"COMMERCE_RECEIPT_AUTO_CONFIRMATION_FAILED");}lastReceiptConfirmation=Date.now();}
     if(Date.now()-lastNotificationDispatch>=notificationPollMs){
       for(const [channel,repository] of [["transactional",commerceRepository],["content",contentRepository]] as const){
         try{const result=await repository.dispatchOutbox(notificationBatchSize,workerId);if(result.deadLettered>0)process.stderr.write(`${JSON.stringify({level:"error",event:"notification_outbox_dead_lettered",workerId,channel,count:result.deadLettered})}\n`);}

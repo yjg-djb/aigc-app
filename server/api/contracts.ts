@@ -120,6 +120,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment" },
   { method:"POST",path:"/api/merchant/orders/batch/preflight",access:"merchant",successStatus:200,successShape:"MerchantFulfillmentBatchPreflight" },
   { method:"PATCH",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment + IdempotencyReceiptHeaders" },
+  { method:"POST",path:"/api/order-fulfillments/:fulfillmentId/receipt-confirmation",access:"user",successStatus:200,successShape:"Fulfillment + IdempotencyReceiptHeaders (buyer only; shipped -> completed; matching header/body key)" },
   { method:"GET",path:"/api/admin/orders?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AdminOrderQueueItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order" },
   { method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order + IdempotencyReceiptHeaders" },
