@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { configure,render,screen } from "@testing-library/react";
+import { configure,render,screen,within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
@@ -13,6 +13,8 @@ vi.mock("../../src/app/features/merchant/MerchantInventoryCenter",()=>({Merchant
 
 import { StoreProductManagerPage } from "../../src/app/components/StoreProductManagerPage";
 import { ManagementPageBoundary } from "../../src/app/features/management/ManagementPageBoundary";
+import { ManagementConsoleFrame } from "../../src/app/features/management/ManagementConsoleFrame";
+import { MemoryRouter } from "react-router";
 
 configure({asyncUtilTimeout:5000});
 const store={id:"c1000000-0000-4000-8000-000000000001",name:"测试店",slug:"test-store",store_type:"merchant" as const,status:"active" as const};
@@ -32,16 +34,26 @@ describe("management console layout",()=>{
     catalog.listProductCategorySchemas.mockResolvedValue({items:[category],next_cursor:null,has_more:false});
     catalog.listMerchantPolicyOptions.mockResolvedValue({checked_at:"2026-09-02T01:02:03.123456Z",store_id:store.id,collection:"all",brands:[],brand_has_more:false,brand_next_cursor:null,licenses:[],license_has_more:false,license_next_cursor:null});});
 
-  it("console form labels every field and puts brand/IP before a sticky submit bar",async()=>{
-    const {container}=await openForm("console");
+  it("console list is a table with the same row actions as the in-app panel",async()=>{
+    catalog.listMerchantProducts.mockResolvedValue({items:[{id:"c2000000-0000-4000-8000-000000000002",store_id:store.id,name:"表格商品",category:"平台配饰",resource_type:"product",base_price:99,status:"draft",updated_at:"2026-09-01T00:00:00.000Z"}],next_cursor:null,has_more:false});
+    render(<StoreProductManagerPage store={store} onBack={vi.fn()} onChanged={vi.fn(async()=>undefined)} layout="console"/>);
+    const row=(await screen.findByText("表格商品")).closest("tr");
+    expect(row).not.toBeNull();
+    for(const name of ["编辑","规格","归档"])expect(within(row as HTMLElement).getByRole("button",{name:new RegExp(name,"u")})).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByRole("button",{name:"提交审核"})).toBeDisabled();
+    expect(within(row as HTMLElement).getByText(/待完善：.*主图/u)).toBeInTheDocument();
+    expect(screen.getByRole("columnheader",{name:"状态"})).toBeInTheDocument();
+  });
+
+  it("console form labels every field and keeps brand/IP before the submit panel",async()=>{
+    await openForm("console");
     for(const label of ["商品名称 *","价格（元）*","购买方式","材质","尺寸 / 规格","商品描述"])expect(screen.getByLabelText(label)).toBeInTheDocument();
-    const bar=screen.getByRole("region",{name:"提交商品"});
-    expect(bar.className).toContain("sticky");
-    expect(bar).toContainElement(screen.getByRole("button",{name:"提交平台审核"}));
+    const panel=screen.getByRole("region",{name:"提交商品"});
+    expect(panel).toContainElement(screen.getByRole("button",{name:"提交平台审核"}));
+    expect(panel).toHaveTextContent("主图");
     const brand=screen.getByRole("heading",{name:"品牌与 IP 授权"});
-    expect(brand.compareDocumentPosition(bar)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The console page flows with the document instead of owning a fixed-height scroll pane.
-    expect(container.querySelector("main")?.className).not.toContain("overflow-y-auto");
+    expect(brand.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("button",{name:"返回商品列表"})).toBeInTheDocument();
   });
 
   it("default panel layout used by the in-app marketplace is unchanged",async()=>{
@@ -53,6 +65,17 @@ describe("management console layout",()=>{
     expect(container.querySelector("main")?.className).toContain("overflow-y-auto");
     await userEvent.setup().click(screen.getByRole("button",{name:"返回商品列表"}));
     expect(await screen.findByRole("button",{name:"返回市场"})).toBeInTheDocument();
+  });
+
+  it("console frame groups navigation, marks the current page and offers sign-out",async()=>{
+    const signOut=vi.fn();
+    render(<MemoryRouter><ManagementConsoleFrame scope="store" heading="测试店" entries={[["overview","店铺看板"],["profile","店铺资料"],["products","商品 · 规格 · 素材模板"],["orders","订单与履约"]]} section="products" base="/manage/store" note="说明" onSignOut={signOut}><p>页面内容</p></ManagementConsoleFrame></MemoryRouter>);
+    const nav=screen.getByRole("navigation",{name:"店铺管理导航"});
+    for(const group of ["概览","经营","设置"])expect(within(nav).getByText(group)).toBeInTheDocument();
+    expect(within(nav).getByRole("link",{name:"商品 · 规格 · 素材模板"})).toHaveAttribute("aria-current","page");
+    expect(screen.getByRole("heading",{level:1})).toHaveTextContent("商品 · 规格 · 素材模板");
+    await userEvent.setup().click(screen.getByRole("button",{name:"退出登录"}));
+    expect(signOut).toHaveBeenCalledOnce();
   });
 
   it("page boundary keeps the console usable after a render failure and allows retry",async()=>{

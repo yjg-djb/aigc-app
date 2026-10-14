@@ -1,0 +1,163 @@
+import { lazy, Suspense } from "react";
+import { Archive, ArrowLeft, Boxes, Factory, Image as ImageIcon, Loader2, Package, Pencil, Plus, Upload } from "lucide-react";
+import type { MarketApiProduct, MerchantProductListStatus } from "../features/catalog/types";
+import type { MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
+import type { CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
+import type { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
+import type { MerchantStore } from "../features/merchant/types";
+import { MerchantCommerceRulesFields } from "../features/catalog/MerchantCommerceRulesFields";
+import { PRODUCT_FILTERS, productPublishIssues, statusMeta, type ProductForm, type ProductMode } from "./StoreProductManagerPage";
+
+const MerchantProductPolicySection = lazy(() => import("../features/catalog/MerchantProductPolicySection").then(module => ({ default: module.MerchantProductPolicySection })));
+const MerchantProductCategoryField = lazy(() => import("../features/catalog/MerchantProductCategoryField").then(module => ({ default: module.MerchantProductCategoryField })));
+const MerchantManufacturingPanel = lazy(() => import("../features/merchant/MerchantManufacturingPanel").then(module => ({ default: module.MerchantManufacturingPanel })));
+const MerchantInventoryCenter = lazy(() => import("../features/merchant/MerchantInventoryCenter").then(module => ({ default: module.MerchantInventoryCenter })));
+const MerchantProductVariantManager = lazy(() => import("../features/catalog/MerchantProductVariantManager").then(module => ({ default: module.MerchantProductVariantManager })));
+const MerchantProductImportPanel = lazy(() => import("../features/catalog/MerchantProductImportPanel").then(module => ({ default: module.MerchantProductImportPanel })));
+
+export interface StoreProductConsoleContext {
+  store: MerchantStore; mode: ProductMode; setMode: (mode: ProductMode) => void; onChanged: () => Promise<void>;
+  products: MarketApiProduct[]; filter: MerchantProductListStatus; setFilter: (filter: MerchantProductListStatus) => void;
+  loading: boolean; loadingMore: boolean; listError: string; continuationError: string; hasMore: boolean; nextCursor: string | null;
+  loadMoreProducts: () => void; retryProducts: () => void; retryManufacturingProducts: () => void; refreshAfterImport: () => Promise<boolean>;
+  startNew: () => void; startEdit: (product: MarketApiProduct) => void; startVariants: (product: MarketApiProduct) => void;
+  changeStatus: (product: MarketApiProduct, status: "draft" | "pending_review" | "archived") => Promise<void>;
+  busy: boolean; uploading: boolean; notice: string; setNotice: (notice: string) => void;
+  editing: MarketApiProduct | null; form: ProductForm; updateForm: <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => void;
+  setCategory: (selection: { categoryId: string; categoryName: string }) => void; setPolicy: (selection: MerchantProductPolicySelection) => void;
+  onCategoryAuthorityChange: (ready: boolean) => void; commerceRules: CommerceRuleForm; setCommerceRules: (rules: CommerceRuleForm) => void;
+  commerceIssue: string | null; publishIssues: string[]; saveProduct: (status: ProductForm["status"]) => Promise<void>; uploadCover: (file?: File) => Promise<void>;
+  policySelection: MerchantProductPolicySelection; policyOptions: ReturnType<typeof useMerchantPolicyOptions>; variantProduct: MarketApiProduct | null;
+}
+
+const input = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[14px] text-slate-900 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100";
+const card = "rounded-xl border border-slate-200 bg-white p-5";
+const secondary = "inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40";
+const primary = "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-[14px] font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40";
+const loadingText = (text: string) => <p role="status" aria-live="polite" className="py-10 text-center text-[13px] text-slate-500">{text}</p>;
+
+function Field({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
+  return <label className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}><span className="text-[13px] font-medium text-slate-700">{label}</span>{children}{hint && <span className="text-[12px] text-slate-500">{hint}</span>}</label>;
+}
+
+/** Desktop management-console view of the store product manager; all state and mutations come from StoreProductManagerPage. */
+export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleContext }) {
+  const { mode, setMode, form, editing } = ctx;
+  const back = <button type="button" onClick={() => setMode("list")} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-slate-600 hover:text-slate-900"><ArrowLeft size={16} aria-hidden="true" />返回商品列表</button>;
+  const notice = ctx.notice && <p role="status" aria-live="polite" className="fixed bottom-6 right-6 z-40 max-w-sm rounded-lg bg-slate-900 px-4 py-3 text-[14px] text-white shadow-lg">{ctx.notice}</p>;
+
+  if (mode === "list") return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div role="group" aria-label="商品状态筛选" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
+        {PRODUCT_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={ctx.filter === value} onClick={() => ctx.setFilter(value)}
+          className={`h-8 rounded-md px-3 text-[13px] ${ctx.filter === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={secondary} onClick={() => { setMode("import"); ctx.setNotice(""); }}><Upload size={16} aria-hidden="true" />批量导入</button>
+        <button type="button" className={secondary} onClick={() => { ctx.setFilter("all"); setMode("manufacturing"); ctx.setNotice(""); }}><Factory size={16} aria-hidden="true" />制造配置</button>
+        <button type="button" className={secondary} onClick={() => { setMode("inventory"); ctx.setNotice(""); }}><Boxes size={16} aria-hidden="true" />库存中心</button>
+        <button type="button" className={primary} onClick={ctx.startNew}><Plus size={16} aria-hidden="true" />新增商品</button>
+      </div>
+    </div>
+    <p className="text-[13px] text-slate-500">商品提交后由平台审核，审核通过才会在 APP 市场展示。列表只包含当前店铺的商品。</p>
+    <section aria-label="店铺商品列表" aria-busy={ctx.loading || ctx.loadingMore} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {ctx.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-16 text-[14px] text-slate-500"><Loader2 size={18} className="animate-spin" aria-hidden="true" />正在读取店铺商品</div>
+        : ctx.listError ? <div role="alert" className="px-6 py-12 text-center"><p className="text-[14px] text-rose-700">{ctx.listError}</p><button type="button" className={`${primary} mt-4`} onClick={ctx.retryProducts}>重试读取商品</button></div>
+        : ctx.products.length === 0 ? <div className="px-6 py-16 text-center"><Package size={32} className="mx-auto mb-3 text-slate-300" aria-hidden="true" /><p className="text-[15px] font-semibold text-slate-700">当前筛选下还没有商品</p><p className="mt-1 text-[13px] text-slate-500">点击右上角“新增商品”创建第一件商品。</p></div>
+        : <div className="overflow-x-auto"><table className="w-full min-w-[880px] text-left text-[14px]">
+          <thead className="bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500"><tr>
+            <th scope="col" className="px-5 py-3">商品</th><th scope="col" className="px-4 py-3">分类</th><th scope="col" className="px-4 py-3 text-right">价格</th>
+            <th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-4 py-3">待完善 / 审核意见</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
+          <tbody className="divide-y divide-slate-100">{ctx.products.map(product => {
+            const state = statusMeta(product.status), issues = productPublishIssues(product);
+            return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
+              <td className="px-5 py-3"><div className="flex items-center gap-3">
+                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <img src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
+                <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p></div></div></td>
+              <td className="px-4 py-3 text-slate-600">{product.category}</td>
+              <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(product.base_price).toLocaleString("zh-CN")}</td>
+              <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${state.className}`}>{state.label}</span></td>
+              <td className="max-w-[260px] px-4 py-3 text-[13px]">{product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : <span className="text-slate-400">—</span>}</td>
+              <td className="px-5 py-3"><div className="flex justify-end gap-1.5">
+                <button type="button" disabled={product.status === "suspended"} onClick={() => ctx.startEdit(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100 disabled:opacity-35"><Pencil size={14} aria-hidden="true" />编辑</button>
+                <button type="button" onClick={() => ctx.startVariants(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100"><Boxes size={14} aria-hidden="true" />规格</button>
+                {product.status === "suspended" ? <button type="button" disabled className="h-8 rounded-md px-2.5 text-[13px] text-rose-700 opacity-60">平台锁定</button>
+                  : product.status === "active" ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "draft")} className="h-8 rounded-md px-2.5 text-[13px] text-amber-700 hover:bg-amber-50 disabled:opacity-40">下架</button>
+                  : product.status === "pending_review" ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "draft")} className="h-8 rounded-md px-2.5 text-[13px] text-indigo-700 hover:bg-indigo-50 disabled:opacity-40">撤回审核</button>
+                  : <button type="button" disabled={ctx.busy || issues.length > 0} onClick={() => void ctx.changeStatus(product, "pending_review")} className="h-8 rounded-md px-2.5 text-[13px] text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35">提交审核</button>}
+                <button type="button" disabled={ctx.busy || product.status === "archived" || product.status === "suspended"} onClick={() => void ctx.changeStatus(product, "archived")} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-500 hover:bg-slate-100 disabled:opacity-35"><Archive size={14} aria-hidden="true" />归档</button>
+              </div></td>
+            </tr>;
+          })}</tbody></table></div>}
+      {!ctx.loading && !ctx.listError && ctx.products.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3">
+        <p role="status" aria-live="polite" aria-atomic="true" className="text-[13px] text-slate-500">{ctx.loadingMore ? "正在加载下一页" : ctx.hasMore ? `已加载 ${ctx.products.length} 件商品，可继续加载` : `已加载全部 ${ctx.products.length} 件商品`}</p>
+        {ctx.continuationError ? <div role="alert" className="flex items-center gap-3 text-[13px] text-rose-700"><span>{ctx.continuationError}</span><button type="button" className={secondary} onClick={ctx.loadMoreProducts}>重试加载下一页</button></div>
+          : ctx.hasMore && <button type="button" disabled={ctx.loadingMore} className={secondary} onClick={ctx.loadMoreProducts}>{ctx.loadingMore ? "正在加载更多商品..." : "加载更多商品"}</button>}
+      </div>}
+    </section>
+    {notice}
+  </div>;
+
+  if (mode === "form") return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">{back}<p className="text-[13px] text-slate-500">{editing ? `编辑：${editing.name}` : "新增商品"} · {ctx.store.name}</p></div>
+    {editing?.status === "rejected" && editing.review_reason && <p role="note" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-[14px] text-rose-800">上次驳回原因：{editing.review_reason}</p>}
+    {editing?.status === "pending_review" && <p role="note" className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-[14px] text-indigo-800">商品正在审核。若要修改内容，请先撤回为草稿；当前表单的修改会在点击“撤回并存草稿”时保存。</p>}
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-5">
+        <section className={card} aria-labelledby="product-basic-title">
+          <h2 id="product-basic-title" className="mb-4 text-[16px] font-semibold text-slate-900">基本信息</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="商品名称 *" wide><input className={input} value={form.name} onChange={event => ctx.updateForm("name", event.target.value)} placeholder="例如：弧光解构短袖" /></Field>
+            <Field label="SKU" hint="可留空，保存时自动生成"><input className={input} value={form.sku} onChange={event => ctx.updateForm("sku", event.target.value)} placeholder="SKU" /></Field>
+            <Field label="价格（元）*"><input className={input} value={form.price} onChange={event => ctx.updateForm("price", event.target.value)} inputMode="decimal" placeholder="0.00" /></Field>
+            <div className="sm:col-span-2"><Suspense fallback={loadingText("正在准备平台商品分类")}><MerchantProductCategoryField categoryId={form.categoryId} categoryName={form.category} disabled={ctx.busy} onAuthorityChange={ctx.onCategoryAuthorityChange} onChange={ctx.setCategory} /></Suspense></div>
+            <Field label="材质"><input className={input} value={form.material} onChange={event => ctx.updateForm("material", event.target.value)} placeholder="例如：精梳棉" /></Field>
+            <Field label="尺寸 / 规格"><input className={input} value={form.size} onChange={event => ctx.updateForm("size", event.target.value)} placeholder="例如：S-XXL" /></Field>
+            <Field label="商品描述" wide><textarea className={`${input} h-28 resize-y py-2`} value={form.description} onChange={event => ctx.updateForm("description", event.target.value)} placeholder="介绍材质、版型和可定制的部分" /></Field>
+          </div>
+        </section>
+        <section className={card} aria-labelledby="product-purchase-title">
+          <h2 id="product-purchase-title" className="mb-4 text-[16px] font-semibold text-slate-900">购买方式与定制计价</h2>
+          <div className="grid gap-4">
+            <Field label="购买方式"><select className={input} value={form.customizable ? "custom" : "direct"} onChange={event => ctx.updateForm("customizable", event.target.value === "custom")}><option value="custom">支持定制</option><option value="direct">仅直接购买</option></select></Field>
+            <MerchantCommerceRulesFields value={ctx.commerceRules} disabled={ctx.busy || ctx.uploading} onChange={ctx.setCommerceRules} />
+          </div>
+        </section>
+        <Suspense fallback={loadingText("正在准备品牌与授权表单")}><MerchantProductPolicySection selection={ctx.policySelection} options={ctx.policyOptions} onChange={ctx.setPolicy} /></Suspense>
+      </div>
+      <aside className="space-y-5 lg:sticky lg:top-[96px] lg:self-start">
+        <section className={card} aria-labelledby="product-image-title">
+          <h2 id="product-image-title" className="mb-3 text-[16px] font-semibold text-slate-900">商品主图 *</h2>
+          {form.coverUrl ? <img src={form.coverUrl} alt="商品主图预览" className="mb-3 h-48 w-full rounded-lg object-contain bg-slate-50 ring-1 ring-slate-200" /> : <div className="mb-3 flex h-40 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[13px] text-slate-500"><ImageIcon size={28} className="text-slate-300" aria-hidden="true" />暂无主图</div>}
+          <label className={`${primary} w-full cursor-pointer`}><Upload size={16} aria-hidden="true" />{ctx.uploading ? "正在上传..." : "上传图片"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={ctx.uploading} className="hidden" onChange={event => { void ctx.uploadCover(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+          <p className="mt-2 text-[12px] text-slate-500">支持 JPG / PNG / WebP，最大 6 MB。</p>
+          <Field label="或粘贴已有图片地址"><input className={input} value={form.coverUrl} onChange={event => ctx.updateForm("coverUrl", event.target.value)} placeholder="https://" /></Field>
+        </section>
+        <section className={card} aria-label="提交商品">
+          <h2 className="mb-3 text-[16px] font-semibold text-slate-900">提交检查</h2>
+          {ctx.publishIssues.length ? <div className="rounded-lg bg-amber-50 px-3 py-2.5 text-[13px] leading-6 text-amber-800">提交审核前还需补充：<ul className="list-inside list-disc">{ctx.publishIssues.map(issue => <li key={issue}>{issue}</li>)}</ul><p className="mt-1 text-amber-700">当前内容仍可保存为草稿。</p></div>
+            : <p className="rounded-lg bg-emerald-50 px-3 py-2.5 text-[13px] leading-6 text-emerald-800">提交检查已通过；平台审核通过后商品才会在市场上架。</p>}
+          {ctx.commerceIssue && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2.5 text-[13px] text-rose-800">{ctx.commerceIssue}</p>}
+          <div className="mt-4 grid gap-2">
+            <button type="button" disabled={ctx.busy || ctx.uploading || Boolean(ctx.commerceIssue) || ctx.publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void ctx.saveProduct("pending_review")} className={primary}>{ctx.busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
+            <button type="button" disabled={ctx.busy || ctx.uploading || Boolean(ctx.commerceIssue) || !form.name.trim()} onClick={() => void ctx.saveProduct("draft")} className={`${secondary} justify-center`}>{ctx.busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    {notice}
+  </div>;
+
+  const titles: Record<Exclude<ProductMode, "list" | "form">, string> = { import: "批量导入", variants: "规格与库存", manufacturing: "制造能力与模板", inventory: "库存中心" };
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">{back}<p className="text-[13px] text-slate-500">{titles[mode]}{mode === "variants" && ctx.variantProduct ? ` · ${ctx.variantProduct.name}` : ""}</p></div>
+    <div className={card}>
+      {mode === "variants" && ctx.variantProduct && <Suspense fallback={loadingText("正在准备规格与库存")}><MerchantProductVariantManager product={ctx.variantProduct} onChanged={ctx.onChanged} /></Suspense>}
+      {mode === "import" && <Suspense fallback={loadingText("正在准备批量导入与任务记录")}><MerchantProductImportPanel storeName={ctx.store.name} onImported={ctx.refreshAfterImport} /></Suspense>}
+      {mode === "manufacturing" && <Suspense fallback={loadingText("正在准备制造配置")}><MerchantManufacturingPanel products={ctx.products} hasMoreProducts={ctx.hasMore} productsBusy={ctx.loading || ctx.loadingMore} productsError={ctx.listError || ctx.continuationError} onLoadMoreProducts={ctx.loadMoreProducts} onRetryProducts={ctx.retryManufacturingProducts} /></Suspense>}
+      {mode === "inventory" && <Suspense fallback={loadingText("正在准备库存中心")}><MerchantInventoryCenter /></Suspense>}
+    </div>
+    {notice}
+  </div>;
+}
