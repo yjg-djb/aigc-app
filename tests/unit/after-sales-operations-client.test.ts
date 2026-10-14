@@ -8,7 +8,7 @@ import { ApiRequestError, setApiSessionRecoveryProvider } from "../../src/app/se
 
 const id = "b1500000-0000-4000-8000-000000000001", orderId = "b1500000-0000-4000-8000-000000000002", fulfillmentId = "b1500000-0000-4000-8000-000000000003", key = "b1500000-0000-4000-8000-000000000004", foreign = "b1500000-0000-4000-8000-000000000099";
 const created = "2026-10-04T00:00:00.000Z", changed = "2026-10-04T00:00:01.000Z";
-const original: AfterSaleRequest = { id, request_no: "AS-TEST-15", order_id: orderId, fulfillment_id: fulfillmentId, request_type: "refund_only", status: "pending_merchant", reason: "需要核实的售后问题", requested_amount: 20, approved_amount: null, version: 1, created_at: created, updated_at: created, response_due_at: null, store_name: "测试店铺", fulfillment_status: "paid" };
+const original: AfterSaleRequest = { id, request_no: "AS-TEST-15", order_id: orderId, fulfillment_id: fulfillmentId, request_type: "refund_only", status: "pending_merchant", reason: "需要核实的售后问题", requested_amount: 20, approved_amount: null, version: 1, created_at: created, updated_at: created, response_due_at: null, return_due_at: null, refund_due_at: null, refund_confirmed_at: null, resolved_at: null, store_name: "测试店铺", fulfillment_status: "paid" };
 const receipt: AfterSaleRequest = { ...original, status: "pending_platform", version: 2, updated_at: changed };
 const input: OperationInput = { action: "accept", note: "已核对用户说明和订单", approvedAmount: "", carrier: "", trackingNo: "" };
 const command = normalizeOperationCommand("merchant", original, input);
