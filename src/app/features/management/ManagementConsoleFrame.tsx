@@ -31,9 +31,11 @@ const groups: Record<"store" | "platform", readonly Group[]> = {
 };
 
 /** Desktop operations console frame: grouped sidebar, page title bar and a width-bounded content area. */
-export function ManagementConsoleFrame({ scope, heading, entries, section, base, note, onSignOut, children }: {
+export function ManagementConsoleFrame({ scope, heading, entries, section, base, note, onSignOut, children, badges, alert }: {
   scope: "store" | "platform"; heading: string; entries: readonly Entry[]; section: string; base: string;
   note: ReactNode; onSignOut: () => void; children: ReactNode;
+  /** Small counters next to navigation items, e.g. orders waiting for the store. */
+  badges?: Readonly<Record<string, string>>; alert?: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const current = entries.find(([id]) => id === section);
@@ -49,7 +51,7 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
         const Icon = icons[id] || FileSearch, active = id === section;
         return <li key={id}><Link to={`${base}/${id}`} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined}
           className={`flex min-h-10 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors ${active ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}>
-          <Icon size={17} aria-hidden="true" className={active ? "text-white" : "text-slate-400"} /><span className="truncate">{label}</span></Link></li>;
+          <Icon size={17} aria-hidden="true" className={active ? "text-white" : "text-slate-400"} /><span className="truncate">{label}</span>{badges?.[id] && <span aria-label={`${badges[id]} 个待处理`} className="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">{badges[id]}</span>}</Link></li>;
       })}</ul>
     </div>)}
   </nav>;
@@ -75,7 +77,7 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
         <p className="text-[12px] text-slate-500">{scope === "store" ? "店铺管理" : "平台管理"}<span aria-hidden="true" className="px-1.5">/</span>{current?.[1] || "页面"}</p>
         <h1 className="mt-0.5 flex items-center gap-2 text-[20px] font-bold text-slate-900"><ClipboardCheck size={20} aria-hidden="true" className="text-slate-400" />{current?.[1] || "管理后台"}</h1>
       </header>
-      <main className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-8">{alert}{children}</main>
     </div>
   </div>;
 }

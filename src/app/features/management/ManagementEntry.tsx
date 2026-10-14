@@ -10,6 +10,7 @@ import { ManagementOverview } from "./ManagementOverview";
 import { managementPathDomain } from "../../services/identityConfiguration";
 import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
 import { ManagementPageBoundary } from "./ManagementPageBoundary";
+import { reminderBadge, useStoreOrderReminder } from "./useStoreOrderReminder";
 
 const ManagementAuthPage = lazy(() => import("./ManagementAuthPage").then(m => ({ default: m.ManagementAuthPage })));
 const ManagementConsoleFrame = lazy(() => import("./ManagementConsoleFrame").then(m => ({ default: m.ManagementConsoleFrame })));
@@ -55,6 +56,11 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const [revision, setRevision] = useState(0);
   const location = useLocation(), navigate = useNavigate();
   const section = location.pathname.split("/")[3] || "overview", base = `/manage/${scope}`;
+  const reminder = useStoreOrderReminder(scope === "store" && ready && !onboarding, store?.id ?? null), orderBadge = reminderBadge(reminder);
+  useEffect(() => {
+    const plain = document.title.replace(/^\(\d+\+?\) /u, "");
+    document.title = orderBadge ? `(${orderBadge}) ${plain}` : plain;
+  }, [orderBadge]);
   useEffect(() => {
     let active = true;
     const load = async () => { try {
@@ -89,6 +95,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
   if (!error && !onboarding && ready) return <Suspense fallback={<p role="status" className="p-8">正在加载管理控制台…</p>}><ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
+    badges={orderBadge ? { orders: orderBadge } : undefined}
+    alert={reminder.arrived > 0 ? <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-950"><span>有 {reminder.arrived} 个新订单待处理</span><span className="flex gap-2"><button type="button" onClick={() => { reminder.dismiss(); navigate(`${base}/orders`); }} className="h-8 rounded-md bg-amber-900 px-3 text-[13px] font-semibold text-white">去处理</button><button type="button" onClick={reminder.dismiss} className="h-8 rounded-md px-3 text-[13px] text-amber-900 hover:bg-amber-100">知道了</button></span></div> : null}
     note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
