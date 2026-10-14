@@ -1,0 +1,31 @@
+{
+  "evidence": "User supplied systemd show and progress.log screenshots, plus independent anonymous public checks by Claude",
+  "observedDate": "2026-10-14",
+  "timezone": "Asia/Shanghai",
+  "host": "ido-staging-app-01",
+  "attempts": {
+    "v1": {"unit": "ido-mainline-switch-4d6124c6cc4c.service", "result": "mainline-restored-old", "failure": "start-new AI_DEPLOY_COMMAND_FAILED; api exit 64 (agent /media/image-validation preflight, live agent lacks the endpoint)", "admissionOpen": true, "databaseRestore": false},
+    "v2": {"unit": "ido-mainline-switch-42974a248298.service", "systemd": {"Result": "success", "ExecMainStatus": 0}, "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"]}
+  },
+  "result": {
+    "status": "mainline-service-live", "admissionOpen": true, "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "42974a248298180ea30a6a8ce4f30698f517ff1d", "sourceCommit": "894d2ab5acd4b7ab423b3354b700dc5b91cca4fb",
+    "image": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35",
+    "previousImage": "sha256:d08d0d6401f7a6c38c9854283fda89d1460b4a5910f0253d43054d0e8c7fd6ea",
+    "servedWebManifestSha256": "3d3143ebaa43cb68251a34f2f3356128e28006dfea80cc86e5e66050a302f30e",
+    "mainlineLive": true, "receiptRouteLive": true, "managementDomainFixLive": true, "recommendationVersion": "rules-v1",
+    "retentionTimer": "ido-mainline-v2-retention-34bcd68236c945dcaa6c181b1d505867.timer", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false
+  },
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/mainline-20261014-v2", "manifestSha256": "ab5d370f9056131917074fca04f99720e6f63b24e25e0b3c7dd0ea3c581a106b", "templateSha256": "068ef68dceee13a99cd4d52b10931d650f7850fb6466b344a1a40f72ea288880"},
+  "independentPublicChecks": {
+    "readiness": "ready, commerce-checkout-v2, schemaCompatible true",
+    "receiptConfirmationRoute": "401 (was 404 before mainline)",
+    "adminProductCategories": 401,
+    "productCategoriesStoreScope": 401,
+    "publicProducts": 37,
+    "recommendationStrategy": "rules-v1",
+    "managementWeb": "assets/management-UbBk2XRW.js and management-BcgMsccX.css byte-identical to the local build of 894d2ab5"
+  },
+  "leftovers": ["v1 switch folder and records", "/srv/ido-mobile-candidate-v1/mainline-20261014-v1 (unused)", "ido-mainline-retention-<id> units (installed, disabled)"],
+  "notVerified": ["authenticated store/platform console use", "buyer receipt confirmation from an APP (build22 has no button)", "auto receipt confirmation run on real data", "category management with a real platform account", "real payment (build22 Alipay candidate expired)"]
+}
