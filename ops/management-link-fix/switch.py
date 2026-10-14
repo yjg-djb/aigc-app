@@ -21,6 +21,17 @@ IDENTITY_SQL = """SELECT json_build_object('database',current_database(),
  'databaseOid',(SELECT oid::text FROM pg_database WHERE datname=current_database()),
  'schemaHead',(SELECT max(id) FROM public.app_schema_migrations));"""
 PENDING_SQL = "SELECT json_build_object('pendingIntents',(SELECT count(*) FROM designer_generation.intents WHERE state='pending'));"
+# A pending payment blocks the switch unless it provably cannot be paid any more: its order expired
+# (cancelled + unpaid), Alipay's time_expire and the order's payment deadline passed over an hour ago,
+# and no provider query job is still active. Such rows are counted and recorded, never modified.
+STALE_PAYMENTS_SQL = """SELECT json_build_object(
+ 'pending',(SELECT count(*) FROM payments WHERE status='pending'),
+ 'expiredUnpayable',(SELECT count(*) FROM payments p JOIN orders o ON o.id=p.order_id
+   WHERE p.status='pending' AND o.status='cancelled' AND o.payment_status='unpaid'
+   AND p.provider_expires_at IS NOT NULL AND p.provider_expires_at < now()-interval '1 hour'
+   AND o.payment_due_at IS NOT NULL AND o.payment_due_at < now()-interval '1 hour'
+   AND NOT EXISTS(SELECT 1 FROM payment_query_jobs j WHERE j.payment_id=p.id
+     AND j.status IN('scheduled','leased','retry_wait','processing','running'))));"""
 CAPABILITIES = dict(contract='commerce-checkout-v2', direct=True, cart=True, submissionIntents=True)
 PREVIOUS_COMPLETE = dict(runtime='after', manifestSha256='00fe6d53a846cd7075de2214f631283b7a8b4a72557a5eec0fc4e8a4a7afddae',
     servicesHealthy=True, admissionOpen=True, schemaPresent=True, retentionEnabled=True,
@@ -107,7 +118,8 @@ def host_class(base, D, expected, web, sources, C, image_check, tls_program):
                 self.db_module = self.module('mobile-candidate/session-review-database.py')
                 self.db = self.db_module.Database.__new__(self.db_module.Database)
                 self.db.C, self.db.runtimes, self.db.read_state, self.db.guard = C, self.runtimes, self.reader.read, self.lease
-                self.db.allowed = {q: 'json' for q in (IDENTITY_SQL, PENDING_SQL, self.db_module.IDLE_SQL)}
+                self.db.allowed = {q: 'json' for q in (IDENTITY_SQL, PENDING_SQL, STALE_PAYMENTS_SQL, self.db_module.IDLE_SQL)}
+                self.stale_payments = None
             except BaseException:
                 self.progress.close()
                 raise
@@ -178,10 +190,29 @@ def host_class(base, D, expected, web, sources, C, image_check, tls_program):
                 schemaHead=self.runtimes['before']['manifest']['schema']), 'MANAGEMENT_LINK_DATABASE_IDENTITY_CHANGED')
             return value
 
+        def idle_counts(self):
+            counts = dict(self.db.database(self.db_module.IDLE_SQL))
+            if type(counts.get('pendingPayments')) is int and counts['pendingPayments'] > 0:
+                stale = self.db.database(STALE_PAYMENTS_SQL)
+                require(type(stale) is dict and set(stale) == {'pending', 'expiredUnpayable'}
+                        and all(type(v) is int and v >= 0 for v in stale.values())
+                        and stale['pending'] == counts['pendingPayments'] and stale['expiredUnpayable'] <= stale['pending'],
+                        'MANAGEMENT_LINK_PAYMENT_COUNTS_INVALID')
+                # A stale count may only shrink across checks: a new pending payment is never tolerated.
+                require(self.stale_payments is None or stale['expiredUnpayable'] <= self.stale_payments, 'MANAGEMENT_LINK_PAYMENT_COUNTS_CHANGED')
+                self.stale_payments = stale['expiredUnpayable']
+                counts['pendingPayments'] -= stale['expiredUnpayable']
+            elif self.stale_payments is None:
+                self.stale_payments = 0
+            return counts
+
         def live_database(self):
             self.live_review()
-            require_idle_counts(self.db.database(self.db_module.IDLE_SQL), self.db_module.IDLE_KEYS)
-            require(self.db.verify_idle(self.reader.read()) is True, 'MANAGEMENT_LINK_BUSY')
+            # Same owner/database binding and stable-state guarantees as session-review Database.verify_idle,
+            # with provably unpayable expired payments separated from in-flight ones.
+            observed = self.reader.read()
+            require_idle_counts(self.idle_counts(), self.db_module.IDLE_KEYS)
+            require(self.reader.read() == observed, 'MANAGEMENT_LINK_BUSY')
             pending = self.db.database(PENDING_SQL)
             require(D.canonical(pending) == b'{"pendingIntents":0}', 'MANAGEMENT_LINK_GENERATION_BUSY')
             return True
@@ -363,7 +394,7 @@ console.log('MANAGEMENT_LINK_ROUTE_READY');"""
         def apply(self):
             self.check()
             self.intent = dict(scope=plan, started=self.window.clock(), review=self.live_review(),
-                progressSha256=D.sha(self.initial_raw), state=self.reader.read())
+                progressSha256=D.sha(self.initial_raw), state=self.reader.read(), expiredUnpayablePaymentsTolerated=self.stale_payments)
             self.folder.mkdir(mode=0o700)
             C.fsync_directory(self.folder.parent)
             self.record('intent', self.intent)

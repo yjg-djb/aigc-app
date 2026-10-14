@@ -138,7 +138,7 @@ class LifecycleTests(unittest.TestCase):
                                   write_new=lambda *a: events.append('gate-open'))
         base = load(ROOT/'ops/management/switch-management-login-runtime.py', 'base_fixture')
         H = S.host_class(base, D, expected, web, {}, C, lambda c: None, '')
-        h = H.__new__(H); h.C = C; h.folder = folder; h.initial_raw = b'progress'; h.cleanup_mode = False
+        h = H.__new__(H); h.C = C; h.folder = folder; h.initial_raw = b'progress'; h.cleanup_mode = False; h.stale_payments = 0
         def backup(h):
             events.append('backup')
             if failure == 'backup': raise ValueError('MANAGEMENT_LINK_RESTORE_FINGERPRINT_MISMATCH')
@@ -234,6 +234,58 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(type(h).management_domain_health(h))
         responses[cat+((('X-IDO-Identity-Scope', 'store'),),)] = (403, b'{"code":"MANAGEMENT_ACCOUNT_DENIED"}')  # Old API behaviour.
         with self.assertRaisesRegex(ValueError, 'STORE_SCOPE_STILL_DENIED'): type(h).management_domain_health(h)
+
+
+class PaymentIdleTests(unittest.TestCase):
+    KEYS = {'jobs', 'agent', 'text', 'personal', 'pendingPayments', 'queries', 'refunds', 'refundCommands'}
+
+    def host(self, idle, stale):
+        base = load(ROOT/'ops/management/switch-management-login-runtime.py', 'base_idle')
+        H = S.host_class(base, D, expected, web, {}, types.SimpleNamespace(), lambda c: None, '')
+        h = H.__new__(H); h.stale_payments = None; calls = []
+        answers = {'idle': idle, 'stale': stale}
+        def database(sql):
+            key = 'stale' if sql == S.STALE_PAYMENTS_SQL else 'idle'
+            calls.append(key); value = answers[key]
+            return dict(value() if callable(value) else value)
+        h.db = types.SimpleNamespace(database=database)
+        h.db_module = types.SimpleNamespace(IDLE_SQL='IDLE', IDLE_KEYS=self.KEYS)
+        return h, calls
+
+    def zero(self, **changes): return {**{k: 0 for k in self.KEYS}, **changes}
+
+    def test_no_pending_payment_never_queries_stale_rows(self):
+        h, calls = self.host(self.zero(), None)
+        S.require_idle_counts(h.idle_counts(), self.KEYS)
+        self.assertEqual((calls, h.stale_payments), (['idle'], 0))
+
+    def test_expired_unpayable_payment_is_tolerated_and_recorded(self):
+        h, calls = self.host(self.zero(pendingPayments=1), {'pending': 1, 'expiredUnpayable': 1})
+        S.require_idle_counts(h.idle_counts(), self.KEYS)
+        self.assertEqual(h.stale_payments, 1)
+
+    def test_in_flight_payment_still_blocks(self):
+        for stale in ({'pending': 2, 'expiredUnpayable': 1}, {'pending': 1, 'expiredUnpayable': 0}):
+            with self.subTest(stale=stale):
+                h, calls = self.host(self.zero(pendingPayments=stale['pending']), stale)
+                with self.assertRaisesRegex(ValueError, 'PAYMENT_RECONCILIATION_REQUIRED'): S.require_idle_counts(h.idle_counts(), self.KEYS)
+
+    def test_inconsistent_or_growing_counts_are_refused(self):
+        h, calls = self.host(self.zero(pendingPayments=1), {'pending': 2, 'expiredUnpayable': 2})
+        with self.assertRaisesRegex(ValueError, 'PAYMENT_COUNTS_INVALID'): h.idle_counts()
+        h, calls = self.host(self.zero(pendingPayments=1), {'pending': 1, 'expiredUnpayable': 1}); h.idle_counts()
+        h.db.database = lambda sql: self.zero(pendingPayments=2) if sql == 'IDLE' else {'pending': 2, 'expiredUnpayable': 2}
+        with self.assertRaisesRegex(ValueError, 'PAYMENT_COUNTS_CHANGED'): h.idle_counts()
+
+    def test_other_active_work_is_never_masked(self):
+        h, calls = self.host(self.zero(pendingPayments=1, queries=1), {'pending': 1, 'expiredUnpayable': 1})
+        with self.assertRaisesRegex(ValueError, 'ACTIVE_WORK_PENDING'): S.require_idle_counts(h.idle_counts(), self.KEYS)
+
+    def test_stale_query_is_read_only_and_bounded(self):
+        sql = S.STALE_PAYMENTS_SQL.upper()
+        for word in ('UPDATE', 'DELETE', 'INSERT', 'ALTER', 'DROP'): self.assertNotIn(word, sql)
+        for clause in ("O.STATUS='CANCELLED'", "O.PAYMENT_STATUS='UNPAID'", "P.PROVIDER_EXPIRES_AT < NOW()-INTERVAL '1 HOUR'", "O.PAYMENT_DUE_AT < NOW()-INTERVAL '1 HOUR'", 'NOT EXISTS'):
+            self.assertIn(clause, sql)
 
 
 @unittest.skipUnless(sys.platform == 'linux' and hasattr(os, 'geteuid') and os.geteuid() == 0, 'requires disposable Linux container')
