@@ -1,0 +1,19 @@
+{
+  "controllerCommit": "42974a248298180ea30a6a8ce4f30698f517ff1d",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "85b42c6988c04fa3d5256e57df4bdf0490099c0695112dedf6e9ee36497a645e",
+  "archiveBytes": 498965,
+  "scriptSha256": "656d2abb12d40d0bae1d2b28c09ed1260fa593fc1e40840748e859ca96c3f308",
+  "runtimeManifestSha256": "ab5d370f9056131917074fca04f99720e6f63b24e25e0b3c7dd0ea3c581a106b",
+  "runtimeTemplateSha256": "068ef68dceee13a99cd4d52b10931d650f7850fb6466b344a1a40f72ea288880",
+  "servedWebManifestSha256": "3d3143ebaa43cb68251a34f2f3356128e28006dfea80cc86e5e66050a302f30e",
+  "image": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35",
+  "units": {
+    "preflight-mainline": "ido-mainline-switch-preflight-42974a248298",
+    "switch-mainline-service": "ido-mainline-switch-42974a248298"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}
