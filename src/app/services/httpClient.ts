@@ -68,7 +68,7 @@ export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit
   checkScope();
   if (!response.ok) {
     const body=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload as Record<string,unknown>:{};
-    const traceId=response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),message=String(body.message||"服务暂时不可用，请稍后重试"),code=typeof body.code==="string"?body.code:null;
+    const traceId=response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),message=String(body.message||(response.status===413?"上传内容太大，请换一张较小的图片后重试":"服务暂时不可用，请稍后重试")),code=typeof body.code==="string"?body.code:response.status===413?"PAYLOAD_TOO_LARGE":null;
     throw new ApiRequestError(traceId?`${message}（Trace ID：${traceId}）`:message,response.status,code,traceId);
   }
   const replayed=response.headers.get("X-Idempotency-Replayed");

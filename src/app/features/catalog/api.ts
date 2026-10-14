@@ -1,3 +1,4 @@
+import { prepareProductImage } from "./productImagePreparation";
 import { ApiRequestError,apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
 import { requirePublicPageLimit,requirePublicRead,type PublicReadEvidence } from "../public-read/presentation";
 import type {
@@ -187,12 +188,16 @@ export async function listMerchantInventoryMovements(options:{cursor?:string;lim
   return apiRequest<InventoryMovementPage>(`/api/merchant/inventory-movements?${parameters.toString()}`);
 }
 
-export async function uploadProductImage(file: File): Promise<{ path: string; url: string }> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+export async function uploadProductImage(original: File): Promise<{ path: string; url: string }> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(original.type)) {
     throw new Error("仅支持 JPG、PNG 或 WebP 图片");
   }
-  if (!file.size || file.size > 6 * 1024 * 1024) {
-    throw new Error("商品图片不能超过 6 MB");
+  if (!original.size || original.size > 20 * 1024 * 1024) {
+    throw new Error("商品图片不能超过 20 MB");
+  }
+  const file = await prepareProductImage(original);
+  if (file.size > 6 * 1024 * 1024) {
+    throw new Error("商品图片压缩后仍超过 6 MB，请换一张图片");
   }
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
