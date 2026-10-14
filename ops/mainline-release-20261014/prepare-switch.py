@@ -26,7 +26,7 @@ FEED_FILES = ['feed-recommendations/schema-catalog.json', 'feed-recommendations/
 OWN = ['derive-runtime.py', 'switch.py', 'database.py', 'retention.py']
 HERE = 'ops/mainline-release-20261014/'
 IMAGE_ARCHIVE = 'deliverables/mainline-release-20261014-v2/mainline-server-20261014-v2.tar.gz'
-IMAGE_ARCHIVE_SHA = None  # Set to the exported v2 image archive digest before the switch export.
+IMAGE_ARCHIVE_SHA = 'a26a77da4b838fd69aad7c47ccef62d130b00bbe770478d91dfd81168e94ccb8'
 UNIT = 'ido-mainline-switch-'
 FILENAME = 'mainline-switch-20261014-v2.py.gz'
 

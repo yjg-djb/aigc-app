@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-mainline-image-894d2ab5acd4.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-mainline-image-894d2ab5acd4/progress.log
