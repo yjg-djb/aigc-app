@@ -1,0 +1,86 @@
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MobileApiError } from "../src/platform/network/apiError.ts";
+import type { MobileApiRequestOptions } from "../src/platform/network/apiClient.ts";
+import type { CommerceOrder } from "../src/shared/commerce/commerceTypes.ts";
+
+const h = vi.hoisted(() => ({ requestWithMetadata: vi.fn(), binding: "synthetic-commerce-session-account-A", retry: vi.fn(), order: null as unknown }));
+vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: { request: vi.fn(), requestWithMetadata: h.requestWithMetadata } }));
+vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", operation: null,
+  sessionBinding: h.binding, accountRead: { status: "ready" }, account: { profile: { accountStatus: "active" } }, verify: vi.fn(), signIn: vi.fn() }) }));
+vi.mock("../src/features/commerce/useCommerceReads.ts", () => ({ useCommerceOrder: () => ({ state: { status: "content", data: h.order }, retry: h.retry }) }));
+vi.mock("../src/features/commerce/OrderPaymentStatusCard.tsx", () => ({ OrderPaymentStatusCard: () => null }));
+vi.mock("../src/shared/ui/AppModal", async original => ({ ...await original<object>(), AppModal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <section role="dialog">{children}</section> : null }));
+
+import { useReceiptConfirmation } from "../src/features/commerce/useReceiptConfirmation.ts";
+import { OrderDetailScreen } from "../src/features/commerce/OrderDetailScreen.tsx";
+import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
+
+const fulfillmentId = "81000000-0000-4000-8000-000000000001", orderId = "80000000-0000-4000-8000-000000000001";
+const stamp = "2026-10-14T08:00:00.000Z";
+function fulfillment(status: string) {
+  return { id: fulfillmentId, orderId, storeId: "82000000-0000-4000-8000-000000000001", storeName: "收货测试店", status, subtotal: 20,
+    trackingCarrier: "SF", trackingNumber: "SF1234567", processingAt: stamp, shippedAt: stamp, completedAt: null, updatedAt: stamp };
+}
+function receiptResponse(options: MobileApiRequestOptions, replayed = false, status = "completed") {
+  return { data: { id: fulfillmentId, status }, status: 200, clientRequestId: "test", requestId: "test", traceId: "trace-receipt",
+    idempotencyKey: options.idempotencyKey ?? null, idempotencyReplayed: replayed };
+}
+
+beforeEach(() => { h.requestWithMetadata.mockReset(); h.retry.mockReset(); h.binding = "synthetic-commerce-session-account-A"; });
+afterEach(() => { cleanup(); });
+
+describe("buyer receipt confirmation", () => {
+  it("posts the fulfilment receipt with a verified idempotency receipt and rejects a mismatched one", async () => {
+    const client = { request: vi.fn(), requestWithMetadata: vi.fn(async (_path: string, options: MobileApiRequestOptions) => receiptResponse(options)) };
+    const repository = createCommerceRepository(client as never);
+    const key = "83000000-0000-4000-8000-000000000001";
+    await expect(repository.confirmReceipt(fulfillmentId, key)).resolves.toEqual({ replayed: false });
+    const [path, options] = client.requestWithMetadata.mock.calls[0]!;
+    expect(path).toBe(`/api/order-fulfillments/${fulfillmentId}/receipt-confirmation`);
+    expect(options).toMatchObject({ method: "POST", auth: "required", idempotencyKey: key, body: { idempotency_key: key } });
+    client.requestWithMetadata.mockImplementationOnce(async (_path, options) => ({ ...receiptResponse(options), idempotencyKey: "83000000-0000-4000-8000-000000000009" }));
+    await expect(repository.confirmReceipt(fulfillmentId, key)).rejects.toMatchObject({ code: "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID" });
+    client.requestWithMetadata.mockImplementationOnce(async (_path, options) => receiptResponse(options, false, "shipped"));
+    await expect(repository.confirmReceipt(fulfillmentId, key)).rejects.toThrow(); // Server must report the completed fulfilment.
+  });
+
+  it("retries an unknown outcome with the same key, re-reads after success, and re-reads after a state conflict", async () => {
+    const reread = vi.fn();
+    h.requestWithMetadata.mockRejectedValueOnce(new MobileApiError({ kind: "network", code: "NETWORK_UNAVAILABLE", message: "网络中断" }))
+      .mockImplementationOnce(async (_path: string, options: MobileApiRequestOptions) => receiptResponse(options, true));
+    const view = renderHook(() => useReceiptConfirmation(reread));
+    await act(async () => { await view.result.current.confirm(fulfillmentId); });
+    expect(view.result.current.state).toMatchObject({ status: "failed", fulfillmentId, message: "网络中断" });
+    expect(reread).not.toHaveBeenCalled();
+    await act(async () => { await view.result.current.confirm(fulfillmentId); });
+    const keys = h.requestWithMetadata.mock.calls.map(call => (call[1] as MobileApiRequestOptions).idempotencyKey);
+    expect(keys[0]).toBe(keys[1]); // Same receipt, no second write.
+    expect(view.result.current.state).toEqual({ status: "idle" });
+    expect(reread).toHaveBeenCalledOnce();
+    h.requestWithMetadata.mockRejectedValueOnce(new MobileApiError({ kind: "http", code: "ORDER_RECEIPT_STATE_CONFLICT", message: "该订单已确认收货", status: 409 }));
+    await act(async () => { await view.result.current.confirm(fulfillmentId); });
+    expect(reread).toHaveBeenCalledTimes(2); // Completed elsewhere: show the server state.
+  });
+
+  it("offers receipt confirmation only for shipped fulfilments and confirms through the sheet", async () => {
+    h.order = { id: orderId, number: "SYNTHETIC-1", status: "shipped", paymentStatus: "paid", subtotal: 20, shippingFee: 0, discount: 0, total: 20, currency: "CNY",
+      addresses: null, items: [], fulfillments: [fulfillment("shipped")], trackingCarrier: null, trackingNumber: null, createdAt: stamp, updatedAt: stamp,
+      paidAt: stamp, processingAt: stamp, shippedAt: stamp, completedAt: null, cancelledAt: null, refundedAt: null, paymentDueAt: null, expiredAt: null } as unknown as CommerceOrder;
+    h.requestWithMetadata.mockImplementation(async (_path: string, options: MobileApiRequestOptions) => receiptResponse(options));
+    render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getByText("收到商品后确认收货；发货 7 天后系统将自动确认。")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "确认收货，收货测试店" }));
+    expect(h.requestWithMetadata).not.toHaveBeenCalled(); // Opening the sheet writes nothing.
+    const sheetButtons = screen.getAllByRole("button", { name: "确认收货" });
+    fireEvent.click(sheetButtons.at(-1)!);
+    await waitFor(() => expect(h.retry).toHaveBeenCalledOnce());
+    expect(h.requestWithMetadata).toHaveBeenCalledOnce();
+    cleanup();
+    h.order = { ...(h.order as object), status: "completed", fulfillments: [fulfillment("completed")] };
+    render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.queryByText("收到商品后确认收货；发货 7 天后系统将自动确认。")).toBeNull();
+  });
+});

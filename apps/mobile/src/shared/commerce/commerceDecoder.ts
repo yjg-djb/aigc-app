@@ -324,6 +324,13 @@ export function decodeCommerceOrderPage(value: unknown): CommerceOrderPage {
   };
 }
 
+/** Buyer receipt confirmation answers with the fulfilment the server just completed. */
+export function decodeReceiptConfirmation(value: unknown, fulfillmentId: string): void {
+  const source = record(value, "fulfillment");
+  if (source.id !== fulfillmentId) invalid("fulfillment.id");
+  if (source.status !== "completed") invalid("fulfillment.status");
+}
+
 export function decodeMutationResult(value: unknown): void {
   const source = record(value, "mutation");
   if (source.ok !== true) invalid("mutation.ok");

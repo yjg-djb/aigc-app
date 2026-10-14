@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -14,6 +15,11 @@ import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceOrder } from "./useCommerceReads.ts";
 import { OrderPaymentStatusCard } from "./OrderPaymentStatusCard.tsx";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
+import { consumerPages } from "../../shared/messages/consumerPages.ts";
+import { useReceiptConfirmation, type ReceiptConfirmationState } from "./useReceiptConfirmation.ts";
+import { ReceiptConfirmationSheet } from "./ReceiptConfirmationSheet.tsx";
+
+const receiptCopy = consumerPages.orders.receipt;
 
 type Props = {
   readonly orderId: string;
@@ -53,6 +59,10 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   const latestTracking = order.fulfillments.find((fulfillment) => fulfillment.trackingNumber) ?? null;
   const trackingCarrier = latestTracking?.trackingCarrier ?? order.trackingCarrier;
   const trackingNumber = latestTracking?.trackingNumber ?? order.trackingNumber;
+  const [receiptTarget, setReceiptTarget] = useState<CommerceOrderFulfillment | null>(null);
+  const confirmed = useCallback(() => { setReceiptTarget(null); onRefresh(); }, [onRefresh]);
+  const receipt = useReceiptConfirmation(confirmed);
+  const askReceipt = (fulfillment: CommerceOrderFulfillment) => setReceiptTarget(fulfillment);
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
@@ -97,7 +107,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>履约与物流</Text>
-        {order.fulfillments.length ? order.fulfillments.map((fulfillment) => <FulfillmentRow fulfillment={fulfillment} key={fulfillment.id} />) : <Text style={styles.emptyCopy}>暂未发货</Text>}
+        {order.fulfillments.length ? order.fulfillments.map((fulfillment) => <FulfillmentRow fulfillment={fulfillment} key={fulfillment.id} receipt={receipt.state} receiptAvailable={receipt.available} onConfirmReceipt={() => askReceipt(fulfillment)} />) : <Text style={styles.emptyCopy}>暂未发货</Text>}
         <MetaRow label="承运方" value={trackingCarrier ?? "暂无"} />
         <MetaRow label="物流单号" value={trackingNumber ?? "暂无"} selectable={Boolean(trackingNumber)} />
       </View>
@@ -106,6 +116,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable>
       </View>
+      <ReceiptConfirmationSheet target={receiptTarget} state={receipt.state} onConfirm={id => void receipt.confirm(id)} onClose={() => setReceiptTarget(null)} />
     </ScrollView>
   );
 }
@@ -120,11 +131,23 @@ function OrderItemRow({ currency, item }: { readonly currency: string; readonly 
   );
 }
 
-function FulfillmentRow({ fulfillment }: { readonly fulfillment: CommerceOrderFulfillment }) {
+function FulfillmentRow({ fulfillment, receipt, receiptAvailable, onConfirmReceipt }: {
+  readonly fulfillment: CommerceOrderFulfillment; readonly receipt: ReceiptConfirmationState; readonly receiptAvailable: boolean; readonly onConfirmReceipt: () => void;
+}) {
+  const mine = receipt.status !== "idle" && receipt.fulfillmentId === fulfillment.id;
+  const confirming = receipt.status === "confirming";
   return (
     <View style={styles.fulfillment}>
       <View style={styles.fulfillmentCopy}><Text style={styles.fulfillmentStore}>{fulfillment.storeName}</Text><Text style={styles.fulfillmentMeta}>状态：{commerceOrderStatusLabel[fulfillment.status]} · 更新于 {formatCommerceDate(fulfillment.updatedAt)}</Text></View>
       {fulfillment.trackingNumber ? <Text selectable style={styles.fulfillmentTracking}>{fulfillment.trackingCarrier ?? "物流"} {fulfillment.trackingNumber}</Text> : null}
+      {fulfillment.status === "shipped" ? <View style={styles.receipt}>
+        {mine && receipt.status === "failed" ? <View accessibilityRole="alert" style={styles.receiptFailure}><Text style={styles.receiptFailureTitle}>{receiptCopy.failed}</Text><Text style={styles.receiptFailureBody}>{receipt.message}</Text>{receipt.traceId ? <Text selectable style={styles.receiptFailureBody}>Trace ID：{receipt.traceId}</Text> : null}</View> : null}
+        <Pressable accessibilityLabel={`${receiptCopy.action}，${fulfillment.storeName}`} accessibilityRole="button" accessibilityState={{ busy: mine && confirming, disabled: confirming || !receiptAvailable }}
+          disabled={confirming || !receiptAvailable} onPress={onConfirmReceipt} style={({ pressed }) => [styles.receiptButton, (confirming || !receiptAvailable) && styles.receiptButtonDisabled, pressed && styles.pressed]}>
+          <Text style={styles.receiptButtonText}>{mine && confirming ? receiptCopy.busy : mine && receipt.status === "failed" ? receiptCopy.retry : receiptCopy.action}</Text>
+        </Pressable>
+        <Text style={styles.receiptHint}>{receiptCopy.hint}</Text>
+      </View> : null}
     </View>
   );
 }
@@ -164,6 +187,14 @@ const styles = StyleSheet.create({
   fulfillmentStore: { ...typography.label, color: colors.ink },
   fulfillmentMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
   fulfillmentTracking: { ...typography.small, color: colors.info, marginTop: spacing.xs },
+  receipt: { marginTop: spacing.sm, gap: spacing.xs },
+  receiptButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
+  receiptButtonDisabled: { opacity: 0.58 },
+  receiptButtonText: { ...typography.label, color: colors.inverse, fontWeight: "900" },
+  receiptHint: { ...typography.small, color: colors.muted },
+  receiptFailure: { borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: spacing.sm },
+  receiptFailureTitle: { ...typography.label, color: colors.ink, fontWeight: "900" },
+  receiptFailureBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
   action: { flexGrow: 1, minWidth: 148, minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
   actionText: { ...typography.label, color: colors.ink },

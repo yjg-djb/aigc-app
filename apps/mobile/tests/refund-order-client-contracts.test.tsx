@@ -95,14 +95,14 @@ describe("refund order snapshots stay compatible with existing consumer, merchan
     }
   });
 
-  it("keeps partial refund payment collected while the remaining store can finish its shipped fulfillment", async () => {
+  it("keeps partial refund payment collected while the remaining shipped fulfillment awaits buyer receipt", async () => {
     const raw = fixture("partial"), mobile = decodeCommerceOrder(raw);
     expect(mobile).toMatchObject({ status: "shipped", paymentStatus: "paid", refundedAt: null, total: 200 });
     expect(mobile.fulfillments.map(item => item.status)).toEqual(["refunded", "shipped"]);
     expect(matchesCommerceOrderFilter(mobile.status, "pending_receipt")).toBe(true);
     const refunded = merchant(raw, 0).decoded, remaining = merchant(raw, 1).decoded;
     expect(() => normalizeMerchantCommand(refunded, complete)).toThrow("履约状态已变化");
-    expect(normalizeMerchantCommand(remaining, complete)).toEqual(complete);
+    expect(() => normalizeMerchantCommand(remaining, complete)).toThrow(); // Stores no longer complete; the buyer confirms receipt.
     expect(remaining.orders.payment_status).toBe("paid");
     request.mockResolvedValueOnce(raw).mockResolvedValueOnce(raw);
     await expect(getOrder(raw.id)).resolves.toMatchObject({ status: "shipped", payment_status: "paid", order_fulfillments: [

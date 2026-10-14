@@ -15,6 +15,16 @@ export function createSessionBoundCommerceReadRepository(
     listOrderPage: repository.listOrderPage, getOrder: repository.getOrder };
 }
 
+export type CommerceReceiptRepository = Pick<CommerceRepository, "confirmReceipt">;
+
+/** Write-only buyer receipt capability bound to one account session (fenced like the other commerce writes). */
+export function createSessionBoundCommerceReceiptRepository(
+  client: MobileApiClient, binding: string, currentBinding: () => string | null, configuration: CreateCommerceRepositoryOptions = {},
+): CommerceReceiptRepository {
+  const repository = createCommerceRepository(sessionClient(client, binding, currentBinding, false), configuration);
+  return { confirmReceipt: repository.confirmReceipt };
+}
+
 export function createSessionBoundCommerceMutationRepository(
   client: MobileApiClient, binding: string, currentBinding: () => string | null, configuration: CreateCommerceRepositoryOptions = {},
 ): CommerceMutationRepository {

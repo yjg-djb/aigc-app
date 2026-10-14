@@ -11,6 +11,7 @@ import {
   decodeCommercePreflight,
   decodeCurrentCommerceOrderSubmissionIntent,
   decodeMutationResult,
+  decodeReceiptConfirmation,
 } from "./commerceDecoder.ts";
 import type {
   CommerceAddress,
@@ -52,6 +53,8 @@ export interface CommerceRepository {
   getOrder(orderId: string): Promise<CommerceOrder>;
   getOrderByIdempotencyKey(idempotencyKey: string): Promise<CommerceOrder>;
   getOrderByIdempotencyKeyWithMetadata(idempotencyKey: string): Promise<CommerceOrderAuthorityRead>;
+  /** Buyer confirms a shipped fulfilment; the caller re-reads the order afterwards for the authoritative status. */
+  confirmReceipt(fulfillmentId: string, idempotencyKey: string): Promise<{ readonly replayed: boolean }>;
 }
 
 export type CommercePreflightReceipt = {
@@ -347,6 +350,13 @@ export function createCommerceRepository(
       return (await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
         method: "PATCH", auth: "required", body: { ...addressBody(input), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "收货地址") },
       }, idempotencyKey, [200], decodeCommerceAddress)).data;
+    },
+    async confirmReceipt(fulfillmentId, idempotencyKey) {
+      const id = uuid(fulfillmentId, "履约单"), key = uuid(idempotencyKey, "幂等键");
+      const response = await verifiedMutation(client, `/api/order-fulfillments/${encodeURIComponent(id)}/receipt-confirmation`, {
+        method: "POST", auth: "required", body: { idempotency_key: key },
+      }, key, [200], value => decodeReceiptConfirmation(value, id));
+      return { replayed: response.idempotencyReplayed === true };
     },
     async deleteAddress(addressId, expectedUpdatedAt, idempotencyKey) {
       await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {

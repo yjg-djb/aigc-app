@@ -1,5 +1,7 @@
 export const consumerPages = {
-  orders: { pendingReview: "待评价", reviewsUnavailable: "评价服务暂未开放", reviewsBody: "开通后可查看待评价订单。", noReviewTotal: "—" },
+  orders: { pendingReview: "待评价", reviewsUnavailable: "评价服务暂未开放", reviewsBody: "开通后可查看待评价订单。", noReviewTotal: "—",
+    receipt: { action: "确认收货", busy: "正在确认…", hint: "收到商品后确认收货；发货 7 天后系统将自动确认。", dialogTitle: "确认收货",
+      dialogBody: "确认已收到该店铺的全部商品？确认后订单将完成。", dialogCancel: "取消", failed: "确认收货未完成", retry: "重新确认" } },
   "profileDestinations": {
     "back": "返回",
     "wallet": "我的钱包",
