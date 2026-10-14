@@ -1,0 +1,12 @@
+# 只读：列出 mainline v1 失败尝试留下的内容。不删除、不停服务、不改数据库，可重复执行。
+# 把输出截图给我；我核对后再给出清理方案，由你另行同意。
+sudo -n bash -c '
+ID=34bcd68236c945dcaa6c181b1d505867
+echo "== 运行目录"; ls -ld /srv/ido-mobile-candidate-v1/*/ ; du -sh /srv/ido-mobile-candidate-v1/mainline-20261014-v1 2>&1
+echo "== 部署私有目录（mainline）"; ls -ld /var/lib/ido-ai-deployment-$ID/*mainline* 2>&1; du -sh /var/lib/ido-ai-deployment-$ID/mainline-switch-20261014-v1 2>&1
+echo "== v1 保留定时器"; systemctl list-unit-files "ido-mainline-retention-*" "ido-mainline-v2-retention-*" --no-legend --no-pager
+systemctl is-active "ido-mainline-v2-retention-$ID.timer"
+echo "== v1 镜像构建目录"; du -sh /var/tmp/ido-mainline-image-174ff539c196 2>&1
+echo "== 镜像"; docker image ls --no-trunc --format "{{.ID}} {{.Repository}}:{{.Tag}} {{.CreatedSince}} {{.Size}}" | grep -E "6eca9d59|8c93ee43|d08d0d64|<none>" | head -20
+echo "== 磁盘"; df -h / /srv /var/lib | sort -u
+'
