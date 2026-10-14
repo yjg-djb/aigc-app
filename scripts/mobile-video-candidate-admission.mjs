@@ -16,14 +16,14 @@ export async function admittedVideoInternalSource(root, mobileRoot, entry, now =
   const isCapability = entry.id === "short-video-feed" && entry.ownedModulePath === "src/platform/media/video";
   const e = entry.internalCandidateException;
   if ((!isPackage && !isCapability) || entry.status !== "spike-required"
-    || e?.id !== "feed-video-internal-20261007-v1" || e.productionEligible !== false
+    || e?.id !== "feed-video-internal-20261014-v1" || e.productionEligible !== false
     || e.manifest !== "config/video-main-candidate.json" || e.sourceAudit !== "config/video-main-source-audit.json"
-    || e.acceptedAt !== "2026-10-07T11:12:42.000Z" || e.expiresAt !== "2026-10-14T11:12:42.000Z"
-    || e.adr !== "docs/adr/ADR-0007-首页视频播放器内部候选接入提案.md") return false;
+    || e.acceptedAt !== "2026-10-14T14:46:12.000Z" || e.expiresAt !== "2026-10-21T14:46:12.000Z"
+    || e.adr !== "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md") return false;
   try {
     const adr = await readFile(path.join(root, e.adr), "utf8");
-    if (!adr.includes("状态：Accepted，仅 iOS / Android 主 APP 内部视频候选接入")
-      || !adr.includes("同意内测候选接入，暂不构建")) return false;
+    if (!adr.includes("状态：Accepted，仅 build 23 iOS 内部候选续期")
+      || !adr.includes("继续吧处理吧，按照你的顺序")) return false;
     const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
     const { assertVideoCandidate } = createRequire(import.meta.url)(path.join(mobileRoot, "config/video-main-candidate.cjs"));
     assertVideoCandidate(manifest, now);

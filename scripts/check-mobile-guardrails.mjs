@@ -159,7 +159,7 @@ if (await exists(mobileRoot)) {
       }
       if (entry.status !== "approved") {
         if (await admittedVideoInternalSource(root, mobileRoot, entry)) {
-          warnings.push("expo-video 仅获 ADR-0007 双端内测候选例外，生产发布和真机验收尚未通过");
+          warnings.push("expo-video 仅获 ADR-0010 内测候选例外，生产发布和真机验收尚未通过");
         } else if (await admittedMaterialsInternalSource(root, mobileRoot, entry)) { warnings.push(`${name} 仅获 ADR-0008 内测候选例外，尚待真机验证`); } else violations.push(`native-like 依赖未批准: ${name} (${entry.status})`);
       }
       if (entry.versionPolicy === "exact" && /[~^*xX><|]/.test(version)) {
@@ -246,7 +246,7 @@ if (await exists(mobileRoot)) {
       const physicalModulePath = await realpath(modulePath);
       if (spikePath && isWithin(spikePath, modulePath) && isWithin(physicalSpikePath, physicalModulePath)) continue;
       if (await admittedAlipayInternalSource(root, mobileRoot, capability)) {
-        warnings.push("alipay-app-sdk 仅获 ADR-0006 单次 iOS 内部候选例外，仍未 approved；生产/Android 支付不可用");
+        warnings.push("alipay-app-sdk 仅获 ADR-0010 单次 iOS 内部候选例外，仍未 approved；生产/Android 支付不可用");
         continue;
       }
       if (await admittedVideoInternalSource(root, mobileRoot, capability) || await admittedMaterialsInternalSource(root, mobileRoot, capability)) continue;

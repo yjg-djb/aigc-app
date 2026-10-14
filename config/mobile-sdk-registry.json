@@ -99,14 +99,14 @@
       "allowedImportRoots": [
         "src/platform/media"
       ],
-      "reason": "ADR-0007 explicitly authorizes exact-version iOS/Android internal main-app video source. Production remains blocked; native build and Release/device evidence are outstanding.",
+      "reason": "ADR-0007, renewed by ADR-0010, authorizes exact-version internal main-app video source. Production remains blocked; native build and Release/device evidence are outstanding.",
       "internalCandidateException": {
-        "id": "feed-video-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0007-首页视频播放器内部候选接入提案.md",
+        "id": "feed-video-internal-20261014-v1",
+        "adr": "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md",
         "manifest": "config/video-main-candidate.json",
         "sourceAudit": "config/video-main-source-audit.json",
-        "acceptedAt": "2026-10-07T11:12:42.000Z",
-        "expiresAt": "2026-10-14T11:12:42.000Z",
+        "acceptedAt": "2026-10-14T14:46:12.000Z",
+        "expiresAt": "2026-10-21T14:46:12.000Z",
         "productionEligible": false
       }
     },
@@ -275,13 +275,13 @@
       ],
       "ownedModulePath": "modules/alipay",
       "internalCandidateException": {
-        "id": "alipay-ios-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0006-支付宝购买流程内部验收候选.md",
+        "id": "alipay-ios-internal-20261014-v1",
+        "adr": "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md",
         "manifest": "config/alipay-main-candidate.json",
         "sourceAudit": "config/alipay-main-native-files.json",
-        "expiresAt": "2026-10-13T17:23:15.000Z",
+        "expiresAt": "2026-10-21T14:46:12.000Z",
         "productionEligible": false,
-        "acceptedAt": "2026-10-06T17:23:15.000Z"
+        "acceptedAt": "2026-10-14T14:46:12.000Z"
       },
       "implementationPolicy": "Official native SDK behind an owned adapter unless an officially maintained compatible wrapper is approved.",
       "officialDocs": [
@@ -388,12 +388,12 @@
         "background, audio focus and decoder cleanup"
       ],
       "internalCandidateException": {
-        "id": "feed-video-internal-20261007-v1",
-        "adr": "docs/adr/ADR-0007-首页视频播放器内部候选接入提案.md",
+        "id": "feed-video-internal-20261014-v1",
+        "adr": "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md",
         "manifest": "config/video-main-candidate.json",
         "sourceAudit": "config/video-main-source-audit.json",
-        "acceptedAt": "2026-10-07T11:12:42.000Z",
-        "expiresAt": "2026-10-14T11:12:42.000Z",
+        "acceptedAt": "2026-10-14T14:46:12.000Z",
+        "expiresAt": "2026-10-21T14:46:12.000Z",
         "productionEligible": false
       }
     },

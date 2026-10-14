@@ -70,7 +70,7 @@ assert.deepEqual(internalRelease.env, {
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
   EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
-  IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261007-v1",
+  IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261014-v1",
   EAS_BUILD_PROFILE: "internal-release",
   EAS_BUILD_PLATFORM: "ios",
 });
