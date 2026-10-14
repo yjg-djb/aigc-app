@@ -172,7 +172,7 @@ sudo nginx -T 2>/dev/null | grep -nE 'client_max_body_size|mobile-candidate'
 - 跨域写入：仍然返回 403；
 - 健康检查、checkout、推荐 rules-v1、三个 realm：均正常。
 
-### 管理后台控制台界面上线包（只换管理网页，准备中）
+### 管理后台控制台界面上线（只换管理网页，已上线）
 
 - 界面改动在主线：`78af05fbc`、`f706ebd24`、`a43c20b72`、`f2fbe4272`、`bf9c31b43`。
 - 线上叠加文件：`ops/management-ux-20261014/overlay/`，共 15 个文件，都钉了指纹。叠加在线上管理网页源码之上，消费者 APP 文件 0 改动。
@@ -186,7 +186,7 @@ sudo nginx -T 2>/dev/null | grep -nE 'client_max_body_size|mobile-candidate'
   - 只换管理网页（43 个文件）和相关的钉值；
   - 推荐清理定时器从 `ido-management-link-retention` 交接过来。
 - 测试：Linux 夹具测试 24 项全部通过。
-- 上线包：`deliverables/management-ux-20261014-v1`，控制器提交 `2f29fa18`，runtime `7b84908a`，served web `71f98395`。服务器预检和切换都还没有执行。
+- 上线包：`deliverables/management-ux-20261014-v1`，控制器提交 `2f29fa18`，runtime `7b84908a`，served web `71f98395`。2026-10-14 预检通过并已切换上线（`management-ux-service-live`），证据见 `ops/management-ux-20261014/observed-service-live.json`。回滚路径：上一版 runtime `management-link-20261014-v1` 与其清理定时器仍保留。
 
 ## 四、未验证 / 边界
 
