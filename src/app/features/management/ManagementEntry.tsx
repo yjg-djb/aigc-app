@@ -94,12 +94,12 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
           {section === "after-sales" && <AfterSales role="merchant" onBack={back} />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
-          {section === "orders" && <MerchantOrders store={store} onBack={back} />}
+          {section === "orders" && <MerchantOrders store={store} onBack={back} layout="console" />}
           {section === "settlements" && <Settlements onBack={back} />}
         </> : scope === "platform" ? <>
           {section === "stores" && <StoreReview onBack={back} layout="console" />}
           {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
-          {section === "orders" && <PlatformOrders onBack={back} />}
+          {section === "orders" && <PlatformOrders onBack={back} layout="console" />}
           {section === "rights" && <PolicyEditor />}
           {section === "ai" && <AiTasks />}
           {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}

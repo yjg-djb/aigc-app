@@ -171,4 +171,4 @@ export type OrderSubmissionIntent = {
 export type AdminOrderStatus = ApiOrder["status"] | "all";
 export type AdminOrderAction = "start_processing" | "ship" | "complete" | "cancel";
 export type MerchantOrderStatus = Exclude<OrderFulfillmentStatus, "pending_payment"> | "all";
-export type MerchantOrderAction = "start_processing" | "ship" | "complete";
+export type MerchantOrderAction = "start_processing" | "ship";

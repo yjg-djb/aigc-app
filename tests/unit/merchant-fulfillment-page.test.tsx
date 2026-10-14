@@ -32,9 +32,20 @@ function transport() {
 async function openOrder() { fireEvent.click(await screen.findByRole("button", { name: /OD-LOCAL-ONLY/ })); await screen.findByRole("button", { name: "确认发货" }); }
 function fill() { fireEvent.change(screen.getByRole("textbox", { name: "物流公司" }), { target: { value: command.tracking_carrier } }); fireEvent.change(screen.getByRole("textbox", { name: "运单号" }), { target: { value: command.tracking_no } }); fireEvent.change(screen.getByRole("textbox", { name: "履约备注" }), { target: { value: command.note } }); }
 describe("merchant fulfillment page authority", () => {
+  it("console layout ships from the order table and then waits for the buyer, using the same authoritative writes", async () => {
+    const s = transport(); render(<MerchantOrderManagementPage store={store} onBack={() => {}} layout="console"/>);
+    const row = (await screen.findByText(/OD-LOCAL-ONLY/)).closest("tr")!; fireEvent.click(row.querySelector("button")!);
+    const panel = await screen.findByRole("complementary", { name: "订单详情" });
+    fireEvent.change(screen.getByLabelText("物流公司 *"), { target: { value: command.tracking_carrier } }); fireEvent.change(screen.getByLabelText("运单号 *"), { target: { value: command.tracking_no } });
+    fireEvent.change(screen.getByLabelText("履约备注（选填）"), { target: { value: command.note } });
+    fireEvent.click(screen.getByRole("button", { name: "确认发货" }));
+    expect(await screen.findByText("等待买家确认收货")).toBeVisible(); expect(screen.queryByRole("button", { name: "确认完成" })).toBeNull();
+    expect(s.writes).toHaveLength(1); expect(s.writes[0]!.body).toMatchObject({ action: "ship", tracking_no: command.tracking_no }); expect(panel).toBeInTheDocument();
+  });
+
   it("ships through the typed transport and displays only confirmed authoritative detail", async () => {
     const s = transport(); render(<MerchantOrderManagementPage store={store} onBack={() => {}}/>); await openOrder(); fill(); fireEvent.click(screen.getByRole("button", { name: "确认发货" }));
-    await screen.findByText(/权威状态确认/); expect(screen.getByRole("button", { name: "确认完成" })).toBeVisible(); expect(s.writes).toHaveLength(1); expect(screen.getByText(/LOCAL123456/)).toBeVisible();
+    await screen.findByText(/权威状态确认/); expect(screen.getByText("等待买家确认收货")).toBeVisible(); expect(screen.queryByRole("button", { name: "确认完成" })).toBeNull(); expect(s.writes).toHaveLength(1); expect(screen.getByText(/LOCAL123456/)).toBeVisible();
   });
   it("retains and locks an uncertain shipping intent, then explicitly retries the same body/key", async () => {
     const s = transport(); s.lose(); render(<MerchantOrderManagementPage store={store} onBack={() => {}}/>); await openOrder(); fill(); fireEvent.click(screen.getByRole("button", { name: "确认发货" }));
@@ -48,16 +59,16 @@ describe("merchant fulfillment page authority", () => {
   });
   it("keeps confirmed detail when the following queue refresh fails", async () => {
     const s = transport(); render(<MerchantOrderManagementPage store={store} onBack={() => {}}/>); await openOrder(); fill(); s.failList(); fireEvent.click(screen.getByRole("button", { name: "确认发货" }));
-    await screen.findByText(/权威状态确认/); expect(screen.getByRole("button", { name: "确认完成" })).toBeVisible();
+    await screen.findByText(/权威状态确认/); expect(screen.getByText("等待买家确认收货")).toBeVisible(); expect(screen.queryByRole("button", { name: "确认完成" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "返回订单列表" })); expect(await screen.findByRole("alert")).toHaveTextContent("list offline");
   });
   it("re-reads the selected fulfillment after returning from after-sales, without writing", async () => {
     const s = transport(); render(<MerchantOrderManagementPage store={store} onBack={() => {}}/>); await openOrder(); fireEvent.click(screen.getByRole("button", { name: "店铺售后" })); s.advance(); fireEvent.click(screen.getByRole("button", { name: "返回测试店铺订单" }));
-    await screen.findByRole("button", { name: "确认完成" }); expect(s.writes).toHaveLength(0);
+    await screen.findByText("等待买家确认收货"); expect(s.writes).toHaveLength(0);
   });
   it("refreshes explicitly without generating a mutation", async () => {
     const s = transport(); render(<MerchantOrderManagementPage store={store} onBack={() => {}}/>); await openOrder(); s.advance(); fireEvent.click(screen.getByRole("button", { name: "刷新当前履约详情" }));
-    await screen.findByRole("button", { name: "确认完成" }); expect(s.writes).toHaveLength(0);
+    await screen.findByText("等待买家确认收货"); expect(s.writes).toHaveLength(0);
   });
   it("discards a late shipping response after account invalidation and does not send from old callbacks", async () => {
     const s = transport(), pending = deferred<Response>(); render(<MerchantOrderManagementPage store={store} onBack={() => {}}/>); await openOrder(); fill(); s.send.mockImplementationOnce(() => pending.promise);

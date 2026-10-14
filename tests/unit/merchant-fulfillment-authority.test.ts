@@ -27,7 +27,7 @@ describe("merchant fulfillment contract", () => {
   });
   it("normalizes shipping input and rejects state jumps or truncated commands", () => {
     expect(normalizeMerchantCommand(detail, { ...command, tracking_no: ` ${command.tracking_no} ` })).toEqual(command);
-    for (const input of [{ ...command, action: "complete" as const }, { ...command, tracking_no: "1" }, { ...command, note: "x".repeat(501) }]) expect(() => normalizeMerchantCommand(detail, input)).toThrow();
+    for (const input of [{ ...command, action: "complete" as unknown as typeof command.action } /* stores can no longer complete */, { ...command, tracking_no: "1" }, { ...command, note: "x".repeat(501) }]) expect(() => normalizeMerchantCommand(detail, input)).toThrow();
   });
   it("requires the receipt to confirm the exact action, note and tracking", () => {
     expect(() => assertMerchantReceipt(detail, command, shipped)).not.toThrow();

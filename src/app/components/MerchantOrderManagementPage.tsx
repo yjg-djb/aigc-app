@@ -20,8 +20,9 @@ import { useOrderQueue } from "../features/orders/useOrderQueue";
 import { useMerchantOrderConnection, type MerchantConnection } from "../features/orders/useMerchantOrderConnection";
 import type { MerchantDetail } from "../features/orders/merchantOrderContract";
 import { MerchantDesignDownload } from "../features/orders/MerchantDesignDownload";
+import { MerchantOrderConsoleView } from "./MerchantOrderConsoleView";
 
-const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
+export const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
   paid: "待生产",
   processing: "生产中",
@@ -31,7 +32,7 @@ const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   refunded: "已退款",
 };
 
-function formatDate(value?: string | null) {
+export function formatDate(value?: string | null) {
   if (!value) return "--";
   return new Intl.DateTimeFormat("zh-CN", {
     month: "short",
@@ -41,7 +42,7 @@ function formatDate(value?: string | null) {
   }).format(new Date(value));
 }
 
-function statusClass(status: OrderFulfillmentStatus) {
+export function statusClass(status: OrderFulfillmentStatus) {
   if (["paid", "processing"].includes(status)) return "bg-indigo-50 text-indigo-700";
   if (status === "shipped") return "bg-cyan-50 text-cyan-700";
   if (status === "completed") return "bg-emerald-50 text-emerald-700";
@@ -49,20 +50,28 @@ function statusClass(status: OrderFulfillmentStatus) {
   return "bg-amber-50 text-amber-700";
 }
 
-function primaryAction(status: OrderFulfillmentStatus): { action: MerchantOrderAction; label: string; icon: typeof CheckCircle2 } | null {
+/** No store action remains once goods ship: the buyer confirms receipt, or the platform completes it 7 days after shipment. */
+export function idleNotice(status: OrderFulfillmentStatus, merchantNote: string | null | undefined): { title: string; body: string } {
+  if (status === "shipped") return { title: "等待买家确认收货", body: "买家确认收货，或发货 7 天后系统自动完成。" };
+  return { title: "当前无需继续操作", body: merchantNote || "该店铺履约单已进入终态" };
+}
+
+export function primaryAction(status: OrderFulfillmentStatus): { action: MerchantOrderAction; label: string; icon: typeof CheckCircle2 } | null {
   if (status === "paid") return { action:"start_processing", label:"开始生产", icon:PackageCheck };
   if (status === "processing") return { action:"ship", label:"确认发货", icon:Truck };
-  if (status === "shipped") return { action:"complete", label:"确认完成", icon:CheckCircle2 };
   return null;
 }
 
-export function MerchantOrderManagementPage({ store, onBack }: { store: MerchantStore; onBack: () => void }) {
+export const MERCHANT_ORDER_FILTERS = [['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const satisfies readonly (readonly [MerchantOrderStatus, string])[];
+
+/** layout="console" renders the desktop management-console view; the default "panel" is the in-app layout. */
+export function MerchantOrderManagementPage({ store, onBack, layout = "panel" }: { store: MerchantStore; onBack: () => void; layout?: "panel" | "console" }) {
   const identity = useMerchantOrderConnection(store.id);
   if (!identity.connection) return <section className="space-y-4 p-5"><p role="status" className="text-sm text-slate-700">{identity.message}</p><button type="button" onClick={identity.retry} className="min-h-11 rounded-xl bg-slate-950 px-4 text-sm text-white">重新核验身份</button><button type="button" onClick={onBack} className="ml-3 min-h-11 rounded-xl bg-slate-100 px-4 text-sm">返回市场</button></section>;
-  return <MerchantOrderWorkspace key={`${store.id}:${identity.revision}:${identity.connection.id}`} store={store} onBack={onBack} connection={identity.connection}/>;
+  return <MerchantOrderWorkspace key={`${store.id}:${identity.revision}:${identity.connection.id}`} store={store} onBack={onBack} connection={identity.connection} layout={layout}/>;
 }
 
-function MerchantOrderWorkspace({ store, onBack, connection }: { store: MerchantStore; onBack: () => void; connection: MerchantConnection }) {
+function MerchantOrderWorkspace({ store, onBack, connection, layout }: { store: MerchantStore; onBack: () => void; connection: MerchantConnection; layout: "panel" | "console" }) {
   const [status, setStatus] = useState<MerchantOrderStatus>("all");
   const queue = useOrderQueue(status, connection.api.list, connection.api.read);
   const actionState = useSyncExternalStore(connection.actions.subscribe, connection.actions.getSnapshot);
@@ -93,7 +102,6 @@ function MerchantOrderWorkspace({ store, onBack, connection }: { store: Merchant
   const runAction = async (action: MerchantOrderAction) => {
     if (!selected || locked) return;
     const isCurrentSelection = queue.captureSelection(selected.id);
-    if (action === "complete" && !window.confirm("确认该店铺履约单已经完成吗？")) return;
     const command = {
       action,
       note: note.trim(),
@@ -118,6 +126,14 @@ function MerchantOrderWorkspace({ store, onBack, connection }: { store: Merchant
   const MainActionIcon = mainAction?.icon || CheckCircle2;
 
   if(afterSalesOpen)return <AfterSalesOperationsPage role="merchant" onBack={()=>{setAfterSalesOpen(false);if(selected)void openOrder(selected.id);else void queue.retry();}}/>;
+  if (layout === "console") return <MerchantOrderConsoleView ctx={{
+    store, status, setStatus, query, setQuery, orders: shownOrders, loading: queue.loading, error: queue.error, retry: () => void queue.retry(),
+    hasMore: queue.hasMore, loadingMore: queue.loadingMore, loadMore: () => void queue.loadMore(), continuationError: queue.continuationError, retryMore: () => void queue.retryMore(),
+    detailLoading: queue.detailLoading, detailError: queue.detailError, selected, openOrder: id => void openOrder(id), closeOrder: queue.close,
+    note, setNote, carrier, setCarrier, trackingNo, setTrackingNo, busy: locked, notice, runAction: action => void runAction(action), openAfterSales: () => setAfterSalesOpen(true),
+    pending: actionState.intent ? { label: actionState.intent.command.action === "ship" ? "发货" : "履约变更", key: actionState.intent.key, receiptOnly: Boolean(actionState.intent.receipt) } : null,
+    checking: busy, retryPending: () => void retryAction(),
+  }} />;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
@@ -131,7 +147,7 @@ function MerchantOrderWorkspace({ store, onBack, connection }: { store: Merchant
         {!selected && (
           <>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {([['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} disabled={locked} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
+              {MERCHANT_ORDER_FILTERS.map(([value, label]) => <button key={value} disabled={locked} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
             </div>
             <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索店铺订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
 
@@ -184,7 +200,7 @@ function MerchantOrderWorkspace({ store, onBack, connection }: { store: Merchant
               </section>
             )}
 
-            {!mainAction && <section className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[11px] leading-5 text-slate-600 ring-1 ring-slate-100"><Clock3 size={17} className="mt-0.5 text-slate-400" /><div><strong>当前无需继续操作</strong><p className="mt-1">{selected.merchant_note || "该店铺履约单已进入终态"}</p></div></section>}
+            {!mainAction && <section className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[11px] leading-5 text-slate-600 ring-1 ring-slate-100"><Clock3 size={17} className="mt-0.5 text-slate-400" /><div><strong>{idleNotice(selected.status, selected.merchant_note).title}</strong><p className="mt-1">{idleNotice(selected.status, selected.merchant_note).body}</p></div></section>}
           </>
         )}
 

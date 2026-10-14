@@ -5,7 +5,7 @@ export type MerchantDetail = MerchantReceipt & { order_items: ApiOrderItem[]; or
 export interface MerchantCommand { readonly action: MerchantOrderAction; readonly note: string; readonly tracking_carrier: string; readonly tracking_no: string; }
 export const merchantUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const statuses = ["pending_payment", "paid", "processing", "shipped", "completed", "cancelled", "refunded"] as const;
-const actions = { start_processing: { from: "paid", to: "processing", field: "processing_at" }, ship: { from: "processing", to: "shipped", field: "shipped_at" }, complete: { from: "shipped", to: "completed", field: "completed_at" } } as const;
+const actions = { start_processing: { from: "paid", to: "processing", field: "processing_at" }, ship: { from: "processing", to: "shipped", field: "shipped_at" }} as const;
 const invalid = () => new Error("店铺订单数据或归属校验失败，请重新读取。");
 export function merchantRecord(value: unknown): Record<string, unknown> { if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid(); return value as Record<string, unknown>; }
 function text(value: unknown, optional = false): string { if (optional && value == null) return ""; if (typeof value !== "string" || !optional && !value.trim()) throw invalid(); return value; }

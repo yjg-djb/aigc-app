@@ -13,6 +13,7 @@ import type {
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
 import { useOrderActionIntent } from "../features/orders/useOrderActionIntent";
+import { ManagementSplitView } from "../features/management/ManagementSplitView";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",
@@ -45,7 +46,10 @@ function primaryAction(status: ApiOrder["status"]): { action: AdminOrderAction; 
   return null;
 }
 
-export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) {
+const PLATFORM_ORDER_FILTERS = [['all','全部'],['pending_payment','待付款'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const satisfies readonly (readonly [AdminOrderStatus, string])[];
+
+/** layout="console" renders an order table with the order detail alongside; the default "panel" is the in-app layout. */
+export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBack: () => void; layout?: "panel" | "console" }) {
   const [status, setStatus] = useState<AdminOrderStatus>("all");
   const queue = useOrderQueue(status, listAdminOrders, getAdminOrder);
   const actionIntent = useOrderActionIntent();
@@ -111,45 +115,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
   const MainActionIcon = mainAction?.icon || CheckCircle2;
 
   if(afterSalesOpen)return <AfterSalesOperationsPage role="platform" onBack={()=>setAfterSalesOpen(false)}/>;
-
-  return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
-      <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
-        <button onClick={selected ? queue.close : onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
-        <div className="text-center"><h1 className="text-[18px] font-extrabold text-slate-950">平台订单管理</h1><p className="text-[10px] text-slate-400">收款确认 · 生产 · 发货 · 售后</p></div>
-        <button onClick={()=>setAfterSalesOpen(true)} aria-label="平台售后" className="flex h-11 w-11 items-center justify-center rounded-full bg-cyan-50 text-cyan-700"><ShieldCheck size={17} /></button>
-      </header>
-
-      <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">
-        {!selected && (
-          <>
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {([['all','全部'],['pending_payment','待付款'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
-            </div>
-            <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索平台订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
-
-            {queue.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : queue.error ? (
-              <div role="alert" className="rounded-[22px] bg-white p-5 text-center ring-1 ring-rose-100"><p className="text-[12px] font-bold text-rose-700">{queue.error}</p><button onClick={()=>void queue.retry()} className="mt-3 h-11 rounded-[13px] bg-slate-950 px-5 text-[11px] font-extrabold text-white">重试</button></div>
-            ) : shownOrders.length === 0 ? (
-              <div className="rounded-[22px] bg-white py-16 text-center ring-1 ring-slate-100"><PackageCheck size={28} className="mx-auto mb-3 text-slate-300" /><p className="text-[13px] font-extrabold text-slate-700">当前没有匹配订单</p></div>
-            ) : (
-              <div className="space-y-3">
-                {shownOrders.map(order => (
-                  <button key={order.id} onClick={() => void openOrder(order.id)} className="min-h-11 w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
-                    <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.created_at)} · {order.item_count} 个商品 · {order.fulfillment_count} 个履约单</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
-                    <div className="mt-3 flex items-center justify-end"><strong className="text-[15px] text-slate-950">¥{Number(order.total).toLocaleString("zh-CN")}</strong></div>
-                  </button>
-                ))}
-                {queue.continuationError && <div role="alert" className="rounded-[14px] bg-rose-50 p-3 text-center text-[11px] font-bold text-rose-700">{queue.continuationError}<button onClick={()=>void queue.retryMore()} className="ml-2 underline">重试续页</button></div>}
-                {queue.hasMore && <button disabled={queue.loadingMore} onClick={()=>void queue.loadMore()} className="flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50">{queue.loadingMore && <Loader2 size={15} className="animate-spin" />}{queue.loadingMore ? "正在加载" : "加载更多"}</button>}
-              </div>
-            )}
-            {(queue.detailLoading || queue.detailError) && <p role={queue.detailError ? "alert" : "status"} aria-live="polite" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{queue.detailError || "正在读取完整订单详情"}</p>}
-          </>
-        )}
-
-        {selected && (
-          <>
+  const detailSections = selected ? <>
             <section className="rounded-[22px] bg-slate-950 p-4 text-white shadow-sm">
               <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold text-white/50">{selected.order_no}</p><h2 className="mt-1 text-[18px] font-extrabold">¥{Number(selected.total).toLocaleString("zh-CN")}</h2></div><span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-extrabold">{STATUS_LABELS[selected.status]}</span></div>
               <p className="mt-3 text-[10px] text-white/60">下单于 {formatDate(selected.created_at)} · 支付状态 {selected.payment_status}</p>
@@ -185,8 +151,81 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
             )}
 
             {!mainAction && <section className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[11px] leading-5 text-slate-600 ring-1 ring-slate-100"><Clock3 size={17} className="mt-0.5 text-slate-400" /><div><strong>订单已进入终态</strong><p className="mt-1">{selected.admin_note || "无需继续履约操作"}</p></div></section>}
+  </> : null;
+
+  if (layout === "console") {
+    const button = "inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40";
+    const list = <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="订单状态筛选" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
+          {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`h-8 rounded-md px-3 text-[13px] ${status === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex h-10 w-64 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3"><Search size={16} className="text-slate-400" aria-hidden="true" /><input aria-label="搜索平台订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" /></label>
+          <button type="button" className={button} onClick={() => setAfterSalesOpen(true)}><ShieldCheck size={16} aria-hidden="true" />平台售后</button>
+        </div>
+      </div>
+      <section aria-label="平台订单列表" aria-busy={queue.loading || queue.loadingMore} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {queue.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-16 text-[14px] text-slate-500"><Loader2 size={18} className="animate-spin" aria-hidden="true" />正在读取订单</div>
+          : queue.error ? <div role="alert" className="px-6 py-12 text-center"><p className="text-[14px] text-rose-700">{queue.error}</p><button type="button" onClick={() => void queue.retry()} className="mt-4 h-10 rounded-lg bg-slate-900 px-4 text-[14px] font-semibold text-white">重试</button></div>
+          : shownOrders.length === 0 ? <div className="px-6 py-16 text-center"><PackageCheck size={32} className="mx-auto mb-3 text-slate-300" aria-hidden="true" /><p className="text-[15px] font-semibold text-slate-700">当前没有匹配订单</p></div>
+          : <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-[14px]">
+            <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500"><tr><th scope="col" className="px-5 py-3">订单号</th><th scope="col" className="px-4 py-3">下单时间</th><th scope="col" className="px-4 py-3">商品 / 履约单</th><th scope="col" className="px-4 py-3 text-right">金额</th><th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">{shownOrders.map(order => <tr key={order.id} aria-selected={selected?.id === order.id} className={selected?.id === order.id ? "bg-slate-50" : "hover:bg-slate-50/60"}>
+              <td className="px-5 py-3 font-semibold text-slate-900">{order.order_no}</td><td className="px-4 py-3 text-slate-600">{formatDate(order.created_at)}</td>
+              <td className="px-4 py-3 text-slate-600">{order.item_count} 件 · {order.fulfillment_count} 个店铺</td>
+              <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(order.total).toLocaleString("zh-CN")}</td>
+              <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></td>
+              <td className="px-5 py-3 text-right"><button type="button" onClick={() => void openOrder(order.id)} className="h-8 rounded-md px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-100">{selected?.id === order.id ? "查看中" : "查看 / 处理"}</button></td>
+            </tr>)}</tbody></table></div>}
+        {!queue.loading && !queue.error && shownOrders.length > 0 && (queue.hasMore || queue.continuationError) && <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3">
+          {queue.continuationError ? <p role="alert" className="text-[13px] text-rose-700">{queue.continuationError}</p> : <span />}
+          <button type="button" disabled={queue.loadingMore} className={button} onClick={() => void (queue.continuationError ? queue.retryMore() : queue.loadMore())}>{queue.loadingMore && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}{queue.continuationError ? "重试续页" : queue.loadingMore ? "正在加载" : "加载更多"}</button>
+        </div>}
+      </section>
+    </>;
+    const pending = !selected && (queue.detailLoading || queue.detailError) ? <p role={queue.detailError ? "alert" : "status"} aria-live="polite" className={`rounded-xl border border-slate-200 bg-white px-5 py-6 text-[14px] ${queue.detailError ? "text-rose-700" : "text-slate-500"}`}>{queue.detailError || "正在读取完整订单详情"}</p> : null;
+    return <ManagementSplitView list={list} detail={detailSections || pending} detailKey={selected?.id || (pending ? "pending" : null)} detailTitle="订单详情" onCloseDetail={queue.close} notice={notice ? { kind: "status", message: notice } : null} />;
+  }
+
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
+      <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
+        <button onClick={selected ? queue.close : onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
+        <div className="text-center"><h1 className="text-[18px] font-extrabold text-slate-950">平台订单管理</h1><p className="text-[10px] text-slate-400">收款确认 · 生产 · 发货 · 售后</p></div>
+        <button onClick={()=>setAfterSalesOpen(true)} aria-label="平台售后" className="flex h-11 w-11 items-center justify-center rounded-full bg-cyan-50 text-cyan-700"><ShieldCheck size={17} /></button>
+      </header>
+
+      <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">
+        {!selected && (
+          <>
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
+            </div>
+            <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索平台订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
+
+            {queue.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : queue.error ? (
+              <div role="alert" className="rounded-[22px] bg-white p-5 text-center ring-1 ring-rose-100"><p className="text-[12px] font-bold text-rose-700">{queue.error}</p><button onClick={()=>void queue.retry()} className="mt-3 h-11 rounded-[13px] bg-slate-950 px-5 text-[11px] font-extrabold text-white">重试</button></div>
+            ) : shownOrders.length === 0 ? (
+              <div className="rounded-[22px] bg-white py-16 text-center ring-1 ring-slate-100"><PackageCheck size={28} className="mx-auto mb-3 text-slate-300" /><p className="text-[13px] font-extrabold text-slate-700">当前没有匹配订单</p></div>
+            ) : (
+              <div className="space-y-3">
+                {shownOrders.map(order => (
+                  <button key={order.id} onClick={() => void openOrder(order.id)} className="min-h-11 w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
+                    <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.created_at)} · {order.item_count} 个商品 · {order.fulfillment_count} 个履约单</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
+                    <div className="mt-3 flex items-center justify-end"><strong className="text-[15px] text-slate-950">¥{Number(order.total).toLocaleString("zh-CN")}</strong></div>
+                  </button>
+                ))}
+                {queue.continuationError && <div role="alert" className="rounded-[14px] bg-rose-50 p-3 text-center text-[11px] font-bold text-rose-700">{queue.continuationError}<button onClick={()=>void queue.retryMore()} className="ml-2 underline">重试续页</button></div>}
+                {queue.hasMore && <button disabled={queue.loadingMore} onClick={()=>void queue.loadMore()} className="flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50">{queue.loadingMore && <Loader2 size={15} className="animate-spin" />}{queue.loadingMore ? "正在加载" : "加载更多"}</button>}
+              </div>
+            )}
+            {(queue.detailLoading || queue.detailError) && <p role={queue.detailError ? "alert" : "status"} aria-live="polite" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{queue.detailError || "正在读取完整订单详情"}</p>}
           </>
         )}
+
+        {selected && detailSections}
 
         {notice && <p role="status" aria-live="polite" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
       </main>
