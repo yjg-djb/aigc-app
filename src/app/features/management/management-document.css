@@ -20,3 +20,8 @@ body.ido-management-document {
    Hide that header when it holds nothing else, otherwise hide only the back button. */
 .ido-management-console main > div > header:first-child:has(> button[aria-label^="返回"]):not(:has(button:not([aria-label^="返回"]))) { display: none; }
 .ido-management-console main > div > header:first-child > button[aria-label^="返回"]:first-child { display: none; }
+/* Desktop-built pages render a bare <section>: give it the console card, and keep form fields at a readable width. */
+.ido-management-console main > section:not([role="alert"]):not([aria-labelledby="management-overview-title"]) {
+  background: #fff; border: 1px solid rgb(226 232 240); border-radius: 12px; padding: 24px;
+}
+.ido-management-console main > section :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { max-width: 640px; }
