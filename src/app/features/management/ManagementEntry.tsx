@@ -97,8 +97,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "orders" && <MerchantOrders store={store} onBack={back} />}
           {section === "settlements" && <Settlements onBack={back} />}
         </> : scope === "platform" ? <>
-          {section === "stores" && <StoreReview onBack={back} />}
-          {section === "products" && <ProductReview onBack={back} onChanged={changed} />}
+          {section === "stores" && <StoreReview onBack={back} layout="console" />}
+          {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <PlatformOrders onBack={back} />}
           {section === "rights" && <PolicyEditor />}
           {section === "ai" && <AiTasks />}
