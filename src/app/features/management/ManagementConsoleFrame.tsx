@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import "./management-console.css";
 import {
   BadgeCheck, Banknote, Bot, Boxes, ClipboardCheck, FileSearch, Gauge, Headset, KeyRound, LogOut, Menu, MessageSquareWarning,
   Package, ReceiptText, ScrollText, Settings2, ShieldCheck, ShoppingBag, Sparkles, Store, UserCog, Users, Wand2, X,

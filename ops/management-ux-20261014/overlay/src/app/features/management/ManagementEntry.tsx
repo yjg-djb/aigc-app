@@ -1,0 +1,122 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useAuthSession } from "../auth/useAuthSession";
+import { requestMfa, signOut } from "../../services/identity";
+import { getMerchantStore } from "../merchant/api";
+import { getPlatformAccess } from "../admin/api";
+import type { MerchantStore } from "../merchant/types";
+import type { PlatformAccess } from "../admin/types";
+import { ManagementOverview } from "./ManagementOverview";
+import { managementPathDomain } from "../../services/identityConfiguration";
+import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
+import { ManagementPageBoundary } from "./ManagementPageBoundary";
+
+const ManagementAuthPage = lazy(() => import("./ManagementAuthPage").then(m => ({ default: m.ManagementAuthPage })));
+const ManagementConsoleFrame = lazy(() => import("./ManagementConsoleFrame").then(m => ({ default: m.ManagementConsoleFrame })));
+const StoreOnboarding = lazy(() => import("./StoreOnboarding").then(m => ({ default: m.StoreOnboarding })));
+
+const Products = lazy(() => import("../../components/StoreProductManagerPage").then(m => ({ default: m.StoreProductManagerPage })));
+const MerchantOrders = lazy(() => import("../../components/MerchantOrderManagementPage").then(m => ({ default: m.MerchantOrderManagementPage })));
+const Settlements = lazy(() => import("../after-sales/MerchantSettlementPage").then(m => ({ default: m.MerchantSettlementPage })));
+const StoreReview = lazy(() => import("../../components/PlatformStoreReviewPage").then(m => ({ default: m.PlatformStoreReviewPage })));
+const ProductReview = lazy(() => import("../../components/PlatformProductReviewPage").then(m => ({ default: m.PlatformProductReviewPage })));
+const PlatformOrders = lazy(() => import("../../components/PlatformOrderManagementPage").then(m => ({ default: m.PlatformOrderManagementPage })));
+const Governance = lazy(() => import("../admin/PlatformAdminCenterPage").then(m => ({ default: m.PlatformAdminCenterPage })));
+const PolicyEditor = lazy(() => import("./PolicyEditor").then(m => ({ default: m.PolicyEditor })));
+const AiTasks = lazy(() => import("./AiTaskList").then(m => ({ default: m.AiTaskList })));
+const Users = lazy(() => import("./UserManagement").then(m => ({ default: m.UserManagement })));
+const Accounts = lazy(() => import("./ManagementAccounts").then(m => ({ default: m.ManagementAccounts })));
+const Publications = lazy(() => import("./PublicationReview").then(m => ({ default: m.PublicationReview })));
+const ContentSafety = lazy(() => import("../content/ContentSafetyPanel").then(m => ({ default: m.ContentSafetyPanel })));
+const StoreProfile = lazy(() => import("./StoreProfile").then(m => ({ default: m.StoreProfile })));
+const Finance = lazy(() => import("./PlatformFinance").then(m => ({ default: m.PlatformFinance })));
+const ManualTasks = lazy(() => import("./AiManualTasks").then(m => ({ default: m.AiManualTasks })));
+const AiOperations = lazy(() => import("./AiOperationsSettings").then(m => ({ default: m.AiOperationsSettings })));
+const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
+
+export function ManagementEntry() {
+  const { session, ready } = useAuthSession({ cloudModeEnabled: true, presentationDemo: false });
+  const location = useLocation();
+  const scope = managementPathDomain(location.pathname);
+  if (!scope) return <main className="p-8"><h1>页面不存在</h1><a href="/manage/store">返回店铺登录</a></main>;
+  if (location.pathname === "/manage/platform/register") return <main className="management-auth"><section className="management-auth__panel mx-auto my-auto w-full max-w-md"><h1>平台账号仅限内部授权</h1><p className="management-auth__subtitle">请联系内部管理员开通账号。</p><a href="/manage/platform">返回平台登录</a></section></main>;
+  if (location.pathname === "/manage/store/register") return <Suspense fallback={<p role="status" className="p-8">正在加载注册页面…</p>}><ManagementAuthPage domain="store" registering /></Suspense>;
+  if (!ready) return <main className="management-auth"><p className="m-auto" role="status">正在验证登录状态…</p></main>;
+  if (!session) return <Suspense fallback={<p role="status" className="p-8">正在加载登录页面…</p>}><ManagementAuthPage domain={scope} /></Suspense>;
+  return <ManagementConsole key={`${session.user.id}:${session.assuranceLevel}:${scope}`} scope={scope} />;
+}
+function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
+  const [store, setStore] = useState<MerchantStore | null>(null);
+  const [onboarding, setOnboarding] = useState<StoreOnboardingState | null>(null);
+  const [access, setAccess] = useState<PlatformAccess | null>(null);
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const location = useLocation(), navigate = useNavigate();
+  const section = location.pathname.split("/")[3] || "overview", base = `/manage/${scope}`;
+  useEffect(() => {
+    let active = true;
+    const load = async () => { try {
+      if (scope === "store") {
+        const application = await getStoreOnboarding();
+        if (!application.authorized) { if (active) setOnboarding(application); return; }
+        const result = await getMerchantStore(); if (!result) throw new Error("当前账号没有可管理的营业店铺"); if (active) setStore(result);
+      }
+      else { const result = await getPlatformAccess(); if (active) setAccess(result); }
+      if (active) setReady(true);
+    } catch (e) { if (active) setError(e instanceof Error ? e.message : "权限验证失败"); } };
+    void load(); return () => { active = false; };
+  }, [scope, revision]);
+  const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+    ["overview", "平台看板"],
+    ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
+    ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
+    ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "评论 · 举报 · 申诉"]] : []),
+    ...(permitted("platform.after_sales.read") ? [["after-sales", "售后处理与争议"]] : []),
+    ...(permitted("platform.merchant.read") ? [["stores", "店铺审核与管理"]] : []),
+    ...(permitted("platform.catalog.read") ? [["products", "商品审核"]] : []),
+    ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
+    ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
+    ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-tasks", "AI 人工处理"]] : []),
+    ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
+    ["governance", "规则 · 任务 · 审计"],
+  ];
+  const back = () => navigate(base);
+  const reload = () => { setReady(false); setError(""); setStore(null); setOnboarding(null); setAccess(null); setRevision(value => value + 1); };
+  const changed = async () => { reload(); };
+  const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
+  const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
+  if (!error && !onboarding && ready) return <Suspense fallback={<p role="status" className="p-8">正在加载管理控制台…</p>}><ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
+    note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
+    <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
+        {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
+          {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
+          {section === "after-sales" && <AfterSales role="merchant" onBack={back} />}
+          {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
+          {section === "orders" && <MerchantOrders store={store} onBack={back} layout="console" />}
+          {section === "settlements" && <Settlements onBack={back} />}
+        </> : scope === "platform" ? <>
+          {section === "stores" && <StoreReview onBack={back} layout="console" />}
+          {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
+          {section === "orders" && <PlatformOrders onBack={back} layout="console" />}
+          {section === "rights" && <PolicyEditor />}
+          {section === "ai" && <AiTasks />}
+          {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
+          {section === "ai-operations" && <AiOperations canManage={permitted("platform.ai.manage")} />}
+          {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} />}
+          {section === "users" && <Users canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
+          {section === "store-accounts" && <Accounts key="store" domain="store" canManage={permitted("platform.roles.manage")} />}
+          {section === "platform-accounts" && <Accounts key="platform" domain="platform" canManage={permitted("platform.roles.manage")} />}
+          {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
+          {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
+          {section === "after-sales" && <AfterSales role="platform" onBack={back} />}
+          {section === "governance" && <Governance onBack={back} />}
+        </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}
+      </Suspense></ManagementPageBoundary>
+  </ManagementConsoleFrame></Suspense>;
+  return <div className="min-h-screen bg-slate-50 text-slate-900">
+    <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
+    {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>重新登录并验证</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : null}
+  </div>;
+}

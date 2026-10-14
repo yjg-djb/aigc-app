@@ -24,3 +24,4 @@ ops/product-video/delivery/*.json text eol=lf
 ops/studio-presets/*.py text eol=lf
 ops/studio-presets/*.mjs text eol=lf
 ops/studio-presets/*.json text eol=lf
+ops/management-ux-20261014/overlay/** -text

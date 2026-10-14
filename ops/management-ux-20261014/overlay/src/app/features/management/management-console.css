@@ -1,0 +1,22 @@
+/* Loaded with the console frame chunk, outside the entry stylesheet budget. Scoped to .ido-management-console. */
+
+/* Console type scale: many management sub-panels were built for the phone shell (9–12px text,
+   extra-bold weights, 20–22px radii). Inside the desktop console only, lift them to readable sizes. */
+.ido-management-console .text-\[9px\] { font-size: 11px; line-height: 1.5; }
+.ido-management-console .text-\[10px\] { font-size: 12px; line-height: 1.55; }
+.ido-management-console .text-\[11px\] { font-size: 13px; line-height: 1.55; }
+.ido-management-console .text-\[12px\] { font-size: 13px; }
+.ido-management-console .font-extrabold { font-weight: 600; }
+.ido-management-console :is(.rounded-\[18px\], .rounded-\[20px\], .rounded-\[22px\], .rounded-\[24px\]) { border-radius: 12px; }
+.ido-management-console :is(.rounded-\[13px\], .rounded-\[14px\], .rounded-\[15px\]) { border-radius: 8px; }
+/* Phone pages reserve a status-bar gap above their own header; the console has its own title bar. */
+.ido-management-console .pt-11 { padding-top: 0.5rem; }
+/* Phone pages open with their own back button + title; the console's title bar and sidebar replace both.
+   Hide that header when it holds nothing else, otherwise hide only the back button. */
+.ido-management-console main > div > header:first-child:has(> button[aria-label^="返回"]):not(:has(button:not([aria-label^="返回"]))) { display: none; }
+.ido-management-console main > div > header:first-child > button[aria-label^="返回"]:first-child { display: none; }
+/* Desktop-built pages render a bare <section>: give it the console card, and keep form fields at a readable width. */
+.ido-management-console main > section:not([role="alert"]):not([aria-labelledby="management-overview-title"]) {
+  background: #fff; border: 1px solid rgb(226 232 240); border-radius: 12px; padding: 24px;
+}
+.ido-management-console main > section :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { max-width: 640px; }

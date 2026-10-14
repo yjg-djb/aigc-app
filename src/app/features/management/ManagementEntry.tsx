@@ -10,9 +10,9 @@ import { ManagementOverview } from "./ManagementOverview";
 import { managementPathDomain } from "../../services/identityConfiguration";
 import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
 import { ManagementPageBoundary } from "./ManagementPageBoundary";
-import { ManagementConsoleFrame } from "./ManagementConsoleFrame";
 
 const ManagementAuthPage = lazy(() => import("./ManagementAuthPage").then(m => ({ default: m.ManagementAuthPage })));
+const ManagementConsoleFrame = lazy(() => import("./ManagementConsoleFrame").then(m => ({ default: m.ManagementConsoleFrame })));
 const StoreOnboarding = lazy(() => import("./StoreOnboarding").then(m => ({ default: m.StoreOnboarding })));
 
 const Products = lazy(() => import("../../components/StoreProductManagerPage").then(m => ({ default: m.StoreProductManagerPage })));
@@ -87,7 +87,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const changed = async () => { reload(); };
   const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
-  if (!error && !onboarding && ready) return <ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
+  if (!error && !onboarding && ready) return <Suspense fallback={<p role="status" className="p-8">正在加载管理控制台…</p>}><ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
     note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
@@ -114,7 +114,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "governance" && <Governance onBack={back} />}
         </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}
       </Suspense></ManagementPageBoundary>
-  </ManagementConsoleFrame>;
+  </ManagementConsoleFrame></Suspense>;
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
     {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>重新登录并验证</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : null}
