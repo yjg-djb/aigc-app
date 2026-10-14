@@ -1,0 +1,32 @@
+{
+  "evidence": "User supplied systemd show and progress.log screenshots, plus independent anonymous public checks by Claude",
+  "observedDate": "2026-10-14",
+  "timezone": "Asia/Shanghai",
+  "host": "ido-staging-app-01",
+  "unit": "ido-management-link-switch-db40514c5d1e.service",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+  "result": {
+    "status": "management-link-service-live", "admissionOpen": true, "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "db40514c5d1e4871d4f40fd9dbe823877b1864b6", "sourceCommit": "4ca24918aba95fd06560fec5e0699993e0d5bfbf",
+    "fixCommit": "1168002c7827505f98590eef729b7199be14e378",
+    "image": "sha256:d08d0d6401f7a6c38c9854283fda89d1460b4a5910f0253d43054d0e8c7fd6ea",
+    "servedWebManifestSha256": "bb18c9ac479c220974f4e6d7fba2674c62295a47771e1b02433c5117662fabe2",
+    "managementDomainFixLive": true, "recommendationVersion": "rules-v1",
+    "retentionTimer": "ido-management-link-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false
+  },
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/management-link-20261014-v1", "manifestSha256": "28810f5fdadeb0b7f18d9e54347e4e89bde9fefc0549ef716d8310c415f52ab2", "templateSha256": "648dccb8e7c083176ba8fd57853542a04d14871bd5ab116c5d394eb375fec2cb"},
+  "independentPublicChecks": {
+    "readiness": "ok/ready, commerce-checkout-v2, schema 0138 compatible",
+    "productCategoriesNoScope": 200,
+    "productCategoriesStoreScope": "401 AUTHENTICATION_REQUIRED (was 403 MANAGEMENT_ACCOUNT_DENIED)",
+    "productWritePlatformScope": "403 MANAGEMENT_ACCOUNT_DENIED",
+    "productWriteAnonymous": 401,
+    "recommendationStrategy": "rules-v1",
+    "managementWebEntry": "assets/management-ByYHoRbU.js",
+    "realms": {"ido-store": 200, "ido-platform": 200, "consumer": 200}
+  },
+  "notVerified": ["authenticated store product creation", "platform review with a real account", "APP visibility on device", "order/after-sale flow", "real payment"],
+  "toleratedExpiredUnpayablePayments": "one Alipay payment from 2026-10-12 (order cancelled, time_expire passed); counted, not modified"
+}
