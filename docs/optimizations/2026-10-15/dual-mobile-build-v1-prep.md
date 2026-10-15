@@ -1,6 +1,13 @@
 # build 23（iOS）+ 首个安卓支付宝内测包：准备记录
 
-状态：源码已封存，**未构建、未上传**。两个平台各需用户对该次构建的单独批准；每个平台最多一个云构建任务，失败不自动重试。
+状态：用户 2026-10-15 批准构建（"你直接帮我构建吧"），两个云构建任务已创建，**结果待确认**；每个平台只此一个任务，失败不自动重试。
+
+| 平台 | EAS 构建 ID | 版本 | 创建时间（UTC） |
+| --- | --- | --- | --- |
+| iOS | ccebf44a-4cc9-4b28-ad78-e8d1e41104e6 | buildNumber 23 | 2026-10-15T04:26:07Z |
+| 安卓 | 467a3356-b91b-45f2-9a33-4a68cf4b0b6a | versionCode 15 | 2026-10-15T04:26:54Z |
+
+首次执行在创建任务前失败：执行环境的 PATH 中没有 node，EAS 调用 `expo config` 退出 1；没有尝试记录、没有创建任务。把固定的 Node 24.19.0 放进 PATH 后执行成功。两端的"Failed to upload fingerprint … EAS_CANDIDATE_UPLOAD_TYPE_DENIED"是上传保护按设计拒绝了可选的指纹附件，源码包已上传，与以往安卓构建相同。
 
 ## 内容
 
@@ -32,9 +39,9 @@ check-mobile-guardrails（仅警告）、check-config、APP 脚本测试 980/980
 
 ## 获批后执行（每个平台一次）
 
-在干净环境中运行（launcher 拒绝 NODE_/EXPO_/EAS_ 等覆盖变量，包括本机的 NODE_USE_SYSTEM_CA）：
+在干净环境中运行（launcher 拒绝 NODE_/EXPO_/EAS_ 等覆盖变量，包括本机的 NODE_USE_SYSTEM_CA；PATH 必须首先包含固定的 Node 目录，EAS 通过 PATH 中的 node 运行 expo config）：
 
-    env -i SystemRoot="$SYSTEMROOT" WINDIR="$WINDIR" PATH="$PATH" USERPROFILE="$USERPROFILE" APPDATA="$APPDATA" LOCALAPPDATA="$LOCALAPPDATA" HOME="$HOME" TEMP="$TEMP" TMP="$TMP" C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe scripts/eas-dual-mobile-build-20261015-v1.cjs --execute ios
+    env -i SystemRoot="$SYSTEMROOT" WINDIR="$WINDIR" PATH="/c/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH" USERPROFILE="$USERPROFILE" APPDATA="$APPDATA" LOCALAPPDATA="$LOCALAPPDATA" HOME="$HOME" TEMP="$TEMP" TMP="$TMP" C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe scripts/eas-dual-mobile-build-20261015-v1.cjs --execute ios
     env -i ...（同上）... scripts/eas-dual-mobile-build-20261015-v1.cjs --execute android
 
 回执写入 .tmp/dual-mobile-build-20261015-v1/<platform>-receipt.json。
