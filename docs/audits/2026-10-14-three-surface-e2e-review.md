@@ -131,3 +131,14 @@
 - **新发现**：
   - `apps/mobile/scripts/video-main-candidate.test.mjs` 自 ADR-0009 起失败：Android 视频配置被只支持 iOS 的素材准入拒绝。下次构建 Android 视频包前要先处理。
   - `ops/mainline-release-20261014/__pycache__` 被误提交进仓库。
+
+### 进展更新（2026-10-15）
+
+- **build 23**：按用户指示暂不构建，源码保持封存（`5f34e0b0e`），等待后续指示。素材准入 2026-10-19T03:56:06Z 到期的限制不变。
+- **测试欠账**（`1e4110627`）：
+  - tests/unit 中报告列出的失败已处理：3 处过时断言，11 个 node:test 文件改由 `node --test` 运行（其中 7 个原先两边都没登记），2 个服务端测试改用 node 环境，审计脚本的容器路径在测试中映射到仓库，bootstrap 冷导入超时放宽到 30 秒；
+  - 剩余：`eas-android-candidate-build` 依赖已删除的 Codex 工作区封存源码；在 Windows 上直接 `vitest run` 时，spikes 和 tests/ops 下的 node:test 文件、以及经存储层读取 `.sql` 的 PostgreSQL 集成测试仍会失败。
+- **首屏 CSS**：管理端实测 184091 / 184320 字节，余量 229 字节。
+  - 把 Tailwind 扫描限制到 `.tsx` 只少两个类（209 字节），不采用；
+  - 真正腾出余量需要更多 CSS 按需加载或调整预算，需单独决定。
+- **新发现**：默认 `vite build`（`index.html` 入口）的入口 JS gzip 为 112197 字节，超出 105 KiB 预算，`pnpm verify` 会失败。管理端发布走 `management.html`，不受影响。
