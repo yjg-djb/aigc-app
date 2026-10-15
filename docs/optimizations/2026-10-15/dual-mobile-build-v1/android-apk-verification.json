@@ -1,0 +1,19 @@
+{
+  "evidence": "Claude downloaded the EAS artifact with user consent (2026-10-15) and inspected it offline; the APK is not committed",
+  "build": "467a3356-b91b-45f2-9a33-4a68cf4b0b6a",
+  "artifact": {"bytes": 82385174, "sha256": "7d10ad26a1cbaaf99d43b049b1962adddb6d3a31985917cb5c21d4ae8d127405"},
+  "signing": {
+    "scheme": "APK Signature Scheme v2 (no v1, no v3)",
+    "certificateMd5": "b901cf5f631dfe2c1b8b8c34a5046273",
+    "certificateSha256": "53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba",
+    "matchesAlipayOpenPlatformAndroidSignature": true,
+    "matchesPinnedEasKeystore": true
+  },
+  "package": "com.fcztcx.mobile",
+  "candidateMarkers": {"CANDIDATE_ID": "alipay-android-internal-20261015-v1", "ENVIRONMENT": "staging", "EXPIRES_AT": "2026-10-22T03:21:08.000Z", "PRODUCTION_ELIGIBLE": "present"},
+  "compiled": {"IdoAlipayModule": true, "AlipayPayTask": true},
+  "permissions": ["ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "DUMP", "INTERNET", "READ_EXTERNAL_STORAGE (maxSdk 32)", "SYSTEM_ALERT_WINDOW", "USE_BIOMETRIC", "USE_FINGERPRINT", "VIBRATE", "WAKE_LOCK", "WRITE_EXTERNAL_STORAGE (maxSdk 32)"],
+  "cameraOrMicrophonePermission": false,
+  "privacyReviewBeforeApproval": ["DUMP and SYSTEM_ALERT_WINDOW are inherited from dependencies/template and unused by the App; review blocking them", "ACCESS_NETWORK_STATE and ACCESS_WIFI_STATE come from the Alipay SDK and must be disclosed", "USE_BIOMETRIC/USE_FINGERPRINT come from expo-secure-store"],
+  "notVerified": ["installation and behaviour on a real device"]
+}
