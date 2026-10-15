@@ -1,0 +1,19 @@
+# 清理 mainline v1 失败尝试留下的两样无用内容。需要你另行同意后才执行；建议在网页发布切换完成之后再执行。
+# 只删除：v1 已停用的保留定时器（2 个单元文件）和从未上线的 v1 运行目录（约 4.7M）。
+# 保留：v1 部署记录文件夹（含那次的加密备份和过程记录）、/var/tmp 构建回执、所有镜像、当前和回滚用的运行目录。
+# 先检查：定时器必须是停用且未运行；任何 systemd 配置都不能再引用 v1 运行目录。任一检查不通过就停止，什么都不删。
+sudo -n bash -euo pipefail -c '
+ID=34bcd68236c945dcaa6c181b1d505867
+UNIT=ido-mainline-retention-$ID
+DIR=/srv/ido-mobile-candidate-v1/mainline-20261014-v1
+[ "$(hostname -s)" = ido-staging-app-01 ] || { echo "STOP: wrong host"; exit 1; }
+[ "$(systemctl show $UNIT.timer --property=UnitFileState --value)" = disabled ] || { echo "STOP: v1 timer not disabled"; exit 1; }
+[ "$(systemctl show $UNIT.timer --property=ActiveState --value)" = inactive ] || { echo "STOP: v1 timer active"; exit 1; }
+[ "$(systemctl show $UNIT.service --property=ActiveState --value)" = inactive ] || { echo "STOP: v1 service active"; exit 1; }
+if grep -rqsF "$DIR" /etc/systemd/system /run/systemd/system; then echo "STOP: v1 runtime still referenced"; exit 1; fi
+[ -d "$DIR" ] && [ ! -L "$DIR" ] || { echo "STOP: v1 runtime directory changed"; exit 1; }
+rm -f /etc/systemd/system/$UNIT.timer /etc/systemd/system/$UNIT.service
+systemctl daemon-reload
+rm -rf --one-file-system "$DIR"
+echo "== 结果"; systemctl list-unit-files "ido-mainline*" --no-legend --no-pager; ls -ld /srv/ido-mobile-candidate-v1/mainline*
+'
