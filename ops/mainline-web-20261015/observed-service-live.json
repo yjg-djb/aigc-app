@@ -1,0 +1,23 @@
+{
+  "evidence": "User supplied systemd show and progress.log screenshots 2026-10-15, plus independent anonymous public checks by Claude",
+  "observedDate": "2026-10-15",
+  "host": "ido-staging-app-01",
+  "preflight": {"unit": "ido-mainline-web-switch-preflight-0f1e497577b9.service", "status": "mainline-web-preflight-passed", "runtimeManifestSha256": "92776750e7c1b2cf47b682e815aa0bf2b065d565cb2660259e46be51247702c8", "stagedFiles": 101, "filesWritten": 0, "databaseWrites": 0},
+  "switch": {"unit": "ido-mainline-web-switch-0f1e497577b9.service", "systemd": {"Result": "success", "ExecMainStatus": 0}, "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"]},
+  "result": {
+    "status": "mainline-web-service-live", "admissionOpen": true, "checkoutContract": "commerce-checkout-v2",
+    "controllerCommit": "0f1e497577b99a1b7182d13d392b3cfe12b2707e", "webSourceCommit": "3299c4329b7a3e72c3bf9fb264ef4a86ae27422f",
+    "image": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35", "imageChanged": false,
+    "servedWebManifestSha256": "5bf6674e47cf969d992eb1918ef1b8ed3112dca41defb4c7995faecc98e02390",
+    "previousServedWebManifestSha256": "3d3143ebaa43cb68251a34f2f3356128e28006dfea80cc86e5e66050a302f30e",
+    "mainlineLive": true, "receiptRouteLive": true, "managementDomainFixLive": true, "recommendationVersion": "rules-v1",
+    "retentionTimer": "ido-mainline-web-retention-34bcd68236c945dcaa6c181b1d505867.timer", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false
+  },
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/mainline-web-20261015-v1", "manifestSha256": "92776750e7c1b2cf47b682e815aa0bf2b065d565cb2660259e46be51247702c8", "templateSha256": "f004cbc855076cdd4ec35f7379a946fab72e182ca59587e6381f6b31b8c4162b"},
+  "rollbackRuntime": "/srv/ido-mobile-candidate-v1/mainline-20261014-v2",
+  "independentPublicChecks": {
+    "managementEntry": "/manage/ references assets/management-FLJQOQ5P.js and management-BcgMsccX.css; the served entry is byte-identical to the local build of 3299c4329",
+    "readiness": 200
+  },
+  "notVerified": ["an actual product image upload from a phone photo through the store console"]
+}
