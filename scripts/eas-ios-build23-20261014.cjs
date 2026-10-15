@@ -38,6 +38,9 @@ module.exports = { checkCandidateContext, candidateEnvironment, fixed };
 
 if (require.main === module) {
   try {
+    // Superseded 2026-10-15 by scripts/eas-dual-mobile-build-20261015-v1.cjs (ADR-0011 source); this sealed iOS-only
+    // input must never be built.
+    check(false, "BUILD23_SUPERSEDED_BY_DUAL_20261015");
     const mode = process.argv[2];
     check(["--check", "--execute"].includes(mode) && process.argv.length === 3, "BUILD23_EXPLICIT_MODE_REQUIRED");
     check(process.execArgv.length === 0 && !Object.keys(process.env).some(key => /^(NODE_|EXPO_|EAS_|MOBILE_|IDO_|APPLE_|ASC_|FASTLANE_|SPACESHIP_|npm_|pnpm_|DEBUG$)/i.test(key)), "BUILD23_PROCESS_OVERRIDE");
