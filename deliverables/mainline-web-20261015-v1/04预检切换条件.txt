@@ -1,0 +1,32 @@
+# 上传 mainline-web-switch-20261015-v1.py.gz 到 /home/ecs-user/。本段只执行一次。
+# 只读预检：核对线上镜像、构建回执、运行目录、进度锁和上一次（mainline v2）切换记录；不写文件、不停服务、不改数据库。
+sudo -n python3 -I -B - <<'IDO_MAINLINE_SWITCH'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/mainline-web-switch-20261015-v1.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!=499134:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(499135)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='2d9faf0eeda9bda6fa7da74afc9d5d9d99807a0ec666c2732c8dc05f07509444':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='85b4f84b13c5e43d64c69864080162f99a84c8f78ee4639dd923cbfc7a629fd9':raise SystemExit('STOP: source changed')
+compile(raw,'mainline-web-switch.py','exec')
+os.umask(0o077)
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for parent in [Path('/'),Path('/var'),Path('/var/lib'),private]:
+    meta=parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid!=0 or meta.st_mode&0o022:raise SystemExit('STOP: private directory changed')
+folder=private/'ido-mainline-web-switch-preflight-0f1e497577b9';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-mainline-web-switch-preflight-0f1e497577b9','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'preflight-mainline-web'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='mainline-web-preflight-launched',unit='ido-mainline-web-switch-preflight-0f1e497577b9',log=str(folder/'progress.log'))))
+IDO_MAINLINE_SWITCH
