@@ -15,7 +15,7 @@
     "start": "expo start --dev-client",
     "check:config": "node scripts/check-config.mjs",
     "test:contracts": "node --test scripts/mobile-contracts.test.mjs",
-    "test:alipay-main-candidate": "node --test scripts/alipay-main-candidate.test.mjs scripts/alipay-main-adapter.test.mjs",
+    "test:alipay-main-candidate": "node --test scripts/alipay-main-candidate.test.mjs scripts/alipay-main-adapter.test.mjs scripts/alipay-android-candidate.test.mjs",
     "typecheck": "tsc --noEmit",
     "verify:protected-deep-link": "node scripts/verify-protected-deep-link.mjs",
     "verify:app-staging": "node scripts/verify-app-staging.mjs",

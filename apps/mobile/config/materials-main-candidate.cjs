@@ -2,12 +2,12 @@ const candidate=require("./materials-main-candidate.json");
 const versions={"expo-image-picker":"57.0.7","expo-file-system":"57.0.1","expo-image-loader":"57.0.1"};
 const deny=()=>{throw Error("MATERIALS_INTERNAL_CANDIDATE_DENIED");};
 function assertMaterialsCandidate(value=candidate,now=Date.now()){
-  if(value.id!=="creation-materials-ios-internal-20261012-v1"||value.status!=="accepted-internal-candidate-only"
+  if(value.id!=="creation-materials-internal-20261015-v1"||value.status!=="accepted-internal-candidate-only"
     ||value.productionEligible!==false||value.buildAuthorized!==false||value.camera!==false||value.microphone!==false||value.backgroundUpload!==false
-    ||value.acceptedAt!=="2026-10-12T03:56:06.000Z"||value.expiresAt!=="2026-10-19T03:56:06.000Z"
+    ||value.acceptedAt!=="2026-10-15T03:21:08.000Z"||value.expiresAt!=="2026-10-22T03:21:08.000Z"
     ||!Number.isFinite(now)||now<Date.parse(value.acceptedAt)||now>=Date.parse(value.expiresAt)
     ||value.apiBaseUrl!=="https://staging.fcztcx.com/mobile-candidate/app-api"
-    ||JSON.stringify(value.platforms)!=='["ios"]'||JSON.stringify(value.profiles)!=='["development","internal-release"]'
+    ||JSON.stringify(value.platforms)!=='["ios","android"]'||JSON.stringify(value.profiles)!=='["development","internal-release","internal-video-android"]'||value.adr!=='docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md'
     ||value.packages.length!==3||new Set(value.packages.map(p=>p.name)).size!==3||value.packages.some(p=>versions[p.name]!==p.version))deny();
   return value;
 }

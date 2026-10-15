@@ -74,6 +74,30 @@ assert.deepEqual(internalRelease.env, {
   EAS_BUILD_PROFILE: "internal-release",
   EAS_BUILD_PLATFORM: "ios",
 });
+const internalAndroid = eas.build["internal-video-android"];
+assert.equal(internalAndroid.developmentClient, false);
+assert.equal(internalAndroid.distribution, "internal");
+assert.equal(internalAndroid.android.buildType, "apk");
+assert.deepEqual(internalAndroid.env, {
+  ...base,
+  MOBILE_ENV: "staging",
+  MOBILE_DEVELOPMENT_CLIENT: "false",
+  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
+  EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
+  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  IDO_ALIPAY_ANDROID_CANDIDATE: "alipay-android-internal-20261015-v1",
+  EAS_BUILD_PROFILE: "internal-video-android",
+  EAS_BUILD_PLATFORM: "android",
+});
+// The Android candidate builds an Android-only config with its own plugin; it never combines with the iOS candidate.
+const androidConfig = createConfig(internalAndroid.env);
+assert.deepEqual(androidConfig.platforms, ["android"]);
+assert.equal(androidConfig.scheme, "fcztcx");
+assert.equal(androidConfig.plugins.includes("./plugins/withAlipayAndroidCandidate.cjs"), true);
+assert.equal(androidConfig.plugins.includes("./plugins/withAlipayMainCandidate.cjs"), false);
+assert.deepEqual(androidConfig.extra.alipayAndroidCandidate, { id: "alipay-android-internal-20261015-v1", productionEligible: false, expiresAt: "2026-10-22T03:21:08.000Z" });
+assert.throws(() => createConfig({ ...internalAndroid.env, IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261014-v1" }), /ALIPAY_(MAIN_|ANDROID_)?CANDIDATE_DENIED/);
+assert.throws(() => createConfig({ ...internalAndroid.env, EAS_BUILD_PLATFORM: "ios" }), /CANDIDATE_DENIED/);
 
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");
 for (const excluded of ["spikes/", "node_modules/", ".pnpm-store/", ".local-tools/"]) {

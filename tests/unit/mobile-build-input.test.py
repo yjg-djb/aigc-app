@@ -62,6 +62,13 @@ class BuildInputTest(unittest.TestCase):
         # Use committed build configuration, never mutable checkout bytes or credentials.
         for name in KIT.REQUIRED:
             data = subprocess.check_output(["git", "show", "456b878a3f924ed148e0527ecf7537b43efbb750:apps/mobile/" + name], cwd=ROOT)
+            if name == "eas.json":
+                # The pinned fixture predates the Android internal profile; add it exactly as the main App declares it.
+                eas = json.loads(data)
+                android = json.loads(json.dumps(eas["build"]["internal-release"]))
+                android["env"].update({"EAS_BUILD_PROFILE": "internal-video-android", "EAS_BUILD_PLATFORM": "android"})
+                eas["build"]["internal-video-android"] = android
+                data = json.dumps(eas, indent=2).encode()
             (mobile / name).write_bytes(data if name != "App.tsx" else b"export default function App() { return null; }\r\n")
         for name, data in {"assets/icon.png": b"asset", "src/main.ts": b"export const app = true;\r\n",
                            "plugins/withOwned.cjs": b"module.exports = config => config;",
@@ -229,6 +236,42 @@ class BuildInputTest(unittest.TestCase):
         candidate["productionEligible"] = False
         env["EXTRA_OVERRIDE"] = "not-allowed"
         with self.assertRaisesRegex(ValueError, "unexpected profile environment"):
+            KIT.validate_project(input_files())
+
+    def test_alipay_android_candidate_is_exact_android_internal_profile_only(self):
+        _, files = KIT.verify_bytes(self.data, self.result["sha256"])
+        candidate = {"id": "alipay-android-internal-20261015-v1", "status": "accepted-internal-candidate-only",
+                     "productionEligible": False, "applicationId": "com.fcztcx.mobile", "platform": "android",
+                     "environment": "staging", "profile": "internal-video-android", "distribution": "internal"}
+        eas = json.loads(files["eas.json"][0])
+        env = eas["build"]["internal-video-android"]["env"]
+        env["IDO_ALIPAY_ANDROID_CANDIDATE"] = candidate["id"]
+
+        def input_files():
+            return {**files, "eas.json": (json.dumps(eas).encode(), 0o100644),
+                    "config/alipay-android-candidate.json": (json.dumps(candidate).encode(), 0o100644)}
+
+        KIT.validate_project(input_files())
+        env["IDO_ALIPAY_ANDROID_CANDIDATE"] = "different"
+        with self.assertRaisesRegex(ValueError, "Android candidate profile"):
+            KIT.validate_project(input_files())
+        env["IDO_ALIPAY_ANDROID_CANDIDATE"] = candidate["id"]
+        env["EAS_BUILD_PLATFORM"] = "ios"
+        with self.assertRaisesRegex(ValueError, "Android internal profile"):
+            KIT.validate_project(input_files())
+        env["EAS_BUILD_PLATFORM"] = "android"
+        env["IDO_ALIPAY_MAIN_CANDIDATE"] = "alipay-ios-internal-20261014-v1"  # Never both candidates in one build.
+        with self.assertRaisesRegex(ValueError, "internal candidate profile|Android internal profile"):
+            KIT.validate_project(input_files())
+        del env["IDO_ALIPAY_MAIN_CANDIDATE"]
+        for key, bad in (("productionEligible", True), ("platform", "ios"), ("profile", "internal-release")):
+            old = candidate[key]; candidate[key] = bad
+            with self.assertRaisesRegex(ValueError, "unaccepted Alipay Android"):
+                KIT.validate_project(input_files())
+            candidate[key] = old
+        ios = eas["build"]["internal-release"]["env"]
+        ios["IDO_ALIPAY_ANDROID_CANDIDATE"] = candidate["id"]  # Not admitted on the iOS profile.
+        with self.assertRaisesRegex(ValueError, "Android candidate profile"):
             KIT.validate_project(input_files())
 
 

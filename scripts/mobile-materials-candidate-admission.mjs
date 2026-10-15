@@ -8,13 +8,13 @@ export const materialsCandidateFiles=["app.config.mjs","package.json","pnpm-lock
 export async function admittedMaterialsInternalSource(root,mobileRoot,entry,now=Date.now()){
   const e=entry.internalCandidateException,versions={"expo-image-picker":"57.0.7","expo-file-system":"57.0.1","expo-image-loader":"57.0.1"};
   if(entry.status!=="spike-required"||!(entry.id==="camera-gallery-upload"||Object.hasOwn(versions,entry.name)&&versions[entry.name]===entry.candidateSpec)
-    ||e?.id!=="creation-materials-ios-internal-20261012-v1"||e.productionEligible!==false
-    ||e.acceptedAt!=="2026-10-12T03:56:06.000Z"||e.expiresAt!=="2026-10-19T03:56:06.000Z"
+    ||e?.id!=="creation-materials-internal-20261015-v1"||e.productionEligible!==false
+    ||e.acceptedAt!=="2026-10-15T03:21:08.000Z"||e.expiresAt!=="2026-10-22T03:21:08.000Z"
     ||e.manifest!=="config/materials-main-candidate.json"||e.sourceAudit!=="config/materials-main-source-audit.json"
-    ||e.adr!=="docs/adr/ADR-0009-最新素材源码iOS内部候选.md")return false;
+    ||e.adr!=="docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md")return false;
   try{
     const adr=await readFile(path.join(root,e.adr),"utf8");
-    if(!adr.includes("状态：Accepted，仅当前源码 iOS 内部素材候选")||!adr.includes("用户同意建立新候选，并授权一个 iOS 内部构建"))return false;
+    if(!adr.includes("状态：Accepted，仅安卓与 iOS 内部候选（测试环境）")||!adr.includes("你先开始做吧，我允许你下载支付宝安卓SDK"))return false;
     const manifest=JSON.parse(await readFile(path.join(mobileRoot,e.manifest),"utf8"));
     createRequire(import.meta.url)(path.join(mobileRoot,"config/materials-main-candidate.cjs")).assertMaterialsCandidate(manifest,now);
     const pkg=JSON.parse(await readFile(path.join(mobileRoot,"package.json"),"utf8"));

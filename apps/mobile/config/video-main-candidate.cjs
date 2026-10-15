@@ -1,8 +1,8 @@
 const manifest = require('./video-main-candidate.json');
 const candidate = Object.freeze({ ...manifest });
-const ID = 'feed-video-internal-20261014-v1';
-const ACCEPTED = '2026-10-14T14:46:12.000Z';
-const EXPIRES = '2026-10-21T14:46:12.000Z';
+const ID = 'feed-video-internal-20261015-v1';
+const ACCEPTED = '2026-10-15T03:21:08.000Z';
+const EXPIRES = '2026-10-22T03:21:08.000Z';
 const fail = () => { throw new Error('VIDEO_INTERNAL_CANDIDATE_DENIED'); };
 
 function assertVideoCandidate(value = candidate, now = Date.now()) {
@@ -19,7 +19,7 @@ function assertVideoCandidate(value = candidate, now = Date.now()) {
     || value.baseline?.expo !== '57.0.10' || value.baseline?.['react-native'] !== '0.86.2' || value.baseline?.react !== '19.2.3'
     || value.bundleId !== 'com.fcztcx.mobile' || value.androidPackage !== 'com.fcztcx.mobile'
     || value.apiBaseUrl !== 'https://staging.fcztcx.com/mobile-candidate/app-api'
-    || value.adr !== 'docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md') fail();
+    || value.adr !== 'docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md') fail();
   return value;
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -90,6 +90,23 @@ describe("mobile guardrails CLI isolates registered spikes", () => {
     const repo = fixture({ ownedModulePath: "modules/navigation", status: "approved" });
     repo.source("modules/navigation/index.ts", "export const navigation = true;");
     expect(repo.run().code).toBe(0);
+  });
+
+  it("rejects a local native module directory that no capability owns, even native-only files", () => {
+    const repo = fixture({ ownedModulePath: "modules/navigation", status: "approved" });
+    repo.source("modules/navigation/index.ts", "export const navigation = true;");
+    repo.source("modules/payment-bypass/android/src/main/java/Bypass.kt", "package bypass");
+    expect(repo.run()).toMatchObject({ code: 1, output: expect.stringContaining("modules/payment-bypass 未登记为任何 SDK 能力的自有模块") });
+  });
+
+  it("rejects an unapproved Android-owned module without its exact candidate admission", () => {
+    const repo = fixture({ ownedModulePath: "spikes/navigation" });
+    const registryFile = path.join(repo.directory, "config/mobile-sdk-registry.json");
+    const registry = JSON.parse(readFileSync(registryFile, "utf8"));
+    registry.capabilities[0].androidOwnedModulePath = "modules/navigation-android";
+    writeFileSync(registryFile, JSON.stringify(registry));
+    repo.source("modules/navigation-android/android/build.gradle", "plugins {}");
+    expect(repo.run()).toMatchObject({ code: 1, output: expect.stringContaining("modules/navigation-android 已进入生产移动端，但能力 navigation 尚未 approved") });
   });
 
   it.each(["spikes/../modules/navigation", "../mobile/spikes/navigation", "spikes\\..\\modules\\navigation", "C:/spikes/navigation", "/spikes/navigation"])(

@@ -47,3 +47,43 @@ export async function admittedAlipayInternalSource(root, mobileRoot, capability,
       && JSON.stringify(module.platforms) === '["apple"]' && module.android === undefined;
   } catch { return false; }
 }
+
+const expectedAndroidModuleFiles = ["android-sdk-lock.json", "android/build.gradle", "android/src/main/AndroidManifest.xml",
+  "android/src/main/java/com/fcztcx/alipay/IdoAlipayModule.kt", "expo-module.config.json", "package.json"].sort();
+const lf = text => text.replaceAll("\r\n", "\n");
+
+/** ADR-0011 single Android internal candidate. Same rules as iOS: never an approval, exact bytes, fixed window. */
+export async function admittedAlipayAndroidInternalSource(root, mobileRoot, capability, now = Date.now()) {
+  const e = capability.androidInternalCandidateException;
+  if (capability.id !== "alipay-app-sdk" || capability.status !== "spike-required" || capability.androidOwnedModulePath !== "modules/alipay-android"
+    || e?.id !== "alipay-android-internal-20261015-v1" || e.productionEligible !== false
+    || e.manifest !== "config/alipay-android-candidate.json" || e.sourceAudit !== "config/alipay-android-native-files.json"
+    || e.acceptedAt !== "2026-10-15T03:21:08.000Z" || e.expiresAt !== "2026-10-22T03:21:08.000Z"
+    || e.adr !== "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md") return false;
+  try {
+    const adr = await readFile(path.join(root, e.adr), "utf8");
+    if (!adr.includes("状态：Accepted，仅安卓与 iOS 内部候选（测试环境）") || !adr.includes("你先开始做吧，我允许你下载支付宝安卓SDK")) return false;
+    const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
+    const { assertAndroidCandidateManifest } = createRequire(import.meta.url)(path.join(mobileRoot, "config/alipay-android-candidate.cjs"));
+    assertAndroidCandidateManifest(manifest, now);
+    if (manifest.id !== e.id || manifest.acceptedAt !== e.acceptedAt || manifest.expiresAt !== e.expiresAt) return false;
+    const moduleRoot = path.join(mobileRoot, "modules/alipay-android");
+    if (await realpath(moduleRoot) !== moduleRoot || JSON.stringify(await listFiles(moduleRoot)) !== JSON.stringify(expectedAndroidModuleFiles)) return false;
+    const audit = JSON.parse(await readFile(path.join(mobileRoot, e.sourceAudit), "utf8"));
+    if (audit.candidateId !== e.id || audit.hashFormat !== "sha256-utf8-lf" || JSON.stringify(Object.keys(audit.files).sort()) !== JSON.stringify(expectedAndroidModuleFiles)) return false;
+    const sources = {};
+    for (const [name, hash] of Object.entries(audit.files)) {
+      sources[name] = lf(await readFile(path.join(moduleRoot, name), "utf8"));
+      if (!/^[a-f0-9]{64}$/u.test(hash) || createHash("sha256").update(sources[name], "utf8").digest("hex") !== hash) return false;
+    }
+    const lock = JSON.parse(sources["android-sdk-lock.json"]), module = JSON.parse(sources["expo-module.config.json"]);
+    const kotlin = sources["android/src/main/java/com/fcztcx/alipay/IdoAlipayModule.kt"];
+    const epoch = String(Date.parse(manifest.acceptedAt) / 1000);
+    return lock.group === "com.alipay.sdk" && lock.artifact === "alipaysdk-android" && lock.version === manifest.sdkVersion
+      && lock.aarSha256 === manifest.sdkArchiveSha256 && JSON.stringify(lock.transitiveDependencies) === "[]"
+      && JSON.stringify(module.platforms) === '["android"]' && module.apple === undefined
+      && JSON.stringify(module.android?.modules) === '["com.fcztcx.alipay.IdoAlipayModule"]'
+      && kotlin.includes(`private const val CANDIDATE_ID = "${manifest.id}"`) && kotlin.includes(`private const val EXPIRES_AT = "${manifest.expiresAt}"`)
+      && kotlin.includes(`private const val ACCEPTED_EPOCH_SECONDS = ${epoch}L`) && kotlin.includes(`private const val EXPIRES_EPOCH_SECONDS = ${Date.parse(manifest.expiresAt) / 1000}L`) && kotlin.includes(`private const val APPLICATION_ID = "${manifest.applicationId}"`);
+  } catch { return false; }
+}

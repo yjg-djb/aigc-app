@@ -1,4 +1,5 @@
 import { candidate, candidateRuntimeAllowed } from "../../../config/alipay-main-candidate.cjs";
+import { candidate as androidCandidate, androidCandidateRuntimeAllowed } from "../../../config/alipay-android-candidate.cjs";
 import type { MobileApiClient } from "../network/apiClient.ts";
 import { createAlipayCandidateAdapter, type AlipayNativeBridge } from "./createAlipayCandidateAdapter.ts";
 import { createAlipayPaymentRuntime, paymentRuntime } from "../../shared/payments/paymentRuntime.ts";
@@ -13,9 +14,13 @@ export type MainAlipayRuntimeOptions = {
   readonly client: MobileApiClient;
   readonly now?: () => number;
 };
+/** Each platform has its own exact candidate (iOS ADR-0010, Android ADR-0011); neither admits the other. */
 export function isMainAlipayCandidateAvailable(options: Pick<MainAlipayRuntimeOptions, "module" | "platform" | "apiBaseUrl" | "now">) {
   if (!options.module || typeof options.module.configuration !== "function") return false;
-  return candidateRuntimeAllowed(options.module.configuration(), options.platform, options.apiBaseUrl, (options.now ?? Date.now)());
+  const now = (options.now ?? Date.now)();
+  return options.platform === "android"
+    ? androidCandidateRuntimeAllowed(options.module.configuration(), options.platform, options.apiBaseUrl, now)
+    : candidateRuntimeAllowed(options.module.configuration(), options.platform, options.apiBaseUrl, now);
 }
 export function createMainAlipayRuntime(options: MainAlipayRuntimeOptions) {
   const binding = options.binding;
@@ -23,5 +28,6 @@ export function createMainAlipayRuntime(options: MainAlipayRuntimeOptions) {
   const adapter = createAlipayCandidateAdapter({ module: options.module, sessionBinding: binding,
     currentSessionBinding: options.currentSessionBinding, privacyAccepted: options.privacyAccepted,
     candidateAllowed: () => isMainAlipayCandidateAvailable(options), now: options.now });
-  return createAlipayPaymentRuntime({ enabled: true, apiBaseUrl: candidate.apiBaseUrl, alipay: candidate.alipay }, { client: options.client, adapter });
+  const selected = options.platform === "android" ? androidCandidate : candidate;
+  return createAlipayPaymentRuntime({ enabled: true, apiBaseUrl: selected.apiBaseUrl, alipay: selected.alipay }, { client: options.client, adapter });
 }

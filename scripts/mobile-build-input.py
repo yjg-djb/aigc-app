@@ -155,7 +155,7 @@ def validate_project(files):
     require(re.fullmatch(r"\d+\.\d+\.\d+", eas.get("cli", {}).get("version", "")) is not None
             and eas["cli"].get("appVersionSource") == "remote", "unexpected EAS CLI/version source")
     profiles = {}
-    for name, client in (("development", True), ("internal-release", False)):
+    for name, client in (("development", True), ("internal-release", False), ("internal-video-android", False)):
         profile = eas["build"][name]
         require(profile.get("developmentClient") is client and profile.get("distribution") == "internal",
                 "unexpected build profile: " + name)
@@ -180,12 +180,32 @@ def validate_project(files):
                     and candidate.get("profile") == name and candidate.get("distribution") == "internal",
                     "unaccepted Alipay internal candidate")
             allowed_env |= {"IDO_ALIPAY_MAIN_CANDIDATE", "EAS_BUILD_PROFILE", "EAS_BUILD_PLATFORM"}
+        if name == "internal-video-android":
+            require(env.get("EAS_BUILD_PROFILE") == name and env.get("EAS_BUILD_PLATFORM") == "android"
+                    and "IDO_ALIPAY_MAIN_CANDIDATE" not in env, "unexpected Android internal profile")
+            allowed_env |= {"EAS_BUILD_PROFILE", "EAS_BUILD_PLATFORM"}
+        if "IDO_ALIPAY_ANDROID_CANDIDATE" in env:
+            require(name == "internal-video-android"
+                    and env["IDO_ALIPAY_ANDROID_CANDIDATE"] == "alipay-android-internal-20261015-v1",
+                    "unexpected Alipay Android candidate profile")
+            candidate_path = "config/alipay-android-candidate.json"
+            require(candidate_path in files, "missing Alipay Android candidate manifest")
+            candidate = json.loads(files[candidate_path][0])
+            require(candidate.get("id") == env["IDO_ALIPAY_ANDROID_CANDIDATE"]
+                    and candidate.get("status") == "accepted-internal-candidate-only"
+                    and candidate.get("productionEligible") is False
+                    and candidate.get("applicationId") == "com.fcztcx.mobile"
+                    and candidate.get("platform") == "android" and candidate.get("environment") == "staging"
+                    and candidate.get("profile") == name and candidate.get("distribution") == "internal",
+                    "unaccepted Alipay Android candidate")
+            allowed_env |= {"IDO_ALIPAY_ANDROID_CANDIDATE"}
         require(set(env) == allowed_env, "unexpected profile environment")
         require(env["MOBILE_ENV"] == "staging" and env["MOBILE_DEVELOPMENT_CLIENT"] == str(client).lower()
                 and env["MOBILE_IOS_BUNDLE_ID"] == env["MOBILE_ANDROID_APPLICATION_ID"] == "com.fcztcx.mobile"
                 and env["MOBILE_APP_SCHEME"] == "fcztcx", "unexpected App public identity")
         profiles[name] = profile
-    require(profiles["internal-release"].get("android", {}).get("buildType") == "apk", "expected Android APK profile")
+    require(profiles["internal-release"].get("android", {}).get("buildType") == "apk"
+            and profiles["internal-video-android"].get("android", {}).get("buildType") == "apk", "expected Android APK profile")
     # Check literal relative JS/TS imports and bundled require() assets. This is not
     # a substitute for Metro/native compilation or a parser for arbitrary build hooks.
     references = 0

@@ -99,14 +99,14 @@
       "allowedImportRoots": [
         "src/platform/media"
       ],
-      "reason": "ADR-0007, renewed by ADR-0010, authorizes exact-version internal main-app video source. Production remains blocked; native build and Release/device evidence are outstanding.",
+      "reason": "ADR-0007, renewed by ADR-0010 and ADR-0011, authorizes exact-version internal main-app video source. Production remains blocked; native build and Release/device evidence are outstanding.",
       "internalCandidateException": {
-        "id": "feed-video-internal-20261014-v1",
-        "adr": "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md",
+        "id": "feed-video-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
         "manifest": "config/video-main-candidate.json",
         "sourceAudit": "config/video-main-source-audit.json",
-        "acceptedAt": "2026-10-14T14:46:12.000Z",
-        "expiresAt": "2026-10-21T14:46:12.000Z",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
         "productionEligible": false
       }
     },
@@ -120,14 +120,14 @@
         "src/platform/media",
         "src/platform/network"
       ],
-      "reason": "ADR-0009 approves reviewed current source for an iOS-only internal candidate. Production stays blocked; native Release/device acceptance is outstanding. One cloud build is separately authorized by the user, not by the source manifest.",
+      "reason": "ADR-0011 renews the reviewed materials source for iOS and Android internal candidates. Production stays blocked; native Release/device acceptance is outstanding. Each cloud build is separately authorized by the user, not by the source manifest.",
       "internalCandidateException": {
-        "id": "creation-materials-ios-internal-20261012-v1",
-        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+        "id": "creation-materials-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-12T03:56:06.000Z",
-        "expiresAt": "2026-10-19T03:56:06.000Z",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
         "productionEligible": false
       },
       "previousInternalCandidateExceptions": [
@@ -138,6 +138,15 @@
           "sourceAudit": "config/materials-main-source-audit.json",
           "acceptedAt": "2026-10-07T12:51:54.000Z",
           "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        },
+        {
+          "id": "creation-materials-ios-internal-20261012-v1",
+          "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-12T03:56:06.000Z",
+          "expiresAt": "2026-10-19T03:56:06.000Z",
           "productionEligible": false
         }
       ]
@@ -152,14 +161,14 @@
         "src/platform/media",
         "src/platform/network"
       ],
-      "reason": "ADR-0009 approves reviewed current source for an iOS-only internal candidate. Production stays blocked; native Release/device acceptance is outstanding. One cloud build is separately authorized by the user, not by the source manifest.",
+      "reason": "ADR-0011 renews the reviewed materials source for iOS and Android internal candidates. Production stays blocked; native Release/device acceptance is outstanding. Each cloud build is separately authorized by the user, not by the source manifest.",
       "internalCandidateException": {
-        "id": "creation-materials-ios-internal-20261012-v1",
-        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+        "id": "creation-materials-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-12T03:56:06.000Z",
-        "expiresAt": "2026-10-19T03:56:06.000Z",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
         "productionEligible": false
       },
       "previousInternalCandidateExceptions": [
@@ -170,6 +179,15 @@
           "sourceAudit": "config/materials-main-source-audit.json",
           "acceptedAt": "2026-10-07T12:51:54.000Z",
           "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        },
+        {
+          "id": "creation-materials-ios-internal-20261012-v1",
+          "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-12T03:56:06.000Z",
+          "expiresAt": "2026-10-19T03:56:06.000Z",
           "productionEligible": false
         }
       ]
@@ -184,14 +202,14 @@
         "src/platform/media",
         "src/platform/network"
       ],
-      "reason": "ADR-0009 approves reviewed current source for an iOS-only internal candidate. Production stays blocked; native Release/device acceptance is outstanding. One cloud build is separately authorized by the user, not by the source manifest.",
+      "reason": "ADR-0011 renews the reviewed materials source for iOS and Android internal candidates. Production stays blocked; native Release/device acceptance is outstanding. Each cloud build is separately authorized by the user, not by the source manifest.",
       "internalCandidateException": {
-        "id": "creation-materials-ios-internal-20261012-v1",
-        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+        "id": "creation-materials-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-12T03:56:06.000Z",
-        "expiresAt": "2026-10-19T03:56:06.000Z",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
         "productionEligible": false
       },
       "previousInternalCandidateExceptions": [
@@ -202,6 +220,15 @@
           "sourceAudit": "config/materials-main-source-audit.json",
           "acceptedAt": "2026-10-07T12:51:54.000Z",
           "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        },
+        {
+          "id": "creation-materials-ios-internal-20261012-v1",
+          "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-12T03:56:06.000Z",
+          "expiresAt": "2026-10-19T03:56:06.000Z",
           "productionEligible": false
         }
       ]
@@ -274,6 +301,7 @@
         "ios"
       ],
       "ownedModulePath": "modules/alipay",
+      "androidOwnedModulePath": "modules/alipay-android",
       "internalCandidateException": {
         "id": "alipay-ios-internal-20261014-v1",
         "adr": "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md",
@@ -282,6 +310,15 @@
         "expiresAt": "2026-10-21T14:46:12.000Z",
         "productionEligible": false,
         "acceptedAt": "2026-10-14T14:46:12.000Z"
+      },
+      "androidInternalCandidateException": {
+        "id": "alipay-android-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
+        "manifest": "config/alipay-android-candidate.json",
+        "sourceAudit": "config/alipay-android-native-files.json",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
+        "productionEligible": false
       },
       "implementationPolicy": "Official native SDK behind an owned adapter unless an officially maintained compatible wrapper is approved.",
       "officialDocs": [
@@ -388,12 +425,12 @@
         "background, audio focus and decoder cleanup"
       ],
       "internalCandidateException": {
-        "id": "feed-video-internal-20261014-v1",
-        "adr": "docs/adr/ADR-0010-build23支付宝与视频内部候选续期.md",
+        "id": "feed-video-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
         "manifest": "config/video-main-candidate.json",
         "sourceAudit": "config/video-main-source-audit.json",
-        "acceptedAt": "2026-10-14T14:46:12.000Z",
-        "expiresAt": "2026-10-21T14:46:12.000Z",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
         "productionEligible": false
       }
     },
@@ -424,12 +461,12 @@
         "no Base64 payload or business data in AsyncStorage"
       ],
       "internalCandidateException": {
-        "id": "creation-materials-ios-internal-20261012-v1",
-        "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+        "id": "creation-materials-internal-20261015-v1",
+        "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md",
         "manifest": "config/materials-main-candidate.json",
         "sourceAudit": "config/materials-main-source-audit.json",
-        "acceptedAt": "2026-10-12T03:56:06.000Z",
-        "expiresAt": "2026-10-19T03:56:06.000Z",
+        "acceptedAt": "2026-10-15T03:21:08.000Z",
+        "expiresAt": "2026-10-22T03:21:08.000Z",
         "productionEligible": false
       },
       "previousInternalCandidateExceptions": [
@@ -440,6 +477,15 @@
           "sourceAudit": "config/materials-main-source-audit.json",
           "acceptedAt": "2026-10-07T12:51:54.000Z",
           "expiresAt": "2026-10-14T12:51:54.000Z",
+          "productionEligible": false
+        },
+        {
+          "id": "creation-materials-ios-internal-20261012-v1",
+          "adr": "docs/adr/ADR-0009-最新素材源码iOS内部候选.md",
+          "manifest": "config/materials-main-candidate.json",
+          "sourceAudit": "config/materials-main-source-audit.json",
+          "acceptedAt": "2026-10-12T03:56:06.000Z",
+          "expiresAt": "2026-10-19T03:56:06.000Z",
           "productionEligible": false
         }
       ]

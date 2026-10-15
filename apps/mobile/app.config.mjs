@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 const { candidateForBuild } = createRequire(import.meta.url)("./config/alipay-main-candidate.cjs");
+const { androidCandidateForBuild } = createRequire(import.meta.url)("./config/alipay-android-candidate.cjs");
 const require = createRequire(import.meta.url);
 const { videoCandidateForBuild } = require("./config/video-main-candidate.cjs");
 const { materialsCandidateForBuild } = require("./config/materials-main-candidate.cjs");
@@ -37,6 +38,8 @@ export function createConfig(environment = process.env) {
   plugins.push(["expo-image-picker", {photosPermission:"用于选择你要发布或用于 AI 创作的图片和视频",cameraPermission:false,microphonePermission:false}]);
   const alipayCandidate = candidateForBuild(environment);
   if (alipayCandidate) plugins.push("./plugins/withAlipayMainCandidate.cjs");
+  const alipayAndroidCandidate = androidCandidateForBuild(environment);
+  if (alipayAndroidCandidate) plugins.push("./plugins/withAlipayAndroidCandidate.cjs");
 
   return {
     name: "AI 个性化平台",
@@ -46,7 +49,7 @@ export function createConfig(environment = process.env) {
     icon: "./assets/ido-app-icon-v1.png",
     scheme: alipayCandidate ? [scheme, alipayCandidate.paymentScheme] : scheme,
     orientation: "portrait",
-    platforms: alipayCandidate ? ["ios"] : ["ios", "android"],
+    platforms: alipayCandidate ? ["ios"] : alipayAndroidCandidate ? ["android"] : ["ios", "android"],
     newArchEnabled: true,
     jsEngine: "hermes",
     updates: { enabled: false },
@@ -67,6 +70,7 @@ export function createConfig(environment = process.env) {
       eas: { projectId: EAS_PROJECT_ID },
       videoMainCandidate: { id: videoCandidate.id, productionEligible: false, expiresAt: videoCandidate.expiresAt },
       ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: false, expiresAt: alipayCandidate.expiresAt } } : {}),
+      ...(alipayAndroidCandidate ? { alipayAndroidCandidate: { id: alipayAndroidCandidate.id, productionEligible: false, expiresAt: alipayAndroidCandidate.expiresAt } } : {}),
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",
