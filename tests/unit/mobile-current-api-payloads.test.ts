@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { contentMutationSchemaCatalog } from "../fixtures/content-mutation-schema-catalog.ts";
 import type { IncomingMessage } from "node:http";

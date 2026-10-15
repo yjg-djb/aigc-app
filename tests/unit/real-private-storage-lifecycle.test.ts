@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { verifyPrivateStorageConnection } from "../../scripts/verify-private-storage-connection.ts";

@@ -8,6 +8,8 @@ const database = vi.hoisted(() => ({
 }));
 vi.mock("../../server/bootstrap.ts", () => database);
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); vi.resetModules(); });
+// Each case re-imports the whole bootstrap graph after resetModules; a cold transform can exceed 5 s.
+const BOOTSTRAP_IMPORT_TIMEOUT_MS = 30_000;
 
 it.each([
   ["designer-orders-0138", "DESIGNER_ORDER_API_INTEGRATION_REQUIRED"],
@@ -20,7 +22,7 @@ it.each([
   await expect(import("../../server/bootstrap.mjs")).rejects.toMatchObject({ code });
   expect(database.loadPostgresRuntimeConfiguration).not.toHaveBeenCalled();
   expect(database.createPostgresRuntime).not.toHaveBeenCalled();
-});
+}, BOOTSTRAP_IMPORT_TIMEOUT_MS);
 
 it.each([undefined, "disabled"])("preserves the ordinary bootstrap path with profile %s", async profile => {
   vi.stubEnv("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", profile);
@@ -30,4 +32,4 @@ it.each([undefined, "disabled"])("preserves the ordinary bootstrap path with pro
   await expect(import("../../server/bootstrap.mjs")).rejects.toThrow("SYNTHETIC_DATABASE_CONFIGURATION_REACHED");
   expect(database.loadPostgresRuntimeConfiguration).toHaveBeenCalledOnce();
   expect(database.createPostgresRuntime).not.toHaveBeenCalled();
-});
+}, BOOTSTRAP_IMPORT_TIMEOUT_MS);

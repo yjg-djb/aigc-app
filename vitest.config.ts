@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
 import physicalCommerceMobileConfig from './tests/fixtures/physical-commerce-mobile.config.ts';
 import agentAppClientConfig, { agentAppClientEntries } from './tests/fixtures/agent-app-client.config.ts';
@@ -8,6 +9,8 @@ export default defineConfig({
   test: {
     passWithNoTests: true,
     projects: [{
+      // Server-side ops scripts import their container path (/app/server/...); map it to this checkout for tests only.
+      resolve: { alias: [{ find: /^\/app\/server\//, replacement: fileURLToPath(new URL('./server/', import.meta.url)) }] },
       test: {
         name: 'ordinary',
         environment: 'jsdom',
@@ -30,6 +33,17 @@ export default defineConfig({
           'tests/unit/alipay-signing-policy.test.mjs',
           'tests/unit/consumer-session-policy-guard.test.mjs',
           'tests/unit/consumer-session-maintenance-flow.test.mjs',
+          'tests/unit/consumer-session-policy-client.test.mjs',
+          'tests/unit/consumer-session-baseline.test.mjs',
+          'tests/unit/consumer-session-admin.test.mjs',
+          'tests/unit/consumer-session-transport.test.mjs',
+          'tests/unit/consumer-session-live-command.test.mjs',
+          'tests/unit/mobile-checkout-readiness.test.mjs',
+          'tests/unit/designer-ingress.test.mjs',
+          'tests/unit/designer-launcher.test.mjs',
+          'tests/unit/designer-resource-binding.test.mjs',
+          'tests/unit/designer-runtime-overlay.test.mjs',
+          'tests/unit/designer-startup.test.mjs',
           // Runs next in test:unit with its explicit native boundary and DOM renderer.
           'apps/mobile/tests/**',
           // Native aliases belong only to the separate PostgreSQL project.

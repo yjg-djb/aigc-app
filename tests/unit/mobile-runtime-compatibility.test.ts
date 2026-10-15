@@ -18,7 +18,7 @@ const schema = postgresSchemaMigrations.at(-1)!.id;
 const reviewedCandidateSchema = "0102_ai_private_storage_identity_candidate";
 const reviewedAgentSchemas = ["0115_agent_app_draft_candidate", "0116_oss_private_storage_candidate", "0117_designer_session_candidate",
   "0119_display_try_on_candidate", "0120_agent_held_adjudication_candidate", "0121_display_try_on_v2_candidate",
-  "0123_management_account_domains"] as const;
+  "0123_management_account_domains", "0138_designer_order_intents"] as const;
 const releaseSha = "a".repeat(40);
 const healthPath = "/api/health";
 const readinessPath = "/api/health/ready";
