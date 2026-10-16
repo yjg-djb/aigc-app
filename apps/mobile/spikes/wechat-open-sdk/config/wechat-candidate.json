@@ -1,0 +1,19 @@
+{
+  "id": "ADMISSION_PENDING",
+  "capabilityId": "wechat-open-sdk",
+  "status": "spike-pending-registration",
+  "productionEligible": false,
+  "environment": "staging",
+  "bundleId": "com.fcztcx.mobile",
+  "applicationId": "com.fcztcx.mobile",
+  "teamId": "MGYGWUY59K",
+  "appId": null,
+  "merchantId": null,
+  "universalLink": null,
+  "acceptedAt": null,
+  "expiresAt": null,
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "iosSdk": { "pod": "WechatOpenSDK-XCFramework", "version": "2.0.9", "archiveSha256": "ebbdd935f840bedabe1c39ad6149356b37764645ff939ce0160a438520545697" },
+  "androidSdk": { "coordinate": "com.tencent.mm.opensdk:wechat-sdk-android:6.8.40", "aarSha256": "c3c3215f2bc7f6aad0454541f9bdd91878cdb15b64d35e194a6c9240000c5d48" },
+  "adr": null
+}

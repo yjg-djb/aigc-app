@@ -1,0 +1,6 @@
+{
+  "name": "@fcztcx/wechat-internal-candidate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Isolated WeChat Pay OpenSDK spike; not admitted to the main App"
+}

@@ -1,0 +1,27 @@
+{
+  "pod": "WechatOpenSDK-XCFramework",
+  "version": "2.0.9",
+  "source": "https://dldir1.qq.com/WechatWebDev/opensdk/XCFramework/OpenSDK2.0.9.zip",
+  "archiveBytes": 4988012,
+  "archiveSha256": "ebbdd935f840bedabe1c39ad6149356b37764645ff939ce0160a438520545697",
+  "publishedChecksum": null,
+  "files": {
+    "WechatOpenSDK.xcframework/Info.plist": "73e7b04a733a6941c7af0664e2f4ded5d6247e18151dc9a6656052d1b0d8e9ee",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/Headers/WechatAuthSDK.h": "797e9cb595b590b961c3f85334d58e24f8f40698301c6c237b80a374604a03e7",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/Headers/WechatOpenSDK.h": "4fe88232acfe06245a21a04f18959dd7e762af4947e711dba5df0ce222da5520",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/Headers/WXApi.h": "124f15d10fece25f2517ac55a82d8dd17457bf3c79e901a7e710d40e6968778f",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/Headers/WXApiObject.h": "140af3b6b76a0bacc5cb0ff0533175f1752a5c7c3f2e8af3730a535742536a4d",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/Info.plist": "059f91b5d555e87e83a6b615d9a87b0a4b04670e81955fd7744e3257299dd0f8",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/Modules/module.modulemap": "21b015268e0a8321610ba0cc57c226d68365f7e70110bb945f3f0f13d346158f",
+    "WechatOpenSDK.xcframework/ios-arm64/WechatOpenSDK.framework/WechatOpenSDK": "f5b6cef06d4c50e2ef86e6aa8e1d54185f9d558ce3020da15942b6ff7e8e6489",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/Headers/WechatAuthSDK.h": "797e9cb595b590b961c3f85334d58e24f8f40698301c6c237b80a374604a03e7",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/Headers/WechatOpenSDK.h": "4fe88232acfe06245a21a04f18959dd7e762af4947e711dba5df0ce222da5520",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/Headers/WXApi.h": "124f15d10fece25f2517ac55a82d8dd17457bf3c79e901a7e710d40e6968778f",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/Headers/WXApiObject.h": "140af3b6b76a0bacc5cb0ff0533175f1752a5c7c3f2e8af3730a535742536a4d",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/Info.plist": "059f91b5d555e87e83a6b615d9a87b0a4b04670e81955fd7744e3257299dd0f8",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/Modules/module.modulemap": "21b015268e0a8321610ba0cc57c226d68365f7e70110bb945f3f0f13d346158f",
+    "WechatOpenSDK.xcframework/ios-arm64_x86_64-simulator/WechatOpenSDK.framework/WechatOpenSDK": "e83851c853dd460deac57a0940ffb7c3e5e40eb3f8f0251d75d74473f3026b41",
+    "WechatOpenSDK.xcframework/PrivacyInfo.xcprivacy": "dc8d7e1f9a7da7f3381f30746b59206ee62ce225b69fe3bcbb66234f8459be35",
+    "WechatOpenSDK.xcframework/README.txt": "9db51b23bc121ab68b93449fe819f7316711df80aa291b9d6b89e2e49653bf86"
+  }
+}

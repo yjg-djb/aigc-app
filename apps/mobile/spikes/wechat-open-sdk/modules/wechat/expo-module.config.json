@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["IdoWechatModule"],
+    "appDelegateSubscribers": ["IdoWechatAppDelegateSubscriber"]
+  },
+  "android": {
+    "modules": ["com.fcztcx.wechat.IdoWechatModule"]
+  }
+}

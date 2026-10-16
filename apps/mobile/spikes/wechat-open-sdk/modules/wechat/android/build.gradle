@@ -1,0 +1,43 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.fcztcx'
+version = '0.1.0'
+
+// Single source of truth for the exact SDK coordinate and bytes.
+def sdkLock = new groovy.json.JsonSlurper().parse(file('../android-sdk-lock.json'))
+
+android {
+  namespace 'com.fcztcx.wechat'
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  implementation "${sdkLock.group}:${sdkLock.artifact}:${sdkLock.version}@aar"
+}
+
+// Check the actual resolved binary; a declaration alone is not an artifact lock.
+tasks.register('verifyWechatSdk') {
+  doLast {
+    ['debugRuntimeClasspath', 'releaseRuntimeClasspath'].each { name ->
+      def configuration = configurations.findByName(name)
+      if (configuration == null) return
+      def artifacts = configuration.resolvedConfiguration.resolvedArtifacts.findAll {
+        it.moduleVersion.id.group == sdkLock.group && it.name == sdkLock.artifact
+      }
+      if (artifacts.size() != 1 || artifacts.first().moduleVersion.id.version != sdkLock.version) {
+        throw new GradleException('WECHAT_ANDROID_SDK_VERSION_MISMATCH')
+      }
+      def digest = java.security.MessageDigest.getInstance('SHA-256').digest(artifacts.first().file.bytes).encodeHex().toString()
+      if (digest != sdkLock.aarSha256) {
+        throw new GradleException('WECHAT_ANDROID_SDK_CHECKSUM_MISMATCH')
+      }
+    }
+  }
+}
+tasks.named('preBuild').configure { dependsOn 'verifyWechatSdk' }

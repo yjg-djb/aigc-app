@@ -1,0 +1,12 @@
+{
+  "group": "com.tencent.mm.opensdk",
+  "artifact": "wechat-sdk-android",
+  "version": "6.8.40",
+  "source": "https://repo1.maven.org/maven2/com/tencent/mm/opensdk/wechat-sdk-android/6.8.40/wechat-sdk-android-6.8.40.aar",
+  "aarBytes": 172005,
+  "aarSha256": "c3c3215f2bc7f6aad0454541f9bdd91878cdb15b64d35e194a6c9240000c5d48",
+  "pomSha256": "9aa24ff2812f0745f7a6c68565a4a49a4041f6291ad71acf0ec224c6a3900edb",
+  "transitiveDependencies": [],
+  "nativeLibraries": false,
+  "minSdkVersion": 16
+}
