@@ -9,7 +9,8 @@ import { manufacturingConstraintLines, publicCustomizationView, resolveManufactu
 
 // The experience-store plan must pass exactly the validation the store console applies, so the
 // loaded rows stay editable there and resolve the same way for the designer and product detail.
-const plan = JSON.parse(readFileSync(resolve("scripts/experience-catalog/manufacturing-plan.json"), "utf8"));
+// Plan v2 adds the store-measured design zones and the approved jewellery corrections.
+const plans = ["manufacturing-plan.json", "manufacturing-plan-v2.json"].map(name => JSON.parse(readFileSync(resolve("scripts/experience-catalog", name), "utf8")));
 const catalog = JSON.parse(readFileSync(resolve("scripts/experience-catalog/catalog-manifest.json"), "utf8"));
 const stamp = "2026-10-17T00:00:00.000Z";
 
@@ -18,7 +19,7 @@ function managed(id: string): ManagedProduct {
   return { id: row.id, store_id: row.store_id, name: row.name, category: row.category, category_id: row.category_id, status: row.status, customizable: row.customizable, variants: [] };
 }
 
-describe("experience-store manufacturing plan", () => {
+describe.each(plans.map(plan => [plan.format, plan]))("experience-store manufacturing plan %s", (_format, plan) => {
   const profiles = new Map<string, ManufacturingProfile>(plan.profiles.map((item: Record<string, unknown>) => {
     const input = normalizeManufacturingProfile(item);
     expect(input).toEqual({ equipment: item.equipment, materials: item.materials, process: item.process, limitations: item.limitations, quality_checks: item.quality_checks, status: "active" });
@@ -48,6 +49,10 @@ describe("experience-store manufacturing plan", () => {
       options: input.editable_attributes.map(attribute => ({ label: attribute.label, options: attribute.options })),
     });
     expect(manufacturingConstraintLines(constraints).join("\n")).toContain(input.manufacturing_rules.required_materials[0]);
+    // Every measured zone survives the server's own zone validation; none is silently dropped.
+    const zones = (input.manufacturing_rules.design_zones ?? []) as readonly Record<string, unknown>[];
+    expect(constraints.designZones?.map(zone => zone.option) ?? []).toEqual(zones.map(zone => zone.option));
+    for (const zone of zones) expect(JSON.stringify(zone).length).toBeLessThanOrEqual(4096);
   });
 
   it("assigns gold-plated brass only to gold-coloured jewellery", () => {

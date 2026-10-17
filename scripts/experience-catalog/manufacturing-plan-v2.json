@@ -1,0 +1,2848 @@
+{
+  "format": "ido-experience-manufacturing-plan-v2",
+  "approvedDraft": "docs/optimizations/2026-10-17/experience-store-manufacturing-draft.md",
+  "catalogSource": "experience-20260916-v1",
+  "profiles": [
+    {
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "store_name": "日常衣橱 · 体验店",
+      "equipment": [
+        "数码直喷机",
+        "热转印机",
+        "电脑刺绣机"
+      ],
+      "materials": [
+        "纯棉",
+        "斜纹棉",
+        "牛仔布",
+        "棉涤混纺"
+      ],
+      "process": [
+        "数码直喷",
+        "热转印",
+        "电脑刺绣"
+      ],
+      "limitations": [
+        "印花区域不超过 30×40 厘米",
+        "刺绣最多 6 色、单处不超过 10×10 厘米",
+        "不改变版型和裁剪"
+      ],
+      "quality_checks": [
+        "色牢度",
+        "印花位置复核",
+        "刺绣密度",
+        "外观瑕疵"
+      ],
+      "status": "active"
+    },
+    {
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "store_name": "雪线户外 · 体验店",
+      "equipment": [
+        "热转印机",
+        "电脑刺绣机",
+        "反光膜贴合机"
+      ],
+      "materials": [
+        "防水涂层尼龙",
+        "反光膜"
+      ],
+      "process": [
+        "热转印",
+        "反光贴膜",
+        "贴片刺绣"
+      ],
+      "limitations": [
+        "不在防水面料上直接刺绣（刺绣只做成贴片）",
+        "印花区域不超过 25×25 厘米",
+        "不改变拉链、帽子和口袋结构"
+      ],
+      "quality_checks": [
+        "色牢度",
+        "贴合牢度",
+        "外观瑕疵"
+      ],
+      "status": "active"
+    },
+    {
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "store_name": "微光首饰 · 体验店",
+      "equipment": [
+        "激光雕刻机",
+        "抛光机",
+        "电镀线"
+      ],
+      "materials": [
+        "925 银",
+        "黄铜镀金"
+      ],
+      "process": [
+        "激光刻字",
+        "激光雕刻图案",
+        "电镀换色",
+        "手工抛光"
+      ],
+      "limitations": [
+        "刻字最多 12 个字符（中文最多 6 字）",
+        "最小线宽 0.3 毫米",
+        "不新增镶石",
+        "不改变主体结构"
+      ],
+      "quality_checks": [
+        "刻字清晰度",
+        "电镀均匀度",
+        "尺寸复核"
+      ],
+      "status": "active"
+    }
+  ],
+  "templates": [
+    {
+      "product_id": "76f22af5-c732-506b-9eac-0f342b38672b",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-01",
+      "category": "手环",
+      "template_key": "merchant-product:76f22af5-c732-506b-9eac-0f342b38672b",
+      "title": "镜面开口手环定制模板",
+      "base_model": "镜面开口手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "43717ac2-f762-5bae-8380-4e018539371b",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-02",
+      "category": "手环",
+      "template_key": "merchant-product:43717ac2-f762-5bae-8380-4e018539371b",
+      "title": "细链圆牌手环定制模板",
+      "base_model": "细链圆牌手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "圆牌正面",
+            "圆牌背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "plate",
+            "option": "圆牌正面",
+            "view": "front",
+            "center_x": 631,
+            "center_y": 958,
+            "width_px": 110,
+            "height_px": 56,
+            "letter_height_mm": 2,
+            "max_characters": 8,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-02.png",
+              "sha256": "c00a5c400333f48c456b387474359d31c80fb68488a252269ed616c92fa92560",
+              "mime_type": "image/png"
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-03",
+      "category": "手环",
+      "template_key": "merchant-product:35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "title": "双轨线条手环定制模板",
+      "base_model": "双轨线条手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "plating_color",
+          "label": "电镀颜色",
+          "options": [
+            "原色银",
+            "18K 金色",
+            "玫瑰金色"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-04",
+      "category": "手环",
+      "template_key": "merchant-product:0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "title": "编织绳结手环定制模板",
+      "base_model": "编织绳结手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "金属扣条"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "plate",
+            "option": "金属扣条",
+            "view": "front",
+            "center_x": 628,
+            "center_y": 822,
+            "width_px": 280,
+            "height_px": 46,
+            "letter_height_mm": 2.5,
+            "max_characters": 14,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-04.png",
+              "sha256": "542d95a5a9a668206837cf1dea255348c85f5a69659ad666bbb40d76d64a6cf2",
+              "mime_type": "image/png"
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "c566dc34-4a56-5939-94e8-4e206727869f",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-05",
+      "category": "手环",
+      "template_key": "merchant-product:c566dc34-4a56-5939-94e8-4e206727869f",
+      "title": "磨砂宽版手环定制模板",
+      "base_model": "磨砂宽版手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "band",
+            "option": "外侧",
+            "view": "front",
+            "side": "outer",
+            "center_x": 642,
+            "center_y": 514,
+            "radius_x": 437,
+            "radius_y": 276,
+            "letter_height_px": 54,
+            "letter_height_mm": 4.0,
+            "max_arc_degrees": 60,
+            "max_characters": 12,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-05.png",
+              "sha256": "ad5fdef0a57f34c53927db90ffc67346dec64935e4d9a6b3d045d6e0774d7bfe",
+              "mime_type": "image/png"
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-01",
+      "category": "项链",
+      "template_key": "merchant-product:ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "title": "圆月吊坠项链定制模板",
+      "base_model": "圆月吊坠项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "plate",
+            "option": "吊坠背面",
+            "view": "pendant_back",
+            "center_x": 1045,
+            "center_y": 1135,
+            "width_px": 520,
+            "height_px": 250,
+            "letter_height_mm": 2,
+            "max_characters": 10,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01-pendant-back.jpg",
+              "sha256": "efcde2cf49338b150441567653a8d1e9cdf49fd5915d4d2249ed045155b4a7cb",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-02",
+      "category": "项链",
+      "template_key": "merchant-product:827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "title": "微光水滴项链定制模板",
+      "base_model": "微光水滴项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "plate",
+            "option": "吊坠背面",
+            "view": "pendant_back",
+            "center_x": 1024,
+            "center_y": 1430,
+            "width_px": 300,
+            "height_px": 110,
+            "letter_height_mm": 1.5,
+            "max_characters": 6,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-02-pendant-back.jpg",
+              "sha256": "e59b87121bb789d2e3dfa59fa4735fd36c80ea0768703e156e35ef7e2540fc6b",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-03",
+      "category": "项链",
+      "template_key": "merchant-product:9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "title": "珍珠单珠项链定制模板",
+      "base_model": "珍珠单珠项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "plating_color",
+          "label": "电镀颜色",
+          "options": [
+            "原色银",
+            "18K 金色",
+            "玫瑰金色"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-04",
+      "category": "项链",
+      "template_key": "merchant-product:abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "title": "山形几何项链定制模板",
+      "base_model": "山形几何项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "plating_color",
+          "label": "电镀颜色",
+          "options": [
+            "原色银",
+            "18K 金色",
+            "玫瑰金色"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-05",
+      "category": "项链",
+      "template_key": "merchant-product:51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "title": "海蓝方石项链定制模板",
+      "base_model": "海蓝方石项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "plate",
+            "option": "吊坠背面",
+            "view": "pendant_back",
+            "center_x": 1024,
+            "center_y": 1213,
+            "width_px": 330,
+            "height_px": 200,
+            "letter_height_mm": 2,
+            "max_characters": 8,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-05-pendant-back.jpg",
+              "sha256": "faca6eae224cefc14a80fa3a87289941c39ab5423c9d287b3a9e44ba3676b15a",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-01",
+      "category": "长裤",
+      "template_key": "merchant-product:2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "title": "砂岩直筒长裤定制模板",
+      "base_model": "砂岩直筒长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "斜纹棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左前腿",
+            "view": "front",
+            "center_x": 757,
+            "center_y": 500,
+            "max_width_cm": 8,
+            "max_height_cm": 8,
+            "px_per_cm": 11.75,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+              "sha256": "87c490fdb4a62239089f51c32ed6bd384897397af34a8edf177dd2d342da58d4",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "裤脚",
+            "view": "front",
+            "center_x": 805,
+            "center_y": 1075,
+            "max_width_cm": 6,
+            "max_height_cm": 4,
+            "px_per_cm": 11.75,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+              "sha256": "87c490fdb4a62239089f51c32ed6bd384897397af34a8edf177dd2d342da58d4",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "右后口袋上方",
+            "view": "back",
+            "center_x": 1175,
+            "center_y": 232,
+            "max_width_cm": 4.5,
+            "max_height_cm": 3,
+            "px_per_cm": 19.5,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 1228,
+                "top": 175,
+                "right": 1250,
+                "bottom": 300
+              },
+              {
+                "left": 1105,
+                "top": 275,
+                "right": 1375,
+                "bottom": 325
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01-back.jpg",
+              "sha256": "9ab37301e1546eb7ee29485a50efbbdf74e1b7da50b5dc5255d76e4b69321982",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-02",
+      "category": "长裤",
+      "template_key": "merchant-product:dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "title": "墨蓝丹宁长裤定制模板",
+      "base_model": "墨蓝丹宁长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "牛仔布"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左前腿",
+            "view": "front",
+            "center_x": 785,
+            "center_y": 480,
+            "max_width_cm": 8,
+            "max_height_cm": 8,
+            "px_per_cm": 11.5,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+              "sha256": "6a262a673b7b46732596dbf6a40b2c8ff83be242eea01d9f8943b92bc06ac777",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "裤脚",
+            "view": "front",
+            "center_x": 804,
+            "center_y": 1090,
+            "max_width_cm": 6,
+            "max_height_cm": 4,
+            "px_per_cm": 11.5,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+              "sha256": "6a262a673b7b46732596dbf6a40b2c8ff83be242eea01d9f8943b92bc06ac777",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "右后口袋上方",
+            "view": "back",
+            "center_x": 1235,
+            "center_y": 295,
+            "max_width_cm": 5,
+            "max_height_cm": 2.5,
+            "px_per_cm": 19.0,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02-back.jpg",
+              "sha256": "559e0363ddf5053e4853ad2dce0bacc17342bce3229724dec6f39a62334e9da4",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-03",
+      "category": "长裤",
+      "template_key": "merchant-product:396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "title": "松影工装长裤定制模板",
+      "base_model": "松影工装长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "斜纹棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左前腿",
+            "view": "front",
+            "center_x": 760,
+            "center_y": 835,
+            "max_width_cm": 7,
+            "max_height_cm": 5,
+            "px_per_cm": 11.5,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+              "sha256": "bc90e8246fd48da749cc13cb40d47b3168ecdcc2ad34506601ddcfbae96c915b",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "裤脚",
+            "view": "front",
+            "center_x": 765,
+            "center_y": 1095,
+            "max_width_cm": 6,
+            "max_height_cm": 4,
+            "px_per_cm": 11.5,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+              "sha256": "bc90e8246fd48da749cc13cb40d47b3168ecdcc2ad34506601ddcfbae96c915b",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "右后口袋上方",
+            "view": "back",
+            "center_x": 1230,
+            "center_y": 420,
+            "max_width_cm": 7,
+            "max_height_cm": 5,
+            "px_per_cm": 19.0,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03-back.jpg",
+              "sha256": "db297494e2ebd326e96c2c924fac2a7bddc7385a68f4c4cd088f7d62dd1d3207",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-04",
+      "category": "长裤",
+      "template_key": "merchant-product:494945d5-b4b3-5709-8522-4ff017450eb2",
+      "title": "夜行束脚长裤定制模板",
+      "base_model": "夜行束脚长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "棉涤混纺"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左前腿",
+            "view": "front",
+            "center_x": 785,
+            "center_y": 560,
+            "max_width_cm": 8,
+            "max_height_cm": 8,
+            "px_per_cm": 11.75,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+              "sha256": "bd6ff89184373c34e7bbfc1d5c37d5bd1d11ca48743d80d1a2962c9c8183e065",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "右后口袋上方",
+            "view": "back",
+            "center_x": 1255,
+            "center_y": 268,
+            "max_width_cm": 6,
+            "max_height_cm": 3,
+            "px_per_cm": 19.0,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04-back.jpg",
+              "sha256": "dac8fa059e672f3d0815b4514f961a94b0d7cfb4acad83dcc5abac94ac9a256b",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-05",
+      "category": "长裤",
+      "template_key": "merchant-product:1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "title": "雾石阔腿长裤定制模板",
+      "base_model": "雾石阔腿长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "棉涤混纺"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左前腿",
+            "view": "front",
+            "center_x": 815,
+            "center_y": 560,
+            "max_width_cm": 6,
+            "max_height_cm": 6,
+            "px_per_cm": 10.05,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 742,
+                "top": 250,
+                "right": 768,
+                "bottom": 700
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+              "sha256": "dd9bc8693c43e20647bec62d7c64cd1080251e1e37882d732094962b5eac457a",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "裤脚",
+            "view": "front",
+            "center_x": 855,
+            "center_y": 1100,
+            "max_width_cm": 6,
+            "max_height_cm": 4,
+            "px_per_cm": 10.05,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 745,
+                "top": 700,
+                "right": 775,
+                "bottom": 1180
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+              "sha256": "dd9bc8693c43e20647bec62d7c64cd1080251e1e37882d732094962b5eac457a",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "右后口袋上方",
+            "view": "back",
+            "center_x": 1250,
+            "center_y": 280,
+            "max_width_cm": 4,
+            "max_height_cm": 2.5,
+            "px_per_cm": 19.5,
+            "processes": [
+              "热转印",
+              "电脑刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 1180,
+                "top": 215,
+                "right": 1208,
+                "bottom": 345
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05-back.jpg",
+              "sha256": "80df2bce3ff2e292f48c4fdeb315a6c124513980b40b024e574cb0fc769ce01b",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-01",
+      "category": "戒指",
+      "template_key": "merchant-product:6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "title": "月弧素圈戒指定制模板",
+      "base_model": "月弧素圈戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "band",
+            "option": "外侧",
+            "view": "front",
+            "side": "outer",
+            "center_x": 622,
+            "center_y": 606,
+            "radius_x": 357,
+            "radius_y": 162,
+            "letter_height_px": 40,
+            "letter_height_mm": 1.2,
+            "max_arc_degrees": 60,
+            "max_characters": 12,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",
+              "sha256": "58ca4db83576066985e1481e6f552cd1aaebcc3e4648d52cdd97f0fa2fff18ba",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "band",
+            "option": "内侧",
+            "view": "front",
+            "side": "inner",
+            "center_x": 625,
+            "center_y": 600,
+            "radius_x": 300,
+            "radius_y": 155,
+            "letter_height_px": 36,
+            "letter_height_mm": 1.0,
+            "max_arc_degrees": 50,
+            "max_characters": 10,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",
+              "sha256": "58ca4db83576066985e1481e6f552cd1aaebcc3e4648d52cdd97f0fa2fff18ba",
+              "mime_type": "image/png"
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-02",
+      "category": "戒指",
+      "template_key": "merchant-product:3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "title": "流线波纹戒指定制模板",
+      "base_model": "流线波纹戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-03",
+      "category": "戒指",
+      "template_key": "merchant-product:cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "title": "星点细圈戒指定制模板",
+      "base_model": "星点细圈戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        },
+        {
+          "key": "engraving_limit",
+          "label": "刻字上限",
+          "value": "最多 6 个字符"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "band",
+            "option": "内侧",
+            "view": "front",
+            "side": "inner",
+            "center_x": 628,
+            "center_y": 570,
+            "radius_x": 360,
+            "radius_y": 135,
+            "letter_height_px": 30,
+            "letter_height_mm": 0.7,
+            "max_arc_degrees": 40,
+            "max_characters": 6,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-03.png",
+              "sha256": "9ded956c84c5dab03e979bbaa03c1d7ab59406afc988dd13d9486fdfa1974ffc",
+              "mime_type": "image/png"
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-04",
+      "category": "戒指",
+      "template_key": "merchant-product:4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "title": "曜石方印戒指定制模板",
+      "base_model": "曜石方印戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-05",
+      "category": "戒指",
+      "template_key": "merchant-product:e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "title": "交叠开口戒指定制模板",
+      "base_model": "交叠开口戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ],
+        "design_zones": [
+          {
+            "kind": "band",
+            "option": "内侧",
+            "view": "front",
+            "side": "inner",
+            "center_x": 575,
+            "center_y": 586,
+            "radius_x": 350,
+            "radius_y": 158,
+            "letter_height_px": 36,
+            "letter_height_mm": 1.0,
+            "max_arc_degrees": 50,
+            "max_characters": 10,
+            "processes": [
+              "激光刻字"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-05.png",
+              "sha256": "67af2a57d321f8b6eabf5c8192ff2f0f4ed5418d7602406af7e287207eed102c",
+              "mime_type": "image/png"
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-01",
+      "category": "滑雪服",
+      "template_key": "merchant-product:7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "title": "冰川蓝滑雪服定制模板",
+      "base_model": "冰川蓝滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 740,
+            "center_y": 520,
+            "max_width_cm": 9,
+            "max_height_cm": 9,
+            "px_per_cm": 12.53,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+              "sha256": "61e970179c8d82363416bbd99689cb58b0dd0822f6e71801ee0c90e1c5b5e2d6",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1010,
+            "center_y": 910,
+            "max_width_cm": 26,
+            "max_height_cm": 28,
+            "px_per_cm": 16.37,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01-back.jpg",
+              "sha256": "c313f2f9ab619a87259ad388e0c487e2f14b5ea1b237ec1bd3b431399974fa6a",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-02",
+      "category": "滑雪服",
+      "template_key": "merchant-product:18633227-409c-5bef-aaa2-c82552262e8e",
+      "title": "雪峰白滑雪服定制模板",
+      "base_model": "雪峰白滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 775,
+            "center_y": 560,
+            "max_width_cm": 7,
+            "max_height_cm": 7,
+            "px_per_cm": 10.3,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 660,
+                "top": 465,
+                "right": 700,
+                "bottom": 670
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+              "sha256": "965803cf4e9a59509ed0daa9504abaac32d07755ff436893d7c200d725e8019c",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1017,
+            "center_y": 1004,
+            "max_width_cm": 26,
+            "max_height_cm": 28,
+            "px_per_cm": 17.48,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02-back.jpg",
+              "sha256": "cd6d78c1484c701a6ed1d46b35e75716641bb02926e267b6d6d5b3fb300b861a",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-03",
+      "category": "滑雪服",
+      "template_key": "merchant-product:4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "title": "珊瑚橙滑雪服定制模板",
+      "base_model": "珊瑚橙滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 720,
+            "center_y": 519,
+            "max_width_cm": 8,
+            "max_height_cm": 8,
+            "px_per_cm": 10.75,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+              "sha256": "b1367761ce82f95961fa5ef9188a4dcac9783fab5559db06a5f06fd744d7e0f0",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1005,
+            "center_y": 1020,
+            "max_width_cm": 26,
+            "max_height_cm": 28,
+            "px_per_cm": 17.58,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03-back.jpg",
+              "sha256": "080eea2aba113f414dfa37eddee85e0dec611f21899fd0609737f16ac46c3592",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-04",
+      "category": "滑雪服",
+      "template_key": "merchant-product:ffa56306-6708-5dab-88c4-93800e359574",
+      "title": "极夜黑滑雪服定制模板",
+      "base_model": "极夜黑滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 734,
+            "center_y": 510,
+            "max_width_cm": 8,
+            "max_height_cm": 8,
+            "px_per_cm": 12.5,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+              "sha256": "528546dbea9d7550490690ae10f62c726482dd157bab3f6d5de0c31b2f982067",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1010,
+            "center_y": 924,
+            "max_width_cm": 26,
+            "max_height_cm": 28,
+            "px_per_cm": 18.07,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04-back.jpg",
+              "sha256": "2edc7bb09a62346edf1b3afa737462bad7b7fe837bd5d183b80640413cef098e",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-05",
+      "category": "滑雪服",
+      "template_key": "merchant-product:aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "title": "冷杉绿滑雪服定制模板",
+      "base_model": "冷杉绿滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 770,
+            "center_y": 537,
+            "max_width_cm": 7,
+            "max_height_cm": 7,
+            "px_per_cm": 12.38,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 665,
+                "top": 450,
+                "right": 700,
+                "bottom": 645
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+              "sha256": "50d938d603ba293214a42da2e15e50c557b6702f629277fe423832c2c66ab176",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1005,
+            "center_y": 926,
+            "max_width_cm": 26,
+            "max_height_cm": 28,
+            "px_per_cm": 17.33,
+            "processes": [
+              "热转印",
+              "反光贴膜",
+              "贴片刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05-back.jpg",
+              "sha256": "8f9543d0d123e6dd70579554ceffcb618247f759ee041c72da9bff58c209ddd1",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-01",
+      "category": "T恤",
+      "template_key": "merchant-product:dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "title": "云白重磅T恤定制模板",
+      "base_model": "云白重磅T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 812.4,
+            "center_y": 390.9,
+            "max_width_cm": 10,
+            "max_height_cm": 10,
+            "px_per_cm": 16.24,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+              "sha256": "ef0769659924a661e9a77f792ab1dd3ae52ff230c7ba9e6ffdb38fe82ae4ed99",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "正面居中",
+            "view": "front",
+            "center_x": 650,
+            "center_y": 569.5,
+            "max_width_cm": 28,
+            "max_height_cm": 30,
+            "px_per_cm": 16.24,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+              "sha256": "ef0769659924a661e9a77f792ab1dd3ae52ff230c7ba9e6ffdb38fe82ae4ed99",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1005,
+            "center_y": 703.8,
+            "max_width_cm": 28,
+            "max_height_cm": 35,
+            "px_per_cm": 18.1,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01-back.jpg",
+              "sha256": "47a3cbffa1ee81058ee14f5af6f998848fb4b3e128f7b0cd704f1130138f8c78",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-02",
+      "category": "T恤",
+      "template_key": "merchant-product:7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "title": "曜黑落肩T恤定制模板",
+      "base_model": "曜黑落肩T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 754.5,
+            "center_y": 367.8,
+            "max_width_cm": 10,
+            "max_height_cm": 10,
+            "px_per_cm": 12.25,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+              "sha256": "3748691d3ec74e8f535aa34f445906dd8bf548dafcb22b318b2221ae0994c8de",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "正面居中",
+            "view": "front",
+            "center_x": 632,
+            "center_y": 465.8,
+            "max_width_cm": 28,
+            "max_height_cm": 30,
+            "px_per_cm": 12.25,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+              "sha256": "3748691d3ec74e8f535aa34f445906dd8bf548dafcb22b318b2221ae0994c8de",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1000,
+            "center_y": 705.0,
+            "max_width_cm": 28,
+            "max_height_cm": 35,
+            "px_per_cm": 18.33,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02-back.jpg",
+              "sha256": "8e12e3dbc0e16ed2c1f6266e612ad682fa513d63a02888dd298e6329aef527fa",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "38753713-b477-5647-ad61-f806d13df910",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-03",
+      "category": "T恤",
+      "template_key": "merchant-product:38753713-b477-5647-ad61-f806d13df910",
+      "title": "雾蓝口袋T恤定制模板",
+      "base_model": "雾蓝口袋T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 778,
+            "center_y": 360,
+            "max_width_cm": 8,
+            "max_height_cm": 4.5,
+            "px_per_cm": 13.52,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 700,
+                "top": 415,
+                "right": 855,
+                "bottom": 590
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+              "sha256": "45188565e681ee0d145d9e9fa0e840fe7bf91750045a884c9e530b8162306bb7",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "正面居中",
+            "view": "front",
+            "center_x": 630,
+            "center_y": 780,
+            "max_width_cm": 24,
+            "max_height_cm": 24,
+            "px_per_cm": 13.52,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "avoid": [
+              {
+                "left": 700,
+                "top": 415,
+                "right": 855,
+                "bottom": 590
+              }
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+              "sha256": "45188565e681ee0d145d9e9fa0e840fe7bf91750045a884c9e530b8162306bb7",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1000,
+            "center_y": 720.0,
+            "max_width_cm": 28,
+            "max_height_cm": 35,
+            "px_per_cm": 18.52,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03-back.jpg",
+              "sha256": "66c4989d6edaa9988647c199f57dbbe79ded1e5174fc70488bef212200f4eeaa",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-04",
+      "category": "T恤",
+      "template_key": "merchant-product:bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "title": "苔绿宽松T恤定制模板",
+      "base_model": "苔绿宽松T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 748.8,
+            "center_y": 389.6,
+            "max_width_cm": 10,
+            "max_height_cm": 10,
+            "px_per_cm": 12.08,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+              "sha256": "2af6ccc77655253b4d08714a44573043f7f7a919fd1c2547df7a8f6d811f8670",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "正面居中",
+            "view": "front",
+            "center_x": 628,
+            "center_y": 486.2,
+            "max_width_cm": 28,
+            "max_height_cm": 30,
+            "px_per_cm": 12.08,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+              "sha256": "2af6ccc77655253b4d08714a44573043f7f7a919fd1c2547df7a8f6d811f8670",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 985,
+            "center_y": 741.5,
+            "max_width_cm": 28,
+            "max_height_cm": 35,
+            "px_per_cm": 17.83,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04-back.jpg",
+              "sha256": "f6bec16476aebaeadddb9c5b11324c955031460e038f8d0f41c786ad00c5f2f0",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-05",
+      "category": "T恤",
+      "template_key": "merchant-product:2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "title": "岩灰运动T恤定制模板",
+      "base_model": "岩灰运动T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ],
+        "design_zones": [
+          {
+            "kind": "area",
+            "option": "左胸",
+            "view": "front",
+            "center_x": 767.4,
+            "center_y": 363.1,
+            "max_width_cm": 10,
+            "max_height_cm": 10,
+            "px_per_cm": 13.94,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+              "sha256": "1f927b94d4beabee8b2a4723f5e9f7192ea90e94bf418ef1bd96c9b50b7fbccf",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "正面居中",
+            "view": "front",
+            "center_x": 628,
+            "center_y": 516.4,
+            "max_width_cm": 28,
+            "max_height_cm": 30,
+            "px_per_cm": 13.94,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+              "sha256": "1f927b94d4beabee8b2a4723f5e9f7192ea90e94bf418ef1bd96c9b50b7fbccf",
+              "mime_type": "image/png"
+            }
+          },
+          {
+            "kind": "area",
+            "option": "后背",
+            "view": "back",
+            "center_x": 1000,
+            "center_y": 790.0,
+            "max_width_cm": 24,
+            "max_height_cm": 35,
+            "px_per_cm": 20.0,
+            "processes": [
+              "数码直喷",
+              "热转印",
+              "电脑刺绣"
+            ],
+            "photo": {
+              "url": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05-back.jpg",
+              "sha256": "3ba7ffebb74fac71e86d3c3dc89d18d77927686f263603588bc5f9ed029581bb",
+              "mime_type": "image/jpeg",
+              "provenance_marked": true
+            }
+          }
+        ]
+      },
+      "status": "active"
+    }
+  ],
+  "basePlan": "manufacturing-plan.json",
+  "designZones": "design-zones.json"
+}

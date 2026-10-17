@@ -1,0 +1,151 @@
+{
+  "version": "experience-back-views-20261018-v1",
+  "basePath": "/mobile-candidate/static/experience-catalog-v1/",
+  "files": [
+    {
+      "name": "necklace-01-pendant-back.jpg",
+      "source": "necklace-01.png",
+      "sourceSha256": "f2bf41447cce0546cbcd8c1946dbf906520dd234e399be16d5b31014596906b0",
+      "bytes": 204143,
+      "sha256": "efcde2cf49338b150441567653a8d1e9cdf49fd5915d4d2249ed045155b4a7cb",
+      "provenanceMarked": true
+    },
+    {
+      "name": "necklace-02-pendant-back.jpg",
+      "source": "necklace-02.png",
+      "sourceSha256": "efd234f4979404f11c9f0b9018d04c8682177244e28a02511a374d2c4e15380a",
+      "bytes": 199613,
+      "sha256": "e59b87121bb789d2e3dfa59fa4735fd36c80ea0768703e156e35ef7e2540fc6b",
+      "provenanceMarked": true
+    },
+    {
+      "name": "necklace-05-pendant-back.jpg",
+      "source": "necklace-05.png",
+      "sourceSha256": "5b3c9799e467687ff338ed8891bb6dd10144045abb6ce2c8a89cf93aed16510f",
+      "bytes": 219927,
+      "sha256": "faca6eae224cefc14a80fa3a87289941c39ab5423c9d287b3a9e44ba3676b15a",
+      "provenanceMarked": true
+    },
+    {
+      "name": "pants-01-back.jpg",
+      "source": "pants-01.png",
+      "sourceSha256": "87c490fdb4a62239089f51c32ed6bd384897397af34a8edf177dd2d342da58d4",
+      "bytes": 199923,
+      "sha256": "9ab37301e1546eb7ee29485a50efbbdf74e1b7da50b5dc5255d76e4b69321982",
+      "provenanceMarked": true
+    },
+    {
+      "name": "pants-02-back.jpg",
+      "source": "pants-02.png",
+      "sourceSha256": "6a262a673b7b46732596dbf6a40b2c8ff83be242eea01d9f8943b92bc06ac777",
+      "bytes": 461755,
+      "sha256": "559e0363ddf5053e4853ad2dce0bacc17342bce3229724dec6f39a62334e9da4",
+      "provenanceMarked": true
+    },
+    {
+      "name": "pants-03-back.jpg",
+      "source": "pants-03.png",
+      "sourceSha256": "bc90e8246fd48da749cc13cb40d47b3168ecdcc2ad34506601ddcfbae96c915b",
+      "bytes": 294330,
+      "sha256": "db297494e2ebd326e96c2c924fac2a7bddc7385a68f4c4cd088f7d62dd1d3207",
+      "provenanceMarked": true
+    },
+    {
+      "name": "pants-04-back.jpg",
+      "source": "pants-04.png",
+      "sourceSha256": "bd6ff89184373c34e7bbfc1d5c37d5bd1d11ca48743d80d1a2962c9c8183e065",
+      "bytes": 200722,
+      "sha256": "dac8fa059e672f3d0815b4514f961a94b0d7cfb4acad83dcc5abac94ac9a256b",
+      "provenanceMarked": true
+    },
+    {
+      "name": "pants-05-back.jpg",
+      "source": "pants-05.png",
+      "sourceSha256": "dd9bc8693c43e20647bec62d7c64cd1080251e1e37882d732094962b5eac457a",
+      "bytes": 264259,
+      "sha256": "80df2bce3ff2e292f48c4fdeb315a6c124513980b40b024e574cb0fc769ce01b",
+      "provenanceMarked": true
+    },
+    {
+      "name": "ski-01-back.jpg",
+      "source": "ski-01.png",
+      "sourceSha256": "61e970179c8d82363416bbd99689cb58b0dd0822f6e71801ee0c90e1c5b5e2d6",
+      "bytes": 213924,
+      "sha256": "c313f2f9ab619a87259ad388e0c487e2f14b5ea1b237ec1bd3b431399974fa6a",
+      "provenanceMarked": true
+    },
+    {
+      "name": "ski-02-back.jpg",
+      "source": "ski-02.png",
+      "sourceSha256": "965803cf4e9a59509ed0daa9504abaac32d07755ff436893d7c200d725e8019c",
+      "bytes": 268644,
+      "sha256": "cd6d78c1484c701a6ed1d46b35e75716641bb02926e267b6d6d5b3fb300b861a",
+      "provenanceMarked": true
+    },
+    {
+      "name": "ski-03-back.jpg",
+      "source": "ski-03.png",
+      "sourceSha256": "b1367761ce82f95961fa5ef9188a4dcac9783fab5559db06a5f06fd744d7e0f0",
+      "bytes": 251749,
+      "sha256": "080eea2aba113f414dfa37eddee85e0dec611f21899fd0609737f16ac46c3592",
+      "provenanceMarked": true
+    },
+    {
+      "name": "ski-04-back.jpg",
+      "source": "ski-04.png",
+      "sourceSha256": "528546dbea9d7550490690ae10f62c726482dd157bab3f6d5de0c31b2f982067",
+      "bytes": 229012,
+      "sha256": "2edc7bb09a62346edf1b3afa737462bad7b7fe837bd5d183b80640413cef098e",
+      "provenanceMarked": true
+    },
+    {
+      "name": "ski-05-back.jpg",
+      "source": "ski-05.png",
+      "sourceSha256": "50d938d603ba293214a42da2e15e50c557b6702f629277fe423832c2c66ab176",
+      "bytes": 232523,
+      "sha256": "8f9543d0d123e6dd70579554ceffcb618247f759ee041c72da9bff58c209ddd1",
+      "provenanceMarked": true
+    },
+    {
+      "name": "tshirt-01-back.jpg",
+      "source": "tshirt-01.png",
+      "sourceSha256": "ef0769659924a661e9a77f792ab1dd3ae52ff230c7ba9e6ffdb38fe82ae4ed99",
+      "bytes": 233172,
+      "sha256": "47a3cbffa1ee81058ee14f5af6f998848fb4b3e128f7b0cd704f1130138f8c78",
+      "provenanceMarked": true
+    },
+    {
+      "name": "tshirt-02-back.jpg",
+      "source": "tshirt-02.png",
+      "sourceSha256": "3748691d3ec74e8f535aa34f445906dd8bf548dafcb22b318b2221ae0994c8de",
+      "bytes": 233835,
+      "sha256": "8e12e3dbc0e16ed2c1f6266e612ad682fa513d63a02888dd298e6329aef527fa",
+      "provenanceMarked": true
+    },
+    {
+      "name": "tshirt-03-back.jpg",
+      "source": "tshirt-03.png",
+      "sourceSha256": "45188565e681ee0d145d9e9fa0e840fe7bf91750045a884c9e530b8162306bb7",
+      "bytes": 326342,
+      "sha256": "66c4989d6edaa9988647c199f57dbbe79ded1e5174fc70488bef212200f4eeaa",
+      "provenanceMarked": true
+    },
+    {
+      "name": "tshirt-04-back.jpg",
+      "source": "tshirt-04.png",
+      "sourceSha256": "2af6ccc77655253b4d08714a44573043f7f7a919fd1c2547df7a8f6d811f8670",
+      "bytes": 341493,
+      "sha256": "f6bec16476aebaeadddb9c5b11324c955031460e038f8d0f41c786ad00c5f2f0",
+      "provenanceMarked": true
+    },
+    {
+      "name": "tshirt-05-back.jpg",
+      "source": "tshirt-05.png",
+      "sourceSha256": "1f927b94d4beabee8b2a4723f5e9f7192ea90e94bf418ef1bd96c9b50b7fbccf",
+      "bytes": 509088,
+      "sha256": "3ba7ffebb74fac71e86d3c3dc89d18d77927686f263603588bc5f9ed029581bb",
+      "provenanceMarked": true
+    }
+  ],
+  "bytes": 4884454
+}
