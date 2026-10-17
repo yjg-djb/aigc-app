@@ -96,6 +96,9 @@ class MainlineAiImageTests(unittest.TestCase):
         self.assertEqual((len(self.api_scope['changed']), len(self.api_scope['added'])), (8, 3))
         self.assertIn('server/context/manufacturing-constraints.ts', self.api_scope['added'])
         self.assertEqual(sorted(self.agent_scope['files']), sorted(P.AGENT_FILES))
+        # Exact live bytes from the host diagnostic: the schema file is CRLF in the live engine image.
+        self.assertEqual({n: pins['parent'][:12] for n, pins in self.agent_scope['files'].items()},
+                         {'app/agents/presentation.py': '568c310aeac9', 'app/presentation/diagnostics.py': '7990f015abea', 'app/schemas/presentation.py': '28b127a2a70d'})
         agent_docker = self.files['agent/Dockerfile'].decode()
         # The parent check runs before any engine file is replaced.
         self.assertLess(agent_docker.index('verify-mainline-ai-agent.py parent'), agent_docker.index('COPY --chown=1000:1000 payload/app/'))
@@ -127,7 +130,7 @@ class MainlineAiImageTests(unittest.TestCase):
             self.run_build(FakeDocker(self.inputs))
 
     def test_exported_archive_matches_the_sealed_context(self):
-        packed = (ROOT / 'deliverables/mainline-ai-20261017-v1' / P.FILENAME).read_bytes()
+        packed = (ROOT / 'deliverables/mainline-ai-20261017-v2' / P.FILENAME).read_bytes()
         with tarfile.open(fileobj=io.BytesIO(packed), mode='r:gz') as archive:
             members = {m.name: archive.extractfile(m).read() for m in archive.getmembers()}
         self.assertEqual({n.removeprefix('context/'): b for n, b in members.items() if n.startswith('context/')}, self.files)

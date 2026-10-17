@@ -26,8 +26,11 @@ API_PARENT_SERVER_FILES = 572
 AGENT_PARENT = 'sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1'
 AGENT_PARENT_COMMIT = '277bd84b02adfa2719cbadf9a448665c9f24b8bd'
 AGENT_FILES = ('app/agents/presentation.py', 'app/schemas/presentation.py', 'app/presentation/diagnostics.py')
+# Observed on the host (2026-10-17 read-only diagnostic): the live engine image holds this file with CRLF
+# line endings (same text as 277bd84b), while the other two are LF. The parent pin is the exact live bytes.
+PARENT_CRLF = frozenset({'app/schemas/presentation.py'})
 ENGINE = 'ido-ai-engine/backend/'
-FILENAME = 'mainline-ai-images-20261017-v1.tar.gz'
+FILENAME = 'mainline-ai-images-20261017-v2.tar.gz'
 
 
 def require(ok, code='MAINLINE_AI_EXPORT_REFUSED'):
@@ -93,7 +96,9 @@ def agent_context(commit):
     pins = {}
     for name in AGENT_FILES:
         before, after = git('show', AGENT_PARENT_COMMIT + ':' + ENGINE + name), git('show', commit + ':' + ENGINE + name)
-        require(before != after, 'MAINLINE_AI_AGENT_FILE_UNCHANGED')
+        require(before != after and b'\r' not in before, 'MAINLINE_AI_AGENT_FILE_UNCHANGED')
+        if name in PARENT_CRLF:
+            before = before.replace(b'\n', b'\r\n')
         pins[name] = dict(parent=sha(before), successor=sha(after))
     # Any other engine difference from the live source stays out of this release by construction.
     for key, value in dict(FILES=pins, SOURCE_COMMIT=commit).items():
