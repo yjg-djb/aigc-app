@@ -1,0 +1,2 @@
+# 平时不要执行。只有需要撤回本次录入时才用：仅删除本次写入且没被改过的档案和模板；店铺后台改过的行会拒绝删除。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/initialize-experience-manufacturing.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='84ef9a4d7b41b50c4d83f2b6d8f826a4fdb6a6cfa14158508ed9a6387fa56189','STOP: upload changed';sys.argv=['initialize-experience-manufacturing.py','--revert'];exec(compile(raw,'initialize-experience-manufacturing.py','exec'),{'__name__':'__main__'})"

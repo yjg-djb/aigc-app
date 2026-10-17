@@ -1,0 +1,1766 @@
+{
+  "format": "ido-experience-manufacturing-plan-v1",
+  "approvedDraft": "docs/optimizations/2026-10-17/experience-store-manufacturing-draft.md",
+  "catalogSource": "experience-20260916-v1",
+  "profiles": [
+    {
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "store_name": "日常衣橱 · 体验店",
+      "equipment": [
+        "数码直喷机",
+        "热转印机",
+        "电脑刺绣机"
+      ],
+      "materials": [
+        "纯棉",
+        "斜纹棉",
+        "牛仔布",
+        "棉涤混纺"
+      ],
+      "process": [
+        "数码直喷",
+        "热转印",
+        "电脑刺绣"
+      ],
+      "limitations": [
+        "印花区域不超过 30×40 厘米",
+        "刺绣最多 6 色、单处不超过 10×10 厘米",
+        "不改变版型和裁剪"
+      ],
+      "quality_checks": [
+        "色牢度",
+        "印花位置复核",
+        "刺绣密度",
+        "外观瑕疵"
+      ],
+      "status": "active"
+    },
+    {
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "store_name": "雪线户外 · 体验店",
+      "equipment": [
+        "热转印机",
+        "电脑刺绣机",
+        "反光膜贴合机"
+      ],
+      "materials": [
+        "防水涂层尼龙",
+        "反光膜"
+      ],
+      "process": [
+        "热转印",
+        "反光贴膜",
+        "贴片刺绣"
+      ],
+      "limitations": [
+        "不在防水面料上直接刺绣（刺绣只做成贴片）",
+        "印花区域不超过 25×25 厘米",
+        "不改变拉链、帽子和口袋结构"
+      ],
+      "quality_checks": [
+        "色牢度",
+        "贴合牢度",
+        "外观瑕疵"
+      ],
+      "status": "active"
+    },
+    {
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "store_name": "微光首饰 · 体验店",
+      "equipment": [
+        "激光雕刻机",
+        "抛光机",
+        "电镀线"
+      ],
+      "materials": [
+        "925 银",
+        "黄铜镀金"
+      ],
+      "process": [
+        "激光刻字",
+        "激光雕刻图案",
+        "电镀换色",
+        "手工抛光"
+      ],
+      "limitations": [
+        "刻字最多 12 个字符（中文最多 6 字）",
+        "最小线宽 0.3 毫米",
+        "不新增镶石",
+        "不改变主体结构"
+      ],
+      "quality_checks": [
+        "刻字清晰度",
+        "电镀均匀度",
+        "尺寸复核"
+      ],
+      "status": "active"
+    }
+  ],
+  "templates": [
+    {
+      "product_id": "76f22af5-c732-506b-9eac-0f342b38672b",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-01",
+      "category": "手环",
+      "template_key": "merchant-product:76f22af5-c732-506b-9eac-0f342b38672b",
+      "title": "镜面开口手环定制模板",
+      "base_model": "镜面开口手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "43717ac2-f762-5bae-8380-4e018539371b",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-02",
+      "category": "手环",
+      "template_key": "merchant-product:43717ac2-f762-5bae-8380-4e018539371b",
+      "title": "细链圆牌手环定制模板",
+      "base_model": "细链圆牌手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-03",
+      "category": "手环",
+      "template_key": "merchant-product:35fb9d24-7fc4-506b-8bf9-458f38064a20",
+      "title": "双轨线条手环定制模板",
+      "base_model": "双轨线条手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-04",
+      "category": "手环",
+      "template_key": "merchant-product:0670a832-c1e3-5c2e-a3a6-711f54e48bd1",
+      "title": "编织绳结手环定制模板",
+      "base_model": "编织绳结手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "c566dc34-4a56-5939-94e8-4e206727869f",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-BRACELET-05",
+      "category": "手环",
+      "template_key": "merchant-product:c566dc34-4a56-5939-94e8-4e206727869f",
+      "title": "磨砂宽版手环定制模板",
+      "base_model": "磨砂宽版手环（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "手环结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "激光雕刻图案",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "手环结构",
+          "宽度"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-01",
+      "category": "项链",
+      "template_key": "merchant-product:ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+      "title": "圆月吊坠项链定制模板",
+      "base_model": "圆月吊坠项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-02",
+      "category": "项链",
+      "template_key": "merchant-product:827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+      "title": "微光水滴项链定制模板",
+      "base_model": "微光水滴项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-03",
+      "category": "项链",
+      "template_key": "merchant-product:9ab908bb-0c7e-55ab-9af0-082e4239f9af",
+      "title": "珍珠单珠项链定制模板",
+      "base_model": "珍珠单珠项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-04",
+      "category": "项链",
+      "template_key": "merchant-product:abcc4b32-1e8c-5529-a913-3d524ef30fb7",
+      "title": "山形几何项链定制模板",
+      "base_model": "山形几何项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-NECKLACE-05",
+      "category": "项链",
+      "template_key": "merchant-product:51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+      "title": "海蓝方石项链定制模板",
+      "base_model": "海蓝方石项链（原款）",
+      "fixed_attributes": [
+        {
+          "key": "pendant",
+          "label": "吊坠形状",
+          "value": "原款形状"
+        },
+        {
+          "key": "chain",
+          "label": "链条款式",
+          "value": "原款"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "吊坠背面"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "吊坠形状",
+          "链条款式"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-01",
+      "category": "长裤",
+      "template_key": "merchant-product:2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+      "title": "砂岩直筒长裤定制模板",
+      "base_model": "砂岩直筒长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "斜纹棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-02",
+      "category": "长裤",
+      "template_key": "merchant-product:dd108ddf-4c32-538e-a7ae-739af57d67a2",
+      "title": "墨蓝丹宁长裤定制模板",
+      "base_model": "墨蓝丹宁长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "牛仔布"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-03",
+      "category": "长裤",
+      "template_key": "merchant-product:396e3769-5fda-5ff6-8420-8dc2e1212892",
+      "title": "松影工装长裤定制模板",
+      "base_model": "松影工装长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "斜纹棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "494945d5-b4b3-5709-8522-4ff017450eb2",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-04",
+      "category": "长裤",
+      "template_key": "merchant-product:494945d5-b4b3-5709-8522-4ff017450eb2",
+      "title": "夜行束脚长裤定制模板",
+      "base_model": "夜行束脚长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "棉涤混纺"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-PANTS-05",
+      "category": "长裤",
+      "template_key": "merchant-product:1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+      "title": "雾石阔腿长裤定制模板",
+      "base_model": "雾石阔腿长裤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "length",
+          "label": "裤长",
+          "value": "原款长度"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左前腿",
+            "右后口袋上方",
+            "裤脚"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "棉涤混纺"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "裤长",
+          "腰头",
+          "口袋结构"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-01",
+      "category": "戒指",
+      "template_key": "merchant-product:6ebce65f-c333-5889-984c-0bbbd76dc617",
+      "title": "月弧素圈戒指定制模板",
+      "base_model": "月弧素圈戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-02",
+      "category": "戒指",
+      "template_key": "merchant-product:3f6a2e1e-7b3b-5aba-8c7b-62a17bd1428d",
+      "title": "流线波纹戒指定制模板",
+      "base_model": "流线波纹戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-03",
+      "category": "戒指",
+      "template_key": "merchant-product:cc1447cb-0ab9-5153-98ae-269300fb2c63",
+      "title": "星点细圈戒指定制模板",
+      "base_model": "星点细圈戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "黄铜镀金"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-04",
+      "category": "戒指",
+      "template_key": "merchant-product:4a61e9ee-f058-5c64-a1fd-0c4a48f587a4",
+      "title": "曜石方印戒指定制模板",
+      "base_model": "曜石方印戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "store_id": "ef9c7b24-8ad4-5daf-8c13-2caa2333686a",
+      "sku": "IDO-EXP-RING-05",
+      "category": "戒指",
+      "template_key": "merchant-product:e94f4cb9-b800-55a1-905f-a6e312c46e90",
+      "title": "交叠开口戒指定制模板",
+      "base_model": "交叠开口戒指（原款）",
+      "fixed_attributes": [
+        {
+          "key": "structure",
+          "label": "戒圈结构",
+          "value": "原款结构"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "engraving_position",
+          "label": "刻字位置",
+          "options": [
+            "内侧",
+            "外侧"
+          ]
+        },
+        {
+          "key": "engraving_font",
+          "label": "刻字字体",
+          "options": [
+            "衬线",
+            "无衬线",
+            "手写"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "激光刻字",
+          "电镀换色"
+        ],
+        "required_materials": [
+          "925 银"
+        ],
+        "forbidden_changes": [
+          "戒圈结构",
+          "宽度",
+          "镶石"
+        ],
+        "quality_checks": [
+          "刻字清晰度",
+          "电镀均匀度",
+          "尺寸复核"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-01",
+      "category": "滑雪服",
+      "template_key": "merchant-product:7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+      "title": "冰川蓝滑雪服定制模板",
+      "base_model": "冰川蓝滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "18633227-409c-5bef-aaa2-c82552262e8e",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-02",
+      "category": "滑雪服",
+      "template_key": "merchant-product:18633227-409c-5bef-aaa2-c82552262e8e",
+      "title": "雪峰白滑雪服定制模板",
+      "base_model": "雪峰白滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-03",
+      "category": "滑雪服",
+      "template_key": "merchant-product:4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+      "title": "珊瑚橙滑雪服定制模板",
+      "base_model": "珊瑚橙滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "ffa56306-6708-5dab-88c4-93800e359574",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-04",
+      "category": "滑雪服",
+      "template_key": "merchant-product:ffa56306-6708-5dab-88c4-93800e359574",
+      "title": "极夜黑滑雪服定制模板",
+      "base_model": "极夜黑滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "store_id": "2ac59846-e789-51cd-bbae-6a472829aacf",
+      "sku": "IDO-EXP-SKI-05",
+      "category": "滑雪服",
+      "template_key": "merchant-product:aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+      "title": "冷杉绿滑雪服定制模板",
+      "base_model": "冷杉绿滑雪服（原款）",
+      "fixed_attributes": [
+        {
+          "key": "hood",
+          "label": "帽型",
+          "value": "原款连帽"
+        },
+        {
+          "key": "hardware",
+          "label": "拉链与口袋",
+          "value": "原款位置"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "后背",
+            "左袖"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "热转印",
+          "反光贴膜",
+          "贴片刺绣"
+        ],
+        "required_materials": [
+          "防水涂层尼龙"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "拉链与五金位置",
+          "帽型",
+          "口袋结构",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "贴合牢度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-01",
+      "category": "T恤",
+      "template_key": "merchant-product:dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+      "title": "云白重磅T恤定制模板",
+      "base_model": "云白重磅T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-02",
+      "category": "T恤",
+      "template_key": "merchant-product:7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+      "title": "曜黑落肩T恤定制模板",
+      "base_model": "曜黑落肩T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "38753713-b477-5647-ad61-f806d13df910",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-03",
+      "category": "T恤",
+      "template_key": "merchant-product:38753713-b477-5647-ad61-f806d13df910",
+      "title": "雾蓝口袋T恤定制模板",
+      "base_model": "雾蓝口袋T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-04",
+      "category": "T恤",
+      "template_key": "merchant-product:bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+      "title": "苔绿宽松T恤定制模板",
+      "base_model": "苔绿宽松T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    },
+    {
+      "product_id": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "store_id": "2efaff24-4cd4-58a4-8401-06f2099347ff",
+      "sku": "IDO-EXP-TSHIRT-05",
+      "category": "T恤",
+      "template_key": "merchant-product:2b8abc9a-6f54-5493-859c-981f78430ba9",
+      "title": "岩灰运动T恤定制模板",
+      "base_model": "岩灰运动T恤（原款）",
+      "fixed_attributes": [
+        {
+          "key": "fit",
+          "label": "版型",
+          "value": "原款版型"
+        },
+        {
+          "key": "neckline",
+          "label": "领口",
+          "value": "原款圆领"
+        }
+      ],
+      "editable_attributes": [
+        {
+          "key": "pattern_position",
+          "label": "图案位置",
+          "options": [
+            "左胸",
+            "正面居中",
+            "后背",
+            "袖口"
+          ]
+        }
+      ],
+      "manufacturing_rules": {
+        "allowed_processes": [
+          "数码直喷",
+          "热转印",
+          "电脑刺绣"
+        ],
+        "required_materials": [
+          "纯棉"
+        ],
+        "forbidden_changes": [
+          "版型",
+          "领口",
+          "袖长",
+          "面料"
+        ],
+        "quality_checks": [
+          "色牢度",
+          "印花位置复核",
+          "刺绣密度",
+          "外观瑕疵"
+        ]
+      },
+      "status": "active"
+    }
+  ]
+}

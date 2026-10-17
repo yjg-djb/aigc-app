@@ -1,0 +1,4 @@
+# 只在 01 显示 state=ready 后执行一次。
+# 先在事务里完整演练并回滚，确认没有残留，再正式写入 3 份制造档案和 30 个商品模板；只写这两张表，不改商品、价格、库存。
+# 期望输出 status=manufacturing-loaded；前后数据保存在 /var/backups/ido-experience-manufacturing-20261017-v1/。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/initialize-experience-manufacturing.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='84ef9a4d7b41b50c4d83f2b6d8f826a4fdb6a6cfa14158508ed9a6387fa56189','STOP: upload changed';sys.argv=['initialize-experience-manufacturing.py','--apply'];exec(compile(raw,'initialize-experience-manufacturing.py','exec'),{'__name__':'__main__'})"
