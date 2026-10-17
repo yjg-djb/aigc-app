@@ -3,22 +3,23 @@ import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx"
 import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import type { PublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import type { PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
-import { productAttributes, type ProductAttributes } from "./productAttributes.ts";
+import { customizationGroups, productAttributes, type ProductAttributes } from "./productAttributes.ts";
 import { productAttributeCopy as copy } from "../../shared/messages/productAttributes.ts";
 
 export async function readProductAttributes(repository: Pick<PublicCatalogRepository, "getProductDetail">, productId: string) {
   const variants: PublicProductVariant[] = [], cursors = new Set<string>();
-  let cursor: string | undefined, version: string | undefined;
+  let cursor: string | undefined, version: string | undefined, customGroups: ProductAttributes["customGroups"];
   for (let page = 0; page < 10; page++) {
     const { value } = await repository.getProductDetail(productId, { variantLimit: 50, reviewLimit: 1, variantCursor: cursor });
     if (value.product.id !== productId || version !== undefined && value.product.priceVersion !== version) throw Error("PRODUCT_CHANGED");
     version = value.product.priceVersion;
+    customGroups ??= customizationGroups(value.customization);
     if (value.variants.items.some(item => item.productId !== productId)) throw Error("PRODUCT_CHANGED");
     for (const item of value.variants.items) {
       if (variants.some(existing => existing.id === item.id)) throw Error("VARIANT_PAGE_CHANGED");
       variants.push(item);
     }
-    if (!value.variants.nextCursor) return productAttributes(variants, productId);
+    if (!value.variants.nextCursor) return { ...productAttributes(variants, productId), customGroups: customGroups ?? [] };
     if (cursors.has(value.variants.nextCursor)) throw Error("VARIANT_CURSOR_REPEATED");
     cursor = value.variants.nextCursor; cursors.add(cursor);
   }

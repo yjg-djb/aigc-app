@@ -85,6 +85,7 @@ export function mergePublicProductReviewPage(
   const items = combined.slice(0,maxLoaded);
   const capped = combined.length > maxLoaded || (items.length === maxLoaded && page.reviews.nextCursor !== null);
   return {
+    customization:current.customization,
     product:current.product,
     commerce:current.commerce,
     variants:current.variants,
@@ -152,6 +153,7 @@ export function mergePublicProductVariantPage(
   const items = combined.slice(0,maxLoaded);
   const capped = combined.length > maxLoaded || (items.length === maxLoaded && page.variants.nextCursor !== null);
   return {
+    customization:current.customization,
     product:current.product,
     commerce:current.commerce,
     variants:{ total:current.variants.total,items,nextCursor:capped ? null : page.variants.nextCursor,capped },

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PublicProductDetail, PublicProductVariant, PublicCatalogPresentationRead } from "../src/shared/catalog/publicCatalogTypes";
-import { productAttributes, selectProductAttribute, visibleBasicAttributes } from "../src/features/create/productAttributes";
+import { customizationGroups, productAttributes, selectProductAttribute, visibleBasicAttributes } from "../src/features/create/productAttributes";
 import { readProductAttributes } from "../src/features/create/useProductAttributes";
 import { ProductAttributePanel } from "../src/features/create/ProductAttributePanel";
 
@@ -12,9 +12,10 @@ const variant = (id: string, productId: string, attributes: Record<string, strin
   ({ id, productId, attributes, name: id, imageUrl: null, stock: 5, price: 100, priceVersion: "v1" });
 const ring = [variant("r1", "ring", { 材质: "925银", 颜色: "银色", 戒围: "12号", 刻字: "不能出现在面板", 图案位置: "内侧" }),
   variant("r2", "ring", { 材质: "18K金", 颜色: "金色", 戒围: "14号" })];
-function page(id: string, rows: PublicProductVariant[], cursor: string | null = null, version = "v1"): PublicCatalogPresentationRead<PublicProductDetail, "none"> {
+function page(id: string, rows: PublicProductVariant[], cursor: string | null = null, version = "v1", customization: PublicProductDetail["customization"] = null): PublicCatalogPresentationRead<PublicProductDetail, "none"> {
   const shipping = { method: "快递", fee: 0 }, deliveryDays = { minimum: 2, maximum: 3 };
   return { auth: "none", scope: "public-product-detail", clientRequestId: "test", requestId: "test", traceId: null, value: {
+    customization,
     product: { id, name: id, storeId: null, category: "product", resourceType: "product", description: null, coverUrl: null,
       gallery: [], basePrice: 100, currency: "CNY", deliveryDays, afterSalesSummary: "", shipping, priceVersion: version,
       priceUpdatedAt: "2026-10-03T00:00:00Z", customizable: true, metadata: {}, store: null },
@@ -71,4 +72,32 @@ it("offers a retry after a catalog failure without inventing defaults or writing
   fireEvent.click(view.getByRole("button", { name: "重试" })); await flush();
   expect(view.getByText("商家暂未提供基础属性")).toBeDefined();
   expect(view.queryByRole("button", { name: "应用属性" })).toBeNull();
+});
+
+const engraving = { verifiedByStore: true, processes: ["激光刻字", "手工錾刻"], options: [{ label: "刻字字体", options: ["衬线", "手写"] }, { label: "无选项", options: [] }] };
+
+it("offers store customization as its own groups that never change the selected variant", () => {
+  const model = { ...productAttributes(ring, "ring"), customGroups: customizationGroups(engraving) };
+  expect(model.customGroups.map(group => [group.key, group.label, group.options])).toEqual([
+    ["定制·刻字字体", "刻字字体", ["衬线", "手写"]], ["定制·工艺", "工艺", ["激光刻字", "手工錾刻"]]]);
+  const variantChoice = { material: "925银", tone: "银色", size: "12号" };
+  const withFont = selectProductAttribute(model, variantChoice, "定制·刻字字体", "手写");
+  expect(withFont).toEqual({ ...variantChoice, "定制·刻字字体": "手写" });
+  // Switching the physical variant keeps the customization choice; it is not a variant dimension.
+  expect(selectProductAttribute(model, withFont, "tone", "金色")).toEqual({ material: "18K金", tone: "金色", size: "14号", "定制·刻字字体": "手写" });
+  expect(selectProductAttribute(model, withFont, "定制·刻字字体", "黑体")).toEqual(withFont);
+  expect(visibleBasicAttributes(model, { ...withFont, "定制·旧选项": "x" })).toEqual(withFont);
+  // A single declared process is a fact, not a choice.
+  expect(customizationGroups({ ...engraving, processes: ["激光刻字"] }).map(group => group.label)).toEqual(["刻字字体"]);
+  expect(customizationGroups(null)).toEqual([]);
+});
+
+it("reads customization from the product detail and shows it in the same panel", async () => {
+  const read = vi.fn().mockResolvedValue(page("ring", ring, null, "v1", engraving));
+  expect((await readProductAttributes({ getProductDetail: read }, "ring")).customGroups?.map(group => group.label)).toEqual(["刻字字体", "工艺"]);
+  transport.getProductDetail.mockResolvedValue(page("ring", ring, null, "v1", engraving));
+  const change = vi.fn();
+  const view = render(<ProductAttributePanel productId="ring" title="戒指" value={{ material: "925银", tone: "银色", size: "12号" }} onChange={change} onClose={vi.fn()} />); await flush();
+  fireEvent.click(view.getByRole("button", { name: "手写" }));
+  expect(change).toHaveBeenCalledExactlyOnceWith({ material: "925银", tone: "银色", size: "12号", "定制·刻字字体": "手写" });
 });

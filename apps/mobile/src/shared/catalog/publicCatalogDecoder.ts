@@ -173,6 +173,28 @@ export function decodePublicProductPage(value: unknown): PublicProductPage {
   };
 }
 
+function decodeCustomization(value: unknown): PublicProductDetail["customization"] {
+  if (value === undefined || value === null) return null;
+  const source = record(value, "productDetail.customization");
+  const list = (item: unknown, path: string, max: number) => {
+    const items = array(item, path).map((entry, index) => nonEmptyText(entry, `${path}[${index}]`));
+    return items.length <= max && new Set(items).size === items.length && items.every(entry => entry.length <= 80) ? items : invalid(path);
+  };
+  if (typeof source.verified_by_store !== "boolean") invalid("productDetail.customization.verified_by_store");
+  const options = array(source.options, "productDetail.customization.options");
+  if (options.length > 20) invalid("productDetail.customization.options");
+  return {
+    verifiedByStore: source.verified_by_store as boolean,
+    processes: list(source.processes, "productDetail.customization.processes", 30),
+    options: options.map((item, index) => {
+      const option = record(item, `productDetail.customization.options[${index}]`);
+      const label = nonEmptyText(option.label, `productDetail.customization.options[${index}].label`);
+      return { label: label.length <= 60 ? label : invalid(`productDetail.customization.options[${index}].label`),
+        options: list(option.options, `productDetail.customization.options[${index}].options`, 30) };
+    }),
+  };
+}
+
 export function decodePublicProductDetail(value: unknown): PublicProductDetail {
   const source = record(value, "productDetail");
   const product = record(source.product, "productDetail.product");
@@ -189,6 +211,7 @@ export function decodePublicProductDetail(value: unknown): PublicProductDetail {
   const maximumDays = integer(commerce.delivery_max_days, "productDetail.commerce.delivery_max_days");
   if (maximumDays < minimumDays) invalid("productDetail.commerce.delivery_max_days");
   return {
+    customization: decodeCustomization(source.customization),
     product: decodePublicProductBase(product, "productDetail.product"),
     variants: {
       total:variantTotal,

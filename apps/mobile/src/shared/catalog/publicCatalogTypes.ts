@@ -76,7 +76,16 @@ export type PublicProductPage = {
   readonly nextCursor: string | null;
 };
 
+/** Store-declared options a buyer may choose when creating with this product (not variant dimensions). */
+export type PublicProductCustomization = {
+  readonly verifiedByStore: boolean;
+  readonly processes: readonly string[];
+  readonly options: readonly { readonly label: string; readonly options: readonly string[] }[];
+};
+
 export type PublicProductDetail = {
+  /** Null when the store declares no customization boundary; older services omit it. */
+  readonly customization: PublicProductCustomization | null;
   readonly product: Omit<PublicProduct, "variants">;
   readonly variants: {
     readonly total: number;

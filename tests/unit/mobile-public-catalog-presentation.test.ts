@@ -212,3 +212,16 @@ describe("mobile public-catalog presentation reads", () => {
     });
   });
 });
+
+describe("product detail customization", () => {
+  it("decodes the store's options strictly and treats an absent field as none", async () => {
+    const { decodePublicProductDetail } = await import("../../apps/mobile/src/shared/catalog/publicCatalogDecoder.ts");
+    expect(decodePublicProductDetail(detail()).customization).toBeNull();
+    expect(decodePublicProductDetail({ ...detail(), customization: null }).customization).toBeNull();
+    expect(decodePublicProductDetail({ ...detail(), customization: { verified_by_store: true, processes: ["激光刻字"], options: [{ label: "刻字字体", options: ["衬线", "手写"] }] } }).customization)
+      .toEqual({ verifiedByStore: true, processes: ["激光刻字"], options: [{ label: "刻字字体", options: ["衬线", "手写"] }] });
+    for (const bad of [{ verified_by_store: "yes", processes: [], options: [] }, { verified_by_store: true, processes: ["激光刻字", "激光刻字"], options: [] },
+      { verified_by_store: true, processes: [], options: [{ label: "", options: [] }] }, { verified_by_store: true, processes: "激光刻字", options: [] }])
+      expect(() => decodePublicProductDetail({ ...detail(), customization: bad })).toThrow();
+  });
+});
