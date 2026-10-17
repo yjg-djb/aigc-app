@@ -6,6 +6,9 @@ export type MerchantStore = {
   logo_url?: string | null;
   description?: string | null;
   status: "active";
+  /** Platform-registered qualification; the APP hides the store's products once it is missing or expired. */
+  qualification_type?: string | null;
+  qualification_expires_at?: string | null;
 };
 
 export type StoreApplicationStatus = "draft" | "pending" | "active" | "rejected" | "disabled";

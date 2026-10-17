@@ -1,0 +1,34 @@
+/** Mirrors server `qualificationState`: the APP hides a store's products once its qualification is missing or expired. */
+export const QUALIFICATION_WARNING_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+export type StoreQualificationState = "missing" | "expired" | "expiring" | "current";
+export interface StoreQualification { readonly state: StoreQualificationState; readonly expiresOn: string | null; readonly daysLeft: number | null; }
+
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
+function beijingDate(time: number): string {
+  const parts: Record<string, string> = Object.fromEntries(dateFormat.formatToParts(time).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function storeQualification(store: { readonly qualification_expires_at?: string | null }, now = Date.now()): StoreQualification {
+  const expiry = store.qualification_expires_at ? Date.parse(store.qualification_expires_at) : Number.NaN;
+  if (!store.qualification_expires_at) return { state: "missing", expiresOn: null, daysLeft: null };
+  if (!Number.isFinite(expiry)) return { state: "expired", expiresOn: null, daysLeft: null };
+  const expiresOn = beijingDate(expiry);
+  if (expiry <= now) return { state: "expired", expiresOn, daysLeft: 0 };
+  const daysLeft = Math.ceil((expiry - now) / DAY_MS);
+  return { state: expiry - now <= QUALIFICATION_WARNING_DAYS * DAY_MS ? "expiring" : "current", expiresOn, daysLeft };
+}
+
+export const qualificationStateLabel: Record<StoreQualificationState, string> = {
+  current: "有效", expiring: "即将到期", expired: "已过期", missing: "未登记",
+};
+
+/** Console-wide warning text, or null while the qualification is comfortably current. */
+export function qualificationWarning(qualification: StoreQualification): string | null {
+  if (qualification.state === "expiring") return `店铺资质将于 ${qualification.expiresOn} 到期（还剩 ${qualification.daysLeft} 天）。到期后店铺商品会暂停在 APP 展示和销售，请提前联系平台更新资质。`;
+  if (qualification.state === "expired") return `店铺资质${qualification.expiresOn ? `已于 ${qualification.expiresOn} ` : "已"}过期，店铺商品已暂停在 APP 展示和销售。请联系平台更新资质。`;
+  if (qualification.state === "missing") return "平台尚未登记店铺资质，店铺商品暂时不能在 APP 展示和销售。请联系平台补充资质。";
+  return null;
+}

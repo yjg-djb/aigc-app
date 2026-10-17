@@ -10,7 +10,8 @@ import { ManagementOverview } from "./ManagementOverview";
 import { managementPathDomain } from "../../services/identityConfiguration";
 import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
 import { ManagementPageBoundary } from "./ManagementPageBoundary";
-import { reminderBadge, useStoreOrderReminder } from "./useStoreOrderReminder";
+import { reminderBadge, useStoreAfterSaleReminder, useStoreOrderReminder } from "./useStoreOrderReminder";
+import { qualificationWarning, storeQualification } from "./storeQualification";
 
 const ManagementAuthPage = lazy(() => import("./ManagementAuthPage").then(m => ({ default: m.ManagementAuthPage })));
 const ManagementConsoleFrame = lazy(() => import("./ManagementConsoleFrame").then(m => ({ default: m.ManagementConsoleFrame })));
@@ -57,6 +58,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const location = useLocation(), navigate = useNavigate();
   const section = location.pathname.split("/")[3] || "overview", base = `/manage/${scope}`;
   const reminder = useStoreOrderReminder(scope === "store" && ready && !onboarding, store?.id ?? null), orderBadge = reminderBadge(reminder);
+  const afterSaleReminder = useStoreAfterSaleReminder(scope === "store" && ready && !onboarding, store?.id ?? null), afterSaleBadge = reminderBadge(afterSaleReminder);
   useEffect(() => {
     const plain = document.title.replace(/^\(\d+\+?\) /u, "");
     document.title = orderBadge ? `(${orderBadge}) ${plain}` : plain;
@@ -94,9 +96,15 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const changed = async () => { reload(); };
   const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
+  const qualification = scope === "store" && store && store.qualification_expires_at !== undefined ? storeQualification(store) : null, qualificationText = qualification ? qualificationWarning(qualification) : null;
+  const badges = orderBadge || afterSaleBadge ? { ...(orderBadge ? { orders: orderBadge } : {}), ...(afterSaleBadge ? { "after-sales": afterSaleBadge } : {}) } : undefined;
   if (!error && !onboarding && ready) return <Suspense fallback={<p role="status" className="p-8">正在加载管理控制台…</p>}><ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
-    badges={orderBadge ? { orders: orderBadge } : undefined}
-    alert={reminder.arrived > 0 ? <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-950"><span>有 {reminder.arrived} 个新订单待处理</span><span className="flex gap-2"><button type="button" onClick={() => { reminder.dismiss(); navigate(`${base}/orders`); }} className="h-8 rounded-md bg-slate-900 px-3 text-[13px] font-semibold text-white">去处理</button><button type="button" onClick={reminder.dismiss} className="h-8 rounded-md px-3 text-[13px] text-amber-900 hover:bg-amber-50">知道了</button></span></div> : null}
+    badges={badges}
+    alert={qualificationText || reminder.arrived > 0 || afterSaleReminder.arrived > 0 ? <>
+      {qualificationText && <div role={qualification?.state === "expiring" ? "status" : "alert"} className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-[14px] ${qualification?.state === "expiring" ? "border-amber-200 bg-amber-50 text-amber-950" : "border-rose-200 bg-rose-50 text-rose-900"}`}><span>{qualificationText}</span>{section !== "profile" && <button type="button" onClick={() => navigate(`${base}/profile`)} className="h-8 rounded-md bg-slate-900 px-3 text-[13px] font-semibold text-white">查看资质</button>}</div>}
+      {reminder.arrived > 0 && <ArrivalNotice text={`有 ${reminder.arrived} 个新订单待处理`} onOpen={() => { reminder.dismiss(); navigate(`${base}/orders`); }} onDismiss={reminder.dismiss} />}
+      {afterSaleReminder.arrived > 0 && <ArrivalNotice text={`有 ${afterSaleReminder.arrived} 个新售后申请待处理`} onOpen={() => { afterSaleReminder.dismiss(); navigate(`${base}/after-sales`); }} onDismiss={afterSaleReminder.dismiss} />}
+    </> : null}
     note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
@@ -129,4 +137,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
     {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>重新登录并验证</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : null}
   </div>;
+}
+
+function ArrivalNotice({ text, onOpen, onDismiss }: { text: string; onOpen: () => void; onDismiss: () => void }) {
+  return <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-950"><span>{text}</span><span className="flex gap-2"><button type="button" onClick={onOpen} className="h-8 rounded-md bg-slate-900 px-3 text-[13px] font-semibold text-white">去处理</button><button type="button" onClick={onDismiss} className="h-8 rounded-md px-3 text-[13px] text-amber-900 hover:bg-amber-50">知道了</button></span></div>;
 }
