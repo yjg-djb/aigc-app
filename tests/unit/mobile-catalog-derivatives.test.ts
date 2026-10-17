@@ -11,7 +11,8 @@ it("selects a verified derivative only for an explicitly small display, accounti
   const uri = `${origin}${path}`;
   expect(publicImageForDisplay(uri, origin, "thumbnail", 264, 300)).toBe(uri.replace(".png", ".mobile-v1.jpg"));
   expect(publicImageForDisplay(uri, origin, "original", 264, 300)).toBe(uri);
-  expect(publicImageForDisplay(uri, origin, "thumbnail", 1170, 1170)).toBe(uri);
+  // Larger than the mobile derivative: the same-resolution display derivative (live and verified 2026-10-17).
+  expect(publicImageForDisplay(uri, origin, "thumbnail", 1170, 1170)).toBe(uri.replace(".png", ".display-v1.jpg"));
   expect(publicImageForDisplay(uri, origin, "thumbnail", 0, 0)).toBe(uri);
 });
 it("never invents derivatives for unsigned-host, signed, fragment, or unknown images", () => {

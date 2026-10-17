@@ -7,6 +7,8 @@
  * store profile, else the platform category requirements (generic guidance, not verified store
  * capability), else none.
  */
+import { designZones, type DesignZoneSpec } from "./design-zones.ts";
+
 export type ManufacturingConstraintSource = "product_template" | "store_profile" | "platform_category" | "none";
 
 export interface ManufacturingAttributeConstraint { readonly label: string; readonly value?: string; readonly options?: readonly string[] }
@@ -22,6 +24,8 @@ export interface ManufacturingConstraints {
   readonly editableAttributes: readonly ManufacturingAttributeConstraint[];
   readonly forbiddenChanges: readonly string[];
   readonly limitations: readonly string[];
+  /** Store-measured placement zones (product templates only); absent when the template has none. */
+  readonly designZones?: readonly DesignZoneSpec[];
 }
 
 export interface ManufacturingSourceRows {
@@ -86,6 +90,7 @@ export function resolveManufacturingConstraints(rows: ManufacturingSourceRows): 
         editableAttributes: Object.freeze(attributes(template.editable_attributes, "editable")),
         forbiddenChanges: Object.freeze(strings(rules.forbidden_changes)),
         limitations: Object.freeze(strings(profile.limitations)),
+        ...withZones(designZones(rules.design_zones), processes, attributes(template.editable_attributes, "editable")),
       });
     }
   }
@@ -110,6 +115,15 @@ export function resolveManufacturingConstraints(rows: ManufacturingSourceRows): 
 
 const join = (items: readonly string[]) => items.join("、");
 
+/** Only zones whose processes the template allows; the key is omitted when none remain. */
+function withZones(zones: readonly DesignZoneSpec[], processes: readonly string[],
+                   editable: readonly ManufacturingAttributeConstraint[]): { designZones?: readonly DesignZoneSpec[] } {
+  // A zone counts only at a position the template still offers and with a process it still allows.
+  const options = new Set(editable.flatMap(item => item.options ?? []));
+  const usable = zones.filter(zone => options.has(zone.option) && zone.processes.some(process => processes.includes(process)));
+  return usable.length ? { designZones: Object.freeze(usable) } : {};
+}
+
 /**
  * Hard constraints for the image prompt and visual review, in the order the engine treats
  * user constraints. At most five lines, each within the engine's 1000-character bound.
@@ -133,6 +147,8 @@ export function manufacturingGuideView(value: ManufacturingConstraints): Readonl
     source: value.source, verifiedByStore: value.verifiedByStore, allowedProcesses: value.allowedProcesses,
     materials: value.materials, materialsRequired: value.materialsRequired, fixedAttributes: value.fixedAttributes,
     editableAttributes: value.editableAttributes, forbiddenChanges: value.forbiddenChanges, limitations: value.limitations,
+    // The designer only needs to know that placement is store-measured and where; never the pixels.
+    ...(value.designZones?.length ? { compositionPositions: [...new Set(value.designZones.map(zone => zone.option))] } : {}),
   });
 }
 
@@ -148,7 +164,17 @@ export function restoreManufacturingConstraints(value: unknown): ManufacturingCo
     materials: Object.freeze(strings(source.materials)), materialsRequired: source.source === "product_template" && source.materialsRequired === true,
     fixedAttributes: Object.freeze(attributes(source.fixedAttributes, "fixed")), editableAttributes: Object.freeze(attributes(source.editableAttributes, "editable")),
     forbiddenChanges: Object.freeze(strings(source.forbiddenChanges)), limitations: Object.freeze(strings(source.limitations)),
+    ...(source.source === "product_template" ? withZones(restoreZones(source.designZones), processes, attributes(source.editableAttributes, "editable")) : {}),
   });
+}
+
+/** Snapshot zones were already normalized; rebuild the template form so designZones() re-validates them. */
+function restoreZones(value: unknown): readonly DesignZoneSpec[] {
+  if (!Array.isArray(value)) return [];
+  return designZones(value.map(item => {
+    const zone = record(item), geometry = record(zone.geometry);
+    return { ...geometry, kind: zone.kind, option: zone.option, processes: zone.processes, photo: zone.photo };
+  }));
 }
 
 export interface PublicProductCustomization {

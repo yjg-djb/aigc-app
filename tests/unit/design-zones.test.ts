@@ -1,0 +1,176 @@
+import { createHash, randomUUID } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { assessGenerationSafety } from "../../server/context/ai-generation.ts";
+import { captureCreativeAgentCommand } from "../../server/context/creative-agent-task.ts";
+import { captureAgentPrivateBinding } from "../../server/context/creative-agent-private-result.ts";
+import { captureAgentSubmission, type AgentSubmission } from "../../server/context/creative-agent-submission.ts";
+import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
+import { chooseComposition, designZones } from "../../server/context/design-zones.ts";
+import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
+import type { DesignerSession } from "../../server/context/designer-session.ts";
+import { manufacturingGuideView, resolveManufacturingConstraints } from "../../server/context/manufacturing-constraints.ts";
+import { normalizeProductTemplate, type ManagedProduct, type ManufacturingProfile } from "../../server/context/merchant-catalog.ts";
+import { createCreativeAgentArtifactAdapter } from "../../server/integrations/creative-agent-artifact-adapter.ts";
+import { reviewedDesignWire } from "../fixtures/creative-agent-reviewed-design.ts";
+import { designerGuide } from "../fixtures/designer-guide.ts";
+
+const PHOTO = { url: "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png", sha256: "a".repeat(64) };
+const CHEST = { kind: "area", option: "左胸", view: "front", center_x: 812, center_y: 405, max_width_cm: 8, max_height_cm: 6,
+  px_per_cm: 16.24, processes: ["数码直喷", "电脑刺绣"], photo: PHOTO };
+const BACK = { ...CHEST, option: "后背", view: "back", center_x: 640, center_y: 600, max_width_cm: 30, max_height_cm: 40,
+  photo: { url: "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01-back.png", sha256: "b".repeat(64) } };
+const BAND = { kind: "band", option: "外侧", side: "outer", center_x: 675, center_y: 545, radius_x: 400, radius_y: 255,
+  letter_height_px: 40, letter_height_mm: 2, max_arc_degrees: 60, max_characters: 12, processes: ["激光刻字"], photo: PHOTO };
+const EDITABLE = [{ label: "图案位置", options: ["左胸", "正面居中", "后背", "袖口"] }];
+
+function rows(zones: unknown[], editable = EDITABLE, processes = ["数码直喷", "热转印", "电脑刺绣"]) {
+  return { template: { status: "active", fixed_attributes: [{ label: "版型", value: "原款" }], editable_attributes: editable,
+    manufacturing_rules: { allowed_processes: processes, required_materials: ["纯棉"], forbidden_changes: ["版型"], quality_checks: ["色牢度"], design_zones: zones } },
+    profile: { status: "active", materials: ["纯棉"], process: ["数码直喷", "热转印", "电脑刺绣", "激光刻字"], limitations: ["不改版型"] }, category: null };
+}
+
+describe("store design zones", () => {
+  it("keeps only well-formed zones on the store's own photo origin, pinned by digest", () => {
+    const zones = designZones([CHEST, { ...CHEST, photo: { ...PHOTO, url: "https://elsewhere.example/x.png" } },
+      { ...CHEST, photo: { ...PHOTO, sha256: "nope" } }, { ...CHEST, processes: ["激光刻字"] }, { ...CHEST, center_x: Number.NaN }, "x"]);
+    expect(zones).toHaveLength(1);
+    expect(zones[0]).toMatchObject({ kind: "area", option: "左胸", photo: PHOTO });
+    expect(zones[0]!.geometry).not.toHaveProperty("photo");
+  });
+
+  it("resolves zones only at positions and with processes the template still offers; the designer sees no pixels", () => {
+    const value = resolveManufacturingConstraints(rows([CHEST, { ...CHEST, option: "领口" }]));
+    expect(value.designZones?.map(zone => zone.option)).toEqual(["左胸"]);
+    const view = manufacturingGuideView(value)!;
+    expect(view.compositionPositions).toEqual(["左胸"]);
+    expect(JSON.stringify(view)).not.toContain("center_x");
+    expect(resolveManufacturingConstraints(rows([])).designZones).toBeUndefined();  // Unchanged shape without zones.
+  });
+});
+
+describe("composition decision", () => {
+  const value = resolveManufacturingConstraints(rows([CHEST, BACK]));
+  const decide = (brief: Record<string, unknown>, attributes: Record<string, string> = {}, prompt = "") => chooseComposition({
+    zones: value.designZones!, allowedProcesses: value.allowedProcesses, editableAttributes: value.editableAttributes,
+    attributes, brief, generationPrompt: prompt, productType: "T恤" });
+
+  it("places the motif at the position and process the user chose", () => {
+    const decision = decide({ designElements: ["图案：两座相连的山峰线条，约 8 厘米"], colors: ["墨蓝"], style: "简约" },
+      { "定制·图案位置": "后背", "定制·工艺": "电脑刺绣" });
+    expect("command" in decision && decision.command).toMatchObject({ process: "电脑刺绣", photo: BACK.photo,
+      zone: { option: "后背", kind: "area", processes: ["数码直喷", "电脑刺绣"] },
+      artwork: { background: "white", width_cm: 8 }, render: { prompt: expect.stringContaining("电脑刺绣") } });
+    const command = (decision as { command: { artwork: { prompt: string } } }).command;
+    expect(command.artwork.prompt).toContain("两座相连的山峰线条");
+    expect(command.artwork.prompt).toContain("不要画衣服");
+  });
+
+  it("uses a dark background for light inks, and the position the brief names without a choice", () => {
+    const decision = decide({ designElements: ["图案：白色五角星"], colors: ["白色"] }, {}, "在后背印白色五角星");
+    expect(decision).toMatchObject({ command: { zone: { option: "后背" }, artwork: { background: "black" }, process: "数码直喷" } });
+  });
+
+  it("falls back to the whole-image path instead of guessing", () => {
+    expect(decide({ designElements: ["山峰线条"] })).toEqual({ fallback: "BRIEF_HAS_NO_COMPOSITION" });
+    expect(decide({ personalization: ["刻字：Ruby"] })).toEqual({ fallback: "NO_ZONE_FOR_DESIGN_KIND" });
+    expect(chooseComposition({ zones: [], allowedProcesses: [], editableAttributes: [], attributes: {}, brief: {}, generationPrompt: "",
+      productType: "T恤" })).toEqual({ fallback: "NO_DESIGN_ZONES" });
+  });
+
+  it("letters only with an installed face that has the script, within the zone's character limit", () => {
+    const ring = resolveManufacturingConstraints(rows([BAND], [{ label: "刻字位置", options: ["内侧", "外侧"] }], ["激光刻字"]));
+    const letter = (text: string, attributes: Record<string, string> = {}) => chooseComposition({ zones: ring.designZones!,
+      allowedProcesses: ring.allowedProcesses, editableAttributes: ring.editableAttributes, attributes,
+      brief: { personalization: [`刻字：${text}`] }, generationPrompt: "", productType: "戒指" });
+    expect(letter("Ruby")).toMatchObject({ command: { lettering: { text: "Ruby", font: "builtin-latin" }, process: "激光刻字" } });
+    expect(letter("爱你")).toEqual({ fallback: "FONT_LACKS_SCRIPT" });
+    expect(letter("Ruby", { "定制·刻字字体": "手写" })).toEqual({ fallback: "FONT_NOT_INSTALLED" });
+    expect(letter("A".repeat(13))).toEqual({ fallback: "LETTERING_TOO_LONG" });
+  });
+});
+
+describe("generation command carries the composition to the engine", () => {
+  const guide = designerGuide("墨蓝");
+  const session: DesignerSession = {
+    id: "80000000-0000-4000-8000-000000000021", projectId: "80000000-0000-4000-8000-000000000021",
+    template: { id: "tee", title: "云白重磅T恤", productType: "T恤", productId: null, storeId: null, storeName: null },
+    attributes: { "定制·图案位置": "左胸" }, version: 2, status: "idle", messages: [], failureCode: null, updatedAt: "2026-10-18T00:00:00Z",
+    latestGeneration: null, design: { ...guide, brief: { ...guide.brief, designElements: ["图案：山峰线条"] } },
+  };
+  it("adds image.composition and keeps the body the engine receives", () => {
+    const value = resolveManufacturingConstraints(rows([CHEST]));
+    const decision = chooseComposition({ zones: value.designZones!, allowedProcesses: value.allowedProcesses, editableAttributes: value.editableAttributes,
+      attributes: session.attributes, brief: session.design!.brief, generationPrompt: "", productType: "T恤" });
+    const composition = "command" in decision ? decision.command : undefined;
+    const command = compileDesignerGeneration(session, { idempotencyKey: "80000000-0000-4000-8000-000000000022", expectedVersion: 2,
+      expectedPriceVersion: "synthetic" }, undefined, value, composition);
+    const upstream = command.input.creative_agent as Record<string, unknown>;
+    expect(upstream.image).toEqual({ composition });
+    expect(JSON.parse(captureCreativeAgentCommand(randomUUID(), upstream).body).image).toEqual({ composition });
+    expect(assessGenerationSafety(command.input)).toMatchObject({ decision: "allow" });
+    const plain = compileDesignerGeneration(session, { idempotencyKey: "80000000-0000-4000-8000-000000000022", expectedVersion: 2,
+      expectedPriceVersion: "synthetic" }, undefined, value);
+    expect((plain.input.creative_agent as Record<string, unknown>).image).toBeUndefined();  // Unchanged without zones.
+  });
+});
+
+describe("store console template save", () => {
+  const product: ManagedProduct = { id: randomUUID(), store_id: randomUUID(), name: "云白重磅T恤", category: "T恤", category_id: null,
+    status: "active", customizable: true, variants: [] };
+  const profile: ManufacturingProfile = { id: "p", store_id: product.store_id, equipment: ["直喷机"], materials: ["纯棉"],
+    process: ["数码直喷", "电脑刺绣"], limitations: ["不改版型"], quality_checks: ["色牢度"], status: "active", version: 1,
+    created_at: "2026-10-18T00:00:00Z", updated_at: "2026-10-18T00:00:00Z" };
+  const body = (zones?: unknown) => ({ title: "模板", base_model: "原款", status: "active",
+    fixed_attributes: [{ key: "fit", label: "版型", value: "原款" }],
+    editable_attributes: [{ key: "pos", label: "图案位置", options: ["左胸", "后背"] }],
+    manufacturing_rules: { allowed_processes: ["数码直喷", "电脑刺绣"], required_materials: ["纯棉"], forbidden_changes: ["版型"],
+      quality_checks: ["色牢度"], ...(zones === undefined ? {} : { design_zones: zones }) } });
+
+  it("stores valid zones as submitted, omits the key when none are sent, refuses inconsistent zones", () => {
+    expect(normalizeProductTemplate(body([CHEST]), product, profile).manufacturing_rules.design_zones).toEqual([CHEST]);
+    expect(normalizeProductTemplate(body(), product, profile).manufacturing_rules).not.toHaveProperty("design_zones");
+    expect(normalizeProductTemplate(body([]), product, profile).manufacturing_rules.design_zones).toEqual([]);  // Explicit clear.
+    for (const bad of [[{ ...CHEST, option: "领口" }], [{ ...CHEST, processes: ["热转印"] }], [CHEST, CHEST], [{ ...CHEST, photo: null }]]) {
+      expect(() => normalizeProductTemplate(body(bad), product, profile)).toThrow("设计区域");
+    }
+  });
+});
+
+describe("inline composition results are imported by exact bytes", () => {
+  function setup(fault?: string) {
+    const bytes = Buffer.from("synthetic-composed-jpeg");
+    const userId = randomUUID(), projectId = randomUUID(), generationId = randomUUID(), scope = "a".repeat(64);
+    const submission: AgentSubmission = { ...captureAgentSubmission(scope, userId, { project_id: projectId, idempotency_key: randomUUID(), creative: { text: "左胸印山峰" } }),
+      userId, projectId, generationId, state: "bound", taskId: randomUUID(), dispatchToken: randomUUID(), createdAt: "2026-10-18T00:00:00Z", updatedAt: "2026-10-18T00:00:00Z" };
+    const receipt = { ...captureAgentPrivateBinding(submission), artifactId: randomUUID(), sha256: createHash("sha256").update(bytes).digest("hex"),
+      byteLength: bytes.length, contentType: "image/jpeg" };
+    const wire = reviewedDesignWire(receipt);
+    const url = "data:image/jpeg;base64," + bytes.toString("base64");
+    const output = wire.result.image_agent as Record<string, unknown> & { images: Record<string, unknown>[]; asset_reviews: Record<string, unknown>[] };
+    output.images[0]!.url = fault === "https" ? "https://synthetic.invalid/x.jpg" : url;
+    output.asset_reviews[0]!.reference_sha256 = createHash("sha256").update(String(output.images[0]!.url)).digest("hex");
+    if (fault !== "no-receipt") output.composition = { format: "ido-composition-v1", option: "左胸" };
+    if (fault === "changed-bytes") output.images[0]!.url = "data:image/jpeg;base64," + Buffer.from("other-bytes-of-same-size").toString("base64");
+    if (fault === "png") { output.images[0]!.mime_type = "image/png"; }
+    const task: CreativeAgentTask = { taskId: submission.taskId!, taskVersion: 2, status: "completed", providerStatus: "completed", result: wire.result,
+      error: null, createdAt: null, updatedAt: new Date().toISOString() };
+    const fetcher = vi.fn(async () => new Response(bytes, { headers: { "content-type": "image/jpeg" } }));
+    const port = createCreativeAgentArtifactAdapter({ scopeHash: submission.scopeHash, allowedOrigins: ["https://synthetic.invalid"], retentionMs: 3600000, fetcher });
+    return { port, submission, task, bytes, fetcher };
+  }
+  it("imports the reviewed inline bytes without any download", async () => {
+    const h = setup();
+    const read = await h.port.read(h.submission, h.task, new AbortController().signal);
+    expect(read.bytes).toEqual(h.bytes);
+    expect(h.fetcher).not.toHaveBeenCalled();
+  });
+  it.each(["no-receipt", "https", "changed-bytes", "png"])("refuses %s", async fault => {
+    const h = setup(fault);
+    if (fault === "https") {  // A composition receipt never makes a vendor URL acceptable as inline, and vice versa.
+      await expect(h.port.read(h.submission, h.task, new AbortController().signal)).rejects.toThrow();
+      return;
+    }
+    await expect(h.port.read(h.submission, h.task, new AbortController().signal)).rejects.toThrow();
+    expect(h.fetcher).not.toHaveBeenCalled();
+  });
+});

@@ -129,6 +129,38 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     await t.service().turn(t.h.userId,created.item.id,t.turn("主色改成蓝色",2));await t.service().runOnce();
     expect(t.engine.guide.mock.calls.at(-1)![0]).toMatchObject({manufacturing:{source:"store_profile",allowedProcesses:["数码直喷","电脑刺绣"]}});
   },30000);
+  it("compiles a store-zone composition from the user's choice and the brief, and falls back when the store boundary changed",async()=>{
+    const t=await setup(),store=randomUUID(),product=randomUUID(),category=randomUUID();
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'T恤',$2)",[category,category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'合成测试店',$3,'merchant','active',clock_timestamp()+interval '1 day')",[store,t.h.userId,store]);
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'云白重磅T恤','T恤',10,'active')",[product,store,category]);
+    await database.query(`insert into manufacturing_profiles(store_id,materials,process,limitations,status)
+      values($1::uuid,'["纯棉"]','["数码直喷","电脑刺绣"]','["印花区域不超过 30×40 厘米"]','active')`,[store]);
+    const photo={url:"https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01-back.png",sha256:"b".repeat(64)};
+    const zones=[{kind:"area",option:"左胸",view:"front",center_x:812,center_y:405,max_width_cm:8,max_height_cm:6,px_per_cm:16.24,processes:["数码直喷"],
+        photo:{url:"https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",sha256:"a".repeat(64)}},
+      {kind:"area",option:"后背",view:"back",center_x:640,center_y:600,max_width_cm:30,max_height_cm:40,px_per_cm:10,processes:["数码直喷","电脑刺绣"],photo}];
+    await database.query(`insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
+      values($1::uuid,$2::uuid,$3,'云白重磅T恤定制模板','T恤','原款','[{"key":"fit","label":"版型","value":"原款版型"}]','[{"key":"pos","label":"图案位置","options":["左胸","后背"]}]',$4::jsonb,'active')`,
+      [store,product,`tee-zone-${product}`,JSON.stringify({allowed_processes:["数码直喷","电脑刺绣"],required_materials:["纯棉"],forbidden_changes:["版型"],quality_checks:["色牢度"],design_zones:zones})]);
+    const guide=designerGuide("墨蓝"),brief={...guide.brief,designElements:["图案：两座相连的山峰线条"]};
+    t.engine.guide.mockResolvedValueOnce({...guide,brief});
+    const created=await t.service().create(t.h.userId,{idempotencyKey:randomUUID(),template:{id:product,productId:product,title:"云白重磅T恤",productType:"T恤"},attributes:{}});
+    await t.service().turn(t.h.userId,created.item.id,{...t.turn("后背印两座山峰"),attributes:{"定制·图案位置":"后背","定制·工艺":"电脑刺绣"}});await t.service().runOnce();
+    const designerInput=t.engine.guide.mock.calls.at(-1)![0] as Record<string,unknown>;
+    expect(designerInput.manufacturing).toMatchObject({compositionPositions:["左胸","后背"]});
+    expect(JSON.stringify(designerInput)).not.toContain("center_x");  // The designer model never receives zone pixels.
+    const first=t.generate();await t.service().generate(t.h.userId,created.item.id,first);
+    const job=async(id:string)=>(await database.query<{input:{creative_agent:{image?:{composition?:Record<string,unknown>}}}}>("select input from ai_generation_jobs where id=$1::uuid",[id])).rows[0]!.input;
+    expect((await job(first.idempotencyKey)).creative_agent.image?.composition).toMatchObject({process:"电脑刺绣",photo,
+      zone:{option:"后背",kind:"area",view:"back"},artwork:{background:"white",prompt:expect.stringContaining("两座相连的山峰线条")}});
+    // The store edits the template after the designer turn: the next generation keeps the whole-image path.
+    t.engine.guide.mockResolvedValueOnce({...guide,brief});
+    await t.service().turn(t.h.userId,created.item.id,{...t.turn("颜色不变",2),attributes:{"定制·图案位置":"后背"}});await t.service().runOnce();
+    await database.query("update product_templates set manufacturing_rules=manufacturing_rules||'{\"forbidden_changes\":[\"版型\",\"领口\"]}'::jsonb where product_id=$1::uuid",[product]);
+    const second=t.generate(3);await t.service().generate(t.h.userId,created.item.id,second);
+    expect((await job(second.idempotencyKey)).creative_agent.image?.composition).toBeUndefined();
+  },30000);
   it("rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",async()=>{
     const t=await setup();await t.service().turn(t.h.userId,t.session.id,t.turn());await t.service().runOnce();
     await expect(t.service().turn(t.h.userId,t.session.id,t.turn("修改",1))).rejects.toMatchObject({code:"AI_DESIGNER_VERSION_CONFLICT"});

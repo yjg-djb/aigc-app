@@ -378,7 +378,11 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
           insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
           values($1::uuid,$2::uuid,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10)
           on conflict(store_id,product_id) do update set title=excluded.title,base_model=excluded.base_model,
-            fixed_attributes=excluded.fixed_attributes,editable_attributes=excluded.editable_attributes,manufacturing_rules=excluded.manufacturing_rules,
+            fixed_attributes=excluded.fixed_attributes,editable_attributes=excluded.editable_attributes,
+            -- A save that does not carry design_zones keeps the stored zones (the console may not edit them yet).
+            manufacturing_rules=case when excluded.manufacturing_rules ? 'design_zones' or not (product_templates.manufacturing_rules ? 'design_zones')
+              then excluded.manufacturing_rules
+              else excluded.manufacturing_rules||jsonb_build_object('design_zones',product_templates.manufacturing_rules->'design_zones') end,
             status=excluded.status,version=product_templates.version+1,updated_at=now() returning *
         `,[storeId,productId,`merchant-product:${productId}`,input.title,product.category,input.base_model,JSON.stringify(input.fixed_attributes),JSON.stringify(input.editable_attributes),JSON.stringify(input.manufacturing_rules),input.status]));
         if (!row) throw merchantCatalogError("商品模板保存失败",500,"PRODUCT_TEMPLATE_FAILED");

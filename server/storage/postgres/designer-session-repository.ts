@@ -14,6 +14,7 @@ import { reserveAiOperation } from "./ai-operations-repository.ts";
 import { verifyAiOperationsSchema } from "./ai-operations-schema.ts";
 import { verifyDesignerGenerationSchema } from "./designer-generation-schema.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
+import { canonicalJson, chooseComposition } from "../../context/design-zones.ts";
 import { manufacturingGuideView, restoreManufacturingConstraints } from "../../context/manufacturing-constraints.ts";
 import { readManufacturingConstraints } from "./manufacturing-constraints-repository.ts";
 
@@ -273,7 +274,16 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_TYPE_INVALID",400);
         }
         const manufacturing=restoreManufacturingConstraints(materialTurn?.input.manufacturing);
-        const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing);
+        // Store zones are read live, and used only while the store's boundary is still exactly the one
+        // the designer saw for this turn; otherwise the whole-image path keeps the snapshot.
+        const live=row.template.productId?await readManufacturingConstraints(tx,row.template.productId):null;
+        // jsonb reorders object keys, so compare in a key-order-independent form.
+        const sameBoundary=live!==null&&canonicalJson(manufacturingGuideView(live))===canonicalJson(materialTurn?.input.manufacturing??null);
+        const decision=sameBoundary&&live.designZones?.length&&current.design?chooseComposition({zones:live.designZones,
+          allowedProcesses:live.allowedProcesses,editableAttributes:live.editableAttributes,attributes:current.attributes,
+          brief:current.design.brief,generationPrompt:String(current.design.generationPrompt),productType:generationProductType}):null;
+        const composition=decision&&"command" in decision?decision.command:undefined;
+        const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition);
         captureCreativeAgentCommand(user,command.input.creative_agent);
         const receipt=await admit(tx,command);
         await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)

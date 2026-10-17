@@ -1,0 +1,180 @@
+/**
+ * Design zones and the composition command. A zone is store data on a product template
+ * (manufacturing_rules.design_zones): where on one store photo a customization may go, in pixels
+ * and real centimetres, with its processes. The command tells the engine to keep that photo and
+ * design only the zone. Nothing here is decided by a model: position, process and font come from
+ * the user's customization choices; the motif and the lettering text come from the designer brief
+ * ("图案：…", "刻字：…"); every limit comes from the zone. When a composition cannot be made
+ * safely, chooseComposition returns a reason and generation keeps the whole-image path.
+ */
+import type { ManufacturingAttributeConstraint } from "./manufacturing-constraints.ts";
+
+export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
+const PROCESS_ATTRIBUTE = CUSTOM_ATTRIBUTE_PREFIX + "工艺";
+const FONT_ATTRIBUTE = CUSTOM_ATTRIBUTE_PREFIX + "刻字字体";
+const PHOTO_ORIGIN = "https://staging.fcztcx.com";
+const MAX_ZONES = 12;
+
+/** Lettering faces the engine has installed, by the store's font option label. */
+export const COMPOSITION_FONTS: Readonly<Record<string, { readonly id: string; readonly script: "latin" | "any" }>> = Object.freeze({
+  "无衬线": { id: "builtin-latin", script: "latin" },
+});
+const LETTERING_PROCESSES = new Set(["激光刻字"]);
+const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜"]);
+
+export interface DesignZonePhoto { readonly url: string; readonly sha256: string; readonly mime_type: "image/png" | "image/jpeg" | "image/webp" }
+export interface DesignZoneSpec {
+  readonly kind: "area" | "band" | "plate";
+  readonly option: string;
+  readonly processes: readonly string[];
+  readonly photo: DesignZonePhoto;
+  /** The geometry exactly as the engine's zone contract expects it (validated again there). */
+  readonly geometry: Readonly<Record<string, string | number | readonly unknown[]>>;
+}
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+const text = (value: unknown, max: number): string | null =>
+  typeof value === "string" && value.trim() && value.trim().length <= max && !/[\u0000-\u001f\u007f]/u.test(value) ? value.trim() : null;
+
+function photo(value: unknown): DesignZonePhoto | null {
+  const source = record(value);
+  if (!source || typeof source.url !== "string" || typeof source.sha256 !== "string") return null;
+  let url: URL;
+  try { url = new URL(source.url); } catch { return null; }
+  const mime = source.mime_type ?? "image/png";
+  if (url.origin !== PHOTO_ORIGIN || url.username || url.password || url.hash || url.search || source.url.length > 2048
+    || !/^[a-f0-9]{64}$/u.test(source.sha256) || !["image/png", "image/jpeg", "image/webp"].includes(String(mime))) return null;
+  return Object.freeze({ url: url.toString(), sha256: source.sha256, mime_type: mime as DesignZonePhoto["mime_type"] });
+}
+
+/** Store zones from a template; anything malformed is dropped (that position falls back, never guesses). */
+export function designZones(value: unknown): readonly DesignZoneSpec[] {
+  if (!Array.isArray(value)) return Object.freeze([]);
+  const zones: DesignZoneSpec[] = [];
+  for (const item of value.slice(0, MAX_ZONES)) {
+    const source = record(item);
+    if (!source || JSON.stringify(source).length > 4096) continue;
+    const kind = source.kind, option = text(source.option, 40), shot = photo(source.photo);
+    const processes = Array.isArray(source.processes) ? source.processes.filter((p): p is string => typeof p === "string") : [];
+    if ((kind !== "area" && kind !== "band" && kind !== "plate") || !option || !shot || !processes.length) continue;
+    const allowed = kind === "area" ? AREA_PROCESSES : LETTERING_PROCESSES;
+    if (processes.some(p => !allowed.has(p))) continue;
+    const geometry: Record<string, string | number | readonly unknown[]> = {};
+    let valid = true;
+    for (const [key, raw] of Object.entries(source)) {
+      if (key === "photo") continue;
+      if (typeof raw === "number" ? !Number.isFinite(raw) : typeof raw !== "string" && !Array.isArray(raw)) { valid = false; break; }
+      geometry[key] = raw as string | number | readonly unknown[];
+    }
+    if (valid) zones.push(Object.freeze({ kind, option, processes: Object.freeze([...processes]), photo: shot, geometry: Object.freeze(geometry) }));
+  }
+  return Object.freeze(zones);
+}
+
+/** Key-order-independent JSON (Postgres jsonb does not keep the order objects were written in). */
+export function canonicalJson(value: unknown): string {
+  const sort = (item: unknown): unknown => Array.isArray(item) ? item.map(sort)
+    : item && typeof item === "object" ? Object.fromEntries(Object.keys(item as Record<string, unknown>).sort().map(key => [key, sort((item as Record<string, unknown>)[key])])) : item;
+  return JSON.stringify(sort(value));
+}
+
+export interface CompositionCommand {
+  readonly zone: Readonly<Record<string, unknown>>;
+  readonly photo: DesignZonePhoto;
+  readonly process: string;
+  readonly artwork?: { readonly prompt: string; readonly negative_prompt: string; readonly background: "white" | "black"; readonly width_cm?: number };
+  readonly lettering?: { readonly text: string; readonly font: string };
+  readonly render?: { readonly prompt: string };
+}
+export type CompositionDecision = { readonly command: CompositionCommand } | { readonly fallback: string };
+
+const LIGHT_INK = /白|米色|米白|奶油|象牙|银|浅|淡|荧光|亮黄|柠檬/u;
+const ARTWORK_NEGATIVE = "衣服，T恤，裤子，外套，商品，模特，人体，照片，背景场景，阴影，边框，渐变背景，水印，多余文字";
+
+function tagged(items: unknown, tag: string): string | null {
+  if (!Array.isArray(items)) return null;
+  for (const item of items) {
+    const match = typeof item === "string" ? item.match(new RegExp(`^\\s*${tag}\\s*[:：]\\s*(.+)$`, "u")) : null;
+    if (match?.[1]?.trim()) return match[1].trim();
+  }
+  return null;
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
+}
+
+/** Which zone option the user chose: "定制·<label>" for an editable attribute whose options contain zone options. */
+function chosenOption(zones: readonly DesignZoneSpec[], attributes: Readonly<Record<string, string>>,
+                      editable: readonly ManufacturingAttributeConstraint[], fallbackText: string): string | null {
+  const options = new Set(zones.map(zone => zone.option));
+  for (const attribute of editable) {
+    if (!(attribute.options ?? []).some(option => options.has(option))) continue;
+    const value = attributes[CUSTOM_ATTRIBUTE_PREFIX + attribute.label];
+    if (value && options.has(value)) return value;
+  }
+  // No explicit choice: a position the brief names, else the store's first position.
+  const named = zones.find(zone => fallbackText.includes(zone.option));
+  return named?.option ?? zones[0]?.option ?? null;
+}
+
+const RENDER: Readonly<Record<string, string>> = Object.freeze({
+  "数码直喷": "呈现为真实的数码直喷印花：墨水渗入布料纤维、哑光、隐约可见底下的布纹、随布料自然起伏",
+  "热转印": "呈现为真实的热转印效果：表面平滑、略带光泽、紧贴面料；面料必须保持完全平整",
+  "电脑刺绣": "呈现为真实的电脑刺绣：缎面绣线、细密整齐的针脚、略微凸起、绣线有柔和光泽",
+  "贴片刺绣": "呈现为真实的刺绣贴片：贴片边缘包边整齐、绣线细密、略微凸起，贴合在面料上",
+  "反光贴膜": "呈现为真实的反光贴膜：表面平滑、带细微的反光颗粒质感，紧贴面料",
+  "激光刻字": "呈现为真实的激光刻字：刻痕略深、哑光、边缘清晰，与金属表面的反光自然一致",
+});
+
+function renderPrompt(process: string, productType: string): { prompt: string } | undefined {
+  const feel = RENDER[process];
+  if (!feel) return undefined;
+  return { prompt: `这是${productType}商品照片的局部特写，设计已经放在最终要求的位置和大小。请输出同一张照片：设计的形状、线条粗细、颜色、大小和位置保持完全不变（不要放大或缩小），只把它${feel}；` +
+    "商品的面料、材质、颜色、褶皱、缝线和光线全部保持原样，不新增任何元素、文字、阴影或纹理。" };
+}
+
+export function chooseComposition(input: {
+  readonly zones: readonly DesignZoneSpec[];
+  readonly allowedProcesses: readonly string[];
+  readonly editableAttributes: readonly ManufacturingAttributeConstraint[];
+  readonly attributes: Readonly<Record<string, string>>;
+  readonly brief: Readonly<Record<string, unknown>>;
+  readonly generationPrompt: string;
+  readonly productType: string;
+}): CompositionDecision {
+  if (!input.zones.length) return { fallback: "NO_DESIGN_ZONES" };
+  const lettering = tagged(input.brief.personalization, "刻字");
+  const motif = tagged(input.brief.designElements, "图案");
+  const kind = lettering ? "lettering" : motif ? "artwork" : null;
+  if (!kind) return { fallback: "BRIEF_HAS_NO_COMPOSITION" };
+  const candidates = input.zones.filter(zone => (kind === "lettering") === (zone.kind !== "area"));
+  if (!candidates.length) return { fallback: "NO_ZONE_FOR_DESIGN_KIND" };
+  const option = chosenOption(candidates, input.attributes, input.editableAttributes, `${motif ?? ""}${input.generationPrompt}`);
+  const zone = candidates.find(item => item.option === option);
+  if (!zone) return { fallback: "ZONE_NOT_FOUND" };
+  const allowed = zone.processes.filter(process => input.allowedProcesses.includes(process));
+  const requested = input.attributes[PROCESS_ATTRIBUTE];
+  const named = allowed.find(process => input.generationPrompt.includes(process));
+  const process = requested && allowed.includes(requested) ? requested : named ?? allowed[0];
+  if (!process) return { fallback: "PROCESS_NOT_ALLOWED" };
+  const base = { zone: { ...zone.geometry, kind: zone.kind, option: zone.option, processes: zone.processes }, photo: zone.photo, process,
+    ...(renderPrompt(process, input.productType) ? { render: renderPrompt(process, input.productType)! } : {}) };
+  if (kind === "lettering") {
+    const label = input.attributes[FONT_ATTRIBUTE] || "无衬线";
+    const font = COMPOSITION_FONTS[label];
+    if (!font) return { fallback: "FONT_NOT_INSTALLED" };
+    if (font.script === "latin" && !/^[\x20-\x7e]+$/u.test(lettering!)) return { fallback: "FONT_LACKS_SCRIPT" };
+    if (lettering!.length > Number(zone.geometry.max_characters ?? 0)) return { fallback: "LETTERING_TOO_LONG" };
+    return { command: Object.freeze({ ...base, lettering: { text: lettering!, font: font.id } }) };
+  }
+  const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
+  const light = LIGHT_INK.test(`${colors.join(" ")} ${motif}`);
+  const size = motif!.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm|CM)/u);
+  const prompt = `只画一个独立的平面图案，不要画衣服、商品、模特或任何场景：${motif}。` +
+    (colors.length ? `配色：${colors.join("、")}。` : "") + (style ? `风格：${style}。` : "") +
+    `扁平矢量插画风格，图案完整居中、四周留白，纯${light ? "黑" : "白"}色背景，没有阴影、边框和渐变。`;
+  return { command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: ARTWORK_NEGATIVE,
+    background: light ? "black" as const : "white" as const, ...(size ? { width_cm: Math.min(60, Number(size[1])) } : {}) } }) };
+}

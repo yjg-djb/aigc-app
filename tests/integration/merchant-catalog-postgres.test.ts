@@ -90,6 +90,25 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
     expect(context.manufacturingBinding).toMatchObject({ status:"ready",issues:[] });
   });
 
+  it("keeps store-measured design zones across a console save that does not carry them, and clears them only explicitly",async()=>{
+    const productId="c6000000-0000-4000-8000-000000000016";
+    await service.saveManufacturingProfile(merchant,{ equipment:["激光雕刻机"],materials:["925 银"],process:["激光刻字"],limitations:["最多 12 字符"],quality_checks:["刻字清晰度"],status:"active" });
+    await database.query(`insert into products(id,store_id,name,category,base_price,customizable,status) values($1::uuid,$2::uuid,'月弧素圈戒指','戒指',299,true,'active') on conflict(id) do nothing`,[productId,storeId]);
+    const zone={ kind:"band",option:"外侧",side:"outer",center_x:675,center_y:545,radius_x:400,radius_y:255,letter_height_px:40,letter_height_mm:2,max_arc_degrees:60,max_characters:12,
+      processes:["激光刻字"],photo:{ url:"https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png",sha256:"a".repeat(64) } };
+    const base={ title:"月弧素圈定制模板",base_model:"原款",fixed_attributes:[{ label:"戒圈结构",value:"原款结构" }],editable_attributes:[{ label:"刻字位置",options:["内侧","外侧"] }],status:"active" };
+    const rules={ allowed_processes:["激光刻字"],required_materials:["925 银"],forbidden_changes:["镶石"],quality_checks:["刻字清晰度"] };
+    const stored=async()=>(await database.query<{rules:Record<string,unknown>}>("select manufacturing_rules rules from product_templates where product_id=$1::uuid",[productId])).rows[0]!.rules;
+    await service.saveProductTemplate(merchant,productId,{ ...base,manufacturing_rules:{ ...rules,design_zones:[zone] } });
+    expect((await stored()).design_zones).toEqual([zone]);
+    await service.saveProductTemplate(merchant,productId,{ ...base,title:"改名后的模板",manufacturing_rules:rules });  // The console does not edit zones yet.
+    expect((await stored()).design_zones).toEqual([zone]);
+    await service.saveProductTemplate(merchant,productId,{ ...base,manufacturing_rules:{ ...rules,design_zones:[] } });
+    expect((await stored()).design_zones).toEqual([]);
+    await expect(service.saveProductTemplate(merchant,productId,{ ...base,manufacturing_rules:{ ...rules,design_zones:[{ ...zone,option:"侧面" }] } }))
+      .rejects.toMatchObject({ code:"TEMPLATE_DESIGN_ZONES_INVALID" });
+  });
+
   it("executes, replays and rolls back an import task transactionally",async()=>{
     const categoryId="c8000000-0000-4000-8000-000000000008",key="c7000000-0000-4000-8000-000000000007";await database.query("insert into product_categories(id,name,slug,status,allows_products) values($1::uuid,'平台配饰','merchant-import-accessories','active',true)",[categoryId]);
     const body={ items:[{ name:"批量商品 A",category:"平台配饰",base_price:129,cover_url:"https://example.test/a.webp",status:"draft" }],idempotency_key:key },preflight=await service.preflightProductImport(merchant,body,key);expect(preflight).toMatchObject({valid:true,items:[{category:"平台配饰",category_id:categoryId}]});

@@ -1,3 +1,4 @@
+import type { CompositionCommand } from "./design-zones.ts";
 import { captureAgentAppCommand, type AgentAppCommand } from "./agent-app-task.ts";
 import { captureDesignerGenerate, designerError, designerFingerprint, type DesignerSession } from "./designer-session.ts";
 import { manufacturingConstraintLines, type ManufacturingConstraints } from "./manufacturing-constraints.ts";
@@ -5,7 +6,7 @@ import { manufacturingConstraintLines, type ManufacturingConstraints } from "./m
 /** Only a persisted, validated dialogue result can enter this compiler. No shop identity comes from the model. */
 export function compileDesignerGeneration(session: DesignerSession, input: ReturnType<typeof captureDesignerGenerate>, previous?:{
   readonly taskId:string;readonly brief:Readonly<Record<string,unknown>>;readonly instruction:string;
-}, manufacturing?: ManufacturingConstraints): AgentAppCommand {
+}, manufacturing?: ManufacturingConstraints, composition?: CompositionCommand): AgentAppCommand {
   const design=session.design;
   if(!design||design.mode!=="live"||design.status!=="ready_to_generate")throw designerError("DESIGN_NOT_READY");
   const selected=input.conceptId?design.concepts.find(item=>item.id===input.conceptId):null;
@@ -21,7 +22,8 @@ export function compileDesignerGeneration(session: DesignerSession, input: Retur
   const command=captureAgentAppCommand("creative",{idempotencyKey:input.idempotencyKey,expectedPriceVersion:input.expectedPriceVersion,
     input:{projectId:session.id,requestText:prompt,productType:session.template.productType,constraints}});
   const upstream=command.input.creative_agent as Record<string,unknown>, creative=upstream.creative as Record<string,unknown>;
-  const enhanced=Object.freeze({creative_agent:{...upstream,creative:{...creative,title:session.template.title,
+  // Composition keeps the store photo and designs only the store-measured zone (see design-zones.ts).
+  const enhanced=Object.freeze({creative_agent:{...upstream,...(composition?{image:{composition}}:{}),creative:{...creative,title:session.template.title,
     ...(previous?{source_task_id:previous.taskId,base_brief:previous.brief,revision_instruction:previous.instruction,revision_mode:"cumulative"}:{}),
     preferences:{styles:design.brief.style?[String(design.brief.style)]:[],colors:list("colors"),elements:list("designElements"),
       scenes:design.brief.useCase?[String(design.brief.useCase)]:[]}}},

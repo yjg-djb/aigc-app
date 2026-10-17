@@ -1,3 +1,4 @@
+import { designZones } from "./design-zones.ts";
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
@@ -131,6 +132,8 @@ export interface ManufacturingRules {
   readonly required_materials: readonly string[];
   readonly forbidden_changes: readonly string[];
   readonly quality_checks: readonly string[];
+  /** Store-measured placement zones (see design-zones.ts). Omitted on save = keep the stored zones. */
+  readonly design_zones?: readonly Readonly<Record<string,unknown>>[];
 }
 
 export interface ProductTemplate {
@@ -463,6 +466,24 @@ function normalizeAttributes(value: unknown,label: string,prefix: string): reado
   return items;
 }
 
+/** Zones are all-or-nothing: each must be well formed, sit at one of the template's options and use its processes. */
+function templateZones(value: unknown,editable: readonly ProductTemplateAttribute[],processesSource: unknown): { design_zones?: readonly Readonly<Record<string,unknown>>[] } {
+  if (value===undefined || value===null) return {};
+  if (!Array.isArray(value) || value.length>12) throw merchantCatalogError("设计区域最多 12 个",400,"TEMPLATE_DESIGN_ZONES_INVALID");
+  const options=new Set(editable.flatMap(item=>item.options ?? [])),processes=new Set(uniqueList(processesSource,"可用工艺"));
+  const seen=new Set<string>();
+  for (const item of value) {
+    const zone=designZones([item])[0];
+    const key=zone ? `${zone.kind}:${zone.option}` : "";
+    if (!zone || !options.has(zone.option) || zone.processes.some(process=>!processes.has(process)) || seen.has(key)) {
+      throw merchantCatalogError("设计区域需使用模板的可选位置与可用工艺，且每个位置只能有一个区域",400,"TEMPLATE_DESIGN_ZONES_INVALID");
+    }
+    seen.add(key);
+  }
+  // An explicit empty list clears the stored zones; an omitted key keeps them (see saveProductTemplate).
+  return { design_zones:Object.freeze(value.map(item=>Object.freeze(JSON.parse(JSON.stringify(item)) as Record<string,unknown>))) };
+}
+
 export function normalizeProductTemplate(body: Record<string,unknown>,product: ManagedProduct,profile: ManufacturingProfile | null) {
   const status: ProductTemplateStatus = body.status === "active" ? "active" : body.status === "archived" ? "archived" : "draft";
   const rulesSource = (body.manufacturing_rules ?? body.manufacturingRules ?? {}) as Record<string,unknown>;
@@ -473,6 +494,7 @@ export function normalizeProductTemplate(body: Record<string,unknown>,product: M
     required_materials:uniqueList(rulesSource.required_materials ?? rulesSource.requiredMaterials,"必需材料"),
     forbidden_changes:uniqueList(rulesSource.forbidden_changes ?? rulesSource.forbiddenChanges,"禁止变更"),
     quality_checks:uniqueList(rulesSource.quality_checks ?? rulesSource.qualityChecks,"质检要求"),
+    ...templateZones(rulesSource.design_zones ?? rulesSource.designZones,editable,rulesSource.allowed_processes ?? rulesSource.allowedProcesses),
   };
   const result={
     title:text(body.title ?? `${product.name}定制模板`,"模板名称",2,120),
@@ -482,7 +504,8 @@ export function normalizeProductTemplate(body: Record<string,unknown>,product: M
   if (status==="active") {
     if (product.status!=="active" || !product.customizable) throw merchantCatalogError("商品须已上架并开启定制能力，模板才能启用",409,"TEMPLATE_PRODUCT_NOT_ACTIVE");
     if (!profile || profile.status!=="active") throw merchantCatalogError("请先完整维护并启用制造能力档案",409,"MANUFACTURING_PROFILE_REQUIRED");
-    if (!fixed.length || !editable.length || Object.values(rules).some(items=>!items.length)) throw merchantCatalogError("启用模板前须完整填写属性与制造规则",400,"TEMPLATE_INCOMPLETE");
+    const lists=[rules.allowed_processes,rules.required_materials,rules.forbidden_changes,rules.quality_checks];
+    if (!fixed.length || !editable.length || lists.some(items=>!items.length)) throw merchantCatalogError("启用模板前须完整填写属性与制造规则",400,"TEMPLATE_INCOMPLETE");
     if (fixed.some(item=>!item.value) || editable.some(item=>!item.options?.length)) throw merchantCatalogError("固定属性需填写边界，可编辑属性需填写选项",400,"TEMPLATE_ATTRIBUTES_INCOMPLETE");
     const fixedLabels=new Set(fixed.map(item=>item.label));
     if (editable.some(item=>fixedLabels.has(item.label))) throw merchantCatalogError("固定属性与可编辑属性不能重名",400,"TEMPLATE_ATTRIBUTE_CONFLICT");
