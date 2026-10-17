@@ -1,0 +1,22 @@
+# 体验商品大图（display-v1）上线。只新增 30 张大图，原图和小图不动。
+# 安装器文件：install-experience-display-images-v1.py（5945019 字节，内含 30 张图片）
+# SHA-256：0a4f241ee507e552e7cc7a5d7d5e818d16998ffd63e2cec1dd5683087f657893
+#
+# 它做什么：
+#   - 在体验商品图片目录里新增 30 张 *.display-v1.jpg（与原图同尺寸的高质量 JPEG），只追加对应的访问规则；
+#   - 先核对：服务器上的原图和审核时一致、这份图片配置确实在生效、新文件没有冲突；不一致就拒绝，什么都不改；
+#   - nginx -t 通过才重载；装好后逐张校验大图，并确认首页、/manage/、健康检查、原图和小图都没变；
+#   - 任何一步失败都会自动恢复原配置。
+# 不改 APP、API、数据库、店铺管理和平台管理。现在的 APP 不会请求这些大图，所以上线后用户端没有任何变化，
+# 要等之后批准的新安装包才会开始使用。
+#
+# 第 1 步：把 install-experience-display-images-v1.py 上传到服务器 /home/ecs-user/（和官网安装器的位置相同）。
+#
+# 第 2 步：执行下面这一条命令（先核对文件摘要，通过后才执行）：
+printf '%s  %s\n' '0a4f241ee507e552e7cc7a5d7d5e818d16998ffd63e2cec1dd5683087f657893' "$HOME/install-experience-display-images-v1.py" | sha256sum -c - && sudo -n python3 -I -B "$HOME/install-experience-display-images-v1.py" install
+#
+# 第 3 步：把最后一行 JSON 截图发我。
+#   成功时是 {"status": "display-images-verified", "files": 30, ...}；
+#   失败时是 {"status": "refused-or-failed", "code": "..."}，原配置不会被改动，把 code 发我。
+#
+# 需要撤销时（一般用不到）：把第 2 步命令最后的 install 改成 rollback。只撤掉大图的访问规则，原图和小图不受影响。

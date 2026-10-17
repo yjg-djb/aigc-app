@@ -72,7 +72,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={[styles.hero, dimensions.fontScale >= 1.5 && styles.heroLargeText]}>
-        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title}作品封面`} resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><Text style={styles.placeholderMark}>IDO</Text></View>}
+        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><Text style={styles.placeholderMark}>IDO</Text></View>}
         <View pointerEvents="none" style={styles.heroShade} />
         <View style={styles.heroCaption}>
           <View style={styles.heroBadge}><Text style={styles.inverseLabel}>{kindLabel(content.kind)}</Text></View>

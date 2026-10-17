@@ -3,7 +3,7 @@ import { CanvasImage } from "./CanvasImage.tsx";
 import { ActivityIndicator, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, spacing, touchTargets, typography } from "../theme/tokens.ts";
 import { mediaMessages as copy } from "../messages/media.ts";
-import { publicImageForDisplay } from "../api/publicAssetUrl.ts";
+import { publicImageForDisplay, type PublicImageUsage } from "../api/publicAssetUrl.ts";
 import { mobileApiConfiguration } from "../config/mobileRuntime.ts";
 import { classifyPublicImageFailure, recordPublicImageSample } from "./publicImageDiagnostics.ts";
 
@@ -11,7 +11,7 @@ const publicOrigin = mobileApiConfiguration.status === "configured" ? new URL(mo
 
 type Props = {
   uri: string; label: string; style?: StyleProp<ViewStyle>; resizeMode?: "contain" | "cover"; dark?: boolean;
-  usage?: "original" | "thumbnail"; canvas?: boolean; busy?: boolean;
+  usage?: PublicImageUsage; canvas?: boolean; busy?: boolean;
 };
 /** Public media only. Private generated images retain their authenticated expiry boundary. */
 export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original", canvas = false, busy = false }: Props) {

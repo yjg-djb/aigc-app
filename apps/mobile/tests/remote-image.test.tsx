@@ -48,7 +48,7 @@ it("falls back once to the original if the thumbnail is missing, without changin
   fireEvent.error(view.getByAltText("商品"));
   expect(view.getByText("图片未能加载")).toBeDefined();
 });
-it("returns to the original on a larger display and ignores stale thumbnail callbacks", () => {
+it("moves to the full-resolution display derivative on a larger display and ignores stale thumbnail callbacks", () => {
   const uri = "https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/tshirt-02.png";
   const view = render(<RemoteImage uri={uri} label="商品" usage="thumbnail" />);
   fireEvent.click(view.getByTestId("image-frame"));
@@ -56,12 +56,41 @@ it("returns to the original on a larger display and ignores stale thumbnail call
   const old = captured.images.at(-1)!;
   captured.layout = { width: 1170, height: 1170 };
   fireEvent.click(view.getByTestId("image-frame"));
-  expect(view.getByAltText("商品").getAttribute("src")).toBe(uri);
+  expect(view.getByAltText("商品").getAttribute("src")).toBe(uri.replace(".png", ".display-v1.jpg"));
   expect(view.getByAltText("商品").getAttribute("data-cache")).toBe("default");
   act(() => old.onLoad());
   expect(view.getByText("图片加载中…")).toBeDefined();
   fireEvent.load(view.getByAltText("商品"));
   expect(view.queryByText("图片加载中…")).toBeNull();
+});
+it("loads the display derivative for full-screen media and falls back once to the original", () => {
+  const uri = "https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/ski-03.png";
+  captured.layout = { width: 1179, height: 2556 }; // A full-screen 3x phone frame in native pixels.
+  const view = render(<RemoteImage uri={uri} label="封面" usage="display" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  expect(view.getByAltText("封面").getAttribute("src")).toBe(uri.replace(".png", ".display-v1.jpg"));
+  fireEvent.error(view.getByAltText("封面"));
+  expect(view.getByAltText("封面").getAttribute("src")).toBe(uri);
+});
+it("uses the 960 px derivative for a display box that it already covers", () => {
+  const uri = "https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/ski-03.png";
+  const view = render(<RemoteImage uri={uri} label="封面" usage="display" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  expect(view.getByAltText("封面").getAttribute("src")).toBe(uri.replace(".png", ".mobile-v1.jpg"));
+});
+it("never rewrites the original usage, other hosts, signed URLs or unpublished assets", () => {
+  for (const [uri, usage] of [
+    ["https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/ski-03.png", "original"],
+    ["https://other.invalid/mobile-candidate/static/experience-catalog-v1/ski-03.png", "display"],
+    ["https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/ski-03.png?token=x", "display"],
+    ["https://synthetic.invalid/mobile-candidate/static/merchant-uploads/a.png", "display"],
+    ["https://synthetic.invalid/mobile-candidate/static/product-videos-v1/ski-black-intro-v1.jpg", "display"],
+  ] as const) {
+    const view = render(<RemoteImage uri={uri} label="图" usage={usage} />);
+    fireEvent.click(view.getByTestId("image-frame"));
+    expect(view.getByAltText("图").getAttribute("src")).toBe(uri);
+    cleanup();
+  }
 });
 it("offers retry for a stalled image without starting an automatic retry loop", () => {
   vi.useFakeTimers(); const view = render(<RemoteImage uri="https://synthetic.invalid/one.png" label="商品" />);

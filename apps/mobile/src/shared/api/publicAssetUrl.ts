@@ -46,14 +46,24 @@ export function normalizePublicAssetUrl(value: string | null, origin: string | n
   }
 }
 
+/**
+ * "original" always loads the canonical file (canvas editing, private media).
+ * "thumbnail" and "display" may use a published derivative: the 960 px mobile JPEG when the
+ * measured native box fits it, otherwise the full-resolution display JPEG (same pixels as the
+ * original, ~10% of the bytes). RemoteImage falls back to the original if a derivative fails.
+ */
+export type PublicImageUsage = "original" | "display" | "thumbnail";
+const MOBILE_DERIVATIVE_EDGE = 960;
+
 /** Rendering choice only: never replace the canonical URL in catalog/AI data. */
-export function publicImageForDisplay(uri: string, origin: string | null, usage: "original" | "thumbnail", pixelWidth: number, pixelHeight: number): string {
-  if (usage !== "thumbnail" || !origin || pixelWidth <= 0 || pixelHeight <= 0 || pixelWidth > 960 || pixelHeight > 960) return uri;
+export function publicImageForDisplay(uri: string, origin: string | null, usage: PublicImageUsage, pixelWidth: number, pixelHeight: number): string {
+  if (usage === "original" || !origin || pixelWidth <= 0 || pixelHeight <= 0) return uri;
   const url = new URL(uri);
   // Only these immutable derivatives have been published and verified. Do not
   // rewrite signed URLs, unrelated hosts, or invent variants for other assets.
   if (url.origin === origin && !url.search && !url.hash && /^\/mobile-candidate\/static\/experience-catalog-v1\/(tshirt|pants|ski|ring|necklace|bracelet)-0[1-5]\.png$/u.test(url.pathname)) {
-    url.pathname = url.pathname.replace(/\.png$/u, ".mobile-v1.jpg");
+    const fitsMobile = pixelWidth <= MOBILE_DERIVATIVE_EDGE && pixelHeight <= MOBILE_DERIVATIVE_EDGE;
+    url.pathname = url.pathname.replace(/\.png$/u, fitsMobile ? ".mobile-v1.jpg" : ".display-v1.jpg");
     return url.toString();
   }
   return uri;
