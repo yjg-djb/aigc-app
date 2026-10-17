@@ -186,13 +186,46 @@ class DeploymentTests(unittest.TestCase):
 
     def test_unconditional_server_rewrite_refused(self):
         Path('/etc/nginx/candidate.server.conf').write_text('rewrite ^ /other last;')
-        with self.assertRaisesRegex(ValueError, 'SERVER_DIRECTIVE_SCOPE_UNSUPPORTED'):
+        with self.assertRaisesRegex(ValueError, '^SERVER_DIRECTIVE_SCOPE_UNSUPPORTED_REWRITE$'):
             deploy.current_nginx_scope(self.plan)
 
     def test_conflict_in_included_file_refused(self):
         Path('/etc/nginx/candidate.server.conf').write_text('location = /ido { return 418; }')
         with self.assertRaisesRegex(ValueError, 'IDO_LOCATION_ALREADY_PRESENT'):
             deploy.current_nginx_scope(self.plan)
+
+    def test_v3_false_positive_real_image_route_and_similar_names_are_not_conflicts(self):
+        # The exact route the user's server reported after v3, plus names that only share characters with /ido.
+        similar = ('location = /mobile-candidate/static/ido-test-cover.png {\n    alias /srv/x/ido-test-cover.png;\n}\n'
+                   'location ^~ /ido-assets/ { return 404; }\nlocation /idolatry { return 404; }\nlocation = /idx { return 404; }\n'
+                   'location ~* \\.(png|css)$ { expires 1h; }\nlocation ~ ^/ido/ { return 418; }\nlocation @mobile_unavailable { return 503; }\n'
+                   'location ^~ /mobile-candidate/ {\n    location = /mobile-candidate/static/ido-test-cover.png { return 404; }\n}\n')
+        Path('/etc/nginx/candidate.server.conf').write_text(similar)
+        self.assertIn('/etc/nginx/candidate.server.conf', deploy.current_nginx_scope(self.plan))
+        site = ORIGINAL.replace(b'    location / {', b'    location = /mobile-candidate/static/ido-test-cover.png { return 404; }\n    location / {')
+        self.assertGreater(deploy.server_insert(site, DOMAIN), 0)
+
+    def test_real_ido_routes_still_refused_anywhere_in_the_scope(self):
+        for block in ['location /ido { return 418; }', 'location ^~ /ido/ { return 418; }', 'location = /ido/ { return 418; }',
+                      'location /ido/legacy/ { return 418; }', 'location = /ido/index.html { return 418; }', 'location @ido_website_not_found { return 404; }',
+                      'location ^~ /mobile-candidate/ { location /ido/ { return 418; } }']:
+            with self.subTest(block=block):
+                Path('/etc/nginx/candidate.server.conf').write_text(block + '\n')
+                with self.assertRaisesRegex(ValueError, 'IDO_LOCATION_ALREADY_PRESENT'):
+                    deploy.current_nginx_scope(self.plan)
+                site = ORIGINAL.replace(b'    location / {', b'    ' + block.encode() + b'\n    location / {')
+                with self.assertRaisesRegex(ValueError, 'IDO_LOCATION_ALREADY_PRESENT'):
+                    deploy.server_insert(site, DOMAIN)
+
+    def test_location_argument_shapes(self):
+        cases = {('=', '/ido'): True, ('^~', '/ido/'): True, ('/ido',): True, ('/ido/a',): True, ('@ido_website_not_found',): True,
+                 ('=', '/mobile-candidate/static/ido-test-cover.png'): False, ('/ido-assets/',): False, ('/idolatry',): False,
+                 ('~', '^/ido/'): False, ('~*', '\\.png$'): False, ('@other',): False, ('/',): False}
+        for args, expected in cases.items():
+            with self.subTest(args=args): self.assertIs(deploy.location_overlaps_ido(list(args)), expected)
+        for bad in [[], ['=', '/a', '/b'], ['/a', '/b'], ['^~']]:
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'NGINX_LOCATION_INVALID'):
+                deploy.location_overlaps_ido(bad)
 
     def test_package_deterministic_and_hash_pinned(self):
         self.assertEqual(pack.assemble(self.dist)[2], self.archive.read_bytes())
@@ -208,7 +241,7 @@ class DeploymentTests(unittest.TestCase):
 
     def test_final_self_contained_payload_matches_reviewed_sources_and_archive(self):
         folder = Path(__file__).parent.parent
-        wrapper = (folder / 'delivery/install-ido-website-20261017-v3.py').read_bytes()
+        wrapper = (folder / 'delivery/install-ido-website-20261017-v4.py').read_bytes()
         tree = ast.parse(wrapper)
         payload = next(ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
         for item in payload.values(): self.assertEqual(deploy.sha(base64.b64decode(item['base64'], validate=True)), item['sha256'])
@@ -219,11 +252,11 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(base64.b64decode(payload['archive']['base64']), final_archive.read_bytes())
         self.assertEqual(len(deploy.package(final_archive, final_plan)[0]['files']), 7)
 
-    def test_v3_reuses_v1_upload_stage_without_rewriting_plan_or_archive(self):
+    def test_v4_reuses_v1_upload_stage_without_rewriting_plan_or_archive(self):
         folder = Path(__file__).parent.parent
         v1_tree = ast.parse((folder / 'delivery/install-ido-website-20261017.py').read_bytes())
         old = next(ast.literal_eval(node.value) for node in v1_tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
-        spec = importlib.util.spec_from_file_location('wrapper_v3', folder / 'delivery/install-ido-website-20261017-v3.py')
+        spec = importlib.util.spec_from_file_location('wrapper_v4', folder / 'delivery/install-ido-website-20261017-v4.py')
         wrapper = importlib.util.module_from_spec(spec); spec.loader.exec_module(wrapper)
         for key in ('plan', 'archive'): self.assertEqual(old[key], wrapper.PAYLOAD[key])
         embedded = json.loads(base64.b64decode(old['plan']['base64']))
@@ -240,7 +273,7 @@ class DeploymentTests(unittest.TestCase):
                 called.append(True)
                 return {'status': 'stage-reuse-verified'}
             runtime['install'] = install
-        with patch.object(wrapper, 'exec', execute, create=True), patch.object(wrapper.socket, 'gethostname', return_value=embedded['hostname']), patch.object(sys, 'argv', ['installer-v3.py', 'install']), redirect_stdout(io.StringIO()): wrapper.main()
+        with patch.object(wrapper, 'exec', execute, create=True), patch.object(wrapper.socket, 'gethostname', return_value=embedded['hostname']), patch.object(sys, 'argv', ['installer-v4.py', 'install']), redirect_stdout(io.StringIO()): wrapper.main()
         self.assertEqual(called, [True])
         for name, meta in before.items():
             after = (stage / name).stat()

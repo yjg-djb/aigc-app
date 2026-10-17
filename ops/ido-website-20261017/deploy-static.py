@@ -144,10 +144,31 @@ def parse_nginx(text):
     return nodes
 
 
+def location_overlaps_ido(args):
+    """True only for a location that could own or shadow the website's own routes.
+
+    The website installs `location = /ido` and `location ^~ /ido/`. An exact match wins over every other
+    location, and a ^~ longest-prefix match stops nginx from evaluating regex locations, so regex
+    locations cannot take /ido or /ido/... away. Conflicts are therefore an existing /ido exact or prefix
+    location, any prefix/exact location under /ido/, or the website's named 404 location. A URI that
+    merely contains "/ido" elsewhere (for example /mobile-candidate/static/ido-test-cover.png),
+    /ido-assets/ or /idolatry is not a conflict."""
+    require(bool(args), 'NGINX_LOCATION_INVALID')
+    if args[0] in ('~', '~*'): return False
+    if args[0].startswith('@'): return args[0] == '@ido_website_not_found'
+    if args[0] in ('=', '^~'):
+        require(len(args) == 2, 'NGINX_LOCATION_INVALID')
+        uri = args[1]
+    else:
+        require(len(args) == 1, 'NGINX_LOCATION_INVALID')
+        uri = args[0]
+    return uri == '/ido' or uri.startswith('/ido/')
+
+
 def no_ido_locations(nodes):
     for node in nodes:
         if node['name'] == 'location':
-            require(not any('/ido' in arg or arg == '@ido_website_not_found' for arg in node['args']), 'IDO_LOCATION_ALREADY_PRESENT')
+            require(not location_overlaps_ido(node['args']), 'IDO_LOCATION_ALREADY_PRESENT')
         if node['children'] is not None: no_ido_locations(node['children'])
 
 
@@ -316,7 +337,9 @@ def current_nginx_scope(plan):
             match = re.fullmatch(r'\((\$[A-Za-z_][A-Za-z0-9_]*)\)', condition)
             require(match is not None and scope_constant(match[1], maps) == ('exact', '0'), 'SERVER_IF_CANNOT_PROVE_IDO_UNAFFECTED')
         else:
-            require(node['name'] in allowed or node['name'].startswith(('ssl_', 'client_', 'proxy_', 'gzip_')), 'SERVER_DIRECTIVE_SCOPE_UNSUPPORTED')
+            # Name only (sanitized), never the directive's arguments, so a refusal is diagnosable in one run.
+            name_code = re.sub(r'[^A-Z0-9]+', '_', node['name'].upper())[:40].strip('_') or 'UNKNOWN'
+            require(node['name'] in allowed or node['name'].startswith(('ssl_', 'client_', 'proxy_', 'gzip_')), 'SERVER_DIRECTIVE_SCOPE_UNSUPPORTED_' + name_code)
     return graph
 
 

@@ -1,0 +1,19 @@
+# IDO造物官网上线（v4）。只执行这一份，不要再执行 v1/v2/v3。
+# 安装器文件：install-ido-website-20261017-v4.py（346394 字节）
+# SHA-256：09e2c6ee5ccfee1eb1e8f6d1b3de64f4b13a2c3920a3e7f605ae239072c76520
+#
+# 第 1 步：把 install-ido-website-20261017-v4.py 上传到服务器 /home/ecs-user/（和之前上传 v3 的位置相同）。
+#
+# 第 2 步：执行下面这一条命令。先核对文件摘要，通过后才安装。
+# 它只在 staging.fcztcx.com 的 HTTPS 站点里加一条 /ido/ 的静态网页规则：
+#   - 先备份原站点配置，nginx -t 通过才重载；
+#   - 装好后逐个文件校验网页内容，并确认首页、/manage/、/auth/、健康检查这些现有入口的结果没变；
+#   - 任何一步失败都会自动恢复原配置。
+# 不改 APP、API、数据库和支付。之前 v3 留下的上传暂存会被原样复用，不需要清理。
+printf '%s  %s\n' '09e2c6ee5ccfee1eb1e8f6d1b3de64f4b13a2c3920a3e7f605ae239072c76520' "$HOME/install-ido-website-20261017-v4.py" | sha256sum -c - && sudo -n python3 -I -B "$HOME/install-ido-website-20261017-v4.py" install
+#
+# 第 3 步：把最后一行 JSON 截图发我。
+#   成功时是 {"status": "local-tls-verified", ... "url": "https://staging.fcztcx.com/ido/" ...}；
+#   失败时是 {"status": "refused-or-failed", "code": "..."}，原配置不会被改动，把 code 发我，不要重跑。
+#
+# 需要撤销时（一般用不到）：把第 2 步命令最后的 install 改成 rollback。

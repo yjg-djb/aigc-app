@@ -27,7 +27,7 @@ for key, raw in [('source', source), ('plan', raw_plan), ('archive', archive)]:
 
 wrapper = '''#!/usr/bin/env python3
 """IDO independent /ido/ website. User-run only; no remote SSH or downloads.
-Usage: python3 -I -B install-ido-website-20261017-v3.py install|rollback
+Usage: python3 -I -B install-ido-website-20261017-v4.py install|preflight|rollback
 """
 import argparse
 import base64
@@ -42,7 +42,7 @@ PAYLOAD = __PAYLOAD__
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['install', 'rollback'])
+    parser.add_argument('action', choices=['install', 'preflight', 'rollback'])
     action = parser.parse_args().action
     decoded = {}
     for key, item in PAYLOAD.items():
@@ -66,6 +66,10 @@ def main():
         else: runtime['immutable_write'](path, content, 0o600)
     plan, plan_raw = runtime['load_plan'](stage / 'plan.json')
     if action == 'install': result = runtime['install'](plan, stage / 'package.tar.gz', plan_raw)
+    elif action == 'preflight':
+        # Read-only checks: no site, release, fragment or nginx change (only the pinned upload stage above).
+        runtime['preflight'](plan, stage / 'package.tar.gz')
+        result = {'status': 'preflight-passed', 'releaseId': plan['releaseId'], 'siteChanged': False, 'nginxReloaded': False}
     else: result = runtime['rollback'](plan)
     print(json.dumps(result, sort_keys=True))
 
@@ -77,10 +81,10 @@ if __name__ == '__main__':
         print(json.dumps({'status': 'refused-or-failed', 'code': code})); raise SystemExit(1)
 '''.replace('__PAYLOAD__', repr(payload))
 OUT.mkdir(exist_ok=True)
-target = OUT / 'install-ido-website-20261017-v3.py'
+target = OUT / 'install-ido-website-20261017-v4.py'
 target.write_bytes(wrapper.encode())
 result = {'file': target.name, 'bytes': target.stat().st_size, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest(),
           'releaseId': receipt['releaseId'], 'archiveSha256': receipt['archiveSha256'], 'installerSourceSha256': payload['source']['sha256'],
           'planSha256': payload['plan']['sha256'], 'deploymentExecuted': False}
-(OUT / 'delivery-receipt-v3.json').write_text(json.dumps(result, indent=2) + '\n')
+(OUT / 'delivery-receipt-v4.json').write_text(json.dumps(result, indent=2) + '\n')
 print(json.dumps(result))
