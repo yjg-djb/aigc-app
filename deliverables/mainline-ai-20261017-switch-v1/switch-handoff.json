@@ -1,0 +1,20 @@
+{
+  "controllerCommit": "78c8b6c750bca222bf5e7ec6d445107f4608653d",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "61418c35632e706a538818e15627c1b7f5480c8c95ab3aacfc587ac9d01ebcd0",
+  "archiveBytes": 503847,
+  "scriptSha256": "dc04644fb189bca4b7a241d51d9afe5b9b361f714ac3400f4a3feed5b51c6a14",
+  "runtimeManifestSha256": "645b42082864fbae73ded5fa16f42358b54bcfb1663c002df2cb13bc42c76c2e",
+  "runtimeTemplateSha256": "4ad4431d413e3a6e2b824447b1cc756c9d662afa9ea5de50d6cb3c59c8e60a96",
+  "servedWebManifestSha256": "82b5bf4cc6a6b8bf645ea950f884437a8a4413a62fb23906e1ecdad000df1cb9",
+  "image": "sha256:29140edc215c535f2a15320700c4fe6f29196d223c8a4166bafd0ed48a3bdb0b",
+  "agentImage": "sha256:ba9864869e301d3b1cc14641df792b4792f806ede6f7f6846564b3712e632b71",
+  "units": {
+    "preflight-mainline-ai": "ido-mainline-ai-switch-preflight-78c8b6c750bc",
+    "switch-mainline-ai-service": "ido-mainline-ai-switch-78c8b6c750bc"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

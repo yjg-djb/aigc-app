@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-mainline-ai-switch-78c8b6c750bc.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 20 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-mainline-ai-switch-78c8b6c750bc/progress.log
