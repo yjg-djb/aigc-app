@@ -262,6 +262,21 @@ async def test_artwork_is_composed_on_the_unchanged_photo_and_reviewed_as_delive
     assert len(json.dumps(output.model_dump(mode="json"))) < 1_000_000  # Server result bound.
 
 
+async def test_a_photo_that_already_carries_the_label_gets_no_second_one() -> None:
+    photo, images = with_mark(tee_photo()), FakeImages()
+    spec = composition(photo)
+    spec["photo"] = {**spec["photo"], "provenance_marked": True}  # type: ignore[dict-item]
+    output = await run(images, PassingVision(), photo, spec)
+    receipt = output.composition
+    assert receipt is not None and receipt.provenance_label is True
+    delivered, box = decode(output.images[0].url), receipt.changed_box
+    outside, original = delivered.copy(), photo.copy()
+    outside.paste((0, 0, 0), box)
+    original.paste((0, 0, 0), box)
+    # Everything outside the zone, the photo's own label corner included, is the photo.
+    assert ImageChops.difference(outside, original).convert("L").getextrema()[1] <= 12
+
+
 async def test_the_models_corner_mark_never_becomes_part_of_the_design() -> None:
     photo, images = tee_photo(), FakeImages()
     output = await run(images, PassingVision(), photo, composition(photo))

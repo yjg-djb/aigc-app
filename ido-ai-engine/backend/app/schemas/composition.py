@@ -20,6 +20,9 @@ class CompositionPhoto(BaseModel):
     url: str = Field(min_length=9, max_length=2048, pattern=r"^https://")
     sha256: str = Sha256
     mime_type: Literal["image/png", "image/jpeg", "image/webp"] = "image/png"
+    # The photo itself is AI-generated and already carries the "AI生成" label (for example a
+    # generated back view): the delivered composite keeps that label and gets no second one.
+    provenance_marked: bool = False
 
 
 class CompositionArtwork(BaseModel):

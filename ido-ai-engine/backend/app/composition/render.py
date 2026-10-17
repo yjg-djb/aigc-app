@@ -102,8 +102,11 @@ def _light(
 ) -> tuple[Image.Image, Image.Image, float]:
     region = photo.crop(box).convert("L")
     mean = ImageStat.Stat(region).mean[0] or 1.0
+    # Relative shading, with a floor so the few grey levels of dark cloth are not amplified into
+    # blotches on light ink (black tee: 255/mean would turn a 10-level fold into 40% shade).
+    floor = 60.0
     light = region.filter(ImageFilter.GaussianBlur(6)).point(
-        lambda v: max(0, min(255, round(v * 255 / mean)))
+        lambda v: max(0, min(255, round((v + floor) * 255 / (mean + floor))))
     )
     weave = ImageChops.subtract(
         region, region.filter(ImageFilter.GaussianBlur(2)), scale=1, offset=128

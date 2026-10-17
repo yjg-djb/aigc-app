@@ -22,7 +22,11 @@ export const COMPOSITION_FONTS: Readonly<Record<string, { readonly id: string; r
 const LETTERING_PROCESSES = new Set(["激光刻字"]);
 const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜"]);
 
-export interface DesignZonePhoto { readonly url: string; readonly sha256: string; readonly mime_type: "image/png" | "image/jpeg" | "image/webp" }
+export interface DesignZonePhoto {
+  readonly url: string; readonly sha256: string; readonly mime_type: "image/png" | "image/jpeg" | "image/webp";
+  /** The photo is itself AI-generated and already labelled "AI生成" (a generated back view). */
+  readonly provenance_marked?: true;
+}
 export interface DesignZoneSpec {
   readonly kind: "area" | "band" | "plate";
   readonly option: string;
@@ -44,8 +48,10 @@ function photo(value: unknown): DesignZonePhoto | null {
   try { url = new URL(source.url); } catch { return null; }
   const mime = source.mime_type ?? "image/png";
   if (url.origin !== PHOTO_ORIGIN || url.username || url.password || url.hash || url.search || source.url.length > 2048
-    || !/^[a-f0-9]{64}$/u.test(source.sha256) || !["image/png", "image/jpeg", "image/webp"].includes(String(mime))) return null;
-  return Object.freeze({ url: url.toString(), sha256: source.sha256, mime_type: mime as DesignZonePhoto["mime_type"] });
+    || !/^[a-f0-9]{64}$/u.test(source.sha256) || !["image/png", "image/jpeg", "image/webp"].includes(String(mime))
+    || (source.provenance_marked !== undefined && typeof source.provenance_marked !== "boolean")) return null;
+  return Object.freeze({ url: url.toString(), sha256: source.sha256, mime_type: mime as DesignZonePhoto["mime_type"],
+    ...(source.provenance_marked === true ? { provenance_marked: true as const } : {}) });
 }
 
 /** Store zones from a template; anything malformed is dropped (that position falls back, never guesses). */

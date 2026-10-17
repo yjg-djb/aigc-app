@@ -36,6 +36,10 @@ describe("store design zones", () => {
     expect(zones).toHaveLength(1);
     expect(zones[0]).toMatchObject({ kind: "area", option: "左胸", photo: PHOTO });
     expect(zones[0]!.geometry).not.toHaveProperty("photo");
+    // A generated back view says so; the flag must be a boolean and is kept only when true.
+    const marked = designZones([{ ...CHEST, photo: { ...PHOTO, provenance_marked: true } }, { ...CHEST, photo: { ...PHOTO, provenance_marked: "yes" } },
+      { ...CHEST, photo: { ...PHOTO, provenance_marked: false } }]);
+    expect(marked.map(zone => zone.photo.provenance_marked)).toEqual([true, undefined]);
   });
 
   it("resolves zones only at positions and with processes the template still offers; the designer sees no pixels", () => {

@@ -185,7 +185,7 @@ async def compose_design(
                 final.paste(merged, crop[:2])
                 if mark is None:  # Model pixels are now in the delivered image: label it.
                     mark, mark_width = borrow_mark(rendered), rendered.width
-    if mark is not None:
+    if mark is not None and not composition.photo.provenance_marked:
         final, _label = apply_mark(final, mark, mark_width)
     data = encode_within(final)
     image = Image.open(BytesIO(data))
@@ -212,6 +212,6 @@ async def compose_design(
         changed_box=result.changed_box,
         render=render_state,
         render_metrics=metrics,
-        provenance_label=mark is not None,
+        provenance_label=mark is not None or composition.photo.provenance_marked,
     )
     return ComposedDesign(asset, receipt, photo_capture.review_image.url)
