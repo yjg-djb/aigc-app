@@ -1,0 +1,10 @@
+# 只读：查看 staging.fcztcx.com 的 nginx 站点结构，用于放置苹果 Universal Link 文件。不改配置、不重载 nginx。
+# 只输出文件名、server_name、listen、location、include 这几类行，不输出证书或密钥内容。
+sudo -n bash -c '
+echo "== 启用的站点"; ls -l /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>&1
+echo "== 含 staging.fcztcx.com 的文件"; grep -rl "staging.fcztcx.com" /etc/nginx/ 2>/dev/null
+for f in $(grep -rl "staging.fcztcx.com" /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null); do
+  echo "== $f"; grep -nE "^\s*(server_name|listen|location|include|proxy_pass|root|return)\b" "$f"
+done
+echo "== well-known 是否已有规则"; grep -rn "well-known" /etc/nginx/ 2>/dev/null
+'
