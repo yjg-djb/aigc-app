@@ -1,0 +1,4 @@
+# 只在 01 通过后执行一次。后台完整跑 4 件商品（T恤印花、牛仔裤刺绣、滑雪服后背热转印、戒指刻字）。
+# 上限 7 次出图（约 2 元），失败不重试。只生成对比图供人工判断，不改商品目录、数据库和线上配置，不构建 APP。
+# 期望输出 status=composition-trial-launched；预计 5–15 分钟。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/composition-trial-20261018.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='7ccf199223919c771aea9c583e63f97cd9fd268ea4fbb42085f9eb0c89bac469','STOP: upload changed';sys.argv=['composition-trial-20261018.py','launch'];exec(compile(raw,'composition-trial-20261018.py','exec'),{'__name__':'__main__','SOURCE':raw})"

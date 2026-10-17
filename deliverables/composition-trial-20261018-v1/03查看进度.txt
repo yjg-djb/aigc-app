@@ -1,0 +1,3 @@
+# 随时可执行，只读。完成时最后一行是 status=composition-trial-finished，
+# 结果文件在 /home/ecs-user/composition-trial-20261018-results.tar.gz（只含图片和结果数据，不含密钥）。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/composition-trial-20261018.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='7ccf199223919c771aea9c583e63f97cd9fd268ea4fbb42085f9eb0c89bac469','STOP: upload changed';sys.argv=['composition-trial-20261018.py','status'];exec(compile(raw,'composition-trial-20261018.py','exec'),{'__name__':'__main__','SOURCE':raw})"
