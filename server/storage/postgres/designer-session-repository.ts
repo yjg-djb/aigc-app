@@ -14,6 +14,8 @@ import { reserveAiOperation } from "./ai-operations-repository.ts";
 import { verifyAiOperationsSchema } from "./ai-operations-schema.ts";
 import { verifyDesignerGenerationSchema } from "./designer-generation-schema.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
+import { manufacturingGuideView, restoreManufacturingConstraints } from "../../context/manufacturing-constraints.ts";
+import { readManufacturingConstraints } from "./manufacturing-constraints-repository.ts";
 
 type SessionRow = { id: string; user_id: string; create_fingerprint: string; template: DesignerTemplate; attributes: Record<string,string>;
   version: number; design: AiGuideResult | null; updated_at: Date };
@@ -110,7 +112,11 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           const material=await requireMaterialAccess(tx,user,materialId);
           if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_TYPE_INVALID",400);
         }
+        // Snapshot the product's effective manufacturing constraints with the turn: the designer
+        // and the later generation command see exactly the same producible boundary.
+        const manufacturing=manufacturingGuideView(await readManufacturingConstraints(tx,row.template.productId));
         const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
+          ...(manufacturing?{manufacturing}:{}),
           source:row.template.productId?"verified_product":"local_template",prompt:input.message,
           ...(input.referenceMaterialIds ? {referenceMaterialIds:input.referenceMaterialIds} : {}),attributes:input.attributes,previousAttributes:row.attributes,
           history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
@@ -266,7 +272,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           const material=await requireMaterialAccess(tx,user,materialId);
           if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_TYPE_INVALID",400);
         }
-        const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous);
+        const manufacturing=restoreManufacturingConstraints(materialTurn?.input.manufacturing);
+        const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing);
         captureCreativeAgentCommand(user,command.input.creative_agent);
         const receipt=await admit(tx,command);
         await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)

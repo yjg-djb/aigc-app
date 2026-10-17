@@ -1,10 +1,11 @@
 import { captureAgentAppCommand, type AgentAppCommand } from "./agent-app-task.ts";
 import { captureDesignerGenerate, designerError, designerFingerprint, type DesignerSession } from "./designer-session.ts";
+import { manufacturingConstraintLines, type ManufacturingConstraints } from "./manufacturing-constraints.ts";
 
 /** Only a persisted, validated dialogue result can enter this compiler. No shop identity comes from the model. */
 export function compileDesignerGeneration(session: DesignerSession, input: ReturnType<typeof captureDesignerGenerate>, previous?:{
   readonly taskId:string;readonly brief:Readonly<Record<string,unknown>>;readonly instruction:string;
-}): AgentAppCommand {
+}, manufacturing?: ManufacturingConstraints): AgentAppCommand {
   const design=session.design;
   if(!design||design.mode!=="live"||design.status!=="ready_to_generate")throw designerError("DESIGN_NOT_READY");
   const selected=input.conceptId?design.concepts.find(item=>item.id===input.conceptId):null;
@@ -14,7 +15,8 @@ export function compileDesignerGeneration(session: DesignerSession, input: Retur
   const list=(key:string):string[]=>Array.isArray(design.brief[key])?(design.brief[key] as readonly string[]).map(String):[];
   // The cumulative brief reconciles text and attribute edits. Re-appending raw UI
   // attributes here would silently override a later textual change (red → blue).
-  const constraints=list("constraints");
+  // Manufacturing lines are hard constraints compiled by code, never left to the model to copy.
+  const constraints=[...new Set([...list("constraints"),...manufacturingConstraintLines(manufacturing)])];
   if(constraints.length>30||constraints.some(value=>value.length>1000))throw designerError("RESPONSE_INVALID",502);
   const command=captureAgentAppCommand("creative",{idempotencyKey:input.idempotencyKey,expectedPriceVersion:input.expectedPriceVersion,
     input:{projectId:session.id,requestText:prompt,productType:session.template.productType,constraints}});

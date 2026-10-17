@@ -104,6 +104,31 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     await t.h.runtime().scheduler.runOnce();expect((await t.h.runtime().service.get(t.h.userId,revision.idempotencyKey)).state).toBe("completed");
     expect(t.h.creative.createTask).toHaveBeenCalledTimes(2);
   },30000);
+  it("snapshots the product's manufacturing boundary for the designer and compiles it into the generation constraints",async()=>{
+    const t=await setup(),store=randomUUID(),product=randomUUID(),category=randomUUID();
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'T恤',$2)",[category,category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'工艺测试店',$3,'merchant','active',clock_timestamp()+interval '1 day')",[store,t.h.userId,store]);
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'落肩短袖','T恤',10,'active')",[product,store,category]);
+    await database.query(`insert into manufacturing_profiles(store_id,materials,process,limitations,status)
+      values($1::uuid,'["纯棉针织"]','["数码直喷","电脑刺绣"]','["刺绣最多 6 色"]','active')`,[store]);
+    await database.query(`insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
+      values($1::uuid,$2::uuid,$3,'落肩短袖定制模板','T恤','TEE-01','[{"key":"fixed_1","label":"版型","value":"宽松落肩"}]','[{"key":"editable_1","label":"印花位置","options":["左胸","后背"]}]',
+      '{"allowed_processes":["数码直喷"],"required_materials":["纯棉针织"],"forbidden_changes":["领口罗纹"],"quality_checks":["色牢度"]}','active')`,[store,product,`tee-${product}`]);
+    const created=await t.service().create(t.h.userId,{idempotencyKey:randomUUID(),template:{id:product,productId:product,title:"落肩短袖",productType:"T恤"},attributes:{}});
+    await t.service().turn(t.h.userId,created.item.id,t.turn());await t.service().runOnce();
+    expect(t.engine.guide.mock.calls.at(-1)![0]).toMatchObject({manufacturing:{source:"product_template",verifiedByStore:true,allowedProcesses:["数码直喷"],
+      fixedAttributes:[{label:"版型",value:"宽松落肩"}],editableAttributes:[{label:"印花位置",options:["左胸","后背"]}],forbiddenChanges:["领口罗纹"],limitations:["刺绣最多 6 色"]}});
+    const first=t.generate();await t.service().generate(t.h.userId,created.item.id,first);
+    const input=(await database.query<{input:{creative_agent:{creative:{constraints:string[]}}}}>("select input from ai_generation_jobs where id=$1::uuid",[first.idempotencyKey])).rows[0]!.input;
+    expect(input.creative_agent.creative.constraints).toEqual(expect.arrayContaining([
+      "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用数码直喷实现，画面不得出现其他工艺才能做出的效果",
+      "不可改变：版型=宽松落肩、领口罗纹","可调整范围：印花位置（左胸、后背）；其他部分保持原样"]));
+    // Unpublishing the template falls back to the store's declared processes for the next turn.
+    await database.query("update product_templates set status='draft' where product_id=$1::uuid",[product]);
+    t.engine.guide.mockResolvedValueOnce(designerGuide("蓝色"));
+    await t.service().turn(t.h.userId,created.item.id,t.turn("主色改成蓝色",2));await t.service().runOnce();
+    expect(t.engine.guide.mock.calls.at(-1)![0]).toMatchObject({manufacturing:{source:"store_profile",allowedProcesses:["数码直喷","电脑刺绣"]}});
+  },30000);
   it("rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",async()=>{
     const t=await setup();await t.service().turn(t.h.userId,t.session.id,t.turn());await t.service().runOnce();
     await expect(t.service().turn(t.h.userId,t.session.id,t.turn("修改",1))).rejects.toMatchObject({code:"AI_DESIGNER_VERSION_CONFLICT"});
