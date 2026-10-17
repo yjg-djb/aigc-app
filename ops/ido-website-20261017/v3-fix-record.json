@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-17",
+  "previousInstaller": "install-ido-website-20261017-v2.py",
+  "previousInstallerSha256": "faa29ddde448d1c1011b708291114ff3b5b99841a9ce912e155713bb2ce879c0",
+  "userObservedError": "NGINX_TOKEN_INVALID",
+  "failurePhase": "initial preflight configuration parsing, before site replacement or release installation",
+  "repositoryReproduction": "ops/mobile-candidate/nginx-candidate.locations.conf.example:29 proxy_set_header Upgrade empty quoted value",
+  "beforeFixReproduction": "full actual locations template and explicit empty quoted argument both fail with NGINX_TOKEN_INVALID",
+  "fix": "accept a closed quoted token when lexer consumed syntax even if its decoded value is empty",
+  "nginxSemanticValidationUnchanged": true,
+  "pathAllowlistUnchangedFromV2": true,
+  "newInstaller": "install-ido-website-20261017-v3.py",
+  "newInstallerSha256": "806ed9d1d0ba136536efad00b4aa6eedad3a526b6aea5704d42a2bbc70c3c0d7",
+  "archiveSha256Unchanged": "c7f33c17c4d7ab0294da39e9a769f3be84424bc13ed5f4abda1fceb1f5c09a24",
+  "planSha256Unchanged": "8295691fafdd2fc6d6cb04fa2dbd6473da298ab5d68d2c6e3800e0d5f66fecca",
+  "offlineTestsPassed": 23,
+  "actualHttpServerLocationsTemplatesVerified": true,
+  "unclosedQuotesEscapesAndBracesStillRejected": true,
+  "v1UploadStageReuseVerified": true,
+  "v3ServerExecutionPending": true
+}

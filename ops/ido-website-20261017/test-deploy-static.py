@@ -134,6 +134,34 @@ class DeploymentTests(unittest.TestCase):
         maps = {node['args'][1]: (node['args'][0], node['children']) for node in deploy.parse_nginx(actual.decode()) if node['name'] == 'map'}
         self.assertEqual(deploy.scope_constant('$ido_candidate_reject', maps), ('exact', '0'))
 
+    def test_empty_quoted_arguments_and_map_keys_are_valid(self):
+        directives = deploy.parse_nginx('proxy_set_header Upgrade ""; proxy_set_header Connection \'\';')
+        self.assertEqual([item['args'] for item in directives], [['Upgrade', ''], ['Connection', '']])
+        mapping = deploy.parse_nginx('map $http_upgrade $connection_upgrade { default upgrade; \'\' close; "websocket" ""; }')[0]
+        self.assertEqual(mapping['children'][1]['name'], '')
+        self.assertEqual(mapping['children'][1]['args'], ['close'])
+        self.assertEqual(mapping['children'][2]['args'], [''])
+
+    def test_malformed_quote_escape_and_braces_still_rejected(self):
+        cases = [('proxy_set_header Upgrade ";', 'NGINX_TOKEN_INVALID'), ('set $value trailing' + chr(92), 'NGINX_ESCAPE_INVALID'), ('location / { return 200;', 'NGINX_UNCLOSED_BLOCK'), ('}', 'NGINX_BRACE_INVALID')]
+        for source, code in cases:
+            with self.subTest(code=code), self.assertRaisesRegex(ValueError, code): deploy.parse_nginx(source)
+
+    def test_all_real_candidate_templates_and_combined_current_scope(self):
+        fixture = Path(__file__).parent / 'fixtures'
+        for name in ['http', 'server', 'locations']:
+            actual = (fixture / ('nginx-candidate.' + name + '.conf.example')).read_text()
+            self.assertTrue(deploy.parse_nginx(actual), name)
+        external = Path(deploy.KNOWN_CANDIDATE_HTTP_CONFIG)
+        external.parent.mkdir(parents=True, exist_ok=True)
+        if external.is_symlink(): external.unlink()
+        external.write_bytes((fixture / 'nginx-candidate.http.conf.example').read_bytes())
+        Path('/etc/nginx/maps.conf').write_text('# maps are in the current external HTTP include\n')
+        Path('/etc/nginx/candidate.server.conf').write_bytes((fixture / 'nginx-candidate.server.conf.example').read_bytes() + b'\ninclude /etc/nginx/candidate.locations.conf;\n')
+        Path('/etc/nginx/candidate.locations.conf').write_bytes((fixture / 'nginx-candidate.locations.conf.example').read_bytes())
+        self.extra_nginx_paths.extend([str(external), '/etc/nginx/candidate.locations.conf'])
+        self.assertIn('/etc/nginx/candidate.locations.conf', deploy.current_nginx_scope(self.plan))
+
     def test_external_candidate_path_rejects_symlink(self):
         external = Path(deploy.KNOWN_CANDIDATE_HTTP_CONFIG)
         external.parent.mkdir(parents=True, exist_ok=True)
@@ -180,7 +208,7 @@ class DeploymentTests(unittest.TestCase):
 
     def test_final_self_contained_payload_matches_reviewed_sources_and_archive(self):
         folder = Path(__file__).parent.parent
-        wrapper = (folder / 'delivery/install-ido-website-20261017-v2.py').read_bytes()
+        wrapper = (folder / 'delivery/install-ido-website-20261017-v3.py').read_bytes()
         tree = ast.parse(wrapper)
         payload = next(ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
         for item in payload.values(): self.assertEqual(deploy.sha(base64.b64decode(item['base64'], validate=True)), item['sha256'])
@@ -191,11 +219,11 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(base64.b64decode(payload['archive']['base64']), final_archive.read_bytes())
         self.assertEqual(len(deploy.package(final_archive, final_plan)[0]['files']), 7)
 
-    def test_v2_reuses_v1_upload_stage_without_rewriting_plan_or_archive(self):
+    def test_v3_reuses_v1_upload_stage_without_rewriting_plan_or_archive(self):
         folder = Path(__file__).parent.parent
         v1_tree = ast.parse((folder / 'delivery/install-ido-website-20261017.py').read_bytes())
         old = next(ast.literal_eval(node.value) for node in v1_tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
-        spec = importlib.util.spec_from_file_location('wrapper_v2', folder / 'delivery/install-ido-website-20261017-v2.py')
+        spec = importlib.util.spec_from_file_location('wrapper_v3', folder / 'delivery/install-ido-website-20261017-v3.py')
         wrapper = importlib.util.module_from_spec(spec); spec.loader.exec_module(wrapper)
         for key in ('plan', 'archive'): self.assertEqual(old[key], wrapper.PAYLOAD[key])
         embedded = json.loads(base64.b64decode(old['plan']['base64']))
@@ -212,7 +240,7 @@ class DeploymentTests(unittest.TestCase):
                 called.append(True)
                 return {'status': 'stage-reuse-verified'}
             runtime['install'] = install
-        with patch.object(wrapper, 'exec', execute, create=True), patch.object(wrapper.socket, 'gethostname', return_value=embedded['hostname']), patch.object(sys, 'argv', ['installer-v2.py', 'install']), redirect_stdout(io.StringIO()): wrapper.main()
+        with patch.object(wrapper, 'exec', execute, create=True), patch.object(wrapper.socket, 'gethostname', return_value=embedded['hostname']), patch.object(sys, 'argv', ['installer-v3.py', 'install']), redirect_stdout(io.StringIO()): wrapper.main()
         self.assertEqual(called, [True])
         for name, meta in before.items():
             after = (stage / name).stat()

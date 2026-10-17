@@ -51,3 +51,7 @@
 用户回传v1文件SHA校验成功，预检报 `NGINX_GRAPH_PATH_UNSUPPORTED`。路径清单确认另有 `/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.http.conf.example`；v2仅新增对这一确切配置文件的支持，保持root所有权、普通文件、规范路径和摘要检查。配置图的其他判断不变。
 
 v2安装器344,123字节，SHA-256为 `faa29ddde448d1c1011b708291114ff3b5b99841a9ce912e155713bb2ce879c0`。离线测试20/20通过，新增真实配置模板及v1暂存复用测试；独立复核通过。plan与静态归档逐字节不变，无需清理第一次留下的暂存文件。v1交付源码提交、拒绝回执及路径清单保存在本目录 `ido-website/` 中。
+
+## v3合法空字符串兼容
+
+用户执行v2后预检报 `NGINX_TOKEN_INVALID`，仍未修改站点配置。在仓库完整locations模板中用 `proxy_set_header Upgrade "";` 复现安装器误拒；v3仅修复合法空字符串的词法解析。三份真实http/server/locations模板通过；未闭合引号与残缺转义仍拒绝。离线23/23通过，独立复核通过，plan和静态归档不变。v3安装器344,335字节，SHA-256为 `806ed9d1d0ba136536efad00b4aa6eedad3a526b6aea5704d42a2bbc70c3c0d7`。

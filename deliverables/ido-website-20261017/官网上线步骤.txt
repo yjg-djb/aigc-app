@@ -1,8 +1,10 @@
-1. 把本目录的 install-ido-website-20261017-v2.py 上传到服务器 /home/ecs-user/。
+【暂停使用】v3 已在预检发现路由冲突误判，官网尚未上线。请先阅读 docs/handoff/2026-10-17-ido-website-to-claude.md，由 Claude 修复后提供新文件。以下仅保留历史操作记录。
+
+1. 把本目录的 install-ido-website-20261017-v3.py 上传到服务器 /home/ecs-user/。
 
 2. 在截图中的服务器终端执行下面这一行：
 
-printf '%s  %s\n' 'faa29ddde448d1c1011b708291114ff3b5b99841a9ce912e155713bb2ce879c0' "$HOME/install-ido-website-20261017-v2.py" | sha256sum -c - && sudo -n python3 -I -B "$HOME/install-ido-website-20261017-v2.py" install
+printf '%s  %s\n' '806ed9d1d0ba136536efad00b4aa6eedad3a526b6aea5704d42a2bbc70c3c0d7' "$HOME/install-ido-website-20261017-v3.py" | sha256sum -c - && sudo -n python3 -I -B "$HOME/install-ido-website-20261017-v3.py" install
 
 3. 把最终输出回传。安装器自动检查、备份、安装、验证；失败时尝试恢复原配置。
 出现 local-tls-verified 表示服务器本机验证成功，随后由 Codex 核验外网地址。

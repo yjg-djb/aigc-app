@@ -113,7 +113,9 @@ def tokens(text):
                 else: value += char
                 index += 1; continue
             value += char; index += 1
-        require(quote is None and bool(value), 'NGINX_TOKEN_INVALID')
+        # Empty quoted arguments are valid nginx tokens; require consumed syntax,
+        # rather than a nonempty decoded value. Unclosed quotes still fail.
+        require(quote is None and index > start, 'NGINX_TOKEN_INVALID')
         output.append((value, start))
         require(len(output) <= 20000, 'NGINX_TOKEN_LIMIT')
     return output
