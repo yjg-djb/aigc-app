@@ -1,0 +1,20 @@
+{
+  "verifiedAt": "2026-10-17T19:23:23+08:00",
+  "status": "deployed-and-publicly-verified",
+  "sourceCommit": "5962517b7",
+  "execution": "User ran update-website-footer.py; output status updated and all three expected hashes matched.",
+  "backupFromUserOutput": "/var/backups/ido-website-footer-20261017-dtcdk533",
+  "entrypoints": ["https://fcztcx.com/", "https://www.fcztcx.com/", "https://staging.fcztcx.com/ido/"],
+  "files": {
+    "index.html": "eb23d9ea64912da6839f4733f1842bfe1ad30becfa8a1e9766e7a0b757e23791",
+    "privacy.html": "01af5bbf6792977971dd5429367adfb7615ce4396fd538df10c12c7a9d527ec0",
+    "styles.css": "6549fd4833d06509645ad6c895fe7bb70d996576b70fe17a885f5bd7b62d32d5"
+  },
+  "allNineRequestsStatus": 200,
+  "allNineResponseHashesMatch": true,
+  "launchBadgeAbsent": true,
+  "icpNumber": "粤ICP备2025438621号-1",
+  "icpLink": "https://beian.miit.gov.cn/",
+  "icpIsLastFooterLink": true,
+  "verification": "Public GET requests with normal TLS validation and no-cache request; HTML parser verifies footer link. Desktop and 390px mobile visual preview was completed against identical local source before deployment."
+}
