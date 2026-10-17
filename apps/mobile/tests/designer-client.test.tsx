@@ -60,6 +60,19 @@ it("preserves explicit empty attribute deletion markers in the request and resto
   expect((await client.latest(designerTemplate))?.attributes).toEqual(cleared.attributes);
 });
 
+it("round-trips store customization choices chosen in the creation panel", async () => {
+  // Keys are "定制·" + the store's option label (productAttributes.CUSTOM_ATTRIBUTE_PREFIX).
+  const attributes = { tone: "云白", "定制·图案位置": "左胸", "定制·工艺": "电脑刺绣" };
+  const session = designerSession({ attributes: { tone: "云白" } }), updated = { ...session, attributes };
+  const requestWithMetadata = vi.fn().mockResolvedValueOnce({ status: 202, data: { item: updated, replayed: false } });
+  const client = createDesignerClient({ requestWithMetadata }, () => {});
+  const reply = await client.turn(session, { idempotencyKey: designerUuid(22), expectedVersion: 1, message: "印在左胸", attributes });
+  expect(requestWithMetadata.mock.calls[0]![1].body.attributes).toEqual(attributes);
+  expect(reply.attributes).toEqual(attributes);
+  await expect((async () => client.turn(session, { idempotencyKey: designerUuid(23), expectedVersion: 1, message: "x",
+    attributes: { "定制·": "空标签" } }))()).rejects.toThrow();  // An empty option label is never a key.
+});
+
 it("sends a continuation only with explicit capability and binds its task to the admitted turn", async () => {
   const id = designerUuid(20), session = designerSession({ generationContinuationEnabled: true, generationIntent: null });
   const pending = { ...session, messages: [{ id, role: "user" as const, content: "加一条蓝线", createdAt: new Date().toISOString() }],

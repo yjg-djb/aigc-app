@@ -2,11 +2,14 @@ import { array, boolean, choice, integer, invalid, nullable, record, text, times
 import type { DesignerAttributes, DesignerDesign, DesignerSession, DesignerTemplate } from "./types.ts";
 
 const optionalText = (value: unknown, max: number) => value === "" ? "" : text(value, max);
+const CUSTOM_KEY = /^定制·[^\u0000-\u001f\u007f]{1,61}$/u;
 const strings = (value: unknown, max: number, length: number) => Object.freeze(array(value, max).map(item => text(item, length)));
 export function decodeDesignerAttributes(value: unknown): DesignerAttributes {
   if (!value || typeof value !== "object" || Array.isArray(value)) return invalid();
   const keys = Object.keys(value), raw = record(value, keys);
-  if (keys.length > 20 || keys.some(key => !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/u.test(key))) return invalid();
+  // Product specifications use ASCII keys; store customization choices use "定制·" + the store's option label
+  // (see CUSTOM_ATTRIBUTE_PREFIX). Both stay within the server's 64-character key bound.
+  if (keys.length > 20 || keys.some(key => !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/u.test(key) && !CUSTOM_KEY.test(key))) return invalid();
   return Object.freeze(Object.fromEntries(keys.map(key => [key, optionalText(raw[key], 300)])));
 }
 export function decodeDesignerTemplate(value: unknown): DesignerTemplate {
