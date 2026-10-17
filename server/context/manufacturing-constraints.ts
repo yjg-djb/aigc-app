@@ -150,3 +150,18 @@ export function restoreManufacturingConstraints(value: unknown): ManufacturingCo
     forbiddenChanges: Object.freeze(strings(source.forbiddenChanges)), limitations: Object.freeze(strings(source.limitations)),
   });
 }
+
+export interface PublicProductCustomization {
+  readonly verified_by_store: boolean;
+  readonly processes: readonly string[];
+  readonly options: readonly { readonly label: string; readonly options: readonly string[] }[];
+}
+
+/** Buyer-facing subset for the APP's product attribute panel: processes and choosable options only. */
+export function publicCustomizationView(value: ManufacturingConstraints): PublicProductCustomization | null {
+  if (value.source === "none" || (!value.allowedProcesses.length && !value.editableAttributes.length)) return null;
+  return Object.freeze({
+    verified_by_store: value.verifiedByStore, processes: value.allowedProcesses,
+    options: Object.freeze(value.editableAttributes.map(item => Object.freeze({ label: item.label, options: item.options ?? [] }))),
+  });
+}

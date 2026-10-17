@@ -1,4 +1,6 @@
 import type { Database } from "../../core/database.ts";
+import { publicCustomizationView } from "../../context/manufacturing-constraints.ts";
+import { manufacturingConstraintsFromRow, manufacturingSourceSql, type ManufacturingSourceRow } from "./manufacturing-constraints-repository.ts";
 import type {
   CatalogReadRepository,
   MarketCursor,
@@ -105,6 +107,7 @@ interface ProductDetailSnapshotRow extends ProductBaseRow {
   readonly review_rows: unknown;
   readonly average: string | null;
   readonly total: string;
+  readonly customization_source: ManufacturingSourceRow | null;
 }
 
 interface SearchRow extends Omit<SearchCandidate, "score" | "sort_at"> {
@@ -396,9 +399,12 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
             'rating',page.rating,'body',page.body,'published_at',page.cursor_at
           ) order by page.published_at desc,page.id desc),'[]'::jsonb) as review_rows
           from review_page page
+        ), customization_source as (
+          ${manufacturingSourceSql("$1")} limit 1
         )
         select detail.*,variant_snapshot.variant_rows,variant_summary.variant_total,
-          review_snapshot.review_rows,review_summary.average,review_summary.total
+          review_snapshot.review_rows,review_summary.average,review_summary.total,
+          (select to_jsonb(source) from customization_source source) as customization_source
         from product_detail detail
         cross join variant_summary cross join variant_snapshot cross join review_summary cross join review_snapshot
       `, parameters);
@@ -409,8 +415,11 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
         throw new Error("Public product variant count is outside the governed 0-500 range");
       }
       const variants=mapVariantSnapshotRows(row.variant_rows);
+      // Same statement and snapshot as the product; buyer-facing options only.
+      const customization=publicCustomizationView(manufacturingConstraintsFromRow(row.customization_source));
       return {
         product:mapProductBase(row),
+        customization,
         variants:{ ...variants,total:variantTotal },
         reviews:{
           items:mapReviewRows(row.review_rows),

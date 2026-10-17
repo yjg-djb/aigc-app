@@ -149,6 +149,7 @@ export function createPublicCatalogService(
       const checkedAt = now();
       return {
         product,
+        customization:snapshot.customization ?? null,
         variants:{
           total:snapshot.variants.total,
           items:visibleVariants,

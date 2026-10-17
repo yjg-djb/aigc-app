@@ -351,6 +351,23 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     }
   });
 
+  it("returns the store's customization options inside the same single detail statement", async () => {
+    const product="43000000-0000-4000-8000-000000000001";
+    await database.query("insert into products(id,store_id,category_id,sku,name,category,description,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'CUSTOM-OPTIONS','定制选项商品','戒指','定制选项验证',99,'active') on conflict(id) do update set status='active',customizable=true",[product,ids.store,ids.category]);
+    await database.query(`insert into manufacturing_profiles(store_id,materials,process,limitations,status) values($1::uuid,'["925 银"]','["激光刻字","手工抛光"]','["刻字最多 12 个字符"]','active')
+      on conflict(store_id) do update set materials=excluded.materials,process=excluded.process,limitations=excluded.limitations,status='active'`,[ids.store]);
+    await database.query(`insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
+      values($1::uuid,$2::uuid,'custom-options-ring','定制选项模板','戒指','RING-01','[{"label":"戒圈结构","value":"开口"}]','[{"label":"刻字字体","options":["衬线","手写"]}]',
+      '{"allowed_processes":["激光刻字"],"required_materials":["925 银"],"forbidden_changes":["戒圈宽度"],"quality_checks":["刻字清晰度"]}','active') on conflict(store_id,product_id) do nothing`,[ids.store,product]);
+    const statements:string[]=[];
+    const detail=await createPublicCatalogService(createPostgresCatalogReadRepository(measuredDatabase(database,statements)),()=>"2026-09-04T03:00:00.000Z").productDetail(product,null,"20",null,"20");
+    expect(statements).toHaveLength(1);
+    // Buyer-facing subset only: no store limitations, materials or fixed attributes.
+    expect(detail.customization).toEqual({ verified_by_store:true,processes:["激光刻字"],options:[{ label:"刻字字体",options:["衬线","手写"] }] });
+    await database.query("update products set customizable=false where id=$1::uuid",[product]);
+    expect((await service.productDetail(product,null,"20",null,"20")).customization).toBeNull();
+  });
+
   it("uses the public catalog index for the stable list order", async () => {
     const plan = await database.run(async transaction => {
       await transaction.query("set local enable_seqscan=off");

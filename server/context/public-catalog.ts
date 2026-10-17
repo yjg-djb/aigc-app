@@ -152,6 +152,8 @@ export interface PublicProductDetailSnapshot {
   readonly product: Omit<PublicProduct, "product_variants">;
   readonly variants: PublicProductVariantPageSnapshot;
   readonly reviews: PublicProductReviewPageSnapshot;
+  /** Store-declared customization options for the APP attribute panel; absent when none apply. */
+  readonly customization?: import("./manufacturing-constraints.ts").PublicProductCustomization | null;
 }
 
 export interface SearchCursor {
