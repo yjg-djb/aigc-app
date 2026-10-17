@@ -1,0 +1,10 @@
+{
+  "evidence": "User supplied terminal screenshots 2026-10-17; external anonymous product-detail probes from the workstation",
+  "inspect": {"status": "manufacturing-inspected", "state": "ready", "existingProfiles": 0, "existingTemplates": 0, "stores": 3, "products": 30},
+  "apply": {"status": "manufacturing-loaded", "profilesLoaded": 3, "templatesLoaded": 30, "rehearsedRollback": true,
+    "backup": "/var/backups/ido-experience-manufacturing-20261017-v1", "planSha256": "81cac272b321f5b4814938c67efbdd6a932e7f347be6a03057878578764b2e7b",
+    "loaderSha256": "84ef9a4d7b41b50c4d83f2b6d8f826a4fdb6a6cfa14158508ed9a6387fa56189",
+    "productsChanged": 0, "pricesChanged": 0, "stockChanged": 0, "paidCalls": 0, "mobileBuilds": 0},
+  "external": {"experienceProductsChecked": 30, "customizationMismatches": 0, "verifiedByStore": true, "otherProductsCustomization": "null (7, unchanged)", "apiHealth": 200},
+  "notVerified": ["designer generation with the new constraints (paid model, phase 2)", "APP real-device display of the customization options"]
+}
