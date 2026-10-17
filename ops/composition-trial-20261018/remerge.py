@@ -15,50 +15,11 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageFilter, ImageStat
+from PIL import Image, ImageChops
 
 
-def count(mask: Image.Image) -> int:
-    return sum(mask.histogram()[128:])
-
-
-def self_contrast(image: Image.Image, radius: int) -> Image.Image:
-    """Pixels that stand out from their own neighbourhood: the strokes, independent of overall lighting."""
-    grey = image.convert("L")
-    background = grey.filter(ImageFilter.MedianFilter(radius | 1))
-    return ImageChops.difference(grey, background).point(lambda v: 255 if v > 14 else 0)
-
-
-def tone_match(render: Image.Image, target: Image.Image, mask: Image.Image) -> Image.Image:
-    outside = ImageChops.invert(mask)
-    bands = []
-    for src, dst in zip(render.split(), target.split()):
-        a, b = ImageStat.Stat(src, mask=outside), ImageStat.Stat(dst, mask=outside)
-        scale = (b.stddev[0] or 1) / (a.stddev[0] or 1)
-        scale = max(0.6, min(1.6, scale))
-        bands.append(src.point(lambda v, s=scale, ma=a.mean[0], mb=b.mean[0]: max(0, min(255, round((v - ma) * s + mb)))))
-    return Image.merge("RGB", bands)
-
-
-def merge(photo: Image.Image, composite: Image.Image, render: Image.Image) -> tuple[Image.Image, dict]:
-    placed = ImageChops.difference(composite, photo).convert("L").point(lambda v: 255 if v > 18 else 0)
-    if not count(placed):
-        return composite, {"accepted": False, "reason": "no design"}
-    box = placed.getbbox()
-    size = max(box[2] - box[0], box[3] - box[1])
-    radius = max(9, min(41, size // 6))
-    region = placed.filter(ImageFilter.MaxFilter(9))
-    matched = tone_match(render, composite, region)
-    drawn = ImageChops.multiply(self_contrast(matched, radius), region)
-    ours = ImageChops.multiply(self_contrast(composite, radius), region)
-    iou = count(ImageChops.multiply(ours, drawn)) / max(1, count(ImageChops.lighter(ours, drawn)))
-    a, b = ours.getbbox(), drawn.getbbox()
-    extent = max(abs(a[k] - b[k]) for k in range(4)) / max(1, size) if a and b else 1.0
-    colour = max(abs(x - y) for x, y in zip(ImageStat.Stat(composite, mask=placed).median, ImageStat.Stat(matched, mask=placed).median))
-    accepted = iou >= 0.45 and extent <= 0.08 and colour <= 60
-    keep = placed.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
-    merged = Image.composite(matched, composite, keep) if accepted else composite
-    return merged, {"accepted": accepted, "strokeIoU": round(iou, 3), "extentDrift": round(extent, 3), "colourShift": round(colour, 1)}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "composition-tuning-20261018"))
+from merge import merge  # noqa: E402  The one merge used by the tuning trial.
 
 
 def main(folder: Path, out: Path) -> None:

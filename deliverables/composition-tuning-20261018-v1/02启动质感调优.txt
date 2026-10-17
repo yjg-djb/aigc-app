@@ -1,0 +1,4 @@
+# 只在 01 通过后执行一次。复用上一轮的图案，只测 AI 质感渲染：牛仔裤每条裤腿单独放大、滑雪服两种提示词、黑色T恤白色印花。
+# 上限 5 次出图（约 1.5 元），失败不重试。只生成对比图供人工判断，不改商品目录、数据库和线上配置，不构建 APP。
+# 期望输出 status=composition-tuning-launched；预计 5–15 分钟。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/composition-tuning-20261018.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='83d0a4a94f0f0f630057e2420a5b72c9a8aaffe38495ede9f3e640f5e1428f4e','STOP: upload changed';sys.argv=['composition-tuning-20261018.py','launch'];exec(compile(raw,'composition-tuning-20261018.py','exec'),{'__name__':'__main__','SOURCE':raw})"

@@ -1,0 +1,4 @@
+# 上传 composition-tuning-20261018.py 到 /home/ecs-user/ 后执行。
+# 零费用：核对服务器、运行目录、引擎镜像，并在断网容器里自检；确认密钥可读后立即清除，不发送、不调用任何模型。
+# 期望输出 status=composition-tuning-check-passed。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/composition-tuning-20261018.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='83d0a4a94f0f0f630057e2420a5b72c9a8aaffe38495ede9f3e640f5e1428f4e','STOP: upload changed';sys.argv=['composition-tuning-20261018.py','check'];exec(compile(raw,'composition-tuning-20261018.py','exec'),{'__name__':'__main__','SOURCE':raw})"
