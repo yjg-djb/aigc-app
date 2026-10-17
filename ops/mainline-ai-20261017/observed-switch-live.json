@@ -1,0 +1,17 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshots 2026-10-17; external anonymous probes from the workstation",
+  "preflight": {"unit": "ido-mainline-ai-switch-preflight-78c8b6c750bc", "Result": "success", "ExecMainStatus": 0, "status": "mainline-ai-preflight-passed", "stagedFiles": 101, "filesWritten": 0, "databaseWrites": 0, "servicesChanged": false},
+  "switch": {"unit": "ido-mainline-ai-switch-78c8b6c750bc", "Result": "success", "ExecMainStatus": 0, "status": "mainline-ai-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "78c8b6c750bca222bf5e7ec6d445107f4608653d", "imageSourceCommit": "5a6da0e0ece3315c23c8c282b26732a6e5575692", "webSourceCommit": "b0a50c202522a8514a36431d91f3000e0f35aa0f",
+    "image": "sha256:29140edc215c535f2a15320700c4fe6f29196d223c8a4166bafd0ed48a3bdb0b", "previousImage": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35",
+    "agentImage": "sha256:ba9864869e301d3b1cc14641df792b4792f806ede6f7f6846564b3712e632b71", "previousAgentImage": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+    "servedWebManifestSha256": "82b5bf4cc6a6b8bf645ea950f884437a8a4413a62fb23906e1ecdad000df1cb9", "previousServedWebManifestSha256": "5bf6674e47cf969d992eb1918ef1b8ed3112dca41defb4c7995faecc98e02390",
+    "retentionTimer": "ido-mainline-ai-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true, "customizationLive": true, "receiptRouteLive": true,
+    "checkoutContract": "commerce-checkout-v2", "recommendationVersion": "rules-v1", "manufacturingBoundary": true, "imageChanged": true, "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/mainline-ai-20261017-v1", "manifestSha256": "645b42082864fbae73ded5fa16f42358b54bcfb1663c002df2cb13bc42c76c2e", "templateSha256": "4ad4431d413e3a6e2b824447b1cc756c9d662afa9ea5de50d6cb3c59c8e60a96"},
+  "external": {"apiHealth": 200, "receiptRouteUnauthenticated": 401, "productsSampled": 37, "productDetailCustomization": {"null": 37},
+    "customizationNote": "null is expected until store manufacturing profiles and templates are loaded (step 3)", "manage": 200, "manageBundle": "assets/management-DmkibTnZ.js (matches the built web)", "website": 200},
+  "releaseShaChanged": false,
+  "notVerified": ["authenticated checkout/payment", "real-device APP acceptance", "paid model generation"]
+}
