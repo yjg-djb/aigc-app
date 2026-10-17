@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-10-17",
+  "releaseId": "ido-20261017-6adbab9adf980a9e",
+  "previousReleaseId": "ido-20261017-3619793ac6c475c6",
+  "userRunReceipt": {"status": "local-tls-verified", "files": 12, "afterSha256": "9bdb85661211bb065ee8350a57c6e5e78fd3ed91d6a442fd0c868fb98bd1d49b", "url": "https://staging.fcztcx.com/ido/"},
+  "externalCheck": {
+    "filesMatchingManifest": "12/12",
+    "/ido": "308 -> https://staging.fcztcx.com/ido/",
+    "/ido/nope": 404,
+    "/": 200, "/manage/": 200, "/manage/store": 200, "/manage/platform": 200,
+    "/auth/": "302 -> /auth/admin/",
+    "/mobile-candidate/app-api/api/health/ready": 200,
+    "/mobile-candidate/static/ido-test-cover.png": 200
+  },
+  "rollback": "sudo -n python3 -I -B $HOME/install-ido-website-update-v2.py rollback (serves the previous release again)"
+}
