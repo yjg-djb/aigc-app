@@ -183,7 +183,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
       const owner = currentOwner(); if (!owner) return;
       readAttempt.current++;
       void readTask().finally(() => { if (owner.active && lease.current === owner) setPollTick(value => value + 1); });
-    }, Math.min(canvas ? 5_000 : 30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
+    }, canvas ? 2_000 : Math.min(30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
     return () => clearTimeout(timer);
   }, [active, state.loading, state.busy, state.error, state.task?.id, state.task?.taskVersion, shouldPoll, canvas, pollTick, currentOwner, readTask]);
 

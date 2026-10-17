@@ -98,8 +98,10 @@ export function createDesignerSessionController(binding: string, template: Desig
   function schedule(owner: NonNullable<typeof lease>) {
     if (!owner.active || lease !== owner || state.busy || reading || !(waiting(state.session) || pending || serverIntentTurnId)) return;
     const serverWorking = waiting(state.session) && !pending && !serverIntentTurnId;
-    if (attempt >= (serverWorking ? 40 : 8)) { update({ error: serverWorking ? copy.stillWorking : copy.unknown }); return; }
-    timer = setTimeout(() => { timer = undefined; attempt++; void refresh(false); }, Math.min(serverWorking ? 5_000 : 30_000, 2_000 * 2 ** Math.min(attempt, 4)));
+    // While the server is working, read every 2 s so a finished turn or image shows within a
+    // beat; 100 reads keep the same 200 s window as the previous 40 x 5 s before "still working".
+    if (attempt >= (serverWorking ? 100 : 8)) { update({ error: serverWorking ? copy.stillWorking : copy.unknown }); return; }
+    timer = setTimeout(() => { timer = undefined; attempt++; void refresh(false); }, serverWorking ? 2_000 : Math.min(30_000, 2_000 * 2 ** Math.min(attempt, 4)));
   }
   async function refresh(reset = true) {
     const owner = lease;
