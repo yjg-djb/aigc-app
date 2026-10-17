@@ -10,10 +10,12 @@ from pathlib import Path
 import socket
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+from contextlib import redirect_stdout
 
 
 def module(name, filename):
@@ -68,6 +70,7 @@ class DeploymentTests(unittest.TestCase):
                      'regressionPaths': ['/', '/manage/', '/auth/', '/mobile-candidate/app-api/api/health/ready'],
                      'expectedStatuses': {'/': 200}, **{key: self.receipt[key] for key in ('releaseId', 'archiveBytes', 'archiveSha256', 'manifestSha256')}}
         self.calls = []; self.fail_nginx_once = False; self.concurrent_failure = False
+        self.extra_nginx_paths = []
         self.patchers = [patch.object(deploy, 'STATIC_ROOT', self.work / 'releases'), patch.object(deploy, 'FRAGMENT_ROOT', self.work / 'fragments'), patch.object(deploy, 'STATE_ROOT', self.work / 'state'), patch.object(deploy.subprocess, 'run', self.run_command), patch.object(deploy, 'probe', self.probe)]
         for item in self.patchers: item.start()
         self.addCleanup(lambda: [item.stop() for item in reversed(self.patchers)])
@@ -75,7 +78,7 @@ class DeploymentTests(unittest.TestCase):
     def run_command(self, argv, **options):
         self.calls.append(argv)
         if argv == ['/usr/sbin/nginx', '-T']:
-            names = ['/etc/nginx/nginx.conf', '/etc/nginx/maps.conf', str(ENABLED), '/etc/nginx/candidate.server.conf']
+            names = ['/etc/nginx/nginx.conf', '/etc/nginx/maps.conf', str(ENABLED), '/etc/nginx/candidate.server.conf', *self.extra_nginx_paths]
             dump = ''.join('# configuration file ' + name + ':\n' + Path(name).read_text() + '\n' for name in names)
             return subprocess.CompletedProcess(argv, 0, stdout=dump.encode(), stderr=b'')
         self.assertIn(argv, [['/usr/sbin/nginx', '-t'], ['/usr/bin/systemctl', 'reload', 'nginx']])
@@ -107,6 +110,40 @@ class DeploymentTests(unittest.TestCase):
     def test_current_map_proves_candidate_if_disjoint(self):
         graph = deploy.current_nginx_scope(self.plan)
         self.assertEqual(graph[str(ENABLED)]['sha256'], deploy.sha(ORIGINAL))
+
+    def test_known_certbot_options_include_is_already_supported(self):
+        certbot = Path('/etc/letsencrypt/options-ssl-nginx.conf')
+        certbot.parent.mkdir(parents=True, exist_ok=True)
+        certbot.write_text('ssl_session_cache shared:le_nginx_SSL:10m;\nssl_session_timeout 1440m;\n')
+        self.extra_nginx_paths.append(str(certbot))
+        SITE.write_bytes(ORIGINAL.replace(b'    listen 443 ssl;', b'    listen 443 ssl;\n    include /etc/letsencrypt/options-ssl-nginx.conf;'))
+        graph = deploy.current_nginx_scope(self.plan)
+        self.assertEqual(graph[str(certbot)]['sha256'], deploy.sha(certbot.read_bytes()))
+
+    def test_actual_candidate_http_template_at_exact_observed_path(self):
+        external = Path(deploy.KNOWN_CANDIDATE_HTTP_CONFIG)
+        external.parent.mkdir(parents=True, exist_ok=True)
+        if external.is_symlink(): external.unlink()
+        actual = (Path(__file__).parent / 'fixtures/nginx-candidate.http.conf.example').read_bytes()
+        external.write_bytes(actual)
+        Path('/etc/nginx/maps.conf').write_text('# maps now loaded from the observed external candidate HTTP config\n')
+        Path('/etc/nginx/nginx.conf').write_text('http { include ' + str(external) + '; include /etc/nginx/sites-enabled/*; }')
+        self.extra_nginx_paths.append(str(external))
+        graph = deploy.current_nginx_scope(self.plan)
+        self.assertEqual(graph[str(external)]['sha256'], deploy.sha(actual))
+        maps = {node['args'][1]: (node['args'][0], node['children']) for node in deploy.parse_nginx(actual.decode()) if node['name'] == 'map'}
+        self.assertEqual(deploy.scope_constant('$ido_candidate_reject', maps), ('exact', '0'))
+
+    def test_external_candidate_path_rejects_symlink(self):
+        external = Path(deploy.KNOWN_CANDIDATE_HTTP_CONFIG)
+        external.parent.mkdir(parents=True, exist_ok=True)
+        if external.exists() or external.is_symlink(): external.unlink()
+        target = self.work / 'untrusted.conf'; target.write_text('# must not be accepted through the known path\n')
+        external.symlink_to(target)
+        self.extra_nginx_paths.append(str(external))
+        with self.assertRaisesRegex(ValueError, 'CANDIDATE_HTTP_CONFIG_LINK_REJECTED'):
+            deploy.current_nginx_scope(self.plan)
+        external.unlink()
 
     def test_changed_map_which_can_match_ido_refused(self):
         Path('/etc/nginx/maps.conf').write_text(MAPS.replace('/mobile-candidate', '/ido'))
@@ -143,7 +180,7 @@ class DeploymentTests(unittest.TestCase):
 
     def test_final_self_contained_payload_matches_reviewed_sources_and_archive(self):
         folder = Path(__file__).parent.parent
-        wrapper = (folder / 'delivery/install-ido-website-20261017.py').read_bytes()
+        wrapper = (folder / 'delivery/install-ido-website-20261017-v2.py').read_bytes()
         tree = ast.parse(wrapper)
         payload = next(ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
         for item in payload.values(): self.assertEqual(deploy.sha(base64.b64decode(item['base64'], validate=True)), item['sha256'])
@@ -153,6 +190,33 @@ class DeploymentTests(unittest.TestCase):
         final_archive = folder / 'release-v1' / (final_plan['releaseId'] + '.tar.gz')
         self.assertEqual(base64.b64decode(payload['archive']['base64']), final_archive.read_bytes())
         self.assertEqual(len(deploy.package(final_archive, final_plan)[0]['files']), 7)
+
+    def test_v2_reuses_v1_upload_stage_without_rewriting_plan_or_archive(self):
+        folder = Path(__file__).parent.parent
+        v1_tree = ast.parse((folder / 'delivery/install-ido-website-20261017.py').read_bytes())
+        old = next(ast.literal_eval(node.value) for node in v1_tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
+        spec = importlib.util.spec_from_file_location('wrapper_v2', folder / 'delivery/install-ido-website-20261017-v2.py')
+        wrapper = importlib.util.module_from_spec(spec); spec.loader.exec_module(wrapper)
+        for key in ('plan', 'archive'): self.assertEqual(old[key], wrapper.PAYLOAD[key])
+        embedded = json.loads(base64.b64decode(old['plan']['base64']))
+        stage = Path('/var/lib/ido-website-deploy/uploads') / embedded['releaseId']
+        stage.mkdir(parents=True, mode=0o700, exist_ok=True)
+        for key, name in [('plan', 'plan.json'), ('archive', 'package.tar.gz')]: (stage / name).write_bytes(base64.b64decode(old[key]['base64']))
+        before = {name: (stage / name).stat() for name in ('plan.json', 'package.tar.gz')}
+        called = []
+        def execute(source, runtime):
+            exec(source, runtime)
+            def install(plan, archive, raw):
+                self.assertEqual(plan, embedded)
+                self.assertEqual(archive.read_bytes(), base64.b64decode(old['archive']['base64']))
+                called.append(True)
+                return {'status': 'stage-reuse-verified'}
+            runtime['install'] = install
+        with patch.object(wrapper, 'exec', execute, create=True), patch.object(wrapper.socket, 'gethostname', return_value=embedded['hostname']), patch.object(sys, 'argv', ['installer-v2.py', 'install']), redirect_stdout(io.StringIO()): wrapper.main()
+        self.assertEqual(called, [True])
+        for name, meta in before.items():
+            after = (stage / name).stat()
+            self.assertEqual((after.st_ino, after.st_mtime_ns), (meta.st_ino, meta.st_mtime_ns))
 
     def test_preflight_zero_writes(self):
         result = deploy.preflight(self.plan, self.archive)

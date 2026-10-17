@@ -1,6 +1,6 @@
 {
   "date": "2026-10-17",
-  "testsPassed": 16,
+  "testsPassed": 20,
   "testsFailed": 0,
   "runtime": "existing local python:3.12-slim-bookworm Docker image",
   "network": "none",
@@ -9,7 +9,11 @@
   "nginxCommands": "simulated",
   "tlsResponses": "simulated",
   "finalPayloadAndSevenFileArchiveVerified": true,
-  "independentReviewerTestsPassed": 16,
-  "serverCommandsExecuted": false,
+  "previousIndependentReviewerTestsPassed": 16,
+  "knownExternalCandidateConfigVerified": true,
+  "actualCandidateHttpTemplateVerified": true,
+  "externalCandidateSymlinkRejected": true,
+  "v1UploadStageReusedWithoutRewrite": true,
+  "serverCommandsExecutedByAgent": false,
   "deploymentExecuted": false
 }

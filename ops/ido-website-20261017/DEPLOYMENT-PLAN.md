@@ -13,7 +13,7 @@
 - 内容归档：226384 字节，SHA-256 `c7f33c17c4d7ab0294da39e9a769f3be84424bc13ed5f4abda1fceb1f5c09a24`。
 - manifest SHA-256：`8462e4fbb1ce9d076b3383294b407240b1c404f4df389fe54fc70befb075bb60`。
 
-这些值已写入 `plan.json`，连同部署引擎和归档嵌入单文件安装器。`delivery-receipt.json` 记录最终安装器摘要。`build-single-installer.py` 接受明确的归档目录和输出目录，保留原脚本与固定 plan 可审查。
+这些值已写入 `plan.json`，连同部署引擎和归档嵌入单文件安装器。`delivery-receipt-v2.json` 记录最终安装器摘要。`build-single-installer.py` 接受明确的归档目录和输出目录，保留原脚本与固定 plan 可审查。
 
 目标仓库布局的复现命令：
 
@@ -23,12 +23,12 @@ python3 -I -B ops/ido-website-20261017/build-single-installer.py --release-dir o
 
 ## 用户操作
 
-只需上传 `install-ido-website-20261017.py`，放在当前服务器登录用户的主目录，使用交付时附上的一条“SHA-256 校验通过后执行安装”命令。无需再填写联系/备案信息、补截图或单独运行预检。
+只需上传 `install-ido-website-20261017-v2.py`，放在当前服务器登录用户的主目录，使用交付时附上的一条“SHA-256 校验通过后执行安装”命令。无需再填写联系/备案信息、补截图或单独运行预检。
 
 命令形式如下，`<交付文件SHA256>` 由交付回执给出，不能使用内容归档的摘要。需要已有 root 会话，或在最后的 `python3` 前使用 `sudo`：
 
 ```sh
-printf '%s  %s\n' '<交付文件SHA256>' "$HOME/install-ido-website-20261017.py" | sha256sum -c - && python3 -I -B "$HOME/install-ido-website-20261017.py" install
+printf '%s  %s\n' '<交付文件SHA256>' "$HOME/install-ido-website-20261017-v2.py" | sha256sum -c - && python3 -I -B "$HOME/install-ido-website-20261017-v2.py" install
 ```
 
 安装器自动完成预检、备份、安装、nginx 测试、reload、内容验证和必要恢复。输出 JSON 回执后回传结果；`local-tls-verified` 表示服务器本机 TLS 验证通过，外部浏览器再检查最终 URL。
@@ -47,6 +47,6 @@ printf '%s  %s\n' '<交付文件SHA256>' "$HOME/install-ido-website-20261017.py"
 
 ## 本地验证边界
 
-离线 16 项测试及独立复核均通过：已有 Python Docker 镜像，无网络，只读挂载；使用真实 Linux 文件权限和原子替换，nginx 命令与 TLS 响应为模拟。覆盖精确插入、配置冲突、map 证明、包摘要、非法静态内容、零写入预检、安装/回滚、校验失败恢复、并发修改保护、reload 重试、持续内容错误恢复及最终自包含 payload 完整性。
+离线 20 项测试通过；前版 16 项独立复核通过，v2 追加实际候选 HTTP 模板、精确外部路径、链接拒绝和旧上传暂存复用验证：已有 Python Docker 镜像，无网络，只读挂载；使用真实 Linux 文件权限和原子替换，nginx 命令与 TLS 响应为模拟。覆盖精确插入、配置冲突、map 证明、包摘要、非法静态内容、零写入预检、安装/回滚、校验失败恢复、并发修改保护、reload 重试、持续内容错误恢复及最终自包含 payload 完整性。
 
 本地测试不代替现场 `nginx -t` 或公网验收。安装器在用户执行时完成现场测试；目前无远端执行回执。

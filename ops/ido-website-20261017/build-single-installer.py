@@ -27,7 +27,7 @@ for key, raw in [('source', source), ('plan', raw_plan), ('archive', archive)]:
 
 wrapper = '''#!/usr/bin/env python3
 """IDO independent /ido/ website. User-run only; no remote SSH or downloads.
-Usage: python3 -I -B install-ido-website-20261017.py install|rollback
+Usage: python3 -I -B install-ido-website-20261017-v2.py install|rollback
 """
 import argparse
 import base64
@@ -77,10 +77,10 @@ if __name__ == '__main__':
         print(json.dumps({'status': 'refused-or-failed', 'code': code})); raise SystemExit(1)
 '''.replace('__PAYLOAD__', repr(payload))
 OUT.mkdir(exist_ok=True)
-target = OUT / 'install-ido-website-20261017.py'
+target = OUT / 'install-ido-website-20261017-v2.py'
 target.write_bytes(wrapper.encode())
 result = {'file': target.name, 'bytes': target.stat().st_size, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest(),
           'releaseId': receipt['releaseId'], 'archiveSha256': receipt['archiveSha256'], 'installerSourceSha256': payload['source']['sha256'],
           'planSha256': payload['plan']['sha256'], 'deploymentExecuted': False}
-(OUT / 'delivery-receipt.json').write_text(json.dumps(result, indent=2) + '\n')
+(OUT / 'delivery-receipt-v2.json').write_text(json.dumps(result, indent=2) + '\n')
 print(json.dumps(result))

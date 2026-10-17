@@ -30,6 +30,7 @@ MAX_ARCHIVE = 50 * 1024 * 1024
 MAX_EXPANDED = 48 * 1024 * 1024
 EXTENSIONS = {'.html','.css','.js','.mjs','.json','.txt','.xml','.svg','.png','.jpg','.jpeg','.webp','.avif','.ico','.woff','.woff2','.ttf','.otf'}
 REGRESSIONS = {'/', '/manage/', '/auth/', '/app-api/health', '/mobile-candidate/app-api/api/health/ready'}
+KNOWN_CANDIDATE_HTTP_CONFIG = '/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.http.conf.example'
 
 
 def require(ok, code):
@@ -274,8 +275,10 @@ def current_nginx_scope(plan):
     require(filenames and len(filenames) <= 200, 'NGINX_GRAPH_UNAVAILABLE')
     files, graph = {}, {}
     for name in filenames:
-        require(name.startswith('/etc/nginx/') or name == '/etc/letsencrypt/options-ssl-nginx.conf', 'NGINX_GRAPH_PATH_UNSUPPORTED')
+        require(name.startswith('/etc/nginx/') or name in {'/etc/letsencrypt/options-ssl-nginx.conf', KNOWN_CANDIDATE_HTTP_CONFIG}, 'NGINX_GRAPH_PATH_UNSUPPORTED')
         path = Path(name).resolve(strict=True)
+        if name == KNOWN_CANDIDATE_HTTP_CONFIG:
+            require(path == Path(name), 'CANDIDATE_HTTP_CONFIG_LINK_REJECTED')
         body, _ = read_file(path, 131072, root_owned=True)
         nodes = parse_nginx(body.decode('utf-8'))
         no_ido_locations(nodes)

@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "c8c1f5fdc0afcaef165f3ed01100839c52a7fe74",
+  "releaseId": "ido-20261017-3619793ac6c475c6",
+  "installerSha256": "e6958473ecedda1a69eb9000aaca937224f8a43902ef607d215a5096d4768f9a",
+  "archiveSha256": "c7f33c17c4d7ab0294da39e9a769f3be84424bc13ed5f4abda1fceb1f5c09a24",
+  "gitBlobMatchesDeliveredBytes": true,
+  "userExecutedAt": "2026-10-17",
+  "result": "refused-or-failed",
+  "code": "NGINX_GRAPH_PATH_UNSUPPORTED",
+  "uploadedFileChecksum": "OK",
+  "siteConfigurationChanged": false,
+  "siteConfigurationUnchangedEvidence": "Failure occurs in current_nginx_scope inside preflight, before install creates a release or replaces the site file.",
+  "wrapperUploadStagingMayExist": true,
+  "publicWebsiteVerified": false,
+  "followup": "Requested configuration file paths only, never full nginx dump or private keys."
+}

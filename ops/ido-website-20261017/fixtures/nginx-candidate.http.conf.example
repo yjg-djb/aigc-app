@@ -1,0 +1,30 @@
+# REVIEW DRAFT ONLY. Include once in http {}, before the existing site include.
+# Scope: the literal reserved root prefix, including an encoded/backslash boundary.
+# This is not an interpretation of arbitrary encoded spellings elsewhere in a URI.
+map $request_uri $ido_candidate_raw_scope {
+    default 0;
+    "~^/mobile-candidate(?:/|%|\\\\|\\?|$)" 1;
+}
+
+# Query strings are deliberately outside the path restrictions (OIDC uses encoding).
+# Reject noncanonical path characters, repeated slashes and whole . / .. segments.
+map $request_uri $ido_candidate_canonical_path {
+    default 0;
+    "~^/mobile-candidate(?:\\?.*)?$" 1;
+    "~^/mobile-candidate(?![^?]*//)/(?!(?:[^?]*/)?\\.\\.?(?:/|\\?|$))[A-Za-z0-9_~./-]*(?:\\?.*)?$" 1;
+}
+map "$ido_candidate_raw_scope:$ido_candidate_canonical_path" $ido_candidate_reject {
+    default 0;
+    "1:0" 1;
+}
+map $ido_candidate_raw_scope $ido_candidate_legacy_access {
+    default 1;
+    1 0;
+}
+
+# No path, query, address, body, request/response header or upstream address.
+# Error logs are separate: nginx may attach request context there.
+log_format ido_candidate_safe escape=json
+    '{"time":"$time_iso8601","id":"$request_id","status":$status,'
+    '"bytes":$body_bytes_sent,"seconds":"$request_time",'
+    '"upstream_status":"$upstream_status","upstream_seconds":"$upstream_response_time"}';
